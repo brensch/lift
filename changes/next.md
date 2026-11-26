@@ -1,2 +1,3 @@
 - ChatGPT can now connect to your Schlift account; signing in from ChatGPT used to fail with an error.
 - On Android, the menu shows which build you have under Settings; it was blank.
+- Connecting to the server costs it about a third of what it did, so it keeps up when lots of phones connect at once, like right after an update.
