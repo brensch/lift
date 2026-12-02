@@ -124,7 +124,7 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
           nowUnix: nowUnix,
           tokens: t,
         );
-        // The note box, the quote, your heart rate, the log and the
+        // The note box, the quote, the log, your heart rate and the
         // workout's clock: each a box that opens its own.
         final workout = wp.workout;
         final ended = workout != null && workout.endTime != Int64.ZERO;
@@ -343,27 +343,6 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                                     const SizedBox(width: _gap),
                                   ],
                                   OpenBox(
-                                    tooltip: copy.workoutPage.tabHeart,
-                                    onTap: () => openWorkoutHeart(context),
-                                    children: [
-                                      Icon(
-                                        AppIcons.heart,
-                                        size: t.size.bodyLg,
-                                        color: t.heart,
-                                      ),
-                                      if (!ended &&
-                                          beat != null &&
-                                          beat.bpm > 0) ...[
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          '${beat.bpm.round()}',
-                                          style: figure,
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                  const SizedBox(width: _gap),
-                                  OpenBox(
                                     tooltip: copy.workoutPage.tabLog,
                                     onTap: () => openWorkoutLog(context),
                                     children: [
@@ -382,6 +361,27 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                                           height: 1,
                                         ),
                                       ),
+                                    ],
+                                  ),
+                                  const SizedBox(width: _gap),
+                                  OpenBox(
+                                    tooltip: copy.workoutPage.tabHeart,
+                                    onTap: () => openWorkoutHeart(context),
+                                    children: [
+                                      Icon(
+                                        AppIcons.heart,
+                                        size: t.size.bodyLg,
+                                        color: t.heart,
+                                      ),
+                                      if (!ended &&
+                                          beat != null &&
+                                          beat.bpm > 0) ...[
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          '${beat.bpm.round()}',
+                                          style: figure,
+                                        ),
+                                      ],
                                     ],
                                   ),
                                   const SizedBox(width: _gap),
