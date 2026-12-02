@@ -1,6 +1,6 @@
-/// Notes from earlier workouts on a lift: when, the set they were about,
-/// and what was written. Under the lift in hand on the workout page, and
-/// over the box where a note on one of its sets is written.
+/// The latest note from an earlier workout on a lift, on one line: when,
+/// the set it was about, and as much of it as fits, with an arrow to every
+/// note on the lift. Under the lift in hand on the workout page.
 library;
 
 import 'package:go_router/go_router.dart';
@@ -21,8 +21,8 @@ class PastNotes extends StatelessWidget {
   /// The left and right margin.
   final double inset;
 
-  /// A button by the heading that opens every note on the lift (not from
-  /// a dialog, which would stay over the page).
+  /// The line opens every note on the lift (not from a dialog, which
+  /// would stay over the page).
   final bool openAll;
 
   const PastNotes({
@@ -37,64 +37,54 @@ class PastNotes extends StatelessWidget {
     if (notes.isEmpty) return const SizedBox.shrink();
     final t = context.tokens;
     final unit = context.watch<SettingsProvider>().weightUnit;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(inset, 4, inset, 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(copy.workoutNotes.pastHeading, style: t.label()),
-              if (openAll)
-                IconButton(
-                  tooltip: copy.workoutNotes.allNotes,
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () =>
-                      context.push('/exercise/${notes.first.exercise}/notes'),
-                  icon: Icon(
-                    AppIcons.forward,
-                    size: t.size.body,
-                    color: t.muted,
-                  ),
+    // The latest only, on one line: when, the set, and as much of the note
+    // as fits; the arrow at its end opens every note on the lift.
+    final n = notes.first;
+    final line = Row(
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(right: 6),
+          child: Icon(AppIcons.note, size: t.size.small, color: t.muted),
+        ),
+        Expanded(
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text:
+                      '${relativeDay(DateTime.fromMillisecondsSinceEpoch(n.at.toInt() * 1000))}'
+                      ' · ${formatWeight(n.weight, unit, includeUnit: true)}'
+                      ' × ${n.reps}  ',
+                  style: TextStyle(color: t.muted),
                 ),
-            ],
-          ),
-          for (final n in notes)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2, right: 6),
-                    child: Icon(
-                      AppIcons.note,
-                      size: t.size.small,
-                      color: t.muted,
-                    ),
-                  ),
-                  Expanded(
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text:
-                                '${relativeDay(DateTime.fromMillisecondsSinceEpoch(n.at.toInt() * 1000))}'
-                                ' · ${formatWeight(n.weight, unit, includeUnit: true)}'
-                                ' × ${n.reps}  ',
-                            style: TextStyle(color: t.muted),
-                          ),
-                          TextSpan(text: n.text),
-                        ],
-                      ),
-                      style: TextStyle(fontSize: t.size.small, color: t.text),
-                    ),
-                  ),
-                ],
-              ),
+                TextSpan(text: n.text.replaceAll('\n', ' ')),
+              ],
             ),
-        ],
-      ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: t.size.small, color: t.text),
+          ),
+        ),
+        if (openAll) Icon(AppIcons.forward, size: t.size.body, color: t.muted),
+      ],
+    );
+    return Padding(
+      padding: EdgeInsets.fromLTRB(inset, 0, inset, 0),
+      child: openAll
+          ? InkWell(
+              onTap: () => context.push('/exercise/${n.exercise}/notes'),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Semantics(
+                  label: copy.workoutNotes.allNotes,
+                  child: line,
+                ),
+              ),
+            )
+          : Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: line,
+            ),
     );
   }
 }

@@ -1,6 +1,5 @@
 /// The note being written, over the status bar: what it is about (a set,
-/// named exactly, or the whole workout), what you wrote about that lift
-/// before, and the words. Opened from the Note box on the last set you
+/// named exactly, or the whole workout), and the words. Opened from the Note box on the last set you
 /// did, or from the log on the set or note tapped there. It lives in the bar, so it stays as you move
 /// between pages, and its words are kept by the workout's provider until
 /// saved.
@@ -16,7 +15,6 @@ import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/theme_spec.dart';
 import '../common/flat.dart';
-import '../past_notes.dart';
 
 class NoteComposer extends StatefulWidget {
   const NoteComposer({super.key});
@@ -124,16 +122,6 @@ class _NoteComposerState extends State<NoteComposer> {
                 ),
               ),
             ),
-            if (aboutSet)
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 120),
-                child: SingleChildScrollView(
-                  child: PastNotes(
-                    notes: wp.pastNotesFor(set.exercise),
-                    inset: 12,
-                  ),
-                ),
-              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
               child: TextField(

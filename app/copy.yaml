@@ -682,9 +682,8 @@ workout_notes:
   # A note's top line in the log when it's about the whole workout (one
   # about a set names the lift and which set).
   workout_note: Workout note
-  # Notes from earlier workouts on the lift in hand, and the button beside
-  # it that opens every note on the lift.
-  past_heading: Recent notes on this lift
+  # What the latest note on the lift in hand says to a screen reader: it
+  # opens every note on the lift.
   all_notes: All notes on this lift
   # The lift's page of notes: its title ({lift} is its name), and what it
   # says with none.
