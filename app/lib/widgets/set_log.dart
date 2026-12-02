@@ -1,8 +1,8 @@
 /// The log of done sets, newest first: a full-width row per set — when, how
 /// long the rest before it was, a small circle like the set's own on the
 /// workout page, whose (in a session), what, and weight × reps — split by
-/// hairlines. A note about a set sits under it, with the time it was
-/// written; notes about the whole workout come first.
+/// hairlines. Notes sit among the sets by the time they were written, the
+/// set or the workout each is about on its top line.
 library;
 
 import 'dart:math';
@@ -76,39 +76,47 @@ class SetLog extends StatelessWidget {
     final done = completedSets.where((c) => c.endedAt.toInt() > 0).toList()
       ..sort((a, b) => b.endedAt.compareTo(a.endedAt));
 
-    final shownSets = {for (final c in done) c.proposedSetId};
-    // Oldest first under each thing, as written.
-    final byTime = [...notes]..sort((a, b) => a.at.compareTo(b.at));
-    final workoutNotes = byTime
-        .where((n) => n.setId.isEmpty || !shownSets.contains(n.setId))
-        .toList();
-    Widget noteRow(WorkoutNote n) => _NoteRow(
-      note: n,
-      onTap: onWriteNote == null ? null : () => onWriteNote!(n, n.setId),
-    );
-    // The workout's own notes: a row to write one, and those written.
+    // Newest first, as the sets are: each goes over the sets done before
+    // it was written.
+    final byTime = [...notes]..sort((a, b) => b.at.compareTo(a.at));
+    Widget noteRow(WorkoutNote n) {
+      final set = n.setId.isEmpty ? null : proposedById[n.setId];
+      return _NoteRow(
+        note: n,
+        about: set == null
+            ? copy.workoutNotes.workoutNote
+            : [
+                exerciseName(set.exercise),
+                setLineFor(set, proposedSets),
+              ].where((p) => p.isNotEmpty).join(' · '),
+        onTap: onWriteNote == null ? null : () => onWriteNote!(n, n.setId),
+      );
+    }
+
+    // A row to write a note about the whole workout.
     final aboutWorkout = <Widget>[
-      if (onWriteNote != null || workoutNotes.isNotEmpty)
+      if (onWriteNote != null) ...[
         FlatHeading(copy.workoutNotes.workoutHeading),
-      if (onWriteNote != null)
         FlatRow(
           icon: AppIcons.note,
           label: copy.workoutNotes.addWorkout,
           onTap: () => onWriteNote!(null, ''),
         ),
-      for (final n in workoutNotes) noteRow(n),
+      ],
     ];
     if (done.isEmpty) {
+      final noteRows = [for (final n in byTime) noteRow(n)];
       if (!stickyHeader) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: aboutWorkout,
+          children: [...aboutWorkout, ...noteRows],
         );
       }
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ...aboutWorkout,
+          ...noteRows,
           Expanded(child: _emptyState(context)),
         ],
       );
@@ -148,8 +156,16 @@ class SetLog extends StatelessWidget {
     // rest), then the set before.
     bool mine(CompletedSet c) =>
         deletableWorkoutId == null || c.workoutId == deletableWorkoutId;
+    var nextNote = 0;
     final rows = <Widget>[
       for (final c in done) ...[
+        // The notes written since this set was done, newest first.
+        for (
+          ;
+          nextNote < byTime.length && byTime[nextNote].at >= c.endedAt;
+          nextNote++
+        )
+          noteRow(byTime[nextNote]),
         _LogRow(
           completed: c,
           proposed: proposedById[c.proposedSetId],
@@ -165,11 +181,11 @@ class SetLog extends StatelessWidget {
               ? () => onWriteNote!(null, c.proposedSetId)
               : null,
         ),
-        for (final n in byTime.where((n) => n.setId == c.proposedSetId))
-          noteRow(n),
         if (gapBefore[c.id] case final gap?)
           _GapRow(rest: gap.rest, yap: gap.yap),
       ],
+      // Those written before any set was done.
+      for (final n in byTime.skip(nextNote)) noteRow(n),
     ];
 
     if (!stickyHeader) {
@@ -401,13 +417,19 @@ class _LogRow extends StatelessWidget {
   }
 }
 
-/// A note, at the time it was written: the time where a set's is, the
-/// words beside it.
+/// A note, at the time it was written: the time where a set's is, then
+/// the note icon, what it is about (the lift and which set, or the
+/// workout) and under that the words, on as many lines as they take.
 class _NoteRow extends StatelessWidget {
   final WorkoutNote note;
+  final String about;
   final VoidCallback? onTap;
 
-  const _NoteRow({required this.note, required this.onTap});
+  const _NoteRow({
+    required this.note,
+    required this.about,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -443,9 +465,23 @@ class _NoteRow extends StatelessWidget {
               Icon(AppIcons.note, size: t.size.body, color: t.muted),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  note.text,
-                  style: TextStyle(fontSize: t.size.body, color: t.text),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      about,
+                      style: TextStyle(
+                        fontSize: t.size.small,
+                        fontWeight: t.weight.bold,
+                        color: t.muted,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      note.text,
+                      style: TextStyle(fontSize: t.size.body, color: t.text),
+                    ),
+                  ],
                 ),
               ),
             ],

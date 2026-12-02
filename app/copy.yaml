@@ -678,6 +678,9 @@ workout_notes:
   workout_heading: About the workout
   # A set's button in the log.
   add_to_set: Note on this set
+  # A note's top line in the log when it's about the whole workout (one
+  # about a set names the lift and which set).
+  workout_note: Workout note
   # Notes from earlier workouts on the lift in hand.
   past_heading: Your notes on this lift
   # Ending a workout: the box for a last note on it.
