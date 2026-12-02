@@ -430,4 +430,11 @@ abstract final class AppIcons {
     fontFamily: _family,
     fontPackage: _package,
   );
+
+  /// Phosphor `cornersIn`: leave fullscreen.
+  static const exitFullscreen = IconData(
+    0xe1ce,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
 }

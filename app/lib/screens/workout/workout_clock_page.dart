@@ -98,8 +98,15 @@ class _TimerHeader extends StatelessWidget {
   final Color? color;
   final ReadTimer read;
   final BelowTimer? below;
+  final WidgetBuilder? controls;
 
-  const _TimerHeader({required this.read, this.label, this.color, this.below});
+  const _TimerHeader({
+    required this.read,
+    this.label,
+    this.color,
+    this.below,
+    this.controls,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -112,7 +119,12 @@ class _TimerHeader extends StatelessWidget {
           const Spacer(),
           IconButton(
             tooltip: copy.clockPage.fullscreen,
-            onPressed: () => openFullscreenTimer(context, read, below: below),
+            onPressed: () => openFullscreenTimer(
+              context,
+              read,
+              below: below,
+              controls: controls,
+            ),
             icon: Icon(AppIcons.fullscreen, color: t.muted),
           ),
         ],
@@ -126,12 +138,14 @@ void openFullscreenTimer(
   BuildContext context,
   ReadTimer read, {
   BelowTimer? below,
+  WidgetBuilder? controls,
 }) {
   FocusManager.instance.primaryFocus?.unfocus();
   Navigator.of(context, rootNavigator: true).push(
     PageRouteBuilder<void>(
       opaque: true,
-      pageBuilder: (_, __, ___) => FullscreenTimer(read: read, below: below),
+      pageBuilder: (_, __, ___) =>
+          FullscreenTimer(read: read, below: below, controls: controls),
     ),
   );
 }
@@ -158,13 +172,22 @@ String? setInHand(BuildContext context, DateTime now) {
 
 /// One timer and nothing else, sideways and over the whole screen as a
 /// video goes fullscreen: the bars hidden, the phone turned, the set in
-/// hand along its top. A tap, a swipe across it, or back brings the page
-/// back, upright.
+/// hand along its top, and its buttons (start, pause, reset) under it. Back,
+/// a swipe across it, or the button in its corner brings the page back,
+/// upright.
 class FullscreenTimer extends StatefulWidget {
   final ReadTimer read;
   final BelowTimer? below;
 
-  const FullscreenTimer({super.key, required this.read, this.below});
+  /// Its buttons, along the bottom; none when null.
+  final WidgetBuilder? controls;
+
+  const FullscreenTimer({
+    super.key,
+    required this.read,
+    this.below,
+    this.controls,
+  });
 
   @override
   State<FullscreenTimer> createState() => _FullscreenTimerState();
@@ -210,7 +233,6 @@ class _FullscreenTimerState extends State<FullscreenTimer>
       backgroundColor: t.background,
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: _leave,
         // With the bars hidden, Android hands the app the first swipe in
         // from an edge (it only shows the bars): back, as the swipe meant.
         onHorizontalDragEnd: (_) => _leave(),
@@ -220,6 +242,7 @@ class _FullscreenTimerState extends State<FullscreenTimer>
             final now = DateTime.now();
             final r = widget.read(context, now);
             final below = widget.below;
+            final controls = widget.controls;
             final set = setInHand(context, now);
             return Padding(
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
@@ -239,7 +262,14 @@ class _FullscreenTimerState extends State<FullscreenTimer>
                             textAlign: TextAlign.end,
                             style: t.label(color: t.text),
                           ),
-                        ),
+                        )
+                      else
+                        const Spacer(),
+                      IconButton(
+                        tooltip: copy.clockPage.exitFullscreen,
+                        onPressed: _leave,
+                        icon: Icon(AppIcons.exitFullscreen, color: t.muted),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -249,6 +279,10 @@ class _FullscreenTimerState extends State<FullscreenTimer>
                   if (below != null) ...[
                     const SizedBox(height: 12),
                     below(context, now),
+                  ],
+                  if (controls != null) ...[
+                    const SizedBox(height: 12),
+                    controls(context),
                   ],
                 ],
               ),
@@ -267,14 +301,13 @@ String _clock(int seconds) => seconds >= 3600
 
 // Space Mono Bold's figures, in ems: every one is as wide, its ink
 // standing from just under the baseline to its top, with a little room
-// either side. From the font's own tables; the line box at height 1 puts
-// the baseline at its ascent's share (1120 of 1481).
+// either side. From the font's own tables; where the baseline falls is
+// asked of the laid-out text.
 const _advance = 0.612;
 const _inkAboveBaseline = 0.714;
 const _inkBelowBaseline = 0.014;
 const _bearingLeft = 0.04;
 const _bearingRight = 0.028;
-const _baseline = 1120 / 1481;
 const _cursorGap = 0.06;
 const _cursorWidth = 0.07;
 
@@ -307,6 +340,27 @@ class _Huge extends StatelessWidget {
         var size = box.maxWidth / (max(1, _inkWidth(sized)) + extra);
         if (box.hasBoundedHeight) size = min(size, box.maxHeight / inkHeight);
         final textWidth = _inkWidth(text.length) * size;
+        final style = t.mono(
+          TextStyle(
+            fontSize: size,
+            fontWeight: t.weight.bold,
+            color: color,
+            height: 1,
+            // Said here, so the painter measuring it and the text drawn
+            // (which would take the app's default) put the baseline alike.
+            leadingDistribution: TextLeadingDistribution.even,
+          ),
+        );
+        final painter = TextPainter(
+          text: TextSpan(text: text.isEmpty ? '0' : text, style: style),
+          textDirection: TextDirection.ltr,
+          textScaler: TextScaler.noScaling,
+          maxLines: 1,
+        )..layout();
+        final baseline = painter.computeDistanceToActualBaseline(
+          TextBaseline.alphabetic,
+        );
+        painter.dispose();
         return SizedBox(
           width: textWidth + extra * size,
           height: inkHeight * size,
@@ -316,20 +370,13 @@ class _Huge extends StatelessWidget {
               if (text.isNotEmpty)
                 Positioned(
                   left: -_bearingLeft * size,
-                  top: -(_baseline - _inkAboveBaseline) * size,
+                  top: -(baseline - _inkAboveBaseline * size),
                   child: Text(
                     text,
                     maxLines: 1,
                     softWrap: false,
                     textScaler: TextScaler.noScaling,
-                    style: t.mono(
-                      TextStyle(
-                        fontSize: size,
-                        fontWeight: t.weight.bold,
-                        color: color,
-                        height: 1,
-                      ),
-                    ),
+                    style: style,
                   ),
                 ),
               if (cursor == true)
@@ -705,18 +752,38 @@ class _StopwatchTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _TimerHeader(read: _stopwatchReading),
-        _bigClock(_Huge(r.text, color: r.color)),
-        _controlsPadding(
-          _Controls(
-            running: timers.stopwatchRunning,
-            onToggle: timers.toggleStopwatch,
-            onReset: timers.resetStopwatch,
-          ),
+        const _TimerHeader(
+          read: _stopwatchReading,
+          controls: _stopwatchControls,
         ),
+        _bigClock(_Huge(r.text, color: r.color)),
+        _controlsPadding(_stopwatchControls(context)),
       ],
     );
   }
+}
+
+/// The stopwatch's buttons, on its tab and fullscreen alike.
+Widget _stopwatchControls(BuildContext context) {
+  final timers = WorkoutTimers.instance;
+  return _Controls(
+    running: timers.stopwatchRunning,
+    onToggle: timers.toggleStopwatch,
+    onReset: timers.resetStopwatch,
+  );
+}
+
+/// The countdown's buttons, on its tab and fullscreen alike.
+Widget _countdownControls(BuildContext context) {
+  final timers = WorkoutTimers.instance;
+  return _Controls(
+    running: timers.countdownRunning,
+    onToggle: () {
+      FocusManager.instance.primaryFocus?.unfocus();
+      timers.toggleCountdown();
+    },
+    onReset: timers.resetCountdown,
+  );
 }
 
 Widget _controlsPadding(Widget controls) => Padding(
@@ -740,7 +807,10 @@ class _CountdownTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _TimerHeader(read: _countdownReading),
+        const _TimerHeader(
+          read: _countdownReading,
+          controls: _countdownControls,
+        ),
         // Running: the time left. Stopped: the same big numbers are where
         // you type how long it runs.
         _bigClock(
@@ -751,16 +821,7 @@ class _CountdownTab extends StatelessWidget {
                 )
               : _CountdownEntry(timers: timers, now: now),
         ),
-        _controlsPadding(
-          _Controls(
-            running: timers.countdownRunning,
-            onToggle: () {
-              FocusManager.instance.primaryFocus?.unfocus();
-              timers.toggleCountdown();
-            },
-            onReset: timers.resetCountdown,
-          ),
-        ),
+        _controlsPadding(_countdownControls(context)),
       ],
     );
   }

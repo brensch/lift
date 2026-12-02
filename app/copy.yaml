@@ -695,6 +695,7 @@ clock_page:
   reset: Reset
   # The button in a timer's corner that shows just it, sideways.
   fullscreen: Fullscreen
+  exit_fullscreen: Leave fullscreen
 
 # The plate sheet: what to load for a weight. Placeholders.
 plates:
