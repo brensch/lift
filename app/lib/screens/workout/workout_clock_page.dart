@@ -68,11 +68,17 @@ class _WorkoutClockPageState extends State<WorkoutClockPage> {
 typedef TimerReading = ({String label, String text, Color color});
 
 /// [_Huge] with a button in its corner that shows it fullscreen.
+/// What goes under a timer when it is fullscreen.
+typedef BelowTimer = Widget Function(BuildContext context, DateTime now);
+
 class _Timer extends StatelessWidget {
   final TimerReading Function(BuildContext context, DateTime now) read;
   final DateTime now;
 
-  const _Timer({required this.read, required this.now});
+  /// Under it fullscreen; nothing when null.
+  final BelowTimer? below;
+
+  const _Timer({required this.read, required this.now, this.below});
 
   @override
   Widget build(BuildContext context) {
@@ -92,7 +98,8 @@ class _Timer extends StatelessWidget {
             onPressed: () => Navigator.of(context, rootNavigator: true).push(
               PageRouteBuilder<void>(
                 opaque: true,
-                pageBuilder: (_, __, ___) => FullscreenTimer(read: read),
+                pageBuilder: (_, __, ___) =>
+                    FullscreenTimer(read: read, below: below),
               ),
             ),
             icon: Icon(AppIcons.fullscreen, color: t.muted),
@@ -108,8 +115,9 @@ class _Timer extends StatelessWidget {
 /// back) brings the page back, upright.
 class FullscreenTimer extends StatefulWidget {
   final TimerReading Function(BuildContext context, DateTime now) read;
+  final BelowTimer? below;
 
-  const FullscreenTimer({super.key, required this.read});
+  const FullscreenTimer({super.key, required this.read, this.below});
 
   @override
   State<FullscreenTimer> createState() => _FullscreenTimerState();
@@ -155,7 +163,9 @@ class _FullscreenTimerState extends State<FullscreenTimer>
         child: ListenableBuilder(
           listenable: Listenable.merge([wp.clock, WorkoutTimers.instance]),
           builder: (context, _) {
-            final r = widget.read(context, DateTime.now());
+            final now = DateTime.now();
+            final r = widget.read(context, now);
+            final below = widget.below;
             return Padding(
               padding: const EdgeInsets.all(24),
               child: Column(
@@ -171,6 +181,10 @@ class _FullscreenTimerState extends State<FullscreenTimer>
                   Expanded(
                     child: Center(child: _Huge(r.text, color: r.color)),
                   ),
+                  if (below != null) ...[
+                    const SizedBox(height: 8),
+                    below(context, now),
+                  ],
                 ],
               ),
             );
@@ -235,6 +249,11 @@ class _Stage extends StatelessWidget {
           _Timer(
             read: _stageReading,
             now: DateTime.fromMillisecondsSinceEpoch(nowUnix * 1000),
+            below: (context, now) => breakdownBar(
+              context,
+              context.read<WorkoutProvider>(),
+              now.millisecondsSinceEpoch ~/ 1000,
+            ),
           ),
         ],
       ),
@@ -270,38 +289,42 @@ class _Breakdown extends StatelessWidget {
   const _Breakdown({required this.wp, required this.nowUnix});
 
   @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final summary = wp.summary;
-    var lifting = summary?.liftingSeconds.toInt() ?? 0;
-    var resting = summary?.restingSeconds.toInt() ?? 0;
-    var yapping = summary?.yappingSeconds.toInt() ?? 0;
-    final snapshot = wp.stateSnapshot;
-    final mine = wp.completedSets.where((c) => c.workoutId == wp.workout?.id);
-    final lastEnded = mine.isEmpty
-        ? 0
-        : mine.map((c) => c.endedAt.toInt()).reduce(max);
-    final restEnd = snapshot?.restUntil.toInt() ?? 0;
-    switch (stateAt(snapshot, nowUnix)) {
-      case WorkoutState.WORKOUT_STATE_LIFTING:
-        lifting += max(0, nowUnix - snapshot!.liftingStartedAt.toInt());
-      case WorkoutState.WORKOUT_STATE_RESTING when lastEnded > 0:
-        resting += max(0, nowUnix - lastEnded);
-      case WorkoutState.WORKOUT_STATE_YAPPING when lastEnded > 0:
-        resting += max(0, restEnd - lastEnded);
-        yapping += max(0, nowUnix - restEnd);
-      default:
-    }
-    final parts = [
+  Widget build(BuildContext context) =>
+      FlatSection(flush: true, child: breakdownBar(context, wp, nowUnix));
+}
+
+/// Lifting, resting and yapping so far, as the split bar: the summary's
+/// sums between sets done, and the stretch running now added to its own.
+Widget breakdownBar(BuildContext context, WorkoutProvider wp, int nowUnix) {
+  final t = context.tokens;
+  final summary = wp.summary;
+  var lifting = summary?.liftingSeconds.toInt() ?? 0;
+  var resting = summary?.restingSeconds.toInt() ?? 0;
+  var yapping = summary?.yappingSeconds.toInt() ?? 0;
+  final snapshot = wp.stateSnapshot;
+  final mine = wp.completedSets.where((c) => c.workoutId == wp.workout?.id);
+  final lastEnded = mine.isEmpty
+      ? 0
+      : mine.map((c) => c.endedAt.toInt()).reduce(max);
+  final restEnd = snapshot?.restUntil.toInt() ?? 0;
+  switch (stateAt(snapshot, nowUnix)) {
+    case WorkoutState.WORKOUT_STATE_LIFTING:
+      lifting += max(0, nowUnix - snapshot!.liftingStartedAt.toInt());
+    case WorkoutState.WORKOUT_STATE_RESTING when lastEnded > 0:
+      resting += max(0, nowUnix - lastEnded);
+    case WorkoutState.WORKOUT_STATE_YAPPING when lastEnded > 0:
+      resting += max(0, restEnd - lastEnded);
+      yapping += max(0, nowUnix - restEnd);
+    default:
+  }
+  return _SplitBar(
+    parts: [
       (copy.workout.lifting, lifting, t.lifting),
       (copy.workout.resting, resting, t.resting),
       (copy.workout.yapping, yapping, t.yapping),
-    ];
-    return FlatSection(
-      flush: true,
-      child: _SplitBar(parts: parts, workoutSeconds: _elapsed(wp, nowUnix)),
-    );
-  }
+    ],
+    workoutSeconds: _elapsed(wp, nowUnix),
+  );
 }
 
 /// Whole percents of [seconds] that add up to 100: each rounded down, the
@@ -492,14 +515,10 @@ class _Controls extends StatelessWidget {
   final VoidCallback onToggle;
   final VoidCallback onReset;
 
-  /// Set how long it runs (the countdown); none for the stopwatch.
-  final VoidCallback? onSet;
-
   const _Controls({
     required this.running,
     required this.onToggle,
     required this.onReset,
-    this.onSet,
   });
 
   @override
@@ -517,16 +536,6 @@ class _Controls extends StatelessWidget {
             ),
           ),
         ),
-        if (onSet != null) ...[
-          const SizedBox(width: 12),
-          SizedBox(
-            height: 52,
-            child: OutlinedButton(
-              onPressed: onSet,
-              child: Icon(AppIcons.timer, semanticLabel: c.setLength),
-            ),
-          ),
-        ],
         const SizedBox(width: 12),
         SizedBox(
           height: 52,
@@ -599,14 +608,6 @@ class _Countdown extends StatelessWidget {
 
   const _Countdown({required this.timers, required this.now});
 
-  Future<void> _setLength(BuildContext context) async {
-    final length = await showCountdownLengthDialog(
-      context,
-      timers.countdownLength,
-    );
-    if (length != null) timers.setCountdown(length);
-  }
-
   @override
   Widget build(BuildContext context) {
     return FlatSection(
@@ -614,18 +615,19 @@ class _Countdown extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Tapping the time sets how long it runs.
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => _setLength(context),
-            child: _Timer(read: _countdownReading, now: now),
-          ),
+          // Running: the time left. Stopped: the same big numbers are where
+          // you type how long it runs.
+          timers.countdownRunning
+              ? _Timer(read: _countdownReading, now: now)
+              : _CountdownEntry(timers: timers, now: now),
           const SizedBox(height: 12),
           _Controls(
             running: timers.countdownRunning,
-            onToggle: timers.toggleCountdown,
+            onToggle: () {
+              FocusManager.instance.primaryFocus?.unfocus();
+              timers.toggleCountdown();
+            },
             onReset: timers.resetCountdown,
-            onSet: () => _setLength(context),
           ),
         ],
       ),
@@ -633,102 +635,147 @@ class _Countdown extends StatelessWidget {
   }
 }
 
-/// How long the countdown runs: minutes and seconds, typed. Null when
-/// cancelled or nothing.
-Future<Duration?> showCountdownLengthDialog(
-  BuildContext context,
-  Duration initial,
-) => showDialog<Duration>(
-  context: context,
-  builder: (_) => _LengthDialog(initial: initial),
-);
-
-class _LengthDialog extends StatefulWidget {
-  final Duration initial;
-
-  const _LengthDialog({required this.initial});
-
-  @override
-  State<_LengthDialog> createState() => _LengthDialogState();
+/// Digits typed as a microwave takes them, the last two the seconds:
+/// "5" is 0:05, "130" is 1:30, "1000" is 10:00. At most four.
+String microwaveText(String digits) {
+  final d = digits.replaceAll(RegExp(r'[^0-9]'), '');
+  final kept = d.length > 4 ? d.substring(d.length - 4) : d;
+  final padded = kept.padLeft(3, '0');
+  final minutes = int.parse(padded.substring(0, padded.length - 2));
+  return '$minutes:${padded.substring(padded.length - 2)}';
 }
 
-class _LengthDialogState extends State<_LengthDialog> {
-  late final _minutes = TextEditingController(
-    text: '${widget.initial.inMinutes}',
-  );
-  late final _seconds = TextEditingController(
-    text: (widget.initial.inSeconds % 60).toString().padLeft(2, '0'),
-  );
+/// The length [microwaveText] shows ("1:30" is 90 seconds; "0:99" 99).
+Duration microwaveLength(String text) {
+  final parts = text.split(':');
+  final minutes = int.tryParse(parts.first) ?? 0;
+  final seconds = parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0;
+  return Duration(seconds: minutes * 60 + seconds);
+}
+
+class _MicrowaveFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+    final trimmed = digits.replaceFirst(RegExp(r'^0+'), '');
+    final text = trimmed.isEmpty ? '' : microwaveText(trimmed);
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+}
+
+/// The countdown's big numbers as a box to type into: tap them, type the
+/// time on the number pad, done. Until you type, they show what is set.
+class _CountdownEntry extends StatefulWidget {
+  final WorkoutTimers timers;
+  final DateTime now;
+
+  const _CountdownEntry({required this.timers, required this.now});
+
+  @override
+  State<_CountdownEntry> createState() => _CountdownEntryState();
+}
+
+class _CountdownEntryState extends State<_CountdownEntry> {
+  final _text = TextEditingController();
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (!_focus.hasFocus) _commit();
+      setState(() {});
+    });
+  }
 
   @override
   void dispose() {
-    _minutes.dispose();
-    _seconds.dispose();
+    _text.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
-  void _done() {
-    final m = int.tryParse(_minutes.text.trim()) ?? 0;
-    final s = int.tryParse(_seconds.text.trim()) ?? 0;
-    final total = Duration(seconds: m * 60 + s);
-    Navigator.pop(context, total > Duration.zero ? total : null);
+  /// What was typed becomes the countdown; nothing typed changes nothing.
+  void _commit() {
+    final typed = _text.text;
+    _text.clear();
+    if (typed.isEmpty) return;
+    final length = microwaveLength(typed);
+    if (length > Duration.zero) widget.timers.setCountdown(length);
   }
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final c = copy.clockPage;
-    Widget field(
-      TextEditingController ctl,
-      String label, {
-      bool first = false,
-    }) => Expanded(
-      child: TextField(
-        controller: ctl,
-        autofocus: first,
-        keyboardType: TextInputType.number,
-        inputFormatters: [
-          FilteringTextInputFormatter.digitsOnly,
-          LengthLimitingTextInputFormatter(3),
-        ],
-        textAlign: TextAlign.center,
-        textInputAction: first ? TextInputAction.next : TextInputAction.done,
-        onSubmitted: first ? null : (_) => _done(),
-        onTap: () => ctl.selection = TextSelection(
-          baseOffset: 0,
-          extentOffset: ctl.text.length,
-        ),
-        style: t.mono(
-          TextStyle(fontSize: t.size.display, fontWeight: t.weight.bold),
-        ),
-        decoration: InputDecoration(labelText: label),
-      ),
-    );
-    return AlertDialog(
-      title: Text(c.setLength),
-      content: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          field(_minutes, c.minutes, first: true),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Text(
-              ':',
-              style: t.mono(
-                TextStyle(fontSize: t.size.display, fontWeight: t.weight.bold),
+    final r = _countdownReading(context, widget.now);
+    final editing = _focus.hasFocus;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // As big as the numbers shown when it runs: five mono characters
+        // ("10:00") across the room the big clocks have.
+        final room = constraints.maxWidth - 72;
+        final size = min(t.size.giant * 3, room / 5 / 0.62);
+        final style = t.mono(
+          TextStyle(
+            fontSize: size,
+            fontWeight: t.weight.bold,
+            color: editing ? t.text : r.color,
+            height: 1,
+          ),
+        );
+        return Stack(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 36),
+              child: TextField(
+                controller: _text,
+                focusNode: _focus,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.done,
+                inputFormatters: [_MicrowaveFormatter()],
+                textAlign: TextAlign.center,
+                showCursor: false,
+                style: style,
+                onSubmitted: (_) => _focus.unfocus(),
+                decoration: InputDecoration(
+                  // Until something is typed: what is set, or 0:00 once
+                  // you have started typing over it.
+                  hintText: editing ? '0:00' : r.text,
+                  hintStyle: style.copyWith(color: editing ? t.muted : r.color),
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  filled: false,
+                  isCollapsed: true,
+                  contentPadding: EdgeInsets.zero,
+                ),
               ),
             ),
-          ),
-          field(_seconds, c.seconds),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(c.cancel),
-        ),
-        FilledButton(onPressed: _done, child: Text(c.setButton)),
-      ],
+            Positioned(
+              top: 0,
+              right: 0,
+              child: IconButton(
+                tooltip: copy.clockPage.fullscreen,
+                onPressed: () =>
+                    Navigator.of(context, rootNavigator: true).push(
+                      PageRouteBuilder<void>(
+                        opaque: true,
+                        pageBuilder: (_, __, ___) =>
+                            const FullscreenTimer(read: _countdownReading),
+                      ),
+                    ),
+                icon: Icon(AppIcons.fullscreen, color: t.muted),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

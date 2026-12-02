@@ -28,4 +28,13 @@ void main() {
     final tight = labelWidths([1, 1, 1], [200, 200, 200], 300);
     expect(tight.fold(0.0, (a, b) => a + b), closeTo(300, 0.1));
   });
+
+  test('typed digits read as a microwave takes them', () {
+    expect(microwaveText('5'), '0:05');
+    expect(microwaveText('130'), '1:30');
+    expect(microwaveText('1000'), '10:00');
+    expect(microwaveText('12345'), '23:45');
+    expect(microwaveLength('1:30'), const Duration(seconds: 90));
+    expect(microwaveLength('0:99'), const Duration(seconds: 99));
+  });
 }
