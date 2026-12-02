@@ -138,7 +138,7 @@ fn walk<'a>(mut at: &'a mut Value, segs: &[Seg]) -> Result<&'a mut Value, String
     Ok(at)
 }
 
-/// A new exercise or workout's optional fields, filled in.
+/// A new exercise, muscle or workout's optional fields, filled in.
 fn with_defaults(list_name: Option<&str>, mut value: Value) -> Value {
     let Value::Object(map) = &mut value else {
         return value;
@@ -150,6 +150,18 @@ fn with_defaults(list_name: Option<&str>, mut value: Value) -> Value {
                 .or_insert_with(|| Value::String(String::new()));
             map.entry("from_library")
                 .or_insert_with(|| Value::String(String::new()));
+        }
+        Some("muscles") => {
+            let short: String = map
+                .get("name")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .chars()
+                .take(12)
+                .collect::<String>()
+                .trim()
+                .to_string();
+            map.entry("short_name").or_insert(Value::String(short));
         }
         Some("exercises") => {
             let short: String = map
@@ -389,7 +401,8 @@ pub fn apply(current: &Program, edits: &[Value]) -> Result<Value, EditError> {
         });
     }
     let builtin = builtin_keys();
-    let mut doc = serde_json::to_value(current).expect("a program serialises");
+    // Its muscles listed, so an edit can name one (`muscles[forearms]`).
+    let mut doc = serde_json::to_value(current.normalized()).expect("a program serialises");
     for (index, edit) in edits.iter().enumerate() {
         apply_one(&mut doc, edit, &builtin).map_err(|(path, message)| EditError {
             index,
@@ -410,10 +423,13 @@ pub fn builtin_keys() -> BTreeSet<String> {
 }
 
 /// `program` as an assistant is shown it: without the built-in exercises
-/// it leaves as they are. Returns the document and how many it left out.
+/// it leaves as they are, and without the fields written for older apps
+/// (`recovery.hours`, `volume.targets`, a weighted lift's `muscles`: see
+/// [`Program::normalize`]). Returns the document and how many exercises it
+/// left out.
 pub fn compact(program: &Program) -> (Value, usize) {
     let builtin = builtin_exercises();
-    let mut doc = serde_json::to_value(program).expect("a program serialises");
+    let mut doc = serde_json::to_value(program.normalized()).expect("a program serialises");
     let mut left_out = 0;
     if let Some(Value::Array(list)) = doc.get_mut("exercises") {
         list.retain(|v| {
@@ -423,6 +439,18 @@ pub fn compact(program: &Program) -> (Value, usize) {
             left_out += usize::from(same);
             !same
         });
+        for v in list.iter_mut() {
+            if v.get("weights").is_some() {
+                if let Value::Object(e) = v {
+                    e.remove("muscles");
+                }
+            }
+        }
+    }
+    for (section, field) in [("recovery", "hours"), ("volume", "targets")] {
+        if let Some(Value::Object(map)) = doc.get_mut(section) {
+            map.remove(field);
+        }
     }
     (doc, left_out)
 }

@@ -15219,6 +15219,18 @@ public final class WorkoutOuterClass {
     workout.v1.Settings.MuscleGroup getPrimaryMuscle();
 
     /**
+     * <code>string primary_muscle_key = 8 [json_name = "primaryMuscleKey"];</code>
+     * @return The primaryMuscleKey.
+     */
+    java.lang.String getPrimaryMuscleKey();
+    /**
+     * <code>string primary_muscle_key = 8 [json_name = "primaryMuscleKey"];</code>
+     * @return The bytes for primaryMuscleKey.
+     */
+    com.google.protobuf.ByteString
+        getPrimaryMuscleKeyBytes();
+
+    /**
      * <code>.workout.v1.EquipmentKind equipment = 4 [json_name = "equipment"];</code>
      * @return The enum numeric value on the wire for equipment.
      */
@@ -15264,6 +15276,7 @@ public final class WorkoutOuterClass {
       // @@protoc_insertion_point(message_implements:workout.v1.ExercisePlan)
       ExercisePlanOrBuilder {
     private ExercisePlan() {
+      primaryMuscleKey_ = "";
     }
     public static final int DECISION_FIELD_NUMBER = 1;
     private workout.v1.WorkoutOuterClass.ExerciseDecision decision_;
@@ -15389,6 +15402,53 @@ public final class WorkoutOuterClass {
     private void clearPrimaryMuscle() {
       
       primaryMuscle_ = 0;
+    }
+
+    public static final int PRIMARY_MUSCLE_KEY_FIELD_NUMBER = 8;
+    private java.lang.String primaryMuscleKey_;
+    /**
+     * <code>string primary_muscle_key = 8 [json_name = "primaryMuscleKey"];</code>
+     * @return The primaryMuscleKey.
+     */
+    @java.lang.Override
+    public java.lang.String getPrimaryMuscleKey() {
+      return primaryMuscleKey_;
+    }
+    /**
+     * <code>string primary_muscle_key = 8 [json_name = "primaryMuscleKey"];</code>
+     * @return The bytes for primaryMuscleKey.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getPrimaryMuscleKeyBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(primaryMuscleKey_);
+    }
+    /**
+     * <code>string primary_muscle_key = 8 [json_name = "primaryMuscleKey"];</code>
+     * @param value The primaryMuscleKey to set.
+     */
+    private void setPrimaryMuscleKey(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      primaryMuscleKey_ = value;
+    }
+    /**
+     * <code>string primary_muscle_key = 8 [json_name = "primaryMuscleKey"];</code>
+     */
+    private void clearPrimaryMuscleKey() {
+      
+      primaryMuscleKey_ = getDefaultInstance().getPrimaryMuscleKey();
+    }
+    /**
+     * <code>string primary_muscle_key = 8 [json_name = "primaryMuscleKey"];</code>
+     * @param value The bytes for primaryMuscleKey to set.
+     */
+    private void setPrimaryMuscleKeyBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      primaryMuscleKey_ = value.toStringUtf8();
+      
     }
 
     public static final int EQUIPMENT_FIELD_NUMBER = 4;
@@ -15746,6 +15806,55 @@ public final class WorkoutOuterClass {
       }
 
       /**
+       * <code>string primary_muscle_key = 8 [json_name = "primaryMuscleKey"];</code>
+       * @return The primaryMuscleKey.
+       */
+      @java.lang.Override
+      public java.lang.String getPrimaryMuscleKey() {
+        return instance.getPrimaryMuscleKey();
+      }
+      /**
+       * <code>string primary_muscle_key = 8 [json_name = "primaryMuscleKey"];</code>
+       * @return The bytes for primaryMuscleKey.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getPrimaryMuscleKeyBytes() {
+        return instance.getPrimaryMuscleKeyBytes();
+      }
+      /**
+       * <code>string primary_muscle_key = 8 [json_name = "primaryMuscleKey"];</code>
+       * @param value The primaryMuscleKey to set.
+       * @return This builder for chaining.
+       */
+      public Builder setPrimaryMuscleKey(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setPrimaryMuscleKey(value);
+        return this;
+      }
+      /**
+       * <code>string primary_muscle_key = 8 [json_name = "primaryMuscleKey"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearPrimaryMuscleKey() {
+        copyOnWrite();
+        instance.clearPrimaryMuscleKey();
+        return this;
+      }
+      /**
+       * <code>string primary_muscle_key = 8 [json_name = "primaryMuscleKey"];</code>
+       * @param value The bytes for primaryMuscleKey to set.
+       * @return This builder for chaining.
+       */
+      public Builder setPrimaryMuscleKeyBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setPrimaryMuscleKeyBytes(value);
+        return this;
+      }
+
+      /**
        * <code>.workout.v1.EquipmentKind equipment = 4 [json_name = "equipment"];</code>
        * @return The enum numeric value on the wire for equipment.
        */
@@ -15896,10 +16005,11 @@ public final class WorkoutOuterClass {
               "equipment_",
               "lastPerformedAt_",
               "step_",
+              "primaryMuscleKey_",
             };
             java.lang.String info =
-                "\u0000\u0006\u0000\u0000\u0001\u0007\u0006\u0000\u0000\u0000\u0001\t\u0002\u0007" +
-                "\u0003\f\u0004\f\u0005\u0002\u0007\u0001";
+                "\u0000\u0007\u0000\u0000\u0001\b\u0007\u0000\u0000\u0000\u0001\t\u0002\u0007\u0003" +
+                "\f\u0004\f\u0005\u0002\u0007\u0001\b\u0208";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through
@@ -40411,11 +40521,21 @@ public final class WorkoutOuterClass {
       com.google.protobuf.MessageLiteOrBuilder {
 
     /**
+     * <pre>
+     * The built-in muscle, or unspecified for one of the program's own: key
+     * says which, always.
+     * </pre>
+     *
      * <code>.workout.v1.MuscleGroup muscle = 1 [json_name = "muscle"];</code>
      * @return The enum numeric value on the wire for muscle.
      */
     int getMuscleValue();
     /**
+     * <pre>
+     * The built-in muscle, or unspecified for one of the program's own: key
+     * says which, always.
+     * </pre>
+     *
      * <code>.workout.v1.MuscleGroup muscle = 1 [json_name = "muscle"];</code>
      * @return The muscle.
      */
@@ -40446,12 +40566,24 @@ public final class WorkoutOuterClass {
      * @return The targetHigh.
      */
     int getTargetHigh();
+
+    /**
+     * <code>string key = 5 [json_name = "key"];</code>
+     * @return The key.
+     */
+    java.lang.String getKey();
+    /**
+     * <code>string key = 5 [json_name = "key"];</code>
+     * @return The bytes for key.
+     */
+    com.google.protobuf.ByteString
+        getKeyBytes();
   }
   /**
    * <pre>
-   * Weighted hard sets for one muscle over the rolling last 7 days.
-   * A completed working set counts 1.0 for the exercise's primary muscle
-   * and 0.5 for each secondary; warmups and cancelled sets count 0.
+   * Weighted hard sets for one muscle over the program's window. A
+   * completed working set counts what its lift's weights say for the muscle
+   * (1 a whole set); warmups and cancelled sets count 0.
    * </pre>
    *
    * Protobuf type {@code workout.v1.MuscleVolume}
@@ -40462,10 +40594,16 @@ public final class WorkoutOuterClass {
       // @@protoc_insertion_point(message_implements:workout.v1.MuscleVolume)
       MuscleVolumeOrBuilder {
     private MuscleVolume() {
+      key_ = "";
     }
     public static final int MUSCLE_FIELD_NUMBER = 1;
     private int muscle_;
     /**
+     * <pre>
+     * The built-in muscle, or unspecified for one of the program's own: key
+     * says which, always.
+     * </pre>
+     *
      * <code>.workout.v1.MuscleGroup muscle = 1 [json_name = "muscle"];</code>
      * @return The enum numeric value on the wire for muscle.
      */
@@ -40474,6 +40612,11 @@ public final class WorkoutOuterClass {
       return muscle_;
     }
     /**
+     * <pre>
+     * The built-in muscle, or unspecified for one of the program's own: key
+     * says which, always.
+     * </pre>
+     *
      * <code>.workout.v1.MuscleGroup muscle = 1 [json_name = "muscle"];</code>
      * @return The muscle.
      */
@@ -40483,6 +40626,11 @@ public final class WorkoutOuterClass {
       return result == null ? workout.v1.Settings.MuscleGroup.UNRECOGNIZED : result;
     }
     /**
+     * <pre>
+     * The built-in muscle, or unspecified for one of the program's own: key
+     * says which, always.
+     * </pre>
+     *
      * <code>.workout.v1.MuscleGroup muscle = 1 [json_name = "muscle"];</code>
      * @param value The enum numeric value on the wire for muscle to set.
      */
@@ -40490,6 +40638,11 @@ public final class WorkoutOuterClass {
         muscle_ = value;
     }
     /**
+     * <pre>
+     * The built-in muscle, or unspecified for one of the program's own: key
+     * says which, always.
+     * </pre>
+     *
      * <code>.workout.v1.MuscleGroup muscle = 1 [json_name = "muscle"];</code>
      * @param value The muscle to set.
      */
@@ -40498,6 +40651,11 @@ public final class WorkoutOuterClass {
       
     }
     /**
+     * <pre>
+     * The built-in muscle, or unspecified for one of the program's own: key
+     * says which, always.
+     * </pre>
+     *
      * <code>.workout.v1.MuscleGroup muscle = 1 [json_name = "muscle"];</code>
      */
     private void clearMuscle() {
@@ -40607,6 +40765,53 @@ public final class WorkoutOuterClass {
       targetHigh_ = 0;
     }
 
+    public static final int KEY_FIELD_NUMBER = 5;
+    private java.lang.String key_;
+    /**
+     * <code>string key = 5 [json_name = "key"];</code>
+     * @return The key.
+     */
+    @java.lang.Override
+    public java.lang.String getKey() {
+      return key_;
+    }
+    /**
+     * <code>string key = 5 [json_name = "key"];</code>
+     * @return The bytes for key.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getKeyBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(key_);
+    }
+    /**
+     * <code>string key = 5 [json_name = "key"];</code>
+     * @param value The key to set.
+     */
+    private void setKey(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      key_ = value;
+    }
+    /**
+     * <code>string key = 5 [json_name = "key"];</code>
+     */
+    private void clearKey() {
+      
+      key_ = getDefaultInstance().getKey();
+    }
+    /**
+     * <code>string key = 5 [json_name = "key"];</code>
+     * @param value The bytes for key to set.
+     */
+    private void setKeyBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      key_ = value.toStringUtf8();
+      
+    }
+
     public static workout.v1.WorkoutOuterClass.MuscleVolume parseFrom(
         java.nio.ByteBuffer data)
         throws com.google.protobuf.InvalidProtocolBufferException {
@@ -40690,9 +40895,9 @@ public final class WorkoutOuterClass {
 
     /**
      * <pre>
-     * Weighted hard sets for one muscle over the rolling last 7 days.
-     * A completed working set counts 1.0 for the exercise's primary muscle
-     * and 0.5 for each secondary; warmups and cancelled sets count 0.
+     * Weighted hard sets for one muscle over the program's window. A
+     * completed working set counts what its lift's weights say for the muscle
+     * (1 a whole set); warmups and cancelled sets count 0.
      * </pre>
      *
      * Protobuf type {@code workout.v1.MuscleVolume}
@@ -40709,6 +40914,11 @@ public final class WorkoutOuterClass {
 
 
       /**
+       * <pre>
+       * The built-in muscle, or unspecified for one of the program's own: key
+       * says which, always.
+       * </pre>
+       *
        * <code>.workout.v1.MuscleGroup muscle = 1 [json_name = "muscle"];</code>
        * @return The enum numeric value on the wire for muscle.
        */
@@ -40717,6 +40927,11 @@ public final class WorkoutOuterClass {
         return instance.getMuscleValue();
       }
       /**
+       * <pre>
+       * The built-in muscle, or unspecified for one of the program's own: key
+       * says which, always.
+       * </pre>
+       *
        * <code>.workout.v1.MuscleGroup muscle = 1 [json_name = "muscle"];</code>
        * @param value The muscle to set.
        * @return This builder for chaining.
@@ -40727,6 +40942,11 @@ public final class WorkoutOuterClass {
         return this;
       }
       /**
+       * <pre>
+       * The built-in muscle, or unspecified for one of the program's own: key
+       * says which, always.
+       * </pre>
+       *
        * <code>.workout.v1.MuscleGroup muscle = 1 [json_name = "muscle"];</code>
        * @return The muscle.
        */
@@ -40735,6 +40955,11 @@ public final class WorkoutOuterClass {
         return instance.getMuscle();
       }
       /**
+       * <pre>
+       * The built-in muscle, or unspecified for one of the program's own: key
+       * says which, always.
+       * </pre>
+       *
        * <code>.workout.v1.MuscleGroup muscle = 1 [json_name = "muscle"];</code>
        * @param value The enum numeric value on the wire for muscle to set.
        * @return This builder for chaining.
@@ -40745,6 +40970,11 @@ public final class WorkoutOuterClass {
         return this;
       }
       /**
+       * <pre>
+       * The built-in muscle, or unspecified for one of the program's own: key
+       * says which, always.
+       * </pre>
+       *
        * <code>.workout.v1.MuscleGroup muscle = 1 [json_name = "muscle"];</code>
        * @return This builder for chaining.
        */
@@ -40862,6 +41092,55 @@ public final class WorkoutOuterClass {
         return this;
       }
 
+      /**
+       * <code>string key = 5 [json_name = "key"];</code>
+       * @return The key.
+       */
+      @java.lang.Override
+      public java.lang.String getKey() {
+        return instance.getKey();
+      }
+      /**
+       * <code>string key = 5 [json_name = "key"];</code>
+       * @return The bytes for key.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getKeyBytes() {
+        return instance.getKeyBytes();
+      }
+      /**
+       * <code>string key = 5 [json_name = "key"];</code>
+       * @param value The key to set.
+       * @return This builder for chaining.
+       */
+      public Builder setKey(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setKey(value);
+        return this;
+      }
+      /**
+       * <code>string key = 5 [json_name = "key"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearKey() {
+        copyOnWrite();
+        instance.clearKey();
+        return this;
+      }
+      /**
+       * <code>string key = 5 [json_name = "key"];</code>
+       * @param value The bytes for key to set.
+       * @return This builder for chaining.
+       */
+      public Builder setKeyBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setKeyBytes(value);
+        return this;
+      }
+
       // @@protoc_insertion_point(builder_scope:workout.v1.MuscleVolume)
     }
     @java.lang.Override
@@ -40882,10 +41161,11 @@ public final class WorkoutOuterClass {
               "completedSets7D_",
               "targetLow_",
               "targetHigh_",
+              "key_",
             };
             java.lang.String info =
-                "\u0000\u0004\u0000\u0000\u0001\u0004\u0004\u0000\u0000\u0000\u0001\f\u0002\u0001" +
-                "\u0003\u0004\u0004\u0004";
+                "\u0000\u0005\u0000\u0000\u0001\u0005\u0005\u0000\u0000\u0000\u0001\f\u0002\u0001" +
+                "\u0003\u0004\u0004\u0004\u0005\u0208";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through
@@ -40956,6 +41236,18 @@ public final class WorkoutOuterClass {
     workout.v1.Settings.MuscleGroup getMuscle();
 
     /**
+     * <code>string key = 10 [json_name = "key"];</code>
+     * @return The key.
+     */
+    java.lang.String getKey();
+    /**
+     * <code>string key = 10 [json_name = "key"];</code>
+     * @return The bytes for key.
+     */
+    com.google.protobuf.ByteString
+        getKeyBytes();
+
+    /**
      * <pre>
      * hours until recovered (0 if recovered)
      * </pre>
@@ -40980,6 +41272,7 @@ public final class WorkoutOuterClass {
       // @@protoc_insertion_point(message_implements:workout.v1.MuscleRecoveryStatus)
       MuscleRecoveryStatusOrBuilder {
     private MuscleRecoveryStatus() {
+      key_ = "";
     }
     public static final int MUSCLE_FIELD_NUMBER = 9;
     private int muscle_;
@@ -41021,6 +41314,53 @@ public final class WorkoutOuterClass {
     private void clearMuscle() {
       
       muscle_ = 0;
+    }
+
+    public static final int KEY_FIELD_NUMBER = 10;
+    private java.lang.String key_;
+    /**
+     * <code>string key = 10 [json_name = "key"];</code>
+     * @return The key.
+     */
+    @java.lang.Override
+    public java.lang.String getKey() {
+      return key_;
+    }
+    /**
+     * <code>string key = 10 [json_name = "key"];</code>
+     * @return The bytes for key.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getKeyBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(key_);
+    }
+    /**
+     * <code>string key = 10 [json_name = "key"];</code>
+     * @param value The key to set.
+     */
+    private void setKey(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      key_ = value;
+    }
+    /**
+     * <code>string key = 10 [json_name = "key"];</code>
+     */
+    private void clearKey() {
+      
+      key_ = getDefaultInstance().getKey();
+    }
+    /**
+     * <code>string key = 10 [json_name = "key"];</code>
+     * @param value The bytes for key to set.
+     */
+    private void setKeyBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      key_ = value.toStringUtf8();
+      
     }
 
     public static final int HOURS_REMAINING_FIELD_NUMBER = 6;
@@ -41229,6 +41569,55 @@ public final class WorkoutOuterClass {
       }
 
       /**
+       * <code>string key = 10 [json_name = "key"];</code>
+       * @return The key.
+       */
+      @java.lang.Override
+      public java.lang.String getKey() {
+        return instance.getKey();
+      }
+      /**
+       * <code>string key = 10 [json_name = "key"];</code>
+       * @return The bytes for key.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getKeyBytes() {
+        return instance.getKeyBytes();
+      }
+      /**
+       * <code>string key = 10 [json_name = "key"];</code>
+       * @param value The key to set.
+       * @return This builder for chaining.
+       */
+      public Builder setKey(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setKey(value);
+        return this;
+      }
+      /**
+       * <code>string key = 10 [json_name = "key"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearKey() {
+        copyOnWrite();
+        instance.clearKey();
+        return this;
+      }
+      /**
+       * <code>string key = 10 [json_name = "key"];</code>
+       * @param value The bytes for key to set.
+       * @return This builder for chaining.
+       */
+      public Builder setKeyBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setKeyBytes(value);
+        return this;
+      }
+
+      /**
        * <pre>
        * hours until recovered (0 if recovered)
        * </pre>
@@ -41315,10 +41704,11 @@ public final class WorkoutOuterClass {
               "hoursRemaining_",
               "recovered_",
               "muscle_",
+              "key_",
             };
             java.lang.String info =
-                "\u0000\u0003\u0000\u0000\u0006\t\u0003\u0000\u0000\u0000\u0006\u0002\u0007\u0007" +
-                "\t\f";
+                "\u0000\u0004\u0000\u0000\u0006\n\u0004\u0000\u0000\u0000\u0006\u0002\u0007\u0007" +
+                "\t\f\n\u0208";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through
@@ -44870,6 +45260,17 @@ public final class WorkoutOuterClass {
      * @return The daysUntil.
      */
     int getDaysUntil();
+
+    /**
+     * <pre>
+     * By volume: the sets of the behind muscles' gaps the workout closes,
+     * what it was picked on.
+     * </pre>
+     *
+     * <code>float score = 8 [json_name = "score"];</code>
+     * @return The score.
+     */
+    float getScore();
   }
   /**
    * <pre>
@@ -45405,6 +45806,47 @@ public final class WorkoutOuterClass {
     private void clearDaysUntil() {
       
       daysUntil_ = 0;
+    }
+
+    public static final int SCORE_FIELD_NUMBER = 8;
+    private float score_;
+    /**
+     * <pre>
+     * By volume: the sets of the behind muscles' gaps the workout closes,
+     * what it was picked on.
+     * </pre>
+     *
+     * <code>float score = 8 [json_name = "score"];</code>
+     * @return The score.
+     */
+    @java.lang.Override
+    public float getScore() {
+      return score_;
+    }
+    /**
+     * <pre>
+     * By volume: the sets of the behind muscles' gaps the workout closes,
+     * what it was picked on.
+     * </pre>
+     *
+     * <code>float score = 8 [json_name = "score"];</code>
+     * @param value The score to set.
+     */
+    private void setScore(float value) {
+      
+      score_ = value;
+    }
+    /**
+     * <pre>
+     * By volume: the sets of the behind muscles' gaps the workout closes,
+     * what it was picked on.
+     * </pre>
+     *
+     * <code>float score = 8 [json_name = "score"];</code>
+     */
+    private void clearScore() {
+      
+      score_ = 0F;
     }
 
     public static workout.v1.WorkoutOuterClass.SuggestionReason parseFrom(
@@ -46067,6 +46509,49 @@ public final class WorkoutOuterClass {
         return this;
       }
 
+      /**
+       * <pre>
+       * By volume: the sets of the behind muscles' gaps the workout closes,
+       * what it was picked on.
+       * </pre>
+       *
+       * <code>float score = 8 [json_name = "score"];</code>
+       * @return The score.
+       */
+      @java.lang.Override
+      public float getScore() {
+        return instance.getScore();
+      }
+      /**
+       * <pre>
+       * By volume: the sets of the behind muscles' gaps the workout closes,
+       * what it was picked on.
+       * </pre>
+       *
+       * <code>float score = 8 [json_name = "score"];</code>
+       * @param value The score to set.
+       * @return This builder for chaining.
+       */
+      public Builder setScore(float value) {
+        copyOnWrite();
+        instance.setScore(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * By volume: the sets of the behind muscles' gaps the workout closes,
+       * what it was picked on.
+       * </pre>
+       *
+       * <code>float score = 8 [json_name = "score"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearScore() {
+        copyOnWrite();
+        instance.clearScore();
+        return this;
+      }
+
       // @@protoc_insertion_point(builder_scope:workout.v1.SuggestionReason)
     }
     @java.lang.Override
@@ -46091,10 +46576,11 @@ public final class WorkoutOuterClass {
               "firstLiftRecovering_",
               "rule_",
               "daysUntil_",
+              "score_",
             };
             java.lang.String info =
-                "\u0000\u0006\u0000\u0000\u0001\u0007\u0006\u0000\u0002\u0000\u0001\u001b\u0002\u001b" +
-                "\u0003\u0007\u0005\t\u0006\f\u0007\u0004";
+                "\u0000\u0007\u0000\u0000\u0001\b\u0007\u0000\u0002\u0000\u0001\u001b\u0002\u001b" +
+                "\u0003\u0007\u0005\t\u0006\f\u0007\u0004\b\u0001";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through
@@ -46183,6 +46669,18 @@ public final class WorkoutOuterClass {
      * @return The target.
      */
     int getTarget();
+
+    /**
+     * <code>string key = 4 [json_name = "key"];</code>
+     * @return The key.
+     */
+    java.lang.String getKey();
+    /**
+     * <code>string key = 4 [json_name = "key"];</code>
+     * @return The bytes for key.
+     */
+    com.google.protobuf.ByteString
+        getKeyBytes();
   }
   /**
    * Protobuf type {@code workout.v1.SuggestionMuscle}
@@ -46193,6 +46691,7 @@ public final class WorkoutOuterClass {
       // @@protoc_insertion_point(message_implements:workout.v1.SuggestionMuscle)
       SuggestionMuscleOrBuilder {
     private SuggestionMuscle() {
+      key_ = "";
     }
     public static final int MUSCLE_FIELD_NUMBER = 1;
     private int muscle_;
@@ -46310,6 +46809,53 @@ public final class WorkoutOuterClass {
     private void clearTarget() {
       
       target_ = 0;
+    }
+
+    public static final int KEY_FIELD_NUMBER = 4;
+    private java.lang.String key_;
+    /**
+     * <code>string key = 4 [json_name = "key"];</code>
+     * @return The key.
+     */
+    @java.lang.Override
+    public java.lang.String getKey() {
+      return key_;
+    }
+    /**
+     * <code>string key = 4 [json_name = "key"];</code>
+     * @return The bytes for key.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getKeyBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(key_);
+    }
+    /**
+     * <code>string key = 4 [json_name = "key"];</code>
+     * @param value The key to set.
+     */
+    private void setKey(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      key_ = value;
+    }
+    /**
+     * <code>string key = 4 [json_name = "key"];</code>
+     */
+    private void clearKey() {
+      
+      key_ = getDefaultInstance().getKey();
+    }
+    /**
+     * <code>string key = 4 [json_name = "key"];</code>
+     * @param value The bytes for key to set.
+     */
+    private void setKeyBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      key_ = value.toStringUtf8();
+      
     }
 
     public static workout.v1.WorkoutOuterClass.SuggestionMuscle parseFrom(
@@ -46533,6 +47079,55 @@ public final class WorkoutOuterClass {
         return this;
       }
 
+      /**
+       * <code>string key = 4 [json_name = "key"];</code>
+       * @return The key.
+       */
+      @java.lang.Override
+      public java.lang.String getKey() {
+        return instance.getKey();
+      }
+      /**
+       * <code>string key = 4 [json_name = "key"];</code>
+       * @return The bytes for key.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getKeyBytes() {
+        return instance.getKeyBytes();
+      }
+      /**
+       * <code>string key = 4 [json_name = "key"];</code>
+       * @param value The key to set.
+       * @return This builder for chaining.
+       */
+      public Builder setKey(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setKey(value);
+        return this;
+      }
+      /**
+       * <code>string key = 4 [json_name = "key"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearKey() {
+        copyOnWrite();
+        instance.clearKey();
+        return this;
+      }
+      /**
+       * <code>string key = 4 [json_name = "key"];</code>
+       * @param value The bytes for key to set.
+       * @return This builder for chaining.
+       */
+      public Builder setKeyBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setKeyBytes(value);
+        return this;
+      }
+
       // @@protoc_insertion_point(builder_scope:workout.v1.SuggestionMuscle)
     }
     @java.lang.Override
@@ -46552,10 +47147,11 @@ public final class WorkoutOuterClass {
               "muscle_",
               "sets7D_",
               "target_",
+              "key_",
             };
             java.lang.String info =
-                "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0000\u0000\u0001\f\u0002\u0001" +
-                "\u0003\u0004";
+                "\u0000\u0004\u0000\u0000\u0001\u0004\u0004\u0000\u0000\u0000\u0001\f\u0002\u0001" +
+                "\u0003\u0004\u0004\u0208";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through
@@ -46634,6 +47230,18 @@ public final class WorkoutOuterClass {
      * @return The hoursRemaining.
      */
     int getHoursRemaining();
+
+    /**
+     * <code>string key = 3 [json_name = "key"];</code>
+     * @return The key.
+     */
+    java.lang.String getKey();
+    /**
+     * <code>string key = 3 [json_name = "key"];</code>
+     * @return The bytes for key.
+     */
+    com.google.protobuf.ByteString
+        getKeyBytes();
   }
   /**
    * Protobuf type {@code workout.v1.RecoveringMuscle}
@@ -46644,6 +47252,7 @@ public final class WorkoutOuterClass {
       // @@protoc_insertion_point(message_implements:workout.v1.RecoveringMuscle)
       RecoveringMuscleOrBuilder {
     private RecoveringMuscle() {
+      key_ = "";
     }
     public static final int MUSCLE_FIELD_NUMBER = 1;
     private int muscle_;
@@ -46723,6 +47332,53 @@ public final class WorkoutOuterClass {
     private void clearHoursRemaining() {
       
       hoursRemaining_ = 0;
+    }
+
+    public static final int KEY_FIELD_NUMBER = 3;
+    private java.lang.String key_;
+    /**
+     * <code>string key = 3 [json_name = "key"];</code>
+     * @return The key.
+     */
+    @java.lang.Override
+    public java.lang.String getKey() {
+      return key_;
+    }
+    /**
+     * <code>string key = 3 [json_name = "key"];</code>
+     * @return The bytes for key.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getKeyBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(key_);
+    }
+    /**
+     * <code>string key = 3 [json_name = "key"];</code>
+     * @param value The key to set.
+     */
+    private void setKey(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      key_ = value;
+    }
+    /**
+     * <code>string key = 3 [json_name = "key"];</code>
+     */
+    private void clearKey() {
+      
+      key_ = getDefaultInstance().getKey();
+    }
+    /**
+     * <code>string key = 3 [json_name = "key"];</code>
+     * @param value The bytes for key to set.
+     */
+    private void setKeyBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      key_ = value.toStringUtf8();
+      
     }
 
     public static workout.v1.WorkoutOuterClass.RecoveringMuscle parseFrom(
@@ -46906,6 +47562,55 @@ public final class WorkoutOuterClass {
         return this;
       }
 
+      /**
+       * <code>string key = 3 [json_name = "key"];</code>
+       * @return The key.
+       */
+      @java.lang.Override
+      public java.lang.String getKey() {
+        return instance.getKey();
+      }
+      /**
+       * <code>string key = 3 [json_name = "key"];</code>
+       * @return The bytes for key.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getKeyBytes() {
+        return instance.getKeyBytes();
+      }
+      /**
+       * <code>string key = 3 [json_name = "key"];</code>
+       * @param value The key to set.
+       * @return This builder for chaining.
+       */
+      public Builder setKey(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setKey(value);
+        return this;
+      }
+      /**
+       * <code>string key = 3 [json_name = "key"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearKey() {
+        copyOnWrite();
+        instance.clearKey();
+        return this;
+      }
+      /**
+       * <code>string key = 3 [json_name = "key"];</code>
+       * @param value The bytes for key to set.
+       * @return This builder for chaining.
+       */
+      public Builder setKeyBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setKeyBytes(value);
+        return this;
+      }
+
       // @@protoc_insertion_point(builder_scope:workout.v1.RecoveringMuscle)
     }
     @java.lang.Override
@@ -46924,10 +47629,11 @@ public final class WorkoutOuterClass {
             java.lang.Object[] objects = new java.lang.Object[] {
               "muscle_",
               "hoursRemaining_",
+              "key_",
             };
             java.lang.String info =
-                "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0000\u0000\u0001\f\u0002\u0004" +
-                "";
+                "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0000\u0000\u0001\f\u0002\u0004" +
+                "\u0003\u0208";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through
@@ -48218,7 +48924,8 @@ public final class WorkoutOuterClass {
 
     /**
      * <pre>
-     * The muscles, in Home's order.
+     * The muscles, in Home's order: the built-in ones (unspecified for a
+     * program's own), and every one by key.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48227,7 +48934,8 @@ public final class WorkoutOuterClass {
     java.util.List<workout.v1.Settings.MuscleGroup> getMusclesList();
     /**
      * <pre>
-     * The muscles, in Home's order.
+     * The muscles, in Home's order: the built-in ones (unspecified for a
+     * program's own), and every one by key.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48236,7 +48944,8 @@ public final class WorkoutOuterClass {
     int getMusclesCount();
     /**
      * <pre>
-     * The muscles, in Home's order.
+     * The muscles, in Home's order: the built-in ones (unspecified for a
+     * program's own), and every one by key.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48246,7 +48955,8 @@ public final class WorkoutOuterClass {
     workout.v1.Settings.MuscleGroup getMuscles(int index);
     /**
      * <pre>
-     * The muscles, in Home's order.
+     * The muscles, in Home's order: the built-in ones (unspecified for a
+     * program's own), and every one by key.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48256,7 +48966,8 @@ public final class WorkoutOuterClass {
     getMusclesValueList();
     /**
      * <pre>
-     * The muscles, in Home's order.
+     * The muscles, in Home's order: the built-in ones (unspecified for a
+     * program's own), and every one by key.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48264,6 +48975,31 @@ public final class WorkoutOuterClass {
      * @return The enum numeric value on the wire of muscles at the given index.
      */
     int getMusclesValue(int index);
+
+    /**
+     * <code>repeated string muscle_keys = 4 [json_name = "muscleKeys"];</code>
+     * @return A list containing the muscleKeys.
+     */
+    java.util.List<java.lang.String>
+        getMuscleKeysList();
+    /**
+     * <code>repeated string muscle_keys = 4 [json_name = "muscleKeys"];</code>
+     * @return The count of muscleKeys.
+     */
+    int getMuscleKeysCount();
+    /**
+     * <code>repeated string muscle_keys = 4 [json_name = "muscleKeys"];</code>
+     * @param index The index of the element to return.
+     * @return The muscleKeys at the given index.
+     */
+    java.lang.String getMuscleKeys(int index);
+    /**
+     * <code>repeated string muscle_keys = 4 [json_name = "muscleKeys"];</code>
+     * @param index The index of the element to return.
+     * @return The muscleKeys at the given index.
+     */
+    com.google.protobuf.ByteString
+        getMuscleKeysBytes(int index);
   }
   /**
    * <pre>
@@ -48281,6 +49017,7 @@ public final class WorkoutOuterClass {
       templateId_ = "";
       libraryId_ = "";
       muscles_ = emptyIntList();
+      muscleKeys_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
     }
     public static final int TEMPLATE_ID_FIELD_NUMBER = 1;
     private java.lang.String templateId_;
@@ -48410,7 +49147,8 @@ public final class WorkoutOuterClass {
             };
     /**
      * <pre>
-     * The muscles, in Home's order.
+     * The muscles, in Home's order: the built-in ones (unspecified for a
+     * program's own), and every one by key.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48423,7 +49161,8 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * The muscles, in Home's order.
+     * The muscles, in Home's order: the built-in ones (unspecified for a
+     * program's own), and every one by key.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48435,7 +49174,8 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * The muscles, in Home's order.
+     * The muscles, in Home's order: the built-in ones (unspecified for a
+     * program's own), and every one by key.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48449,7 +49189,8 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * The muscles, in Home's order.
+     * The muscles, in Home's order: the built-in ones (unspecified for a
+     * program's own), and every one by key.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48462,7 +49203,8 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * The muscles, in Home's order.
+     * The muscles, in Home's order: the built-in ones (unspecified for a
+     * program's own), and every one by key.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48483,7 +49225,8 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * The muscles, in Home's order.
+     * The muscles, in Home's order: the built-in ones (unspecified for a
+     * program's own), and every one by key.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48498,7 +49241,8 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * The muscles, in Home's order.
+     * The muscles, in Home's order: the built-in ones (unspecified for a
+     * program's own), and every one by key.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48511,7 +49255,8 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * The muscles, in Home's order.
+     * The muscles, in Home's order: the built-in ones (unspecified for a
+     * program's own), and every one by key.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48526,7 +49271,8 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * The muscles, in Home's order.
+     * The muscles, in Home's order: the built-in ones (unspecified for a
+     * program's own), and every one by key.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48536,7 +49282,8 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * The muscles, in Home's order.
+     * The muscles, in Home's order: the built-in ones (unspecified for a
+     * program's own), and every one by key.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48549,7 +49296,8 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * The muscles, in Home's order.
+     * The muscles, in Home's order: the built-in ones (unspecified for a
+     * program's own), and every one by key.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48561,7 +49309,8 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * The muscles, in Home's order.
+     * The muscles, in Home's order: the built-in ones (unspecified for a
+     * program's own), and every one by key.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48573,6 +49322,99 @@ public final class WorkoutOuterClass {
       for (int value : values) {
         muscles_.addInt(value);
       }
+    }
+
+    public static final int MUSCLE_KEYS_FIELD_NUMBER = 4;
+    private com.google.protobuf.Internal.ProtobufList<java.lang.String> muscleKeys_;
+    /**
+     * <code>repeated string muscle_keys = 4 [json_name = "muscleKeys"];</code>
+     * @return A list containing the muscleKeys.
+     */
+    @java.lang.Override
+    public java.util.List<java.lang.String> getMuscleKeysList() {
+      return muscleKeys_;
+    }
+    /**
+     * <code>repeated string muscle_keys = 4 [json_name = "muscleKeys"];</code>
+     * @return The count of muscleKeys.
+     */
+    @java.lang.Override
+    public int getMuscleKeysCount() {
+      return muscleKeys_.size();
+    }
+    /**
+     * <code>repeated string muscle_keys = 4 [json_name = "muscleKeys"];</code>
+     * @param index The index of the element to return.
+     * @return The muscleKeys at the given index.
+     */
+    @java.lang.Override
+    public java.lang.String getMuscleKeys(int index) {
+      return muscleKeys_.get(index);
+    }
+    /**
+     * <code>repeated string muscle_keys = 4 [json_name = "muscleKeys"];</code>
+     * @param index The index of the value to return.
+     * @return The bytes of the muscleKeys at the given index.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getMuscleKeysBytes(int index) {
+      return com.google.protobuf.ByteString.copyFromUtf8(
+          muscleKeys_.get(index));
+    }
+    private void ensureMuscleKeysIsMutable() {
+      com.google.protobuf.Internal.ProtobufList<java.lang.String> tmp =
+          muscleKeys_;  if (!tmp.isModifiable()) {
+        muscleKeys_ =
+            com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+       }
+    }
+    /**
+     * <code>repeated string muscle_keys = 4 [json_name = "muscleKeys"];</code>
+     * @param index The index to set the value at.
+     * @param value The muscleKeys to set.
+     */
+    private void setMuscleKeys(
+        int index, java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  ensureMuscleKeysIsMutable();
+      muscleKeys_.set(index, value);
+    }
+    /**
+     * <code>repeated string muscle_keys = 4 [json_name = "muscleKeys"];</code>
+     * @param value The muscleKeys to add.
+     */
+    private void addMuscleKeys(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  ensureMuscleKeysIsMutable();
+      muscleKeys_.add(value);
+    }
+    /**
+     * <code>repeated string muscle_keys = 4 [json_name = "muscleKeys"];</code>
+     * @param values The muscleKeys to add.
+     */
+    private void addAllMuscleKeys(
+        java.lang.Iterable<java.lang.String> values) {
+      ensureMuscleKeysIsMutable();
+      com.google.protobuf.AbstractMessageLite.addAll(
+          values, muscleKeys_);
+    }
+    /**
+     * <code>repeated string muscle_keys = 4 [json_name = "muscleKeys"];</code>
+     */
+    private void clearMuscleKeys() {
+      muscleKeys_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
+    }
+    /**
+     * <code>repeated string muscle_keys = 4 [json_name = "muscleKeys"];</code>
+     * @param value The bytes of the muscleKeys to add.
+     */
+    private void addMuscleKeysBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      ensureMuscleKeysIsMutable();
+      muscleKeys_.add(value.toStringUtf8());
     }
 
     public static workout.v1.WorkoutOuterClass.RotationAddition parseFrom(
@@ -48794,7 +49636,8 @@ public final class WorkoutOuterClass {
 
       /**
        * <pre>
-       * The muscles, in Home's order.
+       * The muscles, in Home's order: the built-in ones (unspecified for a
+       * program's own), and every one by key.
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48806,7 +49649,8 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * The muscles, in Home's order.
+       * The muscles, in Home's order: the built-in ones (unspecified for a
+       * program's own), and every one by key.
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48818,7 +49662,8 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * The muscles, in Home's order.
+       * The muscles, in Home's order: the built-in ones (unspecified for a
+       * program's own), and every one by key.
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48831,7 +49676,8 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * The muscles, in Home's order.
+       * The muscles, in Home's order: the built-in ones (unspecified for a
+       * program's own), and every one by key.
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48847,7 +49693,8 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * The muscles, in Home's order.
+       * The muscles, in Home's order: the built-in ones (unspecified for a
+       * program's own), and every one by key.
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48861,7 +49708,8 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * The muscles, in Home's order.
+       * The muscles, in Home's order: the built-in ones (unspecified for a
+       * program's own), and every one by key.
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48875,7 +49723,8 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * The muscles, in Home's order.
+       * The muscles, in Home's order: the built-in ones (unspecified for a
+       * program's own), and every one by key.
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48888,7 +49737,8 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * The muscles, in Home's order.
+       * The muscles, in Home's order: the built-in ones (unspecified for a
+       * program's own), and every one by key.
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48902,7 +49752,8 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * The muscles, in Home's order.
+       * The muscles, in Home's order: the built-in ones (unspecified for a
+       * program's own), and every one by key.
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48915,7 +49766,8 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * The muscles, in Home's order.
+       * The muscles, in Home's order: the built-in ones (unspecified for a
+       * program's own), and every one by key.
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48931,7 +49783,8 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * The muscles, in Home's order.
+       * The muscles, in Home's order: the built-in ones (unspecified for a
+       * program's own), and every one by key.
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48944,7 +49797,8 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * The muscles, in Home's order.
+       * The muscles, in Home's order: the built-in ones (unspecified for a
+       * program's own), and every one by key.
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 3 [json_name = "muscles"];</code>
@@ -48955,6 +49809,98 @@ public final class WorkoutOuterClass {
           java.lang.Iterable<java.lang.Integer> values) {
         copyOnWrite();
         instance.addAllMusclesValue(values);
+        return this;
+      }
+
+      /**
+       * <code>repeated string muscle_keys = 4 [json_name = "muscleKeys"];</code>
+       * @return A list containing the muscleKeys.
+       */
+      @java.lang.Override
+      public java.util.List<java.lang.String>
+          getMuscleKeysList() {
+        return java.util.Collections.unmodifiableList(
+            instance.getMuscleKeysList());
+      }
+      /**
+       * <code>repeated string muscle_keys = 4 [json_name = "muscleKeys"];</code>
+       * @return The count of muscleKeys.
+       */
+      @java.lang.Override
+      public int getMuscleKeysCount() {
+        return instance.getMuscleKeysCount();
+      }
+      /**
+       * <code>repeated string muscle_keys = 4 [json_name = "muscleKeys"];</code>
+       * @param index The index of the element to return.
+       * @return The muscleKeys at the given index.
+       */
+      @java.lang.Override
+      public java.lang.String getMuscleKeys(int index) {
+        return instance.getMuscleKeys(index);
+      }
+      /**
+       * <code>repeated string muscle_keys = 4 [json_name = "muscleKeys"];</code>
+       * @param index The index of the value to return.
+       * @return The bytes of the muscleKeys at the given index.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getMuscleKeysBytes(int index) {
+        return instance.getMuscleKeysBytes(index);
+      }
+      /**
+       * <code>repeated string muscle_keys = 4 [json_name = "muscleKeys"];</code>
+       * @param index The index to set the value at.
+       * @param value The muscleKeys to set.
+       * @return This builder for chaining.
+       */
+      public Builder setMuscleKeys(
+          int index, java.lang.String value) {
+        copyOnWrite();
+        instance.setMuscleKeys(index, value);
+        return this;
+      }
+      /**
+       * <code>repeated string muscle_keys = 4 [json_name = "muscleKeys"];</code>
+       * @param value The muscleKeys to add.
+       * @return This builder for chaining.
+       */
+      public Builder addMuscleKeys(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.addMuscleKeys(value);
+        return this;
+      }
+      /**
+       * <code>repeated string muscle_keys = 4 [json_name = "muscleKeys"];</code>
+       * @param values The muscleKeys to add.
+       * @return This builder for chaining.
+       */
+      public Builder addAllMuscleKeys(
+          java.lang.Iterable<java.lang.String> values) {
+        copyOnWrite();
+        instance.addAllMuscleKeys(values);
+        return this;
+      }
+      /**
+       * <code>repeated string muscle_keys = 4 [json_name = "muscleKeys"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearMuscleKeys() {
+        copyOnWrite();
+        instance.clearMuscleKeys();
+        return this;
+      }
+      /**
+       * <code>repeated string muscle_keys = 4 [json_name = "muscleKeys"];</code>
+       * @param value The bytes of the muscleKeys to add.
+       * @return This builder for chaining.
+       */
+      public Builder addMuscleKeysBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.addMuscleKeysBytes(value);
         return this;
       }
 
@@ -48977,10 +49923,11 @@ public final class WorkoutOuterClass {
               "templateId_",
               "libraryId_",
               "muscles_",
+              "muscleKeys_",
             };
             java.lang.String info =
-                "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0001\u0000\u0001\u0208\u0002\u0208" +
-                "\u0003,";
+                "\u0000\u0004\u0000\u0000\u0001\u0004\u0004\u0000\u0002\u0000\u0001\u0208\u0002\u0208" +
+                "\u0003,\u0004\u021a";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through
@@ -49052,7 +49999,8 @@ public final class WorkoutOuterClass {
 
     /**
      * <pre>
-     * GAP: every muscle nothing trains.
+     * GAP: every muscle nothing trains (the built-in ones, and every one by
+     * key).
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49061,7 +50009,8 @@ public final class WorkoutOuterClass {
     java.util.List<workout.v1.Settings.MuscleGroup> getMusclesList();
     /**
      * <pre>
-     * GAP: every muscle nothing trains.
+     * GAP: every muscle nothing trains (the built-in ones, and every one by
+     * key).
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49070,7 +50019,8 @@ public final class WorkoutOuterClass {
     int getMusclesCount();
     /**
      * <pre>
-     * GAP: every muscle nothing trains.
+     * GAP: every muscle nothing trains (the built-in ones, and every one by
+     * key).
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49080,7 +50030,8 @@ public final class WorkoutOuterClass {
     workout.v1.Settings.MuscleGroup getMuscles(int index);
     /**
      * <pre>
-     * GAP: every muscle nothing trains.
+     * GAP: every muscle nothing trains (the built-in ones, and every one by
+     * key).
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49090,7 +50041,8 @@ public final class WorkoutOuterClass {
     getMusclesValueList();
     /**
      * <pre>
-     * GAP: every muscle nothing trains.
+     * GAP: every muscle nothing trains (the built-in ones, and every one by
+     * key).
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49098,6 +50050,31 @@ public final class WorkoutOuterClass {
      * @return The enum numeric value on the wire of muscles at the given index.
      */
     int getMusclesValue(int index);
+
+    /**
+     * <code>repeated string muscle_keys = 6 [json_name = "muscleKeys"];</code>
+     * @return A list containing the muscleKeys.
+     */
+    java.util.List<java.lang.String>
+        getMuscleKeysList();
+    /**
+     * <code>repeated string muscle_keys = 6 [json_name = "muscleKeys"];</code>
+     * @return The count of muscleKeys.
+     */
+    int getMuscleKeysCount();
+    /**
+     * <code>repeated string muscle_keys = 6 [json_name = "muscleKeys"];</code>
+     * @param index The index of the element to return.
+     * @return The muscleKeys at the given index.
+     */
+    java.lang.String getMuscleKeys(int index);
+    /**
+     * <code>repeated string muscle_keys = 6 [json_name = "muscleKeys"];</code>
+     * @param index The index of the element to return.
+     * @return The muscleKeys at the given index.
+     */
+    com.google.protobuf.ByteString
+        getMuscleKeysBytes(int index);
 
     /**
      * <pre>
@@ -49166,6 +50143,7 @@ public final class WorkoutOuterClass {
       RotationWarningOrBuilder {
     private RotationWarning() {
       muscles_ = emptyIntList();
+      muscleKeys_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
       templateIds_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
     }
     public static final int KIND_FIELD_NUMBER = 1;
@@ -49224,7 +50202,8 @@ public final class WorkoutOuterClass {
             };
     /**
      * <pre>
-     * GAP: every muscle nothing trains.
+     * GAP: every muscle nothing trains (the built-in ones, and every one by
+     * key).
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49237,7 +50216,8 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * GAP: every muscle nothing trains.
+     * GAP: every muscle nothing trains (the built-in ones, and every one by
+     * key).
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49249,7 +50229,8 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * GAP: every muscle nothing trains.
+     * GAP: every muscle nothing trains (the built-in ones, and every one by
+     * key).
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49263,7 +50244,8 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * GAP: every muscle nothing trains.
+     * GAP: every muscle nothing trains (the built-in ones, and every one by
+     * key).
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49276,7 +50258,8 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * GAP: every muscle nothing trains.
+     * GAP: every muscle nothing trains (the built-in ones, and every one by
+     * key).
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49297,7 +50280,8 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * GAP: every muscle nothing trains.
+     * GAP: every muscle nothing trains (the built-in ones, and every one by
+     * key).
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49312,7 +50296,8 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * GAP: every muscle nothing trains.
+     * GAP: every muscle nothing trains (the built-in ones, and every one by
+     * key).
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49325,7 +50310,8 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * GAP: every muscle nothing trains.
+     * GAP: every muscle nothing trains (the built-in ones, and every one by
+     * key).
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49340,7 +50326,8 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * GAP: every muscle nothing trains.
+     * GAP: every muscle nothing trains (the built-in ones, and every one by
+     * key).
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49350,7 +50337,8 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * GAP: every muscle nothing trains.
+     * GAP: every muscle nothing trains (the built-in ones, and every one by
+     * key).
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49363,7 +50351,8 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * GAP: every muscle nothing trains.
+     * GAP: every muscle nothing trains (the built-in ones, and every one by
+     * key).
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49375,7 +50364,8 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * GAP: every muscle nothing trains.
+     * GAP: every muscle nothing trains (the built-in ones, and every one by
+     * key).
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49387,6 +50377,99 @@ public final class WorkoutOuterClass {
       for (int value : values) {
         muscles_.addInt(value);
       }
+    }
+
+    public static final int MUSCLE_KEYS_FIELD_NUMBER = 6;
+    private com.google.protobuf.Internal.ProtobufList<java.lang.String> muscleKeys_;
+    /**
+     * <code>repeated string muscle_keys = 6 [json_name = "muscleKeys"];</code>
+     * @return A list containing the muscleKeys.
+     */
+    @java.lang.Override
+    public java.util.List<java.lang.String> getMuscleKeysList() {
+      return muscleKeys_;
+    }
+    /**
+     * <code>repeated string muscle_keys = 6 [json_name = "muscleKeys"];</code>
+     * @return The count of muscleKeys.
+     */
+    @java.lang.Override
+    public int getMuscleKeysCount() {
+      return muscleKeys_.size();
+    }
+    /**
+     * <code>repeated string muscle_keys = 6 [json_name = "muscleKeys"];</code>
+     * @param index The index of the element to return.
+     * @return The muscleKeys at the given index.
+     */
+    @java.lang.Override
+    public java.lang.String getMuscleKeys(int index) {
+      return muscleKeys_.get(index);
+    }
+    /**
+     * <code>repeated string muscle_keys = 6 [json_name = "muscleKeys"];</code>
+     * @param index The index of the value to return.
+     * @return The bytes of the muscleKeys at the given index.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getMuscleKeysBytes(int index) {
+      return com.google.protobuf.ByteString.copyFromUtf8(
+          muscleKeys_.get(index));
+    }
+    private void ensureMuscleKeysIsMutable() {
+      com.google.protobuf.Internal.ProtobufList<java.lang.String> tmp =
+          muscleKeys_;  if (!tmp.isModifiable()) {
+        muscleKeys_ =
+            com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+       }
+    }
+    /**
+     * <code>repeated string muscle_keys = 6 [json_name = "muscleKeys"];</code>
+     * @param index The index to set the value at.
+     * @param value The muscleKeys to set.
+     */
+    private void setMuscleKeys(
+        int index, java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  ensureMuscleKeysIsMutable();
+      muscleKeys_.set(index, value);
+    }
+    /**
+     * <code>repeated string muscle_keys = 6 [json_name = "muscleKeys"];</code>
+     * @param value The muscleKeys to add.
+     */
+    private void addMuscleKeys(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  ensureMuscleKeysIsMutable();
+      muscleKeys_.add(value);
+    }
+    /**
+     * <code>repeated string muscle_keys = 6 [json_name = "muscleKeys"];</code>
+     * @param values The muscleKeys to add.
+     */
+    private void addAllMuscleKeys(
+        java.lang.Iterable<java.lang.String> values) {
+      ensureMuscleKeysIsMutable();
+      com.google.protobuf.AbstractMessageLite.addAll(
+          values, muscleKeys_);
+    }
+    /**
+     * <code>repeated string muscle_keys = 6 [json_name = "muscleKeys"];</code>
+     */
+    private void clearMuscleKeys() {
+      muscleKeys_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
+    }
+    /**
+     * <code>repeated string muscle_keys = 6 [json_name = "muscleKeys"];</code>
+     * @param value The bytes of the muscleKeys to add.
+     */
+    private void addMuscleKeysBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      ensureMuscleKeysIsMutable();
+      muscleKeys_.add(value.toStringUtf8());
     }
 
     public static final int TEMPLATE_IDS_FIELD_NUMBER = 3;
@@ -49725,7 +50808,8 @@ public final class WorkoutOuterClass {
 
       /**
        * <pre>
-       * GAP: every muscle nothing trains.
+       * GAP: every muscle nothing trains (the built-in ones, and every one by
+       * key).
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49737,7 +50821,8 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * GAP: every muscle nothing trains.
+       * GAP: every muscle nothing trains (the built-in ones, and every one by
+       * key).
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49749,7 +50834,8 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * GAP: every muscle nothing trains.
+       * GAP: every muscle nothing trains (the built-in ones, and every one by
+       * key).
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49762,7 +50848,8 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * GAP: every muscle nothing trains.
+       * GAP: every muscle nothing trains (the built-in ones, and every one by
+       * key).
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49778,7 +50865,8 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * GAP: every muscle nothing trains.
+       * GAP: every muscle nothing trains (the built-in ones, and every one by
+       * key).
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49792,7 +50880,8 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * GAP: every muscle nothing trains.
+       * GAP: every muscle nothing trains (the built-in ones, and every one by
+       * key).
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49806,7 +50895,8 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * GAP: every muscle nothing trains.
+       * GAP: every muscle nothing trains (the built-in ones, and every one by
+       * key).
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49819,7 +50909,8 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * GAP: every muscle nothing trains.
+       * GAP: every muscle nothing trains (the built-in ones, and every one by
+       * key).
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49833,7 +50924,8 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * GAP: every muscle nothing trains.
+       * GAP: every muscle nothing trains (the built-in ones, and every one by
+       * key).
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49846,7 +50938,8 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * GAP: every muscle nothing trains.
+       * GAP: every muscle nothing trains (the built-in ones, and every one by
+       * key).
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49862,7 +50955,8 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * GAP: every muscle nothing trains.
+       * GAP: every muscle nothing trains (the built-in ones, and every one by
+       * key).
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49875,7 +50969,8 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * GAP: every muscle nothing trains.
+       * GAP: every muscle nothing trains (the built-in ones, and every one by
+       * key).
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 2 [json_name = "muscles"];</code>
@@ -49886,6 +50981,98 @@ public final class WorkoutOuterClass {
           java.lang.Iterable<java.lang.Integer> values) {
         copyOnWrite();
         instance.addAllMusclesValue(values);
+        return this;
+      }
+
+      /**
+       * <code>repeated string muscle_keys = 6 [json_name = "muscleKeys"];</code>
+       * @return A list containing the muscleKeys.
+       */
+      @java.lang.Override
+      public java.util.List<java.lang.String>
+          getMuscleKeysList() {
+        return java.util.Collections.unmodifiableList(
+            instance.getMuscleKeysList());
+      }
+      /**
+       * <code>repeated string muscle_keys = 6 [json_name = "muscleKeys"];</code>
+       * @return The count of muscleKeys.
+       */
+      @java.lang.Override
+      public int getMuscleKeysCount() {
+        return instance.getMuscleKeysCount();
+      }
+      /**
+       * <code>repeated string muscle_keys = 6 [json_name = "muscleKeys"];</code>
+       * @param index The index of the element to return.
+       * @return The muscleKeys at the given index.
+       */
+      @java.lang.Override
+      public java.lang.String getMuscleKeys(int index) {
+        return instance.getMuscleKeys(index);
+      }
+      /**
+       * <code>repeated string muscle_keys = 6 [json_name = "muscleKeys"];</code>
+       * @param index The index of the value to return.
+       * @return The bytes of the muscleKeys at the given index.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getMuscleKeysBytes(int index) {
+        return instance.getMuscleKeysBytes(index);
+      }
+      /**
+       * <code>repeated string muscle_keys = 6 [json_name = "muscleKeys"];</code>
+       * @param index The index to set the value at.
+       * @param value The muscleKeys to set.
+       * @return This builder for chaining.
+       */
+      public Builder setMuscleKeys(
+          int index, java.lang.String value) {
+        copyOnWrite();
+        instance.setMuscleKeys(index, value);
+        return this;
+      }
+      /**
+       * <code>repeated string muscle_keys = 6 [json_name = "muscleKeys"];</code>
+       * @param value The muscleKeys to add.
+       * @return This builder for chaining.
+       */
+      public Builder addMuscleKeys(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.addMuscleKeys(value);
+        return this;
+      }
+      /**
+       * <code>repeated string muscle_keys = 6 [json_name = "muscleKeys"];</code>
+       * @param values The muscleKeys to add.
+       * @return This builder for chaining.
+       */
+      public Builder addAllMuscleKeys(
+          java.lang.Iterable<java.lang.String> values) {
+        copyOnWrite();
+        instance.addAllMuscleKeys(values);
+        return this;
+      }
+      /**
+       * <code>repeated string muscle_keys = 6 [json_name = "muscleKeys"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearMuscleKeys() {
+        copyOnWrite();
+        instance.clearMuscleKeys();
+        return this;
+      }
+      /**
+       * <code>repeated string muscle_keys = 6 [json_name = "muscleKeys"];</code>
+       * @param value The bytes of the muscleKeys to add.
+       * @return This builder for chaining.
+       */
+      public Builder addMuscleKeysBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.addMuscleKeysBytes(value);
         return this;
       }
 
@@ -50106,10 +51293,11 @@ public final class WorkoutOuterClass {
               "templateIds_",
               "shared_",
               "of_",
+              "muscleKeys_",
             };
             java.lang.String info =
-                "\u0000\u0005\u0000\u0000\u0001\u0005\u0005\u0000\u0002\u0000\u0001\f\u0002,\u0003" +
-                "\u021a\u0004\u0004\u0005\u0004";
+                "\u0000\u0006\u0000\u0000\u0001\u0006\u0006\u0000\u0003\u0000\u0001\f\u0002,\u0003" +
+                "\u021a\u0004\u0004\u0005\u0004\u0006\u021a";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through
@@ -79959,7 +81147,7 @@ public final class WorkoutOuterClass {
 
     /**
      * <pre>
-     * primary first
+     * The built-in muscles it trains, primary first.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -79968,7 +81156,7 @@ public final class WorkoutOuterClass {
     java.util.List<workout.v1.Settings.MuscleGroup> getMusclesList();
     /**
      * <pre>
-     * primary first
+     * The built-in muscles it trains, primary first.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -79977,7 +81165,7 @@ public final class WorkoutOuterClass {
     int getMusclesCount();
     /**
      * <pre>
-     * primary first
+     * The built-in muscles it trains, primary first.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -79987,7 +81175,7 @@ public final class WorkoutOuterClass {
     workout.v1.Settings.MuscleGroup getMuscles(int index);
     /**
      * <pre>
-     * primary first
+     * The built-in muscles it trains, primary first.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -79997,7 +81185,7 @@ public final class WorkoutOuterClass {
     getMusclesValueList();
     /**
      * <pre>
-     * primary first
+     * The built-in muscles it trains, primary first.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -80041,6 +81229,69 @@ public final class WorkoutOuterClass {
      */
     com.google.protobuf.ByteString
         getProgressionBytes();
+
+    /**
+     * <pre>
+     * What one working set counts for each muscle it trains, most first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.MuscleWeight weights = 9 [json_name = "weights"];</code>
+     */
+    java.util.List<workout.v1.WorkoutOuterClass.MuscleWeight> 
+        getWeightsList();
+    /**
+     * <pre>
+     * What one working set counts for each muscle it trains, most first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.MuscleWeight weights = 9 [json_name = "weights"];</code>
+     */
+    workout.v1.WorkoutOuterClass.MuscleWeight getWeights(int index);
+    /**
+     * <pre>
+     * What one working set counts for each muscle it trains, most first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.MuscleWeight weights = 9 [json_name = "weights"];</code>
+     */
+    int getWeightsCount();
+
+    /**
+     * <code>.workout.v1.Measure measure = 10 [json_name = "measure"];</code>
+     * @return The enum numeric value on the wire for measure.
+     */
+    int getMeasureValue();
+    /**
+     * <code>.workout.v1.Measure measure = 10 [json_name = "measure"];</code>
+     * @return The measure.
+     */
+    workout.v1.WorkoutOuterClass.Measure getMeasure();
+
+    /**
+     * <code>bool per_side = 11 [json_name = "perSide"];</code>
+     * @return The perSide.
+     */
+    boolean getPerSide();
+
+    /**
+     * <pre>
+     * One of the built-in program's: it can be changed, not removed.
+     * </pre>
+     *
+     * <code>bool builtin = 12 [json_name = "builtin"];</code>
+     * @return The builtin.
+     */
+    boolean getBuiltin();
+
+    /**
+     * <pre>
+     * Its weights are its own, not the built-in rule from its muscles.
+     * </pre>
+     *
+     * <code>bool own_weights = 13 [json_name = "ownWeights"];</code>
+     * @return The ownWeights.
+     */
+    boolean getOwnWeights();
   }
   /**
    * <pre>
@@ -80062,6 +81313,7 @@ public final class WorkoutOuterClass {
       description_ = "";
       className_ = "";
       progression_ = "";
+      weights_ = emptyProtobufList();
     }
     public static final int KEY_FIELD_NUMBER = 1;
     private java.lang.String key_;
@@ -80260,7 +81512,7 @@ public final class WorkoutOuterClass {
             };
     /**
      * <pre>
-     * primary first
+     * The built-in muscles it trains, primary first.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -80273,7 +81525,7 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * primary first
+     * The built-in muscles it trains, primary first.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -80285,7 +81537,7 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * primary first
+     * The built-in muscles it trains, primary first.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -80299,7 +81551,7 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * primary first
+     * The built-in muscles it trains, primary first.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -80312,7 +81564,7 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * primary first
+     * The built-in muscles it trains, primary first.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -80333,7 +81585,7 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * primary first
+     * The built-in muscles it trains, primary first.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -80348,7 +81600,7 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * primary first
+     * The built-in muscles it trains, primary first.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -80361,7 +81613,7 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * primary first
+     * The built-in muscles it trains, primary first.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -80376,7 +81628,7 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * primary first
+     * The built-in muscles it trains, primary first.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -80386,7 +81638,7 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * primary first
+     * The built-in muscles it trains, primary first.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -80399,7 +81651,7 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * primary first
+     * The built-in muscles it trains, primary first.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -80411,7 +81663,7 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * primary first
+     * The built-in muscles it trains, primary first.
      * </pre>
      *
      * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -80564,6 +81816,288 @@ public final class WorkoutOuterClass {
       checkByteStringIsUtf8(value);
       progression_ = value.toStringUtf8();
       
+    }
+
+    public static final int WEIGHTS_FIELD_NUMBER = 9;
+    private com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.MuscleWeight> weights_;
+    /**
+     * <pre>
+     * What one working set counts for each muscle it trains, most first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.MuscleWeight weights = 9 [json_name = "weights"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<workout.v1.WorkoutOuterClass.MuscleWeight> getWeightsList() {
+      return weights_;
+    }
+    /**
+     * <pre>
+     * What one working set counts for each muscle it trains, most first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.MuscleWeight weights = 9 [json_name = "weights"];</code>
+     */
+    public java.util.List<? extends workout.v1.WorkoutOuterClass.MuscleWeightOrBuilder> 
+        getWeightsOrBuilderList() {
+      return weights_;
+    }
+    /**
+     * <pre>
+     * What one working set counts for each muscle it trains, most first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.MuscleWeight weights = 9 [json_name = "weights"];</code>
+     */
+    @java.lang.Override
+    public int getWeightsCount() {
+      return weights_.size();
+    }
+    /**
+     * <pre>
+     * What one working set counts for each muscle it trains, most first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.MuscleWeight weights = 9 [json_name = "weights"];</code>
+     */
+    @java.lang.Override
+    public workout.v1.WorkoutOuterClass.MuscleWeight getWeights(int index) {
+      return weights_.get(index);
+    }
+    /**
+     * <pre>
+     * What one working set counts for each muscle it trains, most first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.MuscleWeight weights = 9 [json_name = "weights"];</code>
+     */
+    public workout.v1.WorkoutOuterClass.MuscleWeightOrBuilder getWeightsOrBuilder(
+        int index) {
+      return weights_.get(index);
+    }
+    private void ensureWeightsIsMutable() {
+      com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.MuscleWeight> tmp = weights_;
+      if (!tmp.isModifiable()) {
+        weights_ =
+            com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+       }
+    }
+
+    /**
+     * <pre>
+     * What one working set counts for each muscle it trains, most first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.MuscleWeight weights = 9 [json_name = "weights"];</code>
+     */
+    private void setWeights(
+        int index, workout.v1.WorkoutOuterClass.MuscleWeight value) {
+      value.getClass();
+  ensureWeightsIsMutable();
+      weights_.set(index, value);
+    }
+    /**
+     * <pre>
+     * What one working set counts for each muscle it trains, most first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.MuscleWeight weights = 9 [json_name = "weights"];</code>
+     */
+    private void addWeights(workout.v1.WorkoutOuterClass.MuscleWeight value) {
+      value.getClass();
+  ensureWeightsIsMutable();
+      weights_.add(value);
+    }
+    /**
+     * <pre>
+     * What one working set counts for each muscle it trains, most first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.MuscleWeight weights = 9 [json_name = "weights"];</code>
+     */
+    private void addWeights(
+        int index, workout.v1.WorkoutOuterClass.MuscleWeight value) {
+      value.getClass();
+  ensureWeightsIsMutable();
+      weights_.add(index, value);
+    }
+    /**
+     * <pre>
+     * What one working set counts for each muscle it trains, most first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.MuscleWeight weights = 9 [json_name = "weights"];</code>
+     */
+    private void addAllWeights(
+        java.lang.Iterable<? extends workout.v1.WorkoutOuterClass.MuscleWeight> values) {
+      ensureWeightsIsMutable();
+      com.google.protobuf.AbstractMessageLite.addAll(
+          values, weights_);
+    }
+    /**
+     * <pre>
+     * What one working set counts for each muscle it trains, most first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.MuscleWeight weights = 9 [json_name = "weights"];</code>
+     */
+    private void clearWeights() {
+      weights_ = emptyProtobufList();
+    }
+    /**
+     * <pre>
+     * What one working set counts for each muscle it trains, most first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.MuscleWeight weights = 9 [json_name = "weights"];</code>
+     */
+    private void removeWeights(int index) {
+      ensureWeightsIsMutable();
+      weights_.remove(index);
+    }
+
+    public static final int MEASURE_FIELD_NUMBER = 10;
+    private int measure_;
+    /**
+     * <code>.workout.v1.Measure measure = 10 [json_name = "measure"];</code>
+     * @return The enum numeric value on the wire for measure.
+     */
+    @java.lang.Override
+    public int getMeasureValue() {
+      return measure_;
+    }
+    /**
+     * <code>.workout.v1.Measure measure = 10 [json_name = "measure"];</code>
+     * @return The measure.
+     */
+    @java.lang.Override
+    public workout.v1.WorkoutOuterClass.Measure getMeasure() {
+      workout.v1.WorkoutOuterClass.Measure result = workout.v1.WorkoutOuterClass.Measure.forNumber(measure_);
+      return result == null ? workout.v1.WorkoutOuterClass.Measure.UNRECOGNIZED : result;
+    }
+    /**
+     * <code>.workout.v1.Measure measure = 10 [json_name = "measure"];</code>
+     * @param value The enum numeric value on the wire for measure to set.
+     */
+    private void setMeasureValue(int value) {
+        measure_ = value;
+    }
+    /**
+     * <code>.workout.v1.Measure measure = 10 [json_name = "measure"];</code>
+     * @param value The measure to set.
+     */
+    private void setMeasure(workout.v1.WorkoutOuterClass.Measure value) {
+      measure_ = value.getNumber();
+      
+    }
+    /**
+     * <code>.workout.v1.Measure measure = 10 [json_name = "measure"];</code>
+     */
+    private void clearMeasure() {
+      
+      measure_ = 0;
+    }
+
+    public static final int PER_SIDE_FIELD_NUMBER = 11;
+    private boolean perSide_;
+    /**
+     * <code>bool per_side = 11 [json_name = "perSide"];</code>
+     * @return The perSide.
+     */
+    @java.lang.Override
+    public boolean getPerSide() {
+      return perSide_;
+    }
+    /**
+     * <code>bool per_side = 11 [json_name = "perSide"];</code>
+     * @param value The perSide to set.
+     */
+    private void setPerSide(boolean value) {
+      
+      perSide_ = value;
+    }
+    /**
+     * <code>bool per_side = 11 [json_name = "perSide"];</code>
+     */
+    private void clearPerSide() {
+      
+      perSide_ = false;
+    }
+
+    public static final int BUILTIN_FIELD_NUMBER = 12;
+    private boolean builtin_;
+    /**
+     * <pre>
+     * One of the built-in program's: it can be changed, not removed.
+     * </pre>
+     *
+     * <code>bool builtin = 12 [json_name = "builtin"];</code>
+     * @return The builtin.
+     */
+    @java.lang.Override
+    public boolean getBuiltin() {
+      return builtin_;
+    }
+    /**
+     * <pre>
+     * One of the built-in program's: it can be changed, not removed.
+     * </pre>
+     *
+     * <code>bool builtin = 12 [json_name = "builtin"];</code>
+     * @param value The builtin to set.
+     */
+    private void setBuiltin(boolean value) {
+      
+      builtin_ = value;
+    }
+    /**
+     * <pre>
+     * One of the built-in program's: it can be changed, not removed.
+     * </pre>
+     *
+     * <code>bool builtin = 12 [json_name = "builtin"];</code>
+     */
+    private void clearBuiltin() {
+      
+      builtin_ = false;
+    }
+
+    public static final int OWN_WEIGHTS_FIELD_NUMBER = 13;
+    private boolean ownWeights_;
+    /**
+     * <pre>
+     * Its weights are its own, not the built-in rule from its muscles.
+     * </pre>
+     *
+     * <code>bool own_weights = 13 [json_name = "ownWeights"];</code>
+     * @return The ownWeights.
+     */
+    @java.lang.Override
+    public boolean getOwnWeights() {
+      return ownWeights_;
+    }
+    /**
+     * <pre>
+     * Its weights are its own, not the built-in rule from its muscles.
+     * </pre>
+     *
+     * <code>bool own_weights = 13 [json_name = "ownWeights"];</code>
+     * @param value The ownWeights to set.
+     */
+    private void setOwnWeights(boolean value) {
+      
+      ownWeights_ = value;
+    }
+    /**
+     * <pre>
+     * Its weights are its own, not the built-in rule from its muscles.
+     * </pre>
+     *
+     * <code>bool own_weights = 13 [json_name = "ownWeights"];</code>
+     */
+    private void clearOwnWeights() {
+      
+      ownWeights_ = false;
     }
 
     public static workout.v1.WorkoutOuterClass.ExerciseInfo parseFrom(
@@ -80860,7 +82394,7 @@ public final class WorkoutOuterClass {
 
       /**
        * <pre>
-       * primary first
+       * The built-in muscles it trains, primary first.
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -80872,7 +82406,7 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * primary first
+       * The built-in muscles it trains, primary first.
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -80884,7 +82418,7 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * primary first
+       * The built-in muscles it trains, primary first.
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -80897,7 +82431,7 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * primary first
+       * The built-in muscles it trains, primary first.
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -80913,7 +82447,7 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * primary first
+       * The built-in muscles it trains, primary first.
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -80927,7 +82461,7 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * primary first
+       * The built-in muscles it trains, primary first.
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -80941,7 +82475,7 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * primary first
+       * The built-in muscles it trains, primary first.
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -80954,7 +82488,7 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * primary first
+       * The built-in muscles it trains, primary first.
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -80968,7 +82502,7 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * primary first
+       * The built-in muscles it trains, primary first.
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -80981,7 +82515,7 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * primary first
+       * The built-in muscles it trains, primary first.
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -80997,7 +82531,7 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * primary first
+       * The built-in muscles it trains, primary first.
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -81010,7 +82544,7 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * primary first
+       * The built-in muscles it trains, primary first.
        * </pre>
        *
        * <code>repeated .workout.v1.MuscleGroup muscles = 5 [json_name = "muscles"];</code>
@@ -81171,6 +82705,310 @@ public final class WorkoutOuterClass {
         return this;
       }
 
+      /**
+       * <pre>
+       * What one working set counts for each muscle it trains, most first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.MuscleWeight weights = 9 [json_name = "weights"];</code>
+       */
+      @java.lang.Override
+      public java.util.List<workout.v1.WorkoutOuterClass.MuscleWeight> getWeightsList() {
+        return java.util.Collections.unmodifiableList(
+            instance.getWeightsList());
+      }
+      /**
+       * <pre>
+       * What one working set counts for each muscle it trains, most first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.MuscleWeight weights = 9 [json_name = "weights"];</code>
+       */
+      @java.lang.Override
+      public int getWeightsCount() {
+        return instance.getWeightsCount();
+      }/**
+       * <pre>
+       * What one working set counts for each muscle it trains, most first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.MuscleWeight weights = 9 [json_name = "weights"];</code>
+       */
+      @java.lang.Override
+      public workout.v1.WorkoutOuterClass.MuscleWeight getWeights(int index) {
+        return instance.getWeights(index);
+      }
+      /**
+       * <pre>
+       * What one working set counts for each muscle it trains, most first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.MuscleWeight weights = 9 [json_name = "weights"];</code>
+       */
+      public Builder setWeights(
+          int index, workout.v1.WorkoutOuterClass.MuscleWeight value) {
+        copyOnWrite();
+        instance.setWeights(index, value);
+        return this;
+      }
+      /**
+       * <pre>
+       * What one working set counts for each muscle it trains, most first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.MuscleWeight weights = 9 [json_name = "weights"];</code>
+       */
+      public Builder setWeights(
+          int index, workout.v1.WorkoutOuterClass.MuscleWeight.Builder builderForValue) {
+        copyOnWrite();
+        instance.setWeights(index,
+            builderForValue.build());
+        return this;
+      }
+      /**
+       * <pre>
+       * What one working set counts for each muscle it trains, most first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.MuscleWeight weights = 9 [json_name = "weights"];</code>
+       */
+      public Builder addWeights(workout.v1.WorkoutOuterClass.MuscleWeight value) {
+        copyOnWrite();
+        instance.addWeights(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * What one working set counts for each muscle it trains, most first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.MuscleWeight weights = 9 [json_name = "weights"];</code>
+       */
+      public Builder addWeights(
+          int index, workout.v1.WorkoutOuterClass.MuscleWeight value) {
+        copyOnWrite();
+        instance.addWeights(index, value);
+        return this;
+      }
+      /**
+       * <pre>
+       * What one working set counts for each muscle it trains, most first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.MuscleWeight weights = 9 [json_name = "weights"];</code>
+       */
+      public Builder addWeights(
+          workout.v1.WorkoutOuterClass.MuscleWeight.Builder builderForValue) {
+        copyOnWrite();
+        instance.addWeights(builderForValue.build());
+        return this;
+      }
+      /**
+       * <pre>
+       * What one working set counts for each muscle it trains, most first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.MuscleWeight weights = 9 [json_name = "weights"];</code>
+       */
+      public Builder addWeights(
+          int index, workout.v1.WorkoutOuterClass.MuscleWeight.Builder builderForValue) {
+        copyOnWrite();
+        instance.addWeights(index,
+            builderForValue.build());
+        return this;
+      }
+      /**
+       * <pre>
+       * What one working set counts for each muscle it trains, most first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.MuscleWeight weights = 9 [json_name = "weights"];</code>
+       */
+      public Builder addAllWeights(
+          java.lang.Iterable<? extends workout.v1.WorkoutOuterClass.MuscleWeight> values) {
+        copyOnWrite();
+        instance.addAllWeights(values);
+        return this;
+      }
+      /**
+       * <pre>
+       * What one working set counts for each muscle it trains, most first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.MuscleWeight weights = 9 [json_name = "weights"];</code>
+       */
+      public Builder clearWeights() {
+        copyOnWrite();
+        instance.clearWeights();
+        return this;
+      }
+      /**
+       * <pre>
+       * What one working set counts for each muscle it trains, most first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.MuscleWeight weights = 9 [json_name = "weights"];</code>
+       */
+      public Builder removeWeights(int index) {
+        copyOnWrite();
+        instance.removeWeights(index);
+        return this;
+      }
+
+      /**
+       * <code>.workout.v1.Measure measure = 10 [json_name = "measure"];</code>
+       * @return The enum numeric value on the wire for measure.
+       */
+      @java.lang.Override
+      public int getMeasureValue() {
+        return instance.getMeasureValue();
+      }
+      /**
+       * <code>.workout.v1.Measure measure = 10 [json_name = "measure"];</code>
+       * @param value The measure to set.
+       * @return This builder for chaining.
+       */
+      public Builder setMeasureValue(int value) {
+        copyOnWrite();
+        instance.setMeasureValue(value);
+        return this;
+      }
+      /**
+       * <code>.workout.v1.Measure measure = 10 [json_name = "measure"];</code>
+       * @return The measure.
+       */
+      @java.lang.Override
+      public workout.v1.WorkoutOuterClass.Measure getMeasure() {
+        return instance.getMeasure();
+      }
+      /**
+       * <code>.workout.v1.Measure measure = 10 [json_name = "measure"];</code>
+       * @param value The enum numeric value on the wire for measure to set.
+       * @return This builder for chaining.
+       */
+      public Builder setMeasure(workout.v1.WorkoutOuterClass.Measure value) {
+        copyOnWrite();
+        instance.setMeasure(value);
+        return this;
+      }
+      /**
+       * <code>.workout.v1.Measure measure = 10 [json_name = "measure"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearMeasure() {
+        copyOnWrite();
+        instance.clearMeasure();
+        return this;
+      }
+
+      /**
+       * <code>bool per_side = 11 [json_name = "perSide"];</code>
+       * @return The perSide.
+       */
+      @java.lang.Override
+      public boolean getPerSide() {
+        return instance.getPerSide();
+      }
+      /**
+       * <code>bool per_side = 11 [json_name = "perSide"];</code>
+       * @param value The perSide to set.
+       * @return This builder for chaining.
+       */
+      public Builder setPerSide(boolean value) {
+        copyOnWrite();
+        instance.setPerSide(value);
+        return this;
+      }
+      /**
+       * <code>bool per_side = 11 [json_name = "perSide"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearPerSide() {
+        copyOnWrite();
+        instance.clearPerSide();
+        return this;
+      }
+
+      /**
+       * <pre>
+       * One of the built-in program's: it can be changed, not removed.
+       * </pre>
+       *
+       * <code>bool builtin = 12 [json_name = "builtin"];</code>
+       * @return The builtin.
+       */
+      @java.lang.Override
+      public boolean getBuiltin() {
+        return instance.getBuiltin();
+      }
+      /**
+       * <pre>
+       * One of the built-in program's: it can be changed, not removed.
+       * </pre>
+       *
+       * <code>bool builtin = 12 [json_name = "builtin"];</code>
+       * @param value The builtin to set.
+       * @return This builder for chaining.
+       */
+      public Builder setBuiltin(boolean value) {
+        copyOnWrite();
+        instance.setBuiltin(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * One of the built-in program's: it can be changed, not removed.
+       * </pre>
+       *
+       * <code>bool builtin = 12 [json_name = "builtin"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearBuiltin() {
+        copyOnWrite();
+        instance.clearBuiltin();
+        return this;
+      }
+
+      /**
+       * <pre>
+       * Its weights are its own, not the built-in rule from its muscles.
+       * </pre>
+       *
+       * <code>bool own_weights = 13 [json_name = "ownWeights"];</code>
+       * @return The ownWeights.
+       */
+      @java.lang.Override
+      public boolean getOwnWeights() {
+        return instance.getOwnWeights();
+      }
+      /**
+       * <pre>
+       * Its weights are its own, not the built-in rule from its muscles.
+       * </pre>
+       *
+       * <code>bool own_weights = 13 [json_name = "ownWeights"];</code>
+       * @param value The ownWeights to set.
+       * @return This builder for chaining.
+       */
+      public Builder setOwnWeights(boolean value) {
+        copyOnWrite();
+        instance.setOwnWeights(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * Its weights are its own, not the built-in rule from its muscles.
+       * </pre>
+       *
+       * <code>bool own_weights = 13 [json_name = "ownWeights"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearOwnWeights() {
+        copyOnWrite();
+        instance.clearOwnWeights();
+        return this;
+      }
+
       // @@protoc_insertion_point(builder_scope:workout.v1.ExerciseInfo)
     }
     @java.lang.Override
@@ -81195,10 +83033,17 @@ public final class WorkoutOuterClass {
               "description_",
               "className_",
               "progression_",
+              "weights_",
+              workout.v1.WorkoutOuterClass.MuscleWeight.class,
+              "measure_",
+              "perSide_",
+              "builtin_",
+              "ownWeights_",
             };
             java.lang.String info =
-                "\u0000\b\u0000\u0000\u0001\b\b\u0000\u0001\u0000\u0001\u0208\u0002\u0208\u0003\u0208" +
-                "\u0004\f\u0005,\u0006\u0208\u0007\u0208\b\u0208";
+                "\u0000\r\u0000\u0000\u0001\r\r\u0000\u0002\u0000\u0001\u0208\u0002\u0208\u0003\u0208" +
+                "\u0004\f\u0005,\u0006\u0208\u0007\u0208\b\u0208\t\u001b\n\f\u000b\u0007\f\u0007\r" +
+                "\u0007";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through
@@ -81249,6 +83094,2360 @@ public final class WorkoutOuterClass {
     private static volatile com.google.protobuf.Parser<ExerciseInfo> PARSER;
 
     public static com.google.protobuf.Parser<ExerciseInfo> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
+  public interface MuscleWeightOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.MuscleWeight)
+      com.google.protobuf.MessageLiteOrBuilder {
+
+    /**
+     * <pre>
+     * The muscle's key.
+     * </pre>
+     *
+     * <code>string muscle = 1 [json_name = "muscle"];</code>
+     * @return The muscle.
+     */
+    java.lang.String getMuscle();
+    /**
+     * <pre>
+     * The muscle's key.
+     * </pre>
+     *
+     * <code>string muscle = 1 [json_name = "muscle"];</code>
+     * @return The bytes for muscle.
+     */
+    com.google.protobuf.ByteString
+        getMuscleBytes();
+
+    /**
+     * <pre>
+     * Of a set: 1 a whole one.
+     * </pre>
+     *
+     * <code>float sets = 2 [json_name = "sets"];</code>
+     * @return The sets.
+     */
+    float getSets();
+  }
+  /**
+   * Protobuf type {@code workout.v1.MuscleWeight}
+   */
+  public  static final class MuscleWeight extends
+      com.google.protobuf.GeneratedMessageLite<
+          MuscleWeight, MuscleWeight.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.MuscleWeight)
+      MuscleWeightOrBuilder {
+    private MuscleWeight() {
+      muscle_ = "";
+    }
+    public static final int MUSCLE_FIELD_NUMBER = 1;
+    private java.lang.String muscle_;
+    /**
+     * <pre>
+     * The muscle's key.
+     * </pre>
+     *
+     * <code>string muscle = 1 [json_name = "muscle"];</code>
+     * @return The muscle.
+     */
+    @java.lang.Override
+    public java.lang.String getMuscle() {
+      return muscle_;
+    }
+    /**
+     * <pre>
+     * The muscle's key.
+     * </pre>
+     *
+     * <code>string muscle = 1 [json_name = "muscle"];</code>
+     * @return The bytes for muscle.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getMuscleBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(muscle_);
+    }
+    /**
+     * <pre>
+     * The muscle's key.
+     * </pre>
+     *
+     * <code>string muscle = 1 [json_name = "muscle"];</code>
+     * @param value The muscle to set.
+     */
+    private void setMuscle(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      muscle_ = value;
+    }
+    /**
+     * <pre>
+     * The muscle's key.
+     * </pre>
+     *
+     * <code>string muscle = 1 [json_name = "muscle"];</code>
+     */
+    private void clearMuscle() {
+      
+      muscle_ = getDefaultInstance().getMuscle();
+    }
+    /**
+     * <pre>
+     * The muscle's key.
+     * </pre>
+     *
+     * <code>string muscle = 1 [json_name = "muscle"];</code>
+     * @param value The bytes for muscle to set.
+     */
+    private void setMuscleBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      muscle_ = value.toStringUtf8();
+      
+    }
+
+    public static final int SETS_FIELD_NUMBER = 2;
+    private float sets_;
+    /**
+     * <pre>
+     * Of a set: 1 a whole one.
+     * </pre>
+     *
+     * <code>float sets = 2 [json_name = "sets"];</code>
+     * @return The sets.
+     */
+    @java.lang.Override
+    public float getSets() {
+      return sets_;
+    }
+    /**
+     * <pre>
+     * Of a set: 1 a whole one.
+     * </pre>
+     *
+     * <code>float sets = 2 [json_name = "sets"];</code>
+     * @param value The sets to set.
+     */
+    private void setSets(float value) {
+      
+      sets_ = value;
+    }
+    /**
+     * <pre>
+     * Of a set: 1 a whole one.
+     * </pre>
+     *
+     * <code>float sets = 2 [json_name = "sets"];</code>
+     */
+    private void clearSets() {
+      
+      sets_ = 0F;
+    }
+
+    public static workout.v1.WorkoutOuterClass.MuscleWeight parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.MuscleWeight parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.MuscleWeight parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.MuscleWeight parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.MuscleWeight parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.MuscleWeight parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.MuscleWeight parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.MuscleWeight parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.MuscleWeight parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.MuscleWeight parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.MuscleWeight parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.MuscleWeight parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.WorkoutOuterClass.MuscleWeight prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * Protobuf type {@code workout.v1.MuscleWeight}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.WorkoutOuterClass.MuscleWeight, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.MuscleWeight)
+        workout.v1.WorkoutOuterClass.MuscleWeightOrBuilder {
+      // Construct using workout.v1.WorkoutOuterClass.MuscleWeight.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      /**
+       * <pre>
+       * The muscle's key.
+       * </pre>
+       *
+       * <code>string muscle = 1 [json_name = "muscle"];</code>
+       * @return The muscle.
+       */
+      @java.lang.Override
+      public java.lang.String getMuscle() {
+        return instance.getMuscle();
+      }
+      /**
+       * <pre>
+       * The muscle's key.
+       * </pre>
+       *
+       * <code>string muscle = 1 [json_name = "muscle"];</code>
+       * @return The bytes for muscle.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getMuscleBytes() {
+        return instance.getMuscleBytes();
+      }
+      /**
+       * <pre>
+       * The muscle's key.
+       * </pre>
+       *
+       * <code>string muscle = 1 [json_name = "muscle"];</code>
+       * @param value The muscle to set.
+       * @return This builder for chaining.
+       */
+      public Builder setMuscle(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setMuscle(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * The muscle's key.
+       * </pre>
+       *
+       * <code>string muscle = 1 [json_name = "muscle"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearMuscle() {
+        copyOnWrite();
+        instance.clearMuscle();
+        return this;
+      }
+      /**
+       * <pre>
+       * The muscle's key.
+       * </pre>
+       *
+       * <code>string muscle = 1 [json_name = "muscle"];</code>
+       * @param value The bytes for muscle to set.
+       * @return This builder for chaining.
+       */
+      public Builder setMuscleBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setMuscleBytes(value);
+        return this;
+      }
+
+      /**
+       * <pre>
+       * Of a set: 1 a whole one.
+       * </pre>
+       *
+       * <code>float sets = 2 [json_name = "sets"];</code>
+       * @return The sets.
+       */
+      @java.lang.Override
+      public float getSets() {
+        return instance.getSets();
+      }
+      /**
+       * <pre>
+       * Of a set: 1 a whole one.
+       * </pre>
+       *
+       * <code>float sets = 2 [json_name = "sets"];</code>
+       * @param value The sets to set.
+       * @return This builder for chaining.
+       */
+      public Builder setSets(float value) {
+        copyOnWrite();
+        instance.setSets(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * Of a set: 1 a whole one.
+       * </pre>
+       *
+       * <code>float sets = 2 [json_name = "sets"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearSets() {
+        copyOnWrite();
+        instance.clearSets();
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.MuscleWeight)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.WorkoutOuterClass.MuscleWeight();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = new java.lang.Object[] {
+              "muscle_",
+              "sets_",
+            };
+            java.lang.String info =
+                "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0000\u0000\u0001\u0208\u0002\u0001" +
+                "";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.WorkoutOuterClass.MuscleWeight> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.WorkoutOuterClass.MuscleWeight.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.WorkoutOuterClass.MuscleWeight>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.MuscleWeight)
+    private static final workout.v1.WorkoutOuterClass.MuscleWeight DEFAULT_INSTANCE;
+    static {
+      MuscleWeight defaultInstance = new MuscleWeight();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        MuscleWeight.class, defaultInstance);
+    }
+
+    public static workout.v1.WorkoutOuterClass.MuscleWeight getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<MuscleWeight> PARSER;
+
+    public static com.google.protobuf.Parser<MuscleWeight> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
+  public interface MuscleInfoOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.MuscleInfo)
+      com.google.protobuf.MessageLiteOrBuilder {
+
+    /**
+     * <code>string key = 1 [json_name = "key"];</code>
+     * @return The key.
+     */
+    java.lang.String getKey();
+    /**
+     * <code>string key = 1 [json_name = "key"];</code>
+     * @return The bytes for key.
+     */
+    com.google.protobuf.ByteString
+        getKeyBytes();
+
+    /**
+     * <code>string name = 2 [json_name = "name"];</code>
+     * @return The name.
+     */
+    java.lang.String getName();
+    /**
+     * <code>string name = 2 [json_name = "name"];</code>
+     * @return The bytes for name.
+     */
+    com.google.protobuf.ByteString
+        getNameBytes();
+
+    /**
+     * <code>string short_name = 3 [json_name = "shortName"];</code>
+     * @return The shortName.
+     */
+    java.lang.String getShortName();
+    /**
+     * <code>string short_name = 3 [json_name = "shortName"];</code>
+     * @return The bytes for shortName.
+     */
+    com.google.protobuf.ByteString
+        getShortNameBytes();
+
+    /**
+     * <pre>
+     * chest, back, shoulders, arms, legs, glutes or core: where the picker
+     * groups its lifts.
+     * </pre>
+     *
+     * <code>string region = 4 [json_name = "region"];</code>
+     * @return The region.
+     */
+    java.lang.String getRegion();
+    /**
+     * <pre>
+     * chest, back, shoulders, arms, legs, glutes or core: where the picker
+     * groups its lifts.
+     * </pre>
+     *
+     * <code>string region = 4 [json_name = "region"];</code>
+     * @return The bytes for region.
+     */
+    com.google.protobuf.ByteString
+        getRegionBytes();
+
+    /**
+     * <pre>
+     * Counted on Home and by the suggestion.
+     * </pre>
+     *
+     * <code>bool tracked = 5 [json_name = "tracked"];</code>
+     * @return The tracked.
+     */
+    boolean getTracked();
+
+    /**
+     * <pre>
+     * Its weekly band in sets, and whether it is its own (not the
+     * program's).
+     * </pre>
+     *
+     * <code>int32 target_low = 6 [json_name = "targetLow"];</code>
+     * @return The targetLow.
+     */
+    int getTargetLow();
+
+    /**
+     * <code>int32 target_high = 7 [json_name = "targetHigh"];</code>
+     * @return The targetHigh.
+     */
+    int getTargetHigh();
+
+    /**
+     * <code>bool own_target = 8 [json_name = "ownTarget"];</code>
+     * @return The ownTarget.
+     */
+    boolean getOwnTarget();
+
+    /**
+     * <code>int64 recovery_hours = 9 [json_name = "recoveryHours"];</code>
+     * @return The recoveryHours.
+     */
+    long getRecoveryHours();
+
+    /**
+     * <code>bool own_recovery = 10 [json_name = "ownRecovery"];</code>
+     * @return The ownRecovery.
+     */
+    boolean getOwnRecovery();
+
+    /**
+     * <pre>
+     * One of the ten every program had: unspecified for a program's own.
+     * </pre>
+     *
+     * <code>.workout.v1.MuscleGroup builtin = 11 [json_name = "builtin"];</code>
+     * @return The enum numeric value on the wire for builtin.
+     */
+    int getBuiltinValue();
+    /**
+     * <pre>
+     * One of the ten every program had: unspecified for a program's own.
+     * </pre>
+     *
+     * <code>.workout.v1.MuscleGroup builtin = 11 [json_name = "builtin"];</code>
+     * @return The builtin.
+     */
+    workout.v1.Settings.MuscleGroup getBuiltin();
+  }
+  /**
+   * <pre>
+   * One muscle the program counts.
+   * </pre>
+   *
+   * Protobuf type {@code workout.v1.MuscleInfo}
+   */
+  public  static final class MuscleInfo extends
+      com.google.protobuf.GeneratedMessageLite<
+          MuscleInfo, MuscleInfo.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.MuscleInfo)
+      MuscleInfoOrBuilder {
+    private MuscleInfo() {
+      key_ = "";
+      name_ = "";
+      shortName_ = "";
+      region_ = "";
+    }
+    public static final int KEY_FIELD_NUMBER = 1;
+    private java.lang.String key_;
+    /**
+     * <code>string key = 1 [json_name = "key"];</code>
+     * @return The key.
+     */
+    @java.lang.Override
+    public java.lang.String getKey() {
+      return key_;
+    }
+    /**
+     * <code>string key = 1 [json_name = "key"];</code>
+     * @return The bytes for key.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getKeyBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(key_);
+    }
+    /**
+     * <code>string key = 1 [json_name = "key"];</code>
+     * @param value The key to set.
+     */
+    private void setKey(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      key_ = value;
+    }
+    /**
+     * <code>string key = 1 [json_name = "key"];</code>
+     */
+    private void clearKey() {
+      
+      key_ = getDefaultInstance().getKey();
+    }
+    /**
+     * <code>string key = 1 [json_name = "key"];</code>
+     * @param value The bytes for key to set.
+     */
+    private void setKeyBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      key_ = value.toStringUtf8();
+      
+    }
+
+    public static final int NAME_FIELD_NUMBER = 2;
+    private java.lang.String name_;
+    /**
+     * <code>string name = 2 [json_name = "name"];</code>
+     * @return The name.
+     */
+    @java.lang.Override
+    public java.lang.String getName() {
+      return name_;
+    }
+    /**
+     * <code>string name = 2 [json_name = "name"];</code>
+     * @return The bytes for name.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getNameBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(name_);
+    }
+    /**
+     * <code>string name = 2 [json_name = "name"];</code>
+     * @param value The name to set.
+     */
+    private void setName(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      name_ = value;
+    }
+    /**
+     * <code>string name = 2 [json_name = "name"];</code>
+     */
+    private void clearName() {
+      
+      name_ = getDefaultInstance().getName();
+    }
+    /**
+     * <code>string name = 2 [json_name = "name"];</code>
+     * @param value The bytes for name to set.
+     */
+    private void setNameBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      name_ = value.toStringUtf8();
+      
+    }
+
+    public static final int SHORT_NAME_FIELD_NUMBER = 3;
+    private java.lang.String shortName_;
+    /**
+     * <code>string short_name = 3 [json_name = "shortName"];</code>
+     * @return The shortName.
+     */
+    @java.lang.Override
+    public java.lang.String getShortName() {
+      return shortName_;
+    }
+    /**
+     * <code>string short_name = 3 [json_name = "shortName"];</code>
+     * @return The bytes for shortName.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getShortNameBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(shortName_);
+    }
+    /**
+     * <code>string short_name = 3 [json_name = "shortName"];</code>
+     * @param value The shortName to set.
+     */
+    private void setShortName(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      shortName_ = value;
+    }
+    /**
+     * <code>string short_name = 3 [json_name = "shortName"];</code>
+     */
+    private void clearShortName() {
+      
+      shortName_ = getDefaultInstance().getShortName();
+    }
+    /**
+     * <code>string short_name = 3 [json_name = "shortName"];</code>
+     * @param value The bytes for shortName to set.
+     */
+    private void setShortNameBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      shortName_ = value.toStringUtf8();
+      
+    }
+
+    public static final int REGION_FIELD_NUMBER = 4;
+    private java.lang.String region_;
+    /**
+     * <pre>
+     * chest, back, shoulders, arms, legs, glutes or core: where the picker
+     * groups its lifts.
+     * </pre>
+     *
+     * <code>string region = 4 [json_name = "region"];</code>
+     * @return The region.
+     */
+    @java.lang.Override
+    public java.lang.String getRegion() {
+      return region_;
+    }
+    /**
+     * <pre>
+     * chest, back, shoulders, arms, legs, glutes or core: where the picker
+     * groups its lifts.
+     * </pre>
+     *
+     * <code>string region = 4 [json_name = "region"];</code>
+     * @return The bytes for region.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getRegionBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(region_);
+    }
+    /**
+     * <pre>
+     * chest, back, shoulders, arms, legs, glutes or core: where the picker
+     * groups its lifts.
+     * </pre>
+     *
+     * <code>string region = 4 [json_name = "region"];</code>
+     * @param value The region to set.
+     */
+    private void setRegion(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      region_ = value;
+    }
+    /**
+     * <pre>
+     * chest, back, shoulders, arms, legs, glutes or core: where the picker
+     * groups its lifts.
+     * </pre>
+     *
+     * <code>string region = 4 [json_name = "region"];</code>
+     */
+    private void clearRegion() {
+      
+      region_ = getDefaultInstance().getRegion();
+    }
+    /**
+     * <pre>
+     * chest, back, shoulders, arms, legs, glutes or core: where the picker
+     * groups its lifts.
+     * </pre>
+     *
+     * <code>string region = 4 [json_name = "region"];</code>
+     * @param value The bytes for region to set.
+     */
+    private void setRegionBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      region_ = value.toStringUtf8();
+      
+    }
+
+    public static final int TRACKED_FIELD_NUMBER = 5;
+    private boolean tracked_;
+    /**
+     * <pre>
+     * Counted on Home and by the suggestion.
+     * </pre>
+     *
+     * <code>bool tracked = 5 [json_name = "tracked"];</code>
+     * @return The tracked.
+     */
+    @java.lang.Override
+    public boolean getTracked() {
+      return tracked_;
+    }
+    /**
+     * <pre>
+     * Counted on Home and by the suggestion.
+     * </pre>
+     *
+     * <code>bool tracked = 5 [json_name = "tracked"];</code>
+     * @param value The tracked to set.
+     */
+    private void setTracked(boolean value) {
+      
+      tracked_ = value;
+    }
+    /**
+     * <pre>
+     * Counted on Home and by the suggestion.
+     * </pre>
+     *
+     * <code>bool tracked = 5 [json_name = "tracked"];</code>
+     */
+    private void clearTracked() {
+      
+      tracked_ = false;
+    }
+
+    public static final int TARGET_LOW_FIELD_NUMBER = 6;
+    private int targetLow_;
+    /**
+     * <pre>
+     * Its weekly band in sets, and whether it is its own (not the
+     * program's).
+     * </pre>
+     *
+     * <code>int32 target_low = 6 [json_name = "targetLow"];</code>
+     * @return The targetLow.
+     */
+    @java.lang.Override
+    public int getTargetLow() {
+      return targetLow_;
+    }
+    /**
+     * <pre>
+     * Its weekly band in sets, and whether it is its own (not the
+     * program's).
+     * </pre>
+     *
+     * <code>int32 target_low = 6 [json_name = "targetLow"];</code>
+     * @param value The targetLow to set.
+     */
+    private void setTargetLow(int value) {
+      
+      targetLow_ = value;
+    }
+    /**
+     * <pre>
+     * Its weekly band in sets, and whether it is its own (not the
+     * program's).
+     * </pre>
+     *
+     * <code>int32 target_low = 6 [json_name = "targetLow"];</code>
+     */
+    private void clearTargetLow() {
+      
+      targetLow_ = 0;
+    }
+
+    public static final int TARGET_HIGH_FIELD_NUMBER = 7;
+    private int targetHigh_;
+    /**
+     * <code>int32 target_high = 7 [json_name = "targetHigh"];</code>
+     * @return The targetHigh.
+     */
+    @java.lang.Override
+    public int getTargetHigh() {
+      return targetHigh_;
+    }
+    /**
+     * <code>int32 target_high = 7 [json_name = "targetHigh"];</code>
+     * @param value The targetHigh to set.
+     */
+    private void setTargetHigh(int value) {
+      
+      targetHigh_ = value;
+    }
+    /**
+     * <code>int32 target_high = 7 [json_name = "targetHigh"];</code>
+     */
+    private void clearTargetHigh() {
+      
+      targetHigh_ = 0;
+    }
+
+    public static final int OWN_TARGET_FIELD_NUMBER = 8;
+    private boolean ownTarget_;
+    /**
+     * <code>bool own_target = 8 [json_name = "ownTarget"];</code>
+     * @return The ownTarget.
+     */
+    @java.lang.Override
+    public boolean getOwnTarget() {
+      return ownTarget_;
+    }
+    /**
+     * <code>bool own_target = 8 [json_name = "ownTarget"];</code>
+     * @param value The ownTarget to set.
+     */
+    private void setOwnTarget(boolean value) {
+      
+      ownTarget_ = value;
+    }
+    /**
+     * <code>bool own_target = 8 [json_name = "ownTarget"];</code>
+     */
+    private void clearOwnTarget() {
+      
+      ownTarget_ = false;
+    }
+
+    public static final int RECOVERY_HOURS_FIELD_NUMBER = 9;
+    private long recoveryHours_;
+    /**
+     * <code>int64 recovery_hours = 9 [json_name = "recoveryHours"];</code>
+     * @return The recoveryHours.
+     */
+    @java.lang.Override
+    public long getRecoveryHours() {
+      return recoveryHours_;
+    }
+    /**
+     * <code>int64 recovery_hours = 9 [json_name = "recoveryHours"];</code>
+     * @param value The recoveryHours to set.
+     */
+    private void setRecoveryHours(long value) {
+      
+      recoveryHours_ = value;
+    }
+    /**
+     * <code>int64 recovery_hours = 9 [json_name = "recoveryHours"];</code>
+     */
+    private void clearRecoveryHours() {
+      
+      recoveryHours_ = 0L;
+    }
+
+    public static final int OWN_RECOVERY_FIELD_NUMBER = 10;
+    private boolean ownRecovery_;
+    /**
+     * <code>bool own_recovery = 10 [json_name = "ownRecovery"];</code>
+     * @return The ownRecovery.
+     */
+    @java.lang.Override
+    public boolean getOwnRecovery() {
+      return ownRecovery_;
+    }
+    /**
+     * <code>bool own_recovery = 10 [json_name = "ownRecovery"];</code>
+     * @param value The ownRecovery to set.
+     */
+    private void setOwnRecovery(boolean value) {
+      
+      ownRecovery_ = value;
+    }
+    /**
+     * <code>bool own_recovery = 10 [json_name = "ownRecovery"];</code>
+     */
+    private void clearOwnRecovery() {
+      
+      ownRecovery_ = false;
+    }
+
+    public static final int BUILTIN_FIELD_NUMBER = 11;
+    private int builtin_;
+    /**
+     * <pre>
+     * One of the ten every program had: unspecified for a program's own.
+     * </pre>
+     *
+     * <code>.workout.v1.MuscleGroup builtin = 11 [json_name = "builtin"];</code>
+     * @return The enum numeric value on the wire for builtin.
+     */
+    @java.lang.Override
+    public int getBuiltinValue() {
+      return builtin_;
+    }
+    /**
+     * <pre>
+     * One of the ten every program had: unspecified for a program's own.
+     * </pre>
+     *
+     * <code>.workout.v1.MuscleGroup builtin = 11 [json_name = "builtin"];</code>
+     * @return The builtin.
+     */
+    @java.lang.Override
+    public workout.v1.Settings.MuscleGroup getBuiltin() {
+      workout.v1.Settings.MuscleGroup result = workout.v1.Settings.MuscleGroup.forNumber(builtin_);
+      return result == null ? workout.v1.Settings.MuscleGroup.UNRECOGNIZED : result;
+    }
+    /**
+     * <pre>
+     * One of the ten every program had: unspecified for a program's own.
+     * </pre>
+     *
+     * <code>.workout.v1.MuscleGroup builtin = 11 [json_name = "builtin"];</code>
+     * @param value The enum numeric value on the wire for builtin to set.
+     */
+    private void setBuiltinValue(int value) {
+        builtin_ = value;
+    }
+    /**
+     * <pre>
+     * One of the ten every program had: unspecified for a program's own.
+     * </pre>
+     *
+     * <code>.workout.v1.MuscleGroup builtin = 11 [json_name = "builtin"];</code>
+     * @param value The builtin to set.
+     */
+    private void setBuiltin(workout.v1.Settings.MuscleGroup value) {
+      builtin_ = value.getNumber();
+      
+    }
+    /**
+     * <pre>
+     * One of the ten every program had: unspecified for a program's own.
+     * </pre>
+     *
+     * <code>.workout.v1.MuscleGroup builtin = 11 [json_name = "builtin"];</code>
+     */
+    private void clearBuiltin() {
+      
+      builtin_ = 0;
+    }
+
+    public static workout.v1.WorkoutOuterClass.MuscleInfo parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.MuscleInfo parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.MuscleInfo parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.MuscleInfo parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.MuscleInfo parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.MuscleInfo parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.MuscleInfo parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.MuscleInfo parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.MuscleInfo parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.MuscleInfo parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.MuscleInfo parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.MuscleInfo parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.WorkoutOuterClass.MuscleInfo prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * <pre>
+     * One muscle the program counts.
+     * </pre>
+     *
+     * Protobuf type {@code workout.v1.MuscleInfo}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.WorkoutOuterClass.MuscleInfo, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.MuscleInfo)
+        workout.v1.WorkoutOuterClass.MuscleInfoOrBuilder {
+      // Construct using workout.v1.WorkoutOuterClass.MuscleInfo.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      /**
+       * <code>string key = 1 [json_name = "key"];</code>
+       * @return The key.
+       */
+      @java.lang.Override
+      public java.lang.String getKey() {
+        return instance.getKey();
+      }
+      /**
+       * <code>string key = 1 [json_name = "key"];</code>
+       * @return The bytes for key.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getKeyBytes() {
+        return instance.getKeyBytes();
+      }
+      /**
+       * <code>string key = 1 [json_name = "key"];</code>
+       * @param value The key to set.
+       * @return This builder for chaining.
+       */
+      public Builder setKey(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setKey(value);
+        return this;
+      }
+      /**
+       * <code>string key = 1 [json_name = "key"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearKey() {
+        copyOnWrite();
+        instance.clearKey();
+        return this;
+      }
+      /**
+       * <code>string key = 1 [json_name = "key"];</code>
+       * @param value The bytes for key to set.
+       * @return This builder for chaining.
+       */
+      public Builder setKeyBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setKeyBytes(value);
+        return this;
+      }
+
+      /**
+       * <code>string name = 2 [json_name = "name"];</code>
+       * @return The name.
+       */
+      @java.lang.Override
+      public java.lang.String getName() {
+        return instance.getName();
+      }
+      /**
+       * <code>string name = 2 [json_name = "name"];</code>
+       * @return The bytes for name.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getNameBytes() {
+        return instance.getNameBytes();
+      }
+      /**
+       * <code>string name = 2 [json_name = "name"];</code>
+       * @param value The name to set.
+       * @return This builder for chaining.
+       */
+      public Builder setName(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setName(value);
+        return this;
+      }
+      /**
+       * <code>string name = 2 [json_name = "name"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearName() {
+        copyOnWrite();
+        instance.clearName();
+        return this;
+      }
+      /**
+       * <code>string name = 2 [json_name = "name"];</code>
+       * @param value The bytes for name to set.
+       * @return This builder for chaining.
+       */
+      public Builder setNameBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setNameBytes(value);
+        return this;
+      }
+
+      /**
+       * <code>string short_name = 3 [json_name = "shortName"];</code>
+       * @return The shortName.
+       */
+      @java.lang.Override
+      public java.lang.String getShortName() {
+        return instance.getShortName();
+      }
+      /**
+       * <code>string short_name = 3 [json_name = "shortName"];</code>
+       * @return The bytes for shortName.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getShortNameBytes() {
+        return instance.getShortNameBytes();
+      }
+      /**
+       * <code>string short_name = 3 [json_name = "shortName"];</code>
+       * @param value The shortName to set.
+       * @return This builder for chaining.
+       */
+      public Builder setShortName(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setShortName(value);
+        return this;
+      }
+      /**
+       * <code>string short_name = 3 [json_name = "shortName"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearShortName() {
+        copyOnWrite();
+        instance.clearShortName();
+        return this;
+      }
+      /**
+       * <code>string short_name = 3 [json_name = "shortName"];</code>
+       * @param value The bytes for shortName to set.
+       * @return This builder for chaining.
+       */
+      public Builder setShortNameBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setShortNameBytes(value);
+        return this;
+      }
+
+      /**
+       * <pre>
+       * chest, back, shoulders, arms, legs, glutes or core: where the picker
+       * groups its lifts.
+       * </pre>
+       *
+       * <code>string region = 4 [json_name = "region"];</code>
+       * @return The region.
+       */
+      @java.lang.Override
+      public java.lang.String getRegion() {
+        return instance.getRegion();
+      }
+      /**
+       * <pre>
+       * chest, back, shoulders, arms, legs, glutes or core: where the picker
+       * groups its lifts.
+       * </pre>
+       *
+       * <code>string region = 4 [json_name = "region"];</code>
+       * @return The bytes for region.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getRegionBytes() {
+        return instance.getRegionBytes();
+      }
+      /**
+       * <pre>
+       * chest, back, shoulders, arms, legs, glutes or core: where the picker
+       * groups its lifts.
+       * </pre>
+       *
+       * <code>string region = 4 [json_name = "region"];</code>
+       * @param value The region to set.
+       * @return This builder for chaining.
+       */
+      public Builder setRegion(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setRegion(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * chest, back, shoulders, arms, legs, glutes or core: where the picker
+       * groups its lifts.
+       * </pre>
+       *
+       * <code>string region = 4 [json_name = "region"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearRegion() {
+        copyOnWrite();
+        instance.clearRegion();
+        return this;
+      }
+      /**
+       * <pre>
+       * chest, back, shoulders, arms, legs, glutes or core: where the picker
+       * groups its lifts.
+       * </pre>
+       *
+       * <code>string region = 4 [json_name = "region"];</code>
+       * @param value The bytes for region to set.
+       * @return This builder for chaining.
+       */
+      public Builder setRegionBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setRegionBytes(value);
+        return this;
+      }
+
+      /**
+       * <pre>
+       * Counted on Home and by the suggestion.
+       * </pre>
+       *
+       * <code>bool tracked = 5 [json_name = "tracked"];</code>
+       * @return The tracked.
+       */
+      @java.lang.Override
+      public boolean getTracked() {
+        return instance.getTracked();
+      }
+      /**
+       * <pre>
+       * Counted on Home and by the suggestion.
+       * </pre>
+       *
+       * <code>bool tracked = 5 [json_name = "tracked"];</code>
+       * @param value The tracked to set.
+       * @return This builder for chaining.
+       */
+      public Builder setTracked(boolean value) {
+        copyOnWrite();
+        instance.setTracked(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * Counted on Home and by the suggestion.
+       * </pre>
+       *
+       * <code>bool tracked = 5 [json_name = "tracked"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearTracked() {
+        copyOnWrite();
+        instance.clearTracked();
+        return this;
+      }
+
+      /**
+       * <pre>
+       * Its weekly band in sets, and whether it is its own (not the
+       * program's).
+       * </pre>
+       *
+       * <code>int32 target_low = 6 [json_name = "targetLow"];</code>
+       * @return The targetLow.
+       */
+      @java.lang.Override
+      public int getTargetLow() {
+        return instance.getTargetLow();
+      }
+      /**
+       * <pre>
+       * Its weekly band in sets, and whether it is its own (not the
+       * program's).
+       * </pre>
+       *
+       * <code>int32 target_low = 6 [json_name = "targetLow"];</code>
+       * @param value The targetLow to set.
+       * @return This builder for chaining.
+       */
+      public Builder setTargetLow(int value) {
+        copyOnWrite();
+        instance.setTargetLow(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * Its weekly band in sets, and whether it is its own (not the
+       * program's).
+       * </pre>
+       *
+       * <code>int32 target_low = 6 [json_name = "targetLow"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearTargetLow() {
+        copyOnWrite();
+        instance.clearTargetLow();
+        return this;
+      }
+
+      /**
+       * <code>int32 target_high = 7 [json_name = "targetHigh"];</code>
+       * @return The targetHigh.
+       */
+      @java.lang.Override
+      public int getTargetHigh() {
+        return instance.getTargetHigh();
+      }
+      /**
+       * <code>int32 target_high = 7 [json_name = "targetHigh"];</code>
+       * @param value The targetHigh to set.
+       * @return This builder for chaining.
+       */
+      public Builder setTargetHigh(int value) {
+        copyOnWrite();
+        instance.setTargetHigh(value);
+        return this;
+      }
+      /**
+       * <code>int32 target_high = 7 [json_name = "targetHigh"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearTargetHigh() {
+        copyOnWrite();
+        instance.clearTargetHigh();
+        return this;
+      }
+
+      /**
+       * <code>bool own_target = 8 [json_name = "ownTarget"];</code>
+       * @return The ownTarget.
+       */
+      @java.lang.Override
+      public boolean getOwnTarget() {
+        return instance.getOwnTarget();
+      }
+      /**
+       * <code>bool own_target = 8 [json_name = "ownTarget"];</code>
+       * @param value The ownTarget to set.
+       * @return This builder for chaining.
+       */
+      public Builder setOwnTarget(boolean value) {
+        copyOnWrite();
+        instance.setOwnTarget(value);
+        return this;
+      }
+      /**
+       * <code>bool own_target = 8 [json_name = "ownTarget"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearOwnTarget() {
+        copyOnWrite();
+        instance.clearOwnTarget();
+        return this;
+      }
+
+      /**
+       * <code>int64 recovery_hours = 9 [json_name = "recoveryHours"];</code>
+       * @return The recoveryHours.
+       */
+      @java.lang.Override
+      public long getRecoveryHours() {
+        return instance.getRecoveryHours();
+      }
+      /**
+       * <code>int64 recovery_hours = 9 [json_name = "recoveryHours"];</code>
+       * @param value The recoveryHours to set.
+       * @return This builder for chaining.
+       */
+      public Builder setRecoveryHours(long value) {
+        copyOnWrite();
+        instance.setRecoveryHours(value);
+        return this;
+      }
+      /**
+       * <code>int64 recovery_hours = 9 [json_name = "recoveryHours"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearRecoveryHours() {
+        copyOnWrite();
+        instance.clearRecoveryHours();
+        return this;
+      }
+
+      /**
+       * <code>bool own_recovery = 10 [json_name = "ownRecovery"];</code>
+       * @return The ownRecovery.
+       */
+      @java.lang.Override
+      public boolean getOwnRecovery() {
+        return instance.getOwnRecovery();
+      }
+      /**
+       * <code>bool own_recovery = 10 [json_name = "ownRecovery"];</code>
+       * @param value The ownRecovery to set.
+       * @return This builder for chaining.
+       */
+      public Builder setOwnRecovery(boolean value) {
+        copyOnWrite();
+        instance.setOwnRecovery(value);
+        return this;
+      }
+      /**
+       * <code>bool own_recovery = 10 [json_name = "ownRecovery"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearOwnRecovery() {
+        copyOnWrite();
+        instance.clearOwnRecovery();
+        return this;
+      }
+
+      /**
+       * <pre>
+       * One of the ten every program had: unspecified for a program's own.
+       * </pre>
+       *
+       * <code>.workout.v1.MuscleGroup builtin = 11 [json_name = "builtin"];</code>
+       * @return The enum numeric value on the wire for builtin.
+       */
+      @java.lang.Override
+      public int getBuiltinValue() {
+        return instance.getBuiltinValue();
+      }
+      /**
+       * <pre>
+       * One of the ten every program had: unspecified for a program's own.
+       * </pre>
+       *
+       * <code>.workout.v1.MuscleGroup builtin = 11 [json_name = "builtin"];</code>
+       * @param value The builtin to set.
+       * @return This builder for chaining.
+       */
+      public Builder setBuiltinValue(int value) {
+        copyOnWrite();
+        instance.setBuiltinValue(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * One of the ten every program had: unspecified for a program's own.
+       * </pre>
+       *
+       * <code>.workout.v1.MuscleGroup builtin = 11 [json_name = "builtin"];</code>
+       * @return The builtin.
+       */
+      @java.lang.Override
+      public workout.v1.Settings.MuscleGroup getBuiltin() {
+        return instance.getBuiltin();
+      }
+      /**
+       * <pre>
+       * One of the ten every program had: unspecified for a program's own.
+       * </pre>
+       *
+       * <code>.workout.v1.MuscleGroup builtin = 11 [json_name = "builtin"];</code>
+       * @param value The enum numeric value on the wire for builtin to set.
+       * @return This builder for chaining.
+       */
+      public Builder setBuiltin(workout.v1.Settings.MuscleGroup value) {
+        copyOnWrite();
+        instance.setBuiltin(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * One of the ten every program had: unspecified for a program's own.
+       * </pre>
+       *
+       * <code>.workout.v1.MuscleGroup builtin = 11 [json_name = "builtin"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearBuiltin() {
+        copyOnWrite();
+        instance.clearBuiltin();
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.MuscleInfo)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.WorkoutOuterClass.MuscleInfo();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = new java.lang.Object[] {
+              "key_",
+              "name_",
+              "shortName_",
+              "region_",
+              "tracked_",
+              "targetLow_",
+              "targetHigh_",
+              "ownTarget_",
+              "recoveryHours_",
+              "ownRecovery_",
+              "builtin_",
+            };
+            java.lang.String info =
+                "\u0000\u000b\u0000\u0000\u0001\u000b\u000b\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+                "\u0003\u0208\u0004\u0208\u0005\u0007\u0006\u0004\u0007\u0004\b\u0007\t\u0002\n\u0007" +
+                "\u000b\f";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.WorkoutOuterClass.MuscleInfo> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.WorkoutOuterClass.MuscleInfo.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.WorkoutOuterClass.MuscleInfo>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.MuscleInfo)
+    private static final workout.v1.WorkoutOuterClass.MuscleInfo DEFAULT_INSTANCE;
+    static {
+      MuscleInfo defaultInstance = new MuscleInfo();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        MuscleInfo.class, defaultInstance);
+    }
+
+    public static workout.v1.WorkoutOuterClass.MuscleInfo getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<MuscleInfo> PARSER;
+
+    public static com.google.protobuf.Parser<MuscleInfo> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
+  public interface ClassInfoOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.ClassInfo)
+      com.google.protobuf.MessageLiteOrBuilder {
+
+    /**
+     * <code>string name = 1 [json_name = "name"];</code>
+     * @return The name.
+     */
+    java.lang.String getName();
+    /**
+     * <code>string name = 1 [json_name = "name"];</code>
+     * @return The bytes for name.
+     */
+    com.google.protobuf.ByteString
+        getNameBytes();
+
+    /**
+     * <code>int32 rep_low = 2 [json_name = "repLow"];</code>
+     * @return The repLow.
+     */
+    int getRepLow();
+
+    /**
+     * <code>int32 rep_high = 3 [json_name = "repHigh"];</code>
+     * @return The repHigh.
+     */
+    int getRepHigh();
+
+    /**
+     * <code>int32 rest_seconds = 4 [json_name = "restSeconds"];</code>
+     * @return The restSeconds.
+     */
+    int getRestSeconds();
+
+    /**
+     * <code>bool warmups = 5 [json_name = "warmups"];</code>
+     * @return The warmups.
+     */
+    boolean getWarmups();
+
+    /**
+     * <code>string progression = 6 [json_name = "progression"];</code>
+     * @return The progression.
+     */
+    java.lang.String getProgression();
+    /**
+     * <code>string progression = 6 [json_name = "progression"];</code>
+     * @return The bytes for progression.
+     */
+    com.google.protobuf.ByteString
+        getProgressionBytes();
+  }
+  /**
+   * <pre>
+   * The classes a lift can be in: how its reps, rest and warmups go.
+   * </pre>
+   *
+   * Protobuf type {@code workout.v1.ClassInfo}
+   */
+  public  static final class ClassInfo extends
+      com.google.protobuf.GeneratedMessageLite<
+          ClassInfo, ClassInfo.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.ClassInfo)
+      ClassInfoOrBuilder {
+    private ClassInfo() {
+      name_ = "";
+      progression_ = "";
+    }
+    public static final int NAME_FIELD_NUMBER = 1;
+    private java.lang.String name_;
+    /**
+     * <code>string name = 1 [json_name = "name"];</code>
+     * @return The name.
+     */
+    @java.lang.Override
+    public java.lang.String getName() {
+      return name_;
+    }
+    /**
+     * <code>string name = 1 [json_name = "name"];</code>
+     * @return The bytes for name.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getNameBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(name_);
+    }
+    /**
+     * <code>string name = 1 [json_name = "name"];</code>
+     * @param value The name to set.
+     */
+    private void setName(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      name_ = value;
+    }
+    /**
+     * <code>string name = 1 [json_name = "name"];</code>
+     */
+    private void clearName() {
+      
+      name_ = getDefaultInstance().getName();
+    }
+    /**
+     * <code>string name = 1 [json_name = "name"];</code>
+     * @param value The bytes for name to set.
+     */
+    private void setNameBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      name_ = value.toStringUtf8();
+      
+    }
+
+    public static final int REP_LOW_FIELD_NUMBER = 2;
+    private int repLow_;
+    /**
+     * <code>int32 rep_low = 2 [json_name = "repLow"];</code>
+     * @return The repLow.
+     */
+    @java.lang.Override
+    public int getRepLow() {
+      return repLow_;
+    }
+    /**
+     * <code>int32 rep_low = 2 [json_name = "repLow"];</code>
+     * @param value The repLow to set.
+     */
+    private void setRepLow(int value) {
+      
+      repLow_ = value;
+    }
+    /**
+     * <code>int32 rep_low = 2 [json_name = "repLow"];</code>
+     */
+    private void clearRepLow() {
+      
+      repLow_ = 0;
+    }
+
+    public static final int REP_HIGH_FIELD_NUMBER = 3;
+    private int repHigh_;
+    /**
+     * <code>int32 rep_high = 3 [json_name = "repHigh"];</code>
+     * @return The repHigh.
+     */
+    @java.lang.Override
+    public int getRepHigh() {
+      return repHigh_;
+    }
+    /**
+     * <code>int32 rep_high = 3 [json_name = "repHigh"];</code>
+     * @param value The repHigh to set.
+     */
+    private void setRepHigh(int value) {
+      
+      repHigh_ = value;
+    }
+    /**
+     * <code>int32 rep_high = 3 [json_name = "repHigh"];</code>
+     */
+    private void clearRepHigh() {
+      
+      repHigh_ = 0;
+    }
+
+    public static final int REST_SECONDS_FIELD_NUMBER = 4;
+    private int restSeconds_;
+    /**
+     * <code>int32 rest_seconds = 4 [json_name = "restSeconds"];</code>
+     * @return The restSeconds.
+     */
+    @java.lang.Override
+    public int getRestSeconds() {
+      return restSeconds_;
+    }
+    /**
+     * <code>int32 rest_seconds = 4 [json_name = "restSeconds"];</code>
+     * @param value The restSeconds to set.
+     */
+    private void setRestSeconds(int value) {
+      
+      restSeconds_ = value;
+    }
+    /**
+     * <code>int32 rest_seconds = 4 [json_name = "restSeconds"];</code>
+     */
+    private void clearRestSeconds() {
+      
+      restSeconds_ = 0;
+    }
+
+    public static final int WARMUPS_FIELD_NUMBER = 5;
+    private boolean warmups_;
+    /**
+     * <code>bool warmups = 5 [json_name = "warmups"];</code>
+     * @return The warmups.
+     */
+    @java.lang.Override
+    public boolean getWarmups() {
+      return warmups_;
+    }
+    /**
+     * <code>bool warmups = 5 [json_name = "warmups"];</code>
+     * @param value The warmups to set.
+     */
+    private void setWarmups(boolean value) {
+      
+      warmups_ = value;
+    }
+    /**
+     * <code>bool warmups = 5 [json_name = "warmups"];</code>
+     */
+    private void clearWarmups() {
+      
+      warmups_ = false;
+    }
+
+    public static final int PROGRESSION_FIELD_NUMBER = 6;
+    private java.lang.String progression_;
+    /**
+     * <code>string progression = 6 [json_name = "progression"];</code>
+     * @return The progression.
+     */
+    @java.lang.Override
+    public java.lang.String getProgression() {
+      return progression_;
+    }
+    /**
+     * <code>string progression = 6 [json_name = "progression"];</code>
+     * @return The bytes for progression.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getProgressionBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(progression_);
+    }
+    /**
+     * <code>string progression = 6 [json_name = "progression"];</code>
+     * @param value The progression to set.
+     */
+    private void setProgression(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      progression_ = value;
+    }
+    /**
+     * <code>string progression = 6 [json_name = "progression"];</code>
+     */
+    private void clearProgression() {
+      
+      progression_ = getDefaultInstance().getProgression();
+    }
+    /**
+     * <code>string progression = 6 [json_name = "progression"];</code>
+     * @param value The bytes for progression to set.
+     */
+    private void setProgressionBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      progression_ = value.toStringUtf8();
+      
+    }
+
+    public static workout.v1.WorkoutOuterClass.ClassInfo parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.ClassInfo parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ClassInfo parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.ClassInfo parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ClassInfo parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.ClassInfo parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ClassInfo parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.ClassInfo parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ClassInfo parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.ClassInfo parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ClassInfo parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.ClassInfo parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.WorkoutOuterClass.ClassInfo prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * <pre>
+     * The classes a lift can be in: how its reps, rest and warmups go.
+     * </pre>
+     *
+     * Protobuf type {@code workout.v1.ClassInfo}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.WorkoutOuterClass.ClassInfo, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.ClassInfo)
+        workout.v1.WorkoutOuterClass.ClassInfoOrBuilder {
+      // Construct using workout.v1.WorkoutOuterClass.ClassInfo.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      /**
+       * <code>string name = 1 [json_name = "name"];</code>
+       * @return The name.
+       */
+      @java.lang.Override
+      public java.lang.String getName() {
+        return instance.getName();
+      }
+      /**
+       * <code>string name = 1 [json_name = "name"];</code>
+       * @return The bytes for name.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getNameBytes() {
+        return instance.getNameBytes();
+      }
+      /**
+       * <code>string name = 1 [json_name = "name"];</code>
+       * @param value The name to set.
+       * @return This builder for chaining.
+       */
+      public Builder setName(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setName(value);
+        return this;
+      }
+      /**
+       * <code>string name = 1 [json_name = "name"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearName() {
+        copyOnWrite();
+        instance.clearName();
+        return this;
+      }
+      /**
+       * <code>string name = 1 [json_name = "name"];</code>
+       * @param value The bytes for name to set.
+       * @return This builder for chaining.
+       */
+      public Builder setNameBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setNameBytes(value);
+        return this;
+      }
+
+      /**
+       * <code>int32 rep_low = 2 [json_name = "repLow"];</code>
+       * @return The repLow.
+       */
+      @java.lang.Override
+      public int getRepLow() {
+        return instance.getRepLow();
+      }
+      /**
+       * <code>int32 rep_low = 2 [json_name = "repLow"];</code>
+       * @param value The repLow to set.
+       * @return This builder for chaining.
+       */
+      public Builder setRepLow(int value) {
+        copyOnWrite();
+        instance.setRepLow(value);
+        return this;
+      }
+      /**
+       * <code>int32 rep_low = 2 [json_name = "repLow"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearRepLow() {
+        copyOnWrite();
+        instance.clearRepLow();
+        return this;
+      }
+
+      /**
+       * <code>int32 rep_high = 3 [json_name = "repHigh"];</code>
+       * @return The repHigh.
+       */
+      @java.lang.Override
+      public int getRepHigh() {
+        return instance.getRepHigh();
+      }
+      /**
+       * <code>int32 rep_high = 3 [json_name = "repHigh"];</code>
+       * @param value The repHigh to set.
+       * @return This builder for chaining.
+       */
+      public Builder setRepHigh(int value) {
+        copyOnWrite();
+        instance.setRepHigh(value);
+        return this;
+      }
+      /**
+       * <code>int32 rep_high = 3 [json_name = "repHigh"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearRepHigh() {
+        copyOnWrite();
+        instance.clearRepHigh();
+        return this;
+      }
+
+      /**
+       * <code>int32 rest_seconds = 4 [json_name = "restSeconds"];</code>
+       * @return The restSeconds.
+       */
+      @java.lang.Override
+      public int getRestSeconds() {
+        return instance.getRestSeconds();
+      }
+      /**
+       * <code>int32 rest_seconds = 4 [json_name = "restSeconds"];</code>
+       * @param value The restSeconds to set.
+       * @return This builder for chaining.
+       */
+      public Builder setRestSeconds(int value) {
+        copyOnWrite();
+        instance.setRestSeconds(value);
+        return this;
+      }
+      /**
+       * <code>int32 rest_seconds = 4 [json_name = "restSeconds"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearRestSeconds() {
+        copyOnWrite();
+        instance.clearRestSeconds();
+        return this;
+      }
+
+      /**
+       * <code>bool warmups = 5 [json_name = "warmups"];</code>
+       * @return The warmups.
+       */
+      @java.lang.Override
+      public boolean getWarmups() {
+        return instance.getWarmups();
+      }
+      /**
+       * <code>bool warmups = 5 [json_name = "warmups"];</code>
+       * @param value The warmups to set.
+       * @return This builder for chaining.
+       */
+      public Builder setWarmups(boolean value) {
+        copyOnWrite();
+        instance.setWarmups(value);
+        return this;
+      }
+      /**
+       * <code>bool warmups = 5 [json_name = "warmups"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearWarmups() {
+        copyOnWrite();
+        instance.clearWarmups();
+        return this;
+      }
+
+      /**
+       * <code>string progression = 6 [json_name = "progression"];</code>
+       * @return The progression.
+       */
+      @java.lang.Override
+      public java.lang.String getProgression() {
+        return instance.getProgression();
+      }
+      /**
+       * <code>string progression = 6 [json_name = "progression"];</code>
+       * @return The bytes for progression.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getProgressionBytes() {
+        return instance.getProgressionBytes();
+      }
+      /**
+       * <code>string progression = 6 [json_name = "progression"];</code>
+       * @param value The progression to set.
+       * @return This builder for chaining.
+       */
+      public Builder setProgression(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setProgression(value);
+        return this;
+      }
+      /**
+       * <code>string progression = 6 [json_name = "progression"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearProgression() {
+        copyOnWrite();
+        instance.clearProgression();
+        return this;
+      }
+      /**
+       * <code>string progression = 6 [json_name = "progression"];</code>
+       * @param value The bytes for progression to set.
+       * @return This builder for chaining.
+       */
+      public Builder setProgressionBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setProgressionBytes(value);
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.ClassInfo)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.WorkoutOuterClass.ClassInfo();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = new java.lang.Object[] {
+              "name_",
+              "repLow_",
+              "repHigh_",
+              "restSeconds_",
+              "warmups_",
+              "progression_",
+            };
+            java.lang.String info =
+                "\u0000\u0006\u0000\u0000\u0001\u0006\u0006\u0000\u0000\u0000\u0001\u0208\u0002\u0004" +
+                "\u0003\u0004\u0004\u0004\u0005\u0007\u0006\u0208";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.WorkoutOuterClass.ClassInfo> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.WorkoutOuterClass.ClassInfo.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.WorkoutOuterClass.ClassInfo>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.ClassInfo)
+    private static final workout.v1.WorkoutOuterClass.ClassInfo DEFAULT_INSTANCE;
+    static {
+      ClassInfo defaultInstance = new ClassInfo();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        ClassInfo.class, defaultInstance);
+    }
+
+    public static workout.v1.WorkoutOuterClass.ClassInfo getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<ClassInfo> PARSER;
+
+    public static com.google.protobuf.Parser<ClassInfo> parser() {
       return DEFAULT_INSTANCE.getParserForType();
     }
   }
@@ -81894,6 +86093,46 @@ public final class WorkoutOuterClass {
      * @return The kg.
      */
     workout.v1.WorkoutOuterClass.PlateProfile getKg();
+
+    /**
+     * <pre>
+     * In Home's order.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.MuscleInfo muscles = 4 [json_name = "muscles"];</code>
+     */
+    java.util.List<workout.v1.WorkoutOuterClass.MuscleInfo> 
+        getMusclesList();
+    /**
+     * <pre>
+     * In Home's order.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.MuscleInfo muscles = 4 [json_name = "muscles"];</code>
+     */
+    workout.v1.WorkoutOuterClass.MuscleInfo getMuscles(int index);
+    /**
+     * <pre>
+     * In Home's order.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.MuscleInfo muscles = 4 [json_name = "muscles"];</code>
+     */
+    int getMusclesCount();
+
+    /**
+     * <code>repeated .workout.v1.ClassInfo classes = 5 [json_name = "classes"];</code>
+     */
+    java.util.List<workout.v1.WorkoutOuterClass.ClassInfo> 
+        getClassesList();
+    /**
+     * <code>repeated .workout.v1.ClassInfo classes = 5 [json_name = "classes"];</code>
+     */
+    workout.v1.WorkoutOuterClass.ClassInfo getClasses(int index);
+    /**
+     * <code>repeated .workout.v1.ClassInfo classes = 5 [json_name = "classes"];</code>
+     */
+    int getClassesCount();
   }
   /**
    * Protobuf type {@code workout.v1.ListExercisesResponse}
@@ -81905,6 +86144,8 @@ public final class WorkoutOuterClass {
       ListExercisesResponseOrBuilder {
     private ListExercisesResponse() {
       exercises_ = emptyProtobufList();
+      muscles_ = emptyProtobufList();
+      classes_ = emptyProtobufList();
     }
     public static final int EXERCISES_FIELD_NUMBER = 1;
     private com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.ExerciseInfo> exercises_;
@@ -82134,6 +86375,238 @@ public final class WorkoutOuterClass {
      */
     private void clearKg() {  kg_ = null;
       
+    }
+
+    public static final int MUSCLES_FIELD_NUMBER = 4;
+    private com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.MuscleInfo> muscles_;
+    /**
+     * <pre>
+     * In Home's order.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.MuscleInfo muscles = 4 [json_name = "muscles"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<workout.v1.WorkoutOuterClass.MuscleInfo> getMusclesList() {
+      return muscles_;
+    }
+    /**
+     * <pre>
+     * In Home's order.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.MuscleInfo muscles = 4 [json_name = "muscles"];</code>
+     */
+    public java.util.List<? extends workout.v1.WorkoutOuterClass.MuscleInfoOrBuilder> 
+        getMusclesOrBuilderList() {
+      return muscles_;
+    }
+    /**
+     * <pre>
+     * In Home's order.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.MuscleInfo muscles = 4 [json_name = "muscles"];</code>
+     */
+    @java.lang.Override
+    public int getMusclesCount() {
+      return muscles_.size();
+    }
+    /**
+     * <pre>
+     * In Home's order.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.MuscleInfo muscles = 4 [json_name = "muscles"];</code>
+     */
+    @java.lang.Override
+    public workout.v1.WorkoutOuterClass.MuscleInfo getMuscles(int index) {
+      return muscles_.get(index);
+    }
+    /**
+     * <pre>
+     * In Home's order.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.MuscleInfo muscles = 4 [json_name = "muscles"];</code>
+     */
+    public workout.v1.WorkoutOuterClass.MuscleInfoOrBuilder getMusclesOrBuilder(
+        int index) {
+      return muscles_.get(index);
+    }
+    private void ensureMusclesIsMutable() {
+      com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.MuscleInfo> tmp = muscles_;
+      if (!tmp.isModifiable()) {
+        muscles_ =
+            com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+       }
+    }
+
+    /**
+     * <pre>
+     * In Home's order.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.MuscleInfo muscles = 4 [json_name = "muscles"];</code>
+     */
+    private void setMuscles(
+        int index, workout.v1.WorkoutOuterClass.MuscleInfo value) {
+      value.getClass();
+  ensureMusclesIsMutable();
+      muscles_.set(index, value);
+    }
+    /**
+     * <pre>
+     * In Home's order.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.MuscleInfo muscles = 4 [json_name = "muscles"];</code>
+     */
+    private void addMuscles(workout.v1.WorkoutOuterClass.MuscleInfo value) {
+      value.getClass();
+  ensureMusclesIsMutable();
+      muscles_.add(value);
+    }
+    /**
+     * <pre>
+     * In Home's order.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.MuscleInfo muscles = 4 [json_name = "muscles"];</code>
+     */
+    private void addMuscles(
+        int index, workout.v1.WorkoutOuterClass.MuscleInfo value) {
+      value.getClass();
+  ensureMusclesIsMutable();
+      muscles_.add(index, value);
+    }
+    /**
+     * <pre>
+     * In Home's order.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.MuscleInfo muscles = 4 [json_name = "muscles"];</code>
+     */
+    private void addAllMuscles(
+        java.lang.Iterable<? extends workout.v1.WorkoutOuterClass.MuscleInfo> values) {
+      ensureMusclesIsMutable();
+      com.google.protobuf.AbstractMessageLite.addAll(
+          values, muscles_);
+    }
+    /**
+     * <pre>
+     * In Home's order.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.MuscleInfo muscles = 4 [json_name = "muscles"];</code>
+     */
+    private void clearMuscles() {
+      muscles_ = emptyProtobufList();
+    }
+    /**
+     * <pre>
+     * In Home's order.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.MuscleInfo muscles = 4 [json_name = "muscles"];</code>
+     */
+    private void removeMuscles(int index) {
+      ensureMusclesIsMutable();
+      muscles_.remove(index);
+    }
+
+    public static final int CLASSES_FIELD_NUMBER = 5;
+    private com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.ClassInfo> classes_;
+    /**
+     * <code>repeated .workout.v1.ClassInfo classes = 5 [json_name = "classes"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<workout.v1.WorkoutOuterClass.ClassInfo> getClassesList() {
+      return classes_;
+    }
+    /**
+     * <code>repeated .workout.v1.ClassInfo classes = 5 [json_name = "classes"];</code>
+     */
+    public java.util.List<? extends workout.v1.WorkoutOuterClass.ClassInfoOrBuilder> 
+        getClassesOrBuilderList() {
+      return classes_;
+    }
+    /**
+     * <code>repeated .workout.v1.ClassInfo classes = 5 [json_name = "classes"];</code>
+     */
+    @java.lang.Override
+    public int getClassesCount() {
+      return classes_.size();
+    }
+    /**
+     * <code>repeated .workout.v1.ClassInfo classes = 5 [json_name = "classes"];</code>
+     */
+    @java.lang.Override
+    public workout.v1.WorkoutOuterClass.ClassInfo getClasses(int index) {
+      return classes_.get(index);
+    }
+    /**
+     * <code>repeated .workout.v1.ClassInfo classes = 5 [json_name = "classes"];</code>
+     */
+    public workout.v1.WorkoutOuterClass.ClassInfoOrBuilder getClassesOrBuilder(
+        int index) {
+      return classes_.get(index);
+    }
+    private void ensureClassesIsMutable() {
+      com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.ClassInfo> tmp = classes_;
+      if (!tmp.isModifiable()) {
+        classes_ =
+            com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+       }
+    }
+
+    /**
+     * <code>repeated .workout.v1.ClassInfo classes = 5 [json_name = "classes"];</code>
+     */
+    private void setClasses(
+        int index, workout.v1.WorkoutOuterClass.ClassInfo value) {
+      value.getClass();
+  ensureClassesIsMutable();
+      classes_.set(index, value);
+    }
+    /**
+     * <code>repeated .workout.v1.ClassInfo classes = 5 [json_name = "classes"];</code>
+     */
+    private void addClasses(workout.v1.WorkoutOuterClass.ClassInfo value) {
+      value.getClass();
+  ensureClassesIsMutable();
+      classes_.add(value);
+    }
+    /**
+     * <code>repeated .workout.v1.ClassInfo classes = 5 [json_name = "classes"];</code>
+     */
+    private void addClasses(
+        int index, workout.v1.WorkoutOuterClass.ClassInfo value) {
+      value.getClass();
+  ensureClassesIsMutable();
+      classes_.add(index, value);
+    }
+    /**
+     * <code>repeated .workout.v1.ClassInfo classes = 5 [json_name = "classes"];</code>
+     */
+    private void addAllClasses(
+        java.lang.Iterable<? extends workout.v1.WorkoutOuterClass.ClassInfo> values) {
+      ensureClassesIsMutable();
+      com.google.protobuf.AbstractMessageLite.addAll(
+          values, classes_);
+    }
+    /**
+     * <code>repeated .workout.v1.ClassInfo classes = 5 [json_name = "classes"];</code>
+     */
+    private void clearClasses() {
+      classes_ = emptyProtobufList();
+    }
+    /**
+     * <code>repeated .workout.v1.ClassInfo classes = 5 [json_name = "classes"];</code>
+     */
+    private void removeClasses(int index) {
+      ensureClassesIsMutable();
+      classes_.remove(index);
     }
 
     public static workout.v1.WorkoutOuterClass.ListExercisesResponse parseFrom(
@@ -82475,6 +86948,258 @@ public final class WorkoutOuterClass {
         return this;
       }
 
+      /**
+       * <pre>
+       * In Home's order.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.MuscleInfo muscles = 4 [json_name = "muscles"];</code>
+       */
+      @java.lang.Override
+      public java.util.List<workout.v1.WorkoutOuterClass.MuscleInfo> getMusclesList() {
+        return java.util.Collections.unmodifiableList(
+            instance.getMusclesList());
+      }
+      /**
+       * <pre>
+       * In Home's order.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.MuscleInfo muscles = 4 [json_name = "muscles"];</code>
+       */
+      @java.lang.Override
+      public int getMusclesCount() {
+        return instance.getMusclesCount();
+      }/**
+       * <pre>
+       * In Home's order.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.MuscleInfo muscles = 4 [json_name = "muscles"];</code>
+       */
+      @java.lang.Override
+      public workout.v1.WorkoutOuterClass.MuscleInfo getMuscles(int index) {
+        return instance.getMuscles(index);
+      }
+      /**
+       * <pre>
+       * In Home's order.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.MuscleInfo muscles = 4 [json_name = "muscles"];</code>
+       */
+      public Builder setMuscles(
+          int index, workout.v1.WorkoutOuterClass.MuscleInfo value) {
+        copyOnWrite();
+        instance.setMuscles(index, value);
+        return this;
+      }
+      /**
+       * <pre>
+       * In Home's order.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.MuscleInfo muscles = 4 [json_name = "muscles"];</code>
+       */
+      public Builder setMuscles(
+          int index, workout.v1.WorkoutOuterClass.MuscleInfo.Builder builderForValue) {
+        copyOnWrite();
+        instance.setMuscles(index,
+            builderForValue.build());
+        return this;
+      }
+      /**
+       * <pre>
+       * In Home's order.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.MuscleInfo muscles = 4 [json_name = "muscles"];</code>
+       */
+      public Builder addMuscles(workout.v1.WorkoutOuterClass.MuscleInfo value) {
+        copyOnWrite();
+        instance.addMuscles(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * In Home's order.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.MuscleInfo muscles = 4 [json_name = "muscles"];</code>
+       */
+      public Builder addMuscles(
+          int index, workout.v1.WorkoutOuterClass.MuscleInfo value) {
+        copyOnWrite();
+        instance.addMuscles(index, value);
+        return this;
+      }
+      /**
+       * <pre>
+       * In Home's order.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.MuscleInfo muscles = 4 [json_name = "muscles"];</code>
+       */
+      public Builder addMuscles(
+          workout.v1.WorkoutOuterClass.MuscleInfo.Builder builderForValue) {
+        copyOnWrite();
+        instance.addMuscles(builderForValue.build());
+        return this;
+      }
+      /**
+       * <pre>
+       * In Home's order.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.MuscleInfo muscles = 4 [json_name = "muscles"];</code>
+       */
+      public Builder addMuscles(
+          int index, workout.v1.WorkoutOuterClass.MuscleInfo.Builder builderForValue) {
+        copyOnWrite();
+        instance.addMuscles(index,
+            builderForValue.build());
+        return this;
+      }
+      /**
+       * <pre>
+       * In Home's order.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.MuscleInfo muscles = 4 [json_name = "muscles"];</code>
+       */
+      public Builder addAllMuscles(
+          java.lang.Iterable<? extends workout.v1.WorkoutOuterClass.MuscleInfo> values) {
+        copyOnWrite();
+        instance.addAllMuscles(values);
+        return this;
+      }
+      /**
+       * <pre>
+       * In Home's order.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.MuscleInfo muscles = 4 [json_name = "muscles"];</code>
+       */
+      public Builder clearMuscles() {
+        copyOnWrite();
+        instance.clearMuscles();
+        return this;
+      }
+      /**
+       * <pre>
+       * In Home's order.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.MuscleInfo muscles = 4 [json_name = "muscles"];</code>
+       */
+      public Builder removeMuscles(int index) {
+        copyOnWrite();
+        instance.removeMuscles(index);
+        return this;
+      }
+
+      /**
+       * <code>repeated .workout.v1.ClassInfo classes = 5 [json_name = "classes"];</code>
+       */
+      @java.lang.Override
+      public java.util.List<workout.v1.WorkoutOuterClass.ClassInfo> getClassesList() {
+        return java.util.Collections.unmodifiableList(
+            instance.getClassesList());
+      }
+      /**
+       * <code>repeated .workout.v1.ClassInfo classes = 5 [json_name = "classes"];</code>
+       */
+      @java.lang.Override
+      public int getClassesCount() {
+        return instance.getClassesCount();
+      }/**
+       * <code>repeated .workout.v1.ClassInfo classes = 5 [json_name = "classes"];</code>
+       */
+      @java.lang.Override
+      public workout.v1.WorkoutOuterClass.ClassInfo getClasses(int index) {
+        return instance.getClasses(index);
+      }
+      /**
+       * <code>repeated .workout.v1.ClassInfo classes = 5 [json_name = "classes"];</code>
+       */
+      public Builder setClasses(
+          int index, workout.v1.WorkoutOuterClass.ClassInfo value) {
+        copyOnWrite();
+        instance.setClasses(index, value);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.ClassInfo classes = 5 [json_name = "classes"];</code>
+       */
+      public Builder setClasses(
+          int index, workout.v1.WorkoutOuterClass.ClassInfo.Builder builderForValue) {
+        copyOnWrite();
+        instance.setClasses(index,
+            builderForValue.build());
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.ClassInfo classes = 5 [json_name = "classes"];</code>
+       */
+      public Builder addClasses(workout.v1.WorkoutOuterClass.ClassInfo value) {
+        copyOnWrite();
+        instance.addClasses(value);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.ClassInfo classes = 5 [json_name = "classes"];</code>
+       */
+      public Builder addClasses(
+          int index, workout.v1.WorkoutOuterClass.ClassInfo value) {
+        copyOnWrite();
+        instance.addClasses(index, value);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.ClassInfo classes = 5 [json_name = "classes"];</code>
+       */
+      public Builder addClasses(
+          workout.v1.WorkoutOuterClass.ClassInfo.Builder builderForValue) {
+        copyOnWrite();
+        instance.addClasses(builderForValue.build());
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.ClassInfo classes = 5 [json_name = "classes"];</code>
+       */
+      public Builder addClasses(
+          int index, workout.v1.WorkoutOuterClass.ClassInfo.Builder builderForValue) {
+        copyOnWrite();
+        instance.addClasses(index,
+            builderForValue.build());
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.ClassInfo classes = 5 [json_name = "classes"];</code>
+       */
+      public Builder addAllClasses(
+          java.lang.Iterable<? extends workout.v1.WorkoutOuterClass.ClassInfo> values) {
+        copyOnWrite();
+        instance.addAllClasses(values);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.ClassInfo classes = 5 [json_name = "classes"];</code>
+       */
+      public Builder clearClasses() {
+        copyOnWrite();
+        instance.clearClasses();
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.ClassInfo classes = 5 [json_name = "classes"];</code>
+       */
+      public Builder removeClasses(int index) {
+        copyOnWrite();
+        instance.removeClasses(index);
+        return this;
+      }
+
       // @@protoc_insertion_point(builder_scope:workout.v1.ListExercisesResponse)
     }
     @java.lang.Override
@@ -82495,10 +87220,14 @@ public final class WorkoutOuterClass {
               workout.v1.WorkoutOuterClass.ExerciseInfo.class,
               "lb_",
               "kg_",
+              "muscles_",
+              workout.v1.WorkoutOuterClass.MuscleInfo.class,
+              "classes_",
+              workout.v1.WorkoutOuterClass.ClassInfo.class,
             };
             java.lang.String info =
-                "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0001\u0000\u0001\u001b\u0002\t" +
-                "\u0003\t";
+                "\u0000\u0005\u0000\u0000\u0001\u0005\u0005\u0000\u0003\u0000\u0001\u001b\u0002\t" +
+                "\u0003\t\u0004\u001b\u0005\u001b";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through

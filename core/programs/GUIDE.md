@@ -104,6 +104,7 @@ equipment can load in their unit. 20 kg is 44.0925 lb. A 2.5 kg step is
   "schema": "schlift.program/v1",
   "name": "Strength block",
   "notes": "Three days a week; wants a bigger squat.",
+  "muscles": [ … ],
   "exercises": [ … ],
   "workouts": [ … ],
   "next": "volume",
@@ -129,6 +130,43 @@ equipment can load in their unit. 20 kg is 44.0925 lb. A 2.5 kg step is
 - `notes`: free text for whoever reads it next (you, later). Say who it is
   for and why it is the way it is.
 
+### `muscles`
+
+The muscles the program counts, in the order Home shows them. The built-in
+program has fourteen: `chest`, `back` (lats and upper back), `traps`,
+`shoulders` (front and side delts), `rear_delts`, `biceps`, `triceps`,
+`forearms`, `quads`, `hamstrings`, `glutes`, `adductors`, `calves` and
+`core`. Add any other the person cares about (`grip`, `neck`, `obliques`,
+`hip_flexors`); it is counted, shown and aimed at like a built-in one.
+
+```json
+{ "key": "rear_delts", "name": "Rear delts", "short_name": "Rear delts",
+  "region": "shoulders", "tracked": true, "recovery_hours": 36,
+  "target": { "low": 8, "high": 16 } }
+```
+
+- `key`: how lifts' `weights` name it. Lowercase letters, digits and
+  underscores. Like an exercise's key it never changes meaning.
+- `name` (1 to 40 characters); `short_name` (1 to 12, Home's volume rows;
+  defaults to the name).
+- `region`: `chest`, `back`, `shoulders`, `arms`, `legs`, `glutes` or
+  `core`. The app's exercise picker groups lifts by it.
+- `tracked` (default true): Home shows its weekly sets and `next:
+  "volume"` aims at it. One not tracked is still counted and still
+  recovers, but nothing aims at it (the person doesn't care about it, or
+  it gets enough from other work). The built-in program leaves `forearms`
+  untracked.
+- `recovery_hours` (optional): the hours it needs after a workout that
+  trained it; `recovery.default_hours` otherwise.
+- `target` (optional): its weekly band in sets, over `volume.target_low` to
+  `target_high`. Set them for a program that specialises (more shoulders,
+  less chest) so Home shows the person what the program is aiming at.
+
+Add one with `{"set": "muscles[grip]", "value": {"name": "Grip", "region":
+"arms"}}`, change one field with `{"set": "muscles[forearms].tracked",
+"value": true}`. Don't remove a muscle a lift's `weights` name; untrack it
+instead.
+
 ### `exercises`
 
 Every lift the program knows, in the order the app's picker shows them.
@@ -140,7 +178,7 @@ Each one looks like this:
 
 ```json
 { "key": "zercher_squat", "name": "Zercher Squat", "short_name": "Zercher",
-  "equipment": "barbell", "muscles": ["quads", "glutes", "core"],
+  "equipment": "barbell", "weights": { "quads": 1, "glutes": 0.5, "adductors": 0.5, "core": 0.25 },
   "class": "heavy", "progression": null,
   "description": "The bar held in the crooks of the elbows." }
 ```
@@ -154,12 +192,24 @@ Each one looks like this:
 - `equipment`: one of `barbell`, `dumbbell`, `machine`, `cable` or
   `bodyweight`. It decides how weights snap and step (see `equipment`).
   Bodyweight lifts progress by reps, and their weight is added weight.
-- `muscles`: the muscles it trains, **primary first**. The primary counts a
-  full set toward that muscle's weekly volume, and each other muscle counts
-  `volume.secondary_credit`. The ten muscles are `chest`, `back`,
-  `shoulders`, `biceps`, `triceps`, `quads`, `hamstrings`, `glutes`,
-  `calves` and `core`.
-- `class`: a name in `classes`.
+- `weights`: what one working set of it counts toward each muscle's weekly
+  sets, by the muscle's key: `1` is a whole set, `0.5` half of one, at most
+  1 each. Give the main mover 1, a muscle it works hard but second 0.5, one
+  it barely loads 0.25, and leave out the ones it only steadies. (Pelland
+  et al. 2024 found that counting a muscle trained indirectly as half a set
+  fits the growth data better than counting it whole or not at all; finer
+  numbers are judgement.) The muscle it counts most is its main muscle: the
+  one Home waits on to recover before suggesting a workout that opens on
+  it. A muscle counts as trained by a lift (for recovery, the rotation
+  check and the suggestion) when the lift gives it at least
+  `recovery.min_credit` (0.5) of a set.
+- `muscles`: written by the app from `weights`, for apps from before them.
+  Leave it out. A lift from before weights has only this: its first muscle
+  counts 1 and each other `volume.secondary_credit`; giving it `weights`
+  replaces that.
+- `class`: a name in `classes`: how its reps, rest and warmups go (a heavy
+  barbell lift, an accessory, a bodyweight lift). A new kind of lift can
+  have a new class.
 - `progression`: a name in `progressions` that overrides the class's, or
   `null` to use the class's.
 - `description`: plain words on how to do it, up to 500 characters. The app
@@ -225,10 +275,10 @@ app. The app's template editor changes this list too.
 
 How Home picks the workout it suggests (the person can always start any):
 
-- `"volume"` (the default): the rotation workout whose rested muscles are
-  furthest behind this week's targets (`volume`), skipping one whose first
-  lift's muscle is still recovering (`recovery`). For a program with no
-  fixed order.
+- `"volume"` (the default): the rotation workout that closes most of the
+  rested, tracked muscles' gaps to this week's targets (`volume`), skipping
+  one whose first lift's main muscle is still recovering (`recovery`). For
+  a program with no fixed order.
 - `"sequence"`: the rotation in its order, round and round: the workout
   after the last one started (the first when none has been). Recovery and
   volume never skip one; a workout the person picks themselves moves the
@@ -591,30 +641,36 @@ settles the ramp), 2–4 counts `reserve_two_to_four`, and 5+ counts
 ### `volume`
 
 Hard sets per muscle over the last `window_days`, which Home shows against
-`target_low` to `target_high`. A working set counts 1 for its exercise's
-primary muscle and `secondary_credit` for each other; a drop or mini set
-counts `partial_credit` of that (default 0.5). Rotation workouts
-within `tie_fraction` of the best score are tied, and the tie goes to the
-one done least recently.
+`target_low` to `target_high` (or the muscle's own `target`). A working set
+counts its lift's `weights`; a drop or mini set counts `partial_credit` of
+that (default 0.5). `secondary_credit` is what a lift without `weights`
+counts for each muscle after its first.
 
-`targets` gives a muscle its own band over `target_low`–`target_high`, as
-`{ "shoulders": { "low": 16, "high": 24 } }`. Home draws each muscle's band,
-and `next: "volume"` scores a muscle against its own. Set them for a
-program that specialises (more shoulders, less chest) so Home shows the
-person what the program is aiming at.
+`next: "volume"` scores each rotation workout by how much of the tracked,
+rested muscles' gaps (below `target_low`) one pass through it closes, each
+lift counting `rotation_check.sets_per_lift` sets times its weights.
+Workouts within `tie_fraction` of the best score are tied, and the tie goes
+to the one done least recently.
+
+`targets` is written by the app from each muscle's `target`, for apps from
+before `muscles`; set `muscles[<key>].target` instead.
 
 ### `recovery`
 
-`hours`: the hours each muscle needs before Home counts it as rested, as
-`{ "chest": 48, … }`. `default_hours` applies to any muscle not named. A
-rotation workout whose first lift's muscle is still recovering is not
-suggested.
+A muscle needs its `recovery_hours` (or `default_hours`) after a workout
+that trained it before Home counts it as rested. A lift trains a muscle
+when its weight for it is at least `min_credit` (default 0.5), so a
+quarter-set doesn't hold a muscle back. A rotation workout whose first
+lift's main muscle is still recovering is not suggested. `hours` is
+written by the app from each muscle's `recovery_hours`, for apps from
+before `muscles`.
 
 ### `rotation_check`
 
 Home's check of the rotation's shape. One pass counts each lift as
-`sets_per_lift` sets. It warns of a muscle nothing trains, and of two
-workouts sharing more than `overlap_fraction` of the smaller one's lifts.
+`sets_per_lift` sets. It warns of a tracked muscle nothing trains (at
+least `recovery.min_credit` of a set), and of two workouts sharing more
+than `overlap_fraction` of the smaller one's lifts.
 
 ### `end_of_exercise_rest_seconds`
 
@@ -672,7 +728,7 @@ everything.
   { "key": "squat", "...": "...", "progression": "lp" },
   { "key": "deadlift", "...": "...", "progression": "wave" },
   { "key": "pause_squat", "name": "Pause Squat", "short_name": "Pause Sq",
-    "equipment": "barbell", "muscles": ["quads", "glutes"], "class": "heavy",
+    "equipment": "barbell", "weights": { "quads": 1, "glutes": 0.5, "adductors": 0.5 }, "class": "heavy",
     "progression": "reps_then_weight",
     "description": "A full two-second pause in the hole, then drive up." }
 ],

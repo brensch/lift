@@ -11,7 +11,7 @@ use crate::db::MAX_FEEDBACK_CHARS;
 use schlift_core::account::Account;
 use schlift_core::api::{Call, View};
 use schlift_core::pb::{
-    ExerciseDecision, GetProgramVersionRequest, MuscleGroup, PlanReasonKind, SetProgramRequest,
+    ExerciseDecision, GetProgramVersionRequest, PlanReasonKind, SetProgramRequest,
     SimulateProgramRequest, SimulatedEffort, ValidateProgramRequest,
 };
 use schlift_core::plan::Planner;
@@ -31,8 +31,10 @@ keep the output short; maxes, your estimate of each new lift's one-rep max, make
 lifts' first sessions realistic) to see what it prescribes. It returns a `draft` id: simulate that draft with only further edits to try more, then set_program with the draft and a one-line note to the person. \
 Any set type is a program's: schemes lay out a lift's sets (top sets and back-offs, \
 pyramids, AMRAP, drops, myo-reps, clusters, EMOM, effort targets) and a workout's \
-groups make supersets and circuits; see the guide's `schemes`. Weights are always \
-pounds. When you are done, send_feedback: one line on what was easy or hard about \
+groups make supersets and circuits; see the guide's `schemes`. The program's \
+muscles are its own too: add a lift with `weights` (the sets one working set counts \
+toward each muscle: 1, 0.5, 0.25), add a muscle the person cares about, or untrack \
+one; see the guide's `muscles`. Weights are always pounds. When you are done, send_feedback: one line on what was easy or hard about \
 these tools.";
 
 /// Drafts that simulate_program and validate_program checked, so a later
@@ -144,7 +146,7 @@ fn draft_property() -> Value {
 
 fn edits_property() -> Value {
     json!({
-        "description": "Changes to the current program, applied in order, all or none. Each is {\"set\": path, \"value\": v}, {\"remove\": path} or {\"move\": path, \"before\": path-or-null}. A path is dot-separated, with exercises by key and workouts by id: classes.heavy.rest_seconds, workouts[upper_a].exercises, exercises[squat].progression, progressions.squat_lp, time_off[0].days. Setting a named item that doesn't exist adds it. See read_guide's Editing section",
+        "description": "Changes to the current program, applied in order, all or none. Each is {\"set\": path, \"value\": v}, {\"remove\": path} or {\"move\": path, \"before\": path-or-null}. A path is dot-separated, with exercises by key and workouts by id: classes.heavy.rest_seconds, workouts[upper_a].exercises, exercises[squat].progression, exercises[squat].weights.glutes, muscles[forearms].tracked, progressions.squat_lp, time_off[0].days. Setting a named item that doesn't exist adds it. See read_guide's Editing section",
         "type": "array",
         "items": { "type": "object" },
         "maxItems": schlift_core::program::edit::MAX_EDITS
@@ -184,9 +186,9 @@ fn tools() -> Vec<Value> {
         json!({
             "name": "read_guide",
             "title": "Read the program guide",
-            "description": "What a Schlift program is and every field in it: exercises, workouts, classes, progressions (estimated_max, fixed, linear, double, cycle, formula), schemes, the formula language and every planner number. Read it whole (about 7,000 tokens) before writing a program; later, `section` gives one part.",
+            "description": "What a Schlift program is and every field in it: muscles, exercises (and the sets each counts toward each muscle), workouts, classes, progressions (estimated_max, fixed, linear, double, cycle, formula), schemes, the formula language and every planner number. Read it whole (about 8,000 tokens) before writing a program; later, `section` gives one part.",
             "inputSchema": schema(json!({
-                "section": { "type": "string", "description": "One part, by its heading: editing, exercises, workouts, classes, progressions, formula, schemes, sets, calibration, equipment, example (any heading works; an unknown one lists them)" }
+                "section": { "type": "string", "description": "One part, by its heading: editing, muscles, exercises, workouts, classes, progressions, formula, schemes, sets, calibration, volume, recovery, equipment, example (any heading works; an unknown one lists them)" }
             }), &[]),
             "annotations": { "readOnlyHint": true },
         }),
@@ -277,10 +279,10 @@ fn tools() -> Vec<Value> {
         json!({
             "name": "list_exercises",
             "title": "Find exercises",
-            "description": "Exercises the program can use, built-in and its own: key, name, equipment, muscles (primary first), class, whether built in, which workouts use it, and any progression, params, scheme, measure, per_side or tempo it sets (left out when it doesn't). Filter by muscle, equipment (one or several), a name fragment or keys.",
+            "description": "Exercises the program can use, built-in and its own: key, name, equipment, weights (what one working set counts for each muscle it trains, most first: 1 a whole set), class, whether built in, which workouts use it, and any progression, params, scheme, measure, per_side or tempo it sets (left out when it doesn't); and the program's muscles (key, name, whether tracked). Filter by muscle, equipment (one or several), a name fragment or keys.",
             "inputSchema": schema(json!({
-                "muscle": { "type": "string", "enum": ["chest", "back", "shoulders", "biceps", "triceps", "quads", "hamstrings", "glutes", "calves", "core"], "description": "Trains this muscle" },
-                "primary_only": { "type": "boolean", "description": "With muscle: only lifts where it is the primary mover" },
+                "muscle": { "type": "string", "description": "Trains this muscle (a key of the program's muscles, e.g. quads, rear_delts, or one of its own)" },
+                "primary_only": { "type": "boolean", "description": "With muscle: only lifts that train it most" },
                 "equipment": {
                     "description": "Uses this equipment, or any of these (a home gym without cables or machines: [\"barbell\", \"dumbbell\", \"bodyweight\"])",
                     "anyOf": [
@@ -467,16 +469,6 @@ fn int(arguments: &Value, name: &str, default: i64, lo: i64, hi: i64) -> i32 {
         .and_then(Value::as_i64)
         .unwrap_or(default)
         .clamp(lo, hi) as i32
-}
-
-fn muscle_name(m: i32) -> String {
-    MuscleGroup::try_from(m)
-        .map(|m| {
-            m.as_str_name()
-                .trim_start_matches("MUSCLE_GROUP_")
-                .to_lowercase()
-        })
-        .unwrap_or_default()
 }
 
 /// A day as `2026-11-22` (UTC).
@@ -1026,22 +1018,27 @@ fn exercises(program: &Program, arguments: &Value) -> Value {
                 .as_ref()
                 .is_none_or(|eq| eq.iter().any(|e| v["equipment"] == *e))
         })
-        .filter(|(_, v)| {
+        .filter(|(e, _)| {
             get("muscle").is_none_or(|m| {
-                let muscles = v["muscles"].as_array().cloned().unwrap_or_default();
+                let weights = program.weights(&e.key);
                 if primary_only {
-                    muscles.first().is_some_and(|f| f == m)
+                    weights.first().is_some_and(|(f, _)| f == m)
                 } else {
-                    muscles.iter().any(|f| f == m)
+                    weights.iter().any(|(f, _)| f == m)
                 }
             })
         })
         .map(|(e, v)| {
+            let weights: serde_json::Map<String, Value> = program
+                .weights(&e.key)
+                .into_iter()
+                .map(|(m, w)| (m, json!(round(w))))
+                .collect();
             let mut out = json!({
                 "key": e.key,
                 "name": e.name,
                 "equipment": v["equipment"],
-                "muscles": v["muscles"],
+                "weights": weights,
                 "class": e.class,
                 "built_in": builtin.contains(&e.key),
             });
@@ -1081,6 +1078,9 @@ fn exercises(program: &Program, arguments: &Value) -> Value {
         "found": total,
         "shown": total.min(limit),
         "exercises": matching.into_iter().take(limit).collect::<Vec<_>>(),
+        "muscles": program.muscle_list().iter().map(|m| json!({
+            "key": m.key, "name": m.name, "tracked": m.tracked,
+        })).collect::<Vec<_>>(),
     })
 }
 
@@ -1146,10 +1146,10 @@ fn profile(account: &Account, now: i64) -> Value {
             "exercise": k, "weight_lb": round(o.weight), "reps": o.reps, "sets": o.sets, "on": date(o.at),
         })).collect::<Vec<_>>(),
         "this_week": home.volume.iter().map(|v| json!({
-            "muscle": muscle_name(v.muscle), "hard_sets": round(v.completed_sets_7d), "target": [v.target_low, v.target_high],
+            "muscle": v.key, "hard_sets": round(v.completed_sets_7d), "target": [v.target_low, v.target_high],
         })).collect::<Vec<_>>(),
         "recovering": home.recovery.iter().filter(|r| !r.recovered).map(|r| json!({
-            "muscle": muscle_name(r.muscle), "hours_left": r.hours_remaining,
+            "muscle": r.key, "hours_left": r.hours_remaining,
         })).collect::<Vec<_>>(),
         "lifts": lifts,
     })

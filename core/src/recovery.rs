@@ -1,20 +1,22 @@
 //! Per-muscle recovery from workout history: "are my legs ready?"
 //!
-//! One recovery window per muscle, the program's (`recovery.hours`), over
-//! the same 10-muscle taxonomy everything else uses. For each muscle the most recent workout that
-//! trained it sets `last_trained_at`, from when that workout started (so
-//! a long session does not push its first lift's recovery back);
-//! recovered at `last + window`.
+//! One recovery window per muscle of the program's (its `recovery_hours`,
+//! or `recovery.default_hours`). For each muscle the most recent workout
+//! that trained it (a lift counting at least `recovery.min_credit` of a set
+//! for it) sets `last_trained_at`, from when that workout started (so a
+//! long session does not push its first lift's recovery back); recovered
+//! at `last + window`.
 
 use crate::history::WorkoutRecord;
-use crate::program::{Muscle, Program};
+use crate::program::Program;
 use crate::progress::is_done;
 
 const HOUR: i64 = 3600;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct MuscleRecovery {
-    pub muscle: Muscle,
+    /// The muscle's key.
+    pub muscle: String,
     /// Start time of the most recent workout that trained it (0 = never).
     pub last_trained_at: i64,
     /// `last_trained_at + window` (0 = never trained).
@@ -51,12 +53,14 @@ fn trained_exercises(record: &WorkoutRecord) -> Vec<&str> {
     out
 }
 
-/// Recovery for all 10 muscles, from history, by the program's windows.
+/// Recovery for every muscle of the program, from history, by the
+/// program's windows.
 pub fn per_muscle_recovery(
     program: &Program,
     history: &[impl AsRef<WorkoutRecord>],
 ) -> Vec<MuscleRecovery> {
-    let mut latest: std::collections::HashMap<Muscle, i64> = std::collections::HashMap::new();
+    let mut latest: std::collections::HashMap<String, i64> = std::collections::HashMap::new();
+    let min_credit = program.recovery.min_credit;
 
     for record in history.iter().map(AsRef::as_ref) {
         let t = record.workout.start_time;
@@ -64,7 +68,10 @@ pub fn per_muscle_recovery(
             continue;
         }
         for ex in trained_exercises(record) {
-            for &muscle in program.muscles(ex) {
+            for (muscle, weight) in program.weights(ex) {
+                if weight < min_credit {
+                    continue;
+                }
                 let entry = latest.entry(muscle).or_insert(0);
                 if t > *entry {
                     *entry = t;
@@ -73,9 +80,11 @@ pub fn per_muscle_recovery(
         }
     }
 
-    Muscle::ALL
+    program
+        .muscle_list()
         .iter()
-        .map(|&muscle| {
+        .map(|def| {
+            let muscle = def.key.clone();
             let last = latest.get(&muscle).copied().unwrap_or(0);
             if last == 0 {
                 return MuscleRecovery {
@@ -87,7 +96,9 @@ pub fn per_muscle_recovery(
             MuscleRecovery {
                 muscle,
                 last_trained_at: last,
-                recovered_at: last.saturating_add(program.recovery_hours(muscle) * HOUR),
+                recovered_at: last.saturating_add(
+                    def.recovery_hours.unwrap_or(program.recovery.default_hours) * HOUR,
+                ),
             }
         })
         .collect()

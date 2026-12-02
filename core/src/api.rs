@@ -1165,9 +1165,10 @@ impl<'a> View<'a> {
         let recovery = muscle_recovery
             .iter()
             .map(|entry| MuscleRecoveryStatus {
-                muscle: entry.muscle.to_proto() as i32,
+                muscle: crate::volume::muscle_number(&entry.muscle),
                 hours_remaining: entry.hours_remaining(self.now),
                 recovered: entry.is_recovered(self.now),
+                key: entry.muscle.clone(),
             })
             .collect();
 
@@ -1486,8 +1487,45 @@ impl<'a> View<'a> {
                 bar: plates.bar.kg,
                 plates: plates.kg.clone(),
             }),
+            muscles: muscle_infos(program),
+            classes: program
+                .classes
+                .iter()
+                .map(|(name, c)| ClassInfo {
+                    name: name.clone(),
+                    rep_low: c.rep_low,
+                    rep_high: c.rep_high,
+                    rest_seconds: c.rest_seconds,
+                    warmups: c.warmups,
+                    progression: c.progression.clone(),
+                })
+                .collect(),
         }
     }
+}
+
+/// The program's muscles as the screens show them, in Home's order.
+pub fn muscle_infos(program: &Program) -> Vec<MuscleInfo> {
+    program
+        .muscle_list()
+        .iter()
+        .map(|m| {
+            let (low, high) = program.band(&m.key);
+            MuscleInfo {
+                key: m.key.clone(),
+                name: m.name.clone(),
+                short_name: m.short_name.clone(),
+                region: m.region.key().to_string(),
+                tracked: m.tracked,
+                target_low: low,
+                target_high: high,
+                own_target: m.target.is_some(),
+                recovery_hours: m.recovery_hours.unwrap_or(program.recovery.default_hours),
+                own_recovery: m.recovery_hours.is_some(),
+                builtin: crate::volume::muscle_number(&m.key),
+            }
+        })
+        .collect()
 }
 
 /// An exercise as every screen shows it.
@@ -1501,6 +1539,15 @@ pub fn exercise_info(program: &Program, e: &crate::program::ExerciseDef) -> Exer
         description: e.description.clone(),
         class_name: e.class.clone(),
         progression: program.progression_name(&e.key).to_string(),
+        weights: program
+            .weights(&e.key)
+            .into_iter()
+            .map(|(muscle, sets)| MuscleWeight { muscle, sets })
+            .collect(),
+        measure: e.measure.to_proto() as i32,
+        per_side: e.per_side,
+        builtin: Program::builtin().knows(&e.key),
+        own_weights: !e.weights.is_empty(),
     }
 }
 

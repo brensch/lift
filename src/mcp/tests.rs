@@ -542,7 +542,37 @@ async fn helpers_find_exercises_and_the_library() {
         .as_array()
         .unwrap()
         .iter()
-        .all(|e| e["muscles"][0] == "chest" && e["built_in"] == true));
+        .all(|e| e["weights"]["chest"] == 1.0 && e["built_in"] == true));
+    let muscles: Vec<&str> = found["muscles"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|m| m["key"].as_str().unwrap())
+        .collect();
+    assert!(muscles.contains(&"rear_delts"), "{muscles:?}");
+
+    // A muscle of the program's own: an assistant adds it, then a lift
+    // that trains it, and both are found.
+    tool(
+        &mcp,
+        "set_program",
+        json!({
+            "note": "grip work",
+            "edits": [
+                { "set": "muscles[grip]", "value": { "name": "Grip", "short_name": "Grip", "region": "arms" } },
+                { "set": "exercises[farmer_hold]", "value": {
+                    "name": "Farmer Hold", "equipment": "dumbbell", "class": "standard",
+                    "measure": "seconds", "weights": { "grip": 1, "traps": 0.5 } } }
+            ]
+        }),
+    )
+    .await
+    .unwrap();
+    let grip = tool(&mcp, "list_exercises", json!({ "muscle": "grip" }))
+        .await
+        .unwrap();
+    assert_eq!(grip["exercises"][0]["key"], "farmer_hold");
+    assert_eq!(grip["exercises"][0]["weights"]["traps"], 0.5);
     let library = tool(&mcp, "list_library", json!({})).await.unwrap();
     assert!(!library["workouts"].as_array().unwrap().is_empty());
 }

@@ -225,12 +225,17 @@ mod edits {
         let p = apply(json!([
             {"set": "next", "value": "schedule"},
             {"set": "schedule", "value": {"mon": "a", "thu": "b"}},
-            {"set": "volume.targets.shoulders", "value": {"low": 16, "high": 24}}
+            {"set": "muscles[shoulders].target", "value": {"low": 16, "high": 24}}
         ]))
         .unwrap();
         assert_eq!(p.next, Next::Schedule);
         assert_eq!(p.schedule.get(&Weekday::Thu).map(String::as_str), Some("b"));
-        assert_eq!(p.volume.band(Muscle::Shoulders), (16, 24));
+        assert_eq!(p.band("shoulders"), (16, 24));
+        assert_eq!(
+            p.normalized().volume.targets.get(&MuscleKind::Shoulders),
+            Some(&Band { low: 16, high: 24 }),
+            "written for older apps"
+        );
         let problems = |p: &Program| {
             validate::validate(&serde_json::to_string(p).unwrap())
                 .1
@@ -244,13 +249,13 @@ mod edits {
         let bad = apply(json!([
             {"set": "next", "value": "schedule"},
             {"set": "schedule", "value": {"mon": "nope"}},
-            {"set": "volume.targets.chest", "value": {"low": 12, "high": 8}}
+            {"set": "muscles[chest].target", "value": {"low": 12, "high": 8}}
         ]))
         .unwrap();
         let paths = problems(&bad);
         assert!(paths.contains(&"schedule.mon".to_string()), "{paths:?}");
         assert!(
-            paths.contains(&"volume.targets.chest.high".to_string()),
+            paths.contains(&"muscles[chest].target.high".to_string()),
             "{paths:?}"
         );
     }
@@ -308,12 +313,12 @@ mod edits {
             {"set": "workouts[c]", "value": {"name": "C", "exercises": ["squat"]}},
             {"move": "workouts[c]", "before": "workouts[a]"},
             {"remove": "workouts[b]"},
-            {"remove": "recovery.hours.chest"}
+            {"remove": "muscles[chest].recovery_hours"}
         ]))
         .unwrap();
         let ids: Vec<&str> = p.workouts.iter().map(|w| w.id.as_str()).collect();
         assert_eq!(ids, ["c", "a"]);
-        assert!(!p.recovery.hours.contains_key(&Muscle::Chest));
+        assert_eq!(p.recovery_hours("chest"), p.recovery.default_hours);
         let p = apply(json!([{"move": "workouts[a]", "before": null}])).unwrap();
         let ids: Vec<&str> = p.workouts.iter().map(|w| w.id.as_str()).collect();
         assert_eq!(ids, ["b", "a"]);
@@ -364,8 +369,9 @@ mod edits {
         );
     }
 
-    /// The built-in exercises leave the assistant's view and come back on
-    /// the way in; a changed one stays in view, and wins on the way back.
+    /// The built-in exercises (and the fields written for older apps)
+    /// leave the assistant's view and come back on the way in; a changed
+    /// one stays in view, and wins on the way back.
     #[test]
     fn compact_and_complete_round_trip() {
         let builtin = Program::builtin().exercises.len();
@@ -373,7 +379,8 @@ mod edits {
         assert_eq!(left_out, builtin);
         assert_eq!(doc["exercises"], json!([]));
         let back: Program = serde_json::from_value(edit::complete(doc)).unwrap();
-        assert_eq!(back, program());
+        // The fields written for older apps come back as they are set.
+        assert_eq!(back.normalized(), program().normalized());
 
         let changed = apply(json!([
             {"set": "exercises[squat].class", "value": "standard"},
@@ -391,7 +398,7 @@ mod edits {
             .collect();
         assert_eq!(keys, ["squat", "zercher_squat"]);
         let back: Program = serde_json::from_value(edit::complete(doc)).unwrap();
-        assert_eq!(back, changed);
+        assert_eq!(back.normalized(), changed.normalized());
         assert!(
             doc_size(&edit::compact(&program()).0) * 4
                 < doc_size(&serde_json::to_value(program()).unwrap())
@@ -546,5 +553,202 @@ mod params {
     fn stored_programs_without_params_read() {
         let p = Program::parse(DEFAULT_JSON).unwrap();
         assert!(p.exercises.iter().all(|e| e.params.is_empty()));
+    }
+}
+
+mod muscles {
+    use super::*;
+    use serde_json::json;
+
+    /// The built-in program is written as the app writes every program:
+    /// its legacy fields agree with its muscles and weights.
+    #[test]
+    fn the_builtin_program_is_normalized() {
+        let p = Program::builtin();
+        assert_eq!(*p, p.normalized());
+        assert!(p.exercises.iter().all(|e| !e.weights.is_empty()));
+        assert_eq!(errors(&check(&p)), Vec::<String>::new());
+    }
+
+    /// A program from before muscles were its own (no `muscles`, no
+    /// `weights`) reads as it always did: the ten built-in muscles, its
+    /// bands and hours from the legacy fields, the first muscle a whole
+    /// set and each after it `secondary_credit`.
+    #[test]
+    fn a_program_from_before_reads_as_it_did() {
+        let mut doc = serde_json::to_value(&*Program::builtin()).unwrap();
+        doc.as_object_mut().unwrap().remove("muscles");
+        for e in doc["exercises"].as_array_mut().unwrap() {
+            e.as_object_mut().unwrap().remove("weights");
+        }
+        doc["exercises"][0]["muscles"] = json!(["quads", "glutes", "core"]);
+        doc["volume"]["targets"] = json!({ "shoulders": { "low": 16, "high": 24 } });
+        doc["volume"]["secondary_credit"] = json!(0.4);
+        doc["recovery"]["hours"] = json!({ "chest": 60 });
+        let p: Program = serde_json::from_value(doc).unwrap();
+        let keys: Vec<String> = p.muscle_list().iter().map(|m| m.key.clone()).collect();
+        assert_eq!(
+            keys,
+            [
+                "chest",
+                "back",
+                "shoulders",
+                "biceps",
+                "triceps",
+                "quads",
+                "hamstrings",
+                "glutes",
+                "calves",
+                "core"
+            ]
+        );
+        assert_eq!(
+            p.weights("squat"),
+            [
+                ("quads".to_string(), 1.0),
+                ("glutes".to_string(), 0.4),
+                ("core".to_string(), 0.4)
+            ]
+        );
+        assert_eq!(p.band("shoulders"), (16, 24));
+        assert_eq!(p.band("chest"), (10, 20));
+        assert_eq!(p.recovery_hours("chest"), 60);
+        assert_eq!(p.recovery_hours("back"), p.recovery.default_hours);
+
+        // Normalized, it lists them, and reads the same.
+        let n = p.normalized();
+        assert_eq!(n.muscles.len(), 10);
+        assert_eq!(n.band("shoulders"), (16, 24));
+        assert_eq!(n.recovery_hours("chest"), 60);
+        assert_eq!(n.weights("squat"), p.weights("squat"));
+    }
+
+    /// What a program of its own writes for apps from before muscles: only
+    /// the ten built-in muscles in the legacy fields, every lift naming at
+    /// least one (their check refuses a lift with none), the ones it
+    /// trains at least `min_credit` most first, else its most-weighted
+    /// built-in one, else its main muscle's region's.
+    #[test]
+    fn legacy_fields_are_written_for_older_apps() {
+        let mut p = Program::clone(&Program::builtin());
+        p.muscles.push(MuscleDef {
+            key: "grip".into(),
+            name: "Grip".into(),
+            short_name: "Grip".into(),
+            region: Region::Arms,
+            tracked: true,
+            recovery_hours: Some(24),
+            target: Some(Band { low: 4, high: 8 }),
+        });
+        let squat = p.exercise("squat").unwrap().clone();
+        let lift = |key: &str, weights: &[(&str, f32)]| ExerciseDef {
+            key: key.into(),
+            name: key.into(),
+            short_name: "x".into(),
+            muscles: Vec::new(),
+            weights: weights.iter().map(|(k, w)| (k.to_string(), *w)).collect(),
+            ..squat.clone()
+        };
+        p.exercises
+            .push(lift("farmer_hold", &[("grip", 1.0), ("traps", 0.5)]));
+        p.exercises.push(lift(
+            "towel_row",
+            &[("grip", 1.0), ("back", 0.25), ("biceps", 0.25)],
+        ));
+        p.exercises.push(lift(
+            "clean",
+            &[
+                ("quads", 0.5),
+                ("glutes", 1.0),
+                ("traps", 1.0),
+                ("core", 0.25),
+            ],
+        ));
+        p.muscles
+            .iter_mut()
+            .find(|m| m.key == "chest")
+            .unwrap()
+            .target = Some(Band { low: 6, high: 12 });
+        p.normalize();
+        let legacy = |key: &str| -> Vec<&str> {
+            p.exercise(key)
+                .unwrap()
+                .muscles
+                .iter()
+                .map(|m| m.key())
+                .collect()
+        };
+        assert_eq!(legacy("farmer_hold"), ["biceps"], "arms, by grip's region");
+        assert_eq!(legacy("towel_row"), ["back"], "the most of any built in");
+        assert_eq!(legacy("clean"), ["glutes", "quads"]);
+        assert_eq!(
+            p.volume.targets,
+            BTreeMap::from([(MuscleKind::Chest, Band { low: 6, high: 12 })])
+        );
+        assert!(p.recovery.hours.keys().all(|k| MuscleKind::ALL.contains(k)));
+        assert!(!p.recovery.hours.is_empty());
+        // As JSON, the legacy fields name only built-in muscles.
+        let doc = serde_json::to_value(&p).unwrap();
+        let builtin: Vec<&str> = MuscleKind::ALL.iter().map(|m| m.key()).collect();
+        for e in doc["exercises"].as_array().unwrap() {
+            let muscles = e["muscles"].as_array().unwrap();
+            assert!(!muscles.is_empty(), "{e}");
+            assert!(muscles
+                .iter()
+                .all(|m| builtin.contains(&m.as_str().unwrap())));
+        }
+        assert_eq!(errors(&check(&p)), Vec::<String>::new());
+    }
+
+    /// A lift's weights name the program's muscles, at most a whole set
+    /// each, one over nothing; a muscle is named once, with a band that
+    /// reads.
+    #[test]
+    fn weights_and_muscles_are_checked() {
+        let mut p = Program::clone(&Program::builtin());
+        let squat = p.exercises.iter_mut().find(|e| e.key == "squat").unwrap();
+        squat.weights = BTreeMap::from([("quads".into(), 1.5), ("lats".into(), 0.5)]);
+        let bench = p
+            .exercises
+            .iter_mut()
+            .find(|e| e.key == "bench_press")
+            .unwrap();
+        bench.weights = BTreeMap::from([("chest".into(), 0.0)]);
+        p.muscles[1].key = "chest".into();
+        p.muscles[2].target = Some(Band { low: 9, high: 3 });
+        let errs = errors(&check(&p));
+        for path in [
+            "exercises[squat].weights.quads",
+            "exercises[squat].weights.lats",
+            "exercises[bench_press].weights",
+            "muscles[1].key",
+            "muscles[traps].target.high",
+        ] {
+            assert!(
+                errs.iter().any(|e| e.starts_with(&format!("{path}:"))),
+                "{path} in {errs:?}"
+            );
+        }
+    }
+
+    /// Setting a legacy field on a program with its own muscles is
+    /// overwritten, and said so.
+    #[test]
+    fn a_legacy_field_set_by_hand_is_said() {
+        let mut doc = serde_json::to_value(&*Program::builtin()).unwrap();
+        doc["recovery"]["hours"] = json!({ "chest": 99 });
+        let (p, problems) = validate(&doc.to_string());
+        assert_eq!(p.unwrap().recovery_hours("chest"), 48);
+        assert!(problems
+            .iter()
+            .any(|p| p.path == "recovery.hours" && !p.error));
+    }
+
+    fn errors(problems: &[Problem]) -> Vec<String> {
+        problems
+            .iter()
+            .filter(|p| p.error)
+            .map(|p| format!("{}: {}", p.path, p.message))
+            .collect()
     }
 }

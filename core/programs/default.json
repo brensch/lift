@@ -1,7 +1,121 @@
 {
   "schema": "schlift.program/v1",
   "name": "Schlift",
-  "notes": "The built-in program. Every lift has an estimated max, walked from its sessions; the class gives the rep range, rest and warmups; the time budget gives the sets, to the muscles furthest behind this week.",
+  "notes": "The built-in program. Every lift has an estimated max, walked from its sessions; the class gives the rep range, rest and warmups. Each lift counts toward the muscles it trains by its weights (1 a whole set): its main mover 1, a muscle it works hard but second 0.5 (Pelland et al. 2024 found this half-set rule fits the growth data best), one it barely loads 0.25.",
+  "muscles": [
+    {
+      "key": "chest",
+      "name": "Chest",
+      "short_name": "Chest",
+      "region": "chest",
+      "tracked": true,
+      "recovery_hours": 48
+    },
+    {
+      "key": "back",
+      "name": "Back",
+      "short_name": "Back",
+      "region": "back",
+      "tracked": true,
+      "recovery_hours": 48
+    },
+    {
+      "key": "traps",
+      "name": "Traps",
+      "short_name": "Traps",
+      "region": "back",
+      "tracked": true,
+      "recovery_hours": 48
+    },
+    {
+      "key": "shoulders",
+      "name": "Shoulders",
+      "short_name": "Delts",
+      "region": "shoulders",
+      "tracked": true,
+      "recovery_hours": 36
+    },
+    {
+      "key": "rear_delts",
+      "name": "Rear delts",
+      "short_name": "Rear delts",
+      "region": "shoulders",
+      "tracked": true,
+      "recovery_hours": 36
+    },
+    {
+      "key": "biceps",
+      "name": "Biceps",
+      "short_name": "Biceps",
+      "region": "arms",
+      "tracked": true,
+      "recovery_hours": 36
+    },
+    {
+      "key": "triceps",
+      "name": "Triceps",
+      "short_name": "Triceps",
+      "region": "arms",
+      "tracked": true,
+      "recovery_hours": 36
+    },
+    {
+      "key": "forearms",
+      "name": "Forearms",
+      "short_name": "Forearms",
+      "region": "arms",
+      "tracked": false,
+      "recovery_hours": 36
+    },
+    {
+      "key": "quads",
+      "name": "Quads",
+      "short_name": "Quads",
+      "region": "legs",
+      "tracked": true,
+      "recovery_hours": 48
+    },
+    {
+      "key": "hamstrings",
+      "name": "Hamstrings",
+      "short_name": "Hams",
+      "region": "legs",
+      "tracked": true,
+      "recovery_hours": 48
+    },
+    {
+      "key": "glutes",
+      "name": "Glutes",
+      "short_name": "Glutes",
+      "region": "glutes",
+      "tracked": true,
+      "recovery_hours": 48
+    },
+    {
+      "key": "adductors",
+      "name": "Adductors",
+      "short_name": "Adductors",
+      "region": "legs",
+      "tracked": true,
+      "recovery_hours": 48
+    },
+    {
+      "key": "calves",
+      "name": "Calves",
+      "short_name": "Calves",
+      "region": "legs",
+      "tracked": true,
+      "recovery_hours": 24
+    },
+    {
+      "key": "core",
+      "name": "Core",
+      "short_name": "Core",
+      "region": "core",
+      "tracked": true,
+      "recovery_hours": 24
+    }
+  ],
   "exercises": [
     {
       "key": "squat",
@@ -12,6 +126,11 @@
         "quads",
         "glutes"
       ],
+      "weights": {
+        "adductors": 0.5,
+        "glutes": 0.5,
+        "quads": 1
+      },
       "class": "heavy",
       "progression": null,
       "description": ""
@@ -23,9 +142,14 @@
       "equipment": "barbell",
       "muscles": [
         "chest",
-        "triceps",
-        "shoulders"
+        "shoulders",
+        "triceps"
       ],
+      "weights": {
+        "chest": 1,
+        "shoulders": 0.5,
+        "triceps": 0.5
+      },
       "class": "heavy",
       "progression": null,
       "description": ""
@@ -40,6 +164,14 @@
         "hamstrings",
         "glutes"
       ],
+      "weights": {
+        "adductors": 0.5,
+        "back": 1,
+        "forearms": 0.25,
+        "glutes": 0.5,
+        "hamstrings": 0.5,
+        "traps": 0.5
+      },
       "class": "heavy",
       "progression": null,
       "description": ""
@@ -53,6 +185,11 @@
         "shoulders",
         "triceps"
       ],
+      "weights": {
+        "shoulders": 1,
+        "traps": 0.25,
+        "triceps": 0.5
+      },
       "class": "heavy",
       "progression": null,
       "description": ""
@@ -66,6 +203,13 @@
         "back",
         "biceps"
       ],
+      "weights": {
+        "back": 1,
+        "biceps": 0.5,
+        "forearms": 0.25,
+        "rear_delts": 0.5,
+        "traps": 0.5
+      },
       "class": "heavy",
       "progression": null,
       "description": ""
@@ -76,9 +220,13 @@
       "short_name": "Hip Thr",
       "equipment": "barbell",
       "muscles": [
-        "glutes",
-        "hamstrings"
+        "glutes"
       ],
+      "weights": {
+        "adductors": 0.25,
+        "glutes": 1,
+        "hamstrings": 0.25
+      },
       "class": "heavy",
       "progression": null,
       "description": ""
@@ -92,6 +240,11 @@
         "quads",
         "glutes"
       ],
+      "weights": {
+        "adductors": 0.5,
+        "glutes": 0.5,
+        "quads": 1
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -105,6 +258,13 @@
         "hamstrings",
         "glutes"
       ],
+      "weights": {
+        "adductors": 0.5,
+        "back": 0.25,
+        "forearms": 0.25,
+        "glutes": 0.5,
+        "hamstrings": 1
+      },
       "class": "heavy",
       "progression": null,
       "description": ""
@@ -117,6 +277,10 @@
       "muscles": [
         "glutes"
       ],
+      "weights": {
+        "glutes": 1,
+        "hamstrings": 0.25
+      },
       "class": "heavy",
       "progression": null,
       "description": ""
@@ -130,6 +294,11 @@
         "quads",
         "glutes"
       ],
+      "weights": {
+        "adductors": 0.5,
+        "glutes": 0.5,
+        "quads": 1
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -142,6 +311,9 @@
       "muscles": [
         "hamstrings"
       ],
+      "weights": {
+        "hamstrings": 1
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -156,6 +328,11 @@
         "shoulders",
         "triceps"
       ],
+      "weights": {
+        "chest": 1,
+        "shoulders": 0.5,
+        "triceps": 0.5
+      },
       "class": "heavy",
       "progression": null,
       "description": ""
@@ -167,8 +344,14 @@
       "equipment": "dumbbell",
       "muscles": [
         "chest",
+        "shoulders",
         "triceps"
       ],
+      "weights": {
+        "chest": 1,
+        "shoulders": 0.5,
+        "triceps": 0.5
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -183,6 +366,11 @@
         "shoulders",
         "triceps"
       ],
+      "weights": {
+        "chest": 1,
+        "shoulders": 0.5,
+        "triceps": 0.5
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -195,6 +383,10 @@
       "muscles": [
         "chest"
       ],
+      "weights": {
+        "chest": 1,
+        "shoulders": 0.25
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -207,6 +399,10 @@
       "muscles": [
         "chest"
       ],
+      "weights": {
+        "chest": 1,
+        "shoulders": 0.25
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -218,8 +414,15 @@
       "equipment": "bodyweight",
       "muscles": [
         "chest",
+        "shoulders",
         "triceps"
       ],
+      "weights": {
+        "chest": 1,
+        "core": 0.25,
+        "shoulders": 0.5,
+        "triceps": 0.5
+      },
       "class": "bodyweight",
       "progression": null,
       "description": ""
@@ -231,8 +434,14 @@
       "equipment": "bodyweight",
       "muscles": [
         "chest",
+        "shoulders",
         "triceps"
       ],
+      "weights": {
+        "chest": 1,
+        "shoulders": 0.5,
+        "triceps": 0.5
+      },
       "class": "bodyweight",
       "progression": null,
       "description": ""
@@ -244,8 +453,14 @@
       "equipment": "machine",
       "muscles": [
         "chest",
+        "shoulders",
         "triceps"
       ],
+      "weights": {
+        "chest": 1,
+        "shoulders": 0.5,
+        "triceps": 0.5
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -258,6 +473,10 @@
       "muscles": [
         "chest"
       ],
+      "weights": {
+        "chest": 1,
+        "shoulders": 0.25
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -271,6 +490,12 @@
         "back",
         "biceps"
       ],
+      "weights": {
+        "back": 1,
+        "biceps": 0.5,
+        "forearms": 0.25,
+        "rear_delts": 0.25
+      },
       "class": "bodyweight",
       "progression": null,
       "description": ""
@@ -284,6 +509,11 @@
         "back",
         "biceps"
       ],
+      "weights": {
+        "back": 1,
+        "biceps": 0.5,
+        "forearms": 0.25
+      },
       "class": "bodyweight",
       "progression": null,
       "description": ""
@@ -297,6 +527,11 @@
         "back",
         "biceps"
       ],
+      "weights": {
+        "back": 1,
+        "biceps": 0.5,
+        "rear_delts": 0.25
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -310,6 +545,12 @@
         "back",
         "biceps"
       ],
+      "weights": {
+        "back": 1,
+        "biceps": 0.5,
+        "rear_delts": 0.5,
+        "traps": 0.5
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -323,6 +564,12 @@
         "back",
         "biceps"
       ],
+      "weights": {
+        "back": 1,
+        "biceps": 0.5,
+        "rear_delts": 0.5,
+        "traps": 0.25
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -336,6 +583,13 @@
         "back",
         "biceps"
       ],
+      "weights": {
+        "back": 1,
+        "biceps": 0.5,
+        "forearms": 0.25,
+        "rear_delts": 0.5,
+        "traps": 0.5
+      },
       "class": "heavy",
       "progression": null,
       "description": ""
@@ -349,6 +603,13 @@
         "back",
         "biceps"
       ],
+      "weights": {
+        "back": 1,
+        "biceps": 0.5,
+        "forearms": 0.25,
+        "rear_delts": 0.5,
+        "traps": 0.5
+      },
       "class": "heavy",
       "progression": null,
       "description": ""
@@ -359,9 +620,12 @@
       "short_name": "Face Pull",
       "equipment": "cable",
       "muscles": [
-        "shoulders",
-        "back"
+        "shoulders"
       ],
+      "weights": {
+        "rear_delts": 1,
+        "traps": 0.5
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -374,6 +638,10 @@
       "muscles": [
         "back"
       ],
+      "weights": {
+        "forearms": 0.25,
+        "traps": 1
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -385,9 +653,14 @@
       "equipment": "bodyweight",
       "muscles": [
         "back",
-        "glutes",
-        "hamstrings"
+        "hamstrings",
+        "glutes"
       ],
+      "weights": {
+        "back": 1,
+        "glutes": 0.5,
+        "hamstrings": 0.5
+      },
       "class": "bodyweight",
       "progression": null,
       "description": ""
@@ -401,6 +674,11 @@
         "shoulders",
         "triceps"
       ],
+      "weights": {
+        "shoulders": 1,
+        "traps": 0.25,
+        "triceps": 0.5
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -414,6 +692,10 @@
         "shoulders",
         "triceps"
       ],
+      "weights": {
+        "shoulders": 1,
+        "triceps": 0.5
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -426,6 +708,10 @@
       "muscles": [
         "shoulders"
       ],
+      "weights": {
+        "shoulders": 1,
+        "traps": 0.25
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -438,6 +724,9 @@
       "muscles": [
         "shoulders"
       ],
+      "weights": {
+        "shoulders": 1
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -450,6 +739,10 @@
       "muscles": [
         "shoulders"
       ],
+      "weights": {
+        "rear_delts": 1,
+        "traps": 0.25
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -460,9 +753,13 @@
       "short_name": "Up Row",
       "equipment": "barbell",
       "muscles": [
-        "shoulders",
-        "back"
+        "shoulders"
       ],
+      "weights": {
+        "biceps": 0.25,
+        "shoulders": 1,
+        "traps": 0.5
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -475,6 +772,10 @@
       "muscles": [
         "biceps"
       ],
+      "weights": {
+        "biceps": 1,
+        "forearms": 0.25
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -487,6 +788,10 @@
       "muscles": [
         "biceps"
       ],
+      "weights": {
+        "biceps": 1,
+        "forearms": 0.25
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -499,6 +804,10 @@
       "muscles": [
         "biceps"
       ],
+      "weights": {
+        "biceps": 1,
+        "forearms": 0.5
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -511,6 +820,10 @@
       "muscles": [
         "biceps"
       ],
+      "weights": {
+        "biceps": 1,
+        "forearms": 0.25
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -523,6 +836,10 @@
       "muscles": [
         "biceps"
       ],
+      "weights": {
+        "biceps": 1,
+        "forearms": 0.25
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -535,6 +852,10 @@
       "muscles": [
         "biceps"
       ],
+      "weights": {
+        "biceps": 1,
+        "forearms": 0.25
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -547,6 +868,9 @@
       "muscles": [
         "triceps"
       ],
+      "weights": {
+        "triceps": 1
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -559,6 +883,9 @@
       "muscles": [
         "triceps"
       ],
+      "weights": {
+        "triceps": 1
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -571,6 +898,9 @@
       "muscles": [
         "triceps"
       ],
+      "weights": {
+        "triceps": 1
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -584,6 +914,11 @@
         "triceps",
         "chest"
       ],
+      "weights": {
+        "chest": 0.5,
+        "shoulders": 0.25,
+        "triceps": 1
+      },
       "class": "heavy",
       "progression": null,
       "description": ""
@@ -597,6 +932,11 @@
         "triceps",
         "chest"
       ],
+      "weights": {
+        "chest": 0.5,
+        "shoulders": 0.25,
+        "triceps": 1
+      },
       "class": "bodyweight",
       "progression": null,
       "description": ""
@@ -609,6 +949,9 @@
       "muscles": [
         "triceps"
       ],
+      "weights": {
+        "triceps": 1
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -620,9 +963,14 @@
       "equipment": "barbell",
       "muscles": [
         "quads",
-        "glutes",
-        "core"
+        "glutes"
       ],
+      "weights": {
+        "adductors": 0.5,
+        "core": 0.25,
+        "glutes": 0.5,
+        "quads": 1
+      },
       "class": "heavy",
       "progression": null,
       "description": ""
@@ -636,6 +984,11 @@
         "quads",
         "glutes"
       ],
+      "weights": {
+        "adductors": 0.5,
+        "glutes": 0.5,
+        "quads": 1
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -648,6 +1001,9 @@
       "muscles": [
         "quads"
       ],
+      "weights": {
+        "quads": 1
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -661,6 +1017,11 @@
         "quads",
         "glutes"
       ],
+      "weights": {
+        "adductors": 0.25,
+        "glutes": 0.5,
+        "quads": 1
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -674,6 +1035,11 @@
         "quads",
         "glutes"
       ],
+      "weights": {
+        "adductors": 0.5,
+        "glutes": 0.5,
+        "quads": 1
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -687,6 +1053,11 @@
         "quads",
         "glutes"
       ],
+      "weights": {
+        "adductors": 0.5,
+        "glutes": 0.5,
+        "quads": 1
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -700,6 +1071,10 @@
         "quads",
         "glutes"
       ],
+      "weights": {
+        "glutes": 0.5,
+        "quads": 1
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -712,6 +1087,9 @@
       "muscles": [
         "calves"
       ],
+      "weights": {
+        "calves": 1
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -724,6 +1102,9 @@
       "muscles": [
         "calves"
       ],
+      "weights": {
+        "calves": 1
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -736,6 +1117,9 @@
       "muscles": [
         "hamstrings"
       ],
+      "weights": {
+        "hamstrings": 1
+      },
       "class": "bodyweight",
       "progression": null,
       "description": ""
@@ -747,9 +1131,15 @@
       "equipment": "barbell",
       "muscles": [
         "hamstrings",
-        "glutes",
-        "back"
+        "back",
+        "glutes"
       ],
+      "weights": {
+        "adductors": 0.25,
+        "back": 0.5,
+        "glutes": 0.5,
+        "hamstrings": 1
+      },
       "class": "heavy",
       "progression": null,
       "description": ""
@@ -762,6 +1152,10 @@
       "muscles": [
         "glutes"
       ],
+      "weights": {
+        "glutes": 1,
+        "hamstrings": 0.25
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -773,9 +1167,18 @@
       "equipment": "barbell",
       "muscles": [
         "glutes",
-        "hamstrings",
-        "back"
+        "back",
+        "hamstrings"
       ],
+      "weights": {
+        "adductors": 0.5,
+        "back": 0.5,
+        "forearms": 0.25,
+        "glutes": 1,
+        "hamstrings": 0.5,
+        "quads": 0.25,
+        "traps": 0.25
+      },
       "class": "heavy",
       "progression": null,
       "description": ""
@@ -789,6 +1192,11 @@
         "glutes",
         "quads"
       ],
+      "weights": {
+        "adductors": 0.5,
+        "glutes": 1,
+        "quads": 0.5
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -802,6 +1210,11 @@
         "glutes",
         "quads"
       ],
+      "weights": {
+        "adductors": 0.25,
+        "glutes": 1,
+        "quads": 0.5
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -814,6 +1227,9 @@
       "muscles": [
         "glutes"
       ],
+      "weights": {
+        "glutes": 1
+      },
       "class": "bodyweight",
       "progression": null,
       "description": ""
@@ -824,9 +1240,12 @@
       "short_name": "SL Thrust",
       "equipment": "bodyweight",
       "muscles": [
-        "glutes",
-        "hamstrings"
+        "glutes"
       ],
+      "weights": {
+        "glutes": 1,
+        "hamstrings": 0.25
+      },
       "class": "bodyweight",
       "progression": null,
       "description": ""
@@ -840,6 +1259,10 @@
         "glutes",
         "hamstrings"
       ],
+      "weights": {
+        "glutes": 1,
+        "hamstrings": 0.5
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -852,6 +1275,9 @@
       "muscles": [
         "glutes"
       ],
+      "weights": {
+        "glutes": 1
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -864,6 +1290,9 @@
       "muscles": [
         "quads"
       ],
+      "weights": {
+        "adductors": 1
+      },
       "class": "standard",
       "progression": null,
       "description": ""
@@ -876,6 +1305,9 @@
       "muscles": [
         "core"
       ],
+      "weights": {
+        "core": 1
+      },
       "class": "bodyweight",
       "progression": null,
       "description": ""
@@ -888,6 +1320,10 @@
       "muscles": [
         "core"
       ],
+      "weights": {
+        "core": 1,
+        "forearms": 0.25
+      },
       "class": "bodyweight",
       "progression": null,
       "description": ""
@@ -900,6 +1336,9 @@
       "muscles": [
         "core"
       ],
+      "weights": {
+        "core": 1
+      },
       "class": "bodyweight",
       "progression": null,
       "description": ""
@@ -912,6 +1351,9 @@
       "muscles": [
         "core"
       ],
+      "weights": {
+        "core": 1
+      },
       "class": "bodyweight",
       "progression": null,
       "description": ""
@@ -924,6 +1366,9 @@
       "muscles": [
         "core"
       ],
+      "weights": {
+        "core": 1
+      },
       "class": "bodyweight",
       "progression": null,
       "description": ""
@@ -936,6 +1381,9 @@
       "muscles": [
         "core"
       ],
+      "weights": {
+        "core": 1
+      },
       "class": "bodyweight",
       "progression": null,
       "description": ""
@@ -948,6 +1396,9 @@
       "muscles": [
         "core"
       ],
+      "weights": {
+        "core": 1
+      },
       "class": "bodyweight",
       "progression": null,
       "description": ""
@@ -960,6 +1411,9 @@
       "muscles": [
         "core"
       ],
+      "weights": {
+        "core": 1
+      },
       "class": "bodyweight",
       "progression": null,
       "description": ""
@@ -1178,12 +1632,12 @@
     "hours": {
       "chest": 48,
       "back": 48,
-      "quads": 48,
-      "hamstrings": 48,
-      "glutes": 48,
       "shoulders": 36,
       "biceps": 36,
       "triceps": 36,
+      "quads": 48,
+      "hamstrings": 48,
+      "glutes": 48,
       "calves": 24,
       "core": 24
     },

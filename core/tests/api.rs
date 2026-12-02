@@ -243,8 +243,9 @@ mod home_and_onboarding {
 
         assert!(!response.onboarded);
         assert!(response.templates.is_empty());
-        assert_eq!(response.volume.len(), 10);
-        assert_eq!(response.recovery.len(), 10);
+        // A row for every tracked muscle; recovery for every one.
+        assert_eq!(response.volume.len(), 13);
+        assert_eq!(response.recovery.len(), 14);
         assert_eq!(response.budget_minutes, 0, "there's no time budget");
         assert_eq!(
             response.plans.len(),
@@ -3465,9 +3466,10 @@ mod programs {
             short_name: "Zercher".into(),
             equipment: schlift_core::program::EquipmentStyle::Barbell,
             muscles: vec![
-                schlift_core::program::Muscle::Quads,
-                schlift_core::program::Muscle::Glutes,
+                schlift_core::program::MuscleKind::Quads,
+                schlift_core::program::MuscleKind::Glutes,
             ],
+            weights: Default::default(),
             class: "heavy".into(),
             progression: Some("lp".into()),
             description: "The bar in the crooks of the elbows.".into(),

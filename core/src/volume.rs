@@ -3,15 +3,15 @@
 //! Volume is the clearest dose-response lever in hypertrophy training, so
 //! the app makes it visible: weighted hard sets per muscle over the
 //! program's window (`volume.window_days`), against its band
-//! (`target_low`–`target_high`). A completed working set counts 1.0 for
-//! the exercise's primary muscle and `secondary_credit` for each other;
-//! warmups and cancelled sets count 0.
+//! (`target_low`–`target_high`). A completed working set counts what its
+//! lift's weights say for each muscle (`Program::weights`: 1 is a whole
+//! set); warmups and cancelled sets count 0.
 //!
-//! The suggestion is a pure sort over the user's rotation by the deficit
-//! of the muscles that have recovered, leaving out templates whose first
-//! lift's muscle is still recovering, computed fresh every request from
-//! history and never stored. If it ever needs to remember something
-//! between sessions, it has gone wrong.
+//! The suggestion is a pure sort over the user's rotation by how much of
+//! the recovered muscles' deficits each workout would close, leaving out
+//! templates whose first lift's muscle is still recovering, computed fresh
+//! every request from history and never stored. If it ever needs to
+//! remember something between sessions, it has gone wrong.
 
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
@@ -19,10 +19,16 @@ use std::collections::{BTreeMap, HashMap};
 use crate::history::WorkoutRecord;
 use crate::pb::{MuscleVolume, NextRule, RecoveringMuscle, SuggestionMuscle, SuggestionReason};
 use crate::plan::DAY;
-use crate::program::{Muscle, Next, Program, Weekday, WorkoutDef};
+use crate::program::{MuscleKind, Next, Program, Weekday, WorkoutDef};
 use crate::recovery::MuscleRecovery;
 
-/// Weighted hard sets per muscle in the program's window. Counts
+/// The proto's number for a muscle: the built-in ones' `MuscleGroup`, 0
+/// for a program's own (its key says which).
+pub fn muscle_number(key: &str) -> i32 {
+    MuscleKind::from_key(key).map_or(0, |m| m.to_proto() as i32)
+}
+
+/// Weighted hard sets per muscle in the program's window, by key. Counts
 /// completed, non-warmup, non-cancelled sets from every workout in the
 /// window — the in-progress one included, so the display moves while you
 /// train. Calibration rungs count as warmups; drops and minis part of a set.
@@ -30,9 +36,10 @@ pub fn weekly_sets(
     program: &Program,
     history: &[impl AsRef<WorkoutRecord>],
     now: i64,
-) -> BTreeMap<Muscle, f32> {
+) -> BTreeMap<String, f32> {
     let cutoff = now - program.volume.window_days * DAY;
-    let mut sets: BTreeMap<Muscle, f32> = BTreeMap::new();
+    let mut sets: BTreeMap<String, f32> = BTreeMap::new();
+    let mut weights: HashMap<&str, Vec<(String, f32)>> = HashMap::new();
 
     for record in history.iter().map(AsRef::as_ref) {
         let proposed_by_id: HashMap<&str, _> = record
@@ -56,15 +63,19 @@ pub fn weekly_sets(
             } else {
                 1.0
             };
-            for (muscle, credit) in program.credit(&proposed.exercise) {
-                *sets.entry(muscle).or_insert(0.0) += credit * share;
+            let lift = weights
+                .entry(proposed.exercise.as_str())
+                .or_insert_with(|| program.weights(&proposed.exercise));
+            for (muscle, credit) in lift.iter() {
+                *sets.entry(muscle.clone()).or_insert(0.0) += credit * share;
             }
         }
     }
     sets
 }
 
-/// The window's sets per muscle, against the band, as Home shows them.
+/// The window's sets per tracked muscle, against the band, as Home shows
+/// them.
 pub fn muscle_volume(
     program: &Program,
     history: &[impl AsRef<WorkoutRecord>],
@@ -73,15 +84,21 @@ pub fn muscle_volume(
     volume_rows(program, &weekly_sets(program, history, now))
 }
 
-/// Every muscle's sets, against the volume band.
-pub fn volume_rows(program: &Program, sets: &BTreeMap<Muscle, f32>) -> Vec<MuscleVolume> {
-    Muscle::ALL
+/// Every tracked muscle's sets, against its band, in the program's order.
+pub fn volume_rows(program: &Program, sets: &BTreeMap<String, f32>) -> Vec<MuscleVolume> {
+    program
+        .muscle_list()
         .iter()
-        .map(|muscle| MuscleVolume {
-            muscle: muscle.to_proto() as i32,
-            completed_sets_7d: sets.get(muscle).copied().unwrap_or(0.0),
-            target_low: program.volume.band(*muscle).0,
-            target_high: program.volume.band(*muscle).1,
+        .filter(|m| m.tracked)
+        .map(|m| {
+            let (low, high) = program.band(&m.key);
+            MuscleVolume {
+                muscle: muscle_number(&m.key),
+                completed_sets_7d: sets.get(&m.key).copied().unwrap_or(0.0),
+                target_low: low,
+                target_high: high,
+                key: m.key.clone(),
+            }
         })
         .collect()
 }
@@ -93,32 +110,60 @@ pub struct Suggestion {
     pub reason: SuggestionReason,
 }
 
-/// A template's distinct primary muscles, in exercise order.
-pub fn primary_muscles(program: &Program, exercises: &[String]) -> Vec<Muscle> {
-    let mut out = Vec::new();
-    for muscle in exercises.iter().filter_map(|ex| program.primary_muscle(ex)) {
-        if !out.contains(&muscle) {
-            out.push(muscle);
+/// The tracked muscles a list of lifts trains — some lift counts at least
+/// `recovery.min_credit` of a set for it — each with the sets one pass
+/// through the lifts gives it (`rotation_check.sets_per_lift` a lift, each
+/// lift once), in the order the lifts first train them.
+pub fn trained_muscles(program: &Program, exercises: &[String]) -> Vec<(String, f32)> {
+    let per_lift = program.rotation_check.sets_per_lift;
+    let tracked: Vec<String> = program
+        .muscle_list()
+        .iter()
+        .filter(|m| m.tracked)
+        .map(|m| m.key.clone())
+        .collect();
+    let mut seen: Vec<&String> = Vec::new();
+    let mut out: Vec<(String, f32)> = Vec::new();
+    let mut main: Vec<String> = Vec::new();
+    for ex in exercises {
+        if seen.contains(&ex) {
+            continue;
+        }
+        seen.push(ex);
+        for (muscle, weight) in program.weights(ex) {
+            if !tracked.contains(&muscle) {
+                continue;
+            }
+            if weight >= program.recovery.min_credit && !main.contains(&muscle) {
+                main.push(muscle.clone());
+            }
+            match out.iter_mut().find(|(m, _)| *m == muscle) {
+                Some((_, sets)) => *sets += weight * per_lift,
+                None => out.push((muscle, weight * per_lift)),
+            }
         }
     }
+    out.retain(|(m, _)| main.contains(m));
+    out.sort_by_key(|(m, _)| main.iter().position(|k| k == m));
     out
 }
 
-/// Pick the rotation template whose recovered primary muscles are
-/// furthest below the band.
+/// Pick the rotation template that closes the most of the recovered
+/// muscles' weekly deficits.
 ///
-/// score = Σ over the template's distinct primary muscles that have
-///         recovered now of max(0, target_low − sets_7d)
+/// score = Σ over the muscles the template trains ([`trained_muscles`])
+///         that have recovered of min(deficit, the sets it gives them),
+///         deficit = max(0, target_low − sets so far)
 ///
-/// A template whose first lift's primary muscle is still recovering is
-/// left out. Of the rest, every template within `volume.tie_fraction` of
-/// the best score is tied; the tie goes to the one started least recently (never
-/// started first), so the rotation turns over instead of one broad
+/// A template whose first lift's main muscle is still recovering is left
+/// out. Of the rest, every template within `volume.tie_fraction` of the
+/// best score is tied; the tie goes to the one started least recently
+/// (never started first), so the rotation turns over instead of one broad
 /// template winning every day. When none of them is both recovered and
 /// behind, the one started least recently (`fallback`). When every
 /// template is left out, the one whose first lift's muscle recovers
-/// soonest (`first_lift_recovering`). Reserves (templates out of
-/// rotation) are never picked; None when nothing is in rotation.
+/// soonest (`first_lift_recovering`). Reserves (templates out of rotation)
+/// are never picked; None when nothing is in rotation.
 pub fn suggest_template(
     program: &Program,
     volume: &[MuscleVolume],
@@ -190,8 +235,16 @@ fn by_schedule(
     })
 }
 
-/// `next: volume`: the rotation workout whose rested muscles are furthest
-/// behind the week's targets.
+fn recovering_muscle(r: &MuscleRecovery, now: i64) -> RecoveringMuscle {
+    RecoveringMuscle {
+        muscle: muscle_number(&r.muscle),
+        hours_remaining: r.hours_remaining(now) as i32,
+        key: r.muscle.clone(),
+    }
+}
+
+/// `next: volume`: the rotation workout that closes most of the rested
+/// muscles' gaps to the week's targets.
 fn by_volume(
     program: &Program,
     volume: &[MuscleVolume],
@@ -199,53 +252,60 @@ fn by_volume(
     now: i64,
     last_started: &HashMap<String, i64>,
 ) -> Option<Suggestion> {
-    let sets = |muscle: Muscle| {
-        volume
-            .iter()
-            .find(|v| v.muscle == muscle.to_proto() as i32)
-            .map_or((0.0, program.volume.target_low), |v| {
-                (v.completed_sets_7d, v.target_low)
-            })
+    let sets = |muscle: &str| {
+        volume.iter().find(|v| v.key == muscle).map_or_else(
+            || (0.0, program.band(muscle).0),
+            |v| (v.completed_sets_7d, v.target_low),
+        )
     };
-    let deficit = |muscle: Muscle| {
+    let deficit = |muscle: &str| {
         let (done, target) = sets(muscle);
         (target as f32 - done).max(0.0)
     };
-    let recovering = |muscle: Muscle| {
+    let recovering = |muscle: &str| {
         recovery
             .iter()
             .find(|r| r.muscle == muscle)
             .filter(|r| !r.is_recovered(now))
     };
+    let order: Vec<String> = program
+        .muscle_list()
+        .iter()
+        .map(|m| m.key.clone())
+        .collect();
+    let place = |m: &str| order.iter().position(|k| k == m).unwrap_or(usize::MAX);
 
     struct Scored<'a> {
         template: &'a WorkoutDef,
         index: usize,
         started: i64,
         score: f32,
-        behind: Vec<Muscle>,
+        behind: Vec<String>,
         /// The first lift's muscle, while it recovers.
         blocked: Option<&'a MuscleRecovery>,
     }
-    let by_deficit = |a: &Muscle, b: &Muscle| {
-        deficit(*b)
-            .partial_cmp(&deficit(*a))
+    let by_deficit = |a: &String, b: &String| {
+        deficit(b)
+            .partial_cmp(&deficit(a))
             .unwrap_or(Ordering::Equal)
-            .then((a.to_proto() as i32).cmp(&(b.to_proto() as i32)))
+            .then(place(a).cmp(&place(b)))
     };
     let mut scored = Vec::new();
-    let mut ruled_out: Vec<Muscle> = Vec::new();
+    let mut ruled_out: Vec<String> = Vec::new();
     for (index, template) in program.workouts.iter().filter(|t| t.rotation).enumerate() {
         let mut behind = Vec::new();
-        for muscle in primary_muscles(program, &template.exercises) {
-            if deficit(muscle) <= 0.0 {
+        let mut score = 0.0;
+        for (muscle, gives) in trained_muscles(program, &template.exercises) {
+            let gap = deficit(&muscle);
+            if gap <= 0.0 {
                 continue;
             }
-            if recovering(muscle).is_some() {
+            if recovering(&muscle).is_some() {
                 if !ruled_out.contains(&muscle) {
                     ruled_out.push(muscle);
                 }
             } else {
+                score += gap.min(gives);
                 behind.push(muscle);
             }
         }
@@ -255,11 +315,11 @@ fn by_volume(
             .iter()
             .find_map(|ex| program.primary_muscle(ex));
         scored.push(Scored {
-            blocked: first.and_then(recovering),
+            blocked: first.as_deref().and_then(recovering),
             template,
             index,
             started: last_started.get(&template.id).copied().unwrap_or(0),
-            score: behind.iter().map(|m| deficit(*m)).sum(),
+            score,
             behind,
         });
     }
@@ -293,29 +353,26 @@ fn by_volume(
                 .behind
                 .iter()
                 .map(|m| {
-                    let (done, target) = sets(*m);
+                    let (done, target) = sets(m);
                     SuggestionMuscle {
-                        muscle: m.to_proto() as i32,
+                        muscle: muscle_number(m),
                         sets_7d: done,
                         target,
+                        key: m.clone(),
                     }
                 })
                 .collect(),
             recovering: ruled_out
                 .iter()
-                .filter_map(|m| recovering(*m))
-                .map(|r| RecoveringMuscle {
-                    muscle: r.muscle.to_proto() as i32,
-                    hours_remaining: r.hours_remaining(now) as i32,
-                })
+                .filter_map(|m| recovering(m))
+                .map(|r| recovering_muscle(r, now))
                 .collect(),
             fallback,
-            first_lift_recovering: winner.blocked.filter(|_| ready.is_empty()).map(|r| {
-                RecoveringMuscle {
-                    muscle: r.muscle.to_proto() as i32,
-                    hours_remaining: r.hours_remaining(now) as i32,
-                }
-            }),
+            score: winner.score,
+            first_lift_recovering: winner
+                .blocked
+                .filter(|_| ready.is_empty())
+                .map(|r| recovering_muscle(r, now)),
             ..Default::default()
         },
     })
@@ -324,7 +381,7 @@ fn by_volume(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::pb::{CompletedSet, MuscleGroup, ProposedSet, Workout};
+    use crate::pb::{CompletedSet, ProposedSet, Workout};
 
     fn record_with_sets(at: i64, sets: &[(&str, bool)]) -> WorkoutRecord {
         let mut proposed = Vec::new();
@@ -361,16 +418,21 @@ mod tests {
         }
     }
 
-    fn volume_for(volume: &[MuscleVolume], muscle: MuscleGroup) -> f32 {
+    fn volume_for(volume: &[MuscleVolume], muscle: &str) -> f32 {
         volume
             .iter()
-            .find(|v| v.muscle == muscle as i32)
+            .find(|v| v.key == muscle)
             .unwrap()
             .completed_sets_7d
     }
 
-    /// Primary counts 1.0, secondary 0.5: three bench sets are 3.0 chest
-    /// and 1.5 triceps.
+    fn keys<T>(list: &[T], key: impl Fn(&T) -> &str) -> Vec<String> {
+        list.iter().map(|x| key(x).to_string()).collect()
+    }
+
+    /// A set counts its lift's weights: three bench sets are 3.0 chest
+    /// and 1.5 each for triceps and shoulders. Every tracked muscle has a
+    /// row, and only those.
     #[test]
     fn secondary_muscles_get_half_credit() {
         let now = 1_000_000;
@@ -383,10 +445,22 @@ mod tests {
             ],
         )];
         let volume = muscle_volume(&Program::builtin(), &history, now);
-        assert_eq!(volume_for(&volume, MuscleGroup::Chest), 3.0);
-        assert_eq!(volume_for(&volume, MuscleGroup::Triceps), 1.5);
-        assert_eq!(volume_for(&volume, MuscleGroup::Quads), 0.0);
-        assert_eq!(volume.len(), 10, "one entry per muscle, always");
+        assert_eq!(volume_for(&volume, "chest"), 3.0);
+        assert_eq!(volume_for(&volume, "triceps"), 1.5);
+        assert_eq!(volume_for(&volume, "shoulders"), 1.5);
+        assert_eq!(volume_for(&volume, "quads"), 0.0);
+        let tracked = Program::builtin()
+            .muscles
+            .iter()
+            .filter(|m| m.tracked)
+            .count();
+        assert_eq!(
+            volume.len(),
+            tracked,
+            "one entry per tracked muscle, always"
+        );
+        assert!(volume.iter().all(|v| v.key != "forearms"), "not tracked");
+        assert_eq!(volume[0].muscle, crate::pb::MuscleGroup::Chest as i32);
     }
 
     /// Warmups count 0, and sets older than 7 days fall out of the window.
@@ -398,7 +472,7 @@ mod tests {
             record_with_sets(now - 7 * DAY - 100, &[("squat", false)]),
         ];
         let volume = muscle_volume(&Program::builtin(), &history, now);
-        assert_eq!(volume_for(&volume, MuscleGroup::Quads), 1.0);
+        assert_eq!(volume_for(&volume, "quads"), 1.0);
     }
 
     fn template(id: &str, exercises: &[&str]) -> WorkoutDef {
@@ -432,12 +506,14 @@ mod tests {
 
     use crate::recovery::per_muscle_recovery;
 
-    /// The template covering the most-behind muscles wins, and the reason
-    /// names them with their sets and the target.
+    /// The template closing the most of the week's gaps wins, and the
+    /// reason names the muscles it scored on with their sets and target.
     #[test]
     fn suggestion_picks_the_biggest_deficit() {
         let now = 1_000_000;
-        // Ten leg extensions three days ago: quads covered and rested.
+        // Ten leg extensions three days ago: quads covered and rested, so
+        // legs closes only glutes' and adductors' gaps (1.5 each from the
+        // squat) and pull back's, biceps', rear delts' and traps' (10.5).
         let history = vec![record_with_sets(
             now - 3 * 86_400,
             &[("leg_extension", false); 10],
@@ -448,10 +524,14 @@ mod tests {
         ];
         let got = suggest(&templates, &history, now, &HashMap::new()).expect("a suggestion");
         assert_eq!(got.template_id, "pull");
-        let behind: Vec<i32> = got.reason.behind.iter().map(|m| m.muscle).collect();
         assert_eq!(
-            behind,
-            vec![MuscleGroup::Back as i32, MuscleGroup::Biceps as i32]
+            keys(&got.reason.behind, |m| &m.key),
+            ["back", "traps", "rear_delts", "biceps"],
+            "all ten behind: in Home's order"
+        );
+        assert_eq!(
+            got.reason.behind[0].muscle,
+            crate::pb::MuscleGroup::Back as i32
         );
         assert_eq!(got.reason.behind[0].sets_7d, 0.0);
         assert_eq!(
@@ -463,9 +543,9 @@ mod tests {
     }
 
     /// A muscle still recovering scores nothing, however far behind: a
-    /// squat yesterday rules quads and glutes out (legs opens on the
-    /// Romanian deadlift, so it is still in) and the reason says for how
-    /// long.
+    /// squat yesterday rules quads, glutes and adductors out (legs opens on
+    /// the Romanian deadlift, so it is still in) and the reason says for
+    /// how long.
     #[test]
     fn recovering_muscles_score_nothing() {
         let now = 1_000_000;
@@ -475,26 +555,22 @@ mod tests {
             template("arms", &["barbell_curl"]),
         ];
         let got = suggest(&templates, &history, now, &HashMap::new()).expect("a suggestion");
-        // Legs: glutes (9.5 behind) and quads (9) recovering, so only
-        // hamstrings (10) count;
-        // arms: biceps (10). Tied, and neither started: the higher score,
-        // then the earlier template.
+        // Legs: glutes and adductors (9.5 behind) and quads (9)
+        // recovering, so only hamstrings count (3.75 sets: the RDL's three
+        // and a quarter of the hip thrust's); arms: biceps (3). Within a
+        // fifth, so tied, and neither started: the higher score.
         assert_eq!(got.template_id, "legs");
-        let recovering: Vec<(i32, i32)> = got
+        let recovering: Vec<(&str, i32)> = got
             .reason
             .recovering
             .iter()
-            .map(|r| (r.muscle, r.hours_remaining))
+            .map(|r| (r.key.as_str(), r.hours_remaining))
             .collect();
         assert_eq!(
             recovering,
-            vec![
-                (MuscleGroup::Glutes as i32, 27),
-                (MuscleGroup::Quads as i32, 27)
-            ]
+            vec![("glutes", 27), ("adductors", 27), ("quads", 27)]
         );
-        let behind: Vec<i32> = got.reason.behind.iter().map(|m| m.muscle).collect();
-        assert_eq!(behind, vec![MuscleGroup::Hamstrings as i32]);
+        assert_eq!(keys(&got.reason.behind, |m| &m.key), ["hamstrings"]);
     }
 
     /// Within 20% of the best score is a tie, and the tie goes to the
@@ -503,18 +579,18 @@ mod tests {
     #[test]
     fn ties_within_a_fifth_go_to_the_least_recent() {
         let now = 1_000_000;
-        // Nothing done: chest, back and biceps 10 behind each.
+        // Nothing done: big closes 16.5 sets of gaps, pull 10.5.
         let big = template("big", &["bench_press", "barbell_row", "barbell_curl"]);
         let pull = template("pull", &["barbell_row", "barbell_curl"]);
         let mut last = HashMap::new();
         last.insert("big".to_string(), now - 86_400);
         last.insert("pull".to_string(), now - 2 * 86_400);
-        // 20 is under 80% of 30: big wins though started since.
+        // 10.5 is under 80% of 16.5: big wins though started since.
         let got = suggest(&[big.clone(), pull], &[], now, &last).unwrap();
         assert_eq!(got.template_id, "big");
 
-        // Core 5 behind as well: 25 against 30 is a tie, and the template
-        // started earlier wins it.
+        // Core 5 behind as well, and the crunch closes 3 of it: 13.5
+        // against 16.5 is a tie, and the template started earlier wins it.
         let pull_core = template("pull_core", &["barbell_row", "barbell_curl", "crunch"]);
         last.insert("pull_core".to_string(), now - 2 * 86_400);
         let history = vec![record_with_sets(now - 3 * 86_400, &[("crunch", false); 5])];
@@ -548,8 +624,8 @@ mod tests {
         assert_eq!(got.template_id, "dips", "triceps back before chest");
         let waiting = got.reason.first_lift_recovering.expect("says so");
         assert_eq!(
-            (waiting.muscle, waiting.hours_remaining),
-            (MuscleGroup::Triceps as i32, 15)
+            (waiting.key.as_str(), waiting.hours_remaining),
+            ("triceps", 15)
         );
         assert!(!got.reason.fallback);
     }
@@ -559,8 +635,9 @@ mod tests {
     #[test]
     fn nothing_behind_falls_back_to_the_least_recent() {
         let now = 1_000_000;
-        // Quads rested and past ten this week.
-        let history = vec![record_with_sets(now - 3 * 86_400, &[("squat", false); 12])];
+        // Quads rested and past ten this week, and glutes and adductors at
+        // ten from the squat's half a set each.
+        let history = vec![record_with_sets(now - 3 * 86_400, &[("squat", false); 20])];
         let templates = vec![template("a", &["squat"]), template("b", &["leg_press"])];
         let mut last = HashMap::new();
         last.insert("a".to_string(), now - 2 * 86_400);
@@ -661,23 +738,52 @@ mod tests {
     #[test]
     fn a_muscles_own_target() {
         let mut program = Program::clone(&Program::builtin());
-        program.volume.targets.insert(
-            Muscle::Shoulders,
-            crate::program::Band { low: 16, high: 24 },
-        );
+        program
+            .muscles
+            .iter_mut()
+            .find(|m| m.key == "shoulders")
+            .unwrap()
+            .target = Some(crate::program::Band { low: 16, high: 24 });
         let rows = volume_rows(&program, &BTreeMap::new());
-        let shoulders = rows
-            .iter()
-            .find(|r| r.muscle == Muscle::Shoulders.to_proto() as i32)
-            .unwrap();
+        let shoulders = rows.iter().find(|r| r.key == "shoulders").unwrap();
         assert_eq!((shoulders.target_low, shoulders.target_high), (16, 24));
-        let chest = rows
-            .iter()
-            .find(|r| r.muscle == Muscle::Chest.to_proto() as i32)
-            .unwrap();
+        let chest = rows.iter().find(|r| r.key == "chest").unwrap();
         assert_eq!(
             (chest.target_low, chest.target_high),
             (program.volume.target_low, program.volume.target_high)
         );
+    }
+
+    /// A muscle of the program's own is counted, shown and aimed at like
+    /// a built-in one: forearms tracked, a hammer curl behind it.
+    #[test]
+    fn a_muscle_of_its_own() {
+        let now = 1_000_000;
+        let mut program = Program::builtin().with_workouts(vec![
+            template("grip", &["hammer_curl", "shrug"]),
+            template("calves", &["calf_raise"]),
+        ]);
+        for m in &mut program.muscles {
+            m.tracked = m.key == "forearms" || m.key == "calves";
+        }
+        // Calves done this week; forearms not.
+        let history = vec![record_with_sets(
+            now - 3 * 86_400,
+            &[("calf_raise", false); 10],
+        )];
+        let volume = muscle_volume(&program, &history, now);
+        assert_eq!(keys(&volume, |v| &v.key), ["forearms", "calves"]);
+        assert_eq!(volume[0].muscle, 0, "no built-in number");
+        let got = suggest_template(
+            &program,
+            &volume,
+            &crate::recovery::per_muscle_recovery(&program, &history),
+            now,
+            &HashMap::new(),
+            0,
+        )
+        .unwrap();
+        assert_eq!(got.template_id, "grip");
+        assert_eq!(keys(&got.reason.behind, |m| &m.key), ["forearms"]);
     }
 }

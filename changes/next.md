@@ -1,0 +1,2 @@
+- Muscles are now yours to set: there are fourteen to start with (traps, rear delts, forearms and adductors join the original ten), every lift says how much of a set it counts for each muscle it trains, and an AI assistant can add muscles of your own, change those numbers or stop tracking a muscle.
+- Home's suggestion now picks the workout that closes the most of this week's gaps, counting every muscle a workout trains rather than only each lift's main one.
