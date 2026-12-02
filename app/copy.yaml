@@ -672,7 +672,8 @@ workout_notes:
   delete: Delete
   cancel: Cancel
   new_title: New note
-  edit_title: Note
+  # Over a note being changed (the note box puts what it is about after it).
+  edit_title: Editing note
   # The log's own row for a note about the whole workout, and its heading.
   add_workout: Note on the workout
   workout_heading: About the workout

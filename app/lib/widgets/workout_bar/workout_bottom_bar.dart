@@ -263,7 +263,8 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                           color: t.outline,
                         ),
                       ),
-                    if (wp.noteOpen && workout != null) const NoteComposer(),
+                    if (wp.noteOpen && workout != null)
+                      NoteComposer(key: ValueKey(wp.noteOpenings)),
                     // Each only as wide as what it shows: to the right, the
                     // workout's; to the left, with the partners tucked away,
                     // how many are training (a tap brings them back).

@@ -1,6 +1,7 @@
-/// The note being written, over the status bar: what it is about (the set
-/// you last did, or the whole workout), what you wrote about that lift
-/// before, and the words. It lives in the bar, so it stays as you move
+/// The note being written, over the status bar: what it is about (a set,
+/// named exactly, or the whole workout), what you wrote about that lift
+/// before, and the words. Opened from the Note box on the last set you
+/// did, or from the log on the set or note tapped there. It lives in the bar, so it stays as you move
 /// between pages, and its words are kept by the workout's provider until
 /// saved.
 library;
@@ -10,6 +11,8 @@ import 'package:provider/provider.dart';
 
 import '../../gen/copy.dart';
 import '../../logic/exercises.dart';
+import '../../logic/set_labels.dart';
+import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/theme_spec.dart';
 import '../common/flat.dart';
@@ -27,8 +30,22 @@ class _NoteComposerState extends State<NoteComposer> {
     text: context.read<WorkoutProvider>().noteDraft,
   );
 
+  final _focus = FocusNode();
+
+  /// Opened, the words are where you type: focused (the keyboard up) once
+  /// the box is on screen. Asked for in a frame of its own, as a tap on
+  /// the page that opened it (a row in the log) may still be taking focus.
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
+  }
+
   @override
   void dispose() {
+    _focus.dispose();
     _text.dispose();
     super.dispose();
   }
@@ -38,10 +55,30 @@ class _NoteComposerState extends State<NoteComposer> {
     final t = context.tokens;
     final c = copy.workoutNotes;
     final wp = context.watch<WorkoutProvider>();
-    // The set it can be about: the one chosen, or the default.
-    final setId = wp.noteSetId.isNotEmpty ? wp.noteSetId : wp.defaultNoteSetId;
-    final set = setId.isEmpty ? null : wp.proposedSetById(setId);
+    final unit = context.watch<SettingsProvider>().weightUnit;
+    // The set its set tab is on, and whether that tab is chosen.
+    final target = wp.noteSetTarget;
+    final set = target.isEmpty ? null : wp.proposedSetById(target);
     final aboutSet = set != null && wp.noteSetId.isNotEmpty;
+    final editing = wp.noteEditing.isNotEmpty;
+    // Exactly which set: which of how many, and its weight and reps as
+    // done (as planned, if not yet).
+    String? setLine() {
+      if (set == null) return null;
+      final done = wp.completedSets
+          .where((c) => c.proposedSetId == set.id && c.endedAt > 0)
+          .firstOrNull;
+      final asDone = done == null
+          ? set
+          : (set.clone()
+              ..targetWeight = done.actualWeight
+              ..targetReps = done.actualReps);
+      return [
+        setLineFor(set, wp.proposedSets),
+        setTextFor(asDone, unit),
+      ].where((p) => p.isNotEmpty).join(' · ');
+    }
+
     // A tap that misses the controls is the composer's, not the banner's
     // (which would take you back to the workout page).
     return GestureDetector(
@@ -59,15 +96,34 @@ class _NoteComposerState extends State<NoteComposer> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (set != null)
+            // A note being changed stays on what it is about.
+            if (set != null && !editing)
               FlatTabs(
                 labels: [
                   c.aboutSet.replaceAll('{lift}', exerciseName(set.exercise)),
                   c.aboutWorkout,
                 ],
                 selected: aboutSet ? 0 : 1,
-                onSelect: (i) => wp.setNoteAbout(i == 0 ? set.id : ''),
+                onSelect: (i) => wp.setNoteAboutSet(i == 0),
               ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+              child: Text(
+                [
+                  if (editing) c.editTitle,
+                  if (aboutSet) ...[
+                    if (editing) exerciseName(set.exercise),
+                    setLine()!,
+                  ] else
+                    c.workoutNote,
+                ].join(' · '),
+                style: TextStyle(
+                  fontSize: t.size.body,
+                  fontWeight: t.weight.bold,
+                  color: t.text,
+                ),
+              ),
+            ),
             if (aboutSet)
               ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 120),
@@ -82,7 +138,7 @@ class _NoteComposerState extends State<NoteComposer> {
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
               child: TextField(
                 controller: _text,
-                autofocus: true,
+                focusNode: _focus,
                 minLines: 2,
                 maxLines: 5,
                 maxLength: 2000,
@@ -103,6 +159,13 @@ class _NoteComposerState extends State<NoteComposer> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
+                  if (editing) ...[
+                    TextButton(
+                      onPressed: wp.deleteEditedNote,
+                      child: Text(c.delete),
+                    ),
+                    const Spacer(),
+                  ],
                   TextButton(onPressed: wp.closeNote, child: Text(c.cancel)),
                   const SizedBox(width: 8),
                   FilledButton(

@@ -70,6 +70,16 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// Here, not in the bar, so it stays as pages change under it.
   bool _noteOpen = false;
   String _noteSetId = '';
+
+  /// The set the note box's set tab is on, whichever tab is chosen.
+  String _noteSetTarget = '';
+
+  /// The note being changed in the box; '' while writing a new one.
+  String _noteEditing = '';
+
+  /// Counts the times the box was opened afresh: its key, so it starts on
+  /// the words it was opened with.
+  int _noteOpenings = 0;
   String noteDraft = '';
   String _rungQuestion = '';
   String _effortQuestion = '';
@@ -558,6 +568,9 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   bool get noteOpen => _noteOpen;
   String get noteSetId => _noteSetId;
+  String get noteSetTarget => _noteSetTarget;
+  String get noteEditing => _noteEditing;
+  int get noteOpenings => _noteOpenings;
 
   /// The set a new note is about by default: the last you did, else the
   /// one in hand; '' when there is neither.
@@ -572,13 +585,41 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// Open the note box over the status bar, about [setId] (the default
   /// set when null); a second tap closes it, keeping the words.
   void toggleNote({String? setId}) {
-    _noteOpen = !_noteOpen;
-    if (_noteOpen) _noteSetId = setId ?? defaultNoteSetId;
+    if (_noteOpen) {
+      _noteOpen = false;
+    } else {
+      // A note that was being changed isn't carried into a new one.
+      if (_noteEditing.isNotEmpty) noteDraft = '';
+      _noteEditing = '';
+      _noteSetTarget = setId ?? defaultNoteSetId;
+      _noteSetId = _noteSetTarget;
+      _noteOpen = true;
+      _noteOpenings++;
+    }
     notifyListeners();
   }
 
-  void setNoteAbout(String setId) {
+  /// Open the note box on [setId] ('' the whole workout): to change [note]
+  /// when given (its words in the box, its set fixed), else to write a new
+  /// one, keeping any words already written.
+  void openNote({required String setId, WorkoutNote? note}) {
+    if (note != null) {
+      noteDraft = note.text;
+      _noteEditing = note.id;
+    } else {
+      if (_noteEditing.isNotEmpty) noteDraft = '';
+      _noteEditing = '';
+    }
     _noteSetId = setId;
+    _noteSetTarget = setId.isNotEmpty ? setId : defaultNoteSetId;
+    _noteOpen = true;
+    _noteOpenings++;
+    notifyListeners();
+  }
+
+  /// The box's tabs: about its set (true) or the whole workout.
+  void setNoteAboutSet(bool aboutSet) {
+    _noteSetId = aboutSet ? _noteSetTarget : '';
     notifyListeners();
   }
 
@@ -588,12 +629,23 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// Write the note box's words about its set, and close it.
+  /// A note being changed keeps its set; empty words remove it.
   Future<void> saveNote() async {
     final text = noteDraft.trim();
+    final editing = _noteEditing;
     _noteOpen = false;
+    _noteEditing = '';
     noteDraft = '';
     notifyListeners();
-    if (text.isNotEmpty) await writeNote(text, setId: _noteSetId);
+    if (text.isNotEmpty || editing.isNotEmpty) {
+      await writeNote(text, noteId: editing, setId: _noteSetId);
+    }
+  }
+
+  /// Remove the note being changed in the box.
+  Future<void> deleteEditedNote() async {
+    noteDraft = '';
+    await saveNote();
   }
 
   /// The ramp set whose "how many more could you have done?" is open, or
@@ -790,6 +842,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _summary = null;
     _pastNotes = const [];
     _noteOpen = false;
+    _noteEditing = '';
     noteDraft = '';
     _rungQuestion = '';
     _effortQuestion = '';
