@@ -79,6 +79,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
           .map(
             (p) => _Session(
               date: DateTime.fromMillisecondsSinceEpoch(p.date.toInt() * 1000),
+              workoutId: p.workoutId,
               topWeight: p.topWeight,
               topReps: p.topReps,
               estimatedMax: p.estimatedMax,
@@ -338,14 +339,23 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
           if (index < header.length) return header[index];
           final row = rows[index - header.length];
           if (row is String) return FlatHeading(row);
-          return Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: context.tokens.hairline),
+          final session = row as _Session;
+          // Each session opens the workout it was in.
+          return InkWell(
+            onTap: session.workoutId.isEmpty
+                ? null
+                : () => context.push(
+                    '/workout/${session.workoutId}/completed?isHistory=true',
+                  ),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(color: context.tokens.hairline),
+                ),
               ),
+              child: _SessionRow(session: session, unit: unit, cs: cs),
             ),
-            child: _SessionRow(session: row as _Session, unit: unit, cs: cs),
           );
         },
       ),
@@ -790,6 +800,9 @@ class _SessionRow extends StatelessWidget {
 
 class _Session {
   final DateTime date;
+
+  /// The workout it was in, which a tap on its row opens.
+  final String workoutId;
   final double topWeight;
   final int topReps;
   final double estimatedMax;
@@ -797,6 +810,7 @@ class _Session {
   final int sets;
   _Session({
     required this.date,
+    required this.workoutId,
     required this.topWeight,
     required this.topReps,
     required this.estimatedMax,
