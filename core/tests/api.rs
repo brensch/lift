@@ -3550,6 +3550,31 @@ mod sessions {
             .unwrap();
         assert!(first_read.past_notes.is_empty(), "only earlier workouts'");
         assert_eq!(first_read.workout.unwrap().notes[0].set_id, set.id);
+
+        // The lift's page of notes: every one, the workout under way's too,
+        // newest first, and none about another lift.
+        let raise = second.proposed_sets[0].clone();
+        assert_eq!(raise.exercise, "lateral_raise");
+        batch(
+            &mut app,
+            vec![set_note(&second.id, &raise.id, "", "Better today", 0)],
+        );
+        let notes_on = |app: &App, lift: &str| {
+            app.view()
+                .list_exercise_notes(ListExerciseNotesRequest {
+                    exercise: lift.into(),
+                })
+                .unwrap()
+                .notes
+                .into_iter()
+                .map(|n| n.text)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            notes_on(&app, "lateral_raise"),
+            ["Better today", "Shoulder pinched"]
+        );
+        assert!(notes_on(&app, "squat").is_empty());
     }
 
     /// A note is written on the workout with its time, changed, removed;

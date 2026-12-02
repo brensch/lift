@@ -99,6 +99,14 @@ class WorkoutServiceWrapper {
     ListWorkoutSummariesResponse.fromBuffer,
   )).workouts;
 
+  /// Every note on a set of [exercise], newest first.
+  Future<List<PastNote>> listExerciseNotes(String exercise) async =>
+      (await _call(
+        'ListExerciseNotes',
+        ListExerciseNotesRequest(exercise: exercise),
+        ListExerciseNotesResponse.fromBuffer,
+      )).notes;
+
   Future<GetExerciseProgressResponse> getExerciseProgress() => _call(
     'GetExerciseProgress',
     GetExerciseProgressRequest(),

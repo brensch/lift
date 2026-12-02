@@ -1122,11 +1122,27 @@ impl<'a> View<'a> {
                 lifts.push(&set.exercise);
             }
         }
+        let mut out: Vec<PastNote> = Vec::new();
+        for note in self.set_notes(&lifts, Some(record)) {
+            if out.iter().filter(|n| n.exercise == note.exercise).count()
+                < Self::PAST_NOTES_PER_LIFT
+            {
+                out.push(note);
+            }
+        }
+        out
+    }
+
+    /// Every note about a set of one of `lifts`, newest first: from the
+    /// workouts that began before `before` (not it) when there is one, else
+    /// from every workout, the one under way included.
+    fn set_notes(&self, lifts: &[&str], before: Option<&WorkoutRecord>) -> Vec<PastNote> {
         let mut found: Vec<PastNote> = Vec::new();
         for earlier in self.account.workouts.iter().map(|w| w.as_ref()) {
-            if earlier.workout.id == record.workout.id
-                || earlier.workout.start_time > record.workout.start_time
-            {
+            if before.is_some_and(|record| {
+                earlier.workout.id == record.workout.id
+                    || earlier.workout.start_time > record.workout.start_time
+            }) {
                 continue;
             }
             for note in earlier
@@ -1156,15 +1172,18 @@ impl<'a> View<'a> {
             }
         }
         found.sort_by_key(|n| std::cmp::Reverse(n.at));
-        let mut out: Vec<PastNote> = Vec::new();
-        for note in found {
-            if out.iter().filter(|n| n.exercise == note.exercise).count()
-                < Self::PAST_NOTES_PER_LIFT
-            {
-                out.push(note);
-            }
-        }
-        out
+        found
+    }
+
+    /// Every note written about a set of one lift, newest first: its page
+    /// of notes.
+    pub fn list_exercise_notes(
+        &self,
+        req: ListExerciseNotesRequest,
+    ) -> Result<ListExerciseNotesResponse, CoreError> {
+        Ok(ListExerciseNotesResponse {
+            notes: self.set_notes(&[req.exercise.as_str()], None),
+        })
     }
 
     pub fn get_workout(&self, req: GetWorkoutRequest) -> Result<GetWorkoutResponse, CoreError> {
@@ -1954,6 +1973,7 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "PreviewImport" => preview_import,
             "SimulateProgram" => simulate_program,
             "ExplainSuggestion" => explain_suggestion,
+            "ListExerciseNotes" => list_exercise_notes,
         }
         plain {
             "GetActiveWorkout" => get_active_workout,

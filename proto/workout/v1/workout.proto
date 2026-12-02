@@ -71,6 +71,15 @@ message PastNote {
   int32 reps = 6;
 }
 
+// Every note written about a set of one lift, newest first: read on the
+// phone only, for the lift's page of notes.
+message ListExerciseNotesRequest {
+  string exercise = 1;
+}
+message ListExerciseNotesResponse {
+  repeated PastNote notes = 1;
+}
+
 message ProposedSet {
   string id = 1;
   string workout_id = 2;

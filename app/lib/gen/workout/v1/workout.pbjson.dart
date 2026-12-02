@@ -391,6 +391,40 @@ final $typed_data.Uint8List pastNoteDescriptor = $convert.base64Decode(
     'V4dBIOCgJhdBgDIAEoA1ICYXQSHQoKd29ya291dF9pZBgEIAEoCVIJd29ya291dElkEhYKBndl'
     'aWdodBgFIAEoAlIGd2VpZ2h0EhIKBHJlcHMYBiABKAVSBHJlcHM=');
 
+@$core.Deprecated('Use listExerciseNotesRequestDescriptor instead')
+const ListExerciseNotesRequest$json = {
+  '1': 'ListExerciseNotesRequest',
+  '2': [
+    {'1': 'exercise', '3': 1, '4': 1, '5': 9, '10': 'exercise'},
+  ],
+};
+
+/// Descriptor for `ListExerciseNotesRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List listExerciseNotesRequestDescriptor =
+    $convert.base64Decode(
+        'ChhMaXN0RXhlcmNpc2VOb3Rlc1JlcXVlc3QSGgoIZXhlcmNpc2UYASABKAlSCGV4ZXJjaXNl');
+
+@$core.Deprecated('Use listExerciseNotesResponseDescriptor instead')
+const ListExerciseNotesResponse$json = {
+  '1': 'ListExerciseNotesResponse',
+  '2': [
+    {
+      '1': 'notes',
+      '3': 1,
+      '4': 3,
+      '5': 11,
+      '6': '.workout.v1.PastNote',
+      '10': 'notes'
+    },
+  ],
+};
+
+/// Descriptor for `ListExerciseNotesResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List listExerciseNotesResponseDescriptor =
+    $convert.base64Decode(
+        'ChlMaXN0RXhlcmNpc2VOb3Rlc1Jlc3BvbnNlEioKBW5vdGVzGAEgAygLMhQud29ya291dC52MS'
+        '5QYXN0Tm90ZVIFbm90ZXM=');
+
 @$core.Deprecated('Use proposedSetDescriptor instead')
 const ProposedSet$json = {
   '1': 'ProposedSet',

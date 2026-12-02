@@ -510,6 +510,113 @@ class PastNote extends $pb.GeneratedMessage {
   void clearReps() => $_clearField(6);
 }
 
+/// Every note written about a set of one lift, newest first: read on the
+/// phone only, for the lift's page of notes.
+class ListExerciseNotesRequest extends $pb.GeneratedMessage {
+  factory ListExerciseNotesRequest({
+    $core.String? exercise,
+  }) {
+    final result = create();
+    if (exercise != null) result.exercise = exercise;
+    return result;
+  }
+
+  ListExerciseNotesRequest._();
+
+  factory ListExerciseNotesRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ListExerciseNotesRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListExerciseNotesRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'exercise')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListExerciseNotesRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListExerciseNotesRequest copyWith(
+          void Function(ListExerciseNotesRequest) updates) =>
+      super.copyWith((message) => updates(message as ListExerciseNotesRequest))
+          as ListExerciseNotesRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ListExerciseNotesRequest create() => ListExerciseNotesRequest._();
+  @$core.override
+  ListExerciseNotesRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ListExerciseNotesRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ListExerciseNotesRequest>(create);
+  static ListExerciseNotesRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get exercise => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set exercise($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasExercise() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearExercise() => $_clearField(1);
+}
+
+class ListExerciseNotesResponse extends $pb.GeneratedMessage {
+  factory ListExerciseNotesResponse({
+    $core.Iterable<PastNote>? notes,
+  }) {
+    final result = create();
+    if (notes != null) result.notes.addAll(notes);
+    return result;
+  }
+
+  ListExerciseNotesResponse._();
+
+  factory ListExerciseNotesResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ListExerciseNotesResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListExerciseNotesResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..pPM<PastNote>(1, _omitFieldNames ? '' : 'notes',
+        subBuilder: PastNote.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListExerciseNotesResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListExerciseNotesResponse copyWith(
+          void Function(ListExerciseNotesResponse) updates) =>
+      super.copyWith((message) => updates(message as ListExerciseNotesResponse))
+          as ListExerciseNotesResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ListExerciseNotesResponse create() => ListExerciseNotesResponse._();
+  @$core.override
+  ListExerciseNotesResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ListExerciseNotesResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ListExerciseNotesResponse>(create);
+  static ListExerciseNotesResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbList<PastNote> get notes => $_getList(0);
+}
+
 class ProposedSet extends $pb.GeneratedMessage {
   factory ProposedSet({
     $core.String? id,

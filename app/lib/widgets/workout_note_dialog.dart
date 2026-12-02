@@ -49,7 +49,7 @@ class _NoteDialogState extends State<_NoteDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (widget.past.isNotEmpty) ...[
-              PastNotes(notes: widget.past, inset: 0),
+              PastNotes(notes: widget.past, inset: 0, openAll: false),
               const SizedBox(height: 12),
             ],
             TextField(

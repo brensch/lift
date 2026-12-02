@@ -3,6 +3,7 @@
 /// over the box where a note on one of its sets is written.
 library;
 
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -20,7 +21,16 @@ class PastNotes extends StatelessWidget {
   /// The left and right margin.
   final double inset;
 
-  const PastNotes({super.key, required this.notes, this.inset = 16});
+  /// A button by the heading that opens every note on the lift (not from
+  /// a dialog, which would stay over the page).
+  final bool openAll;
+
+  const PastNotes({
+    super.key,
+    required this.notes,
+    this.inset = 16,
+    this.openAll = true,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +42,23 @@ class PastNotes extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(copy.workoutNotes.pastHeading, style: t.label()),
+          Row(
+            children: [
+              Text(copy.workoutNotes.pastHeading, style: t.label()),
+              if (openAll)
+                IconButton(
+                  tooltip: copy.workoutNotes.allNotes,
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () =>
+                      context.push('/exercise/${notes.first.exercise}/notes'),
+                  icon: Icon(
+                    AppIcons.forward,
+                    size: t.size.body,
+                    color: t.muted,
+                  ),
+                ),
+            ],
+          ),
           for (final n in notes)
             Padding(
               padding: const EdgeInsets.only(top: 4),

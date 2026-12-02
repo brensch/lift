@@ -5864,6 +5864,703 @@ public final class WorkoutOuterClass {
     }
   }
 
+  public interface ListExerciseNotesRequestOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.ListExerciseNotesRequest)
+      com.google.protobuf.MessageLiteOrBuilder {
+
+    /**
+     * <code>string exercise = 1 [json_name = "exercise"];</code>
+     * @return The exercise.
+     */
+    java.lang.String getExercise();
+    /**
+     * <code>string exercise = 1 [json_name = "exercise"];</code>
+     * @return The bytes for exercise.
+     */
+    com.google.protobuf.ByteString
+        getExerciseBytes();
+  }
+  /**
+   * <pre>
+   * Every note written about a set of one lift, newest first: read on the
+   * phone only, for the lift's page of notes.
+   * </pre>
+   *
+   * Protobuf type {@code workout.v1.ListExerciseNotesRequest}
+   */
+  public  static final class ListExerciseNotesRequest extends
+      com.google.protobuf.GeneratedMessageLite<
+          ListExerciseNotesRequest, ListExerciseNotesRequest.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.ListExerciseNotesRequest)
+      ListExerciseNotesRequestOrBuilder {
+    private ListExerciseNotesRequest() {
+      exercise_ = "";
+    }
+    public static final int EXERCISE_FIELD_NUMBER = 1;
+    private java.lang.String exercise_;
+    /**
+     * <code>string exercise = 1 [json_name = "exercise"];</code>
+     * @return The exercise.
+     */
+    @java.lang.Override
+    public java.lang.String getExercise() {
+      return exercise_;
+    }
+    /**
+     * <code>string exercise = 1 [json_name = "exercise"];</code>
+     * @return The bytes for exercise.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getExerciseBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(exercise_);
+    }
+    /**
+     * <code>string exercise = 1 [json_name = "exercise"];</code>
+     * @param value The exercise to set.
+     */
+    private void setExercise(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      exercise_ = value;
+    }
+    /**
+     * <code>string exercise = 1 [json_name = "exercise"];</code>
+     */
+    private void clearExercise() {
+      
+      exercise_ = getDefaultInstance().getExercise();
+    }
+    /**
+     * <code>string exercise = 1 [json_name = "exercise"];</code>
+     * @param value The bytes for exercise to set.
+     */
+    private void setExerciseBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      exercise_ = value.toStringUtf8();
+      
+    }
+
+    public static workout.v1.WorkoutOuterClass.ListExerciseNotesRequest parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.ListExerciseNotesRequest parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ListExerciseNotesRequest parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.ListExerciseNotesRequest parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ListExerciseNotesRequest parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.ListExerciseNotesRequest parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ListExerciseNotesRequest parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.ListExerciseNotesRequest parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ListExerciseNotesRequest parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.ListExerciseNotesRequest parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ListExerciseNotesRequest parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.ListExerciseNotesRequest parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.WorkoutOuterClass.ListExerciseNotesRequest prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * <pre>
+     * Every note written about a set of one lift, newest first: read on the
+     * phone only, for the lift's page of notes.
+     * </pre>
+     *
+     * Protobuf type {@code workout.v1.ListExerciseNotesRequest}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.WorkoutOuterClass.ListExerciseNotesRequest, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.ListExerciseNotesRequest)
+        workout.v1.WorkoutOuterClass.ListExerciseNotesRequestOrBuilder {
+      // Construct using workout.v1.WorkoutOuterClass.ListExerciseNotesRequest.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      /**
+       * <code>string exercise = 1 [json_name = "exercise"];</code>
+       * @return The exercise.
+       */
+      @java.lang.Override
+      public java.lang.String getExercise() {
+        return instance.getExercise();
+      }
+      /**
+       * <code>string exercise = 1 [json_name = "exercise"];</code>
+       * @return The bytes for exercise.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getExerciseBytes() {
+        return instance.getExerciseBytes();
+      }
+      /**
+       * <code>string exercise = 1 [json_name = "exercise"];</code>
+       * @param value The exercise to set.
+       * @return This builder for chaining.
+       */
+      public Builder setExercise(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setExercise(value);
+        return this;
+      }
+      /**
+       * <code>string exercise = 1 [json_name = "exercise"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearExercise() {
+        copyOnWrite();
+        instance.clearExercise();
+        return this;
+      }
+      /**
+       * <code>string exercise = 1 [json_name = "exercise"];</code>
+       * @param value The bytes for exercise to set.
+       * @return This builder for chaining.
+       */
+      public Builder setExerciseBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setExerciseBytes(value);
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.ListExerciseNotesRequest)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.WorkoutOuterClass.ListExerciseNotesRequest();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = new java.lang.Object[] {
+              "exercise_",
+            };
+            java.lang.String info =
+                "\u0000\u0001\u0000\u0000\u0001\u0001\u0001\u0000\u0000\u0000\u0001\u0208";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.WorkoutOuterClass.ListExerciseNotesRequest> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.WorkoutOuterClass.ListExerciseNotesRequest.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.WorkoutOuterClass.ListExerciseNotesRequest>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.ListExerciseNotesRequest)
+    private static final workout.v1.WorkoutOuterClass.ListExerciseNotesRequest DEFAULT_INSTANCE;
+    static {
+      ListExerciseNotesRequest defaultInstance = new ListExerciseNotesRequest();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        ListExerciseNotesRequest.class, defaultInstance);
+    }
+
+    public static workout.v1.WorkoutOuterClass.ListExerciseNotesRequest getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<ListExerciseNotesRequest> PARSER;
+
+    public static com.google.protobuf.Parser<ListExerciseNotesRequest> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
+  public interface ListExerciseNotesResponseOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.ListExerciseNotesResponse)
+      com.google.protobuf.MessageLiteOrBuilder {
+
+    /**
+     * <code>repeated .workout.v1.PastNote notes = 1 [json_name = "notes"];</code>
+     */
+    java.util.List<workout.v1.WorkoutOuterClass.PastNote> 
+        getNotesList();
+    /**
+     * <code>repeated .workout.v1.PastNote notes = 1 [json_name = "notes"];</code>
+     */
+    workout.v1.WorkoutOuterClass.PastNote getNotes(int index);
+    /**
+     * <code>repeated .workout.v1.PastNote notes = 1 [json_name = "notes"];</code>
+     */
+    int getNotesCount();
+  }
+  /**
+   * Protobuf type {@code workout.v1.ListExerciseNotesResponse}
+   */
+  public  static final class ListExerciseNotesResponse extends
+      com.google.protobuf.GeneratedMessageLite<
+          ListExerciseNotesResponse, ListExerciseNotesResponse.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.ListExerciseNotesResponse)
+      ListExerciseNotesResponseOrBuilder {
+    private ListExerciseNotesResponse() {
+      notes_ = emptyProtobufList();
+    }
+    public static final int NOTES_FIELD_NUMBER = 1;
+    private com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.PastNote> notes_;
+    /**
+     * <code>repeated .workout.v1.PastNote notes = 1 [json_name = "notes"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<workout.v1.WorkoutOuterClass.PastNote> getNotesList() {
+      return notes_;
+    }
+    /**
+     * <code>repeated .workout.v1.PastNote notes = 1 [json_name = "notes"];</code>
+     */
+    public java.util.List<? extends workout.v1.WorkoutOuterClass.PastNoteOrBuilder> 
+        getNotesOrBuilderList() {
+      return notes_;
+    }
+    /**
+     * <code>repeated .workout.v1.PastNote notes = 1 [json_name = "notes"];</code>
+     */
+    @java.lang.Override
+    public int getNotesCount() {
+      return notes_.size();
+    }
+    /**
+     * <code>repeated .workout.v1.PastNote notes = 1 [json_name = "notes"];</code>
+     */
+    @java.lang.Override
+    public workout.v1.WorkoutOuterClass.PastNote getNotes(int index) {
+      return notes_.get(index);
+    }
+    /**
+     * <code>repeated .workout.v1.PastNote notes = 1 [json_name = "notes"];</code>
+     */
+    public workout.v1.WorkoutOuterClass.PastNoteOrBuilder getNotesOrBuilder(
+        int index) {
+      return notes_.get(index);
+    }
+    private void ensureNotesIsMutable() {
+      com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.PastNote> tmp = notes_;
+      if (!tmp.isModifiable()) {
+        notes_ =
+            com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+       }
+    }
+
+    /**
+     * <code>repeated .workout.v1.PastNote notes = 1 [json_name = "notes"];</code>
+     */
+    private void setNotes(
+        int index, workout.v1.WorkoutOuterClass.PastNote value) {
+      value.getClass();
+  ensureNotesIsMutable();
+      notes_.set(index, value);
+    }
+    /**
+     * <code>repeated .workout.v1.PastNote notes = 1 [json_name = "notes"];</code>
+     */
+    private void addNotes(workout.v1.WorkoutOuterClass.PastNote value) {
+      value.getClass();
+  ensureNotesIsMutable();
+      notes_.add(value);
+    }
+    /**
+     * <code>repeated .workout.v1.PastNote notes = 1 [json_name = "notes"];</code>
+     */
+    private void addNotes(
+        int index, workout.v1.WorkoutOuterClass.PastNote value) {
+      value.getClass();
+  ensureNotesIsMutable();
+      notes_.add(index, value);
+    }
+    /**
+     * <code>repeated .workout.v1.PastNote notes = 1 [json_name = "notes"];</code>
+     */
+    private void addAllNotes(
+        java.lang.Iterable<? extends workout.v1.WorkoutOuterClass.PastNote> values) {
+      ensureNotesIsMutable();
+      com.google.protobuf.AbstractMessageLite.addAll(
+          values, notes_);
+    }
+    /**
+     * <code>repeated .workout.v1.PastNote notes = 1 [json_name = "notes"];</code>
+     */
+    private void clearNotes() {
+      notes_ = emptyProtobufList();
+    }
+    /**
+     * <code>repeated .workout.v1.PastNote notes = 1 [json_name = "notes"];</code>
+     */
+    private void removeNotes(int index) {
+      ensureNotesIsMutable();
+      notes_.remove(index);
+    }
+
+    public static workout.v1.WorkoutOuterClass.ListExerciseNotesResponse parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.ListExerciseNotesResponse parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ListExerciseNotesResponse parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.ListExerciseNotesResponse parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ListExerciseNotesResponse parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.ListExerciseNotesResponse parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ListExerciseNotesResponse parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.ListExerciseNotesResponse parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ListExerciseNotesResponse parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.ListExerciseNotesResponse parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ListExerciseNotesResponse parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.ListExerciseNotesResponse parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.WorkoutOuterClass.ListExerciseNotesResponse prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * Protobuf type {@code workout.v1.ListExerciseNotesResponse}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.WorkoutOuterClass.ListExerciseNotesResponse, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.ListExerciseNotesResponse)
+        workout.v1.WorkoutOuterClass.ListExerciseNotesResponseOrBuilder {
+      // Construct using workout.v1.WorkoutOuterClass.ListExerciseNotesResponse.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      /**
+       * <code>repeated .workout.v1.PastNote notes = 1 [json_name = "notes"];</code>
+       */
+      @java.lang.Override
+      public java.util.List<workout.v1.WorkoutOuterClass.PastNote> getNotesList() {
+        return java.util.Collections.unmodifiableList(
+            instance.getNotesList());
+      }
+      /**
+       * <code>repeated .workout.v1.PastNote notes = 1 [json_name = "notes"];</code>
+       */
+      @java.lang.Override
+      public int getNotesCount() {
+        return instance.getNotesCount();
+      }/**
+       * <code>repeated .workout.v1.PastNote notes = 1 [json_name = "notes"];</code>
+       */
+      @java.lang.Override
+      public workout.v1.WorkoutOuterClass.PastNote getNotes(int index) {
+        return instance.getNotes(index);
+      }
+      /**
+       * <code>repeated .workout.v1.PastNote notes = 1 [json_name = "notes"];</code>
+       */
+      public Builder setNotes(
+          int index, workout.v1.WorkoutOuterClass.PastNote value) {
+        copyOnWrite();
+        instance.setNotes(index, value);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.PastNote notes = 1 [json_name = "notes"];</code>
+       */
+      public Builder setNotes(
+          int index, workout.v1.WorkoutOuterClass.PastNote.Builder builderForValue) {
+        copyOnWrite();
+        instance.setNotes(index,
+            builderForValue.build());
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.PastNote notes = 1 [json_name = "notes"];</code>
+       */
+      public Builder addNotes(workout.v1.WorkoutOuterClass.PastNote value) {
+        copyOnWrite();
+        instance.addNotes(value);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.PastNote notes = 1 [json_name = "notes"];</code>
+       */
+      public Builder addNotes(
+          int index, workout.v1.WorkoutOuterClass.PastNote value) {
+        copyOnWrite();
+        instance.addNotes(index, value);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.PastNote notes = 1 [json_name = "notes"];</code>
+       */
+      public Builder addNotes(
+          workout.v1.WorkoutOuterClass.PastNote.Builder builderForValue) {
+        copyOnWrite();
+        instance.addNotes(builderForValue.build());
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.PastNote notes = 1 [json_name = "notes"];</code>
+       */
+      public Builder addNotes(
+          int index, workout.v1.WorkoutOuterClass.PastNote.Builder builderForValue) {
+        copyOnWrite();
+        instance.addNotes(index,
+            builderForValue.build());
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.PastNote notes = 1 [json_name = "notes"];</code>
+       */
+      public Builder addAllNotes(
+          java.lang.Iterable<? extends workout.v1.WorkoutOuterClass.PastNote> values) {
+        copyOnWrite();
+        instance.addAllNotes(values);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.PastNote notes = 1 [json_name = "notes"];</code>
+       */
+      public Builder clearNotes() {
+        copyOnWrite();
+        instance.clearNotes();
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.PastNote notes = 1 [json_name = "notes"];</code>
+       */
+      public Builder removeNotes(int index) {
+        copyOnWrite();
+        instance.removeNotes(index);
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.ListExerciseNotesResponse)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.WorkoutOuterClass.ListExerciseNotesResponse();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = new java.lang.Object[] {
+              "notes_",
+              workout.v1.WorkoutOuterClass.PastNote.class,
+            };
+            java.lang.String info =
+                "\u0000\u0001\u0000\u0000\u0001\u0001\u0001\u0000\u0001\u0000\u0001\u001b";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.WorkoutOuterClass.ListExerciseNotesResponse> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.WorkoutOuterClass.ListExerciseNotesResponse.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.WorkoutOuterClass.ListExerciseNotesResponse>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.ListExerciseNotesResponse)
+    private static final workout.v1.WorkoutOuterClass.ListExerciseNotesResponse DEFAULT_INSTANCE;
+    static {
+      ListExerciseNotesResponse defaultInstance = new ListExerciseNotesResponse();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        ListExerciseNotesResponse.class, defaultInstance);
+    }
+
+    public static workout.v1.WorkoutOuterClass.ListExerciseNotesResponse getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<ListExerciseNotesResponse> PARSER;
+
+    public static com.google.protobuf.Parser<ListExerciseNotesResponse> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
   public interface ProposedSetOrBuilder extends
       // @@protoc_insertion_point(interface_extends:workout.v1.ProposedSet)
       com.google.protobuf.MessageLiteOrBuilder {
