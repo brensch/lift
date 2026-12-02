@@ -41,6 +41,8 @@ pub struct Call<'a> {
 
 /// The longest motivational quote a workout keeps.
 const MAX_MOTIVATION_CHARS: usize = 500;
+/// The longest workout note, in characters.
+const MAX_WORKOUT_NOTE_CHARS: usize = 2000;
 /// The longest note a program is set with.
 const MAX_NOTE_CHARS: usize = 300;
 /// How many suggestions one account may hold unanswered at once, so an
@@ -274,6 +276,10 @@ impl<'a> Call<'a> {
                     workout_id.get_or_insert_with(|| add.workout_id.clone());
                     let _ = self.add_exercises(add);
                 }
+                workout_mutation::Mutation::WriteNote(note) => {
+                    workout_id.get_or_insert_with(|| note.workout_id.clone());
+                    let _ = self.write_workout_note(note);
+                }
                 other => {
                     let fact = workout_fact(other, self.now);
                     workout_id
@@ -289,6 +295,34 @@ impl<'a> Call<'a> {
                 None => None,
             },
         })
+    }
+
+    /// A note written during a workout, or one changed or removed. A new
+    /// one takes the event's id, and its time is when it was written.
+    pub fn write_workout_note(&mut self, req: WriteWorkoutNoteRequest) -> Result<(), CoreError> {
+        let text = req.text.trim();
+        if text.chars().count() > MAX_WORKOUT_NOTE_CHARS {
+            return Err(CoreError::InvalidArgument("That note is too long".into()));
+        }
+        let note_id = if req.note_id.is_empty() {
+            if text.is_empty() {
+                return Err(CoreError::InvalidArgument("An empty note".into()));
+            }
+            self.next_event_id()
+        } else {
+            req.note_id
+        };
+        self.record(Fact::WorkoutNoted(WorkoutNoted {
+            workout_id: req.workout_id,
+            note_id,
+            text: text.to_string(),
+            at: if req.written_at > 0 {
+                req.written_at
+            } else {
+                self.now
+            },
+        }))?;
+        Ok(())
     }
 
     /// A finished workout's heart rate, whole, as one event. Not an RPC: the
@@ -673,6 +707,14 @@ impl<'a> Call<'a> {
             starting_weights,
             workouts,
         }))?;
+        // The workouts picked are a plan with rules of its own (StrongLifts'
+        // 5×5): those are how its lifts go.
+        if first {
+            let ids: Vec<String> = entries.iter().map(|e| e.id.clone()).collect();
+            if let Some(plan) = crate::template_library::plan_of(&ids) {
+                self.take_plan_rules(&plan.id, &plan.name)?;
+            }
+        }
         Ok(CompleteOnboardingResponse {})
     }
 
@@ -705,6 +747,26 @@ impl<'a> Call<'a> {
     /// plan's order, as the rotation, and every other workout after it (the
     /// old rotation first) as a reserve. One program edit; nothing is
     /// deleted.
+    /// A plan's own rules into the program, when it has them and the
+    /// program hasn't.
+    fn take_plan_rules(&mut self, plan_id: &str, name: &str) -> Result<(), CoreError> {
+        let Some(rules) = crate::template_library::plan_rules(plan_id) else {
+            return Ok(());
+        };
+        let Some(program) = rules.applied(&self.account.program) else {
+            return Ok(());
+        };
+        let problems =
+            self.record_program(program, AUTHOR_APP, &format!("{name}'s own progression"))?;
+        match problems.iter().find(|p| p.error) {
+            Some(p) => Err(CoreError::FailedPrecondition(format!(
+                "{}: {}",
+                p.path, p.message
+            ))),
+            None => Ok(()),
+        }
+    }
+
     pub fn apply_library_plan(
         &mut self,
         req: ApplyLibraryPlanRequest,
@@ -758,6 +820,8 @@ impl<'a> Call<'a> {
             workout_ids,
             rotation_count: Some(rotation.len() as i32),
         })?;
+        let (id, name) = (plan.id.clone(), plan.name.clone());
+        self.take_plan_rules(&id, &name)?;
         Ok(ApplyLibraryPlanResponse {})
     }
 
@@ -932,6 +996,14 @@ fn workout_fact(mutation: workout_mutation::Mutation, now: i64) -> Fact {
         M::SetSession(r) => Fact::SessionSet(SessionSet {
             workout_id: r.workout_id,
             session_id: r.session_id,
+        }),
+        // Given its id by `Call::write_workout_note`; one reaching here is
+        // a change to a note that has one.
+        M::WriteNote(r) => Fact::WorkoutNoted(WorkoutNoted {
+            workout_id: r.workout_id,
+            note_id: r.note_id,
+            text: r.text,
+            at: or_now(r.written_at),
         }),
         M::EndWorkout(r) => Fact::WorkoutEnded(WorkoutEnded {
             workout_id: r.workout_id,

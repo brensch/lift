@@ -946,6 +946,19 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  /// A note on the workout under way: a new one ([noteId] empty), or one
+  /// changed; empty [text] removes it.
+  Future<void> writeNote(String text, {String noteId = ''}) async {
+    if (_workout == null) return;
+    await _mutate(
+      WorkoutMutation()
+        ..writeNote = (WriteWorkoutNoteRequest()
+          ..workoutId = _workoutId
+          ..noteId = noteId
+          ..text = text),
+    );
+  }
+
   Future<void> deleteCompletedSet(String completedSetId) async {
     if (_workout == null) return;
     await _mutate(

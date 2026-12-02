@@ -22,6 +22,7 @@ import '../widgets/common/quiet_link.dart';
 import '../widgets/dialogs/discard_workout_dialog.dart';
 import '../widgets/heart_rate/heart_rate_chart.dart';
 import '../widgets/set_log.dart';
+import '../widgets/workout_note_dialog.dart';
 import '../theme/theme_spec.dart';
 import '../theme/app_icons.dart';
 import '../gen/copy.dart';
@@ -272,6 +273,8 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
             SetLog(
               proposedSets: ownProposedSets,
               completedSets: ownCompletedSets,
+              notes: workout.notes,
+              onWriteNote: _writeNote,
             ),
             Padding(
               padding: const EdgeInsets.only(top: 12),
@@ -284,6 +287,30 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
         ),
       ),
     );
+  }
+
+  /// A note on this workout, written afterwards: a new one at now (null),
+  /// or [note] changed.
+  Future<void> _writeNote(WorkoutNote? note) async {
+    final text = await showWorkoutNoteDialog(
+      context,
+      initial: note?.text ?? '',
+    );
+    if (text == null || !mounted) return;
+    final service = context.read<WorkoutServiceWrapper>();
+    try {
+      await service.appendWorkoutMutations([
+        WorkoutMutation()
+          ..writeNote = (WriteWorkoutNoteRequest()
+            ..workoutId = widget.workoutId
+            ..noteId = note?.id ?? ''
+            ..text = text),
+      ]);
+    } catch (e) {
+      if (mounted) ErrorModalService.showError(cleanErrorMessage(e));
+      return;
+    }
+    await _loadWorkout();
   }
 
   /// Throw the workout away, once the person confirms, and go back: it is

@@ -13,11 +13,12 @@ use crate::pb::ParticipantStatus;
 pub const SHOWN_FOR_SECONDS: i64 = 3 * 3600;
 
 /// Whether a fact goes to the owner's session partners: what happens in a
-/// workout, but not its heart rate, and nothing else of the account.
+/// workout, but not its heart rate or notes, and nothing else of the
+/// account.
 pub fn shared_with_partners(fact: &Fact) -> bool {
     match fact {
         Fact::WorkoutStarted(_) => true,
-        Fact::HeartRateRecorded(_) => false,
+        Fact::HeartRateRecorded(_) | Fact::WorkoutNoted(_) => false,
         fact => fact.workout_id().is_some(),
     }
 }

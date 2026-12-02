@@ -43,6 +43,17 @@ message Workout {
   // The workout's motivational quote, picked when it started and kept; ""
   // for a workout started before there were any.
   string motivation = 9;
+  // What the person wrote down during it, oldest first.
+  repeated WorkoutNote notes = 10;
+}
+
+// A note written during a workout: shown in its log among the sets, and
+// kept with it in the history.
+message WorkoutNote {
+  string id = 1;
+  // When it was written (Unix seconds).
+  int64 at = 2;
+  string text = 3;
 }
 
 message ProposedSet {
@@ -1131,6 +1142,16 @@ message SetWorkoutSessionRequest {
   string session_id = 2;
 }
 
+// A note written, or one changed: an empty `note_id` writes a new one at
+// `written_at` (0: now); one naming a note replaces its text, and empty
+// text removes it.
+message WriteWorkoutNoteRequest {
+  string workout_id = 1;
+  string note_id = 2;
+  string text = 3;
+  int64 written_at = 4;
+}
+
 message WorkoutMutation {
   oneof mutation {
     CompleteSetRequest complete_set = 11;
@@ -1146,6 +1167,7 @@ message WorkoutMutation {
     SetWorkoutSessionRequest set_session = 26;
     AnswerRungRequest answer_rung = 27;
     AnswerEffortRequest answer_effort = 28;
+    WriteWorkoutNoteRequest write_note = 29;
   }
   reserved 1, 2, 10, 12, 15, 16, 21, 22;
   reserved "event_id", "client_created_at", "skip_rest", "cancel_proposed_set", "rate_exercise";

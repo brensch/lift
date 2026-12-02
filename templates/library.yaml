@@ -11,8 +11,8 @@
 # came from, so rename names and blurbs freely but never ids.
 #
 # A template is only an ordered list of exercises. Sets, reps, rest and
-# weight come from each exercise's progression in the user's program, so
-# "5×5" here is a name, not a rule the app enforces.
+# weight come from each exercise's progression in the user's program. A
+# plan (below) may carry `rules`: taking the plan puts them in the program.
 
 groups:
   - key: programs
@@ -131,6 +131,33 @@ plans:
     name: StrongLifts
     blurb: A, then B, then A. Three days a week, forever.
     templates: [stronglifts_a, stronglifts_b]
+    # StrongLifts as written: five sets of five, a step heavier every
+    # session every rep is hit (the bar's smallest, 5 lb or 2.5 kg), back
+    # 10% after three sessions in a row with a rep missed; deadlift one set
+    # of five, 10 lb a time. Taking the plan (setup, or making it the
+    # rotation) sets these lifts to these rules.
+    rules:
+      progressions:
+        stronglifts_5x5:
+          kind: linear
+          sets: 5
+          reps: 5
+          increment_lb: 0
+          deload_after_fails: 3
+          deload_factor: 0.9
+        stronglifts_deadlift:
+          kind: linear
+          sets: 1
+          reps: 5
+          increment_lb: 10
+          deload_after_fails: 3
+          deload_factor: 0.9
+      lifts:
+        squat: stronglifts_5x5
+        bench_press: stronglifts_5x5
+        barbell_row: stronglifts_5x5
+        overhead_press: stronglifts_5x5
+        deadlift: stronglifts_deadlift
   - id: upper_lower
     name: Upper / Lower
     blurb: Top half one day, bottom half the next.

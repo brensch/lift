@@ -19,6 +19,7 @@ import '../../theme/app_icons.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/heart_rate/heart_rate_chart.dart';
 import '../../widgets/set_log.dart';
+import '../../widgets/workout_note_dialog.dart';
 import 'workout_panels.dart';
 
 /// Push the workout page at [path] over the workout, unless it is already
@@ -87,6 +88,17 @@ class WorkoutLogPage extends StatelessWidget {
               : (id) => wp.deleteCompletedSet(id),
           deletableWorkoutId: workout?.id,
           workoutOwnerEmojis: ownerEmojis,
+          notes: workout?.notes ?? const [],
+          onWriteNote: workout == null
+              ? null
+              : (note) async {
+                  final text = await showWorkoutNoteDialog(
+                    context,
+                    initial: note?.text ?? '',
+                  );
+                  if (text == null) return;
+                  await wp.writeNote(text, noteId: note?.id ?? '');
+                },
           stickyHeader: true,
         ),
       ),

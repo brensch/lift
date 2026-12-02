@@ -7280,6 +7280,13 @@
             "lifting_started_at": 0,
             "motivation": "",
             "name": "Push",
+            "notes": [
+              {
+                "at": 1787764740,
+                "id": "golden-note",
+                "text": "Grip gave out before the back did"
+              }
+            ],
             "session_id": "",
             "start_time": 1787757690,
             "template_id": "38b4e1ae-5911-5389-bc17-edf0bf9b0226"
@@ -7338,6 +7345,7 @@
             "lifting_started_at": 0,
             "motivation": "",
             "name": "Workout",
+            "notes": [],
             "session_id": "session-golden",
             "start_time": 1787580800,
             "template_id": ""
@@ -7369,6 +7377,7 @@
             "lifting_started_at": 0,
             "motivation": "",
             "name": "Imported",
+            "notes": [],
             "session_id": "",
             "start_time": 1787231600,
             "template_id": ""
@@ -7689,6 +7698,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "Imported",
+          "notes": [],
           "session_id": "",
           "start_time": 1787231600,
           "template_id": ""
@@ -15908,6 +15918,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "Workout",
+          "notes": [],
           "session_id": "session-golden",
           "start_time": 1787580800,
           "template_id": ""
@@ -23745,6 +23756,13 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "Push",
+          "notes": [
+            {
+              "at": 1787764740,
+              "id": "golden-note",
+              "text": "Grip gave out before the back did"
+            }
+          ],
           "session_id": "",
           "start_time": 1787757690,
           "template_id": "38b4e1ae-5911-5389-bc17-edf0bf9b0226"

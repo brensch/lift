@@ -816,6 +816,11 @@ impl<'a> Runner<'a> {
                 strength: Some(sc.strength),
             })
         });
+        // The built-in rules these scenarios judge, not StrongLifts' own
+        // 5×5 that taking its two workouts brings.
+        app.call(T0 - DAY, |c| {
+            c.reset_program(ResetProgramRequest::default())
+        });
         let starting = app.account.starting_weights.clone();
         let mut templates = [String::new(), String::new()];
         for (slot, (library_id, lifts)) in [("stronglifts_a", A), ("stronglifts_b", B)]

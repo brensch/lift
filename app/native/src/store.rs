@@ -918,8 +918,10 @@ mod tests {
         store
             .call(
                 "CompleteOnboarding",
+                // One workout, not a plan: setup is one event.
                 &CompleteOnboardingRequest {
                     unit: WeightUnit::Kg as i32,
+                    library_ids: vec!["stronglifts_a".into()],
                     ..Default::default()
                 }
                 .encode_to_vec(),

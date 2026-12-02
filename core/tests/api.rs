@@ -94,12 +94,17 @@ impl Drop for App {
     }
 }
 
+/// Setup's defaults (the StrongLifts workouts), then the built-in rules
+/// again: what most of these tests walk is the estimated max.
 fn onboard(app: &mut App, unit: WeightUnit) -> GetHomeResponse {
     app.call()
         .complete_onboarding(CompleteOnboardingRequest {
             unit: unit as i32,
             ..Default::default()
         })
+        .unwrap();
+    app.call()
+        .reset_program(ResetProgramRequest::default())
         .unwrap();
     app.view().home(0)
 }
@@ -272,6 +277,38 @@ mod home_and_onboarding {
         );
         assert_eq!(raise.primary_muscle, MuscleGroup::Shoulders as i32);
         assert_eq!(raise.last_performed_at, 0);
+    }
+
+    #[test]
+    /// Setup's default is StrongLifts, and StrongLifts as written: 5×5,
+    /// deadlift 1×5, a step heavier each session. Other picks keep the
+    /// program's rules.
+    fn onboarding_stronglifts_is_five_by_five() {
+        let mut app = App::new();
+        app.call()
+            .complete_onboarding(CompleteOnboardingRequest {
+                unit: WeightUnit::Lb as i32,
+                ..Default::default()
+            })
+            .unwrap();
+        for (lift, sets) in [("squat", 5), ("barbell_row", 5), ("deadlift", 1)] {
+            let d = plan(&app, lift);
+            assert_eq!(
+                (d.sets, d.reps, d.progression_kind.as_str()),
+                (sets, 5, "linear"),
+                "{lift}"
+            );
+        }
+        let mut other = App::new();
+        other
+            .call()
+            .complete_onboarding(CompleteOnboardingRequest {
+                unit: WeightUnit::Lb as i32,
+                library_ids: vec!["stronglifts_a".into(), "butt_stuff".into()],
+                ..Default::default()
+            })
+            .unwrap();
+        assert_eq!(plan(&other, "squat").progression_kind, "estimated_max");
     }
 
     #[test]
@@ -1914,7 +1951,11 @@ mod the_log {
             .unwrap_err();
         assert!(matches!(err, CoreError::InvalidArgument(_)));
         assert_eq!(app.account, before, "not even the valid half");
-        assert_eq!(app.log.len(), 1, "only the onboarding");
+        assert_eq!(
+            app.log.len(),
+            3,
+            "only the onboarding (with its rules, then the built-in ones)"
+        );
     }
 
     /// The app's way in: method name and proto bytes, both ways.
@@ -2162,7 +2203,11 @@ mod rotation {
         let events = app.log.len();
         let home = apply_plan(&mut app, "stronglifts");
         assert_eq!(home.templates.len(), count);
-        assert_eq!(app.log.len(), events + 1, "one program edit");
+        assert_eq!(
+            app.log.len(),
+            events + 2,
+            "one program edit, and StrongLifts' rules back"
+        );
         assert_eq!(home.current_plan_id, "stronglifts");
         assert_eq!(
             sections(&home),
@@ -2626,7 +2671,11 @@ mod refused_writes {
         .workout_state
         .unwrap();
         assert_eq!(state.completed_sets.len(), 1);
-        assert_eq!(app.log.len(), 3, "onboarding, the start and the set");
+        assert_eq!(
+            app.log.len(),
+            5,
+            "onboarding (with its rules, then the built-in ones), the start and the set"
+        );
     }
 
     /// A done set with negative reps or a negative or non-finite weight
@@ -3429,6 +3478,67 @@ mod sessions {
         let logged = app.log.len();
         batch(&mut app, vec![set_session("nope", "s2")]);
         assert_eq!(app.log.len(), logged, "no such workout: nothing logged");
+    }
+
+    fn note(workout_id: &str, note_id: &str, text: &str, at: i64) -> WorkoutMutation {
+        WorkoutMutation {
+            mutation: Some(Mutation::WriteNote(WriteWorkoutNoteRequest {
+                workout_id: workout_id.into(),
+                note_id: note_id.into(),
+                text: text.into(),
+                written_at: at,
+            })),
+        }
+    }
+
+    /// A note is written on the workout with its time, changed, removed;
+    /// an empty or overlong one is refused; partners never get them.
+    #[test]
+    fn notes_are_written_changed_and_removed() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let started = start(&mut app, &["lateral_raise"]);
+        let notes = |app: &App| {
+            app.view()
+                .get_workout(GetWorkoutRequest {
+                    workout_id: started.id.clone(),
+                })
+                .unwrap()
+                .workout
+                .unwrap()
+                .notes
+        };
+        batch(
+            &mut app,
+            vec![note(&started.id, "", "  Left knee ok  ", NOW + 5)],
+        );
+        let written = notes(&app);
+        assert_eq!(written.len(), 1);
+        assert_eq!(
+            (written[0].text.as_str(), written[0].at),
+            ("Left knee ok", NOW + 5)
+        );
+        let recorded = &app.log.last().unwrap().fact;
+        assert!(!schlift_core::session::shared_with_partners(recorded));
+
+        let id = written[0].id.clone();
+        batch(&mut app, vec![note(&started.id, &id, "Left knee sore", 0)]);
+        let changed = notes(&app);
+        assert_eq!(changed[0].text, "Left knee sore");
+        assert_eq!(changed[0].at, NOW + 5, "a change keeps when it was written");
+
+        let logged = app.log.len();
+        batch(
+            &mut app,
+            vec![
+                note(&started.id, "", "   ", 0),
+                note(&started.id, "", &"x".repeat(2001), 0),
+            ],
+        );
+        assert_eq!(app.log.len(), logged, "empty and overlong: nothing logged");
+
+        batch(&mut app, vec![note(&started.id, &id, "", 0)]);
+        assert!(notes(&app).is_empty());
     }
 }
 
