@@ -41,6 +41,7 @@ class MainLayout extends StatelessWidget {
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
+      extendBody: wp.noteOpen,
       endDrawerEnableOpenDragGesture: false,
       endDrawer: Drawer(
         child: SafeArea(
@@ -136,14 +137,20 @@ class MainLayout extends StatelessWidget {
             inSession: inSession,
             child: child,
           );
-          // Writing a note, the bar is lifted over the keyboard and the
-          // page ends above it: the page mustn't make room for the
-          // keyboard a second time.
+          // Writing a note, the bar (the note, then the boxes and the
+          // status box) is lifted over the keyboard and is most of the
+          // screen: the page keeps its whole height under it (the body
+          // goes behind the bar) rather than be squeezed into what's
+          // left, and makes no room for the bar or the keyboard.
           final page = wp.noteOpen
               ? MediaQuery.removeViewInsets(
                   context: context,
                   removeBottom: true,
-                  child: menu,
+                  child: MediaQuery.removePadding(
+                    context: context,
+                    removeBottom: true,
+                    child: menu,
+                  ),
                 )
               : menu;
           if (mp.incomingRequests.isEmpty) return page;
