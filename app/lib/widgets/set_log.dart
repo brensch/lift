@@ -1,7 +1,8 @@
 /// The log of done sets, newest first: a full-width row per set — when, how
 /// long the rest before it was, a small circle like the set's own on the
 /// workout page, whose (in a session), what, and weight × reps — split by
-/// hairlines.
+/// hairlines. Notes sit among the sets by the time they were written, the
+/// set or the workout each is about on its top line.
 library;
 
 import 'dart:math';
@@ -43,6 +44,13 @@ class SetLog extends StatelessWidget {
   final String? deletableWorkoutId;
   final Map<String, String>? workoutOwnerEmojis;
 
+  /// The workout's notes, and writing one: [onWriteNote] with the note
+  /// tapped (null for a new one) and the proposed set it is about ('' the
+  /// whole workout). Null: the notes are only shown. Only the sets of
+  /// [deletableWorkoutId] (yours) take notes.
+  final List<WorkoutNote> notes;
+  final void Function(WorkoutNote? note, String setId)? onWriteNote;
+
   /// When true the heading stays pinned and only the rows scroll. Requires
   /// the widget to be given a bounded height (e.g. inside Expanded).
   final bool stickyHeader;
@@ -54,6 +62,8 @@ class SetLog extends StatelessWidget {
     this.onDelete,
     this.deletableWorkoutId,
     this.workoutOwnerEmojis,
+    this.notes = const [],
+    this.onWriteNote,
     this.stickyHeader = false,
   });
 
@@ -66,9 +76,50 @@ class SetLog extends StatelessWidget {
     final done = completedSets.where((c) => c.endedAt.toInt() > 0).toList()
       ..sort((a, b) => b.endedAt.compareTo(a.endedAt));
 
+    // Newest first, as the sets are: each goes over the sets done before
+    // it was written.
+    final byTime = [...notes]..sort((a, b) => b.at.compareTo(a.at));
+    Widget noteRow(WorkoutNote n) {
+      final set = n.setId.isEmpty ? null : proposedById[n.setId];
+      return _NoteRow(
+        note: n,
+        about: set == null
+            ? copy.workoutNotes.workoutNote
+            : [
+                exerciseName(set.exercise),
+                setLineFor(set, proposedSets),
+              ].where((p) => p.isNotEmpty).join(' · '),
+        onTap: onWriteNote == null ? null : () => onWriteNote!(n, n.setId),
+      );
+    }
+
+    // A row to write a note about the whole workout.
+    final aboutWorkout = <Widget>[
+      if (onWriteNote != null) ...[
+        FlatHeading(copy.workoutNotes.workoutHeading),
+        FlatRow(
+          icon: AppIcons.note,
+          label: copy.workoutNotes.addWorkout,
+          onTap: () => onWriteNote!(null, ''),
+        ),
+      ],
+    ];
     if (done.isEmpty) {
-      if (!stickyHeader) return const SizedBox.shrink();
-      return _emptyState(context);
+      final noteRows = [for (final n in byTime) noteRow(n)];
+      if (!stickyHeader) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [...aboutWorkout, ...noteRows],
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ...aboutWorkout,
+          ...noteRows,
+          Expanded(child: _emptyState(context)),
+        ],
+      );
     }
 
     // Whose set only matters with more than one person's sets in the log.
@@ -103,8 +154,18 @@ class SetLog extends StatelessWidget {
 
     // Newest first: each set, then the gap before it (the yap, then the
     // rest), then the set before.
-    final rows = [
+    bool mine(CompletedSet c) =>
+        deletableWorkoutId == null || c.workoutId == deletableWorkoutId;
+    var nextNote = 0;
+    final rows = <Widget>[
       for (final c in done) ...[
+        // The notes written since this set was done, newest first.
+        for (
+          ;
+          nextNote < byTime.length && byTime[nextNote].at >= c.endedAt;
+          nextNote++
+        )
+          noteRow(byTime[nextNote]),
         _LogRow(
           completed: c,
           proposed: proposedById[c.proposedSetId],
@@ -113,22 +174,24 @@ class SetLog extends StatelessWidget {
           ownerEmoji: hasOwners
               ? (workoutOwnerEmojis?[c.workoutId] ?? '')
               : null,
-          onDelete:
-              onDelete != null &&
-                  (deletableWorkoutId == null ||
-                      c.workoutId == deletableWorkoutId)
+          onDelete: onDelete != null && mine(c)
               ? () => _delete(context, c)
+              : null,
+          onNote: onWriteNote != null && mine(c)
+              ? () => onWriteNote!(null, c.proposedSetId)
               : null,
         ),
         if (gapBefore[c.id] case final gap?)
           _GapRow(rest: gap.rest, yap: gap.yap),
       ],
+      // Those written before any set was done.
+      for (final n in byTime.skip(nextNote)) noteRow(n),
     ];
 
     if (!stickyHeader) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [heading, ...rows],
+        children: [...aboutWorkout, heading, ...rows],
       );
     }
     return Column(
@@ -139,7 +202,7 @@ class SetLog extends StatelessWidget {
           child: ListView(
             physics: const ClampingScrollPhysics(),
             padding: const EdgeInsets.only(bottom: 16),
-            children: rows,
+            children: [...aboutWorkout, ...rows],
           ),
         ),
       ],
@@ -219,6 +282,9 @@ class _LogRow extends StatelessWidget {
 
   final VoidCallback? onDelete;
 
+  /// Write a note about this set; null when it takes none.
+  final VoidCallback? onNote;
+
   const _LogRow({
     required this.completed,
     required this.proposed,
@@ -226,6 +292,7 @@ class _LogRow extends StatelessWidget {
     required this.unit,
     required this.ownerEmoji,
     required this.onDelete,
+    required this.onNote,
   });
 
   @override
@@ -320,6 +387,16 @@ class _LogRow extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           _MiniCircle(reps: reps, target: target, warmup: warmup),
+          if (onNote != null)
+            SizedBox(
+              width: 40,
+              child: IconButton(
+                tooltip: copy.workoutNotes.addToSet,
+                onPressed: onNote,
+                visualDensity: VisualDensity.compact,
+                icon: Icon(AppIcons.note, size: t.size.bodyLg, color: t.muted),
+              ),
+            ),
           SizedBox(
             width: 40,
             child: onDelete == null
@@ -335,6 +412,81 @@ class _LogRow extends StatelessWidget {
                   ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A note, at the time it was written: the time where a set's is, then
+/// the note icon, what it is about (the lift and which set, or the
+/// workout) and under that the words, on as many lines as they take.
+class _NoteRow extends StatelessWidget {
+  final WorkoutNote note;
+  final String about;
+  final VoidCallback? onTap;
+
+  const _NoteRow({
+    required this.note,
+    required this.about,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final at = DateTime.fromMillisecondsSinceEpoch(note.at.toInt() * 1000);
+    String two(int n) => n.toString().padLeft(2, '0');
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: t.hairline)),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 50,
+                child: Text(
+                  '${two(at.hour)}:${two(at.minute)}',
+                  style: t.mono(
+                    TextStyle(
+                      fontSize: t.size.small,
+                      fontWeight: t.weight.bold,
+                      color: t.text,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Icon(AppIcons.note, size: t.size.body, color: t.muted),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      about,
+                      style: TextStyle(
+                        fontSize: t.size.small,
+                        fontWeight: t.weight.bold,
+                        color: t.muted,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      note.text,
+                      style: TextStyle(fontSize: t.size.body, color: t.text),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

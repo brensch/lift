@@ -184,6 +184,7 @@ pub enum Fact {
     OverrideSet(OverrideSet),
     WorkoutDiscarded(WorkoutDiscarded),
     WorkoutEndMoved(WorkoutEndMoved),
+    WorkoutNoted(WorkoutNoted),
     /// Of a kind this version doesn't know: kept, folded as nothing.
     #[serde(skip)]
     Unknown(UnknownFact),
@@ -217,6 +218,7 @@ impl Fact {
         "OverrideSet",
         "WorkoutDiscarded",
         "WorkoutEndMoved",
+        "WorkoutNoted",
     ];
 
     /// The workout a fact about one names.
@@ -238,6 +240,7 @@ impl Fact {
             Fact::HeartRateRecorded(f) => &f.workout_id,
             Fact::WorkoutDiscarded(f) => &f.workout_id,
             Fact::WorkoutEndMoved(f) => &f.workout_id,
+            Fact::WorkoutNoted(f) => &f.workout_id,
             _ => return None,
         })
     }
@@ -382,6 +385,20 @@ pub struct ExercisesReordered {
 pub struct SessionSet {
     pub workout_id: String,
     pub session_id: String,
+}
+
+/// A note written during a workout, or one changed: `note_id` is the
+/// event's own for a new note, another's to replace its text (empty text
+/// removes it). `at` is when a new one was written, `set_id` the proposed
+/// set it is about ("" for the whole workout).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(default)]
+pub struct WorkoutNoted {
+    pub workout_id: String,
+    pub note_id: String,
+    pub text: String,
+    pub at: i64,
+    pub set_id: String,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]

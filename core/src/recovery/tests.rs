@@ -51,8 +51,8 @@ fn workout(at: i64, exercises: &[&str]) -> WorkoutRecord {
     }
 }
 
-fn recovery_for(list: &[MuscleRecovery], muscle: Muscle) -> MuscleRecovery {
-    *list.iter().find(|r| r.muscle == muscle).unwrap()
+fn recovery_for(list: &[MuscleRecovery], muscle: &str) -> MuscleRecovery {
+    list.iter().find(|r| r.muscle == muscle).unwrap().clone()
 }
 
 /// Squats train quads and glutes; both open a 48-hour window, and both
@@ -63,17 +63,17 @@ fn a_squat_session_blocks_legs_for_two_days() {
     let history = vec![workout(t0, &["squat"])];
 
     let after = per_muscle_recovery(&Program::builtin(), &history);
-    let quads = recovery_for(&after, Muscle::Quads);
+    let quads = recovery_for(&after, "quads");
     assert!(!quads.is_recovered(t0 + HOUR));
     assert_eq!(quads.recovered_at, t0 + 48 * HOUR);
-    assert!(recovery_for(&after, Muscle::Glutes).recovered_at == t0 + 48 * HOUR);
+    assert!(recovery_for(&after, "glutes").recovered_at == t0 + 48 * HOUR);
     // Chest untouched: recovered, never trained.
-    let chest = recovery_for(&after, Muscle::Chest);
+    let chest = recovery_for(&after, "chest");
     assert!(chest.is_recovered(t0 + HOUR));
     assert_eq!(chest.last_trained_at, 0);
 
     let later = per_muscle_recovery(&Program::builtin(), &history);
-    assert!(recovery_for(&later, Muscle::Quads).is_recovered(t0 + 2 * DAY + HOUR));
+    assert!(recovery_for(&later, "quads").is_recovered(t0 + 2 * DAY + HOUR));
 }
 
 /// Small muscles come back faster than big ones.
@@ -82,14 +82,8 @@ fn windows_scale_with_the_muscle() {
     let t0 = 1_700_000_000i64;
     let history = vec![workout(t0, &["barbell_curl", "crunch"])];
     let rec = per_muscle_recovery(&Program::builtin(), &history);
-    assert_eq!(
-        recovery_for(&rec, Muscle::Biceps).recovered_at,
-        t0 + 36 * HOUR
-    );
-    assert_eq!(
-        recovery_for(&rec, Muscle::Core).recovered_at,
-        t0 + 24 * HOUR
-    );
+    assert_eq!(recovery_for(&rec, "biceps").recovered_at, t0 + 36 * HOUR);
+    assert_eq!(recovery_for(&rec, "core").recovered_at, t0 + 24 * HOUR);
 }
 
 /// The most recent session that trained a muscle wins.
@@ -101,7 +95,7 @@ fn the_latest_session_sets_the_clock() {
         workout(t0, &["push_up"]),
     ];
     let rec = per_muscle_recovery(&Program::builtin(), &history);
-    let chest = recovery_for(&rec, Muscle::Chest);
+    let chest = recovery_for(&rec, "chest");
     assert_eq!(chest.last_trained_at, t0);
     assert_eq!(chest.hours_remaining(t0 + 24 * HOUR), 24);
 }
@@ -113,14 +107,18 @@ fn unfinished_sets_do_not_count() {
     let mut record = workout(t0, &["squat"]);
     record.completed_sets.clear();
     let rec = per_muscle_recovery(&Program::builtin(), &[record]);
-    assert!(recovery_for(&rec, Muscle::Quads).is_recovered(t0 + HOUR));
+    assert!(recovery_for(&rec, "quads").is_recovered(t0 + HOUR));
 }
 
 /// Always all ten muscles, in catalog order.
 #[test]
 fn every_muscle_reports() {
     let rec = per_muscle_recovery(&Program::builtin(), &[] as &[WorkoutRecord]);
-    assert_eq!(rec.len(), 10);
+    assert_eq!(
+        rec.len(),
+        Program::builtin().muscles.len(),
+        "tracked or not"
+    );
     for entry in &rec {
         assert!(entry.is_recovered(1_000));
     }

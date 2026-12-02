@@ -11,7 +11,7 @@ use crate::events::{
 };
 use crate::history::WorkoutRecord;
 use crate::ids::Ids;
-use crate::pb::{user_setting, ExerciseDecision, UserSetting, Workout};
+use crate::pb::{user_setting, ExerciseDecision, UserSetting, Workout, WorkoutNote};
 use crate::plan::Override;
 use crate::program::{Program, ProgramRef};
 use crate::weight_units::{unit_from_proto, AppWeightUnit};
@@ -395,6 +395,22 @@ impl Account {
                 reducer::apply_edit_completed_set_to_active(&mut record, edited, unit, at)?
             }
             Fact::SessionSet(set) => record.workout.session_id = set.session_id.clone(),
+            Fact::WorkoutNoted(noted) => {
+                let notes = &mut record.workout.notes;
+                match notes.iter().position(|n| n.id == noted.note_id) {
+                    Some(i) if noted.text.is_empty() => {
+                        notes.remove(i);
+                    }
+                    Some(i) => notes[i].text = noted.text.clone(),
+                    None if noted.text.is_empty() => return Err(invalid("an empty note")),
+                    None => notes.push(WorkoutNote {
+                        id: noted.note_id.clone(),
+                        at: noted.at,
+                        text: noted.text.clone(),
+                        set_id: noted.set_id.clone(),
+                    }),
+                }
+            }
             Fact::WorkoutEndMoved(moved) => {
                 if record.workout.end_time == 0 {
                     return Err(invalid("the workout has not ended"));

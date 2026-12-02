@@ -126,6 +126,73 @@ class FlatTabs extends StatelessWidget {
   }
 }
 
+/// [FlatTabs] for more labels than fit: they scroll sideways at their own
+/// width, the chosen one in ink (or its [colors] entry) over a rule in the
+/// same colour, a hairline under the lot. Tapping the chosen one again
+/// gives [onSelect] null when [toggles].
+class FlatScrollTabs extends StatelessWidget {
+  final List<String> labels;
+  final int? selected;
+  final ValueChanged<int?> onSelect;
+
+  /// Each label's own colour when chosen; the theme's primary when null.
+  final List<Color>? colors;
+  final bool toggles;
+
+  const FlatScrollTabs({
+    super.key,
+    required this.labels,
+    required this.selected,
+    required this.onSelect,
+    this.colors,
+    this.toggles = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: t.hairline)),
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Row(
+          children: [
+            for (var i = 0; i < labels.length; i++)
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onSelect(toggles && i == selected ? null : i),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 9),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(
+                        width: 3,
+                        color: i == selected
+                            ? (colors?[i] ?? t.primary)
+                            : Colors.transparent,
+                      ),
+                    ),
+                  ),
+                  child: Text(
+                    labels[i],
+                    style: TextStyle(
+                      fontSize: t.size.body,
+                      fontWeight: t.weight.bold,
+                      color: i == selected ? (colors?[i] ?? t.text) : t.muted,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// A full-width row: an icon, a label over a quieter line, whatever goes on
 /// the right, and a chevron when it opens something. Rows stack with a
 /// hairline between them, edge to edge.

@@ -1,14 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:schlift/gen/copy.dart';
-import 'package:schlift/gen/workout/v1/settings.pb.dart' show MuscleGroup;
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/logic/rotation_text.dart';
 
-SuggestionMuscle behind(MuscleGroup muscle, double sets) =>
-    SuggestionMuscle(muscle: muscle, sets7d: sets, target: 10);
+SuggestionMuscle behind(String muscle, double sets) =>
+    SuggestionMuscle(key: muscle, sets7d: sets, target: 10);
 
-RecoveringMuscle recovering(MuscleGroup muscle, int hours) =>
-    RecoveringMuscle(muscle: muscle, hoursRemaining: hours);
+RecoveringMuscle recovering(String muscle, int hours) =>
+    RecoveringMuscle(key: muscle, hoursRemaining: hours);
 
 void main() {
   final r = copy.rotation;
@@ -18,11 +17,11 @@ void main() {
       final line = suggestionLine(
         SuggestionReason(
           behind: [
-            behind(MuscleGroup.MUSCLE_GROUP_CHEST, 2),
-            behind(MuscleGroup.MUSCLE_GROUP_BACK, 0),
-            behind(MuscleGroup.MUSCLE_GROUP_BICEPS, 1.5),
+            behind('chest', 2),
+            behind('back', 0),
+            behind('biceps', 1.5),
           ],
-          recovering: [recovering(MuscleGroup.MUSCLE_GROUP_QUADS, 20)],
+          recovering: [recovering('quads', 20)],
         ),
       );
       final muscles = 'chest 2/10 ${r.and} back 0/10';
@@ -36,7 +35,7 @@ void main() {
 
     test('one muscle, half sets shown to one place', () {
       final line = suggestionLine(
-        SuggestionReason(behind: [behind(MuscleGroup.MUSCLE_GROUP_CORE, 4.5)]),
+        SuggestionReason(behind: [behind('core', 4.5)]),
       );
       expect(line, contains('4.5/10'));
       expect(line, startsWith('C'));
@@ -45,8 +44,8 @@ void main() {
     test('every first lift recovering, and the fallback, say so', () {
       final waiting = suggestionLine(
         SuggestionReason(
-          firstLiftRecovering: recovering(MuscleGroup.MUSCLE_GROUP_CHEST, 5),
-          behind: [behind(MuscleGroup.MUSCLE_GROUP_BACK, 8)],
+          firstLiftRecovering: recovering('chest', 5),
+          behind: [behind('back', 8)],
         ),
       );
       expect(
@@ -54,10 +53,7 @@ void main() {
         r.firstLift.replaceAll('{muscle}', 'Chest').replaceAll('{hours}', '5'),
       );
       final fallback = suggestionLine(
-        SuggestionReason(
-          fallback: true,
-          recovering: [recovering(MuscleGroup.MUSCLE_GROUP_BACK, 3)],
-        ),
+        SuggestionReason(fallback: true, recovering: [recovering('back', 3)]),
       );
       expect(fallback, startsWith(r.fallback));
       expect(fallback, contains('3'));
@@ -74,7 +70,7 @@ void main() {
         warnings: [
           RotationWarning(
             kind: RotationWarningKind.ROTATION_WARNING_KIND_GAP,
-            muscles: [MuscleGroup.MUSCLE_GROUP_CALVES],
+            muscleKeys: ['calves'],
           ),
           RotationWarning(
             kind: RotationWarningKind.ROTATION_WARNING_KIND_OVERLAP,
@@ -101,10 +97,7 @@ void main() {
   group('additionLine', () {
     test('names the muscles; nothing added, no line', () {
       expect(
-        additionLine([
-          MuscleGroup.MUSCLE_GROUP_CALVES,
-          MuscleGroup.MUSCLE_GROUP_CORE,
-        ]),
+        additionLine(['calves', 'core']),
         r.adds.replaceAll('{muscles}', 'calves ${r.and} core'),
       );
       expect(additionLine([]), isEmpty);
@@ -114,22 +107,16 @@ void main() {
       final got = additionsOf(
         RotationCheck(
           additions: [
-            RotationAddition(
-              templateId: 't',
-              muscles: [MuscleGroup.MUSCLE_GROUP_CORE],
-            ),
-            RotationAddition(
-              libraryId: 'lower',
-              muscles: [MuscleGroup.MUSCLE_GROUP_CALVES],
-            ),
+            RotationAddition(templateId: 't', muscleKeys: ['core']),
+            RotationAddition(libraryId: 'lower', muscleKeys: ['calves']),
           ],
         ),
       );
       expect(got.templates, {
-        't': [MuscleGroup.MUSCLE_GROUP_CORE],
+        't': ['core'],
       });
       expect(got.library, {
-        'lower': [MuscleGroup.MUSCLE_GROUP_CALVES],
+        'lower': ['calves'],
       });
       expect(additionsOf(null).templates, isEmpty);
     });

@@ -14,6 +14,10 @@ release notes and (optionally) a staged rollout, in one edit.
         --promote beta=production \
         --promote "wear:beta watch=wear:production"
 
+`--hold` writes the release as a draft: on the track, served to nobody and
+not yet sent for Google's review, until `scripts/store_go_live.py` makes it
+live with the App Store's.
+
 `--dry-run` does every lookup and prints the plan, then deletes the edit
 instead of committing it.
 """
@@ -77,6 +81,11 @@ def parse_args() -> argparse.Namespace:
         default=1.0,
         help="Staged rollout fraction in (0, 1]. 1 = full rollout (status completed).",
     )
+    parser.add_argument(
+        "--hold",
+        action="store_true",
+        help="Write the release as a draft, to go live with the App Store's (store_go_live.py)",
+    )
     parser.add_argument("--service-account-json", default=None)
     parser.add_argument("--service-account-json-file", default=None)
     parser.add_argument(
@@ -115,9 +124,11 @@ def load_release_notes(path: Path) -> str:
     return text
 
 
-def release_status(user_fraction: float) -> dict:
+def release_status(user_fraction: float, hold: bool = False) -> dict:
     if not 0 < user_fraction <= 1:
         raise SystemExit(f"--user-fraction must be in (0, 1], got {user_fraction}")
+    if hold:
+        return {"status": "draft"}
     if user_fraction == 1:
         return {"status": "completed"}
     return {"status": "inProgress", "userFraction": user_fraction}
@@ -193,7 +204,7 @@ def main() -> int:
     args = parse_args()
     promotions = parse_promotions(args.promote)
     notes = load_release_notes(args.release_notes_file)
-    status = release_status(args.user_fraction)
+    status = release_status(args.user_fraction, args.hold)
 
     credentials = service_account.Credentials.from_service_account_info(
         load_service_account_info(args),

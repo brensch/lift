@@ -816,6 +816,11 @@ impl<'a> Runner<'a> {
                 strength: Some(sc.strength),
             })
         });
+        // The built-in rules these scenarios judge, not StrongLifts' own
+        // 5×5 that taking its two workouts brings.
+        app.call(T0 - DAY, |c| {
+            c.reset_program(ResetProgramRequest::default())
+        });
         let starting = app.account.starting_weights.clone();
         let mut templates = [String::new(), String::new()];
         for (slot, (library_id, lifts)) in [("stronglifts_a", A), ("stronglifts_b", B)]
@@ -1945,13 +1950,13 @@ const BROAD_SHARE: f32 = 0.4;
 struct Candidate {
     id: String,
     name: String,
-    /// Σ deficit of its recovered primary muscles below the band.
+    /// The sets of its recovered muscles' gaps below the band it closes.
     score: f32,
-    behind: Vec<MuscleGroup>,
+    behind: Vec<String>,
     /// Days since it was last started (None = never).
     last_days: Option<f32>,
     /// Its first lift's muscle still recovering: (muscle, hours left).
-    first_recovering: Option<(MuscleGroup, i32)>,
+    first_recovering: Option<(String, i32)>,
 }
 
 /// One training day: what Home suggested, why, and what the others had.
@@ -1972,9 +1977,8 @@ struct RotationRun {
     flags: Vec<Flag>,
 }
 
-fn muscle(m: i32) -> String {
-    let m = MuscleGroup::try_from(m).unwrap_or(MuscleGroup::Unspecified);
-    format!("{m:?}")
+fn muscle(key: &str) -> String {
+    key.to_string()
 }
 
 /// Onboard with the five, then every training day for three weeks start
@@ -2028,31 +2032,20 @@ fn rotation() -> RotationRun {
                     );
                     let alone = suggest_template(&only, &volume, &recovery, at, &last_started, 0)
                         .expect("a template in rotation is suggested alone");
-                    let behind: Vec<MuscleGroup> = alone
-                        .reason
-                        .behind
-                        .iter()
-                        .filter_map(|m| MuscleGroup::try_from(m.muscle).ok())
-                        .collect();
+                    let behind: Vec<String> =
+                        alone.reason.behind.iter().map(|m| m.key.clone()).collect();
                     Candidate {
                         id: t.id.clone(),
                         name: t.name.clone(),
-                        score: alone
-                            .reason
-                            .behind
-                            .iter()
-                            .map(|m| m.target as f32 - m.sets_7d)
-                            .sum(),
+                        score: alone.reason.score,
                         behind,
                         last_days: last_started
                             .get(&t.id)
                             .map(|s| (at - s) as f32 / DAY as f32),
-                        first_recovering: alone.reason.first_lift_recovering.map(|r| {
-                            (
-                                MuscleGroup::try_from(r.muscle).unwrap_or(MuscleGroup::Unspecified),
-                                r.hours_remaining,
-                            )
-                        }),
+                        first_recovering: alone
+                            .reason
+                            .first_lift_recovering
+                            .map(|r| (r.key, r.hours_remaining)),
                     }
                 })
                 .collect();
@@ -2182,7 +2175,7 @@ impl RotationRun {
         let mut flags = Vec::new();
         for day in &self.days {
             let picked = day.candidates.iter().find(|c| c.id == day.picked);
-            if let Some((m, hours)) = picked.and_then(|c| c.first_recovering) {
+            if let Some((m, hours)) = picked.and_then(|c| c.first_recovering.clone()) {
                 if day.reason.first_lift_recovering.is_none() {
                     flags.push(Flag {
                         severity: Severity::Violation,
@@ -2192,7 +2185,7 @@ impl RotationRun {
                         detail: format!(
                             "{} opens on {} with {hours}h of recovery left",
                             self.name(&day.picked),
-                            muscle(m as i32)
+                            muscle(&m)
                         ),
                     });
                 }
@@ -2288,7 +2281,7 @@ impl RotationRun {
                             .as_ref()
                             .map_or(J::Null, |r| {
                                 J::Obj(vec![
-                                    ("muscle", s(muscle(r.muscle))),
+                                    ("muscle", s(muscle(&r.key))),
                                     ("hours", J::Int(r.hours_remaining as i64)),
                                 ])
                             }),
@@ -2301,7 +2294,7 @@ impl RotationRun {
                                 .iter()
                                 .map(|m| {
                                     J::Obj(vec![
-                                        ("muscle", s(muscle(m.muscle))),
+                                        ("muscle", s(muscle(&m.key))),
                                         ("sets", num(m.sets_7d)),
                                         ("target", J::Int(m.target as i64)),
                                     ])
@@ -2317,7 +2310,7 @@ impl RotationRun {
                                 .iter()
                                 .map(|r| {
                                     J::Obj(vec![
-                                        ("muscle", s(muscle(r.muscle))),
+                                        ("muscle", s(muscle(&r.key))),
                                         ("hours", J::Int(r.hours_remaining as i64)),
                                     ])
                                 })
@@ -2335,22 +2328,20 @@ impl RotationRun {
                                         ("score", num(c.score)),
                                         (
                                             "behind",
-                                            J::Arr(
-                                                c.behind
-                                                    .iter()
-                                                    .map(|m| s(muscle(*m as i32)))
-                                                    .collect(),
-                                            ),
+                                            J::Arr(c.behind.iter().map(|m| s(muscle(m))).collect()),
                                         ),
                                         ("last_days", c.last_days.map_or(J::Null, num)),
                                         (
                                             "first_recovering",
-                                            c.first_recovering.map_or(J::Null, |(m, h)| {
-                                                J::Obj(vec![
-                                                    ("muscle", s(muscle(m as i32))),
-                                                    ("hours", J::Int(h as i64)),
-                                                ])
-                                            }),
+                                            c.first_recovering.as_ref().map_or(
+                                                J::Null,
+                                                |(m, h)| {
+                                                    J::Obj(vec![
+                                                        ("muscle", s(muscle(m))),
+                                                        ("hours", J::Int(*h as i64)),
+                                                    ])
+                                                },
+                                            ),
                                         ),
                                     ])
                                 })
@@ -2371,7 +2362,7 @@ impl RotationRun {
                         .iter()
                         .map(|v| {
                             J::Obj(vec![
-                                ("muscle", s(muscle(v.muscle))),
+                                ("muscle", s(muscle(&v.key))),
                                 ("sets", num(v.completed_sets_7d)),
                             ])
                         })
@@ -2397,7 +2388,7 @@ impl RotationRun {
                                 ),
                                 (
                                     "muscles",
-                                    J::Arr(w.muscles.iter().map(|m| s(muscle(*m))).collect()),
+                                    J::Arr(w.muscle_keys.iter().map(|m| s(muscle(m))).collect()),
                                 ),
                                 (
                                     "templates",

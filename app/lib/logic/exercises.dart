@@ -1,4 +1,4 @@
-import '../gen/workout/v1/settings.pbenum.dart';
+import '../gen/workout/v1/settings.pbenum.dart' show MuscleGroup;
 import '../gen/workout/v1/workout.pb.dart' as pb;
 import '../gen/workout/v1/workout.pbenum.dart';
 
@@ -16,18 +16,25 @@ const Map<BodyPart, String> bodyPartLabels = {
   BodyPart.core: 'Core',
 };
 
-const Map<MuscleGroup, BodyPart> _bodyPartOf = {
-  MuscleGroup.MUSCLE_GROUP_CHEST: BodyPart.chest,
-  MuscleGroup.MUSCLE_GROUP_BACK: BodyPart.back,
-  MuscleGroup.MUSCLE_GROUP_SHOULDERS: BodyPart.shoulders,
-  MuscleGroup.MUSCLE_GROUP_BICEPS: BodyPart.arms,
-  MuscleGroup.MUSCLE_GROUP_TRICEPS: BodyPart.arms,
-  MuscleGroup.MUSCLE_GROUP_QUADS: BodyPart.legs,
-  MuscleGroup.MUSCLE_GROUP_HAMSTRINGS: BodyPart.legs,
-  MuscleGroup.MUSCLE_GROUP_CALVES: BodyPart.legs,
-  MuscleGroup.MUSCLE_GROUP_GLUTES: BodyPart.ass,
-  MuscleGroup.MUSCLE_GROUP_CORE: BodyPart.core,
+/// The picker's group a muscle's region is in.
+const Map<String, BodyPart> _bodyPartOfRegion = {
+  'chest': BodyPart.chest,
+  'back': BodyPart.back,
+  'shoulders': BodyPart.shoulders,
+  'arms': BodyPart.arms,
+  'legs': BodyPart.legs,
+  'glutes': BodyPart.ass,
+  'core': BodyPart.core,
 };
+
+/// What one working set of a lift counts for one muscle.
+class MuscleShare {
+  final String muscle;
+
+  /// Of a set: 1 a whole one.
+  final double sets;
+  const MuscleShare(this.muscle, this.sets);
+}
 
 /// An exercise as the person's program defines it: the core's answer
 /// (`ListExercises`, and each workout's own lifts), never a list in the app.
@@ -36,40 +43,91 @@ class CatalogExercise {
   final String name;
   final String shortName;
 
-  /// The muscles it trains, primary first.
-  final List<MuscleGroup> muscles;
+  /// What one working set counts for each muscle it trains, most first.
+  final List<MuscleShare> weights;
   final EquipmentKind equipment;
 
   /// Plain words on how to do it: shown for a lift with no picture.
   final String description;
+  final String className;
+  final Measure measure;
+  final bool perSide;
+
+  /// One of the built-in program's: it can be changed, not removed.
+  final bool builtin;
 
   const CatalogExercise({
     required this.key,
     required this.name,
     required this.shortName,
-    this.muscles = const [],
+    this.weights = const [],
     this.equipment = EquipmentKind.EQUIPMENT_KIND_UNSPECIFIED,
     this.description = '',
+    this.className = '',
+    this.measure = Measure.MEASURE_UNSPECIFIED,
+    this.perSide = false,
+    this.builtin = false,
   });
 
   factory CatalogExercise.from(pb.ExerciseInfo proto) => CatalogExercise(
     key: proto.key,
     name: proto.name,
     shortName: proto.shortName,
-    muscles: proto.muscles,
+    weights: [for (final w in proto.weights) MuscleShare(w.muscle, w.sets)],
     equipment: proto.equipment,
     description: proto.description,
+    className: proto.className,
+    measure: proto.measure,
+    perSide: proto.perSide,
+    builtin: proto.builtin,
   );
 
-  /// The picker's groups it falls in, from its muscles, primary first.
+  /// The muscles it trains, most first.
+  List<String> get muscles => [for (final w in weights) w.muscle];
+
+  /// The picker's groups it falls in, from its muscles, most first.
   List<BodyPart> get bodyParts {
     final out = <BodyPart>[];
-    for (final m in muscles) {
-      final part = _bodyPartOf[m];
+    for (final w in weights) {
+      final part = _bodyPartOfRegion[MuscleCatalog.of(w.muscle)?.region];
       if (part != null && !out.contains(part)) out.add(part);
     }
     return out;
   }
+}
+
+/// The muscles the account's program counts, in its order. Set with the
+/// exercises.
+class MuscleCatalog {
+  MuscleCatalog._();
+
+  static final List<pb.MuscleInfo> _all = [];
+  static final Map<String, pb.MuscleInfo> _byKey = {};
+
+  static List<pb.MuscleInfo> get all => List.unmodifiable(_all);
+
+  static void set(Iterable<pb.MuscleInfo> muscles) {
+    _all
+      ..clear()
+      ..addAll(muscles);
+    _byKey
+      ..clear()
+      ..addEntries(_all.map((m) => MapEntry(m.key, m)));
+  }
+
+  static pb.MuscleInfo? of(String key) => _byKey[key];
+}
+
+/// A muscle's short name, from its key: its own, or the key made readable.
+String muscleShort(String key) {
+  final own = MuscleCatalog.of(key)?.shortName ?? '';
+  return own.isNotEmpty ? own : _readable(key);
+}
+
+/// A muscle's name, from its key.
+String muscleName(String key) {
+  final own = MuscleCatalog.of(key)?.name ?? '';
+  return own.isNotEmpty ? own : _readable(key);
 }
 
 /// The exercises the app knows: the account's program's, in its order (the
@@ -122,17 +180,7 @@ String exerciseName(String key) =>
 String exerciseShortName(String key) =>
     ExerciseCatalog.of(key)?.shortName ?? _readable(key);
 
-/// Short display names for the ten muscles, shared by the volume rows, the
-/// template chips and the plan reasons.
-const muscleShortLabels = {
-  MuscleGroup.MUSCLE_GROUP_CHEST: 'Chest',
-  MuscleGroup.MUSCLE_GROUP_BACK: 'Back',
-  MuscleGroup.MUSCLE_GROUP_SHOULDERS: 'Delts',
-  MuscleGroup.MUSCLE_GROUP_BICEPS: 'Biceps',
-  MuscleGroup.MUSCLE_GROUP_TRICEPS: 'Triceps',
-  MuscleGroup.MUSCLE_GROUP_QUADS: 'Quads',
-  MuscleGroup.MUSCLE_GROUP_HAMSTRINGS: 'Hams',
-  MuscleGroup.MUSCLE_GROUP_GLUTES: 'Glutes',
-  MuscleGroup.MUSCLE_GROUP_CALVES: 'Calves',
-  MuscleGroup.MUSCLE_GROUP_CORE: 'Core',
-};
+/// The key of one of the ten muscles every program has, from the enum
+/// older messages carry: `MUSCLE_GROUP_CHEST` → `chest`.
+String builtinMuscleKey(MuscleGroup muscle) =>
+    muscle.name.replaceFirst('MUSCLE_GROUP_', '').toLowerCase();

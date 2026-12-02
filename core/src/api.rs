@@ -16,6 +16,7 @@ use crate::account::{Account, CoreError, ProgramVersion};
 use crate::events::*;
 use crate::history::WorkoutRecord;
 use crate::ids::derived_id;
+use crate::import;
 use crate::pb::*;
 use crate::plan::Planner;
 use crate::program::{self, GroupDef, Problem, Program, ProgramRef, WorkoutDef, GUIDE};
@@ -23,6 +24,7 @@ use crate::progress::{compute_exercise_progress, compute_workout_summary, name_l
 use crate::recovery::per_muscle_recovery;
 use crate::rotation::rotation_check;
 use crate::volume::{muscle_volume, suggest_template};
+use crate::weight_units::unit_from_proto;
 use crate::workout::{
     get_workout_response_from_active, rung_append_lifted, start_workout_response_from_active,
 };
@@ -39,6 +41,8 @@ pub struct Call<'a> {
 
 /// The longest motivational quote a workout keeps.
 const MAX_MOTIVATION_CHARS: usize = 500;
+/// The longest workout note, in characters.
+const MAX_WORKOUT_NOTE_CHARS: usize = 2000;
 /// The longest note a program is set with.
 const MAX_NOTE_CHARS: usize = 300;
 /// How many suggestions one account may hold unanswered at once, so an
@@ -272,6 +276,10 @@ impl<'a> Call<'a> {
                     workout_id.get_or_insert_with(|| add.workout_id.clone());
                     let _ = self.add_exercises(add);
                 }
+                workout_mutation::Mutation::WriteNote(note) => {
+                    workout_id.get_or_insert_with(|| note.workout_id.clone());
+                    let _ = self.write_workout_note(note);
+                }
                 other => {
                     let fact = workout_fact(other, self.now);
                     workout_id
@@ -287,6 +295,44 @@ impl<'a> Call<'a> {
                 None => None,
             },
         })
+    }
+
+    /// A note written during a workout, or one changed or removed. A new
+    /// one takes the event's id, and its time is when it was written.
+    pub fn write_workout_note(&mut self, req: WriteWorkoutNoteRequest) -> Result<(), CoreError> {
+        let text = req.text.trim();
+        if text.chars().count() > MAX_WORKOUT_NOTE_CHARS {
+            return Err(CoreError::InvalidArgument("That note is too long".into()));
+        }
+        let note_id = if req.note_id.is_empty() {
+            if text.is_empty() {
+                return Err(CoreError::InvalidArgument("An empty note".into()));
+            }
+            let about_a_set = !req.set_id.is_empty();
+            if about_a_set
+                && !self
+                    .account
+                    .workout(&req.workout_id)
+                    .is_some_and(|w| w.proposed_sets.iter().any(|s| s.id == req.set_id))
+            {
+                return Err(CoreError::NotFound("No such set".into()));
+            }
+            self.next_event_id()
+        } else {
+            req.note_id
+        };
+        self.record(Fact::WorkoutNoted(WorkoutNoted {
+            workout_id: req.workout_id,
+            note_id,
+            text: text.to_string(),
+            at: if req.written_at > 0 {
+                req.written_at
+            } else {
+                self.now
+            },
+            set_id: req.set_id,
+        }))?;
+        Ok(())
     }
 
     /// A finished workout's heart rate, whole, as one event. Not an RPC: the
@@ -671,6 +717,14 @@ impl<'a> Call<'a> {
             starting_weights,
             workouts,
         }))?;
+        // The workouts picked are a plan with rules of its own (StrongLifts'
+        // 5×5): those are how its lifts go.
+        if first {
+            let ids: Vec<String> = entries.iter().map(|e| e.id.clone()).collect();
+            if let Some(plan) = crate::template_library::plan_of(&ids) {
+                self.take_plan_rules(&plan.id, &plan.name)?;
+            }
+        }
         Ok(CompleteOnboardingResponse {})
     }
 
@@ -703,6 +757,26 @@ impl<'a> Call<'a> {
     /// plan's order, as the rotation, and every other workout after it (the
     /// old rotation first) as a reserve. One program edit; nothing is
     /// deleted.
+    /// A plan's own rules into the program, when it has them and the
+    /// program hasn't.
+    fn take_plan_rules(&mut self, plan_id: &str, name: &str) -> Result<(), CoreError> {
+        let Some(rules) = crate::template_library::plan_rules(plan_id) else {
+            return Ok(());
+        };
+        let Some(program) = rules.applied(&self.account.program) else {
+            return Ok(());
+        };
+        let problems =
+            self.record_program(program, AUTHOR_APP, &format!("{name}'s own progression"))?;
+        match problems.iter().find(|p| p.error) {
+            Some(p) => Err(CoreError::FailedPrecondition(format!(
+                "{}: {}",
+                p.path, p.message
+            ))),
+            None => Ok(()),
+        }
+    }
+
     pub fn apply_library_plan(
         &mut self,
         req: ApplyLibraryPlanRequest,
@@ -756,6 +830,8 @@ impl<'a> Call<'a> {
             workout_ids,
             rotation_count: Some(rotation.len() as i32),
         })?;
+        let (id, name) = (plan.id.clone(), plan.name.clone());
+        self.take_plan_rules(&id, &name)?;
         Ok(ApplyLibraryPlanResponse {})
     }
 
@@ -769,6 +845,60 @@ impl<'a> Call<'a> {
             starting_weights: req.starting_weights,
         }))?;
         Ok(ImportHistoryResponse {})
+    }
+
+    /// Another app's export brought in: the lifts of the account's own it
+    /// needs added to the program first (one `ProgramSet`), then its
+    /// workouts, a few dozen to an event. Refused, recording nothing, when
+    /// a new lift has an error.
+    pub fn import_file(&mut self, req: ImportFileRequest) -> Result<ImportFileResponse, CoreError> {
+        let export = import::read(
+            &req.csv,
+            unit_from_proto(req.unit),
+            req.utc_offset_seconds.into(),
+        )
+        .map_err(|e| CoreError::InvalidArgument(e.0))?;
+        if !req.new_exercises.is_empty() {
+            let mut program = (*self.account.program).clone();
+            for draft in &req.new_exercises {
+                if program.knows(&draft.key) {
+                    return Err(CoreError::InvalidArgument(format!(
+                        "{} is already a lift",
+                        draft.key
+                    )));
+                }
+                program.exercises.push(import::exercise_from_draft(draft));
+            }
+            program.normalize();
+            let note = format!("Lifts from {}", export.source.name());
+            let problems = self.record_program(program, AUTHOR_APP, &note)?;
+            if let Some(p) = problems.iter().find(|p| p.error) {
+                return Err(CoreError::InvalidArgument(format!(
+                    "{}: {}",
+                    p.path, p.message
+                )));
+            }
+        }
+        let chosen: HashMap<String, String> = req.exercises.into_iter().collect();
+        let (workouts, already_here) = import::workouts(
+            &export,
+            &self.account.program,
+            &chosen,
+            &self.account.workouts,
+        );
+        let sets = workouts.iter().map(|w| w.completed_sets.len() as i32).sum();
+        let count = workouts.len() as i32;
+        for chunk in workouts.chunks(import::WORKOUTS_PER_EVENT) {
+            self.record(Fact::HistoryImported(HistoryImported {
+                workouts: chunk.to_vec(),
+                starting_weights: Vec::new(),
+            }))?;
+        }
+        Ok(ImportFileResponse {
+            workouts: count,
+            sets,
+            already_here,
+        })
     }
 
     // ── Settings ──
@@ -877,6 +1007,15 @@ fn workout_fact(mutation: workout_mutation::Mutation, now: i64) -> Fact {
             workout_id: r.workout_id,
             session_id: r.session_id,
         }),
+        // Given its id by `Call::write_workout_note`; one reaching here is
+        // a change to a note that has one.
+        M::WriteNote(r) => Fact::WorkoutNoted(WorkoutNoted {
+            workout_id: r.workout_id,
+            note_id: r.note_id,
+            text: r.text,
+            at: or_now(r.written_at),
+            set_id: r.set_id,
+        }),
         M::EndWorkout(r) => Fact::WorkoutEnded(WorkoutEnded {
             workout_id: r.workout_id,
             ended_at: or_now(r.ended_at),
@@ -947,6 +1086,7 @@ impl<'a> View<'a> {
     pub fn workout_response(&self, id: &str) -> Result<GetWorkoutResponse, CoreError> {
         let record = self.workout(id)?;
         let mut response = get_workout_response_from_active(record, self.now);
+        response.past_notes = self.past_notes(record);
 
         // Cancelled rows mark a lift stopped early for the plan; the app
         // never shows them.
@@ -968,6 +1108,82 @@ impl<'a> View<'a> {
             }
         }
         Ok(response)
+    }
+
+    /// Notes a lift shows from earlier workouts.
+    const PAST_NOTES_PER_LIFT: usize = 3;
+
+    /// The last few notes about a set of each of [record]'s lifts, from the
+    /// workouts before it, newest first.
+    fn past_notes(&self, record: &WorkoutRecord) -> Vec<PastNote> {
+        let mut lifts: Vec<&str> = Vec::new();
+        for set in &record.proposed_sets {
+            if !lifts.contains(&set.exercise.as_str()) {
+                lifts.push(&set.exercise);
+            }
+        }
+        let mut out: Vec<PastNote> = Vec::new();
+        for note in self.set_notes(&lifts, Some(record)) {
+            if out.iter().filter(|n| n.exercise == note.exercise).count()
+                < Self::PAST_NOTES_PER_LIFT
+            {
+                out.push(note);
+            }
+        }
+        out
+    }
+
+    /// Every note about a set of one of `lifts`, newest first: from the
+    /// workouts that began before `before` (not it) when there is one, else
+    /// from every workout, the one under way included.
+    fn set_notes(&self, lifts: &[&str], before: Option<&WorkoutRecord>) -> Vec<PastNote> {
+        let mut found: Vec<PastNote> = Vec::new();
+        for earlier in self.account.workouts.iter().map(|w| w.as_ref()) {
+            if before.is_some_and(|record| {
+                earlier.workout.id == record.workout.id
+                    || earlier.workout.start_time > record.workout.start_time
+            }) {
+                continue;
+            }
+            for note in earlier
+                .workout
+                .notes
+                .iter()
+                .filter(|n| !n.set_id.is_empty())
+            {
+                let Some(set) = earlier.proposed_sets.iter().find(|s| s.id == note.set_id) else {
+                    continue;
+                };
+                if !lifts.contains(&set.exercise.as_str()) {
+                    continue;
+                }
+                let done = earlier
+                    .completed_sets
+                    .iter()
+                    .find(|c| c.proposed_set_id == set.id);
+                found.push(PastNote {
+                    exercise: set.exercise.clone(),
+                    text: note.text.clone(),
+                    at: note.at,
+                    workout_id: earlier.workout.id.clone(),
+                    weight: done.map_or(set.target_weight, |c| c.actual_weight),
+                    reps: done.map_or(set.target_reps, |c| c.actual_reps),
+                });
+            }
+        }
+        found.sort_by_key(|n| std::cmp::Reverse(n.at));
+        found
+    }
+
+    /// Every note written about a set of one lift, newest first: its page
+    /// of notes.
+    pub fn list_exercise_notes(
+        &self,
+        req: ListExerciseNotesRequest,
+    ) -> Result<ListExerciseNotesResponse, CoreError> {
+        Ok(ListExerciseNotesResponse {
+            notes: self.set_notes(&[req.exercise.as_str()], None),
+        })
     }
 
     pub fn get_workout(&self, req: GetWorkoutRequest) -> Result<GetWorkoutResponse, CoreError> {
@@ -1165,9 +1381,10 @@ impl<'a> View<'a> {
         let recovery = muscle_recovery
             .iter()
             .map(|entry| MuscleRecoveryStatus {
-                muscle: entry.muscle.to_proto() as i32,
+                muscle: crate::volume::muscle_number(&entry.muscle),
                 hours_remaining: entry.hours_remaining(self.now),
                 recovered: entry.is_recovered(self.now),
+                key: entry.muscle.clone(),
             })
             .collect();
 
@@ -1298,6 +1515,25 @@ impl<'a> View<'a> {
 
     /// A draft's problems, the account's own included (an exercise it has
     /// history for, left out).
+    /// What another app's export holds, and which of the account's lifts
+    /// each of its exercises is.
+    pub fn preview_import(
+        &self,
+        req: PreviewImportRequest,
+    ) -> Result<PreviewImportResponse, CoreError> {
+        let export = import::read(
+            &req.csv,
+            unit_from_proto(req.unit),
+            req.utc_offset_seconds.into(),
+        )
+        .map_err(|e| CoreError::InvalidArgument(e.0))?;
+        Ok(import::preview(
+            &export,
+            &self.account.program,
+            &self.account.workouts,
+        ))
+    }
+
     pub fn validate_program(
         &self,
         req: ValidateProgramRequest,
@@ -1486,8 +1722,45 @@ impl<'a> View<'a> {
                 bar: plates.bar.kg,
                 plates: plates.kg.clone(),
             }),
+            muscles: muscle_infos(program),
+            classes: program
+                .classes
+                .iter()
+                .map(|(name, c)| ClassInfo {
+                    name: name.clone(),
+                    rep_low: c.rep_low,
+                    rep_high: c.rep_high,
+                    rest_seconds: c.rest_seconds,
+                    warmups: c.warmups,
+                    progression: c.progression.clone(),
+                })
+                .collect(),
         }
     }
+}
+
+/// The program's muscles as the screens show them, in Home's order.
+pub fn muscle_infos(program: &Program) -> Vec<MuscleInfo> {
+    program
+        .muscle_list()
+        .iter()
+        .map(|m| {
+            let (low, high) = program.band(&m.key);
+            MuscleInfo {
+                key: m.key.clone(),
+                name: m.name.clone(),
+                short_name: m.short_name.clone(),
+                region: m.region.key().to_string(),
+                tracked: m.tracked,
+                target_low: low,
+                target_high: high,
+                own_target: m.target.is_some(),
+                recovery_hours: m.recovery_hours.unwrap_or(program.recovery.default_hours),
+                own_recovery: m.recovery_hours.is_some(),
+                builtin: crate::volume::muscle_number(&m.key),
+            }
+        })
+        .collect()
 }
 
 /// An exercise as every screen shows it.
@@ -1501,6 +1774,15 @@ pub fn exercise_info(program: &Program, e: &crate::program::ExerciseDef) -> Exer
         description: e.description.clone(),
         class_name: e.class.clone(),
         progression: program.progression_name(&e.key).to_string(),
+        weights: program
+            .weights(&e.key)
+            .into_iter()
+            .map(|(muscle, sets)| MuscleWeight { muscle, sets })
+            .collect(),
+        measure: e.measure.to_proto() as i32,
+        per_side: e.per_side,
+        builtin: Program::builtin().knows(&e.key),
+        own_weights: !e.weights.is_empty(),
     }
 }
 
@@ -1674,6 +1956,7 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "ApplyLibraryPlan" => apply_library_plan,
             "UpdateSetting" => update_setting,
             "ImportHistory" => import_history,
+            "ImportFile" => import_file,
             "SetProgram" => set_program,
             "ResetProgram" => reset_program,
             "AnswerSuggestion" => answer_suggestion,
@@ -1687,8 +1970,10 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "GetTemplatePlan" => get_template_plan,
             "GetProgramVersion" => get_program_version,
             "ValidateProgram" => validate_program,
+            "PreviewImport" => preview_import,
             "SimulateProgram" => simulate_program,
             "ExplainSuggestion" => explain_suggestion,
+            "ListExerciseNotes" => list_exercise_notes,
         }
         plain {
             "GetActiveWorkout" => get_active_workout,

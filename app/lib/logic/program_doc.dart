@@ -5,11 +5,16 @@
 /// document when it's set, as it does an assistant's.
 library;
 
+import 'dart:convert';
+
 import '../gen/copy.dart';
 import '../gen/workout/v1/settings.pb.dart' show WeightUnit;
 import 'weight_units.dart';
 
 typedef Json = Map<String, dynamic>;
+
+/// A deep copy of a JSON value.
+T jsonCopy<T>(T value) => jsonDecode(jsonEncode(value)) as T;
 
 /// The kinds of progression, as the document names them.
 const progressionKinds = [
@@ -21,19 +26,38 @@ const progressionKinds = [
   'formula',
 ];
 
-/// The muscles, as the document names them, in Home's order.
-const muscleKeys = [
+/// Where a muscle's lifts sit in the picker, as the document names them.
+const regionKeys = [
   'chest',
   'back',
   'shoulders',
-  'biceps',
-  'triceps',
-  'quads',
-  'hamstrings',
+  'arms',
+  'legs',
   'glutes',
-  'calves',
   'core',
 ];
+
+/// The kinds of equipment, as the document names them.
+const equipmentKeys = ['barbell', 'dumbbell', 'machine', 'cable', 'bodyweight'];
+
+/// What a lift's number counts, as the document names it.
+const measureKeys = ['reps', 'seconds', 'metres'];
+
+/// A key from a name: `Landmine Press` → `landmine_press`, made unique
+/// against [taken].
+String keyFor(String name, bool Function(String key) taken) {
+  var key = name
+      .toLowerCase()
+      .replaceAll(RegExp('[^a-z0-9]+'), '_')
+      .replaceAll(RegExp('^_+|_+\$'), '');
+  if (key.isEmpty || !RegExp('^[a-z]').hasMatch(key)) key = 'my_$key';
+  if (key.length > 44) key = key.substring(0, 44);
+  var unique = key;
+  for (var n = 2; taken(unique); n++) {
+    unique = '${key}_$n';
+  }
+  return unique;
+}
 
 /// The days of the week, as `schedule` names them, Monday first.
 const weekdayKeys = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
@@ -50,6 +74,72 @@ class ProgramDoc {
   Json get classes => (doc['classes'] as Json);
   Json get progressions => (doc['progressions'] as Json);
   Json get schemes => (doc['schemes'] ??= <String, dynamic>{}) as Json;
+
+  /// The muscles it counts, in its order. A program from before muscles
+  /// were listed has them filled in by the core when read.
+  List<Json> get muscles =>
+      ((doc['muscles'] ??= <dynamic>[]) as List).cast<Json>();
+
+  Json? muscle(String key) {
+    for (final m in muscles) {
+      if (m['key'] == key) return m;
+    }
+    return null;
+  }
+
+  /// A new muscle, tracked, at the end of the list; its key from its
+  /// name.
+  Json addMuscle(String name, String shortName, String region) {
+    final m = <String, dynamic>{
+      'key': keyFor(name, (k) => muscle(k) != null),
+      'name': name,
+      'short_name': shortName,
+      'region': region,
+      'tracked': true,
+    };
+    (doc['muscles'] as List).add(m);
+    return m;
+  }
+
+  /// The lifts that count [key], by their keys.
+  List<String> liftsOf(String key) => [
+    for (final e in exercises)
+      if (((e['weights'] as Json?)?[key] as num? ?? 0) > 0) e['key'] as String,
+  ];
+
+  /// Take [key] out of the list: only when no lift counts it.
+  bool removeMuscle(String key) {
+    if (liftsOf(key).isNotEmpty) return false;
+    muscles.removeWhere((m) => m['key'] == key);
+    return true;
+  }
+
+  /// [lift] put in, in place of the lift with its key or at the end.
+  void saveExercise(Json lift) {
+    final list = doc['exercises'] as List;
+    final at = list.indexWhere((e) => (e as Json)['key'] == lift['key']);
+    if (at < 0) {
+      list.add(lift);
+    } else {
+      list[at] = lift;
+    }
+  }
+
+  /// The document without what the core writes from the rest for older
+  /// apps (each muscle's band and hours in `volume.targets` and
+  /// `recovery.hours`, a weighted lift's `muscles`): what is set is only
+  /// what the person changed.
+  Json withoutDerived() {
+    final out = jsonCopy(doc);
+    ((out['volume'] as Json?) ?? {}).remove('targets');
+    ((out['recovery'] as Json?) ?? {}).remove('hours');
+    for (final e in (out['exercises'] as List? ?? const []).cast<Json>()) {
+      if (e['weights'] is Map && (e['weights'] as Map).isNotEmpty) {
+        e.remove('muscles');
+      }
+    }
+    return out;
+  }
 
   Json? exercise(String key) {
     for (final e in exercises) {

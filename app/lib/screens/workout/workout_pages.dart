@@ -1,6 +1,5 @@
-/// The live workout's two side pages, opened from the boxes over the status
-/// box and left with back: the log of sets done (from the clock) and heart
-/// rate (from the heart). Pages of the shell like the menu's, so the status
+/// The live workout's side pages, opened from the boxes over the status
+/// box and left with back: the log of sets done, the clock, and heart rate. Pages of the shell like the menu's, so the status
 /// box stays under them.
 library;
 
@@ -19,6 +18,7 @@ import '../../theme/app_icons.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/heart_rate/heart_rate_chart.dart';
 import '../../widgets/set_log.dart';
+import 'workout_clock_page.dart';
 import 'workout_panels.dart';
 
 /// Push the workout page at [path] over the workout, unless it is already
@@ -38,6 +38,10 @@ void _open(BuildContext context, String path, Widget page) {
 /// The log of sets done: the status box stays under it.
 void openWorkoutLog(BuildContext context) =>
     _open(context, '/workout/log', const WorkoutLogPage());
+
+/// The clock: the stage in big numbers, where the time went, and timers.
+void openWorkoutClock(BuildContext context) =>
+    _open(context, '/workout/clock', const WorkoutClockPage());
 
 /// Heart rate: the status box stays under it.
 void openWorkoutHeart(BuildContext context) =>
@@ -87,6 +91,12 @@ class WorkoutLogPage extends StatelessWidget {
               : (id) => wp.deleteCompletedSet(id),
           deletableWorkoutId: workout?.id,
           workoutOwnerEmojis: ownerEmojis,
+          notes: workout?.notes ?? const [],
+          // In the note box over the status bar, on the set (or the
+          // workout) tapped, or the note to change.
+          onWriteNote: workout == null || wp.isWorkoutEnded
+              ? null
+              : (note, setId) => wp.openNote(setId: setId, note: note),
           stickyHeader: true,
         ),
       ),

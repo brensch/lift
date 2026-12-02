@@ -143,6 +143,15 @@ fn record_every_fact() -> Vec<Event> {
     let mut call = Call::new(&mut account, ended + 3_600, "golden-end-moved");
     call.move_workout_end(&last.id, last.end_time - 60).unwrap();
     events.append(&mut call.events);
+    // A note written on it afterwards.
+    let mut call = Call::new(&mut account, ended + 3_700, "golden-note");
+    call.write_workout_note(schlift_core::pb::WriteWorkoutNoteRequest {
+        workout_id: last.id.clone(),
+        text: "Grip gave out before the back did".into(),
+        ..Default::default()
+    })
+    .unwrap();
+    events.append(&mut call.events);
     // A friend's suggested workout (placed by the server, so made here as
     // the core makes it), then accepted.
     let mut call = Call::new(&mut account, ended + 7_200, "golden-suggested");

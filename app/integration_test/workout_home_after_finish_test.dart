@@ -47,15 +47,16 @@ void main() {
         note: 'Rungs count as warmups; the working sets carry the weight.',
       );
 
-      // The heaviest working set done is the calibrated weight, as the
-      // server holds it.
+      // The heaviest working squat done is the calibrated weight, as the
+      // server holds it (the other lifts are their own: a deadlift is
+      // heavier).
       api.adoptWorkout(workoutId);
       final detail = await api.endedWorkoutDetail();
       final proposedById = {for (final p in detail.proposedSets) p.id: p};
       var calibrated = 0.0;
       for (final c in detail.completedSets) {
         final p = proposedById[c.proposedSetId];
-        if (p != null && !p.warmup && !p.calibration) {
+        if (p != null && p.exercise == 'squat' && !p.warmup && !p.calibration) {
           if (c.actualWeight > calibrated) calibrated = c.actualWeight;
         }
       }

@@ -182,13 +182,24 @@ order of an account's events; the phone records without waiting for it.
 
 - **Open:** `SyncOpen` says where the phone is: the last seq it holds, the
   id of the event there, the rules it folds by (`schlift_core::FOLD`) and
-  the ids of its pending events. Other rules than the server's: told
-  `app_update_required` (one version at a time). The same last event:
-  nothing to send but the head. Anything else (new, behind, or a history
-  that parted from the server's): the account whole (`AccountState`: the
-  snapshot, its seq and last id, and which of the phone's pending the
-  server has written already, which leave `pending`). Nothing is read from
-  the event files to answer an open.
+  the ids of its pending events. The same last event: nothing to send but
+  the head. Anything else (new, behind, or a history that parted from the
+  server's): the account whole (`AccountState`: the snapshot, its seq and
+  last id, and which of the phone's pending the server has written
+  already, which leave `pending`). Nothing is read from the event files to
+  answer an open by the server's own rules.
+- **Other rules:** a phone folding by other rules than the server's (the
+  release going out while the new one waits in review, or a new app before
+  its backend) can't read the server's snapshot, but folds events like any:
+  it gets the events after its last from the files, as an app from before
+  snapshots does, and folds them itself. Only a history that parted from
+  the server's (its last event isn't the server's at that seq) can't be
+  caught up so: that phone is told `app_update_required`. A phone whose
+  base is by older rules than its own (just updated) opens from nothing;
+  sent every event from the first, it lets the base go and folds them all
+  (`Store::receive`). So the backend and each store's app can ship on their
+  own days; `MIN_APP_VERSION` is what turns an old app away, when a new
+  kind of fact is about to be written.
 - **Up:** the pending events, packed as zstd JSON (`core/src/sync.rs`),
   after each write and on every new stream.
 - **Server:** each pushed event it doesn't hold (by id, against what it

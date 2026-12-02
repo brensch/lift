@@ -59,16 +59,39 @@ pub fn validate(json: &str) -> (Option<Program>, Vec<Problem>) {
         Ok(v) => v,
         Err(e) => return (None, vec![Problem::error("", format!("not JSON: {e}"))]),
     };
-    let program: Program = match serde_json::from_value(value.clone()) {
+    let given: Program = match serde_json::from_value(value.clone()) {
         Ok(p) => p,
         Err(e) => return (None, vec![Problem::error("", e.to_string())]),
     };
     let mut problems = Vec::new();
-    let written = serde_json::to_value(&program).expect("a program serialises");
+    let written = serde_json::to_value(&given).expect("a program serialises");
     unknown_fields(&value, &written, "", &mut problems);
+    let program = given.normalized();
+    legacy_overwritten(&given, &program, &mut problems);
     problems.extend(check(&program));
     name_paths(&program, &mut problems);
     (Some(program), problems)
+}
+
+/// The legacy fields a program with its own muscles has written for it
+/// ([`Program::normalize`]): what was given there that it overwrote, said
+/// so the writer sets the field that counts.
+fn legacy_overwritten(given: &Program, program: &Program, out: &mut Vec<Problem>) {
+    if given.muscles.is_empty() {
+        return;
+    }
+    if !given.recovery.hours.is_empty() && given.recovery.hours != program.recovery.hours {
+        out.push(Problem::warning(
+            "recovery.hours",
+            "written from each muscle's recovery_hours for older apps, so this was replaced: set muscles[<key>].recovery_hours",
+        ));
+    }
+    if !given.volume.targets.is_empty() && given.volume.targets != program.volume.targets {
+        out.push(Problem::warning(
+            "volume.targets",
+            "written from each muscle's target for older apps, so this was replaced: set muscles[<key>].target",
+        ));
+    }
 }
 
 /// Exercises and workouts named in a path by key and id, not position:
@@ -89,9 +112,18 @@ pub fn name_paths(p: &Program, problems: &mut [Problem]) {
             })
             .collect()
     };
+    let muscles: Vec<Option<String>> = p
+        .muscles
+        .iter()
+        .map(|m| {
+            (is_path_name(&m.key) && p.muscles.iter().filter(|o| o.key == m.key).count() == 1)
+                .then(|| m.key.clone())
+        })
+        .collect();
     let lists = [
         ("exercises", names("exercises")),
         ("workouts", names("workouts")),
+        ("muscles", muscles),
     ];
     for problem in problems.iter_mut() {
         for (list, named) in &lists {
@@ -201,6 +233,7 @@ fn check_positions(p: &Program) -> Vec<Problem> {
         c.warn("name", "a program with a name is easier to tell apart");
     }
     check_classes(p, &mut c);
+    check_muscles(p, &mut c);
     check_progressions(p, &mut c);
     check_schemes(p, &mut c);
     check_exercises(p, &mut c);
@@ -244,6 +277,47 @@ fn check_classes(p: &Program, c: &mut Checker) {
     }
 }
 
+/// The most muscles a program counts.
+pub const MAX_MUSCLES: usize = 40;
+
+fn check_muscles(p: &Program, c: &mut Checker) {
+    if p.muscles.len() > MAX_MUSCLES {
+        c.err("muscles", format!("more than {MAX_MUSCLES}"));
+    }
+    let mut keys = BTreeSet::new();
+    for (i, m) in p.muscles.iter().enumerate() {
+        let at = format!("muscles[{i}]");
+        if !valid_key(&m.key) {
+            c.err(
+                format!("{at}.key"),
+                format!(
+                    "{:?}: lowercase letters, digits and underscores, starting with a letter, at most 48",
+                    m.key
+                ),
+            );
+        }
+        if !keys.insert(m.key.as_str()) {
+            c.err(format!("{at}.key"), format!("{:?} is named twice", m.key));
+        }
+        if m.name.trim().is_empty() || m.name.chars().count() > 40 {
+            c.err(format!("{at}.name"), "1 to 40 characters");
+        }
+        if m.short_name.trim().is_empty() || m.short_name.chars().count() > 12 {
+            c.err(format!("{at}.short_name"), "1 to 12 characters");
+        }
+        if let Some(hours) = m.recovery_hours {
+            c.int(&format!("{at}.recovery_hours"), hours, 0, 240);
+        }
+        if let Some(band) = m.target {
+            c.int(&format!("{at}.target.low"), band.low.into(), 0, 100);
+            c.int(&format!("{at}.target.high"), band.high.into(), 0, 100);
+            if band.high < band.low {
+                c.err(format!("{at}.target.high"), "under low");
+            }
+        }
+    }
+}
+
 fn check_exercises(p: &Program, c: &mut Checker) {
     if p.exercises.is_empty() {
         c.err("exercises", "a program needs exercises");
@@ -275,13 +349,7 @@ fn check_exercises(p: &Program, c: &mut Checker) {
         if e.description.chars().count() > 500 {
             c.err(format!("{at}.description"), "at most 500 characters");
         }
-        if e.muscles.is_empty() {
-            c.err(format!("{at}.muscles"), "it trains at least one muscle");
-        }
-        let distinct: BTreeSet<_> = e.muscles.iter().collect();
-        if distinct.len() != e.muscles.len() {
-            c.err(format!("{at}.muscles"), "a muscle is named twice");
-        }
+        check_weights(p, e, &at, c);
         if !p.classes.contains_key(&e.class) {
             c.err(format!("{at}.class"), format!("no class {:?}", e.class));
         }
@@ -302,6 +370,51 @@ fn check_exercises(p: &Program, c: &mut Checker) {
         if e.tempo.chars().count() > 20 {
             c.err(format!("{at}.tempo"), "at most 20 characters");
         }
+    }
+}
+
+/// What a lift trains: `weights` naming the program's muscles, each at
+/// most a whole set, at least one over nothing; or, without them,
+/// `muscles` (built-in muscles the program counts). `muscles` must say
+/// something either way: apps from before weights count by it.
+fn check_weights(p: &Program, e: &ExerciseDef, at: &str, c: &mut Checker) {
+    let list = p.muscle_list();
+    let known = |key: &str| list.iter().any(|m| m.key == key);
+    if e.weights.is_empty() {
+        if e.muscles.is_empty() {
+            c.err(
+                format!("{at}.weights"),
+                "it trains at least one muscle: give weights, like {\"quads\": 1, \"glutes\": 0.5}",
+            );
+        }
+        for m in &e.muscles {
+            if !known(m.key()) {
+                c.err(
+                    format!("{at}.muscles"),
+                    format!(
+                        "no muscle {:?} in `muscles`: give the lift weights, or keep the muscle",
+                        m.key()
+                    ),
+                );
+            }
+        }
+    } else {
+        for (key, weight) in &e.weights {
+            if !known(key) {
+                c.err(
+                    format!("{at}.weights.{key}"),
+                    format!("no muscle {key:?} in `muscles`"),
+                );
+            }
+            c.num(&format!("{at}.weights.{key}"), *weight, 0.0, 1.0);
+        }
+        if !e.weights.values().any(|w| *w > 0.0) {
+            c.err(format!("{at}.weights"), "at least one muscle over 0");
+        }
+    }
+    let distinct: BTreeSet<_> = e.muscles.iter().collect();
+    if distinct.len() != e.muscles.len() {
+        c.err(format!("{at}.muscles"), "a muscle is named twice");
     }
 }
 
@@ -911,7 +1024,7 @@ fn check_numbers(p: &Program, c: &mut Checker) {
     c.num("volume.secondary_credit", v.secondary_credit, 0.0, 1.0);
     c.above("volume.tie_fraction", v.tie_fraction, 0.0, 1.0);
     for (muscle, band) in &v.targets {
-        let at = format!("volume.targets.{}", muscle_name(*muscle));
+        let at = format!("volume.targets.{}", muscle.key());
         c.int(&format!("{at}.low"), band.low.into(), 0, 100);
         c.int(&format!("{at}.high"), band.high.into(), 0, 100);
         if band.high < band.low {
@@ -936,14 +1049,10 @@ fn check_numbers(p: &Program, c: &mut Checker) {
         _ => {}
     }
     for (muscle, hours) in &p.recovery.hours {
-        c.int(
-            &format!("recovery.hours.{}", muscle_name(*muscle)),
-            *hours,
-            0,
-            240,
-        );
+        c.int(&format!("recovery.hours.{}", muscle.key()), *hours, 0, 240);
     }
     c.int("recovery.default_hours", p.recovery.default_hours, 0, 240);
+    c.num("recovery.min_credit", p.recovery.min_credit, 0.0, 1.0);
     c.above(
         "rotation_check.sets_per_lift",
         p.rotation_check.sets_per_lift,
@@ -1002,13 +1111,6 @@ fn check_numbers(p: &Program, c: &mut Checker) {
 
 fn weekday_name(d: Weekday) -> String {
     serde_json::to_value(d)
-        .ok()
-        .and_then(|v| v.as_str().map(str::to_string))
-        .unwrap_or_default()
-}
-
-fn muscle_name(m: Muscle) -> String {
-    serde_json::to_value(m)
         .ok()
         .and_then(|v| v.as_str().map(str::to_string))
         .unwrap_or_default()

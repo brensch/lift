@@ -4,14 +4,13 @@
 library;
 
 import '../gen/copy.dart';
-import '../gen/workout/v1/settings.pb.dart' show MuscleGroup;
 import '../gen/workout/v1/workout.pb.dart';
 import 'exercises.dart';
 
 /// At most this many muscles on each side of the reason line.
 const _shown = 2;
 
-String _muscle(MuscleGroup muscle) => muscleShortLabels[muscle] ?? '?';
+String _muscle(String key) => muscleShort(key);
 
 /// "a", "a and b", "a, b and c".
 String joinList(List<String> items) {
@@ -46,7 +45,7 @@ String suggestionLine(SuggestionReason reason) {
   if (reason.hasFirstLiftRecovering()) {
     final waiting = reason.firstLiftRecovering;
     return r.firstLift
-        .replaceAll('{muscle}', _muscle(waiting.muscle))
+        .replaceAll('{muscle}', _muscle(waiting.key))
         .replaceAll('{hours}', '${waiting.hoursRemaining}');
   }
   final parts = <String>[];
@@ -57,7 +56,7 @@ String suggestionLine(SuggestionReason reason) {
     if (behind.isNotEmpty) {
       final muscles = joinList([
         for (final m in behind)
-          '${_muscle(m.muscle).toLowerCase()} ${_sets(m.sets7d)}/${m.target}',
+          '${_muscle(m.key).toLowerCase()} ${_sets(m.sets7d)}/${m.target}',
       ]);
       final template = behind.length == 1 ? r.restedOne : r.restedTwo;
       parts.add(template.replaceAll('{muscles}', muscles));
@@ -67,7 +66,7 @@ String suggestionLine(SuggestionReason reason) {
       .take(_shown)
       .map(
         (m) => r.recovering
-            .replaceAll('{muscle}', _muscle(m.muscle).toLowerCase())
+            .replaceAll('{muscle}', _muscle(m.key).toLowerCase())
             .replaceAll('{hours}', '${m.hoursRemaining}'),
       );
   parts.addAll(recovering);
@@ -99,7 +98,7 @@ List<String> rotationWarningLines(
 
 /// "Trains calves and core, which you don't have.": what a workout would
 /// add to the rotation. Empty when it adds nothing.
-String additionLine(List<MuscleGroup> muscles) => muscles.isEmpty
+String additionLine(List<String> muscles) => muscles.isEmpty
     ? ''
     : copy.rotation.adds.replaceAll(
         '{muscles}',
@@ -108,17 +107,14 @@ String additionLine(List<MuscleGroup> muscles) => muscles.isEmpty
 
 /// What each workout would add, from the check: the user's templates by
 /// id, and library entries by library id.
-({
-  Map<String, List<MuscleGroup>> templates,
-  Map<String, List<MuscleGroup>> library,
-})
+({Map<String, List<String>> templates, Map<String, List<String>> library})
 additionsOf(RotationCheck? check) => (
   templates: {
     for (final a in check?.additions ?? const <RotationAddition>[])
-      if (a.templateId.isNotEmpty) a.templateId: a.muscles,
+      if (a.templateId.isNotEmpty) a.templateId: a.muscleKeys,
   },
   library: {
     for (final a in check?.additions ?? const <RotationAddition>[])
-      if (a.libraryId.isNotEmpty) a.libraryId: a.muscles,
+      if (a.libraryId.isNotEmpty) a.libraryId: a.muscleKeys,
   },
 );

@@ -5,7 +5,6 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:schlift/gen/copy.dart';
-import 'package:schlift/gen/workout/v1/settings.pbenum.dart';
 import 'package:schlift/logic/exercises.dart';
 import 'package:schlift/theme/app_theme.dart';
 import 'package:schlift/widgets/exercise_picker.dart';
@@ -20,22 +19,19 @@ void main() {
         key: 'squat',
         name: 'Squat',
         shortName: 'Squat',
-        muscles: [
-          MuscleGroup.MUSCLE_GROUP_QUADS,
-          MuscleGroup.MUSCLE_GROUP_GLUTES,
-        ],
+        weights: [MuscleShare('quads', 1), MuscleShare('glutes', 1)],
       ),
       CatalogExercise(
         key: 'bench_press',
         name: 'Bench Press',
         shortName: 'Bench',
-        muscles: [MuscleGroup.MUSCLE_GROUP_CHEST],
+        weights: [MuscleShare('chest', 1)],
       ),
       CatalogExercise(
         key: 'zercher_squat',
         name: 'Zercher Squat',
         shortName: 'Zercher',
-        muscles: [MuscleGroup.MUSCLE_GROUP_QUADS],
+        weights: [MuscleShare('quads', 1)],
       ),
     ]);
   });

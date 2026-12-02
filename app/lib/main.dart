@@ -32,6 +32,7 @@ import 'providers/sound_provider.dart';
 import 'screens/login_screen.dart';
 import 'screens/permissions_screen.dart';
 import 'theme/app_theme.dart';
+import 'screens/workout/workout_clock_page.dart';
 import 'screens/workout/workout_pages.dart';
 import 'screens/workout_tab.dart';
 import 'screens/completed_workout_screen.dart';
@@ -39,6 +40,7 @@ import 'screens/progress_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/learn_screen.dart';
 import 'screens/exercise_detail_screen.dart';
+import 'screens/exercise_notes_screen.dart';
 import 'screens/sound_settings_screen.dart';
 import 'screens/debug_notifications_screen.dart';
 import 'screens/debug_logs_screen.dart';
@@ -374,6 +376,10 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
               builder: (_, __) => const WorkoutLogPage(),
             ),
             _route(
+              path: '/workout/clock',
+              builder: (_, __) => const WorkoutClockPage(),
+            ),
+            _route(
               path: '/workout/heart',
               builder: (_, __) => const WorkoutHeartPage(),
             ),
@@ -393,6 +399,12 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
             _route(
               path: '/connect-ai',
               builder: (_, __) => const ConnectAiScreen(),
+            ),
+            _route(
+              path: '/exercise/:ex/notes',
+              builder: (_, state) => ExerciseNotesScreen(
+                exercise: state.pathParameters['ex'] ?? '',
+              ),
             ),
             _route(
               path: '/exercise/:ex',

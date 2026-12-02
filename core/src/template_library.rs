@@ -5,9 +5,9 @@
 //! validated by `cargo test`.
 
 use crate::pb::{LibraryPlan, LibraryTemplate};
-use crate::program::Program;
+use crate::program::{Program, Progression};
 use serde::Deserialize;
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::sync::OnceLock;
 
 const SOURCE: &str = include_str!("../../templates/library.yaml");
@@ -27,6 +27,33 @@ struct Plan {
     #[serde(default)]
     blurb: String,
     templates: Vec<String>,
+    #[serde(default)]
+    rules: Option<PlanRules>,
+}
+
+/// How a plan's lifts progress, as the plan is written (StrongLifts' 5×5):
+/// rules by name, and the lift that follows each. Taking the plan (setup,
+/// or making it the rotation) puts them in the program.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+pub struct PlanRules {
+    pub progressions: BTreeMap<String, Progression>,
+    pub lifts: BTreeMap<String, String>,
+}
+
+impl PlanRules {
+    /// `program` with these rules, or None when it has them already.
+    pub fn applied(&self, program: &Program) -> Option<Program> {
+        let mut out = program.clone();
+        for (name, rule) in &self.progressions {
+            out.progressions.insert(name.clone(), rule.clone());
+        }
+        for (lift, rule) in &self.lifts {
+            if let Some(e) = out.exercises.iter_mut().find(|e| &e.key == lift) {
+                e.progression = Some(rule.clone());
+            }
+        }
+        (out != *program).then_some(out)
+    }
 }
 
 #[derive(Deserialize)]
@@ -49,12 +76,12 @@ struct Entry {
 
 /// Parses and validates the embedded file. An error names the entry.
 pub fn load() -> Result<Vec<LibraryTemplate>, String> {
-    parse(SOURCE).map(|(templates, _)| templates)
+    parse(SOURCE).map(|(templates, _, _)| templates)
 }
 
 /// The embedded file's ready-made plans, validated against its templates.
 pub fn load_plans() -> Result<Vec<LibraryPlan>, String> {
-    parse(SOURCE).map(|(_, plans)| plans)
+    parse(SOURCE).map(|(_, plans, _)| plans)
 }
 
 fn snake_case(id: &str) -> bool {
@@ -64,7 +91,13 @@ fn snake_case(id: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
 }
 
-fn parse(text: &str) -> Result<(Vec<LibraryTemplate>, Vec<LibraryPlan>), String> {
+type Parsed = (
+    Vec<LibraryTemplate>,
+    Vec<LibraryPlan>,
+    BTreeMap<String, PlanRules>,
+);
+
+fn parse(text: &str) -> Result<Parsed, String> {
     let file: File =
         serde_yaml::from_str(text).map_err(|e| format!("templates/library.yaml: {e}"))?;
     let mut seen = HashSet::new();
@@ -114,8 +147,38 @@ fn parse(text: &str) -> Result<(Vec<LibraryTemplate>, Vec<LibraryPlan>), String>
     if !out.iter().any(|t| t.is_default) {
         return Err("templates/library.yaml marks nothing default: true".into());
     }
+    let rules = plan_rules_of(&file.plans)?;
     let plans = parse_plans(file.plans, &out)?;
-    Ok((out, plans))
+    Ok((out, plans, rules))
+}
+
+/// Each plan's rules, checked: every lift the built-in program's, every
+/// rule one the plan names, and the built-in program with them valid.
+fn plan_rules_of(plans: &[Plan]) -> Result<BTreeMap<String, PlanRules>, String> {
+    let mut out = BTreeMap::new();
+    for plan in plans {
+        let Some(rules) = &plan.rules else {
+            continue;
+        };
+        let id = plan.id.trim();
+        for (lift, rule) in &rules.lifts {
+            if !Program::builtin().knows(lift) {
+                return Err(format!("plan {id}: unknown exercise {lift:?}"));
+            }
+            if !rules.progressions.contains_key(rule) {
+                return Err(format!(
+                    "plan {id}: {lift} follows {rule:?}, which it doesn't name"
+                ));
+            }
+        }
+        if let Some(program) = rules.applied(&Program::builtin()) {
+            if let Some(p) = crate::program::check(&program).iter().find(|p| p.error) {
+                return Err(format!("plan {id}: {}: {}", p.path, p.message));
+            }
+        }
+        out.insert(id.to_string(), rules.clone());
+    }
+    Ok(out)
 }
 
 /// Each plan: a lower_snake_case id of its own, a name, and one or more
@@ -167,6 +230,27 @@ fn parse_plans(
 pub fn library() -> &'static [LibraryTemplate] {
     static LIBRARY: OnceLock<Vec<LibraryTemplate>> = OnceLock::new();
     LIBRARY.get_or_init(|| load().expect("templates/library.yaml is validated by cargo test"))
+}
+
+/// A plan's own rules, if it has them.
+pub fn plan_rules(plan_id: &str) -> Option<&'static PlanRules> {
+    static RULES: OnceLock<BTreeMap<String, PlanRules>> = OnceLock::new();
+    RULES
+        .get_or_init(|| {
+            parse(SOURCE)
+                .map(|(_, _, rules)| rules)
+                .expect("templates/library.yaml is validated by cargo test")
+        })
+        .get(plan_id)
+}
+
+/// The plan these library entries are, all of it and nothing else.
+pub fn plan_of(library_ids: &[String]) -> Option<&'static LibraryPlan> {
+    let given: HashSet<&str> = library_ids.iter().map(String::as_str).collect();
+    plans().iter().find(|p| {
+        p.library_ids.len() == given.len()
+            && p.library_ids.iter().all(|id| given.contains(id.as_str()))
+    })
 }
 
 /// The validated ready-made plans, in file order. `cargo test` validates
@@ -221,6 +305,18 @@ mod tests {
         assert_eq!(ids("upper_lower"), ["upper", "lower"]);
         assert_eq!(ids("push_pull_legs"), ["push", "pull", "legs"]);
         assert_eq!(ids("full_body"), ["full_body"]);
+        // StrongLifts as written: 5×5, deadlift 1×5.
+        let sl = plan_rules("stronglifts").expect("StrongLifts has its rules");
+        let program = sl.applied(&Program::builtin()).unwrap();
+        for (lift, sets) in [("squat", 5), ("bench_press", 5), ("deadlift", 1)] {
+            match &*program.progression_of(lift) {
+                Progression::Linear { sets: s, reps, .. } => {
+                    assert_eq!((*s, *reps), (Some(sets), 5), "{lift}")
+                }
+                other => panic!("{lift}: {other:?}"),
+            }
+        }
+        assert!(sl.applied(&program).is_none(), "applied once");
         for plan in &plans {
             assert!(
                 !plan.name.is_empty() && !plan.blurb.is_empty(),
@@ -252,5 +348,7 @@ mod tests {
         assert!(parse(&dup).unwrap_err().contains("appears twice"));
         // No plans at all is fine.
         assert!(parse(head).unwrap().1.is_empty());
+        let rule = format!("{head}plans:\n  - id: p\n    name: P\n    templates: [a]\n    rules:\n      progressions: {{}}\n      lifts: {{squat: nope}}\n");
+        assert!(parse(&rule).unwrap_err().contains("doesn't name"));
     }
 }

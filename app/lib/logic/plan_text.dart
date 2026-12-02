@@ -157,10 +157,7 @@ String reasonText(PlanReason r, WeightUnit unit, {required bool bodyweight}) {
       if (r.after > r.before) {
         return c.setsExtra
             .replaceAll('{sets}', sets)
-            .replaceAll(
-              '{muscle}',
-              muscleShortLabels[r.muscle] ?? 'That muscle',
-            );
+            .replaceAll('{muscle}', muscleShort(builtinMuscleKey(r.muscle)));
       }
       return c.setsFloor.replaceAll('{sets}', sets);
     case PlanReasonKind.PLAN_REASON_KIND_RULE:

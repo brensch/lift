@@ -16,6 +16,10 @@ Auth is an App Store Connect API key: APP_STORE_CONNECT_KEY_ID,
 APP_STORE_CONNECT_ISSUER_ID and APP_STORE_CONNECT_PRIVATE_KEY_BASE64 (the .p8
 contents), the same secrets the upload uses.
 
+`--hold` asks for a manual release: once approved the version waits
+(PENDING_DEVELOPER_RELEASE) until `scripts/store_go_live.py` releases it
+with Google Play's, so both stores go live together.
+
 `--dry-run` does every lookup and prints the plan without writing anything.
 """
 
@@ -134,6 +138,11 @@ def parse_args() -> argparse.Namespace:
         "--phased-release", action="store_true", help="Roll out over 7 days after approval"
     )
     parser.add_argument(
+        "--hold",
+        action="store_true",
+        help="Release by hand after approval (store_go_live.py), not as soon as approved",
+    )
+    parser.add_argument(
         "--wait-minutes",
         type=int,
         default=30,
@@ -233,7 +242,30 @@ def version_state(record: dict) -> str:
     return attrs.get("appVersionState") or attrs.get("appStoreState") or "UNKNOWN"
 
 
-def find_or_create_version(asc: AppStoreConnect, app_id: str, version: str) -> dict:
+def release_type(hold: bool) -> str:
+    return "MANUAL" if hold else "AFTER_APPROVAL"
+
+
+def set_release_type(asc: AppStoreConnect, version_id: str, hold: bool) -> None:
+    """How a reused or renamed version goes live once approved."""
+    if version_id == "<new>":
+        return
+    print(f"Release after approval: {release_type(hold)}")
+    asc.patch(
+        f"/appStoreVersions/{version_id}",
+        {
+            "data": {
+                "type": "appStoreVersions",
+                "id": version_id,
+                "attributes": {"releaseType": release_type(hold)},
+            }
+        },
+    )
+
+
+def find_or_create_version(
+    asc: AppStoreConnect, app_id: str, version: str, hold: bool = False
+) -> dict:
     existing = asc.get(
         f"/apps/{app_id}/appStoreVersions",
         {"filter[platform]": "IOS", "filter[versionString]": version, "limit": 5},
@@ -286,7 +318,7 @@ def find_or_create_version(asc: AppStoreConnect, app_id: str, version: str) -> d
                 "attributes": {
                     "platform": "IOS",
                     "versionString": version,
-                    "releaseType": "AFTER_APPROVAL",
+                    "releaseType": release_type(hold),
                 },
                 "relationships": {"app": {"data": {"type": "apps", "id": app_id}}},
             }
@@ -466,8 +498,9 @@ def main() -> int:
 
     app_id = find_app(asc, args.bundle_id)
     build = find_build(asc, app_id, args.version, args.wait_minutes)
-    version = find_or_create_version(asc, app_id, args.version)
+    version = find_or_create_version(asc, app_id, args.version, args.hold)
     version_id = version["id"]
+    set_release_type(asc, version_id, args.hold)
 
     attach_build(asc, version_id, build["id"])
     set_whats_new(asc, version_id, notes)

@@ -146,7 +146,7 @@ impl SyncService for ServerSyncService {
                 checked: Instant::now(),
                 valid_until: i64::MAX,
                 caught_up: Default::default(),
-                legacy: false,
+                by_events: false,
                 pushed: false,
             };
             if let Err(error) = stream.run(inbound, changes).await {
@@ -208,9 +208,11 @@ struct Stream {
     /// pushed before it heard them all) is turned away here, however far
     /// back the ledger's own check reaches.
     caught_up: std::collections::HashSet<String>,
-    /// Opened by an app from before snapshots (`after_seq`): it catches up
-    /// on events from the files, as it always did.
-    legacy: bool,
+    /// Catches up on events from the files, not on the account whole: an
+    /// app from before snapshots (`after_seq`), or one folding by other
+    /// rules than this server's (a release on its way out, or on its way
+    /// in), which folds them itself.
+    by_events: bool,
     /// The device has pushed on this stream, or opened current: what it
     /// pushes from here needs no check against what was written while it
     /// was away.
@@ -253,18 +255,19 @@ impl Stream {
             }
             Ok(None) | Err(_) => return Ok(()),
         };
-        self.legacy = legacy;
-        // One version: an app folding by other rules updates.
-        if !legacy && open.fold != schlift_core::FOLD {
-            return Err(Status::failed_precondition("app_update_required").into());
-        }
+        // An app folding by other rules than this server's can't read the
+        // account whole (a snapshot is this core's), but folds events like
+        // any: it gets those, as an app from before snapshots does.
+        // `MIN_APP_VERSION` is what turns an old app away.
+        let other_rules = !legacy && open.fold != schlift_core::FOLD;
+        self.by_events = legacy || other_rules;
         self.sent = open.after_seq.max(0);
         let (head, last_id) = self
             .db
             .last_written(&self.user_id)
             .await
             .map_err(internal_error)?;
-        if legacy {
+        if self.by_events {
             // An app from before snapshots: the events it lacks, from the
             // files, as it always had them.
             if self.sent > head {
@@ -274,6 +277,26 @@ impl Stream {
                 };
                 let _ = self.send(sync_response::Kind::Events(message)).await;
                 return Ok(());
+            }
+            // One holding another event where this server has its last
+            // (the account was put back from elsewhere) can only start
+            // again from the account whole, which it can't read: it
+            // updates.
+            if other_rules && self.sent > 0 && !open.last_id.is_empty() {
+                let held = if self.sent == head {
+                    last_id
+                } else {
+                    self.db
+                        .events_after(&self.user_id, self.sent - 1, 1)
+                        .await
+                        .map_err(internal_error)?
+                        .first()
+                        .map(|e| e.id.clone())
+                        .unwrap_or_default()
+                };
+                if held != open.last_id {
+                    return Err(Status::failed_precondition("app_update_required").into());
+                }
             }
             if self.send_events(true).await?.is_err() {
                 return Ok(());
@@ -342,7 +365,7 @@ impl Stream {
                 Woke::Up(Ok(None) | Err(_)) => return Ok(()),
                 Woke::Mine(Ok(change)) => self.changed(&change).await?,
                 // Missed some: send everything again.
-                Woke::Mine(Err(_)) if !self.legacy => match self.send_account(&[]).await? {
+                Woke::Mine(Err(_)) if !self.by_events => match self.send_account(&[]).await? {
                     Ok(()) => match self.send_session().await? {
                         Ok(()) => self.send_requests().await?,
                         closed => closed,
@@ -452,7 +475,7 @@ impl Stream {
                 // go (the account whole, naming them).
                 let first = !std::mem::replace(&mut self.pushed, true);
                 let ids: Vec<String> = events.iter().map(|e| e.id.clone()).collect();
-                if first && !self.legacy {
+                if first && !self.by_events {
                     let written = self
                         .db
                         .written_among(&self.user_id, &ids)
@@ -467,7 +490,7 @@ impl Stream {
                 }
                 // Held: partners have them now, this device once written.
                 self.db
-                    .buffer_events(&self.user_id, events, first && self.legacy)
+                    .buffer_events(&self.user_id, events, first && self.by_events)
                     .await
                     .map_err(|e| match e.downcast_ref::<crate::db::ledger::Refused>() {
                         Some(refused) => Status::invalid_argument(refused.0).into(),
@@ -542,7 +565,7 @@ impl Stream {
         if first.seq != self.sent + 1 {
             // Missed some: an app from before snapshots reads them from the
             // files; any other gets the account whole.
-            if self.legacy {
+            if self.by_events {
                 return self.send_events(false).await;
             }
             return self.send_account(&[]).await;

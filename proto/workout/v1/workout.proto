@@ -43,6 +43,41 @@ message Workout {
   // The workout's motivational quote, picked when it started and kept; ""
   // for a workout started before there were any.
   string motivation = 9;
+  // What the person wrote down during it, oldest first.
+  repeated WorkoutNote notes = 10;
+}
+
+// A note written during a workout, against one of its sets or the whole
+// workout: shown in its log with what it is about, and kept with it in the
+// history.
+message WorkoutNote {
+  string id = 1;
+  // When it was written (Unix seconds).
+  int64 at = 2;
+  string text = 3;
+  // The proposed set it is about; "" for the whole workout.
+  string set_id = 4;
+}
+
+// A note from an earlier workout on a lift in this one: what was written
+// about one of its sets, and that set.
+message PastNote {
+  string exercise = 1;
+  string text = 2;
+  int64 at = 3;
+  string workout_id = 4;
+  // The set as done (or as planned, if it never was).
+  float weight = 5;
+  int32 reps = 6;
+}
+
+// Every note written about a set of one lift, newest first: read on the
+// phone only, for the lift's page of notes.
+message ListExerciseNotesRequest {
+  string exercise = 1;
+}
+message ListExerciseNotesResponse {
+  repeated PastNote notes = 1;
 }
 
 message ProposedSet {
@@ -381,6 +416,7 @@ message ExercisePlan {
   // The user has set it by hand (an override is the latest word on it).
   bool overridden = 2;
   MuscleGroup primary_muscle = 3;
+  string primary_muscle_key = 8;
   EquipmentKind equipment = 4;
   // When it was last done (the session's end), 0 = never.
   int64 last_performed_at = 5;
@@ -499,6 +535,9 @@ message GetWorkoutResponse {
   // AnswerEffortRequest applies only to this set. Dismissing it leaves the
   // set unanswered.
   string effort_question_set_id = 16;
+  // The last few notes from earlier workouts on each lift in this one,
+  // newest first, at most three a lift.
+  repeated PastNote past_notes = 17;
   // 13 was rung_outcomes: what each answer led to, for the dialog the
   // banner's question replaced.
   reserved 6, 8, 13;
@@ -821,18 +860,22 @@ message AddLibraryTemplatesResponse {
   reserved "home";
 }
 
-// Weighted hard sets for one muscle over the rolling last 7 days.
-// A completed working set counts 1.0 for the exercise's primary muscle
-// and 0.5 for each secondary; warmups and cancelled sets count 0.
+// Weighted hard sets for one muscle over the program's window. A
+// completed working set counts what its lift's weights say for the muscle
+// (1 a whole set); warmups and cancelled sets count 0.
 message MuscleVolume {
+  // The built-in muscle, or unspecified for one of the program's own: key
+  // says which, always.
   MuscleGroup muscle = 1;
   float completed_sets_7d = 2;
   int32 target_low = 3; // 10
   int32 target_high = 4; // 20
+  string key = 5;
 }
 
 message MuscleRecoveryStatus {
   MuscleGroup muscle = 9;
+  string key = 10;
   int64 hours_remaining = 6; // hours until recovered (0 if recovered)
   bool recovered = 7;
   reserved 1, 2, 3, 4, 5, 8;
@@ -904,6 +947,9 @@ message SuggestionReason {
   NextRule rule = 6;
   // By the day: days from today to the day it's for (0 = today).
   int32 days_until = 7;
+  // By volume: the sets of the behind muscles' gaps the workout closes,
+  // what it was picked on.
+  float score = 8;
 }
 
 enum NextRule {
@@ -917,11 +963,13 @@ message SuggestionMuscle {
   MuscleGroup muscle = 1;
   float sets_7d = 2; // weighted hard sets in the last 7 days
   int32 target = 3; // the band's floor (10)
+  string key = 4;
 }
 
 message RecoveringMuscle {
   MuscleGroup muscle = 1;
   int32 hours_remaining = 2; // rounded up
+  string key = 3;
 }
 
 // One pass through the rotation, each template once with three working
@@ -943,14 +991,18 @@ message RotationAddition {
   // One of the two: the user's template, or the library entry.
   string template_id = 1;
   string library_id = 2;
-  // The muscles, in Home's order.
+  // The muscles, in Home's order: the built-in ones (unspecified for a
+  // program's own), and every one by key.
   repeated MuscleGroup muscles = 3;
+  repeated string muscle_keys = 4;
 }
 
 message RotationWarning {
   RotationWarningKind kind = 1;
-  // GAP: every muscle nothing trains.
+  // GAP: every muscle nothing trains (the built-in ones, and every one by
+  // key).
   repeated MuscleGroup muscles = 2;
+  repeated string muscle_keys = 6;
   // OVERLAP: the two templates.
   repeated string template_ids = 3;
   // OVERLAP: lifts the two share, and the smaller template's count.
@@ -1117,6 +1169,18 @@ message SetWorkoutSessionRequest {
   string session_id = 2;
 }
 
+// A note written, or one changed: an empty `note_id` writes a new one at
+// `written_at` (0: now) about `set_id` (a proposed set of the workout; ""
+// for the whole workout); one naming a note replaces its text, and empty
+// text removes it.
+message WriteWorkoutNoteRequest {
+  string workout_id = 1;
+  string note_id = 2;
+  string text = 3;
+  int64 written_at = 4;
+  string set_id = 5;
+}
+
 message WorkoutMutation {
   oneof mutation {
     CompleteSetRequest complete_set = 11;
@@ -1132,6 +1196,7 @@ message WorkoutMutation {
     SetWorkoutSessionRequest set_session = 26;
     AnswerRungRequest answer_rung = 27;
     AnswerEffortRequest answer_effort = 28;
+    WriteWorkoutNoteRequest write_note = 29;
   }
   reserved 1, 2, 10, 12, 15, 16, 21, 22;
   reserved "event_id", "client_created_at", "skip_rest", "cancel_proposed_set", "rate_exercise";
@@ -1426,10 +1491,57 @@ message ExerciseInfo {
   string name = 2;
   string short_name = 3;
   EquipmentKind equipment = 4;
-  repeated MuscleGroup muscles = 5; // primary first
+  // The built-in muscles it trains, primary first.
+  repeated MuscleGroup muscles = 5;
   string description = 6;
   string class_name = 7;
   string progression = 8;
+  // What one working set counts for each muscle it trains, most first.
+  repeated MuscleWeight weights = 9;
+  Measure measure = 10;
+  bool per_side = 11;
+  // One of the built-in program's: it can be changed, not removed.
+  bool builtin = 12;
+  // Its weights are its own, not the built-in rule from its muscles.
+  bool own_weights = 13;
+}
+
+message MuscleWeight {
+  // The muscle's key.
+  string muscle = 1;
+  // Of a set: 1 a whole one.
+  float sets = 2;
+}
+
+// One muscle the program counts.
+message MuscleInfo {
+  string key = 1;
+  string name = 2;
+  string short_name = 3;
+  // chest, back, shoulders, arms, legs, glutes or core: where the picker
+  // groups its lifts.
+  string region = 4;
+  // Counted on Home and by the suggestion.
+  bool tracked = 5;
+  // Its weekly band in sets, and whether it is its own (not the
+  // program's).
+  int32 target_low = 6;
+  int32 target_high = 7;
+  bool own_target = 8;
+  int64 recovery_hours = 9;
+  bool own_recovery = 10;
+  // One of the ten every program had: unspecified for a program's own.
+  MuscleGroup builtin = 11;
+}
+
+// The classes a lift can be in: how its reps, rest and warmups go.
+message ClassInfo {
+  string name = 1;
+  int32 rep_low = 2;
+  int32 rep_high = 3;
+  int32 rest_seconds = 4;
+  bool warmups = 5;
+  string progression = 6;
 }
 
 // Bar and plates in one unit's own scale, heaviest plate first.
@@ -1444,6 +1556,9 @@ message ListExercisesResponse {
   repeated ExerciseInfo exercises = 1;
   PlateProfile lb = 2;
   PlateProfile kg = 3;
+  // In Home's order.
+  repeated MuscleInfo muscles = 4;
+  repeated ClassInfo classes = 5;
 }
 
 // --- Service Definition ---

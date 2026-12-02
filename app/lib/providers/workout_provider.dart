@@ -9,6 +9,8 @@ import 'package:fixnum/fixnum.dart';
 import '../gen/copy.dart';
 import '../logic/motivation.dart';
 import '../gen/workout/v1/settings.pb.dart' show WeightUnit;
+import '../gen/workout/v1/account.pb.dart'
+    show ExerciseDraft, ImportFileResponse, PreviewImportResponse;
 import '../gen/workout/v1/workout.pb.dart';
 import '../gen/workout/v1/wearable.pb.dart';
 import '../services/first_workout.dart';
@@ -24,6 +26,7 @@ import '../services/notification_service.dart';
 import '../services/health_service.dart' show HealthService;
 import '../services/error_modal_service.dart';
 import '../logic/exercises.dart';
+import '../logic/program_doc.dart';
 import '../services/grpc_client.dart';
 import '../services/app_logger.dart';
 import '../theme/schlift_spec.dart';
@@ -60,6 +63,24 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   Set<String> _firstTimeSets = {};
   List<ExerciseLog> _logs = [];
   WorkoutSummary? _summary;
+  List<PastNote> _pastNotes = const [];
+
+  /// The note being written over the status bar: open or not, what it is
+  /// about (a proposed set id; '' the whole workout) and its words so far.
+  /// Here, not in the bar, so it stays as pages change under it.
+  bool _noteOpen = false;
+  String _noteSetId = '';
+
+  /// The set the note box's set tab is on, whichever tab is chosen.
+  String _noteSetTarget = '';
+
+  /// The note being changed in the box; '' while writing a new one.
+  String _noteEditing = '';
+
+  /// Counts the times the box was opened afresh: its key, so it starts on
+  /// the words it was opened with.
+  int _noteOpenings = 0;
+  String noteDraft = '';
   String _rungQuestion = '';
   String _effortQuestion = '';
   // The set just done: the banner keeps its circle until [_askedUntil], so
@@ -181,6 +202,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _firstTimeSets = response.firstTimeSetIds.toSet();
     _logs = List.of(response.exerciseLogs);
     _summary = response.hasSummary() ? response.summary : null;
+    _pastNotes = List.of(response.pastNotes);
     _rungQuestion = response.rungQuestionSetId;
     _effortQuestion = response.effortQuestionSetId;
     _nextUp = response.hasNextUpSet() ? response.nextUpSet : null;
@@ -540,6 +562,92 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// sets per exercise, and its time.
   WorkoutSummary? get summary => _summary;
 
+  /// Notes from earlier workouts about [exercise]'s sets, newest first.
+  List<PastNote> pastNotesFor(String exercise) =>
+      _pastNotes.where((n) => n.exercise == exercise).toList();
+
+  bool get noteOpen => _noteOpen;
+  String get noteSetId => _noteSetId;
+  String get noteSetTarget => _noteSetTarget;
+  String get noteEditing => _noteEditing;
+  int get noteOpenings => _noteOpenings;
+
+  /// The set a new note is about by default: the last you did, else the
+  /// one in hand; '' when there is neither.
+  String get defaultNoteSetId {
+    final done = [..._completed]
+      ..sort((a, b) => a.endedAt.compareTo(b.endedAt));
+    final mine = done.where((c) => c.workoutId == _workout?.id);
+    if (mine.isNotEmpty) return mine.last.proposedSetId;
+    return doneTargetSet?.id ?? '';
+  }
+
+  /// Open the note box over the status bar, about [setId] (the default
+  /// set when null); a second tap closes it, keeping the words.
+  void toggleNote({String? setId}) {
+    if (_noteOpen) {
+      _noteOpen = false;
+    } else {
+      // A note that was being changed isn't carried into a new one.
+      if (_noteEditing.isNotEmpty) noteDraft = '';
+      _noteEditing = '';
+      _noteSetTarget = setId ?? defaultNoteSetId;
+      _noteSetId = _noteSetTarget;
+      _noteOpen = true;
+      _noteOpenings++;
+    }
+    notifyListeners();
+  }
+
+  /// Open the note box on [setId] ('' the whole workout): to change [note]
+  /// when given (its words in the box, its set fixed), else to write a new
+  /// one, keeping any words already written.
+  void openNote({required String setId, WorkoutNote? note}) {
+    if (note != null) {
+      noteDraft = note.text;
+      _noteEditing = note.id;
+    } else {
+      if (_noteEditing.isNotEmpty) noteDraft = '';
+      _noteEditing = '';
+    }
+    _noteSetId = setId;
+    _noteSetTarget = setId.isNotEmpty ? setId : defaultNoteSetId;
+    _noteOpen = true;
+    _noteOpenings++;
+    notifyListeners();
+  }
+
+  /// The box's tabs: about its set (true) or the whole workout.
+  void setNoteAboutSet(bool aboutSet) {
+    _noteSetId = aboutSet ? _noteSetTarget : '';
+    notifyListeners();
+  }
+
+  void closeNote() {
+    _noteOpen = false;
+    notifyListeners();
+  }
+
+  /// Write the note box's words about its set, and close it.
+  /// A note being changed keeps its set; empty words remove it.
+  Future<void> saveNote() async {
+    final text = noteDraft.trim();
+    final editing = _noteEditing;
+    _noteOpen = false;
+    _noteEditing = '';
+    noteDraft = '';
+    notifyListeners();
+    if (text.isNotEmpty || editing.isNotEmpty) {
+      await writeNote(text, noteId: editing, setId: _noteSetId);
+    }
+  }
+
+  /// Remove the note being changed in the box.
+  Future<void> deleteEditedNote() async {
+    noteDraft = '';
+    await saveNote();
+  }
+
   /// The ramp set whose "how many more could you have done?" is open, or
   /// '' when none: the core decides (done in full, unanswered, the latest
   /// set, nothing lifted since).
@@ -732,6 +840,10 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _firstTimeSets = {};
     _logs = [];
     _summary = null;
+    _pastNotes = const [];
+    _noteOpen = false;
+    _noteEditing = '';
+    noteDraft = '';
     _rungQuestion = '';
     _effortQuestion = '';
     _endAsking();
@@ -772,7 +884,9 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   Future<List<ProgramProblem>> setProgramDocument(
     Map<String, dynamic> document,
   ) async {
-    final res = await _service.setProgram(jsonEncode(document));
+    final res = await _service.setProgram(
+      jsonEncode(ProgramDoc(document).withoutDerived()),
+    );
     final errors = res.problems.where((p) => p.error).toList();
     if (errors.isEmpty) await refreshHome();
     return errors;
@@ -781,6 +895,23 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// One earlier program, its document included.
   Future<GetProgramVersionResponse> getProgramVersion(String id) =>
       _service.getProgramVersion(id);
+
+  /// What a Strong or Hevy export holds, its weights read in [unit] when
+  /// it doesn't say.
+  Future<PreviewImportResponse> previewImport(String csv, WeightUnit unit) =>
+      _service.previewImport(csv, unit);
+
+  /// Bring in a Strong or Hevy export, then plan Home again.
+  Future<ImportFileResponse> importFile(
+    String csv,
+    WeightUnit unit,
+    Map<String, String> exercises,
+    List<ExerciseDraft> newExercises,
+  ) async {
+    final done = await _service.importFile(csv, unit, exercises, newExercises);
+    await refreshHome();
+    return done;
+  }
 
   /// Back to the built-in rules, or to the earlier program [to]'s, the
   /// workouts as they are now kept.
@@ -922,6 +1053,25 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     );
     _keepInBanner(proposedSetId);
     notifyListeners();
+  }
+
+  /// A note on the workout under way: a new one ([noteId] empty) about
+  /// [setId] ('' the whole workout), or one changed; empty [text] removes
+  /// it.
+  Future<void> writeNote(
+    String text, {
+    String noteId = '',
+    String setId = '',
+  }) async {
+    if (_workout == null) return;
+    await _mutate(
+      WorkoutMutation()
+        ..writeNote = (WriteWorkoutNoteRequest()
+          ..workoutId = _workoutId
+          ..noteId = noteId
+          ..setId = setId
+          ..text = text),
+    );
   }
 
   Future<void> deleteCompletedSet(String completedSetId) async {
@@ -1282,13 +1432,17 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Forget everything: the account was closed (signed out).
   Future<void> clear() async {
-    if (!_sandbox) await NotificationService.cancelAll();
+    // The account is forgotten before anything is waited on: the next
+    // account opens straight after this is called, and Home must not show
+    // it this one's state meanwhile (it would take this one's walkthrough
+    // and setup for its own).
     _wasResting = false;
     _clearWorkout();
     _resetWearHeartRateBuffer();
     _setHome(null);
     _userId = null;
     notifyListeners();
+    if (!_sandbox) await NotificationService.cancelAll();
   }
 
   // ── Heart rate from the watch ──

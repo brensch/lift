@@ -3,12 +3,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../gen/copy.dart';
+import '../screens/program/exercise_edit_screen.dart';
+import '../screens/program/rule_fields.dart';
 import '../gen/workout/v1/workout.pb.dart' show ExercisePlan;
 import '../gen/workout/v1/workout.pbenum.dart';
 import '../logic/exercises.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_spec.dart';
 import 'dialogs/confirm_dialog.dart';
+import 'common/flat.dart';
 import 'exercise_graphic.dart';
 import '../theme/app_icons.dart';
 
@@ -195,6 +198,13 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
     return false;
   }
 
+  /// A lift of the person's own, made in the editor and picked.
+  Future<void> _newExercise() async {
+    final key = await editExercise(context);
+    if (key == null || !mounted) return;
+    setState(() => _selected.add(key));
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
@@ -241,73 +251,66 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
                                   ),
                                 ),
                               ),
+                              TextButton.icon(
+                                onPressed: _newExercise,
+                                icon: const Icon(AppIcons.add),
+                                label: Text(copy.exerciseEditor.newButton),
+                              ),
                             ],
                           ),
                         ),
                       ],
                     ),
                   ),
-                  // search: on the same 20 inset as the filters and the list
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                  // search: a full-width line, hairline under it
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border(
+                        top: BorderSide(color: context.tokens.hairline),
+                        bottom: BorderSide(color: context.tokens.hairline),
+                      ),
+                    ),
                     child: TextField(
                       controller: _searchController,
                       decoration: InputDecoration(
                         hintText: copy.exercisePicker.searchHint,
                         prefixIcon: const Icon(AppIcons.search, size: 20),
-                        isDense: true,
-                        filled: true,
-                        fillColor: colorScheme.surfaceContainerHighest
-                            .withValues(alpha: 0.3),
-                        border: OutlineInputBorder(
-                          borderRadius: context.tokens.brSm,
-                          borderSide: BorderSide(color: colorScheme.outline),
-                        ),
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        filled: false,
                         contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 12,
+                          vertical: 14,
                         ),
                       ),
                     ),
                   ),
-                  // body-part filters
-                  SizedBox(
-                    height: 40,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      children: [
-                        _FilterChip(
-                          label: copy.exercisePicker.all,
-                          color: colorScheme.primary,
-                          selected: _filter == null,
-                          onTap: () => setState(() => _filter = null),
-                        ),
-                        for (final part in BodyPart.values)
-                          _FilterChip(
-                            label: bodyPartLabels[part]!,
-                            color: bodyPartColor(context, part),
-                            selected: _filter == part,
-                            // In its colour, like the tags on the rows below.
-                            alwaysOutlined: true,
-                            onTap: () => setState(
-                              () => _filter = _filter == part ? null : part,
-                            ),
-                          ),
-                        if (_equipment != null)
-                          _FilterChip(
-                            label: _showMachines
-                                ? copy.exercisePicker.hideMachines
-                                : copy.exercisePicker.showMachines,
-                            color: colorScheme.tertiary,
-                            selected: _showMachines,
-                            onTap: () => _setShowMachines(!_showMachines),
-                          ),
-                      ],
+                  // body-part filters: tabs, the chosen one in its colour
+                  FlatScrollTabs(
+                    labels: [
+                      copy.exercisePicker.all,
+                      for (final part in BodyPart.values) bodyPartLabels[part]!,
+                    ],
+                    colors: [
+                      context.tokens.text,
+                      for (final part in BodyPart.values)
+                        bodyPartColor(context, part),
+                    ],
+                    selected: _filter == null ? 0 : _filter!.index + 1,
+                    onSelect: (i) => setState(
+                      () => _filter = i == null || i == 0
+                          ? null
+                          : BodyPart.values[i - 1],
                     ),
+                    toggles: true,
                   ),
-                  const SizedBox(height: 4),
-                  // list
+                  if (_equipment != null)
+                    SwitchRow(
+                      label: copy.exercisePicker.showMachines,
+                      value: _showMachines,
+                      onChanged: _setShowMachines,
+                    ),
+                  // list: rows edge to edge, a hairline under each
                   Expanded(
                     child: filtered.isEmpty
                         ? Center(
@@ -316,16 +319,10 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
                               style: TextStyle(color: colorScheme.outline),
                             ),
                           )
-                        : ListView.separated(
+                        : ListView.builder(
                             controller: scrollController,
-                            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                            padding: const EdgeInsets.only(bottom: 24),
                             itemCount: filtered.length,
-                            separatorBuilder: (_, __) => Divider(
-                              height: 1,
-                              color: colorScheme.outline.withValues(
-                                alpha: 0.15,
-                              ),
-                            ),
                             itemBuilder: (context, i) {
                               final info = filtered[i];
                               return _ExerciseRow(
@@ -366,59 +363,6 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
   }
 }
 
-class _FilterChip extends StatelessWidget {
-  final String label;
-  final Color color;
-  final bool selected;
-  final bool alwaysOutlined;
-  final VoidCallback onTap;
-
-  const _FilterChip({
-    required this.label,
-    required this.color,
-    required this.selected,
-    required this.onTap,
-    this.alwaysOutlined = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            color: selected
-                ? color
-                : colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-            borderRadius: context.tokens.brLg,
-            border: Border.all(
-              color: alwaysOutlined && !selected
-                  ? color
-                  : colorScheme.outline.withValues(alpha: 0.4),
-              width: alwaysOutlined && !selected ? 2 : 1.5,
-            ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: context.tokens.size.body,
-              fontWeight: context.tokens.weight.heavy,
-              color: selected
-                  ? colorScheme.surface
-                  : (alwaysOutlined ? color : colorScheme.onSurface),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _ExerciseRow extends StatelessWidget {
   final CatalogExercise info;
   final bool selected;
@@ -432,77 +376,57 @@ class _ExerciseRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: context.tokens.brMd,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          children: [
-            // thumbnail tile
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: colorScheme.surfaceContainerHighest.withValues(
-                  alpha: 0.25,
-                ),
-                borderRadius: context.tokens.brMd,
+    final t = context.tokens;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: FlatSection.margin,
+            vertical: 8,
+          ),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: t.hairline)),
+          ),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 56,
+                height: 56,
+                child: ExerciseGraphic(exercise: info.key, size: 56),
               ),
-              alignment: Alignment.center,
-              child: ExerciseGraphic(exercise: info.key, size: 60),
-            ),
-            const SizedBox(width: 14),
-            // name + tags
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    info.name,
-                    style: TextStyle(
-                      fontSize: context.tokens.size.bodyLg,
-                      fontWeight: context.tokens.weight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: [
-                      for (final part in info.bodyParts) _Tag(part: part),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            // add / added toggle
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: selected
-                    ? colorScheme.primary
-                    : colorScheme.surfaceContainerHighest.withValues(
-                        alpha: 0.3,
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      info.name,
+                      style: TextStyle(
+                        fontSize: t.size.bodyLg,
+                        fontWeight: t.weight.bold,
+                        color: t.text,
                       ),
-                border: Border.all(
-                  color: selected
-                      ? colorScheme.primary
-                      : colorScheme.outline.withValues(alpha: 0.5),
-                  width: 1.5,
+                    ),
+                    const SizedBox(height: 2),
+                    Wrap(
+                      spacing: 10,
+                      children: [
+                        for (final part in info.bodyParts) _Tag(part: part),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-              child: Icon(
+              const SizedBox(width: 12),
+              Icon(
                 selected ? AppIcons.check : AppIcons.add,
-                size: 20,
-                color: selected ? colorScheme.surface : colorScheme.onSurface,
+                size: t.size.title,
+                color: selected ? t.primary : t.muted,
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -515,22 +439,12 @@ class _Tag extends StatelessWidget {
   const _Tag({required this.part});
 
   @override
-  Widget build(BuildContext context) {
-    final color = bodyPartColor(context, part);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
-        borderRadius: context.tokens.brXs,
-      ),
-      child: Text(
-        bodyPartLabels[part]!,
-        style: TextStyle(
-          fontSize: context.tokens.size.small,
-          fontWeight: context.tokens.weight.heavy,
-          color: color,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Text(
+    bodyPartLabels[part]!,
+    style: TextStyle(
+      fontSize: context.tokens.size.small,
+      fontWeight: context.tokens.weight.heavy,
+      color: bodyPartColor(context, part),
+    ),
+  );
 }

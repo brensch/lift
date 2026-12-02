@@ -94,6 +94,7 @@
         "last_performed_at": 1789761232,
         "overridden": false,
         "primary_muscle": 1,
+        "primary_muscle_key": "quads",
         "step": 5.0
       },
       {
@@ -167,6 +168,7 @@
         "last_performed_at": 1789501754,
         "overridden": false,
         "primary_muscle": 4,
+        "primary_muscle_key": "chest",
         "step": 5.0
       },
       {
@@ -240,6 +242,7 @@
         "last_performed_at": 1789761232,
         "overridden": false,
         "primary_muscle": 5,
+        "primary_muscle_key": "back",
         "step": 5.0
       },
       {
@@ -313,6 +316,7 @@
         "last_performed_at": 1789761232,
         "overridden": false,
         "primary_muscle": 6,
+        "primary_muscle_key": "shoulders",
         "step": 5.0
       },
       {
@@ -386,6 +390,7 @@
         "last_performed_at": 1789501754,
         "overridden": false,
         "primary_muscle": 5,
+        "primary_muscle_key": "back",
         "step": 5.0
       },
       {
@@ -438,6 +443,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 3,
+        "primary_muscle_key": "glutes",
         "step": 5.0
       },
       {
@@ -490,6 +496,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 1,
+        "primary_muscle_key": "quads",
         "step": 5.0
       },
       {
@@ -542,6 +549,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 2,
+        "primary_muscle_key": "hamstrings",
         "step": 5.0
       },
       {
@@ -594,6 +602,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 3,
+        "primary_muscle_key": "glutes",
         "step": 5.0
       },
       {
@@ -646,6 +655,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 1,
+        "primary_muscle_key": "quads",
         "step": 5.0
       },
       {
@@ -698,6 +708,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 2,
+        "primary_muscle_key": "hamstrings",
         "step": 5.0
       },
       {
@@ -750,6 +761,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 4,
+        "primary_muscle_key": "chest",
         "step": 5.0
       },
       {
@@ -802,6 +814,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 4,
+        "primary_muscle_key": "chest",
         "step": 5.0
       },
       {
@@ -854,6 +867,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 4,
+        "primary_muscle_key": "chest",
         "step": 5.0
       },
       {
@@ -906,6 +920,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 4,
+        "primary_muscle_key": "chest",
         "step": 5.0
       },
       {
@@ -958,6 +973,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 4,
+        "primary_muscle_key": "chest",
         "step": 5.0
       },
       {
@@ -1010,6 +1026,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 4,
+        "primary_muscle_key": "chest",
         "step": 0.0
       },
       {
@@ -1062,6 +1079,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 4,
+        "primary_muscle_key": "chest",
         "step": 0.0
       },
       {
@@ -1114,6 +1132,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 4,
+        "primary_muscle_key": "chest",
         "step": 5.0
       },
       {
@@ -1166,6 +1185,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 4,
+        "primary_muscle_key": "chest",
         "step": 5.0
       },
       {
@@ -1218,6 +1238,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 5,
+        "primary_muscle_key": "back",
         "step": 0.0
       },
       {
@@ -1270,6 +1291,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 5,
+        "primary_muscle_key": "back",
         "step": 0.0
       },
       {
@@ -1322,6 +1344,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 5,
+        "primary_muscle_key": "back",
         "step": 5.0
       },
       {
@@ -1374,6 +1397,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 5,
+        "primary_muscle_key": "back",
         "step": 5.0
       },
       {
@@ -1426,6 +1450,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 5,
+        "primary_muscle_key": "back",
         "step": 5.0
       },
       {
@@ -1478,6 +1503,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 5,
+        "primary_muscle_key": "back",
         "step": 5.0
       },
       {
@@ -1530,6 +1556,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 5,
+        "primary_muscle_key": "back",
         "step": 5.0
       },
       {
@@ -1582,6 +1609,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 6,
+        "primary_muscle_key": "shoulders",
         "step": 5.0
       },
       {
@@ -1634,6 +1662,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 5,
+        "primary_muscle_key": "back",
         "step": 5.0
       },
       {
@@ -1686,6 +1715,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 5,
+        "primary_muscle_key": "back",
         "step": 0.0
       },
       {
@@ -1738,6 +1768,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 6,
+        "primary_muscle_key": "shoulders",
         "step": 5.0
       },
       {
@@ -1790,6 +1821,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 6,
+        "primary_muscle_key": "shoulders",
         "step": 5.0
       },
       {
@@ -1842,6 +1874,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 6,
+        "primary_muscle_key": "shoulders",
         "step": 5.0
       },
       {
@@ -1894,6 +1927,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 6,
+        "primary_muscle_key": "shoulders",
         "step": 5.0
       },
       {
@@ -1946,6 +1980,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 6,
+        "primary_muscle_key": "shoulders",
         "step": 5.0
       },
       {
@@ -1998,6 +2033,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 6,
+        "primary_muscle_key": "shoulders",
         "step": 5.0
       },
       {
@@ -2050,6 +2086,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 7,
+        "primary_muscle_key": "biceps",
         "step": 5.0
       },
       {
@@ -2102,6 +2139,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 7,
+        "primary_muscle_key": "biceps",
         "step": 5.0
       },
       {
@@ -2154,6 +2192,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 7,
+        "primary_muscle_key": "biceps",
         "step": 5.0
       },
       {
@@ -2206,6 +2245,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 7,
+        "primary_muscle_key": "biceps",
         "step": 5.0
       },
       {
@@ -2258,6 +2298,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 7,
+        "primary_muscle_key": "biceps",
         "step": 5.0
       },
       {
@@ -2310,6 +2351,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 7,
+        "primary_muscle_key": "biceps",
         "step": 5.0
       },
       {
@@ -2362,6 +2404,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 8,
+        "primary_muscle_key": "triceps",
         "step": 5.0
       },
       {
@@ -2414,6 +2457,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 8,
+        "primary_muscle_key": "triceps",
         "step": 5.0
       },
       {
@@ -2466,6 +2510,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 8,
+        "primary_muscle_key": "triceps",
         "step": 5.0
       },
       {
@@ -2518,6 +2563,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 8,
+        "primary_muscle_key": "triceps",
         "step": 5.0
       },
       {
@@ -2570,6 +2616,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 8,
+        "primary_muscle_key": "triceps",
         "step": 0.0
       },
       {
@@ -2622,6 +2669,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 8,
+        "primary_muscle_key": "triceps",
         "step": 5.0
       },
       {
@@ -2674,6 +2722,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 1,
+        "primary_muscle_key": "quads",
         "step": 5.0
       },
       {
@@ -2726,6 +2775,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 1,
+        "primary_muscle_key": "quads",
         "step": 5.0
       },
       {
@@ -2778,6 +2828,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 1,
+        "primary_muscle_key": "quads",
         "step": 5.0
       },
       {
@@ -2830,6 +2881,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 1,
+        "primary_muscle_key": "quads",
         "step": 5.0
       },
       {
@@ -2882,6 +2934,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 1,
+        "primary_muscle_key": "quads",
         "step": 5.0
       },
       {
@@ -2934,6 +2987,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 1,
+        "primary_muscle_key": "quads",
         "step": 5.0
       },
       {
@@ -2986,6 +3040,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 1,
+        "primary_muscle_key": "quads",
         "step": 5.0
       },
       {
@@ -3038,6 +3093,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 9,
+        "primary_muscle_key": "calves",
         "step": 5.0
       },
       {
@@ -3090,6 +3146,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 9,
+        "primary_muscle_key": "calves",
         "step": 5.0
       },
       {
@@ -3142,6 +3199,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 2,
+        "primary_muscle_key": "hamstrings",
         "step": 0.0
       },
       {
@@ -3194,6 +3252,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 2,
+        "primary_muscle_key": "hamstrings",
         "step": 5.0
       },
       {
@@ -3246,6 +3305,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 3,
+        "primary_muscle_key": "glutes",
         "step": 5.0
       },
       {
@@ -3298,6 +3358,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 3,
+        "primary_muscle_key": "glutes",
         "step": 5.0
       },
       {
@@ -3350,6 +3411,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 3,
+        "primary_muscle_key": "glutes",
         "step": 5.0
       },
       {
@@ -3402,6 +3464,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 3,
+        "primary_muscle_key": "glutes",
         "step": 5.0
       },
       {
@@ -3454,6 +3517,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 3,
+        "primary_muscle_key": "glutes",
         "step": 0.0
       },
       {
@@ -3506,6 +3570,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 3,
+        "primary_muscle_key": "glutes",
         "step": 0.0
       },
       {
@@ -3558,6 +3623,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 3,
+        "primary_muscle_key": "glutes",
         "step": 5.0
       },
       {
@@ -3610,6 +3676,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 3,
+        "primary_muscle_key": "glutes",
         "step": 5.0
       },
       {
@@ -3662,6 +3729,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 1,
+        "primary_muscle_key": "quads",
         "step": 5.0
       },
       {
@@ -3714,6 +3782,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 10,
+        "primary_muscle_key": "core",
         "step": 0.0
       },
       {
@@ -3766,6 +3835,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 10,
+        "primary_muscle_key": "core",
         "step": 0.0
       },
       {
@@ -3818,6 +3888,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 10,
+        "primary_muscle_key": "core",
         "step": 5.0
       },
       {
@@ -3870,6 +3941,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 10,
+        "primary_muscle_key": "core",
         "step": 5.0
       },
       {
@@ -3922,6 +3994,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 10,
+        "primary_muscle_key": "core",
         "step": 0.0
       },
       {
@@ -3974,6 +4047,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 10,
+        "primary_muscle_key": "core",
         "step": 0.0
       },
       {
@@ -4026,6 +4100,7 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 10,
+        "primary_muscle_key": "core",
         "step": 0.0
       },
       {
@@ -4078,12 +4153,13 @@
         "last_performed_at": 0,
         "overridden": false,
         "primary_muscle": 10,
+        "primary_muscle_key": "core",
         "step": 0.0
       }
     ],
     "program": {
       "author": "migration",
-      "builtin_rules": true,
+      "builtin_rules": false,
       "id": "0592f2b2-c385-5fa5-a9a2-bec9bd529898",
       "name": "Schlift",
       "note": "",
@@ -4092,51 +4168,61 @@
     "recovery": [
       {
         "hours_remaining": 0,
+        "key": "chest",
         "muscle": 4,
         "recovered": true
       },
       {
         "hours_remaining": 0,
+        "key": "back",
         "muscle": 5,
         "recovered": true
       },
       {
         "hours_remaining": 0,
+        "key": "shoulders",
         "muscle": 6,
         "recovered": true
       },
       {
         "hours_remaining": 0,
+        "key": "biceps",
         "muscle": 7,
         "recovered": true
       },
       {
         "hours_remaining": 0,
+        "key": "triceps",
         "muscle": 8,
         "recovered": true
       },
       {
         "hours_remaining": 0,
+        "key": "quads",
         "muscle": 1,
         "recovered": true
       },
       {
         "hours_remaining": 0,
+        "key": "hamstrings",
         "muscle": 2,
         "recovered": true
       },
       {
         "hours_remaining": 0,
+        "key": "glutes",
         "muscle": 3,
         "recovered": true
       },
       {
         "hours_remaining": 0,
+        "key": "calves",
         "muscle": 9,
         "recovered": true
       },
       {
         "hours_remaining": 0,
+        "key": "core",
         "muscle": 10,
         "recovered": true
       }
@@ -4145,6 +4231,10 @@
       "additions": [
         {
           "library_id": "lower",
+          "muscle_keys": [
+            "calves",
+            "core"
+          ],
           "muscles": [
             9,
             10
@@ -4153,6 +4243,10 @@
         },
         {
           "library_id": "legs",
+          "muscle_keys": [
+            "calves",
+            "core"
+          ],
           "muscles": [
             9,
             10
@@ -4161,6 +4255,9 @@
         },
         {
           "library_id": "core",
+          "muscle_keys": [
+            "core"
+          ],
           "muscles": [
             10
           ],
@@ -4168,6 +4265,9 @@
         },
         {
           "library_id": "bodyweight",
+          "muscle_keys": [
+            "core"
+          ],
           "muscles": [
             10
           ],
@@ -4175,6 +4275,9 @@
         },
         {
           "library_id": "machines_only",
+          "muscle_keys": [
+            "calves"
+          ],
           "muscles": [
             9
           ],
@@ -4184,60 +4287,70 @@
       "volume": [
         {
           "completed_sets_7d": 3.0,
+          "key": "chest",
           "muscle": 4,
           "target_high": 20,
           "target_low": 10
         },
         {
           "completed_sets_7d": 6.0,
+          "key": "back",
           "muscle": 5,
           "target_high": 20,
           "target_low": 10
         },
         {
           "completed_sets_7d": 4.5,
+          "key": "shoulders",
           "muscle": 6,
           "target_high": 20,
           "target_low": 10
         },
         {
           "completed_sets_7d": 1.5,
+          "key": "biceps",
           "muscle": 7,
           "target_high": 20,
           "target_low": 10
         },
         {
           "completed_sets_7d": 3.0,
+          "key": "triceps",
           "muscle": 8,
           "target_high": 20,
           "target_low": 10
         },
         {
           "completed_sets_7d": 6.0,
+          "key": "quads",
           "muscle": 1,
           "target_high": 20,
           "target_low": 10
         },
         {
           "completed_sets_7d": 1.5,
+          "key": "hamstrings",
           "muscle": 2,
           "target_high": 20,
           "target_low": 10
         },
         {
           "completed_sets_7d": 4.5,
+          "key": "glutes",
           "muscle": 3,
           "target_high": 20,
           "target_low": 10
         },
         {
           "completed_sets_7d": 0.0,
+          "key": "calves",
           "muscle": 9,
           "target_high": 20,
           "target_low": 10
         },
         {
           "completed_sets_7d": 0.0,
+          "key": "core",
           "muscle": 10,
           "target_high": 20,
           "target_low": 10
@@ -4246,6 +4359,10 @@
       "warnings": [
         {
           "kind": 1,
+          "muscle_keys": [
+            "calves",
+            "core"
+          ],
           "muscles": [
             9,
             10
@@ -4260,16 +4377,43 @@
     "suggestion_reason": {
       "behind": [
         {
+          "key": "biceps",
+          "muscle": 7,
+          "sets_7d": 1.0,
+          "target": 10
+        },
+        {
+          "key": "triceps",
+          "muscle": 8,
+          "sets_7d": 3.5,
+          "target": 10
+        },
+        {
+          "key": "chest",
           "muscle": 4,
           "sets_7d": 4.0,
           "target": 10
         },
         {
+          "key": "shoulders",
+          "muscle": 6,
+          "sets_7d": 5.0,
+          "target": 10
+        },
+        {
+          "key": "glutes",
+          "muscle": 3,
+          "sets_7d": 5.5,
+          "target": 10
+        },
+        {
+          "key": "quads",
           "muscle": 1,
           "sets_7d": 6.0,
           "target": 10
         },
         {
+          "key": "back",
           "muscle": 5,
           "sets_7d": 7.0,
           "target": 10
@@ -4279,7 +4423,8 @@
       "fallback": false,
       "first_lift_recovering": null,
       "recovering": [],
-      "rule": 0
+      "rule": 0,
+      "score": 15.0
     },
     "template_plans": [
       {
@@ -4357,6 +4502,7 @@
             "last_performed_at": 1789761232,
             "overridden": false,
             "primary_muscle": 1,
+            "primary_muscle_key": "quads",
             "step": 5.0
           },
           {
@@ -4430,6 +4576,7 @@
             "last_performed_at": 1789501754,
             "overridden": false,
             "primary_muscle": 5,
+            "primary_muscle_key": "back",
             "step": 5.0
           },
           {
@@ -4503,6 +4650,7 @@
             "last_performed_at": 1789501754,
             "overridden": false,
             "primary_muscle": 4,
+            "primary_muscle_key": "chest",
             "step": 5.0
           }
         ],
@@ -4583,6 +4731,7 @@
             "last_performed_at": 1789761232,
             "overridden": false,
             "primary_muscle": 1,
+            "primary_muscle_key": "quads",
             "step": 5.0
           },
           {
@@ -4656,6 +4805,7 @@
             "last_performed_at": 1789761232,
             "overridden": false,
             "primary_muscle": 6,
+            "primary_muscle_key": "shoulders",
             "step": 5.0
           },
           {
@@ -4729,6 +4879,7 @@
             "last_performed_at": 1789761232,
             "overridden": false,
             "primary_muscle": 5,
+            "primary_muscle_key": "back",
             "step": 5.0
           }
         ],
@@ -4764,60 +4915,70 @@
     "volume": [
       {
         "completed_sets_7d": 4.0,
+        "key": "chest",
         "muscle": 4,
         "target_high": 20,
         "target_low": 10
       },
       {
         "completed_sets_7d": 7.0,
+        "key": "back",
         "muscle": 5,
         "target_high": 20,
         "target_low": 10
       },
       {
         "completed_sets_7d": 5.0,
+        "key": "shoulders",
         "muscle": 6,
         "target_high": 20,
         "target_low": 10
       },
       {
         "completed_sets_7d": 1.0,
+        "key": "biceps",
         "muscle": 7,
         "target_high": 20,
         "target_low": 10
       },
       {
         "completed_sets_7d": 3.5,
+        "key": "triceps",
         "muscle": 8,
         "target_high": 20,
         "target_low": 10
       },
       {
         "completed_sets_7d": 6.0,
+        "key": "quads",
         "muscle": 1,
         "target_high": 20,
         "target_low": 10
       },
       {
         "completed_sets_7d": 2.5,
+        "key": "hamstrings",
         "muscle": 2,
         "target_high": 20,
         "target_low": 10
       },
       {
         "completed_sets_7d": 5.5,
+        "key": "glutes",
         "muscle": 3,
         "target_high": 20,
         "target_low": 10
       },
       {
         "completed_sets_7d": 0.0,
+        "key": "calves",
         "muscle": 9,
         "target_high": 20,
         "target_low": 10
       },
       {
         "completed_sets_7d": 0.0,
+        "key": "core",
         "muscle": 10,
         "target_high": 20,
         "target_low": 10
@@ -5887,6 +6048,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts B",
+          "notes": [],
           "session_id": "",
           "start_time": 1789757972,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
@@ -5936,6 +6098,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts A",
+          "notes": [],
           "session_id": "",
           "start_time": 1789498424,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
@@ -5985,6 +6148,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts B",
+          "notes": [],
           "session_id": "",
           "start_time": 1789325805,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
@@ -6034,6 +6198,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts A",
+          "notes": [],
           "session_id": "",
           "start_time": 1789150788,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
@@ -6083,6 +6248,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts B",
+          "notes": [],
           "session_id": "",
           "start_time": 1788892079,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
@@ -6132,6 +6298,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts A",
+          "notes": [],
           "session_id": "",
           "start_time": 1788719722,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
@@ -6181,6 +6348,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts B",
+          "notes": [],
           "session_id": "",
           "start_time": 1788547361,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
@@ -6230,6 +6398,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts A",
+          "notes": [],
           "session_id": "",
           "start_time": 1788286551,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
@@ -6279,6 +6448,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts B",
+          "notes": [],
           "session_id": "",
           "start_time": 1788114192,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
@@ -6328,6 +6498,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts A",
+          "notes": [],
           "session_id": "",
           "start_time": 1787943251,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
@@ -6377,6 +6548,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts B",
+          "notes": [],
           "session_id": "",
           "start_time": 1787681879,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
@@ -6426,6 +6598,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts A",
+          "notes": [],
           "session_id": "",
           "start_time": 1787510960,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
@@ -6475,6 +6648,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts B",
+          "notes": [],
           "session_id": "",
           "start_time": 1787336085,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
@@ -6524,6 +6698,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts A",
+          "notes": [],
           "session_id": "",
           "start_time": 1787078098,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
@@ -6573,6 +6748,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts B",
+          "notes": [],
           "session_id": "",
           "start_time": 1786903715,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
@@ -6622,6 +6798,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts A",
+          "notes": [],
           "session_id": "",
           "start_time": 1786731357,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
@@ -6671,6 +6848,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts B",
+          "notes": [],
           "session_id": "",
           "start_time": 1786474529,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
@@ -6720,6 +6898,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts A",
+          "notes": [],
           "session_id": "",
           "start_time": 1786299573,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
@@ -6769,6 +6948,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts B",
+          "notes": [],
           "session_id": "",
           "start_time": 1786127049,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
@@ -6818,6 +6998,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts A",
+          "notes": [],
           "session_id": "",
           "start_time": 1785868081,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
@@ -6867,6 +7048,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts B",
+          "notes": [],
           "session_id": "",
           "start_time": 1785697152,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
@@ -6916,6 +7098,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts A",
+          "notes": [],
           "session_id": "",
           "start_time": 1785521483,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
@@ -6965,6 +7148,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts B",
+          "notes": [],
           "session_id": "",
           "start_time": 1785261963,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
@@ -7014,6 +7198,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts A",
+          "notes": [],
           "session_id": "",
           "start_time": 1785091407,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
@@ -7063,6 +7248,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts B",
+          "notes": [],
           "session_id": "",
           "start_time": 1784918401,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
@@ -7112,6 +7298,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts A",
+          "notes": [],
           "session_id": "",
           "start_time": 1784656811,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
@@ -7161,6 +7348,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts B",
+          "notes": [],
           "session_id": "",
           "start_time": 1784486898,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
@@ -7210,6 +7398,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts A",
+          "notes": [],
           "session_id": "",
           "start_time": 1784311530,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
@@ -7259,6 +7448,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts B",
+          "notes": [],
           "session_id": "",
           "start_time": 1784054805,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
@@ -7308,6 +7498,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts A",
+          "notes": [],
           "session_id": "",
           "start_time": 1783881823,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
@@ -7357,6 +7548,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts B",
+          "notes": [],
           "session_id": "",
           "start_time": 1783706654,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
@@ -7406,6 +7598,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts A",
+          "notes": [],
           "session_id": "",
           "start_time": 1783447500,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
@@ -7455,6 +7648,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts B",
+          "notes": [],
           "session_id": "",
           "start_time": 1783276236,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
@@ -7504,6 +7698,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts A",
+          "notes": [],
           "session_id": "",
           "start_time": 1783102006,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
@@ -7553,6 +7748,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts B",
+          "notes": [],
           "session_id": "",
           "start_time": 1782845093,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
@@ -7602,6 +7798,7 @@
           "lifting_started_at": 0,
           "motivation": "",
           "name": "StrongLifts A",
+          "notes": [],
           "session_id": "",
           "start_time": 1782669709,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"

@@ -1,0 +1,430 @@
+/// Your data → From another app: a Strong or Hevy export brought in. The
+/// file is read on the phone; the core says what it holds and which of
+/// the person's lifts each of its exercises is, the person changes what
+/// they like, and its workouts join the history.
+library;
+
+import 'dart:convert';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../gen/copy.dart';
+import '../gen/workout/v1/account.pb.dart';
+import '../gen/workout/v1/settings.pb.dart' show WeightUnit;
+import '../logic/exercises.dart';
+import '../logic/utils.dart' show shortDate;
+import '../providers/settings_provider.dart';
+import '../providers/workout_provider.dart';
+import '../theme/app_icons.dart';
+import '../theme/theme_spec.dart';
+import '../widgets/common/flat.dart';
+import 'program/rule_fields.dart';
+
+/// What one of the export's exercises becomes.
+const _skip = '';
+const _new = '+new';
+
+class OtherAppImportScreen extends StatefulWidget {
+  const OtherAppImportScreen({super.key});
+
+  @override
+  State<OtherAppImportScreen> createState() => _OtherAppImportScreenState();
+}
+
+class _OtherAppImportScreenState extends State<OtherAppImportScreen> {
+  String? _csv;
+  late WeightUnit _unit;
+  PreviewImportResponse? _preview;
+
+  /// Each exercise's choice, by its name in the export: a lift's key,
+  /// [_new] or [_skip].
+  final Map<String, String> _choice = {};
+  bool _busy = false;
+  String? _error;
+  String? _done;
+
+  @override
+  void initState() {
+    super.initState();
+    _unit = context.read<SettingsProvider>().weightUnit;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _pick());
+  }
+
+  Future<void> _pick() async {
+    final c = copy.appImport;
+    final file = await openFile(
+      acceptedTypeGroups: const [
+        XTypeGroup(
+          label: 'CSV',
+          extensions: ['csv', 'txt'],
+          mimeTypes: ['text/csv', 'text/comma-separated-values', 'text/plain'],
+          uniformTypeIdentifiers: ['public.comma-separated-values-text'],
+        ),
+        // Some file apps label a CSV as anything.
+        XTypeGroup(label: '*'),
+      ],
+    );
+    if (file == null) {
+      if (mounted && _csv == null) Navigator.pop(context);
+      return;
+    }
+    final String csv;
+    try {
+      csv = utf8.decode(await file.readAsBytes());
+    } on FormatException {
+      setState(() => _error = c.notText);
+      return;
+    }
+    _csv = csv;
+    await _read();
+  }
+
+  /// What the file holds, read in [_unit].
+  Future<void> _read() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final preview = await context.read<WorkoutProvider>().previewImport(
+        _csv!,
+        _unit,
+      );
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _preview = preview;
+        for (final e in preview.exercises) {
+          _choice.putIfAbsent(
+            e.name,
+            () => e.exercise.isNotEmpty ? e.exercise : _new,
+          );
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = _failed(e);
+      });
+    }
+  }
+
+  static String _failed(Object e) =>
+      copy.appImport.failed.replaceAll('{error}', _plain(e));
+
+  /// An error's message without the platform's wrapping.
+  static String _plain(Object e) {
+    final text = '$e';
+    final at = text.indexOf('InvalidArgument(');
+    if (at < 0) return text;
+    return text.substring(at + 16).replaceAll(RegExp(r'"?\)*$'), '');
+  }
+
+  Future<void> _import() async {
+    final preview = _preview!;
+    final exercises = <String, String>{};
+    final drafts = <ExerciseDraft>[];
+    for (final e in preview.exercises) {
+      final choice = _choice[e.name] ?? _skip;
+      if (choice == _new) {
+        drafts.add(e.draft);
+        exercises[e.name] = e.draft.key;
+      } else if (choice != _skip) {
+        exercises[e.name] = choice;
+      }
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final done = await context.read<WorkoutProvider>().importFile(
+        _csv!,
+        _unit,
+        exercises,
+        drafts,
+      );
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _done = copy.appImport.done
+            .replaceAll('{workouts}', '${done.workouts}')
+            .replaceAll('{sets}', '${done.sets}');
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = _failed(e);
+      });
+    }
+  }
+
+  Future<void> _choose(ImportedExercise e) async {
+    final c = copy.appImport;
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (e.exercise.isNotEmpty)
+              FlatRow(
+                label: c.asLift.replaceAll('{lift}', exerciseName(e.exercise)),
+                onTap: () => Navigator.pop(context, e.exercise),
+              ),
+            FlatRow(
+              label: c.chooseNew,
+              subtitle: e.draft.name,
+              onTap: () => Navigator.pop(context, _new),
+            ),
+            FlatRow(
+              label: c.chooseOther,
+              onTap: () async {
+                final key = await _pickLift(context);
+                if (key != null && context.mounted) {
+                  Navigator.pop(context, key);
+                }
+              },
+            ),
+            FlatRow(
+              label: c.chooseSkip,
+              onTap: () => Navigator.pop(context, _skip),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (picked != null && mounted) setState(() => _choice[e.name] = picked);
+  }
+
+  String _choiceLine(ImportedExercise e) {
+    final c = copy.appImport;
+    final choice = _choice[e.name] ?? _skip;
+    if (choice == _skip) return c.leftOut;
+    if (choice == _new) return c.asNew.replaceAll('{lift}', e.draft.name);
+    return c.asLift.replaceAll('{lift}', exerciseName(choice));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = copy.appImport;
+    final preview = _preview;
+    return Scaffold(
+      appBar: AppBar(title: PageTitle(c.title)),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 24),
+              children: [
+                if (_error != null) _Note(_error!, error: true),
+                if (_done != null) _Note(_done!),
+                if (preview == null && _error == null)
+                  Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Center(child: Text(c.reading)),
+                  ),
+                if (preview != null && _done == null) ..._previewRows(preview),
+              ],
+            ),
+          ),
+          if (_done == null && preview != null && preview.workouts > 0)
+            _ImportBar(onImport: _busy ? null : _import, busy: _busy),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _previewRows(PreviewImportResponse p) {
+    final c = copy.appImport;
+    final t = context.tokens;
+    String date(int seconds) {
+      final d = DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
+      return '${shortDate(d)} ${d.year}';
+    }
+
+    return [
+      _Note(
+        p.workouts == 0
+            ? c.nothingNew
+            : c.summary
+                  .replaceAll(
+                    '{source}',
+                    p.source == 'hevy' ? 'Hevy' : 'Strong',
+                  )
+                  .replaceAll('{workouts}', '${p.workouts}')
+                  .replaceAll('{sets}', '${p.sets}')
+                  .replaceAll('{from}', date(p.firstAt.toInt()))
+                  .replaceAll('{to}', date(p.lastAt.toInt())),
+      ),
+      if (p.alreadyHere > 0)
+        _Note(c.already.replaceAll('{n}', '${p.alreadyHere}')),
+      if (!p.unitGiven) ...[
+        FlatHeading(c.unitHeading),
+        for (final (unit, label) in [
+          (WeightUnit.WEIGHT_UNIT_LB, c.unitLb),
+          (WeightUnit.WEIGHT_UNIT_KG, c.unitKg),
+        ])
+          PickRow(
+            label: label,
+            sub: '',
+            selected: _unit == unit,
+            onTap: _busy
+                ? null
+                : () {
+                    setState(() => _unit = unit);
+                    _read();
+                  },
+          ),
+      ],
+      if (p.exercises.isNotEmpty) ...[
+        FlatHeading(c.exercisesHeading),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+          child: Text(
+            c.exercisesHint,
+            style: TextStyle(fontSize: t.size.small, color: t.muted),
+          ),
+        ),
+        for (final e in p.exercises)
+          FlatRow(
+            label: e.name,
+            subtitle: [
+              _choiceLine(e),
+              c.exerciseSub
+                  .replaceAll('{sessions}', '${e.sessions}')
+                  .replaceAll('{sets}', '${e.sets}'),
+            ].join('\n'),
+            onTap: _busy ? null : () => _choose(e),
+          ),
+      ],
+      if (p.problems.isNotEmpty) ...[
+        FlatHeading(c.problemsHeading),
+        for (final problem in p.problems) _Note(problem),
+      ],
+    ];
+  }
+}
+
+/// One of the person's lifts, picked from a searchable list.
+Future<String?> _pickLift(BuildContext context) => showModalBottomSheet<String>(
+  context: context,
+  isScrollControlled: true,
+  builder: (context) => const _LiftList(),
+);
+
+class _LiftList extends StatefulWidget {
+  const _LiftList();
+
+  @override
+  State<_LiftList> createState() => _LiftListState();
+}
+
+class _LiftListState extends State<_LiftList> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final q = _query.trim().toLowerCase();
+    final lifts = [
+      for (final e in exerciseCatalog)
+        if (q.isEmpty || e.name.toLowerCase().contains(q)) e,
+    ];
+    return SafeArea(
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.8,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: TextField(
+                autofocus: true,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(AppIcons.search),
+                  hintText: copy.exercisePicker.searchHint,
+                ),
+                onChanged: (v) => setState(() => _query = v),
+              ),
+            ),
+            Expanded(
+              child: ListView(
+                children: [
+                  for (final e in lifts)
+                    FlatRow(
+                      label: e.name,
+                      onTap: () => Navigator.pop(context, e.key),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Note extends StatelessWidget {
+  final String text;
+  final bool error;
+
+  const _Note(this.text, {this.error = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: t.hairline)),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: t.size.body,
+          color: error ? Theme.of(context).colorScheme.error : t.text,
+          height: 1.35,
+        ),
+      ),
+    );
+  }
+}
+
+class _ImportBar extends StatelessWidget {
+  final VoidCallback? onImport;
+  final bool busy;
+
+  const _ImportBar({required this.onImport, required this.busy});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final c = copy.appImport;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: t.hairline)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: SizedBox(
+            height: 54,
+            child: FilledButton(
+              onPressed: onImport,
+              child: Text(
+                busy ? c.importing : c.import,
+                style: TextStyle(fontWeight: t.weight.heavy),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -116,8 +116,11 @@ const MAX_HELD_EVENTS_PER_ACCOUNT: usize = 20_000;
 
 /// Sets planned by the held events of one account past this are refused:
 /// folding a workout costs with the sets it holds, on the server and on
-/// every partner's phone (a real workout plans a few dozen).
-const MAX_PLANNED_SETS_HELD: usize = 2_000;
+/// every partner's phone (a real workout plans a few dozen). Room for a
+/// phone that trained a year before it synced: StrongLifts, the program a
+/// new account starts on, plans 15 working sets a session, some 2,400 a
+/// year at three a week.
+const MAX_PLANNED_SETS_HELD: usize = 5_000;
 
 /// An account whose write failed is tried again this much later, not with
 /// every batch.

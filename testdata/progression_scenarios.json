@@ -23207,9 +23207,7 @@
   "rotation": {
     "title": "Rotation: following the suggestion",
     "description": "Onboarded with Full Body, Upper, Lower and StrongLifts A and B in rotation; trains Mon, Wed, Thu and Sat at 17:30 for three weeks, starting whatever Home suggests at 60 minutes and doing every set.",
-    "flags": [
-      {"severity": "info", "kind": "never_picked", "session": 0, "exercise": null, "detail": "StrongLifts B was never suggested"}
-    ],
+    "flags": [],
     "days": [
       {
         "n": 1,
@@ -23219,46 +23217,51 @@
         "fallback": false,
         "first_lift_recovering": null,
         "behind": [
-          {"muscle": "Quads", "sets": 0, "target": 10},
-          {"muscle": "Chest", "sets": 0, "target": 10},
-          {"muscle": "Back", "sets": 0, "target": 10},
-          {"muscle": "Shoulders", "sets": 0, "target": 10},
-          {"muscle": "Biceps", "sets": 0, "target": 10}
+          {"muscle": "chest", "sets": 0, "target": 10},
+          {"muscle": "back", "sets": 0, "target": 10},
+          {"muscle": "traps", "sets": 0, "target": 10},
+          {"muscle": "shoulders", "sets": 0, "target": 10},
+          {"muscle": "rear_delts", "sets": 0, "target": 10},
+          {"muscle": "biceps", "sets": 0, "target": 10},
+          {"muscle": "triceps", "sets": 0, "target": 10},
+          {"muscle": "quads", "sets": 0, "target": 10},
+          {"muscle": "glutes", "sets": 0, "target": 10},
+          {"muscle": "adductors", "sets": 0, "target": 10}
         ],
         "recovering": [],
         "candidates": [
           {
             "template": "Full Body",
-            "score": 50,
-            "behind": ["Quads", "Chest", "Back", "Shoulders", "Biceps"],
+            "score": 27.8,
+            "behind": ["chest", "back", "traps", "shoulders", "rear_delts", "biceps", "triceps", "quads", "glutes", "adductors"],
             "last_days": null,
             "first_recovering": null
           },
           {
             "template": "Upper",
-            "score": 40,
-            "behind": ["Chest", "Back", "Shoulders", "Triceps"],
+            "score": 26.3,
+            "behind": ["chest", "back", "traps", "shoulders", "rear_delts", "biceps", "triceps"],
             "last_days": null,
             "first_recovering": null
           },
           {
             "template": "Lower",
-            "score": 50,
-            "behind": ["Quads", "Hamstrings", "Glutes", "Calves", "Core"],
+            "score": 22.5,
+            "behind": ["quads", "hamstrings", "glutes", "adductors", "calves", "core"],
             "last_days": null,
             "first_recovering": null
           },
           {
             "template": "StrongLifts A",
-            "score": 30,
-            "behind": ["Quads", "Chest", "Back"],
+            "score": 19.5,
+            "behind": ["chest", "back", "traps", "shoulders", "rear_delts", "biceps", "triceps", "quads", "glutes", "adductors"],
             "last_days": null,
             "first_recovering": null
           },
           {
             "template": "StrongLifts B",
-            "score": 30,
-            "behind": ["Quads", "Back", "Shoulders"],
+            "score": 20.3,
+            "behind": ["back", "traps", "shoulders", "triceps", "quads", "hamstrings", "glutes", "adductors"],
             "last_days": null,
             "first_recovering": null
           }
@@ -23270,114 +23273,122 @@
         "n": 2,
         "date": "2026-01-07",
         "weekday": "Wed",
-        "template": "Lower",
+        "template": "Upper",
         "fallback": false,
         "first_lift_recovering": null,
         "behind": [
-          {"muscle": "Quads", "sets": 0, "target": 10},
-          {"muscle": "Hamstrings", "sets": 0, "target": 10},
-          {"muscle": "Glutes", "sets": 0, "target": 10},
-          {"muscle": "Calves", "sets": 0, "target": 10},
-          {"muscle": "Core", "sets": 0, "target": 10}
+          {"muscle": "chest", "sets": 0, "target": 10},
+          {"muscle": "back", "sets": 0, "target": 10},
+          {"muscle": "traps", "sets": 0, "target": 10},
+          {"muscle": "shoulders", "sets": 0, "target": 10},
+          {"muscle": "rear_delts", "sets": 0, "target": 10},
+          {"muscle": "triceps", "sets": 0, "target": 10},
+          {"muscle": "biceps", "sets": 3, "target": 10}
         ],
         "recovering": [],
         "candidates": [
           {
             "template": "Full Body",
-            "score": 47,
-            "behind": ["Quads", "Chest", "Back", "Shoulders", "Biceps"],
+            "score": 27.8,
+            "behind": ["chest", "back", "traps", "shoulders", "rear_delts", "triceps", "quads", "glutes", "adductors", "biceps"],
             "last_days": 2,
             "first_recovering": null
           },
           {
             "template": "Upper",
-            "score": 40,
-            "behind": ["Chest", "Back", "Shoulders", "Triceps"],
+            "score": 26.3,
+            "behind": ["chest", "back", "traps", "shoulders", "rear_delts", "triceps", "biceps"],
             "last_days": null,
             "first_recovering": null
           },
           {
             "template": "Lower",
-            "score": 50,
-            "behind": ["Quads", "Hamstrings", "Glutes", "Calves", "Core"],
+            "score": 22.5,
+            "behind": ["quads", "hamstrings", "glutes", "adductors", "calves", "core"],
             "last_days": null,
             "first_recovering": null
           },
           {
             "template": "StrongLifts A",
-            "score": 30,
-            "behind": ["Quads", "Chest", "Back"],
+            "score": 19.5,
+            "behind": ["chest", "back", "traps", "shoulders", "rear_delts", "triceps", "quads", "glutes", "adductors", "biceps"],
             "last_days": null,
             "first_recovering": null
           },
           {
             "template": "StrongLifts B",
-            "score": 30,
-            "behind": ["Quads", "Back", "Shoulders"],
+            "score": 20.3,
+            "behind": ["back", "traps", "shoulders", "triceps", "quads", "hamstrings", "glutes", "adductors"],
+            "last_days": null,
+            "first_recovering": null
+          }
+        ],
+        "working_sets": 12,
+        "minutes": 42.2
+      },
+      {
+        "n": 3,
+        "date": "2026-01-08",
+        "weekday": "Thu",
+        "template": "Lower",
+        "fallback": false,
+        "first_lift_recovering": null,
+        "behind": [
+          {"muscle": "quads", "sets": 0, "target": 10},
+          {"muscle": "hamstrings", "sets": 0, "target": 10},
+          {"muscle": "glutes", "sets": 0, "target": 10},
+          {"muscle": "adductors", "sets": 0, "target": 10},
+          {"muscle": "calves", "sets": 0, "target": 10},
+          {"muscle": "core", "sets": 0, "target": 10}
+        ],
+        "recovering": [
+          {"muscle": "traps", "hours": 24},
+          {"muscle": "shoulders", "hours": 12},
+          {"muscle": "rear_delts", "hours": 12},
+          {"muscle": "chest", "hours": 24},
+          {"muscle": "triceps", "hours": 12},
+          {"muscle": "back", "hours": 24},
+          {"muscle": "biceps", "hours": 12}
+        ],
+        "candidates": [
+          {
+            "template": "Full Body",
+            "score": 6,
+            "behind": ["quads", "glutes", "adductors"],
+            "last_days": 3,
+            "first_recovering": null
+          },
+          {
+            "template": "Upper",
+            "score": 0,
+            "behind": [],
+            "last_days": 1,
+            "first_recovering": {"muscle": "chest", "hours": 24}
+          },
+          {
+            "template": "Lower",
+            "score": 22.5,
+            "behind": ["quads", "hamstrings", "glutes", "adductors", "calves", "core"],
+            "last_days": null,
+            "first_recovering": null
+          },
+          {
+            "template": "StrongLifts A",
+            "score": 6,
+            "behind": ["quads", "glutes", "adductors"],
+            "last_days": null,
+            "first_recovering": null
+          },
+          {
+            "template": "StrongLifts B",
+            "score": 10.5,
+            "behind": ["quads", "hamstrings", "glutes", "adductors"],
             "last_days": null,
             "first_recovering": null
           }
         ],
         "working_sets": 12,
         "minutes": 46
-      },
-      {
-        "n": 3,
-        "date": "2026-01-08",
-        "weekday": "Thu",
-        "template": "Upper",
-        "fallback": false,
-        "first_lift_recovering": null,
-        "behind": [
-          {"muscle": "Chest", "sets": 0, "target": 10},
-          {"muscle": "Back", "sets": 0, "target": 10},
-          {"muscle": "Shoulders", "sets": 0, "target": 10},
-          {"muscle": "Triceps", "sets": 0, "target": 10}
-        ],
-        "recovering": [
-          {"muscle": "Quads", "hours": 24},
-          {"muscle": "Hamstrings", "hours": 24},
-          {"muscle": "Glutes", "hours": 24}
-        ],
-        "candidates": [
-          {
-            "template": "Full Body",
-            "score": 37,
-            "behind": ["Chest", "Back", "Shoulders", "Biceps"],
-            "last_days": 3,
-            "first_recovering": {"muscle": "Quads", "hours": 24}
-          },
-          {
-            "template": "Upper",
-            "score": 40,
-            "behind": ["Chest", "Back", "Shoulders", "Triceps"],
-            "last_days": null,
-            "first_recovering": null
-          },
-          {
-            "template": "Lower",
-            "score": 17,
-            "behind": ["Calves", "Core"],
-            "last_days": 1,
-            "first_recovering": {"muscle": "Quads", "hours": 24}
-          },
-          {
-            "template": "StrongLifts A",
-            "score": 20,
-            "behind": ["Chest", "Back"],
-            "last_days": null,
-            "first_recovering": {"muscle": "Quads", "hours": 24}
-          },
-          {
-            "template": "StrongLifts B",
-            "score": 20,
-            "behind": ["Back", "Shoulders"],
-            "last_days": null,
-            "first_recovering": {"muscle": "Quads", "hours": 24}
-          }
-        ],
-        "working_sets": 12,
-        "minutes": 42.2
       },
       {
         "n": 4,
@@ -23387,46 +23398,51 @@
         "fallback": false,
         "first_lift_recovering": null,
         "behind": [
-          {"muscle": "Shoulders", "sets": 1.5, "target": 10},
-          {"muscle": "Quads", "sets": 3, "target": 10},
-          {"muscle": "Chest", "sets": 3, "target": 10},
-          {"muscle": "Back", "sets": 6, "target": 10},
-          {"muscle": "Biceps", "sets": 6, "target": 10}
+          {"muscle": "traps", "sets": 1.5, "target": 10},
+          {"muscle": "shoulders", "sets": 1.5, "target": 10},
+          {"muscle": "rear_delts", "sets": 1.5, "target": 10},
+          {"muscle": "chest", "sets": 3, "target": 10},
+          {"muscle": "quads", "sets": 3, "target": 10},
+          {"muscle": "adductors", "sets": 3.8, "target": 10},
+          {"muscle": "triceps", "sets": 4.5, "target": 10},
+          {"muscle": "biceps", "sets": 6, "target": 10},
+          {"muscle": "glutes", "sets": 6, "target": 10},
+          {"muscle": "back", "sets": 6.8, "target": 10}
         ],
         "recovering": [],
         "candidates": [
           {
             "template": "Full Body",
-            "score": 30.5,
-            "behind": ["Shoulders", "Quads", "Chest", "Back", "Biceps"],
+            "score": 27.3,
+            "behind": ["traps", "shoulders", "rear_delts", "chest", "quads", "adductors", "triceps", "biceps", "glutes", "back"],
             "last_days": 5,
             "first_recovering": null
           },
           {
             "template": "Upper",
-            "score": 25,
-            "behind": ["Shoulders", "Chest", "Triceps", "Back"],
-            "last_days": 2,
-            "first_recovering": null
-          },
-          {
-            "template": "Lower",
-            "score": 33.5,
-            "behind": ["Calves", "Quads", "Core", "Hamstrings", "Glutes"],
+            "score": 23,
+            "behind": ["traps", "shoulders", "rear_delts", "chest", "triceps", "biceps", "back"],
             "last_days": 3,
             "first_recovering": null
           },
           {
+            "template": "Lower",
+            "score": 20.5,
+            "behind": ["calves", "quads", "core", "hamstrings", "adductors", "glutes"],
+            "last_days": 2,
+            "first_recovering": null
+          },
+          {
             "template": "StrongLifts A",
-            "score": 18,
-            "behind": ["Quads", "Chest", "Back"],
+            "score": 19.5,
+            "behind": ["traps", "shoulders", "rear_delts", "chest", "quads", "adductors", "triceps", "biceps", "glutes", "back"],
             "last_days": null,
             "first_recovering": null
           },
           {
             "template": "StrongLifts B",
-            "score": 19.5,
-            "behind": ["Shoulders", "Quads", "Back"],
+            "score": 20.3,
+            "behind": ["traps", "shoulders", "quads", "hamstrings", "adductors", "triceps", "glutes", "back"],
             "last_days": null,
             "first_recovering": null
           }
@@ -23438,453 +23454,484 @@
         "n": 5,
         "date": "2026-01-12",
         "weekday": "Mon",
-        "template": "Lower",
+        "template": "StrongLifts B",
         "fallback": false,
         "first_lift_recovering": null,
         "behind": [
-          {"muscle": "Calves", "sets": 0, "target": 10},
-          {"muscle": "Core", "sets": 3, "target": 10},
-          {"muscle": "Hamstrings", "sets": 4.5, "target": 10},
-          {"muscle": "Quads", "sets": 6, "target": 10},
-          {"muscle": "Glutes", "sets": 7.5, "target": 10}
+          {"muscle": "traps", "sets": 3.8, "target": 10},
+          {"muscle": "hamstrings", "sets": 3.8, "target": 10},
+          {"muscle": "adductors", "sets": 5.3, "target": 10},
+          {"muscle": "shoulders", "sets": 6, "target": 10},
+          {"muscle": "quads", "sets": 6, "target": 10},
+          {"muscle": "triceps", "sets": 7.5, "target": 10},
+          {"muscle": "glutes", "sets": 7.5, "target": 10},
+          {"muscle": "back", "sets": 9.8, "target": 10}
         ],
         "recovering": [],
         "candidates": [
           {
             "template": "Full Body",
-            "score": 13,
-            "behind": ["Quads", "Chest", "Shoulders", "Back"],
+            "score": 19.5,
+            "behind": ["rear_delts", "traps", "adductors", "chest", "shoulders", "quads", "triceps", "glutes", "back"],
             "last_days": 2,
             "first_recovering": null
           },
           {
             "template": "Upper",
-            "score": 11.5,
-            "behind": ["Chest", "Shoulders", "Triceps", "Back"],
-            "last_days": 4,
-            "first_recovering": null
-          },
-          {
-            "template": "Lower",
-            "score": 29,
-            "behind": ["Calves", "Core", "Hamstrings", "Quads", "Glutes"],
+            "score": 13.5,
+            "behind": ["rear_delts", "traps", "chest", "shoulders", "triceps", "back"],
             "last_days": 5,
             "first_recovering": null
           },
           {
+            "template": "Lower",
+            "score": 19,
+            "behind": ["calves", "core", "hamstrings", "adductors", "quads", "glutes"],
+            "last_days": 4,
+            "first_recovering": null
+          },
+          {
             "template": "StrongLifts A",
-            "score": 9,
-            "behind": ["Quads", "Chest", "Back"],
+            "score": 15.3,
+            "behind": ["rear_delts", "traps", "adductors", "chest", "shoulders", "quads", "triceps", "glutes", "back"],
             "last_days": null,
             "first_recovering": null
           },
           {
             "template": "StrongLifts B",
-            "score": 9,
-            "behind": ["Quads", "Shoulders", "Back"],
+            "score": 17,
+            "behind": ["traps", "hamstrings", "adductors", "shoulders", "quads", "triceps", "glutes", "back"],
             "last_days": null,
             "first_recovering": null
           }
         ],
-        "working_sets": 15,
-        "minutes": 60.2
+        "working_sets": 6,
+        "minutes": 31.7
       },
       {
         "n": 6,
         "date": "2026-01-14",
         "weekday": "Wed",
-        "template": "Upper",
+        "template": "StrongLifts A",
         "fallback": false,
         "first_lift_recovering": null,
         "behind": [
-          {"muscle": "Chest", "sets": 6, "target": 10},
-          {"muscle": "Shoulders", "sets": 6, "target": 10},
-          {"muscle": "Triceps", "sets": 7.5, "target": 10},
-          {"muscle": "Back", "sets": 9, "target": 10}
+          {"muscle": "rear_delts", "sets": 3, "target": 10},
+          {"muscle": "traps", "sets": 4.5, "target": 10},
+          {"muscle": "chest", "sets": 6, "target": 10},
+          {"muscle": "adductors", "sets": 6.8, "target": 10},
+          {"muscle": "biceps", "sets": 7.5, "target": 10},
+          {"muscle": "shoulders", "sets": 9, "target": 10},
+          {"muscle": "triceps", "sets": 9, "target": 10},
+          {"muscle": "quads", "sets": 9, "target": 10},
+          {"muscle": "glutes", "sets": 9, "target": 10},
+          {"muscle": "back", "sets": 9.8, "target": 10}
         ],
         "recovering": [],
         "candidates": [
           {
             "template": "Full Body",
-            "score": 12.5,
-            "behind": ["Chest", "Shoulders", "Biceps", "Quads", "Back"],
+            "score": 15,
+            "behind": ["rear_delts", "traps", "chest", "adductors", "biceps", "shoulders", "triceps", "quads", "glutes", "back"],
             "last_days": 4,
             "first_recovering": null
           },
           {
             "template": "Upper",
             "score": 11.5,
-            "behind": ["Chest", "Shoulders", "Triceps", "Back"],
+            "behind": ["rear_delts", "traps", "chest", "biceps", "shoulders", "triceps", "back"],
+            "last_days": 7,
+            "first_recovering": null
+          },
+          {
+            "template": "Lower",
+            "score": 15,
+            "behind": ["calves", "core", "hamstrings", "adductors", "quads", "glutes"],
             "last_days": 6,
             "first_recovering": null
           },
           {
-            "template": "Lower",
-            "score": 13,
-            "behind": ["Calves", "Core", "Quads", "Hamstrings"],
+            "template": "StrongLifts A",
+            "score": 13.3,
+            "behind": ["rear_delts", "traps", "chest", "adductors", "biceps", "shoulders", "triceps", "quads", "glutes", "back"],
+            "last_days": null,
+            "first_recovering": null
+          },
+          {
+            "template": "StrongLifts B",
+            "score": 11,
+            "behind": ["hamstrings", "traps", "adductors", "shoulders", "triceps", "quads", "glutes", "back"],
             "last_days": 2,
             "first_recovering": null
-          },
-          {
-            "template": "StrongLifts A",
-            "score": 6,
-            "behind": ["Chest", "Quads", "Back"],
-            "last_days": null,
-            "first_recovering": null
-          },
-          {
-            "template": "StrongLifts B",
-            "score": 6,
-            "behind": ["Shoulders", "Quads", "Back"],
-            "last_days": null,
-            "first_recovering": null
-          }
-        ],
-        "working_sets": 15,
-        "minutes": 56.7
-      },
-      {
-        "n": 7,
-        "date": "2026-01-15",
-        "weekday": "Thu",
-        "template": "Lower",
-        "fallback": false,
-        "first_lift_recovering": null,
-        "behind": [
-          {"muscle": "Calves", "sets": 3, "target": 10},
-          {"muscle": "Core", "sets": 3, "target": 10},
-          {"muscle": "Hamstrings", "sets": 4.5, "target": 10},
-          {"muscle": "Quads", "sets": 6, "target": 10},
-          {"muscle": "Glutes", "sets": 7.5, "target": 10}
-        ],
-        "recovering": [
-          {"muscle": "Chest", "hours": 24}
-        ],
-        "candidates": [
-          {
-            "template": "Full Body",
-            "score": 4,
-            "behind": ["Quads"],
-            "last_days": 5,
-            "first_recovering": null
-          },
-          {
-            "template": "Upper",
-            "score": 0,
-            "behind": [],
-            "last_days": 1,
-            "first_recovering": {"muscle": "Chest", "hours": 24}
-          },
-          {
-            "template": "Lower",
-            "score": 26,
-            "behind": ["Calves", "Core", "Hamstrings", "Quads", "Glutes"],
-            "last_days": 3,
-            "first_recovering": null
-          },
-          {
-            "template": "StrongLifts A",
-            "score": 4,
-            "behind": ["Quads"],
-            "last_days": null,
-            "first_recovering": null
-          },
-          {
-            "template": "StrongLifts B",
-            "score": 4,
-            "behind": ["Quads"],
-            "last_days": null,
-            "first_recovering": null
-          }
-        ],
-        "working_sets": 15,
-        "minutes": 61.3
-      },
-      {
-        "n": 8,
-        "date": "2026-01-17",
-        "weekday": "Sat",
-        "template": "Full Body",
-        "fallback": false,
-        "first_lift_recovering": null,
-        "behind": [
-          {"muscle": "Chest", "sets": 6, "target": 10},
-          {"muscle": "Biceps", "sets": 7.5, "target": 10},
-          {"muscle": "Quads", "sets": 9, "target": 10},
-          {"muscle": "Back", "sets": 9, "target": 10},
-          {"muscle": "Shoulders", "sets": 9, "target": 10}
-        ],
-        "recovering": [],
-        "candidates": [
-          {
-            "template": "Full Body",
-            "score": 9.5,
-            "behind": ["Chest", "Biceps", "Quads", "Back", "Shoulders"],
-            "last_days": 7,
-            "first_recovering": null
-          },
-          {
-            "template": "Upper",
-            "score": 7,
-            "behind": ["Chest", "Back", "Shoulders", "Triceps"],
-            "last_days": 3,
-            "first_recovering": null
-          },
-          {
-            "template": "Lower",
-            "score": 10,
-            "behind": ["Calves", "Core", "Quads", "Hamstrings"],
-            "last_days": 2,
-            "first_recovering": null
-          },
-          {
-            "template": "StrongLifts A",
-            "score": 6,
-            "behind": ["Chest", "Quads", "Back"],
-            "last_days": null,
-            "first_recovering": null
-          },
-          {
-            "template": "StrongLifts B",
-            "score": 3,
-            "behind": ["Quads", "Back", "Shoulders"],
-            "last_days": null,
-            "first_recovering": null
-          }
-        ],
-        "working_sets": 15,
-        "minutes": 56.5
-      },
-      {
-        "n": 9,
-        "date": "2026-01-19",
-        "weekday": "Mon",
-        "template": "Lower",
-        "fallback": false,
-        "first_lift_recovering": null,
-        "behind": [
-          {"muscle": "Calves", "sets": 6, "target": 10},
-          {"muscle": "Core", "sets": 6, "target": 10},
-          {"muscle": "Quads", "sets": 9, "target": 10},
-          {"muscle": "Hamstrings", "sets": 9, "target": 10}
-        ],
-        "recovering": [],
-        "candidates": [
-          {
-            "template": "Full Body",
-            "score": 9.5,
-            "behind": ["Chest", "Biceps", "Quads", "Back", "Shoulders"],
-            "last_days": 2,
-            "first_recovering": null
-          },
-          {
-            "template": "Upper",
-            "score": 7,
-            "behind": ["Chest", "Back", "Shoulders", "Triceps"],
-            "last_days": 5,
-            "first_recovering": null
-          },
-          {
-            "template": "Lower",
-            "score": 10,
-            "behind": ["Calves", "Core", "Quads", "Hamstrings"],
-            "last_days": 4,
-            "first_recovering": null
-          },
-          {
-            "template": "StrongLifts A",
-            "score": 6,
-            "behind": ["Chest", "Quads", "Back"],
-            "last_days": null,
-            "first_recovering": null
-          },
-          {
-            "template": "StrongLifts B",
-            "score": 3,
-            "behind": ["Quads", "Back", "Shoulders"],
-            "last_days": null,
-            "first_recovering": null
-          }
-        ],
-        "working_sets": 15,
-        "minutes": 61.3
-      },
-      {
-        "n": 10,
-        "date": "2026-01-21",
-        "weekday": "Wed",
-        "template": "Full Body",
-        "fallback": false,
-        "first_lift_recovering": null,
-        "behind": [
-          {"muscle": "Chest", "sets": 6, "target": 10},
-          {"muscle": "Biceps", "sets": 7.5, "target": 10},
-          {"muscle": "Quads", "sets": 9, "target": 10},
-          {"muscle": "Back", "sets": 9, "target": 10},
-          {"muscle": "Shoulders", "sets": 9, "target": 10}
-        ],
-        "recovering": [],
-        "candidates": [
-          {
-            "template": "Full Body",
-            "score": 9.5,
-            "behind": ["Chest", "Biceps", "Quads", "Back", "Shoulders"],
-            "last_days": 4,
-            "first_recovering": null
-          },
-          {
-            "template": "Upper",
-            "score": 7,
-            "behind": ["Chest", "Back", "Shoulders", "Triceps"],
-            "last_days": 7,
-            "first_recovering": null
-          },
-          {
-            "template": "Lower",
-            "score": 10,
-            "behind": ["Calves", "Core", "Quads", "Hamstrings"],
-            "last_days": 2,
-            "first_recovering": null
-          },
-          {
-            "template": "StrongLifts A",
-            "score": 6,
-            "behind": ["Chest", "Quads", "Back"],
-            "last_days": null,
-            "first_recovering": null
-          },
-          {
-            "template": "StrongLifts B",
-            "score": 3,
-            "behind": ["Quads", "Back", "Shoulders"],
-            "last_days": null,
-            "first_recovering": null
-          }
-        ],
-        "working_sets": 15,
-        "minutes": 56.5
-      },
-      {
-        "n": 11,
-        "date": "2026-01-22",
-        "weekday": "Thu",
-        "template": "StrongLifts A",
-        "fallback": false,
-        "first_lift_recovering": {"muscle": "Quads", "hours": 24},
-        "behind": [],
-        "recovering": [
-          {"muscle": "Chest", "hours": 24},
-          {"muscle": "Back", "hours": 24},
-          {"muscle": "Triceps", "hours": 12},
-          {"muscle": "Shoulders", "hours": 12},
-          {"muscle": "Biceps", "hours": 12}
-        ],
-        "candidates": [
-          {
-            "template": "Full Body",
-            "score": 0,
-            "behind": [],
-            "last_days": 1,
-            "first_recovering": {"muscle": "Quads", "hours": 24}
-          },
-          {
-            "template": "Upper",
-            "score": 0,
-            "behind": [],
-            "last_days": 8,
-            "first_recovering": {"muscle": "Chest", "hours": 24}
-          },
-          {
-            "template": "Lower",
-            "score": 9,
-            "behind": ["Calves", "Core", "Hamstrings"],
-            "last_days": 3,
-            "first_recovering": {"muscle": "Quads", "hours": 24}
-          },
-          {
-            "template": "StrongLifts A",
-            "score": 0,
-            "behind": [],
-            "last_days": null,
-            "first_recovering": {"muscle": "Quads", "hours": 24}
-          },
-          {
-            "template": "StrongLifts B",
-            "score": 0,
-            "behind": [],
-            "last_days": null,
-            "first_recovering": {"muscle": "Quads", "hours": 24}
           }
         ],
         "working_sets": 9,
         "minutes": 42.5
       },
       {
-        "n": 12,
-        "date": "2026-01-24",
+        "n": 7,
+        "date": "2026-01-15",
+        "weekday": "Thu",
+        "template": "Upper",
+        "fallback": false,
+        "first_lift_recovering": {"muscle": "chest", "hours": 24},
+        "behind": [],
+        "recovering": [
+          {"muscle": "rear_delts", "hours": 12},
+          {"muscle": "traps", "hours": 24},
+          {"muscle": "chest", "hours": 24},
+          {"muscle": "biceps", "hours": 12},
+          {"muscle": "triceps", "hours": 12},
+          {"muscle": "back", "hours": 24},
+          {"muscle": "adductors", "hours": 24},
+          {"muscle": "shoulders", "hours": 12}
+        ],
+        "candidates": [
+          {
+            "template": "Full Body",
+            "score": 0,
+            "behind": [],
+            "last_days": 5,
+            "first_recovering": {"muscle": "quads", "hours": 24}
+          },
+          {
+            "template": "Upper",
+            "score": 0,
+            "behind": [],
+            "last_days": 8,
+            "first_recovering": {"muscle": "chest", "hours": 24}
+          },
+          {
+            "template": "Lower",
+            "score": 9.8,
+            "behind": ["calves", "core", "hamstrings"],
+            "last_days": 7,
+            "first_recovering": {"muscle": "quads", "hours": 24}
+          },
+          {
+            "template": "StrongLifts A",
+            "score": 0,
+            "behind": [],
+            "last_days": 1,
+            "first_recovering": {"muscle": "quads", "hours": 24}
+          },
+          {
+            "template": "StrongLifts B",
+            "score": 1.5,
+            "behind": ["hamstrings"],
+            "last_days": 3,
+            "first_recovering": {"muscle": "quads", "hours": 24}
+          }
+        ],
+        "working_sets": 15,
+        "minutes": 56.7
+      },
+      {
+        "n": 8,
+        "date": "2026-01-17",
         "weekday": "Sat",
         "template": "Lower",
         "fallback": false,
         "first_lift_recovering": null,
         "behind": [
-          {"muscle": "Calves", "sets": 3, "target": 10},
-          {"muscle": "Core", "sets": 3, "target": 10},
-          {"muscle": "Hamstrings", "sets": 4.5, "target": 10}
+          {"muscle": "hamstrings", "sets": 0, "target": 10},
+          {"muscle": "calves", "sets": 0, "target": 10},
+          {"muscle": "core", "sets": 0, "target": 10},
+          {"muscle": "glutes", "sets": 4.5, "target": 10},
+          {"muscle": "adductors", "sets": 4.5, "target": 10},
+          {"muscle": "quads", "sets": 9, "target": 10}
         ],
         "recovering": [],
         "candidates": [
           {
             "template": "Full Body",
-            "score": 2,
-            "behind": ["Chest", "Back"],
-            "last_days": 3,
+            "score": 9.8,
+            "behind": ["rear_delts", "glutes", "adductors", "traps", "chest", "biceps", "quads"],
+            "last_days": 7,
             "first_recovering": null
           },
           {
             "template": "Upper",
-            "score": 4.5,
-            "behind": ["Triceps", "Chest", "Back"],
-            "last_days": 10,
-            "first_recovering": null
-          },
-          {
-            "template": "Lower",
-            "score": 19.5,
-            "behind": ["Calves", "Core", "Hamstrings"],
-            "last_days": 5,
-            "first_recovering": null
-          },
-          {
-            "template": "StrongLifts A",
-            "score": 2,
-            "behind": ["Chest", "Back"],
+            "score": 5.8,
+            "behind": ["rear_delts", "traps", "chest", "biceps"],
             "last_days": 2,
             "first_recovering": null
           },
           {
+            "template": "Lower",
+            "score": 20,
+            "behind": ["hamstrings", "calves", "core", "glutes", "adductors", "quads"],
+            "last_days": 9,
+            "first_recovering": null
+          },
+          {
+            "template": "StrongLifts A",
+            "score": 9,
+            "behind": ["rear_delts", "glutes", "adductors", "traps", "chest", "biceps", "quads"],
+            "last_days": 3,
+            "first_recovering": null
+          },
+          {
             "template": "StrongLifts B",
-            "score": 1,
-            "behind": ["Back"],
-            "last_days": null,
+            "score": 10.8,
+            "behind": ["hamstrings", "glutes", "adductors", "traps", "quads"],
+            "last_days": 5,
             "first_recovering": null
           }
         ],
         "working_sets": 15,
         "minutes": 61.3
+      },
+      {
+        "n": 9,
+        "date": "2026-01-19",
+        "weekday": "Mon",
+        "template": "Full Body",
+        "fallback": false,
+        "first_lift_recovering": null,
+        "behind": [
+          {"muscle": "rear_delts", "sets": 3, "target": 10},
+          {"muscle": "traps", "sets": 4.5, "target": 10},
+          {"muscle": "biceps", "sets": 4.5, "target": 10},
+          {"muscle": "chest", "sets": 6, "target": 10},
+          {"muscle": "adductors", "sets": 6.8, "target": 10},
+          {"muscle": "shoulders", "sets": 9, "target": 10},
+          {"muscle": "triceps", "sets": 9, "target": 10},
+          {"muscle": "quads", "sets": 9, "target": 10},
+          {"muscle": "glutes", "sets": 9, "target": 10},
+          {"muscle": "back", "sets": 9.8, "target": 10}
+        ],
+        "recovering": [],
+        "candidates": [
+          {
+            "template": "Full Body",
+            "score": 17,
+            "behind": ["rear_delts", "traps", "biceps", "chest", "adductors", "shoulders", "triceps", "quads", "glutes", "back"],
+            "last_days": 9,
+            "first_recovering": null
+          },
+          {
+            "template": "Upper",
+            "score": 12,
+            "behind": ["rear_delts", "traps", "biceps", "chest", "shoulders", "triceps", "back"],
+            "last_days": 4,
+            "first_recovering": null
+          },
+          {
+            "template": "Lower",
+            "score": 15,
+            "behind": ["calves", "core", "hamstrings", "adductors", "quads", "glutes"],
+            "last_days": 2,
+            "first_recovering": null
+          },
+          {
+            "template": "StrongLifts A",
+            "score": 13.3,
+            "behind": ["rear_delts", "traps", "biceps", "chest", "adductors", "shoulders", "triceps", "quads", "glutes", "back"],
+            "last_days": 5,
+            "first_recovering": null
+          },
+          {
+            "template": "StrongLifts B",
+            "score": 11,
+            "behind": ["hamstrings", "traps", "adductors", "shoulders", "triceps", "quads", "glutes", "back"],
+            "last_days": 7,
+            "first_recovering": null
+          }
+        ],
+        "working_sets": 15,
+        "minutes": 56.5
+      },
+      {
+        "n": 10,
+        "date": "2026-01-21",
+        "weekday": "Wed",
+        "template": "Lower",
+        "fallback": false,
+        "first_lift_recovering": null,
+        "behind": [
+          {"muscle": "calves", "sets": 3, "target": 10},
+          {"muscle": "core", "sets": 3, "target": 10},
+          {"muscle": "hamstrings", "sets": 3.8, "target": 10},
+          {"muscle": "adductors", "sets": 6.8, "target": 10},
+          {"muscle": "quads", "sets": 9, "target": 10},
+          {"muscle": "glutes", "sets": 9, "target": 10}
+        ],
+        "recovering": [],
+        "candidates": [
+          {
+            "template": "Full Body",
+            "score": 9.3,
+            "behind": ["rear_delts", "traps", "adductors", "chest", "biceps", "quads", "glutes"],
+            "last_days": 2,
+            "first_recovering": null
+          },
+          {
+            "template": "Upper",
+            "score": 5.8,
+            "behind": ["rear_delts", "traps", "chest", "biceps"],
+            "last_days": 6,
+            "first_recovering": null
+          },
+          {
+            "template": "Lower",
+            "score": 15,
+            "behind": ["calves", "core", "hamstrings", "adductors", "quads", "glutes"],
+            "last_days": 4,
+            "first_recovering": null
+          },
+          {
+            "template": "StrongLifts A",
+            "score": 8.5,
+            "behind": ["rear_delts", "traps", "adductors", "chest", "biceps", "quads", "glutes"],
+            "last_days": 7,
+            "first_recovering": null
+          },
+          {
+            "template": "StrongLifts B",
+            "score": 8.8,
+            "behind": ["hamstrings", "traps", "adductors", "quads", "glutes"],
+            "last_days": 9,
+            "first_recovering": null
+          }
+        ],
+        "working_sets": 15,
+        "minutes": 61.3
+      },
+      {
+        "n": 11,
+        "date": "2026-01-22",
+        "weekday": "Thu",
+        "template": "Upper",
+        "fallback": false,
+        "first_lift_recovering": null,
+        "behind": [
+          {"muscle": "rear_delts", "sets": 3, "target": 10},
+          {"muscle": "traps", "sets": 4.5, "target": 10},
+          {"muscle": "chest", "sets": 6, "target": 10},
+          {"muscle": "biceps", "sets": 7.5, "target": 10},
+          {"muscle": "shoulders", "sets": 9, "target": 10},
+          {"muscle": "triceps", "sets": 9, "target": 10}
+        ],
+        "recovering": [
+          {"muscle": "hamstrings", "hours": 24},
+          {"muscle": "quads", "hours": 24},
+          {"muscle": "adductors", "hours": 24}
+        ],
+        "candidates": [
+          {
+            "template": "Full Body",
+            "score": 11.3,
+            "behind": ["rear_delts", "traps", "chest", "biceps", "shoulders", "triceps"],
+            "last_days": 3,
+            "first_recovering": {"muscle": "quads", "hours": 24}
+          },
+          {
+            "template": "Upper",
+            "score": 11.3,
+            "behind": ["rear_delts", "traps", "chest", "biceps", "shoulders", "triceps"],
+            "last_days": 7,
+            "first_recovering": null
+          },
+          {
+            "template": "Lower",
+            "score": 6,
+            "behind": ["calves", "core"],
+            "last_days": 1,
+            "first_recovering": {"muscle": "quads", "hours": 24}
+          },
+          {
+            "template": "StrongLifts A",
+            "score": 9.5,
+            "behind": ["rear_delts", "traps", "chest", "biceps", "shoulders", "triceps"],
+            "last_days": 8,
+            "first_recovering": {"muscle": "quads", "hours": 24}
+          },
+          {
+            "template": "StrongLifts B",
+            "score": 4.3,
+            "behind": ["traps", "shoulders", "triceps"],
+            "last_days": 10,
+            "first_recovering": {"muscle": "quads", "hours": 24}
+          }
+        ],
+        "working_sets": 15,
+        "minutes": 53.2
+      },
+      {
+        "n": 12,
+        "date": "2026-01-24",
+        "weekday": "Sat",
+        "template": "StrongLifts A",
+        "fallback": false,
+        "first_lift_recovering": null,
+        "behind": [
+          {"muscle": "rear_delts", "sets": 3, "target": 10},
+          {"muscle": "traps", "sets": 4.5, "target": 10},
+          {"muscle": "chest", "sets": 6, "target": 10},
+          {"muscle": "biceps", "sets": 7.5, "target": 10},
+          {"muscle": "shoulders", "sets": 9, "target": 10},
+          {"muscle": "triceps", "sets": 9, "target": 10},
+          {"muscle": "quads", "sets": 9, "target": 10},
+          {"muscle": "adductors", "sets": 9, "target": 10}
+        ],
+        "recovering": [],
+        "candidates": [
+          {
+            "template": "Full Body",
+            "score": 13.3,
+            "behind": ["rear_delts", "traps", "chest", "biceps", "shoulders", "triceps", "quads", "adductors"],
+            "last_days": 5,
+            "first_recovering": null
+          },
+          {
+            "template": "Upper",
+            "score": 11.3,
+            "behind": ["rear_delts", "traps", "chest", "biceps", "shoulders", "triceps"],
+            "last_days": 2,
+            "first_recovering": null
+          },
+          {
+            "template": "Lower",
+            "score": 10.5,
+            "behind": ["calves", "core", "hamstrings", "quads", "adductors"],
+            "last_days": 3,
+            "first_recovering": null
+          },
+          {
+            "template": "StrongLifts A",
+            "score": 11.5,
+            "behind": ["rear_delts", "traps", "chest", "biceps", "shoulders", "triceps", "quads", "adductors"],
+            "last_days": 10,
+            "first_recovering": null
+          },
+          {
+            "template": "StrongLifts B",
+            "score": 7.8,
+            "behind": ["traps", "hamstrings", "shoulders", "triceps", "quads", "adductors"],
+            "last_days": 12,
+            "first_recovering": null
+          }
+        ],
+        "working_sets": 9,
+        "minutes": 42.5
       }
     ],
     "check": {
       "volume": [
-        {"muscle": "Chest", "sets": 9},
-        {"muscle": "Back", "sets": 15},
-        {"muscle": "Shoulders", "sets": 13.5},
-        {"muscle": "Biceps", "sets": 9},
-        {"muscle": "Triceps", "sets": 12},
-        {"muscle": "Quads", "sets": 12},
-        {"muscle": "Hamstrings", "sets": 6},
-        {"muscle": "Glutes", "sets": 12},
-        {"muscle": "Calves", "sets": 3},
-        {"muscle": "Core", "sets": 3}
+        {"muscle": "chest", "sets": 9},
+        {"muscle": "back", "sets": 15.8},
+        {"muscle": "traps", "sets": 8.3},
+        {"muscle": "shoulders", "sets": 13.5},
+        {"muscle": "rear_delts", "sets": 4.5},
+        {"muscle": "biceps", "sets": 9},
+        {"muscle": "triceps", "sets": 12},
+        {"muscle": "quads", "sets": 12},
+        {"muscle": "hamstrings", "sets": 5.3},
+        {"muscle": "glutes", "sets": 12},
+        {"muscle": "adductors", "sets": 9.8},
+        {"muscle": "calves", "sets": 3},
+        {"muscle": "core", "sets": 3}
       ],
       "warnings": [
         {

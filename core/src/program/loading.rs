@@ -4,7 +4,7 @@
 //! in and out; each is rounded in the user's unit, so it reads as a clean
 //! loadable number in that unit.
 
-use super::{EquipmentStyle, Muscle, Program};
+use super::{ordered_weights, EquipmentStyle, Program};
 use crate::weight_units::{round_to_unit_increment, snap_loadable, AppWeightUnit};
 
 impl Program {
@@ -16,23 +16,27 @@ impl Program {
         self.equipment_of(key) == EquipmentStyle::Bodyweight
     }
 
-    /// The muscles it trains, primary mover first.
-    pub fn muscles(&self, key: &str) -> &[Muscle] {
-        &self.exercise_or_unknown(key).muscles
-    }
-
-    pub fn primary_muscle(&self, key: &str) -> Option<Muscle> {
-        self.muscles(key).first().copied()
-    }
-
-    /// What one working set counts for each muscle it trains: 1.0 for the
-    /// primary, `volume.secondary_credit` for each after it.
-    pub fn credit<'a>(&'a self, key: &str) -> impl Iterator<Item = (Muscle, f32)> + 'a {
+    /// What one working set of it counts for each muscle it trains, most
+    /// first: its `weights`, or (a lift from before them) 1.0 for its first
+    /// built-in muscle and `volume.secondary_credit` for each after it.
+    /// An exercise the program doesn't know trains nothing.
+    pub fn weights(&self, key: &str) -> Vec<(String, f32)> {
+        let e = self.exercise_or_unknown(key);
+        if !e.weights.is_empty() {
+            return ordered_weights(&e.weights, &self.muscle_list());
+        }
         let secondary = self.volume.secondary_credit;
-        self.muscles(key)
+        e.muscles
             .iter()
             .enumerate()
-            .map(move |(i, m)| (*m, if i == 0 { 1.0 } else { secondary }))
+            .map(|(i, m)| (m.key().to_string(), if i == 0 { 1.0 } else { secondary }))
+            .filter(|(_, w)| *w > 0.0)
+            .collect()
+    }
+
+    /// The muscle it trains most.
+    pub fn primary_muscle(&self, key: &str) -> Option<String> {
+        self.weights(key).into_iter().next().map(|(m, _)| m)
     }
 
     /// The weight a lift never done opens at: the empty bar (or the

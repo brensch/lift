@@ -19,7 +19,7 @@ import '../../tutorial/tutorial_target.dart';
 import 'package:provider/provider.dart';
 
 import '../../gen/copy.dart';
-import '../../gen/workout/v1/settings.pb.dart' show MuscleGroup, WeightUnit;
+import '../../gen/workout/v1/settings.pb.dart' show WeightUnit;
 import '../../gen/workout/v1/workout.pb.dart';
 import '../../logic/exercises.dart';
 import '../../logic/plan_text.dart';
@@ -173,8 +173,8 @@ class _HomeScreenState extends State<HomeScreen> {
       onTap: () => setState(() => _selectedTemplateId = template.id),
     );
     final highlight = selected == null
-        ? const <MuscleGroup>{}
-        : templateMuscles(selected, wp.plans).toSet();
+        ? const <String>{}
+        : templateMuscles(selected).toSet();
 
     // Scrolls (and pulls to refresh) only when the content is taller than the
     // screen; when it fits, the page stays put. No stretch at the edges.
@@ -536,22 +536,13 @@ class _ActionChip extends StatelessWidget {
   }
 }
 
-/// The distinct primary muscles a template trains, in exercise order, from
-/// each lift's plan (Home's [plans] hold every lift's).
-List<MuscleGroup> templateMuscles(
-  WorkoutTemplate template,
-  List<ExercisePlan> plans,
-) {
-  final byExercise = {
-    for (final p in plans) p.decision.exercise: p.primaryMuscle,
-  };
-  final out = <MuscleGroup>[];
+/// The muscles a template trains, in exercise order: each a lift counts
+/// at least half a set for.
+List<String> templateMuscles(WorkoutTemplate template) {
+  final out = <String>[];
   for (final exercise in template.exercises) {
-    final muscle = byExercise[exercise];
-    if (muscle != null &&
-        muscle != MuscleGroup.MUSCLE_GROUP_UNSPECIFIED &&
-        !out.contains(muscle)) {
-      out.add(muscle);
+    for (final w in ExerciseCatalog.of(exercise)?.weights ?? const []) {
+      if (w.sets >= 0.5 && !out.contains(w.muscle)) out.add(w.muscle);
     }
   }
   return out;
@@ -612,7 +603,7 @@ class VolumeCard extends StatelessWidget {
 
   /// Primary muscles of the selected template; empty = nothing selected
   /// (no dimming, no colored names). Not drawn when [proportional].
-  final Set<MuscleGroup> highlight;
+  final Set<String> highlight;
 
   /// Bars as shares of the largest, not against the weekly target.
   final bool proportional;
@@ -633,8 +624,8 @@ class VolumeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     if (volume.isEmpty) return const SizedBox.shrink();
-    final recoveryByMuscle = <MuscleGroup, MuscleRecoveryStatus>{
-      for (final entry in recovery) entry.muscle: entry,
+    final recoveryByMuscle = <String, MuscleRecoveryStatus>{
+      for (final entry in recovery) entry.key: entry,
     };
     final most = volume.fold<double>(
       0,
@@ -658,8 +649,8 @@ class VolumeCard extends StatelessWidget {
                   ? _ShareRow(entry: entry, most: most)
                   : _VolumeRow(
                       entry: entry,
-                      recovery: recoveryByMuscle[entry.muscle],
-                      targeted: highlight.contains(entry.muscle),
+                      recovery: recoveryByMuscle[entry.key],
+                      targeted: highlight.contains(entry.key),
                       anySelected: highlight.isNotEmpty,
                     ),
             ),
@@ -708,7 +699,7 @@ class _VolumeRow extends StatelessWidget {
         SizedBox(
           width: 96,
           child: Text(
-            muscleShortLabels[entry.muscle] ?? '?',
+            muscleShort(entry.key),
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: context.tokens.size.bodyLg,
@@ -834,7 +825,7 @@ class _ShareRow extends StatelessWidget {
         SizedBox(
           width: 96,
           child: Text(
-            muscleShortLabels[entry.muscle] ?? '?',
+            muscleShort(entry.key),
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: t.size.bodyLg,

@@ -9,6 +9,10 @@ name: Store Promote
 #
 # Release notes are read from release-notes/<version>.md at the ref this
 # workflow runs on, so tag the *current* main, not the build's commit.
+#
+# With `hold` (always, for a tag) neither store releases it yet: the App
+# Store version is submitted for a manual release and Play's is a draft.
+# `store-go-live.yml` releases both together once Apple has approved.
 
 on:
   workflow_dispatch:
@@ -33,6 +37,11 @@ on:
         required: true
         default: false
         type: boolean
+      hold:
+        description: "Stage it on both stores; store-go-live.yml releases both once Apple approves"
+        required: true
+        default: true
+        type: boolean
       dry_run:
         description: "Look everything up and print the plan without committing"
         required: true
@@ -55,6 +64,7 @@ jobs:
       ios: ${{ steps.resolve.outputs.ios }}
       play_rollout: ${{ steps.resolve.outputs.play_rollout }}
       ios_phased_release: ${{ steps.resolve.outputs.ios_phased_release }}
+      hold: ${{ steps.resolve.outputs.hold }}
       dry_run: ${{ steps.resolve.outputs.dry_run }}
     steps:
       - name: Checkout
@@ -69,6 +79,7 @@ jobs:
           PLATFORMS_IN: ${{ inputs.platforms }}
           PLAY_ROLLOUT_IN: ${{ inputs.play_rollout }}
           IOS_PHASED_IN: ${{ inputs.ios_phased_release }}
+          HOLD_IN: ${{ inputs.hold }}
           DRY_RUN_IN: ${{ inputs.dry_run }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = "push" ]; then
@@ -76,12 +87,14 @@ jobs:
             PLATFORMS=both
             PLAY_ROLLOUT=1
             IOS_PHASED=false
+            HOLD=true
             DRY_RUN=false
           else
             VERSION="${VERSION_IN#v}"
             PLATFORMS="$PLATFORMS_IN"
             PLAY_ROLLOUT="$PLAY_ROLLOUT_IN"
             IOS_PHASED="$IOS_PHASED_IN"
+            HOLD="$HOLD_IN"
             DRY_RUN="$DRY_RUN_IN"
           fi
           if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -98,8 +111,9 @@ jobs:
           echo "ios=$([ "$PLATFORMS" != android ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "play_rollout=$PLAY_ROLLOUT" >> "$GITHUB_OUTPUT"
           echo "ios_phased_release=$IOS_PHASED" >> "$GITHUB_OUTPUT"
+          echo "hold=$HOLD" >> "$GITHUB_OUTPUT"
           echo "dry_run=$DRY_RUN" >> "$GITHUB_OUTPUT"
-          echo "Promoting $VERSION (platforms=$PLATFORMS, play_rollout=$PLAY_ROLLOUT, ios_phased=$IOS_PHASED, dry_run=$DRY_RUN)"
+          echo "Promoting $VERSION (platforms=$PLATFORMS, play_rollout=$PLAY_ROLLOUT, ios_phased=$IOS_PHASED, hold=$HOLD, dry_run=$DRY_RUN)"
           echo "--- release notes ---"; cat "release-notes/${VERSION}.md"
 
   android:
@@ -121,6 +135,7 @@ jobs:
           GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
           VERSION: ${{ needs.resolve.outputs.version }}
           PLAY_ROLLOUT: ${{ needs.resolve.outputs.play_rollout }}
+          HOLD_IN: ${{ needs.resolve.outputs.hold }}
           DRY_RUN_IN: ${{ needs.resolve.outputs.dry_run }}
         run: |
           if [ -z "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" ]; then
@@ -134,6 +149,7 @@ jobs:
             --promote beta=production
             --promote "wear:beta watch=wear:production"
           )
+          [ "$HOLD_IN" = "true" ] && args+=(--hold)
           [ "$DRY_RUN_IN" = "true" ] && args+=(--dry-run)
           python3 scripts/promote_google_play.py "${args[@]}"
 
@@ -159,6 +175,7 @@ jobs:
           VERSION: ${{ needs.resolve.outputs.version }}
           DRY_RUN_IN: ${{ needs.resolve.outputs.dry_run }}
           IOS_PHASED_IN: ${{ needs.resolve.outputs.ios_phased_release }}
+          HOLD_IN: ${{ needs.resolve.outputs.hold }}
         run: |
           args=(
             --bundle-id com.brensch.schlift
@@ -166,5 +183,6 @@ jobs:
             --release-notes-file "release-notes/${VERSION}.md"
           )
           [ "$IOS_PHASED_IN" = "true" ] && args+=(--phased-release)
+          [ "$HOLD_IN" = "true" ] && args+=(--hold)
           [ "$DRY_RUN_IN" = "true" ] && args+=(--dry-run)
           python3 scripts/promote_app_store.py "${args[@]}"

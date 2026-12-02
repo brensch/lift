@@ -15,7 +15,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../gen/copy.dart';
-import '../../gen/workout/v1/settings.pb.dart' show MuscleGroup;
 import '../../gen/workout/v1/workout.pb.dart';
 import '../../logic/rotation_text.dart';
 import '../../providers/workout_provider.dart';
@@ -210,7 +209,7 @@ class _LibrarySheetState extends State<_LibrarySheet> {
 
   /// One entry of the draggable list. Only a workout has a handle; a
   /// reserve says what it would add.
-  Widget _item(_Item item, int index, Map<String, List<MuscleGroup>> adds) {
+  Widget _item(_Item item, int index, Map<String, List<String>> adds) {
     final l = copy.library;
     final cs = Theme.of(context).colorScheme;
     return switch (item) {
@@ -257,7 +256,7 @@ class _LibrarySheetState extends State<_LibrarySheet> {
   Widget _addSection(
     Set<String> addableIds,
     String currentPlanId,
-    Map<String, List<MuscleGroup>> adds,
+    Map<String, List<String>> adds,
   ) {
     final l = copy.library;
     return FutureBuilder<ListTemplateLibraryResponse>(

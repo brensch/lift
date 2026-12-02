@@ -102,14 +102,14 @@ website:
   # below), and its button to the /bot page.
   bot_eyebrow: Connect your bot
   bot_heading: Tired of thinking?
-  bot_text: Bots can read white papers written by professional bro science purveyors much better than humans can.
+  bot_text: Everything in the app can be configured by an LLM. The only thing left for you to do is lift.
   bot_button: Connect your bot
   bot_works_with: It works with any AI that accepts MCP servers.
   # The /bot page: how to connect. Placeholders.
   # The /bot page: the app's setup page (app/copy.yaml onboarding.bot and
   # its steps, widgets/connect_ai.dart), word for word. Change both.
   bot_page_title: Tired of thinking?
-  bot_page_text: Bots can read white papers written by professional bro science purveyors much better than humans can.
+  bot_page_text: Everything in the app can be configured by an LLM. The only thing left for you to do is lift.
   bot_step_1_title: Add this connector to your fav AI
   bot_copy: Copy
   bot_copied: Copied

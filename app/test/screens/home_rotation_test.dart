@@ -147,6 +147,8 @@ void main() {
     // Arms into the rotation from the card's menu.
     await tester.tap(find.widgetWithText(TemplateChip, 'Arms'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byIcon(AppIcons.more));
+    await tester.pumpAndSettle();
     await tester.tap(find.byIcon(AppIcons.more));
     await tester.pumpAndSettle();
     await tester.tap(find.text(copy.rotation.add));
@@ -199,6 +201,7 @@ void main() {
     // A reserve that adds nothing the rotation misses says nothing.
     await scrollTo(row('Arms'), 100);
     expect(tester.widget<TemplateRow>(row('Arms')).note, isEmpty);
+    await scrollTo(row('StrongLifts B'), -100);
     expect(
       inSheet(find.widgetWithText(TemplateRow, 'StrongLifts B')),
       findsOneWidget,
@@ -288,7 +291,7 @@ void main() {
     String note(String name) => tester.widget<TemplateRow>(row(name)).note;
     expect(note('StrongLifts A'), isEmpty, reason: 'in the rotation');
     await scrollTo(row('Core'), 200);
-    final core = additionLine([MuscleGroup.MUSCLE_GROUP_CORE]);
+    final core = additionLine(['core']);
     expect(note('Core'), core);
     expect(
       find.descendant(of: row('Core'), matching: find.text(core)),
@@ -298,13 +301,7 @@ void main() {
     // So does a library row: Lower adds calves and core, Arms (back on
     // offer) nothing.
     await scrollTo(row('Lower'), 200);
-    expect(
-      note('Lower'),
-      additionLine([
-        MuscleGroup.MUSCLE_GROUP_CALVES,
-        MuscleGroup.MUSCLE_GROUP_CORE,
-      ]),
-    );
+    expect(note('Lower'), additionLine(['calves', 'core']));
     await scrollTo(rowIcon('Arms', l.addToPlan), 200);
     expect(note('Arms'), isEmpty);
 

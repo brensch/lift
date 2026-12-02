@@ -1657,7 +1657,8 @@ impl<'a> Planner<'a> {
             primary_muscle: self
                 .program
                 .primary_muscle(ex)
-                .map_or(0, |m| m.to_proto() as i32),
+                .map_or(0, |m| crate::volume::muscle_number(&m)),
+            primary_muscle_key: self.program.primary_muscle(ex).unwrap_or_default(),
             equipment: self.program.equipment_of(ex).to_proto() as i32,
             step: self.program.step_lb(ex, self.account.unit()),
             last_performed_at: self.sessions(ex).last().map(|s| s.at).unwrap_or(0),

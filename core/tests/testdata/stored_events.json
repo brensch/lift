@@ -33,5 +33,6 @@
 {"seq":32,"id":"set-types-effort","at":1800000300,"EffortAnswered":{"workout_id":"set-types-workout","proposed_set_id":"set-types-set","reps_left":2}},
 {"seq":33,"id":"suggestion-1","at":1800000400,"ProgramSuggested":{"edits":[{"set":"workouts[sam_arms]","value":{"name":"Sam's arms","exercises":["barbell_curl","skull_crusher"]}}],"note":"Try this","kind":"workout","title":"Sam's arms","from":"person:u2","from_name":"Sam"}},
 {"seq":34,"id":"suggestion-1-answer","at":1800000500,"SuggestionAnswered":{"suggestion_id":"suggestion-1","accepted":false}},
-{"seq":35,"id":"corpus-35","at":1793601002,"HeartRateRecorded":{"workout_id":"w1","start_ms":1793600000000,"gaps_ms":[],"bpm":[],"packed":"KLUv/QBYSQAAA9wL0A/yAQQx"}}
+{"seq":35,"id":"corpus-35","at":1793601002,"HeartRateRecorded":{"workout_id":"w1","start_ms":1793600000000,"gaps_ms":[],"bpm":[],"packed":"KLUv/QBYSQAAA9wL0A/yAQQx"}},
+{"seq":36,"id":"corpus-36","at":1793601003,"WorkoutNoted":{"workout_id":"w1","note_id":"corpus-36","text":"Felt strong today","at":1793601003}}
 ]

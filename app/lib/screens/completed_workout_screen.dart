@@ -272,6 +272,9 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
             SetLog(
               proposedSets: ownProposedSets,
               completedSets: ownCompletedSets,
+              // Shown, not written: notes are made during the workout
+              // and as it ends.
+              notes: workout.notes,
             ),
             Padding(
               padding: const EdgeInsets.only(top: 12),

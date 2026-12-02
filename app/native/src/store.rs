@@ -685,6 +685,20 @@ impl Store {
     /// gap after what this file holds is refused and changes nothing (the
     /// next stream picks up from here).
     pub fn receive(&mut self, events: Vec<Event>, _head: i64) -> StoreResult<bool> {
+        // A base by other rules, and a server sending every event from the
+        // first (one on other rules than this app's, which can't send the
+        // account whole in them): folded again from the start, here.
+        if self.stale && events.first().is_some_and(|e| e.seq == 1) {
+            let tx = self.conn.transaction().map_err(storage)?;
+            tx.execute("DELETE FROM base", []).map_err(storage)?;
+            tx.execute("DELETE FROM placed", []).map_err(storage)?;
+            write_last_id(&tx, "")?;
+            tx.commit().map_err(storage)?;
+            self.confirmed = Account::default();
+            self.confirmed_seq = 0;
+            self.confirmed_id = String::new();
+            self.stale = false;
+        }
         let held = self.confirmed_seq;
         let new: Vec<Event> = events.into_iter().filter(|e| e.seq > held).collect();
         let Some(first) = new.first() else {
@@ -904,8 +918,10 @@ mod tests {
         store
             .call(
                 "CompleteOnboarding",
+                // One workout, not a plan: setup is one event.
                 &CompleteOnboardingRequest {
                     unit: WeightUnit::Kg as i32,
+                    library_ids: vec!["stronglifts_a".into()],
                     ..Default::default()
                 }
                 .encode_to_vec(),
@@ -1596,5 +1612,42 @@ mod tests {
         let store = Store::open(&path, U1, "").unwrap();
         assert_eq!(store.account, account, "shown as it was");
         assert_eq!(store.opens_after().unwrap(), 0, "and sent again whole");
+    }
+
+    /// A server on other rules than this app's sends every event instead
+    /// of the account whole: a base by other rules is let go, and they're
+    /// folded here from the first.
+    #[test]
+    fn a_base_by_other_rules_is_folded_again_from_every_event() {
+        let path = temp("other-rules-events");
+        let mut server = Vec::new();
+        let mut store = Store::open(&path, U1, "").unwrap();
+        onboard(&mut store);
+        settings(&mut store, 300);
+        sync(&mut store, &mut server);
+        let account = store.account.clone();
+        drop(store);
+        let conn = Connection::open(&path).unwrap();
+        let state: Vec<u8> = conn
+            .query_row("SELECT state FROM base", [], |r| r.get(0))
+            .unwrap();
+        let mut message: schlift_core::pb::AccountSnapshot =
+            prost::Message::decode(zstd::decode_all(state.as_slice()).unwrap().as_slice()).unwrap();
+        message.fold = "an older core".to_string();
+        let state = zstd::encode_all(message.encode_to_vec().as_slice(), 1).unwrap();
+        conn.execute("UPDATE base SET state = ?, fold = 'an older core'", [state])
+            .unwrap();
+        drop(conn);
+        let mut store = Store::open(&path, U1, "").unwrap();
+        let head = server.len() as i64;
+        // In two messages, as a server sends a long history.
+        store.receive(server[..100].to_vec(), head).unwrap();
+        store.receive(server[100..].to_vec(), head).unwrap();
+        assert_eq!(store.account, account);
+        assert_eq!(store.opens_after().unwrap(), head);
+        drop(store);
+        let store = Store::open(&path, U1, "").unwrap();
+        assert_eq!(store.account, account, "and written down by these rules");
+        assert_eq!(store.opens_after().unwrap(), head);
     }
 }

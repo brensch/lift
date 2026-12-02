@@ -651,8 +651,8 @@ async fn a_push_planning_more_sets_than_any_workout_holds_is_refused() {
     let mut phone = Phone::new();
     let mut events = phone.workout(now_unix() - 600, 0, false);
     let workout_id = events[0].id.clone();
-    // Twenty-one adjusts of a hundred sets: past what's held at once.
-    for n in 0..21 {
+    // Fifty-one adjusts of a hundred sets: past what's held at once.
+    for n in 0..51 {
         let mut adjust = events[0].clone();
         adjust.id = format!("adjust-{n}");
         adjust.fact = Fact::ExerciseAdjusted(schlift_core::events::ExerciseAdjusted {

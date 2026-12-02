@@ -11,8 +11,8 @@ use std::collections::BTreeMap;
 use crate::pb::{
     LibraryTemplate, RotationAddition, RotationCheck, RotationWarning, RotationWarningKind,
 };
-use crate::program::{Muscle, Program, WorkoutDef};
-use crate::volume::{primary_muscles, volume_rows};
+use crate::program::{Program, WorkoutDef};
+use crate::volume::{muscle_number, trained_muscles, volume_rows};
 
 /// A workout's lifts the program knows, each once.
 fn lifts<'a>(program: &Program, workout: &'a WorkoutDef) -> Vec<&'a str> {
@@ -27,52 +27,63 @@ fn lifts<'a>(program: &Program, workout: &'a WorkoutDef) -> Vec<&'a str> {
 
 /// The check over the program's workouts in rotation, in order. The
 /// workouts out of rotation, and the [library] entries given (the ones the
-/// user does not have), are each an addition when a lift of theirs trains
-/// first a muscle the pass trains none of.
+/// user does not have), are each an addition when they train a tracked
+/// muscle the pass trains none of.
 pub fn rotation_check(program: &Program, library: &[LibraryTemplate]) -> RotationCheck {
     let rotation: Vec<&WorkoutDef> = program.workouts.iter().filter(|t| t.rotation).collect();
     let per_lift = program.rotation_check.sets_per_lift;
 
-    let mut sets: BTreeMap<Muscle, f32> = BTreeMap::new();
+    let mut sets: BTreeMap<String, f32> = BTreeMap::new();
     for workout in &rotation {
         for ex in lifts(program, workout) {
-            for (muscle, credit) in program.credit(ex) {
+            for (muscle, credit) in program.weights(ex) {
                 *sets.entry(muscle).or_insert(0.0) += credit * per_lift;
             }
         }
     }
     let volume = volume_rows(program, &sets);
-    let untrained: Vec<Muscle> = Muscle::ALL
+    // A tracked muscle no lift of the pass trains as one of its main ones.
+    let trained: Vec<String> = rotation
         .iter()
-        .copied()
-        .filter(|m| sets.get(m).copied().unwrap_or(0.0) <= 0.0)
+        .flat_map(|w| trained_muscles(program, &w.exercises))
+        .map(|(m, _)| m)
+        .collect();
+    let untrained: Vec<String> = program
+        .muscle_list()
+        .iter()
+        .filter(|m| m.tracked && !trained.contains(&m.key))
+        .map(|m| m.key.clone())
         .collect();
 
-    let added = |exercises: &[String]| -> Vec<i32> {
-        let primary = primary_muscles(program, exercises);
+    let added = |exercises: &[String]| -> Vec<String> {
+        let trains: Vec<String> = trained_muscles(program, exercises)
+            .into_iter()
+            .map(|(m, _)| m)
+            .collect();
         untrained
             .iter()
-            .filter(|m| primary.contains(m))
-            .map(|m| m.to_proto() as i32)
+            .filter(|m| trains.contains(m))
+            .cloned()
             .collect()
+    };
+    let addition = |template_id: &str, library_id: &str, exercises: &[String]| {
+        let keys = added(exercises);
+        RotationAddition {
+            template_id: template_id.to_string(),
+            library_id: library_id.to_string(),
+            muscles: keys.iter().map(|k| muscle_number(k)).collect(),
+            muscle_keys: keys,
+        }
     };
     let reserves = program
         .workouts
         .iter()
         .filter(|t| !t.rotation)
-        .map(|t| RotationAddition {
-            template_id: t.id.clone(),
-            muscles: added(&t.exercises),
-            ..Default::default()
-        });
-    let entries = library.iter().map(|e| RotationAddition {
-        library_id: e.id.clone(),
-        muscles: added(&e.exercises),
-        ..Default::default()
-    });
+        .map(|t| addition(&t.id, "", &t.exercises));
+    let entries = library.iter().map(|e| addition("", &e.id, &e.exercises));
     let additions: Vec<RotationAddition> = reserves
         .chain(entries)
-        .filter(|a| !a.muscles.is_empty())
+        .filter(|a| !a.muscle_keys.is_empty())
         .collect();
 
     let mut warnings = Vec::new();
@@ -87,7 +98,8 @@ pub fn rotation_check(program: &Program, library: &[LibraryTemplate]) -> Rotatio
     if !untrained.is_empty() {
         warnings.push(RotationWarning {
             kind: RotationWarningKind::Gap as i32,
-            muscles: untrained.iter().map(|m| m.to_proto() as i32).collect(),
+            muscles: untrained.iter().map(|m| muscle_number(m)).collect(),
+            muscle_keys: untrained.clone(),
             ..Default::default()
         });
     }
@@ -121,7 +133,6 @@ pub fn rotation_check(program: &Program, library: &[LibraryTemplate]) -> Rotatio
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::pb::MuscleGroup;
 
     fn template(id: &str, exercises: &[&str]) -> WorkoutDef {
         WorkoutDef {
@@ -155,17 +166,17 @@ mod tests {
             .collect()
     }
 
-    fn sets(check: &RotationCheck, muscle: MuscleGroup) -> f32 {
+    fn sets(check: &RotationCheck, muscle: &str) -> f32 {
         check
             .volume
             .iter()
-            .find(|v| v.muscle == muscle as i32)
+            .find(|v| v.key == muscle)
             .unwrap()
             .completed_sets_7d
     }
 
     /// Upper/lower covering everything evenly enough: no warnings, and
-    /// sets per lift are three, half for a secondary.
+    /// sets per lift are three, times each muscle's weight.
     #[test]
     fn a_sound_rotation_has_no_warnings() {
         let check = pass(&[
@@ -191,10 +202,10 @@ mod tests {
             ),
         ]);
         assert_eq!(kinds(&check), vec![], "{:?}", check.volume);
-        assert_eq!(check.volume.len(), 10);
-        // Bench (primary) 3; row's secondary 1.5 + curl 3.
-        assert_eq!(sets(&check, MuscleGroup::Chest), 3.0);
-        assert_eq!(sets(&check, MuscleGroup::Biceps), 4.5);
+        assert_eq!(check.volume.len(), 13, "the tracked muscles");
+        // Bench 3; row's half a set 1.5 + curl 3.
+        assert_eq!(sets(&check, "chest"), 3.0);
+        assert_eq!(sets(&check, "biceps"), 4.5);
     }
 
     /// Nothing trains calves or core: one gap naming both.
@@ -221,16 +232,20 @@ mod tests {
             .iter()
             .find(|w| w.kind == RotationWarningKind::Gap as i32)
             .expect("a gap");
+        assert_eq!(gap.muscle_keys, ["calves", "core"]);
         assert_eq!(
             gap.muscles,
-            vec![MuscleGroup::Calves as i32, MuscleGroup::Core as i32]
+            [
+                crate::pb::MuscleGroup::Calves as i32,
+                crate::pb::MuscleGroup::Core as i32
+            ]
         );
     }
 
-    /// A reserve or a library entry adds the muscles its lifts train first
-    /// that the pass trains none of, in Home's order; one adding
-    /// nothing is not listed, and a lift training a missing muscle only
-    /// second adds nothing.
+    /// A reserve or a library entry adds the tracked muscles its lifts
+    /// train (at least `recovery.min_credit` of a set) that the pass trains
+    /// none of, in Home's order; one adding nothing is not listed, and a
+    /// lift that barely loads a missing muscle adds nothing.
     #[test]
     fn additions_name_the_muscles_the_pass_misses() {
         let mut reserve = template("calves", &["calf_raise", "squat"]);
@@ -255,36 +270,44 @@ mod tests {
             reserve,
             covered,
         ];
-        let got: Vec<(String, String, Vec<i32>)> = check(&rotation, &library)
+        let got: Vec<(String, String, Vec<String>)> = check(&rotation, &library)
             .additions
             .into_iter()
-            .map(|a| (a.template_id, a.library_id, a.muscles))
+            .map(|a| (a.template_id, a.library_id, a.muscle_keys))
             .collect();
+        let named = |t: &str, l: &str, m: &[&str]| {
+            (
+                t.to_string(),
+                l.to_string(),
+                m.iter().map(|k| k.to_string()).collect::<Vec<_>>(),
+            )
+        };
         assert_eq!(
             got,
             vec![
-                (
-                    "calves".to_string(),
-                    String::new(),
-                    vec![MuscleGroup::Calves as i32]
-                ),
-                (
-                    String::new(),
-                    "core_and_calves".to_string(),
-                    vec![MuscleGroup::Calves as i32, MuscleGroup::Core as i32]
-                ),
+                named("calves", "", &["calves"]),
+                named("", "core_and_calves", &["calves", "core"]),
             ]
         );
 
         // With nothing in rotation every muscle is missing: a reserve adds
-        // all its lifts train first.
+        // all its lifts train.
         let mut alone = template("legs", &["squat", "calf_raise"]);
         alone.rotation = false;
         let additions = pass(&[alone]).additions;
         assert_eq!(additions.len(), 1);
         assert_eq!(
+            additions[0].muscle_keys,
+            ["quads", "glutes", "adductors", "calves"]
+        );
+        assert_eq!(
             additions[0].muscles,
-            vec![MuscleGroup::Quads as i32, MuscleGroup::Calves as i32]
+            [
+                crate::pb::MuscleGroup::Quads as i32,
+                crate::pb::MuscleGroup::Glutes as i32,
+                0,
+                crate::pb::MuscleGroup::Calves as i32
+            ]
         );
     }
 

@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -13,6 +14,9 @@ import '../logic/weight_units.dart';
 import '../providers/settings_provider.dart';
 import '../services/workout_service.dart';
 import '../widgets/common/flat.dart';
+import '../theme/app_icons.dart';
+import 'program/exercise_edit_screen.dart';
+import 'program/muscles_screen.dart' show shareText;
 import '../theme/theme_spec.dart';
 import 'reload_on_account_change.dart';
 
@@ -75,6 +79,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
           .map(
             (p) => _Session(
               date: DateTime.fromMillisecondsSinceEpoch(p.date.toInt() * 1000),
+              workoutId: p.workoutId,
               topWeight: p.topWeight,
               topReps: p.topReps,
               estimatedMax: p.estimatedMax,
@@ -103,21 +108,57 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
     final name = exerciseName(widget.exercise);
     // The program's words on how to do it: for a lift it adds, the only
     // guide there is.
-    final description = ExerciseCatalog.of(widget.exercise)?.description ?? '';
-    final about = description.isEmpty
+    final lift = ExerciseCatalog.of(widget.exercise);
+    final description = lift?.description ?? '';
+    // What one working set counts for each muscle it trains.
+    final counts = [
+      for (final w in lift?.weights ?? const <MuscleShare>[])
+        '${muscleName(w.muscle)} ${shareText(w.sets)}',
+    ].join(' · ');
+    final quiet = TextStyle(
+      fontSize: context.tokens.size.body,
+      color: cs.onSurface.withValues(alpha: 0.7),
+    );
+    final about = description.isEmpty && counts.isEmpty
         ? null
         : FlatSection(
-            child: Text(
-              description,
-              style: TextStyle(
-                fontSize: context.tokens.size.body,
-                color: cs.onSurface.withValues(alpha: 0.7),
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (description.isNotEmpty) Text(description, style: quiet),
+                if (description.isNotEmpty && counts.isNotEmpty)
+                  const SizedBox(height: 8),
+                if (counts.isNotEmpty)
+                  Text(
+                    '${copy.exerciseEditor.countsHeading}: $counts',
+                    style: quiet,
+                  ),
+              ],
             ),
           );
 
+    // Every note written on its sets, on a page of their own.
+    final notes = FlatRow(
+      icon: AppIcons.note,
+      label: copy.workoutNotes.allNotes,
+      onTap: () => context.push('/exercise/${widget.exercise}/notes'),
+    );
+
     Widget scaffold(Widget body) => Scaffold(
-      appBar: AppBar(title: PageTitle(name)),
+      appBar: AppBar(
+        title: PageTitle(name),
+        actions: [
+          if (lift != null)
+            IconButton(
+              tooltip: copy.exerciseEditor.editButton,
+              icon: const Icon(AppIcons.edit),
+              onPressed: () async {
+                await editExercise(context, exerciseKey: widget.exercise);
+                if (mounted) setState(() {});
+              },
+            ),
+        ],
+      ),
       body: body,
     );
 
@@ -131,10 +172,16 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
       );
       return scaffold(
         about == null
-            ? empty
+            ? Column(
+                children: [
+                  notes,
+                  Expanded(child: empty),
+                ],
+              )
             : Column(
                 children: [
                   about,
+                  notes,
                   Expanded(child: empty),
                 ],
               ),
@@ -154,6 +201,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
 
     final header = <Widget>[
       ?about,
+      notes,
       // Headline: the estimated max now, and the heaviest set last time,
       // in the chart's colours.
       FlatSection(
@@ -291,14 +339,23 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
           if (index < header.length) return header[index];
           final row = rows[index - header.length];
           if (row is String) return FlatHeading(row);
-          return Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: context.tokens.hairline),
+          final session = row as _Session;
+          // Each session opens the workout it was in.
+          return InkWell(
+            onTap: session.workoutId.isEmpty
+                ? null
+                : () => context.push(
+                    '/workout/${session.workoutId}/completed?isHistory=true',
+                  ),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(color: context.tokens.hairline),
+                ),
               ),
+              child: _SessionRow(session: session, unit: unit, cs: cs),
             ),
-            child: _SessionRow(session: row as _Session, unit: unit, cs: cs),
           );
         },
       ),
@@ -743,6 +800,9 @@ class _SessionRow extends StatelessWidget {
 
 class _Session {
   final DateTime date;
+
+  /// The workout it was in, which a tap on its row opens.
+  final String workoutId;
   final double topWeight;
   final int topReps;
   final double estimatedMax;
@@ -750,6 +810,7 @@ class _Session {
   final int sets;
   _Session({
     required this.date,
+    required this.workoutId,
     required this.topWeight,
     required this.topReps,
     required this.estimatedMax,

@@ -15,6 +15,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../widgets/past_notes.dart';
 import '../../widgets/common/marquee_text.dart';
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/workout.pb.dart';
@@ -350,6 +351,10 @@ class _ExerciseSectionState extends State<ExerciseSection> {
           for (final (i, m) in widget.blocks.indexed)
             headerFor(m, first: i == 0),
           if (widget.note != null) widget.note!,
+          // The lift in hand: what you wrote about it before.
+          if (wp != null && widget.focused && !finished)
+            for (final m in widget.blocks)
+              PastNotes(notes: wp.pastNotesFor(m.exercise), inset: _padding),
           // The circles. A finished exercise's step back so the one in hand
           // stands out, and fold away: they draw up under the header as it
           // closes and come back down from it as it opens.
