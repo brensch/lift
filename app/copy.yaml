@@ -163,7 +163,7 @@ onboarding:
   # server. Setup still finishes.
   profile_failed: You still gotta pick your emoji mate. The menu has an option to change it.
   marker:
-    title: Which emoji do you identify as
+    title: How do you identify
     body: The hardest question in the whole signup.
     refresh: These ones suck
   unit:

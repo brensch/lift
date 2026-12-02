@@ -5,3 +5,4 @@
 - Bring your history in from Strong or Hevy: export a CSV there, then Your data → Import from Strong or Hevy. Each of its exercises becomes one of your lifts or a new one of your own, and importing the same file twice adds nothing.
 - A new version of the app no longer stops the one you have from syncing: while an update waits in the stores, the app you have keeps working, and the iPhone and Android updates now come out together.
 - Signing in to another account no longer flashes the walkthrough before setup.
+- Setup's emoji step asks "How do you identify".
