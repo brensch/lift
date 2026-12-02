@@ -19,6 +19,36 @@ class WorkoutTimers extends ChangeNotifier {
   /// Rings when the countdown runs out; the page sets it.
   Future<void> Function()? ring;
 
+  /// While either runs: listeners told the moment one's seconds change.
+  /// The workout's own clock ticks on the second of the time of day, but
+  /// these were started at any moment of a second; read only on its tick,
+  /// a stopwatch would show a second late, and jump on when anything else
+  /// made the page look again.
+  Timer? _tick;
+
+  @override
+  void notifyListeners() {
+    super.notifyListeners();
+    _scheduleTick();
+  }
+
+  void _scheduleTick() {
+    _tick?.cancel();
+    _tick = null;
+    final now = DateTime.now();
+    final waits = <int>[
+      if (stopwatchRunning) 1000 - stopwatchAt(now).inMilliseconds % 1000,
+      // The countdown shows its seconds rounded up: it turns over as what
+      // is left passes a whole second.
+      if (countdownRunning) countdownLeft(now).inMilliseconds % 1000,
+    ].map((w) => w == 0 ? 1000 : w);
+    if (waits.isEmpty) return;
+    _tick = Timer(
+      Duration(milliseconds: waits.reduce((a, b) => a < b ? a : b) + 1),
+      notifyListeners,
+    );
+  }
+
   // ── Stopwatch ──
 
   DateTime? _stopwatchFrom;

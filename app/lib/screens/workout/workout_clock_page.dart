@@ -1,8 +1,9 @@
-/// The page the workout's clock opens: the stage you're in with its time
-/// as big as the screen allows, the workout's time, where it went (lifting,
-/// resting, yapping), and a stopwatch and countdown of your own.
+/// The page the workout's clock opens: one clock at a time, chosen by the
+/// tabs at its top, as big as the screen allows: the stage you're in (with
+/// where the workout's time went), a stopwatch, and a countdown of your own.
 library;
 
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/services.dart';
@@ -11,13 +12,17 @@ import 'package:provider/provider.dart';
 
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/workout.pb.dart';
+import '../../logic/exercises.dart';
 import '../../logic/session_state.dart';
+import '../../logic/set_labels.dart';
 import '../../logic/workout_timers.dart';
+import '../../providers/settings_provider.dart';
 import '../../providers/sound_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/common/flat.dart';
+import '../../widgets/participant_ticker.dart';
 
 class WorkoutClockPage extends StatefulWidget {
   const WorkoutClockPage({super.key});
@@ -27,6 +32,9 @@ class WorkoutClockPage extends StatefulWidget {
 }
 
 class _WorkoutClockPageState extends State<WorkoutClockPage> {
+  /// The tab last looked at, kept for the next time the page opens.
+  static int _lastTab = 0;
+
   @override
   void initState() {
     super.initState();
@@ -38,26 +46,37 @@ class _WorkoutClockPageState extends State<WorkoutClockPage> {
   Widget build(BuildContext context) {
     final wp = context.watch<WorkoutProvider>();
     final timers = WorkoutTimers.instance;
+    final c = copy.clockPage;
     return Scaffold(
-      appBar: AppBar(title: PageTitle(copy.clockPage.title)),
+      appBar: AppBar(title: PageTitle(c.title)),
       body: SafeArea(
         top: false,
-        child: ListenableBuilder(
-          listenable: Listenable.merge([wp.clock, timers]),
-          builder: (context, _) {
-            final now = DateTime.now();
-            final nowUnix = now.millisecondsSinceEpoch ~/ 1000;
-            return ListView(
-              physics: const ClampingScrollPhysics(),
-              padding: const EdgeInsets.only(bottom: 24),
-              children: [
-                _Stage(wp: wp, nowUnix: nowUnix),
-                _Breakdown(wp: wp, nowUnix: nowUnix),
-                _Stopwatch(timers: timers, now: now),
-                _Countdown(timers: timers, now: now),
-              ],
-            );
-          },
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FlatScrollTabs(
+              labels: [c.workout, c.stopwatch, c.countdown],
+              selected: _lastTab,
+              onSelect: (i) {
+                if (i == null) return;
+                FocusManager.instance.primaryFocus?.unfocus();
+                setState(() => _lastTab = i);
+              },
+            ),
+            Expanded(
+              child: ListenableBuilder(
+                listenable: Listenable.merge([wp.clock, timers]),
+                builder: (context, _) {
+                  final now = DateTime.now();
+                  return switch (_lastTab) {
+                    0 => _StageTab(wp: wp, now: now),
+                    1 => _StopwatchTab(timers: timers, now: now),
+                    _ => _CountdownTab(timers: timers, now: now),
+                  };
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -67,54 +86,82 @@ class _WorkoutClockPageState extends State<WorkoutClockPage> {
 /// What a timer shows at a moment: what it is, its time, and its colour.
 typedef TimerReading = ({String label, String text, Color color});
 
-/// [_Huge] with a button in its corner that shows it fullscreen.
+typedef ReadTimer = TimerReading Function(BuildContext context, DateTime now);
+
 /// What goes under a timer when it is fullscreen.
 typedef BelowTimer = Widget Function(BuildContext context, DateTime now);
 
-class _Timer extends StatelessWidget {
-  final TimerReading Function(BuildContext context, DateTime now) read;
-  final DateTime now;
-
-  /// Under it fullscreen; nothing when null.
+/// Over a tab's clock: what it is at the left (when it says more than the
+/// tab does) and, at the right, the button that shows it fullscreen.
+class _TimerHeader extends StatelessWidget {
+  final String? label;
+  final Color? color;
+  final ReadTimer read;
   final BelowTimer? below;
 
-  const _Timer({required this.read, required this.now, this.below});
+  const _TimerHeader({required this.read, this.label, this.color, this.below});
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final r = read(context, now);
-    return Stack(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 36),
-          child: _Huge(r.text, color: r.color),
-        ),
-        Positioned(
-          top: 0,
-          right: 0,
-          child: IconButton(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(FlatSection.margin, 8, 4, 0),
+      child: Row(
+        children: [
+          if (label != null) Text(label!, style: t.label(color: color)),
+          const Spacer(),
+          IconButton(
             tooltip: copy.clockPage.fullscreen,
-            onPressed: () => Navigator.of(context, rootNavigator: true).push(
-              PageRouteBuilder<void>(
-                opaque: true,
-                pageBuilder: (_, __, ___) =>
-                    FullscreenTimer(read: read, below: below),
-              ),
-            ),
+            onPressed: () => openFullscreenTimer(context, read, below: below),
             icon: Icon(AppIcons.fullscreen, color: t.muted),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
 
+/// [read]'s timer alone over the whole screen, sideways.
+void openFullscreenTimer(
+  BuildContext context,
+  ReadTimer read, {
+  BelowTimer? below,
+}) {
+  FocusManager.instance.primaryFocus?.unfocus();
+  Navigator.of(context, rootNavigator: true).push(
+    PageRouteBuilder<void>(
+      opaque: true,
+      pageBuilder: (_, __, ___) => FullscreenTimer(read: read, below: below),
+    ),
+  );
+}
+
+/// The set in hand: its lift, which of how many, and its weight and reps
+/// ("Barbell Row · Set 1 of 3 · 80 lb × 5"). Null with none.
+String? setInHand(BuildContext context, DateTime now) {
+  final wp = context.read<WorkoutProvider>();
+  final set = workoutVisualStatus(
+    snapshot: wp.stateSnapshot,
+    set: wp.doneTargetSet,
+    completedSets: wp.completedSets,
+    nowUnix: now.millisecondsSinceEpoch ~/ 1000,
+    tokens: context.tokens,
+  ).proposedSet;
+  if (set == null) return null;
+  final unit = context.read<SettingsProvider>().weightUnit;
+  return [
+    exerciseName(set.exercise),
+    setLineFor(set, wp.proposedSets),
+    setTextFor(set, unit),
+  ].where((p) => p.isNotEmpty).join(' · ');
+}
+
 /// One timer and nothing else, sideways and over the whole screen as a
-/// video goes fullscreen: the bars hidden, the phone turned. A tap (or
-/// back) brings the page back, upright.
+/// video goes fullscreen: the bars hidden, the phone turned, the set in
+/// hand along its top. A tap, a swipe across it, or back brings the page
+/// back, upright.
 class FullscreenTimer extends StatefulWidget {
-  final TimerReading Function(BuildContext context, DateTime now) read;
+  final ReadTimer read;
   final BelowTimer? below;
 
   const FullscreenTimer({super.key, required this.read, this.below});
@@ -151,6 +198,10 @@ class _FullscreenTimerState extends State<FullscreenTimer>
     super.dispose();
   }
 
+  void _leave() {
+    if (mounted) Navigator.of(context).maybePop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
@@ -159,30 +210,44 @@ class _FullscreenTimerState extends State<FullscreenTimer>
       backgroundColor: t.background,
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => Navigator.of(context).pop(),
+        onTap: _leave,
+        // With the bars hidden, Android hands the app the first swipe in
+        // from an edge (it only shows the bars): back, as the swipe meant.
+        onHorizontalDragEnd: (_) => _leave(),
         child: ListenableBuilder(
           listenable: Listenable.merge([wp.clock, WorkoutTimers.instance]),
           builder: (context, _) {
             final now = DateTime.now();
             final r = widget.read(context, now);
             final below = widget.below;
+            final set = setInHand(context, now);
             return Padding(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    r.label,
-                    textAlign: TextAlign.center,
-                    style: t.label(color: r.color),
+                  Row(
+                    children: [
+                      Text(r.label, style: t.label(color: r.color)),
+                      const SizedBox(width: 16),
+                      if (set != null)
+                        Expanded(
+                          child: Text(
+                            set,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.end,
+                            style: t.label(color: t.text),
+                          ),
+                        ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 12),
                   Expanded(
                     child: Center(child: _Huge(r.text, color: r.color)),
                   ),
                   if (below != null) ...[
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 12),
                     below(context, now),
                   ],
                 ],
@@ -200,63 +265,128 @@ String _clock(int seconds) => seconds >= 3600
     ? formatElapsedClock(seconds)
     : formatRestClock(max(0, seconds));
 
-/// [text] as wide as the page: the seconds you read from across the gym.
+// Space Mono Bold's figures, in ems: every one is as wide, its ink
+// standing from just under the baseline to its top, with a little room
+// either side. From the font's own tables; the line box at height 1 puts
+// the baseline at its ascent's share (1120 of 1481).
+const _advance = 0.612;
+const _inkAboveBaseline = 0.714;
+const _inkBelowBaseline = 0.014;
+const _bearingLeft = 0.04;
+const _bearingRight = 0.028;
+const _baseline = 1120 / 1481;
+const _cursorGap = 0.06;
+const _cursorWidth = 0.07;
+
+/// [text] as big as the room it is given allows, the box around nothing
+/// but its ink: the seconds you read from across the gym.
 class _Huge extends StatelessWidget {
   final String text;
   final Color color;
 
-  const _Huge(this.text, {required this.color});
+  /// Sized as if it showed this (when [text] is shorter, or empty).
+  final String? sizeAs;
+
+  /// A cursor after the text: shown when true, its room kept (blinking)
+  /// when false, none when null.
+  final bool? cursor;
+
+  const _Huge(this.text, {required this.color, this.sizeAs, this.cursor});
+
+  static double _inkWidth(int chars) =>
+      chars == 0 ? 0 : chars * _advance - _bearingLeft - _bearingRight;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Text(
-        text,
-        maxLines: 1,
-        style: t.mono(
-          TextStyle(
-            fontSize: t.size.giant * 3,
-            fontWeight: t.weight.bold,
-            color: color,
-            height: 1,
+    final extra = cursor == null ? 0.0 : _cursorGap + _cursorWidth;
+    const inkHeight = _inkAboveBaseline + _inkBelowBaseline;
+    return LayoutBuilder(
+      builder: (context, box) {
+        final sized = max(text.length, (sizeAs ?? '').length);
+        var size = box.maxWidth / (max(1, _inkWidth(sized)) + extra);
+        if (box.hasBoundedHeight) size = min(size, box.maxHeight / inkHeight);
+        final textWidth = _inkWidth(text.length) * size;
+        return SizedBox(
+          width: textWidth + extra * size,
+          height: inkHeight * size,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              if (text.isNotEmpty)
+                Positioned(
+                  left: -_bearingLeft * size,
+                  top: -(_baseline - _inkAboveBaseline) * size,
+                  child: Text(
+                    text,
+                    maxLines: 1,
+                    softWrap: false,
+                    textScaler: TextScaler.noScaling,
+                    style: t.mono(
+                      TextStyle(
+                        fontSize: size,
+                        fontWeight: t.weight.bold,
+                        color: color,
+                        height: 1,
+                      ),
+                    ),
+                  ),
+                ),
+              if (cursor == true)
+                Positioned(
+                  left: textWidth + (text.isEmpty ? 0 : _cursorGap * size),
+                  top: 0,
+                  bottom: 0,
+                  width: _cursorWidth * size,
+                  child: ColoredBox(color: t.primary),
+                ),
+            ],
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
 
-/// The stage you're in and its clock, huge.
-class _Stage extends StatelessWidget {
-  final WorkoutProvider wp;
-  final int nowUnix;
+/// The big clock in the room under a tab's header.
+Widget _bigClock(Widget huge) => Expanded(
+  child: Padding(
+    padding: const EdgeInsets.fromLTRB(
+      FlatSection.margin,
+      0,
+      FlatSection.margin,
+      16,
+    ),
+    child: Center(child: huge),
+  ),
+);
 
-  const _Stage({required this.wp, required this.nowUnix});
+/// The stage you're in and its clock, then where the workout's time went.
+class _StageTab extends StatelessWidget {
+  final WorkoutProvider wp;
+  final DateTime now;
+
+  const _StageTab({required this.wp, required this.now});
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
-    final stage = stageOf(wp.stateSnapshot, nowUnix);
-    final color = stageColor(stage.state, t);
-    return FlatSection(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(stage.label, style: t.label(color: color)),
-          const SizedBox(height: 8),
-          _Timer(
-            read: _stageReading,
-            now: DateTime.fromMillisecondsSinceEpoch(nowUnix * 1000),
-            below: (context, now) => breakdownBar(
-              context,
-              context.read<WorkoutProvider>(),
-              now.millisecondsSinceEpoch ~/ 1000,
-            ),
+    final r = _stageReading(context, now);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _TimerHeader(
+          label: r.label,
+          color: r.color,
+          read: _stageReading,
+          below: (context, now) => breakdownBar(
+            context,
+            context.read<WorkoutProvider>(),
+            now.millisecondsSinceEpoch ~/ 1000,
           ),
-        ],
-      ),
+        ),
+        _bigClock(_Huge(r.text, color: r.color)),
+        breakdownBar(context, wp, now.millisecondsSinceEpoch ~/ 1000),
+      ],
     );
   }
 }
@@ -278,19 +408,6 @@ int _elapsed(WorkoutProvider wp, int nowUnix) {
   if (w == null || w.startTime.toInt() == 0) return 0;
   final end = w.endTime.toInt() > 0 ? w.endTime.toInt() : nowUnix;
   return max(0, end - w.startTime.toInt());
-}
-
-/// Lifting, resting and yapping so far: the summary's sums between sets
-/// done, and the stretch running now added to its own.
-class _Breakdown extends StatelessWidget {
-  final WorkoutProvider wp;
-  final int nowUnix;
-
-  const _Breakdown({required this.wp, required this.nowUnix});
-
-  @override
-  Widget build(BuildContext context) =>
-      FlatSection(flush: true, child: breakdownBar(context, wp, nowUnix));
 }
 
 /// Lifting, resting and yapping so far, as the split bar: the summary's
@@ -576,51 +693,65 @@ TimerReading _countdownReading(BuildContext context, DateTime now) {
   );
 }
 
-class _Stopwatch extends StatelessWidget {
+class _StopwatchTab extends StatelessWidget {
   final WorkoutTimers timers;
   final DateTime now;
 
-  const _Stopwatch({required this.timers, required this.now});
+  const _StopwatchTab({required this.timers, required this.now});
 
   @override
   Widget build(BuildContext context) {
-    return FlatSection(
-      label: copy.clockPage.stopwatch,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _Timer(read: _stopwatchReading, now: now),
-          const SizedBox(height: 12),
+    final r = _stopwatchReading(context, now);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _TimerHeader(read: _stopwatchReading),
+        _bigClock(_Huge(r.text, color: r.color)),
+        _controlsPadding(
           _Controls(
             running: timers.stopwatchRunning,
             onToggle: timers.toggleStopwatch,
             onReset: timers.resetStopwatch,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
-class _Countdown extends StatelessWidget {
+Widget _controlsPadding(Widget controls) => Padding(
+  padding: const EdgeInsets.fromLTRB(
+    FlatSection.margin,
+    0,
+    FlatSection.margin,
+    24,
+  ),
+  child: controls,
+);
+
+class _CountdownTab extends StatelessWidget {
   final WorkoutTimers timers;
   final DateTime now;
 
-  const _Countdown({required this.timers, required this.now});
+  const _CountdownTab({required this.timers, required this.now});
 
   @override
   Widget build(BuildContext context) {
-    return FlatSection(
-      label: copy.clockPage.countdown,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Running: the time left. Stopped: the same big numbers are where
-          // you type how long it runs.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _TimerHeader(read: _countdownReading),
+        // Running: the time left. Stopped: the same big numbers are where
+        // you type how long it runs.
+        _bigClock(
           timers.countdownRunning
-              ? _Timer(read: _countdownReading, now: now)
+              ? _Huge(
+                  _countdownReading(context, now).text,
+                  color: _countdownReading(context, now).color,
+                )
               : _CountdownEntry(timers: timers, now: now),
-          const SizedBox(height: 12),
+        ),
+        _controlsPadding(
           _Controls(
             running: timers.countdownRunning,
             onToggle: () {
@@ -629,8 +760,8 @@ class _Countdown extends StatelessWidget {
             },
             onReset: timers.resetCountdown,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -669,8 +800,10 @@ class _MicrowaveFormatter extends TextInputFormatter {
   }
 }
 
-/// The countdown's big numbers as a box to type into: tap them, type the
-/// time on the number pad, done. Until you type, they show what is set.
+/// The countdown's big numbers as the place to type its length: tap them,
+/// type the time on the number pad (a cursor after it), done. Until you
+/// tap, they show what is set. The box typed into is out of sight; what
+/// you see is the same numbers the countdown runs in.
 class _CountdownEntry extends StatefulWidget {
   final WorkoutTimers timers;
   final DateTime now;
@@ -684,18 +817,31 @@ class _CountdownEntry extends StatefulWidget {
 class _CountdownEntryState extends State<_CountdownEntry> {
   final _text = TextEditingController();
   final _focus = FocusNode();
+  Timer? _blink;
+  bool _cursorOn = true;
 
   @override
   void initState() {
     super.initState();
+    _text.addListener(() => setState(() => _cursorOn = true));
     _focus.addListener(() {
-      if (!_focus.hasFocus) _commit();
+      _blink?.cancel();
+      if (_focus.hasFocus) {
+        _cursorOn = true;
+        _blink = Timer.periodic(
+          const Duration(milliseconds: 530),
+          (_) => setState(() => _cursorOn = !_cursorOn),
+        );
+      } else {
+        _commit();
+      }
       setState(() {});
     });
   }
 
   @override
   void dispose() {
+    _blink?.cancel();
     _text.dispose();
     _focus.dispose();
     super.dispose();
@@ -715,68 +861,41 @@ class _CountdownEntryState extends State<_CountdownEntry> {
     final t = context.tokens;
     final r = _countdownReading(context, widget.now);
     final editing = _focus.hasFocus;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // As big as the numbers shown when it runs: five mono characters
-        // ("10:00") across the room the big clocks have.
-        final room = constraints.maxWidth - 72;
-        final size = min(t.size.giant * 3, room / 5 / 0.62);
-        final style = t.mono(
-          TextStyle(
-            fontSize: size,
-            fontWeight: t.weight.bold,
-            color: editing ? t.text : r.color,
-            height: 1,
-          ),
-        );
-        return Stack(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 36),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _focus.requestFocus,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned(
+            left: 0,
+            top: 0,
+            width: 40,
+            height: 40,
+            child: Opacity(
+              opacity: 0,
               child: TextField(
                 controller: _text,
                 focusNode: _focus,
                 keyboardType: TextInputType.number,
                 textInputAction: TextInputAction.done,
                 inputFormatters: [_MicrowaveFormatter()],
-                textAlign: TextAlign.center,
-                cursorColor: t.primary,
-                cursorWidth: 4,
-                style: style,
+                enableInteractiveSelection: false,
                 onSubmitted: (_) => _focus.unfocus(),
-                decoration: InputDecoration(
-                  // Until you tap it: what is set. Tapped: empty, the
-                  // cursor waiting for the digits.
-                  hintText: editing ? null : r.text,
-                  hintStyle: style.copyWith(color: r.color),
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  filled: false,
-                  isCollapsed: true,
-                  contentPadding: EdgeInsets.zero,
-                ),
+                decoration: const InputDecoration.collapsed(hintText: null),
               ),
             ),
-            Positioned(
-              top: 0,
-              right: 0,
-              child: IconButton(
-                tooltip: copy.clockPage.fullscreen,
-                onPressed: () =>
-                    Navigator.of(context, rootNavigator: true).push(
-                      PageRouteBuilder<void>(
-                        opaque: true,
-                        pageBuilder: (_, __, ___) =>
-                            const FullscreenTimer(read: _countdownReading),
-                      ),
-                    ),
-                icon: Icon(AppIcons.fullscreen, color: t.muted),
-              ),
-            ),
-          ],
-        );
-      },
+          ),
+          editing
+              ? _Huge(
+                  _text.text,
+                  color: t.text,
+                  sizeAs: '0:00',
+                  cursor: _cursorOn,
+                )
+              : _Huge(r.text, color: r.color),
+        ],
+      ),
     );
   }
 }

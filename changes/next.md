@@ -8,6 +8,6 @@
 - Setup's emoji step asks "How do you identify".
 - The "Tired of thinking?" page, in the app and on the website, now says everything in the app can be configured by an LLM, so the only thing left for you to do is lift.
 - You can write notes during a workout, about a set or the whole workout: from the Note box over the status bar (it stays open as you move around), from any set in the log, or when you end the workout. They're kept with the time you wrote them, and the notes you wrote about a lift show up next time you do it.
-- The Log has its own box over the status bar, and the workout clock opens a new Clock page: the time you're on in huge numbers, where the workout's time went (lifting, resting and yapping, as one bar adding up to 100%), and a stopwatch and a countdown you set to any length. Any of its timers can go fullscreen, sideways, to read from across the gym.
+- The Log has its own box over the status bar, and the workout clock opens a new Clock page with three tabs: the time you're on with where the workout's time went (lifting, resting and yapping, as one bar adding up to 100%), a stopwatch, and a countdown you type straight into. Each fills the screen, and can go fullscreen, sideways, with the set you're on, to read from across the gym.
 - StrongLifts is now StrongLifts as written: five sets of five, deadlift one set of five, a step heavier every session you hit every rep.
 - The exercise picker matches the rest of the app: full-width rows and lines, and tabs instead of pills for body parts.
