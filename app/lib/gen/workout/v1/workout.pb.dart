@@ -299,18 +299,21 @@ class Workout extends $pb.GeneratedMessage {
   $pb.PbList<WorkoutNote> get notes => $_getList(9);
 }
 
-/// A note written during a workout: shown in its log among the sets, and
-/// kept with it in the history.
+/// A note written during a workout, against one of its sets or the whole
+/// workout: shown in its log with what it is about, and kept with it in the
+/// history.
 class WorkoutNote extends $pb.GeneratedMessage {
   factory WorkoutNote({
     $core.String? id,
     $fixnum.Int64? at,
     $core.String? text,
+    $core.String? setId,
   }) {
     final result = create();
     if (id != null) result.id = id;
     if (at != null) result.at = at;
     if (text != null) result.text = text;
+    if (setId != null) result.setId = setId;
     return result;
   }
 
@@ -330,6 +333,7 @@ class WorkoutNote extends $pb.GeneratedMessage {
     ..aOS(1, _omitFieldNames ? '' : 'id')
     ..aInt64(2, _omitFieldNames ? '' : 'at')
     ..aOS(3, _omitFieldNames ? '' : 'text')
+    ..aOS(4, _omitFieldNames ? '' : 'setId')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -378,6 +382,132 @@ class WorkoutNote extends $pb.GeneratedMessage {
   $core.bool hasText() => $_has(2);
   @$pb.TagNumber(3)
   void clearText() => $_clearField(3);
+
+  /// The proposed set it is about; "" for the whole workout.
+  @$pb.TagNumber(4)
+  $core.String get setId => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set setId($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasSetId() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearSetId() => $_clearField(4);
+}
+
+/// A note from an earlier workout on a lift in this one: what was written
+/// about one of its sets, and that set.
+class PastNote extends $pb.GeneratedMessage {
+  factory PastNote({
+    $core.String? exercise,
+    $core.String? text,
+    $fixnum.Int64? at,
+    $core.String? workoutId,
+    $core.double? weight,
+    $core.int? reps,
+  }) {
+    final result = create();
+    if (exercise != null) result.exercise = exercise;
+    if (text != null) result.text = text;
+    if (at != null) result.at = at;
+    if (workoutId != null) result.workoutId = workoutId;
+    if (weight != null) result.weight = weight;
+    if (reps != null) result.reps = reps;
+    return result;
+  }
+
+  PastNote._();
+
+  factory PastNote.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory PastNote.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'PastNote',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'exercise')
+    ..aOS(2, _omitFieldNames ? '' : 'text')
+    ..aInt64(3, _omitFieldNames ? '' : 'at')
+    ..aOS(4, _omitFieldNames ? '' : 'workoutId')
+    ..aD(5, _omitFieldNames ? '' : 'weight', fieldType: $pb.PbFieldType.OF)
+    ..aI(6, _omitFieldNames ? '' : 'reps')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PastNote clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PastNote copyWith(void Function(PastNote) updates) =>
+      super.copyWith((message) => updates(message as PastNote)) as PastNote;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static PastNote create() => PastNote._();
+  @$core.override
+  PastNote createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static PastNote getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<PastNote>(create);
+  static PastNote? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get exercise => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set exercise($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasExercise() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearExercise() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get text => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set text($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasText() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearText() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $fixnum.Int64 get at => $_getI64(2);
+  @$pb.TagNumber(3)
+  set at($fixnum.Int64 value) => $_setInt64(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasAt() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearAt() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get workoutId => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set workoutId($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasWorkoutId() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearWorkoutId() => $_clearField(4);
+
+  /// The set as done (or as planned, if it never was).
+  @$pb.TagNumber(5)
+  $core.double get weight => $_getN(4);
+  @$pb.TagNumber(5)
+  set weight($core.double value) => $_setFloat(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasWeight() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearWeight() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.int get reps => $_getIZ(5);
+  @$pb.TagNumber(6)
+  set reps($core.int value) => $_setSignedInt32(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasReps() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearReps() => $_clearField(6);
 }
 
 class ProposedSet extends $pb.GeneratedMessage {
@@ -2586,6 +2716,7 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
     $core.Iterable<$core.String>? firstTimeSetIds,
     $core.Iterable<ExerciseInfo>? exercises,
     $core.String? effortQuestionSetId,
+    $core.Iterable<PastNote>? pastNotes,
   }) {
     final result = create();
     if (workout != null) result.workout = workout;
@@ -2601,6 +2732,7 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
     if (exercises != null) result.exercises.addAll(exercises);
     if (effortQuestionSetId != null)
       result.effortQuestionSetId = effortQuestionSetId;
+    if (pastNotes != null) result.pastNotes.addAll(pastNotes);
     return result;
   }
 
@@ -2637,6 +2769,8 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
     ..pPM<ExerciseInfo>(15, _omitFieldNames ? '' : 'exercises',
         subBuilder: ExerciseInfo.create)
     ..aOS(16, _omitFieldNames ? '' : 'effortQuestionSetId')
+    ..pPM<PastNote>(17, _omitFieldNames ? '' : 'pastNotes',
+        subBuilder: PastNote.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2753,6 +2887,11 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
   $core.bool hasEffortQuestionSetId() => $_has(11);
   @$pb.TagNumber(16)
   void clearEffortQuestionSetId() => $_clearField(16);
+
+  /// The last few notes from earlier workouts on each lift in this one,
+  /// newest first, at most three a lift.
+  @$pb.TagNumber(17)
+  $pb.PbList<PastNote> get pastNotes => $_getList(12);
 }
 
 class WorkoutStateSnapshot extends $pb.GeneratedMessage {
@@ -7721,7 +7860,8 @@ class SetWorkoutSessionRequest extends $pb.GeneratedMessage {
 }
 
 /// A note written, or one changed: an empty `note_id` writes a new one at
-/// `written_at` (0: now); one naming a note replaces its text, and empty
+/// `written_at` (0: now) about `set_id` (a proposed set of the workout; ""
+/// for the whole workout); one naming a note replaces its text, and empty
 /// text removes it.
 class WriteWorkoutNoteRequest extends $pb.GeneratedMessage {
   factory WriteWorkoutNoteRequest({
@@ -7729,12 +7869,14 @@ class WriteWorkoutNoteRequest extends $pb.GeneratedMessage {
     $core.String? noteId,
     $core.String? text,
     $fixnum.Int64? writtenAt,
+    $core.String? setId,
   }) {
     final result = create();
     if (workoutId != null) result.workoutId = workoutId;
     if (noteId != null) result.noteId = noteId;
     if (text != null) result.text = text;
     if (writtenAt != null) result.writtenAt = writtenAt;
+    if (setId != null) result.setId = setId;
     return result;
   }
 
@@ -7755,6 +7897,7 @@ class WriteWorkoutNoteRequest extends $pb.GeneratedMessage {
     ..aOS(2, _omitFieldNames ? '' : 'noteId')
     ..aOS(3, _omitFieldNames ? '' : 'text')
     ..aInt64(4, _omitFieldNames ? '' : 'writtenAt')
+    ..aOS(5, _omitFieldNames ? '' : 'setId')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -7812,6 +7955,15 @@ class WriteWorkoutNoteRequest extends $pb.GeneratedMessage {
   $core.bool hasWrittenAt() => $_has(3);
   @$pb.TagNumber(4)
   void clearWrittenAt() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.String get setId => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set setId($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasSetId() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearSetId() => $_clearField(5);
 }
 
 enum WorkoutMutation_Mutation {

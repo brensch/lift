@@ -289,9 +289,9 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
     );
   }
 
-  /// A note on this workout, written afterwards: a new one at now (null),
-  /// or [note] changed.
-  Future<void> _writeNote(WorkoutNote? note) async {
+  /// A note on this workout, written afterwards: a new one at now (null)
+  /// about [setId] ('' the whole workout), or [note] changed.
+  Future<void> _writeNote(WorkoutNote? note, String setId) async {
     final text = await showWorkoutNoteDialog(
       context,
       initial: note?.text ?? '',
@@ -304,6 +304,7 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
           ..writeNote = (WriteWorkoutNoteRequest()
             ..workoutId = widget.workoutId
             ..noteId = note?.id ?? ''
+            ..setId = setId
             ..text = text),
       ]);
     } catch (e) {

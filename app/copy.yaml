@@ -657,16 +657,45 @@ set_log:
   delete_confirm: Delete
   delete_cancel: Cancel
 
-# Notes written during a workout: rows in the log among the sets, each with
-# the time it was written. Placeholders.
+# Notes written during a workout, each about one of its sets or the whole
+# workout: written from the Note box over the status bar, from a set's row
+# in the log, or when ending it. Placeholders.
 workout_notes:
-  add: Add a note
-  new_title: New note
-  edit_title: Note
+  # The box over the status bar that opens the note being written.
+  button: Note
+  # What the note is about: the set in hand ({lift} is its name), or the
+  # whole workout.
+  about_set: "{lift}"
+  about_workout: Workout
   hint: How's it going?
   save: Save
   delete: Delete
   cancel: Cancel
+  new_title: New note
+  edit_title: Note
+  # The log's own row for a note about the whole workout, and its heading.
+  add_workout: Note on the workout
+  workout_heading: About the workout
+  # A set's button in the log.
+  add_to_set: Note on this set
+  # Notes from earlier workouts on the lift in hand.
+  past_heading: Your notes on this lift
+  # Ending a workout: the box for a last note on it.
+  end_hint: Anything to remember about this one?
+
+# The page the clock opens: the stage in big numbers, where the time went,
+# and timers of your own. Placeholders.
+clock_page:
+  title: Clock
+  workout: Workout
+  breakdown: Where the time went
+  stopwatch: Stopwatch
+  countdown: Countdown
+  start: Start
+  pause: Pause
+  reset: Reset
+  # The countdown's quick lengths, in seconds.
+  presets: [30, 60, 90, 120, 180, 300]
 
 # The plate sheet: what to load for a weight. Placeholders.
 plates:

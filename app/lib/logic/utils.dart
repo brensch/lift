@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:passkeys/exceptions.dart';
+import '../gen/copy.dart';
 
 String formatPlatformError(PlatformException error) {
   final message = error.message?.trim();
@@ -151,4 +152,16 @@ Duration retryDelay(int failures) {
   const most = Duration(minutes: 5);
   final wait = Duration(seconds: 5 << failures.clamp(0, 6));
   return wait > most ? most : wait;
+}
+
+/// A day as History says it: today, yesterday, so many days ago, last
+/// week, or the date.
+String relativeDay(DateTime d) {
+  final days = calendarDaysBetween(d, DateTime.now());
+  final h = copy.history;
+  if (days == 0) return h.today;
+  if (days == 1) return h.yesterday;
+  if (days < 7) return h.daysAgo.replaceAll('{days}', '$days');
+  if (days < 14) return h.lastWeek;
+  return '${d.month}/${d.day}/${d.year}';
 }

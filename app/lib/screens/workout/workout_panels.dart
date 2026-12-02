@@ -96,11 +96,15 @@ class OpenBox extends StatelessWidget {
   final VoidCallback onTap;
   final List<Widget> children;
 
+  /// What it opens is open: ringed in the primary colour.
+  final bool selected;
+
   const OpenBox({
     super.key,
     required this.tooltip,
     required this.onTap,
     required this.children,
+    this.selected = false,
   });
 
   @override
@@ -111,7 +115,9 @@ class OpenBox extends StatelessWidget {
       child: Material(
         color: t.panel,
         shape: RoundedRectangleBorder(
-          side: BorderSide(color: t.outline.withValues(alpha: 0.5)),
+          side: selected
+              ? BorderSide(color: t.primary, width: 2)
+              : BorderSide(color: t.outline.withValues(alpha: 0.5)),
           borderRadius: t.brMd,
         ),
         clipBehavior: Clip.antiAlias,

@@ -308,6 +308,15 @@ impl<'a> Call<'a> {
             if text.is_empty() {
                 return Err(CoreError::InvalidArgument("An empty note".into()));
             }
+            let about_a_set = !req.set_id.is_empty();
+            if about_a_set
+                && !self
+                    .account
+                    .workout(&req.workout_id)
+                    .is_some_and(|w| w.proposed_sets.iter().any(|s| s.id == req.set_id))
+            {
+                return Err(CoreError::NotFound("No such set".into()));
+            }
             self.next_event_id()
         } else {
             req.note_id
@@ -321,6 +330,7 @@ impl<'a> Call<'a> {
             } else {
                 self.now
             },
+            set_id: req.set_id,
         }))?;
         Ok(())
     }
@@ -1004,6 +1014,7 @@ fn workout_fact(mutation: workout_mutation::Mutation, now: i64) -> Fact {
             note_id: r.note_id,
             text: r.text,
             at: or_now(r.written_at),
+            set_id: r.set_id,
         }),
         M::EndWorkout(r) => Fact::WorkoutEnded(WorkoutEnded {
             workout_id: r.workout_id,
@@ -1075,6 +1086,7 @@ impl<'a> View<'a> {
     pub fn workout_response(&self, id: &str) -> Result<GetWorkoutResponse, CoreError> {
         let record = self.workout(id)?;
         let mut response = get_workout_response_from_active(record, self.now);
+        response.past_notes = self.past_notes(record);
 
         // Cancelled rows mark a lift stopped early for the plan; the app
         // never shows them.
@@ -1096,6 +1108,63 @@ impl<'a> View<'a> {
             }
         }
         Ok(response)
+    }
+
+    /// Notes a lift shows from earlier workouts.
+    const PAST_NOTES_PER_LIFT: usize = 3;
+
+    /// The last few notes about a set of each of [record]'s lifts, from the
+    /// workouts before it, newest first.
+    fn past_notes(&self, record: &WorkoutRecord) -> Vec<PastNote> {
+        let mut lifts: Vec<&str> = Vec::new();
+        for set in &record.proposed_sets {
+            if !lifts.contains(&set.exercise.as_str()) {
+                lifts.push(&set.exercise);
+            }
+        }
+        let mut found: Vec<PastNote> = Vec::new();
+        for earlier in self.account.workouts.iter().map(|w| w.as_ref()) {
+            if earlier.workout.id == record.workout.id
+                || earlier.workout.start_time > record.workout.start_time
+            {
+                continue;
+            }
+            for note in earlier
+                .workout
+                .notes
+                .iter()
+                .filter(|n| !n.set_id.is_empty())
+            {
+                let Some(set) = earlier.proposed_sets.iter().find(|s| s.id == note.set_id) else {
+                    continue;
+                };
+                if !lifts.contains(&set.exercise.as_str()) {
+                    continue;
+                }
+                let done = earlier
+                    .completed_sets
+                    .iter()
+                    .find(|c| c.proposed_set_id == set.id);
+                found.push(PastNote {
+                    exercise: set.exercise.clone(),
+                    text: note.text.clone(),
+                    at: note.at,
+                    workout_id: earlier.workout.id.clone(),
+                    weight: done.map_or(set.target_weight, |c| c.actual_weight),
+                    reps: done.map_or(set.target_reps, |c| c.actual_reps),
+                });
+            }
+        }
+        found.sort_by_key(|n| std::cmp::Reverse(n.at));
+        let mut out: Vec<PastNote> = Vec::new();
+        for note in found {
+            if out.iter().filter(|n| n.exercise == note.exercise).count()
+                < Self::PAST_NOTES_PER_LIFT
+            {
+                out.push(note);
+            }
+        }
+        out
     }
 
     pub fn get_workout(&self, req: GetWorkoutRequest) -> Result<GetWorkoutResponse, CoreError> {

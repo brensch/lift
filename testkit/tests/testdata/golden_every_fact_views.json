@@ -7284,6 +7284,7 @@
               {
                 "at": 1787764740,
                 "id": "golden-note",
+                "set_id": "",
                 "text": "Grip gave out before the back did"
               }
             ],
@@ -7589,6 +7590,7 @@
         "first_time_set_ids": [],
         "next_up_set": null,
         "passed_warmup_ids": [],
+        "past_notes": [],
         "proposed_sets": [
           {
             "amrap": false,
@@ -15332,6 +15334,7 @@
         ],
         "next_up_set": null,
         "passed_warmup_ids": [],
+        "past_notes": [],
         "proposed_sets": [
           {
             "amrap": false,
@@ -23186,6 +23189,7 @@
         "first_time_set_ids": [],
         "next_up_set": null,
         "passed_warmup_ids": [],
+        "past_notes": [],
         "proposed_sets": [
           {
             "amrap": false,
@@ -23760,6 +23764,7 @@
             {
               "at": 1787764740,
               "id": "golden-note",
+              "set_id": "",
               "text": "Grip gave out before the back did"
             }
           ],

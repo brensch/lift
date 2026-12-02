@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import 'note_composer.dart';
 import 'quick_question.dart';
 
 import '../../gen/copy.dart';
@@ -123,8 +124,8 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
           nowUnix: nowUnix,
           tokens: t,
         );
-        // The workout's clock and your heart rate, each a box that opens
-        // its page: the clock the log of sets done, the heart the chart.
+        // The note box, the quote, your heart rate, the log and the
+        // workout's clock: each a box that opens its own.
         final workout = wp.workout;
         final ended = workout != null && workout.endTime != Int64.ZERO;
         // The exercise of the set in hand: the pencil by its weight edits it.
@@ -230,7 +231,17 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
             child: SafeArea(
               top: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+                // Writing a note: up over the keyboard, which would
+                // otherwise cover the bar (it is the shell's bottom bar).
+                padding: EdgeInsets.fromLTRB(
+                  12,
+                  6,
+                  12,
+                  8 +
+                      (wp.noteOpen
+                          ? MediaQuery.viewInsetsOf(context).bottom
+                          : 0),
+                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -246,6 +257,7 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                           color: t.outline,
                         ),
                       ),
+                    if (wp.noteOpen && workout != null) const NoteComposer(),
                     // Each only as wide as what it shows: to the right, the
                     // workout's; to the left, with the partners tucked away,
                     // how many are training (a tap brings them back).
@@ -276,59 +288,125 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                               ],
                             ),
                           ),
-                        const Spacer(),
-                        if (workout != null) ...[
-                          OpenBox(
-                            tooltip: copy.motivation.title,
-                            onTap: () => showMotivationDialog(
-                              context,
-                              motivationFor(workout),
-                            ),
-                            children: [
-                              Text(
-                                copy.motivation.button,
-                                style: TextStyle(
-                                  fontSize: t.size.bodyLg,
-                                  fontWeight: t.weight.bold,
-                                  color: t.text,
-                                  height: 1,
-                                ),
+                        // The workout's boxes, shrunk to fit a narrow
+                        // phone rather than spill off it.
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (workout != null) ...[
+                                    OpenBox(
+                                      tooltip: copy.workoutNotes.button,
+                                      selected: wp.noteOpen,
+                                      onTap: wp.toggleNote,
+                                      children: [
+                                        Icon(
+                                          AppIcons.note,
+                                          size: t.size.bodyLg,
+                                          color: t.text,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          copy.workoutNotes.button,
+                                          style: TextStyle(
+                                            fontSize: t.size.bodyLg,
+                                            fontWeight: t.weight.bold,
+                                            color: t.text,
+                                            height: 1,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(width: _gap),
+                                    OpenBox(
+                                      tooltip: copy.motivation.title,
+                                      onTap: () => showMotivationDialog(
+                                        context,
+                                        motivationFor(workout),
+                                      ),
+                                      children: [
+                                        Text(
+                                          copy.motivation.button,
+                                          style: TextStyle(
+                                            fontSize: t.size.bodyLg,
+                                            fontWeight: t.weight.bold,
+                                            color: t.text,
+                                            height: 1,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(width: _gap),
+                                  ],
+                                  OpenBox(
+                                    tooltip: copy.workoutPage.tabHeart,
+                                    onTap: () => openWorkoutHeart(context),
+                                    children: [
+                                      Icon(
+                                        AppIcons.heart,
+                                        size: t.size.bodyLg,
+                                        color: t.heart,
+                                      ),
+                                      if (!ended &&
+                                          beat != null &&
+                                          beat.bpm > 0) ...[
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          '${beat.bpm.round()}',
+                                          style: figure,
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                  const SizedBox(width: _gap),
+                                  OpenBox(
+                                    tooltip: copy.workoutPage.tabLog,
+                                    onTap: () => openWorkoutLog(context),
+                                    children: [
+                                      Icon(
+                                        AppIcons.log,
+                                        size: t.size.bodyLg,
+                                        color: t.text,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        copy.workoutPage.tabLog,
+                                        style: TextStyle(
+                                          fontSize: t.size.bodyLg,
+                                          fontWeight: t.weight.bold,
+                                          color: t.text,
+                                          height: 1,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(width: _gap),
+                                  OpenBox(
+                                    tooltip: copy.clockPage.title,
+                                    onTap: () => openWorkoutClock(context),
+                                    children: [
+                                      Icon(
+                                        AppIcons.clock,
+                                        size: t.size.bodyLg,
+                                        color: t.muted,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        formatElapsedClock(
+                                          elapsed < 0 ? 0 : elapsed,
+                                        ),
+                                        style: figure,
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
-                          const SizedBox(width: _gap),
-                        ],
-                        OpenBox(
-                          tooltip: copy.workoutPage.tabHeart,
-                          onTap: () => openWorkoutHeart(context),
-                          children: [
-                            Icon(
-                              AppIcons.heart,
-                              size: t.size.bodyLg,
-                              color: t.heart,
-                            ),
-                            if (!ended && beat != null && beat.bpm > 0) ...[
-                              const SizedBox(width: 6),
-                              Text('${beat.bpm.round()}', style: figure),
-                            ],
-                          ],
-                        ),
-                        const SizedBox(width: _gap),
-                        OpenBox(
-                          tooltip: copy.workoutPage.tabLog,
-                          onTap: () => openWorkoutLog(context),
-                          children: [
-                            Icon(
-                              AppIcons.clock,
-                              size: t.size.bodyLg,
-                              color: t.muted,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              formatElapsedClock(elapsed < 0 ? 0 : elapsed),
-                              style: figure,
-                            ),
-                          ],
                         ),
                       ],
                     ),

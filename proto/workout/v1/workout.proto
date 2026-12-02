@@ -47,13 +47,28 @@ message Workout {
   repeated WorkoutNote notes = 10;
 }
 
-// A note written during a workout: shown in its log among the sets, and
-// kept with it in the history.
+// A note written during a workout, against one of its sets or the whole
+// workout: shown in its log with what it is about, and kept with it in the
+// history.
 message WorkoutNote {
   string id = 1;
   // When it was written (Unix seconds).
   int64 at = 2;
   string text = 3;
+  // The proposed set it is about; "" for the whole workout.
+  string set_id = 4;
+}
+
+// A note from an earlier workout on a lift in this one: what was written
+// about one of its sets, and that set.
+message PastNote {
+  string exercise = 1;
+  string text = 2;
+  int64 at = 3;
+  string workout_id = 4;
+  // The set as done (or as planned, if it never was).
+  float weight = 5;
+  int32 reps = 6;
 }
 
 message ProposedSet {
@@ -511,6 +526,9 @@ message GetWorkoutResponse {
   // AnswerEffortRequest applies only to this set. Dismissing it leaves the
   // set unanswered.
   string effort_question_set_id = 16;
+  // The last few notes from earlier workouts on each lift in this one,
+  // newest first, at most three a lift.
+  repeated PastNote past_notes = 17;
   // 13 was rung_outcomes: what each answer led to, for the dialog the
   // banner's question replaced.
   reserved 6, 8, 13;
@@ -1143,13 +1161,15 @@ message SetWorkoutSessionRequest {
 }
 
 // A note written, or one changed: an empty `note_id` writes a new one at
-// `written_at` (0: now); one naming a note replaces its text, and empty
+// `written_at` (0: now) about `set_id` (a proposed set of the workout; ""
+// for the whole workout); one naming a note replaces its text, and empty
 // text removes it.
 message WriteWorkoutNoteRequest {
   string workout_id = 1;
   string note_id = 2;
   string text = 3;
   int64 written_at = 4;
+  string set_id = 5;
 }
 
 message WorkoutMutation {

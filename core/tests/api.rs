@@ -3481,14 +3481,75 @@ mod sessions {
     }
 
     fn note(workout_id: &str, note_id: &str, text: &str, at: i64) -> WorkoutMutation {
+        set_note(workout_id, "", note_id, text, at)
+    }
+
+    fn set_note(
+        workout_id: &str,
+        set_id: &str,
+        note_id: &str,
+        text: &str,
+        at: i64,
+    ) -> WorkoutMutation {
         WorkoutMutation {
             mutation: Some(Mutation::WriteNote(WriteWorkoutNoteRequest {
                 workout_id: workout_id.into(),
                 note_id: note_id.into(),
                 text: text.into(),
                 written_at: at,
+                set_id: set_id.into(),
             })),
         }
+    }
+
+    /// A note about a set names it; the next workout with that lift shows
+    /// it (with the set) among its lift's past notes, and a set the
+    /// workout hasn't is refused.
+    #[test]
+    fn a_set_note_shows_on_the_lift_next_time() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let first = start(&mut app, &["lateral_raise"]);
+        let set = first.proposed_sets[0].clone();
+        let logged = app.log.len();
+        batch(&mut app, vec![set_note(&first.id, "nope", "", "x", 0)]);
+        assert_eq!(app.log.len(), logged, "no such set");
+        batch(
+            &mut app,
+            vec![set_note(&first.id, &set.id, "", "Shoulder pinched", 0)],
+        );
+        let from = app.now;
+        let ended = finish(&mut app, &first, |s| s.target_reps, from);
+        app.now = ended + DAY;
+        let second = start(&mut app, &["lateral_raise", "squat"]);
+        let read = app
+            .view()
+            .get_workout(GetWorkoutRequest {
+                workout_id: second.id.clone(),
+            })
+            .unwrap();
+        assert_eq!(read.past_notes.len(), 1);
+        let past = &read.past_notes[0];
+        assert_eq!(
+            (
+                past.exercise.as_str(),
+                past.text.as_str(),
+                past.workout_id.as_str()
+            ),
+            ("lateral_raise", "Shoulder pinched", first.id.as_str())
+        );
+        assert_eq!(
+            (past.weight, past.reps),
+            (set.target_weight, set.target_reps)
+        );
+        let first_read = app
+            .view()
+            .get_workout(GetWorkoutRequest {
+                workout_id: first.id.clone(),
+            })
+            .unwrap();
+        assert!(first_read.past_notes.is_empty(), "only earlier workouts'");
+        assert_eq!(first_read.workout.unwrap().notes[0].set_id, set.id);
     }
 
     /// A note is written on the workout with its time, changed, removed;

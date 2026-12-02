@@ -267,7 +267,7 @@ class _HistoryCard extends StatelessWidget {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '${_relativeDay(date)} · ${_formatDuration(item.duration)}',
+                                '${relativeDay(date)} · ${_formatDuration(item.duration)}',
                                 style: TextStyle(
                                   color: cs.tertiary,
                                   fontSize: context.tokens.size.small,
@@ -367,16 +367,6 @@ String _names(List<String> names) {
         .replaceAll('{b}', clean[1]);
   }
   return '${clean[0]}, ${clean[1]} +${clean.length - 2}';
-}
-
-String _relativeDay(DateTime d) {
-  final days = calendarDaysBetween(d, DateTime.now());
-  final h = copy.history;
-  if (days == 0) return h.today;
-  if (days == 1) return h.yesterday;
-  if (days < 7) return h.daysAgo.replaceAll('{days}', '$days');
-  if (days < 14) return h.lastWeek;
-  return '${d.month}/${d.day}/${d.year}';
 }
 
 class _HistoryItem {

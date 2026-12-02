@@ -180,6 +180,9 @@ pub fn get_workout_response_from_active(active: &WorkoutRecord, now: i64) -> Get
         summary,
         exercise_logs: active.exercise_logs.clone(),
         exercises: workout_exercises(active),
+        // The account's to fill (`View::workout_response`): they're from
+        // other workouts.
+        past_notes: Vec::new(),
     }
 }
 

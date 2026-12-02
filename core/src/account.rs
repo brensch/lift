@@ -407,6 +407,7 @@ impl Account {
                         id: noted.note_id.clone(),
                         at: noted.at,
                         text: noted.text.clone(),
+                        set_id: noted.set_id.clone(),
                     }),
                 }
             }

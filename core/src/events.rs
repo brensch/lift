@@ -389,7 +389,8 @@ pub struct SessionSet {
 
 /// A note written during a workout, or one changed: `note_id` is the
 /// event's own for a new note, another's to replace its text (empty text
-/// removes it). `at` is when a new one was written.
+/// removes it). `at` is when a new one was written, `set_id` the proposed
+/// set it is about ("" for the whole workout).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct WorkoutNoted {
@@ -397,6 +398,7 @@ pub struct WorkoutNoted {
     pub note_id: String,
     pub text: String,
     pub at: i64,
+    pub set_id: String,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]

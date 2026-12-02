@@ -363,13 +363,33 @@ const WorkoutNote$json = {
     {'1': 'id', '3': 1, '4': 1, '5': 9, '10': 'id'},
     {'1': 'at', '3': 2, '4': 1, '5': 3, '10': 'at'},
     {'1': 'text', '3': 3, '4': 1, '5': 9, '10': 'text'},
+    {'1': 'set_id', '3': 4, '4': 1, '5': 9, '10': 'setId'},
   ],
 };
 
 /// Descriptor for `WorkoutNote`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List workoutNoteDescriptor = $convert.base64Decode(
     'CgtXb3Jrb3V0Tm90ZRIOCgJpZBgBIAEoCVICaWQSDgoCYXQYAiABKANSAmF0EhIKBHRleHQYAy'
-    'ABKAlSBHRleHQ=');
+    'ABKAlSBHRleHQSFQoGc2V0X2lkGAQgASgJUgVzZXRJZA==');
+
+@$core.Deprecated('Use pastNoteDescriptor instead')
+const PastNote$json = {
+  '1': 'PastNote',
+  '2': [
+    {'1': 'exercise', '3': 1, '4': 1, '5': 9, '10': 'exercise'},
+    {'1': 'text', '3': 2, '4': 1, '5': 9, '10': 'text'},
+    {'1': 'at', '3': 3, '4': 1, '5': 3, '10': 'at'},
+    {'1': 'workout_id', '3': 4, '4': 1, '5': 9, '10': 'workoutId'},
+    {'1': 'weight', '3': 5, '4': 1, '5': 2, '10': 'weight'},
+    {'1': 'reps', '3': 6, '4': 1, '5': 5, '10': 'reps'},
+  ],
+};
+
+/// Descriptor for `PastNote`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List pastNoteDescriptor = $convert.base64Decode(
+    'CghQYXN0Tm90ZRIaCghleGVyY2lzZRgBIAEoCVIIZXhlcmNpc2USEgoEdGV4dBgCIAEoCVIEdG'
+    'V4dBIOCgJhdBgDIAEoA1ICYXQSHQoKd29ya291dF9pZBgEIAEoCVIJd29ya291dElkEhYKBndl'
+    'aWdodBgFIAEoAlIGd2VpZ2h0EhIKBHJlcHMYBiABKAVSBHJlcHM=');
 
 @$core.Deprecated('Use proposedSetDescriptor instead')
 const ProposedSet$json = {
@@ -1108,6 +1128,14 @@ const GetWorkoutResponse$json = {
       '5': 9,
       '10': 'effortQuestionSetId'
     },
+    {
+      '1': 'past_notes',
+      '3': 17,
+      '4': 3,
+      '5': 11,
+      '6': '.workout.v1.PastNote',
+      '10': 'pastNotes'
+    },
   ],
   '9': [
     {'1': 2, '2': 3},
@@ -1137,8 +1165,9 @@ final $typed_data.Uint8List getWorkoutResponseDescriptor = $convert.base64Decode
     'IPZmlyc3RUaW1lU2V0SWRzEjwKDWV4ZXJjaXNlX2xvZ3MYCyADKAsyFy53b3Jrb3V0LnYxLkV4'
     'ZXJjaXNlTG9nUgxleGVyY2lzZUxvZ3MSNgoJZXhlcmNpc2VzGA8gAygLMhgud29ya291dC52MS'
     '5FeGVyY2lzZUluZm9SCWV4ZXJjaXNlcxIzChZlZmZvcnRfcXVlc3Rpb25fc2V0X2lkGBAgASgJ'
-    'UhNlZmZvcnRRdWVzdGlvblNldElkSgQIAhADSgQIBhAHSgQICBAJSgQIDRAOUg9leGVyY2lzZV'
-    '9ncm91cHNSEXBsYW5fY2hhbmdlX3N0YXRzUg11c2VyX21lc3NhZ2VzUg1ydW5nX291dGNvbWVz');
+    'UhNlZmZvcnRRdWVzdGlvblNldElkEjMKCnBhc3Rfbm90ZXMYESADKAsyFC53b3Jrb3V0LnYxLl'
+    'Bhc3ROb3RlUglwYXN0Tm90ZXNKBAgCEANKBAgGEAdKBAgIEAlKBAgNEA5SD2V4ZXJjaXNlX2dy'
+    'b3Vwc1IRcGxhbl9jaGFuZ2Vfc3RhdHNSDXVzZXJfbWVzc2FnZXNSDXJ1bmdfb3V0Y29tZXM=');
 
 @$core.Deprecated('Use workoutStateSnapshotDescriptor instead')
 const WorkoutStateSnapshot$json = {
@@ -2711,6 +2740,7 @@ const WriteWorkoutNoteRequest$json = {
     {'1': 'note_id', '3': 2, '4': 1, '5': 9, '10': 'noteId'},
     {'1': 'text', '3': 3, '4': 1, '5': 9, '10': 'text'},
     {'1': 'written_at', '3': 4, '4': 1, '5': 3, '10': 'writtenAt'},
+    {'1': 'set_id', '3': 5, '4': 1, '5': 9, '10': 'setId'},
   ],
 };
 
@@ -2718,7 +2748,7 @@ const WriteWorkoutNoteRequest$json = {
 final $typed_data.Uint8List writeWorkoutNoteRequestDescriptor = $convert.base64Decode(
     'ChdXcml0ZVdvcmtvdXROb3RlUmVxdWVzdBIdCgp3b3Jrb3V0X2lkGAEgASgJUgl3b3Jrb3V0SW'
     'QSFwoHbm90ZV9pZBgCIAEoCVIGbm90ZUlkEhIKBHRleHQYAyABKAlSBHRleHQSHQoKd3JpdHRl'
-    'bl9hdBgEIAEoA1IJd3JpdHRlbkF0');
+    'bl9hdBgEIAEoA1IJd3JpdHRlbkF0EhUKBnNldF9pZBgFIAEoCVIFc2V0SWQ=');
 
 @$core.Deprecated('Use workoutMutationDescriptor instead')
 const WorkoutMutation$json = {

@@ -32,6 +32,7 @@ import 'providers/sound_provider.dart';
 import 'screens/login_screen.dart';
 import 'screens/permissions_screen.dart';
 import 'theme/app_theme.dart';
+import 'screens/workout/workout_clock_page.dart';
 import 'screens/workout/workout_pages.dart';
 import 'screens/workout_tab.dart';
 import 'screens/completed_workout_screen.dart';
@@ -372,6 +373,10 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
             _route(
               path: '/workout/log',
               builder: (_, __) => const WorkoutLogPage(),
+            ),
+            _route(
+              path: '/workout/clock',
+              builder: (_, __) => const WorkoutClockPage(),
             ),
             _route(
               path: '/workout/heart',

@@ -381,4 +381,46 @@ abstract final class AppIcons {
     fontFamily: _family,
     fontPackage: _package,
   );
+
+  /// Phosphor `notepad`: a note written during a workout.
+  static const note = IconData(
+    0xe63e,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
+  /// Phosphor `timer`: the workout clock and its timers.
+  static const timer = IconData(
+    0xe492,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
+  /// Phosphor `play`.
+  static const play = IconData(
+    0xe3d0,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
+  /// Phosphor `pause`.
+  static const pause = IconData(
+    0xe39e,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
+  /// Phosphor `arrowCounterClockwise`: back to the start.
+  static const reset = IconData(
+    0xe038,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
+  /// Phosphor `listBullets`: the log of sets done.
+  static const log = IconData(
+    0xe2f2,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
 }
