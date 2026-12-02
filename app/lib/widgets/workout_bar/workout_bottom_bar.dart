@@ -329,25 +329,6 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                                       ],
                                     ),
                                     const SizedBox(width: _gap),
-                                    OpenBox(
-                                      tooltip: copy.motivation.title,
-                                      onTap: () => showMotivationDialog(
-                                        context,
-                                        motivationFor(workout),
-                                      ),
-                                      children: [
-                                        Text(
-                                          copy.motivation.button,
-                                          style: TextStyle(
-                                            fontSize: t.size.bodyLg,
-                                            fontWeight: t.weight.bold,
-                                            color: t.text,
-                                            height: 1,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(width: _gap),
                                   ],
                                   OpenBox(
                                     tooltip: copy.workoutPage.tabLog,
@@ -370,6 +351,27 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                                       ),
                                     ],
                                   ),
+                                  if (workout != null) ...[
+                                    const SizedBox(width: _gap),
+                                    OpenBox(
+                                      tooltip: copy.motivation.title,
+                                      onTap: () => showMotivationDialog(
+                                        context,
+                                        motivationFor(workout),
+                                      ),
+                                      children: [
+                                        Text(
+                                          copy.motivation.button,
+                                          style: TextStyle(
+                                            fontSize: t.size.bodyLg,
+                                            fontWeight: t.weight.bold,
+                                            color: t.text,
+                                            height: 1,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
                                   const SizedBox(width: _gap),
                                   OpenBox(
                                     tooltip: copy.workoutPage.tabHeart,
