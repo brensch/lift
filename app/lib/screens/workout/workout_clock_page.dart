@@ -740,14 +740,15 @@ class _CountdownEntryState extends State<_CountdownEntry> {
                 textInputAction: TextInputAction.done,
                 inputFormatters: [_MicrowaveFormatter()],
                 textAlign: TextAlign.center,
-                showCursor: false,
+                cursorColor: t.primary,
+                cursorWidth: 4,
                 style: style,
                 onSubmitted: (_) => _focus.unfocus(),
                 decoration: InputDecoration(
-                  // Until something is typed: what is set, or 0:00 once
-                  // you have started typing over it.
-                  hintText: editing ? '0:00' : r.text,
-                  hintStyle: style.copyWith(color: editing ? t.muted : r.color),
+                  // Until you tap it: what is set. Tapped: empty, the
+                  // cursor waiting for the digits.
+                  hintText: editing ? null : r.text,
+                  hintStyle: style.copyWith(color: r.color),
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,

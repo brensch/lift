@@ -100,6 +100,12 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
     final mp = context.watch<MultiplayerProvider>();
     final auth = context.read<AuthProvider>();
     if (!wp.hasActiveWorkout) return const SizedBox.shrink();
+    // Typing on a page (not a note here): the keyboard is over where the
+    // bar would be, and the page above it takes the room the keyboard
+    // leaves, so the bar steps aside rather than leave its height empty.
+    if (MediaQuery.viewInsetsOf(context).bottom > 0 && !wp.noteOpen) {
+      return const SizedBox.shrink();
+    }
 
     // Outside a routed subtree (the tutorial's sandbox is a plain pushed
     // page) the banner is on the workout page by construction.

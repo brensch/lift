@@ -131,11 +131,21 @@ class MainLayout extends StatelessWidget {
       // title bar or (home, the workout) its own safe area.
       body: Builder(
         builder: (context) {
-          final page = AppMenu(
+          final menu = AppMenu(
             open: Scaffold.of(context).openEndDrawer,
             inSession: inSession,
             child: child,
           );
+          // Writing a note, the bar is lifted over the keyboard and the
+          // page ends above it: the page mustn't make room for the
+          // keyboard a second time.
+          final page = wp.noteOpen
+              ? MediaQuery.removeViewInsets(
+                  context: context,
+                  removeBottom: true,
+                  child: menu,
+                )
+              : menu;
           if (mp.incomingRequests.isEmpty) return page;
           return Column(
             children: [
