@@ -423,4 +423,11 @@ abstract final class AppIcons {
     fontFamily: _family,
     fontPackage: _package,
   );
+
+  /// Phosphor `cornersOut`: show it fullscreen.
+  static const fullscreen = IconData(
+    0xe1d0,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
 }

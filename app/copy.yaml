@@ -694,6 +694,8 @@ clock_page:
   start: Start
   pause: Pause
   reset: Reset
+  # The button in a timer's corner that shows just it, sideways.
+  fullscreen: Fullscreen
   # The countdown's quick lengths, in seconds.
   presets: [30, 60, 90, 120, 180, 300]
 

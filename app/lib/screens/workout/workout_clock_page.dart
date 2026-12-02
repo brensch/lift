@@ -5,6 +5,7 @@ library;
 
 import 'dart:math';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -55,6 +56,113 @@ class _WorkoutClockPageState extends State<WorkoutClockPage> {
                 _Stopwatch(timers: timers, now: now),
                 _Countdown(timers: timers, now: now),
               ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// What a timer shows at a moment: what it is, its time, and its colour.
+typedef TimerReading = ({String label, String text, Color color});
+
+/// [_Huge] with a button in its corner that shows it fullscreen.
+class _Timer extends StatelessWidget {
+  final TimerReading Function(BuildContext context, DateTime now) read;
+  final DateTime now;
+
+  const _Timer({required this.read, required this.now});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final r = read(context, now);
+    return Stack(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 36),
+          child: _Huge(r.text, color: r.color),
+        ),
+        Positioned(
+          top: 0,
+          right: 0,
+          child: IconButton(
+            tooltip: copy.clockPage.fullscreen,
+            onPressed: () => Navigator.of(context, rootNavigator: true).push(
+              PageRouteBuilder<void>(
+                opaque: true,
+                pageBuilder: (_, __, ___) => FullscreenTimer(read: read),
+              ),
+            ),
+            icon: Icon(AppIcons.fullscreen, color: t.muted),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// One timer and nothing else, sideways and over the whole screen as a
+/// video goes fullscreen: the bars hidden, the phone turned. A tap (or
+/// back) brings the page back, upright.
+class FullscreenTimer extends StatefulWidget {
+  final TimerReading Function(BuildContext context, DateTime now) read;
+
+  const FullscreenTimer({super.key, required this.read});
+
+  @override
+  State<FullscreenTimer> createState() => _FullscreenTimerState();
+}
+
+class _FullscreenTimerState extends State<FullscreenTimer> {
+  @override
+  void initState() {
+    super.initState();
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  }
+
+  @override
+  void dispose() {
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final wp = context.read<WorkoutProvider>();
+    return Scaffold(
+      backgroundColor: t.background,
+      body: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => Navigator.of(context).pop(),
+        child: ListenableBuilder(
+          listenable: Listenable.merge([wp.clock, WorkoutTimers.instance]),
+          builder: (context, _) {
+            final r = widget.read(context, DateTime.now());
+            return Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    r.label,
+                    textAlign: TextAlign.center,
+                    style: t.label(color: r.color),
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: Center(child: _Huge(r.text, color: r.color)),
+                  ),
+                ],
+              ),
             );
           },
         ),
@@ -115,13 +223,28 @@ class _Stage extends StatelessWidget {
         children: [
           Text(stage.label, style: t.label(color: color)),
           const SizedBox(height: 8),
-          _Huge(stage.timer ?? _clock(elapsed), color: color),
+          _Timer(
+            read: _stageReading,
+            now: DateTime.fromMillisecondsSinceEpoch(nowUnix * 1000),
+          ),
           const SizedBox(height: 12),
           HeadStat(formatElapsedClock(elapsed), copy.clockPage.workout),
         ],
       ),
     );
   }
+}
+
+/// The stage you're in and its clock (the workout's time when it has none).
+TimerReading _stageReading(BuildContext context, DateTime now) {
+  final wp = context.read<WorkoutProvider>();
+  final nowUnix = now.millisecondsSinceEpoch ~/ 1000;
+  final stage = stageOf(wp.stateSnapshot, nowUnix);
+  return (
+    label: stage.label,
+    text: stage.timer ?? _clock(_elapsed(wp, nowUnix)),
+    color: stageColor(stage.state, context.tokens),
+  );
 }
 
 int _elapsed(WorkoutProvider wp, int nowUnix) {
@@ -167,67 +290,154 @@ class _Breakdown extends StatelessWidget {
       (copy.workout.resting, resting, t.resting),
       (copy.workout.yapping, yapping, t.yapping),
     ];
-    final total = max(1, lifting + resting + yapping);
     return FlatSection(
       label: copy.clockPage.breakdown,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // One bar, each part as long as its share.
-          SizedBox(
-            height: 10,
-            child: Row(
+      child: _SplitBar(parts: parts),
+    );
+  }
+}
+
+/// Whole percents of [seconds] that add up to 100: each rounded down, the
+/// points left over going to the biggest remainders.
+List<int> wholePercents(List<int> seconds) {
+  final total = seconds.fold(0, (a, b) => a + b);
+  if (total <= 0) return [for (final _ in seconds) 0];
+  final exact = [for (final s in seconds) s * 100 / total];
+  final out = [for (final e in exact) e.floor()];
+  final order = List.generate(seconds.length, (i) => i)
+    ..sort((a, b) => (exact[b] - out[b]).compareTo(exact[a] - out[a]));
+  var left = 100 - out.fold(0, (a, b) => a + b);
+  for (final i in order) {
+    if (left == 0) break;
+    out[i]++;
+    left--;
+  }
+  return out;
+}
+
+/// Widths for labels over a bar's parts: each part's share of [total], but
+/// never narrower than its label needs ([least]), the room that takes
+/// coming from the parts with room to spare.
+List<double> labelWidths(
+  List<double> shares,
+  List<double> least,
+  double total,
+) {
+  final sum = shares.fold(0.0, (a, b) => a + b);
+  final want = [for (final s in shares) sum <= 0 ? 0.0 : total * s / sum];
+  final need = least.fold(0.0, (a, b) => a + b);
+  // Not even the labels fit: each its share of the room by its need.
+  if (need >= total) return [for (final l in least) total * l / need];
+  final widths = [for (var i = 0; i < want.length; i++) max(want[i], least[i])];
+  var over = widths.fold(0.0, (a, b) => a + b) - total;
+  // Take the excess from the parts above their least, in proportion to
+  // what they have spare, until it fits.
+  while (over > 0.01) {
+    final spare = [
+      for (var i = 0; i < widths.length; i++) max(0.0, widths[i] - least[i]),
+    ];
+    final spareSum = spare.fold(0.0, (a, b) => a + b);
+    if (spareSum <= 0) break;
+    final take = min(over, spareSum);
+    for (var i = 0; i < widths.length; i++) {
+      widths[i] -= take * spare[i] / spareSum;
+    }
+    over -= take;
+  }
+  return widths;
+}
+
+/// Lifting, resting and yapping as one bar, each part as long as its share,
+/// and over each its name, percent and time in its colour. A small part's
+/// words take the room they need from the others rather than overlap.
+class _SplitBar extends StatelessWidget {
+  final List<(String, int, Color)> parts;
+
+  const _SplitBar({required this.parts});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final shown = parts.where((p) => p.$2 > 0).toList();
+    if (shown.isEmpty) return const SizedBox(height: 10);
+    final percents = wholePercents([for (final p in shown) p.$2]);
+    TextStyle name(Color c) =>
+        TextStyle(fontSize: t.size.body, fontWeight: t.weight.bold, color: c);
+    final figure = t.mono(
+      TextStyle(fontSize: t.size.small, fontWeight: t.weight.bold),
+    );
+    final scaler = MediaQuery.textScalerOf(context);
+    double widthOf(String text, TextStyle style) => (TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+      maxLines: 1,
+    )..layout()).width;
+    const gap = 8.0;
+    final lines = [
+      for (var i = 0; i < shown.length; i++)
+        (shown[i].$1, '${percents[i]}% ${_clock(shown[i].$2)}'),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final widths = labelWidths(
+          [for (final p in shown) p.$2.toDouble()],
+          [
+            for (var i = 0; i < shown.length; i++)
+              max(
+                    widthOf(lines[i].$1, name(shown[i].$3)),
+                    widthOf(lines[i].$2, figure),
+                  ) +
+                  gap,
+          ],
+          constraints.maxWidth,
+        );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                for (final (_, seconds, color) in parts)
-                  if (seconds > 0)
-                    Expanded(
-                      flex: max(1, seconds * 1000 ~/ total),
-                      child: ColoredBox(color: color),
+                for (var i = 0; i < shown.length; i++)
+                  SizedBox(
+                    width: widths[i],
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          lines[i].$1,
+                          maxLines: 1,
+                          overflow: TextOverflow.clip,
+                          style: name(shown[i].$3),
+                        ),
+                        Text(
+                          lines[i].$2,
+                          maxLines: 1,
+                          overflow: TextOverflow.clip,
+                          style: figure.copyWith(color: shown[i].$3),
+                        ),
+                      ],
                     ),
+                  ),
               ],
             ),
-          ),
-          const SizedBox(height: 12),
-          for (final (label, seconds, color) in parts)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
+            const SizedBox(height: 6),
+            // The bar: true to the shares, whatever room the words took.
+            SizedBox(
+              height: 14,
               child: Row(
                 children: [
-                  Expanded(
-                    child: Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: t.size.bodyLg,
-                        fontWeight: t.weight.bold,
-                        color: color,
-                      ),
+                  for (final p in shown)
+                    Expanded(
+                      flex: max(1, p.$2),
+                      child: ColoredBox(color: p.$3),
                     ),
-                  ),
-                  Text(
-                    _clock(seconds),
-                    style: t.mono(
-                      TextStyle(
-                        fontSize: t.size.title,
-                        fontWeight: t.weight.bold,
-                        color: t.text,
-                      ),
-                    ),
-                  ),
-                  SizedBox(
-                    width: 56,
-                    child: Text(
-                      '${seconds * 100 ~/ total}%',
-                      textAlign: TextAlign.right,
-                      style: t.mono(
-                        TextStyle(fontSize: t.size.small, color: t.muted),
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),
-        ],
-      ),
+          ],
+        );
+      },
     );
   }
 }
@@ -273,6 +483,32 @@ class _Controls extends StatelessWidget {
   }
 }
 
+TimerReading _stopwatchReading(BuildContext context, DateTime now) {
+  final timers = WorkoutTimers.instance;
+  final t = context.tokens;
+  return (
+    label: copy.clockPage.stopwatch,
+    text: _clock(timers.stopwatchAt(now).inSeconds),
+    color: timers.stopwatchRunning ? t.text : t.muted,
+  );
+}
+
+TimerReading _countdownReading(BuildContext context, DateTime now) {
+  final timers = WorkoutTimers.instance;
+  final t = context.tokens;
+  // Rounded up: it shows 0:00 only once it has run out.
+  final seconds = (timers.countdownLeft(now).inMilliseconds + 999) ~/ 1000;
+  return (
+    label: copy.clockPage.countdown,
+    text: _clock(seconds),
+    color: timers.countdownRunning
+        ? t.resting
+        : seconds == 0
+        ? t.short
+        : t.muted,
+  );
+}
+
 class _Stopwatch extends StatelessWidget {
   final WorkoutTimers timers;
   final DateTime now;
@@ -281,16 +517,12 @@ class _Stopwatch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
     return FlatSection(
       label: copy.clockPage.stopwatch,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Huge(
-            _clock(timers.stopwatchAt(now).inSeconds),
-            color: timers.stopwatchRunning ? t.text : t.muted,
-          ),
+          _Timer(read: _stopwatchReading, now: now),
           const SizedBox(height: 12),
           _Controls(
             running: timers.stopwatchRunning,
@@ -311,14 +543,10 @@ class _Countdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
     final presets = [
       for (final p in copy.clockPage.presets) int.tryParse(p) ?? 60,
     ];
     final length = timers.countdownLength.inSeconds;
-    final left = timers.countdownLeft(now);
-    // Rounded up: it shows 0:00 only once it has run out.
-    final seconds = (left.inMilliseconds + 999) ~/ 1000;
     return FlatSection(
       label: copy.clockPage.countdown,
       flush: true,
@@ -339,14 +567,7 @@ class _Countdown extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _Huge(
-                  _clock(seconds),
-                  color: timers.countdownRunning
-                      ? t.resting
-                      : seconds == 0
-                      ? t.short
-                      : t.muted,
-                ),
+                _Timer(read: _countdownReading, now: now),
                 const SizedBox(height: 12),
                 _Controls(
                   running: timers.countdownRunning,
