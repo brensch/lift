@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -135,6 +136,13 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
             ),
           );
 
+    // Every note written on its sets, on a page of their own.
+    final notes = FlatRow(
+      icon: AppIcons.note,
+      label: copy.workoutNotes.allNotes,
+      onTap: () => context.push('/exercise/${widget.exercise}/notes'),
+    );
+
     Widget scaffold(Widget body) => Scaffold(
       appBar: AppBar(
         title: PageTitle(name),
@@ -163,10 +171,16 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
       );
       return scaffold(
         about == null
-            ? empty
+            ? Column(
+                children: [
+                  notes,
+                  Expanded(child: empty),
+                ],
+              )
             : Column(
                 children: [
                   about,
+                  notes,
                   Expanded(child: empty),
                 ],
               ),
@@ -186,6 +200,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
 
     final header = <Widget>[
       ?about,
+      notes,
       // Headline: the estimated max now, and the heaviest set last time,
       // in the chart's colours.
       FlatSection(
