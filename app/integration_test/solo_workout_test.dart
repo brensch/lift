@@ -64,18 +64,19 @@ void main() {
       );
       expect(lifting, isTrue, reason: 'the first tap lifts the set');
 
-      // The second tap logs it with every rep: a full rung climbs to the
-      // next one, and asks over the list how many more could have been
-      // done. The dialog holds the rung's own circle: a tap there takes a
-      // rep off, which settles the working weight under it instead.
+      // The second tap logs it with every rep: a full rung asks in the
+      // banner how it went, and the next rung waits for the answer (Easy
+      // climbs further, Hard ends the ramp). The rung's own circle stays:
+      // a tap there takes a rep off, which settles the working weight
+      // under it instead.
       await s.tap(s.circleFor(first.id));
       expect(s.workout.isSetDone(first.id), isTrue, reason: 'logged');
       expect(
         s.workout.proposedSets.where(
           (p) => p.exercise == first.exercise && p.calibration,
         ),
-        hasLength(2),
-        reason: 'a full rung climbs',
+        hasLength(1),
+        reason: 'the next rung waits for the answer',
       );
       expect(
         s.questionShowing && s.isVisible(copy.workout.quickQuestion),

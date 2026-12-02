@@ -559,9 +559,14 @@ class Scenario {
       );
       if (pending.isEmpty) break;
       final set = pending.first;
-      await tester.runAsync(
-        () => workout.completeSet(set.id, set.targetReps, set.targetWeight),
-      );
+      await tester.runAsync(() async {
+        await workout.completeSet(set.id, set.targetReps, set.targetWeight);
+        // A full calibration rung asks how it went before anything
+        // follows: Hard ends the ramp and the working sets come next.
+        if (workout.questionSetId == set.id) {
+          await workout.answerQuick(set.id, QuickAnswer.QUICK_ANSWER_HARD);
+        }
+      });
       done++;
     }
     await settle(seconds: 1);
