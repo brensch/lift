@@ -204,7 +204,7 @@ class _Huge extends StatelessWidget {
   }
 }
 
-/// The stage you're in and its clock, huge; the workout's time under it.
+/// The stage you're in and its clock, huge.
 class _Stage extends StatelessWidget {
   final WorkoutProvider wp;
   final int nowUnix;
@@ -216,7 +216,6 @@ class _Stage extends StatelessWidget {
     final t = context.tokens;
     final stage = stageOf(wp.stateSnapshot, nowUnix);
     final color = stageColor(stage.state, t);
-    final elapsed = _elapsed(wp, nowUnix);
     return FlatSection(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -227,8 +226,6 @@ class _Stage extends StatelessWidget {
             read: _stageReading,
             now: DateTime.fromMillisecondsSinceEpoch(nowUnix * 1000),
           ),
-          const SizedBox(height: 12),
-          HeadStat(formatElapsedClock(elapsed), copy.clockPage.workout),
         ],
       ),
     );
@@ -290,7 +287,10 @@ class _Breakdown extends StatelessWidget {
       (copy.workout.resting, resting, t.resting),
       (copy.workout.yapping, yapping, t.yapping),
     ];
-    return FlatSection(flush: true, child: _SplitBar(parts: parts));
+    return FlatSection(
+      flush: true,
+      child: _SplitBar(parts: parts, workoutSeconds: _elapsed(wp, nowUnix)),
+    );
   }
 }
 
@@ -351,13 +351,15 @@ List<double> labelWidths(
 class _SplitBar extends StatelessWidget {
   final List<(String, int, Color)> parts;
 
-  const _SplitBar({required this.parts});
+  /// The whole workout's time, on the labels' line at the right.
+  final int workoutSeconds;
+
+  const _SplitBar({required this.parts, required this.workoutSeconds});
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final shown = parts.where((p) => p.$2 > 0).toList();
-    if (shown.isEmpty) return const SizedBox(height: 40);
     final percents = wholePercents([for (final p in shown) p.$2]);
     TextStyle name(Color c) =>
         TextStyle(fontSize: t.size.body, fontWeight: t.weight.bold, color: c);
@@ -379,6 +381,16 @@ class _SplitBar extends StatelessWidget {
       for (var i = 0; i < shown.length; i++)
         (shown[i].$1, '${percents[i]}% ${_clock(shown[i].$2)}'),
     ];
+    final workout = (
+      copy.clockPage.workout,
+      formatElapsedClock(workoutSeconds),
+    );
+    // The workout's time takes the right of the line; the parts' words
+    // share what's left.
+    final workoutWidth =
+        max(widthOf(workout.$1, name(t.text)), widthOf(workout.$2, figure)) +
+        gap +
+        FlatSection.margin;
     return LayoutBuilder(
       builder: (context, constraints) {
         final widths = labelWidths(
@@ -392,7 +404,7 @@ class _SplitBar extends StatelessWidget {
                   lead(i) +
                   gap,
           ],
-          constraints.maxWidth,
+          max(0, constraints.maxWidth - workoutWidth),
         );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -423,6 +435,21 @@ class _SplitBar extends StatelessWidget {
                       ],
                     ),
                   ),
+                const Spacer(),
+                Padding(
+                  padding: const EdgeInsets.only(right: FlatSection.margin),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(workout.$1, maxLines: 1, style: name(t.text)),
+                      Text(
+                        workout.$2,
+                        maxLines: 1,
+                        style: figure.copyWith(color: t.text),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 6),
