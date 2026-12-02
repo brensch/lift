@@ -204,7 +204,7 @@ onboarding:
   # and finishing keeps them.
   bot:
     title: Tired of thinking?
-    body: Bots can read white papers written by professional bro science purveyors much better than humans can.
+    body: Everything in the app can be configured by an LLM. The only thing left for you to do is lift.
     # The steps, all on this page: no trip to the website.
     step_address: Add this connector to your fav AI
     copy: Copy

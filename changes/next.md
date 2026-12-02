@@ -6,3 +6,4 @@
 - A new version of the app no longer stops the one you have from syncing: while an update waits in the stores, the app you have keeps working, and the iPhone and Android updates now come out together.
 - Signing in to another account no longer flashes the walkthrough before setup.
 - Setup's emoji step asks "How do you identify".
+- The "Tired of thinking?" page, in the app and on the website, now says everything in the app can be configured by an LLM, so the only thing left for you to do is lift.
