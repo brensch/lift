@@ -688,7 +688,6 @@ workout_notes:
 clock_page:
   title: Clock
   workout: Workout
-  breakdown: Where the time went
   stopwatch: Stopwatch
   countdown: Countdown
   start: Start

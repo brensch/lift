@@ -290,10 +290,7 @@ class _Breakdown extends StatelessWidget {
       (copy.workout.resting, resting, t.resting),
       (copy.workout.yapping, yapping, t.yapping),
     ];
-    return FlatSection(
-      label: copy.clockPage.breakdown,
-      child: _SplitBar(parts: parts),
-    );
+    return FlatSection(flush: true, child: _SplitBar(parts: parts));
   }
 }
 
@@ -347,8 +344,9 @@ List<double> labelWidths(
   return widths;
 }
 
-/// Lifting, resting and yapping as one bar, each part as long as its share,
-/// and over each its name, percent and time in its colour. A small part's
+/// Lifting, resting and yapping as one thick bar from edge to edge of the
+/// screen, each part as long as its share, and over each its name, percent
+/// and time in its colour. A small part's
 /// words take the room they need from the others rather than overlap.
 class _SplitBar extends StatelessWidget {
   final List<(String, int, Color)> parts;
@@ -359,7 +357,7 @@ class _SplitBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final shown = parts.where((p) => p.$2 > 0).toList();
-    if (shown.isEmpty) return const SizedBox(height: 10);
+    if (shown.isEmpty) return const SizedBox(height: 40);
     final percents = wholePercents([for (final p in shown) p.$2]);
     TextStyle name(Color c) =>
         TextStyle(fontSize: t.size.body, fontWeight: t.weight.bold, color: c);
@@ -373,7 +371,10 @@ class _SplitBar extends StatelessWidget {
       textScaler: scaler,
       maxLines: 1,
     )..layout()).width;
+    // Each label starts a little into its part; the first at the page's
+    // margin, and the bar runs to the screen's edges.
     const gap = 8.0;
+    double lead(int i) => i == 0 ? FlatSection.margin : gap;
     final lines = [
       for (var i = 0; i < shown.length; i++)
         (shown[i].$1, '${percents[i]}% ${_clock(shown[i].$2)}'),
@@ -388,6 +389,7 @@ class _SplitBar extends StatelessWidget {
                     widthOf(lines[i].$1, name(shown[i].$3)),
                     widthOf(lines[i].$2, figure),
                   ) +
+                  lead(i) +
                   gap,
           ],
           constraints.maxWidth,
@@ -395,12 +397,14 @@ class _SplitBar extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const SizedBox(height: 14),
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 for (var i = 0; i < shown.length; i++)
-                  SizedBox(
+                  Container(
                     width: widths[i],
+                    padding: EdgeInsets.only(left: lead(i)),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -424,7 +428,7 @@ class _SplitBar extends StatelessWidget {
             const SizedBox(height: 6),
             // The bar: true to the shares, whatever room the words took.
             SizedBox(
-              height: 14,
+              height: 40,
               child: Row(
                 children: [
                   for (final p in shown)
