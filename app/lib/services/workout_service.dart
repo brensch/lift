@@ -222,7 +222,50 @@ class WorkoutServiceWrapper {
       ListExercisesRequest(),
       ListExercisesResponse.fromBuffer,
     );
+    MuscleCatalog.set(listed.muscles);
     ExerciseCatalog.setProgram(listed.exercises.map(CatalogExercise.from));
+    _classes = listed.classes;
+  }
+
+  List<ClassInfo> _classes = const [];
+
+  /// The program's classes, as last listed with the exercises.
+  List<ClassInfo> get classes => _classes;
+
+  /// What a Strong or Hevy export holds, and which lift each of its
+  /// exercises is.
+  Future<PreviewImportResponse> previewImport(String csv, WeightUnit unit) =>
+      _call(
+        'PreviewImport',
+        PreviewImportRequest(
+          csv: csv,
+          unit: unit,
+          utcOffsetSeconds: DateTime.now().timeZoneOffset.inSeconds,
+        ),
+        PreviewImportResponse.fromBuffer,
+      );
+
+  /// Bring in a Strong or Hevy export: [exercises] names each of its
+  /// exercises' lift (empty: left out), [newExercises] are added first.
+  Future<ImportFileResponse> importFile(
+    String csv,
+    WeightUnit unit,
+    Map<String, String> exercises,
+    List<ExerciseDraft> newExercises,
+  ) async {
+    final done = await _call(
+      'ImportFile',
+      ImportFileRequest(
+        csv: csv,
+        unit: unit,
+        utcOffsetSeconds: DateTime.now().timeZoneOffset.inSeconds,
+        exercises: exercises.entries,
+        newExercises: newExercises,
+      ),
+      ImportFileResponse.fromBuffer,
+    );
+    await loadExercises();
+    return done;
   }
 
   /// Create or update [template], one of the program's workouts.

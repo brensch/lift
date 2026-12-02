@@ -17,6 +17,7 @@ pub mod events;
 pub mod exercise_progress;
 pub mod history;
 pub mod ids;
+pub mod import;
 pub mod migrate;
 pub mod onboarding;
 pub mod plan;

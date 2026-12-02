@@ -57,6 +57,212 @@ const ImportHistoryResponse$json = {
 final $typed_data.Uint8List importHistoryResponseDescriptor =
     $convert.base64Decode('ChVJbXBvcnRIaXN0b3J5UmVzcG9uc2U=');
 
+@$core.Deprecated('Use previewImportRequestDescriptor instead')
+const PreviewImportRequest$json = {
+  '1': 'PreviewImportRequest',
+  '2': [
+    {'1': 'csv', '3': 1, '4': 1, '5': 9, '10': 'csv'},
+    {
+      '1': 'unit',
+      '3': 2,
+      '4': 1,
+      '5': 14,
+      '6': '.workout.v1.WeightUnit',
+      '10': 'unit'
+    },
+    {
+      '1': 'utc_offset_seconds',
+      '3': 3,
+      '4': 1,
+      '5': 5,
+      '10': 'utcOffsetSeconds'
+    },
+  ],
+};
+
+/// Descriptor for `PreviewImportRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List previewImportRequestDescriptor = $convert.base64Decode(
+    'ChRQcmV2aWV3SW1wb3J0UmVxdWVzdBIQCgNjc3YYASABKAlSA2NzdhIqCgR1bml0GAIgASgOMh'
+    'Yud29ya291dC52MS5XZWlnaHRVbml0UgR1bml0EiwKEnV0Y19vZmZzZXRfc2Vjb25kcxgDIAEo'
+    'BVIQdXRjT2Zmc2V0U2Vjb25kcw==');
+
+@$core.Deprecated('Use previewImportResponseDescriptor instead')
+const PreviewImportResponse$json = {
+  '1': 'PreviewImportResponse',
+  '2': [
+    {'1': 'source', '3': 1, '4': 1, '5': 9, '10': 'source'},
+    {'1': 'workouts', '3': 2, '4': 1, '5': 5, '10': 'workouts'},
+    {'1': 'sets', '3': 3, '4': 1, '5': 5, '10': 'sets'},
+    {'1': 'first_at', '3': 4, '4': 1, '5': 3, '10': 'firstAt'},
+    {'1': 'last_at', '3': 5, '4': 1, '5': 3, '10': 'lastAt'},
+    {'1': 'already_here', '3': 6, '4': 1, '5': 5, '10': 'alreadyHere'},
+    {
+      '1': 'exercises',
+      '3': 7,
+      '4': 3,
+      '5': 11,
+      '6': '.workout.v1.ImportedExercise',
+      '10': 'exercises'
+    },
+    {'1': 'problems', '3': 8, '4': 3, '5': 9, '10': 'problems'},
+    {'1': 'unit_given', '3': 9, '4': 1, '5': 8, '10': 'unitGiven'},
+  ],
+};
+
+/// Descriptor for `PreviewImportResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List previewImportResponseDescriptor = $convert.base64Decode(
+    'ChVQcmV2aWV3SW1wb3J0UmVzcG9uc2USFgoGc291cmNlGAEgASgJUgZzb3VyY2USGgoId29ya2'
+    '91dHMYAiABKAVSCHdvcmtvdXRzEhIKBHNldHMYAyABKAVSBHNldHMSGQoIZmlyc3RfYXQYBCAB'
+    'KANSB2ZpcnN0QXQSFwoHbGFzdF9hdBgFIAEoA1IGbGFzdEF0EiEKDGFscmVhZHlfaGVyZRgGIA'
+    'EoBVILYWxyZWFkeUhlcmUSOgoJZXhlcmNpc2VzGAcgAygLMhwud29ya291dC52MS5JbXBvcnRl'
+    'ZEV4ZXJjaXNlUglleGVyY2lzZXMSGgoIcHJvYmxlbXMYCCADKAlSCHByb2JsZW1zEh0KCnVuaX'
+    'RfZ2l2ZW4YCSABKAhSCXVuaXRHaXZlbg==');
+
+@$core.Deprecated('Use importedExerciseDescriptor instead')
+const ImportedExercise$json = {
+  '1': 'ImportedExercise',
+  '2': [
+    {'1': 'name', '3': 1, '4': 1, '5': 9, '10': 'name'},
+    {'1': 'sessions', '3': 2, '4': 1, '5': 5, '10': 'sessions'},
+    {'1': 'sets', '3': 3, '4': 1, '5': 5, '10': 'sets'},
+    {'1': 'exercise', '3': 4, '4': 1, '5': 9, '10': 'exercise'},
+    {
+      '1': 'draft',
+      '3': 5,
+      '4': 1,
+      '5': 11,
+      '6': '.workout.v1.ExerciseDraft',
+      '10': 'draft'
+    },
+  ],
+};
+
+/// Descriptor for `ImportedExercise`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List importedExerciseDescriptor = $convert.base64Decode(
+    'ChBJbXBvcnRlZEV4ZXJjaXNlEhIKBG5hbWUYASABKAlSBG5hbWUSGgoIc2Vzc2lvbnMYAiABKA'
+    'VSCHNlc3Npb25zEhIKBHNldHMYAyABKAVSBHNldHMSGgoIZXhlcmNpc2UYBCABKAlSCGV4ZXJj'
+    'aXNlEi8KBWRyYWZ0GAUgASgLMhkud29ya291dC52MS5FeGVyY2lzZURyYWZ0UgVkcmFmdA==');
+
+@$core.Deprecated('Use exerciseDraftDescriptor instead')
+const ExerciseDraft$json = {
+  '1': 'ExerciseDraft',
+  '2': [
+    {'1': 'key', '3': 1, '4': 1, '5': 9, '10': 'key'},
+    {'1': 'name', '3': 2, '4': 1, '5': 9, '10': 'name'},
+    {'1': 'short_name', '3': 3, '4': 1, '5': 9, '10': 'shortName'},
+    {
+      '1': 'equipment',
+      '3': 4,
+      '4': 1,
+      '5': 14,
+      '6': '.workout.v1.EquipmentKind',
+      '10': 'equipment'
+    },
+    {
+      '1': 'measure',
+      '3': 5,
+      '4': 1,
+      '5': 14,
+      '6': '.workout.v1.Measure',
+      '10': 'measure'
+    },
+    {'1': 'class_name', '3': 6, '4': 1, '5': 9, '10': 'className'},
+    {
+      '1': 'weights',
+      '3': 7,
+      '4': 3,
+      '5': 11,
+      '6': '.workout.v1.MuscleWeight',
+      '10': 'weights'
+    },
+    {'1': 'per_side', '3': 8, '4': 1, '5': 8, '10': 'perSide'},
+    {'1': 'description', '3': 9, '4': 1, '5': 9, '10': 'description'},
+  ],
+};
+
+/// Descriptor for `ExerciseDraft`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List exerciseDraftDescriptor = $convert.base64Decode(
+    'Cg1FeGVyY2lzZURyYWZ0EhAKA2tleRgBIAEoCVIDa2V5EhIKBG5hbWUYAiABKAlSBG5hbWUSHQ'
+    'oKc2hvcnRfbmFtZRgDIAEoCVIJc2hvcnROYW1lEjcKCWVxdWlwbWVudBgEIAEoDjIZLndvcmtv'
+    'dXQudjEuRXF1aXBtZW50S2luZFIJZXF1aXBtZW50Ei0KB21lYXN1cmUYBSABKA4yEy53b3Jrb3'
+    'V0LnYxLk1lYXN1cmVSB21lYXN1cmUSHQoKY2xhc3NfbmFtZRgGIAEoCVIJY2xhc3NOYW1lEjIK'
+    'B3dlaWdodHMYByADKAsyGC53b3Jrb3V0LnYxLk11c2NsZVdlaWdodFIHd2VpZ2h0cxIZCghwZX'
+    'Jfc2lkZRgIIAEoCFIHcGVyU2lkZRIgCgtkZXNjcmlwdGlvbhgJIAEoCVILZGVzY3JpcHRpb24=');
+
+@$core.Deprecated('Use importFileRequestDescriptor instead')
+const ImportFileRequest$json = {
+  '1': 'ImportFileRequest',
+  '2': [
+    {'1': 'csv', '3': 1, '4': 1, '5': 9, '10': 'csv'},
+    {
+      '1': 'unit',
+      '3': 2,
+      '4': 1,
+      '5': 14,
+      '6': '.workout.v1.WeightUnit',
+      '10': 'unit'
+    },
+    {
+      '1': 'utc_offset_seconds',
+      '3': 3,
+      '4': 1,
+      '5': 5,
+      '10': 'utcOffsetSeconds'
+    },
+    {
+      '1': 'exercises',
+      '3': 4,
+      '4': 3,
+      '5': 11,
+      '6': '.workout.v1.ImportFileRequest.ExercisesEntry',
+      '10': 'exercises'
+    },
+    {
+      '1': 'new_exercises',
+      '3': 5,
+      '4': 3,
+      '5': 11,
+      '6': '.workout.v1.ExerciseDraft',
+      '10': 'newExercises'
+    },
+  ],
+  '3': [ImportFileRequest_ExercisesEntry$json],
+};
+
+@$core.Deprecated('Use importFileRequestDescriptor instead')
+const ImportFileRequest_ExercisesEntry$json = {
+  '1': 'ExercisesEntry',
+  '2': [
+    {'1': 'key', '3': 1, '4': 1, '5': 9, '10': 'key'},
+    {'1': 'value', '3': 2, '4': 1, '5': 9, '10': 'value'},
+  ],
+  '7': {'7': true},
+};
+
+/// Descriptor for `ImportFileRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List importFileRequestDescriptor = $convert.base64Decode(
+    'ChFJbXBvcnRGaWxlUmVxdWVzdBIQCgNjc3YYASABKAlSA2NzdhIqCgR1bml0GAIgASgOMhYud2'
+    '9ya291dC52MS5XZWlnaHRVbml0UgR1bml0EiwKEnV0Y19vZmZzZXRfc2Vjb25kcxgDIAEoBVIQ'
+    'dXRjT2Zmc2V0U2Vjb25kcxJKCglleGVyY2lzZXMYBCADKAsyLC53b3Jrb3V0LnYxLkltcG9ydE'
+    'ZpbGVSZXF1ZXN0LkV4ZXJjaXNlc0VudHJ5UglleGVyY2lzZXMSPgoNbmV3X2V4ZXJjaXNlcxgF'
+    'IAMoCzIZLndvcmtvdXQudjEuRXhlcmNpc2VEcmFmdFIMbmV3RXhlcmNpc2VzGjwKDkV4ZXJjaX'
+    'Nlc0VudHJ5EhAKA2tleRgBIAEoCVIDa2V5EhQKBXZhbHVlGAIgASgJUgV2YWx1ZToCOAE=');
+
+@$core.Deprecated('Use importFileResponseDescriptor instead')
+const ImportFileResponse$json = {
+  '1': 'ImportFileResponse',
+  '2': [
+    {'1': 'workouts', '3': 1, '4': 1, '5': 5, '10': 'workouts'},
+    {'1': 'sets', '3': 2, '4': 1, '5': 5, '10': 'sets'},
+    {'1': 'already_here', '3': 3, '4': 1, '5': 5, '10': 'alreadyHere'},
+  ],
+};
+
+/// Descriptor for `ImportFileResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List importFileResponseDescriptor = $convert.base64Decode(
+    'ChJJbXBvcnRGaWxlUmVzcG9uc2USGgoId29ya291dHMYASABKAVSCHdvcmtvdXRzEhIKBHNldH'
+    'MYAiABKAVSBHNldHMSIQoMYWxyZWFkeV9oZXJlGAMgASgFUgthbHJlYWR5SGVyZQ==');
+
 @$core.Deprecated('Use importedWorkoutDescriptor instead')
 const ImportedWorkout$json = {
   '1': 'ImportedWorkout',

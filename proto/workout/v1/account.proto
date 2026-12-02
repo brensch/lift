@@ -2,6 +2,7 @@ syntax = "proto3";
 package workout.v1;
 
 import "workout/v1/group.proto";
+import "workout/v1/settings.proto";
 import "workout/v1/workout.proto";
 
 // ─── The account ─────────────────────────────────────────────────────────────
@@ -21,6 +22,84 @@ message ImportHistory {
 }
 
 message ImportHistoryResponse {}
+
+// ─── Importing another app's export ──────────────────────────────────────────
+//
+// A Strong or Hevy CSV export, read on the phone: first previewed (what it
+// holds, and which of the account's lifts each of its exercises is), then
+// imported with the person's choices. Nothing leaves the phone but the
+// workouts it makes.
+
+message PreviewImportRequest {
+  string csv = 1;
+  // What an export that doesn't say records its weights in.
+  WeightUnit unit = 2;
+  // The phone's offset from UTC, in seconds east: exports write local
+  // times.
+  int32 utc_offset_seconds = 3;
+}
+
+message PreviewImportResponse {
+  // "strong" or "hevy".
+  string source = 1;
+  int32 workouts = 2;
+  int32 sets = 3;
+  // The first and last workout's start (Unix seconds).
+  int64 first_at = 4;
+  int64 last_at = 5;
+  // Workouts the account has already (by when they started): left out.
+  int32 already_here = 6;
+  // In the order the export first does them.
+  repeated ImportedExercise exercises = 7;
+  // Rows that couldn't be read, and why: the first few.
+  repeated string problems = 8;
+  // The export says its unit; otherwise its weights are read as `unit`.
+  bool unit_given = 9;
+}
+
+message ImportedExercise {
+  // As the other app calls it.
+  string name = 1;
+  int32 sessions = 2;
+  int32 sets = 3;
+  // The account's lift it is, or empty: none is, and `draft` is the lift
+  // of its own it would be.
+  string exercise = 4;
+  ExerciseDraft draft = 5;
+}
+
+// A lift of the account's own, as the person makes it: the app's new
+// exercise screen, and the importer's guess for an exercise it doesn't
+// know.
+message ExerciseDraft {
+  string key = 1;
+  string name = 2;
+  string short_name = 3;
+  EquipmentKind equipment = 4;
+  Measure measure = 5;
+  string class_name = 6;
+  repeated MuscleWeight weights = 7;
+  bool per_side = 8;
+  string description = 9;
+}
+
+message ImportFileRequest {
+  string csv = 1;
+  WeightUnit unit = 2;
+  int32 utc_offset_seconds = 3;
+  // Each of the export's exercises (by its name) as the account's lift (a
+  // key it has, or one of `new_exercises`); one not named, or named "", is
+  // left out.
+  map<string, string> exercises = 4;
+  // Lifts of the account's own to add first.
+  repeated ExerciseDraft new_exercises = 5;
+}
+
+message ImportFileResponse {
+  int32 workouts = 1;
+  int32 sets = 2;
+  int32 already_here = 3;
+}
 
 // A finished workout with everything recorded in it.
 message ImportedWorkout {

@@ -9,6 +9,8 @@ import 'package:fixnum/fixnum.dart';
 import '../gen/copy.dart';
 import '../logic/motivation.dart';
 import '../gen/workout/v1/settings.pb.dart' show WeightUnit;
+import '../gen/workout/v1/account.pb.dart'
+    show ExerciseDraft, ImportFileResponse, PreviewImportResponse;
 import '../gen/workout/v1/workout.pb.dart';
 import '../gen/workout/v1/wearable.pb.dart';
 import '../services/first_workout.dart';
@@ -24,6 +26,7 @@ import '../services/notification_service.dart';
 import '../services/health_service.dart' show HealthService;
 import '../services/error_modal_service.dart';
 import '../logic/exercises.dart';
+import '../logic/program_doc.dart';
 import '../services/grpc_client.dart';
 import '../services/app_logger.dart';
 import '../theme/schlift_spec.dart';
@@ -772,7 +775,9 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   Future<List<ProgramProblem>> setProgramDocument(
     Map<String, dynamic> document,
   ) async {
-    final res = await _service.setProgram(jsonEncode(document));
+    final res = await _service.setProgram(
+      jsonEncode(ProgramDoc(document).withoutDerived()),
+    );
     final errors = res.problems.where((p) => p.error).toList();
     if (errors.isEmpty) await refreshHome();
     return errors;
@@ -781,6 +786,23 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// One earlier program, its document included.
   Future<GetProgramVersionResponse> getProgramVersion(String id) =>
       _service.getProgramVersion(id);
+
+  /// What a Strong or Hevy export holds, its weights read in [unit] when
+  /// it doesn't say.
+  Future<PreviewImportResponse> previewImport(String csv, WeightUnit unit) =>
+      _service.previewImport(csv, unit);
+
+  /// Bring in a Strong or Hevy export, then plan Home again.
+  Future<ImportFileResponse> importFile(
+    String csv,
+    WeightUnit unit,
+    Map<String, String> exercises,
+    List<ExerciseDraft> newExercises,
+  ) async {
+    final done = await _service.importFile(csv, unit, exercises, newExercises);
+    await refreshHome();
+    return done;
+  }
 
   /// Back to the built-in rules, or to the earlier program [to]'s, the
   /// workouts as they are now kept.

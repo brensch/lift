@@ -19,6 +19,7 @@ import '../theme/theme_spec.dart';
 import '../widgets/suggestion_screen.dart';
 import '../widgets/common/flat.dart';
 import '../widgets/connect_ai.dart';
+import 'program/muscles_screen.dart';
 import 'program/program_rules_screen.dart';
 import 'program/progression_screen.dart';
 import '../widgets/dialogs/confirm_dialog.dart';
@@ -229,6 +230,12 @@ class _ProgramScreenState extends State<ProgramScreen> {
                   label: copy.rules.homeRow,
                   subtitle: copy.rules.homeRowSub,
                   onTap: () => _open(const ProgramRulesScreen()),
+                ),
+                FlatRow(
+                  icon: AppIcons.bodyWeight,
+                  label: copy.muscles.row,
+                  subtitle: copy.muscles.rowSub,
+                  onTap: () => _open(const MusclesScreen()),
                 ),
                 if (!program.summary.builtinRules)
                   FlatRow(

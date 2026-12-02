@@ -16,6 +16,7 @@ use crate::account::{Account, CoreError, ProgramVersion};
 use crate::events::*;
 use crate::history::WorkoutRecord;
 use crate::ids::derived_id;
+use crate::import;
 use crate::pb::*;
 use crate::plan::Planner;
 use crate::program::{self, GroupDef, Problem, Program, ProgramRef, WorkoutDef, GUIDE};
@@ -23,6 +24,7 @@ use crate::progress::{compute_exercise_progress, compute_workout_summary, name_l
 use crate::recovery::per_muscle_recovery;
 use crate::rotation::rotation_check;
 use crate::volume::{muscle_volume, suggest_template};
+use crate::weight_units::unit_from_proto;
 use crate::workout::{
     get_workout_response_from_active, rung_append_lifted, start_workout_response_from_active,
 };
@@ -771,6 +773,60 @@ impl<'a> Call<'a> {
         Ok(ImportHistoryResponse {})
     }
 
+    /// Another app's export brought in: the lifts of the account's own it
+    /// needs added to the program first (one `ProgramSet`), then its
+    /// workouts, a few dozen to an event. Refused, recording nothing, when
+    /// a new lift has an error.
+    pub fn import_file(&mut self, req: ImportFileRequest) -> Result<ImportFileResponse, CoreError> {
+        let export = import::read(
+            &req.csv,
+            unit_from_proto(req.unit),
+            req.utc_offset_seconds.into(),
+        )
+        .map_err(|e| CoreError::InvalidArgument(e.0))?;
+        if !req.new_exercises.is_empty() {
+            let mut program = (*self.account.program).clone();
+            for draft in &req.new_exercises {
+                if program.knows(&draft.key) {
+                    return Err(CoreError::InvalidArgument(format!(
+                        "{} is already a lift",
+                        draft.key
+                    )));
+                }
+                program.exercises.push(import::exercise_from_draft(draft));
+            }
+            program.normalize();
+            let note = format!("Lifts from {}", export.source.name());
+            let problems = self.record_program(program, AUTHOR_APP, &note)?;
+            if let Some(p) = problems.iter().find(|p| p.error) {
+                return Err(CoreError::InvalidArgument(format!(
+                    "{}: {}",
+                    p.path, p.message
+                )));
+            }
+        }
+        let chosen: HashMap<String, String> = req.exercises.into_iter().collect();
+        let (workouts, already_here) = import::workouts(
+            &export,
+            &self.account.program,
+            &chosen,
+            &self.account.workouts,
+        );
+        let sets = workouts.iter().map(|w| w.completed_sets.len() as i32).sum();
+        let count = workouts.len() as i32;
+        for chunk in workouts.chunks(import::WORKOUTS_PER_EVENT) {
+            self.record(Fact::HistoryImported(HistoryImported {
+                workouts: chunk.to_vec(),
+                starting_weights: Vec::new(),
+            }))?;
+        }
+        Ok(ImportFileResponse {
+            workouts: count,
+            sets,
+            already_here,
+        })
+    }
+
     // ── Settings ──
 
     pub fn update_setting(
@@ -1299,6 +1355,25 @@ impl<'a> View<'a> {
 
     /// A draft's problems, the account's own included (an exercise it has
     /// history for, left out).
+    /// What another app's export holds, and which of the account's lifts
+    /// each of its exercises is.
+    pub fn preview_import(
+        &self,
+        req: PreviewImportRequest,
+    ) -> Result<PreviewImportResponse, CoreError> {
+        let export = import::read(
+            &req.csv,
+            unit_from_proto(req.unit),
+            req.utc_offset_seconds.into(),
+        )
+        .map_err(|e| CoreError::InvalidArgument(e.0))?;
+        Ok(import::preview(
+            &export,
+            &self.account.program,
+            &self.account.workouts,
+        ))
+    }
+
     pub fn validate_program(
         &self,
         req: ValidateProgramRequest,
@@ -1721,6 +1796,7 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "ApplyLibraryPlan" => apply_library_plan,
             "UpdateSetting" => update_setting,
             "ImportHistory" => import_history,
+            "ImportFile" => import_file,
             "SetProgram" => set_program,
             "ResetProgram" => reset_program,
             "AnswerSuggestion" => answer_suggestion,
@@ -1734,6 +1810,7 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "GetTemplatePlan" => get_template_plan,
             "GetProgramVersion" => get_program_version,
             "ValidateProgram" => validate_program,
+            "PreviewImport" => preview_import,
             "SimulateProgram" => simulate_program,
             "ExplainSuggestion" => explain_suggestion,
         }

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../gen/copy.dart';
+import '../screens/program/exercise_edit_screen.dart';
 import '../gen/workout/v1/workout.pb.dart' show ExercisePlan;
 import '../gen/workout/v1/workout.pbenum.dart';
 import '../logic/exercises.dart';
@@ -195,6 +196,13 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
     return false;
   }
 
+  /// A lift of the person's own, made in the editor and picked.
+  Future<void> _newExercise() async {
+    final key = await editExercise(context);
+    if (key == null || !mounted) return;
+    setState(() => _selected.add(key));
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
@@ -240,6 +248,11 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
                                     fontWeight: context.tokens.weight.heavy,
                                   ),
                                 ),
+                              ),
+                              TextButton.icon(
+                                onPressed: _newExercise,
+                                icon: const Icon(AppIcons.add),
+                                label: Text(copy.exerciseEditor.newButton),
                               ),
                             ],
                           ),

@@ -546,6 +546,10 @@ your_data:
   # {error} is what went wrong.
   export_failed: "Export failed: {error}"
   import_failed: "Import failed: {error}"
+  # Another app's history: a Strong or Hevy export.
+  other_heading: From another app
+  other_body: Bring in your history from Strong or Hevy. Export it as a CSV in that app, then pick the file here.
+  other_button: Import from Strong or Hevy
 
 # Ending a workout: the prompt the End workout button asks first.
 # Placeholders.
@@ -1357,3 +1361,112 @@ rules:
     - Friday
     - Saturday
     - Sunday
+
+# Settings → Program → Muscles: which muscles the programme counts, each
+# one's weekly target and recovery, and muscles of your own.
+# Placeholders.
+muscles:
+  row: Muscles
+  row_sub: Which muscles count, their weekly targets and recovery
+  title: Muscles
+  heading: Your muscles
+  # A muscle's line: {low}–{high} sets a week, {hours} to recover.
+  tracked_sub: "{low}–{high} sets a week · {hours}h to recover"
+  untracked_sub: "Not counted on Home · {hours}h to recover"
+  add: Add a muscle
+  new_title: New muscle
+  name: Name
+  short_name: Short name (on Home's bars)
+  region: Where its lifts sit in the picker
+  regions:
+    chest: Chest
+    back: Back
+    shoulders: Shoulders
+    arms: Arms
+    legs: Legs
+    glutes: Glutes
+    core: Core
+  tracked: Count it on Home and when picking workouts
+  own_target: Its own weekly target
+  target_low: Fewest sets a week
+  target_high: Most sets a week
+  own_recovery: Its own recovery time
+  recovery_hours: Hours to recover
+  lifts_heading: Lifts that train it
+  lifts_none: No lift trains it yet. Give a lift some of it from the lift's page.
+  # {sets} is what a set counts, like "0.5".
+  lift_share: "{sets} of a set"
+  remove: Remove this muscle
+  remove_blocked: Lifts still train it. Take it off them first, or stop counting it.
+  name_needed: Give it a name
+
+# A lift of your own, or changing one: its name, how it's loaded and
+# counted, its class, and what each set counts for each muscle.
+# Placeholders.
+exercise_editor:
+  new_title: New exercise
+  edit_title: Edit exercise
+  new_button: New exercise
+  edit_button: Edit
+  name: Name
+  short_name: Short name
+  description: How to do it (optional)
+  equipment: Equipment
+  equipment_names:
+    barbell: Barbell
+    dumbbell: Dumbbell
+    machine: Machine
+    cable: Cable
+    bodyweight: Bodyweight
+  measure: What you count
+  measure_names:
+    reps: Reps
+    seconds: Seconds
+    metres: Metres
+  per_side: The number is per side
+  class_heading: Class
+  class_hint: How its reps, rest and warmups go.
+  # {low}–{high} reps, {rest} seconds' rest.
+  class_sub: "{low}–{high} reps · {rest}s rest"
+  class_warmups: " · warmups"
+  muscles_heading: What one set counts
+  muscles_hint: A whole set for the muscle it's for, a share for the ones that help. At most 1 each.
+  add_muscle: Add a muscle
+  remove_muscle: Take this muscle off
+  muscles_needed: Give it at least one muscle
+  name_needed: Give it a name
+  # On a lift's page: what a set counts.
+  counts_heading: Each set counts for
+
+# Bringing in a Strong or Hevy export: what it holds, then each of its
+# exercises matched to one of yours or made one of your own.
+# Placeholders.
+app_import:
+  title: Import history
+  reading: Reading the file…
+  # {source} is Strong or Hevy; {workouts}, {sets}; {from} and {to} dates.
+  summary: "{source}: {workouts} workouts and {sets} sets, {from} to {to}"
+  already: "{n} workouts you have already are left out."
+  nothing_new: Every workout in this file is here already.
+  unit_heading: Its weights are in
+  unit_lb: Pounds
+  unit_kg: Kilograms
+  exercises_heading: Its exercises
+  exercises_hint: Each one as one of your lifts, a new lift of your own, or left out.
+  # {sessions} workouts, {sets} sets.
+  exercise_sub: "{sessions} workouts · {sets} sets"
+  as_lift: "As {lift}"
+  as_new: "New: {lift}"
+  left_out: Left out
+  choose: Choose…
+  choose_new: A new lift of my own
+  choose_skip: Leave it out
+  choose_other: One of my lifts…
+  problems_heading: Lines it couldn't read
+  import: Import
+  importing: Importing…
+  # {workouts} and {sets}.
+  done: "Brought in {workouts} workouts and {sets} sets."
+  failed: "Couldn't import it: {error}"
+  not_text: That file isn't text. Pick the CSV the other app exported.
+

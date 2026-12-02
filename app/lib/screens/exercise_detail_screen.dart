@@ -13,6 +13,9 @@ import '../logic/weight_units.dart';
 import '../providers/settings_provider.dart';
 import '../services/workout_service.dart';
 import '../widgets/common/flat.dart';
+import '../theme/app_icons.dart';
+import 'program/exercise_edit_screen.dart';
+import 'program/muscles_screen.dart' show shareText;
 import '../theme/theme_spec.dart';
 import 'reload_on_account_change.dart';
 
@@ -103,21 +106,50 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
     final name = exerciseName(widget.exercise);
     // The program's words on how to do it: for a lift it adds, the only
     // guide there is.
-    final description = ExerciseCatalog.of(widget.exercise)?.description ?? '';
-    final about = description.isEmpty
+    final lift = ExerciseCatalog.of(widget.exercise);
+    final description = lift?.description ?? '';
+    // What one working set counts for each muscle it trains.
+    final counts = [
+      for (final w in lift?.weights ?? const <MuscleShare>[])
+        '${muscleName(w.muscle)} ${shareText(w.sets)}',
+    ].join(' · ');
+    final quiet = TextStyle(
+      fontSize: context.tokens.size.body,
+      color: cs.onSurface.withValues(alpha: 0.7),
+    );
+    final about = description.isEmpty && counts.isEmpty
         ? null
         : FlatSection(
-            child: Text(
-              description,
-              style: TextStyle(
-                fontSize: context.tokens.size.body,
-                color: cs.onSurface.withValues(alpha: 0.7),
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (description.isNotEmpty) Text(description, style: quiet),
+                if (description.isNotEmpty && counts.isNotEmpty)
+                  const SizedBox(height: 8),
+                if (counts.isNotEmpty)
+                  Text(
+                    '${copy.exerciseEditor.countsHeading}: $counts',
+                    style: quiet,
+                  ),
+              ],
             ),
           );
 
     Widget scaffold(Widget body) => Scaffold(
-      appBar: AppBar(title: PageTitle(name)),
+      appBar: AppBar(
+        title: PageTitle(name),
+        actions: [
+          if (lift != null)
+            IconButton(
+              tooltip: copy.exerciseEditor.editButton,
+              icon: const Icon(AppIcons.edit),
+              onPressed: () async {
+                await editExercise(context, exerciseKey: widget.exercise);
+                if (mounted) setState(() {});
+              },
+            ),
+        ],
+      ),
       body: body,
     );
 

@@ -6,7 +6,9 @@ import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegen
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import type { GetJoinRequestsResponse, Session } from "./group_pb";
 import { file_workout_v1_group } from "./group_pb";
-import type { CompletedSet, ExerciseLog, ExerciseWeight, ProposedSet, Workout, WorkoutHeartRatePoint } from "./workout_pb";
+import type { WeightUnit } from "./settings_pb";
+import { file_workout_v1_settings } from "./settings_pb";
+import type { CompletedSet, EquipmentKind, ExerciseLog, ExerciseWeight, Measure, MuscleWeight, ProposedSet, Workout, WorkoutHeartRatePoint } from "./workout_pb";
 import { file_workout_v1_workout } from "./workout_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -14,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file workout/v1/account.proto.
  */
 export const file_workout_v1_account: GenFile = /*@__PURE__*/
-  fileDesc("Chh3b3Jrb3V0L3YxL2FjY291bnQucHJvdG8SCndvcmtvdXQudjEihAEKDUltcG9ydEhpc3RvcnkSLQoId29ya291dHMYASADKAsyGy53b3Jrb3V0LnYxLkltcG9ydGVkV29ya291dBI0ChBzdGFydGluZ193ZWlnaHRzGAMgAygLMhoud29ya291dC52MS5FeGVyY2lzZVdlaWdodEoECAIQA1IIdHJhY2tlcnMiFwoVSW1wb3J0SGlzdG9yeVJlc3BvbnNlIoACCg9JbXBvcnRlZFdvcmtvdXQSJAoHd29ya291dBgBIAEoCzITLndvcmtvdXQudjEuV29ya291dBIuCg1wcm9wb3NlZF9zZXRzGAIgAygLMhcud29ya291dC52MS5Qcm9wb3NlZFNldBIwCg5jb21wbGV0ZWRfc2V0cxgDIAMoCzIYLndvcmtvdXQudjEuQ29tcGxldGVkU2V0EjUKCmhlYXJ0X3JhdGUYBCADKAsyIS53b3Jrb3V0LnYxLldvcmtvdXRIZWFydFJhdGVQb2ludBIuCg1leGVyY2lzZV9sb2dzGAUgAygLMhcud29ya291dC52MS5FeGVyY2lzZUxvZyKUAQoLU3luY1JlcXVlc3QSEwoJYWZ0ZXJfc2VxGAMgASgDSAASJAoEb3BlbhgFIAEoCzIULndvcmtvdXQudjEuU3luY09wZW5IABIQCgZldmVudHMYBCABKAxIABIqCgloZWFydGJlYXQYAiABKAsyFS53b3Jrb3V0LnYxLkhlYXJ0YmVhdEgAQgYKBGtpbmRKBAgBEAIiCwoJSGVhcnRiZWF0IlEKCFN5bmNPcGVuEhEKCWFmdGVyX3NlcRgBIAEoAxIMCgRmb2xkGAIgASgJEhMKC3BlbmRpbmdfaWRzGAMgAygJEg8KB2xhc3RfaWQYBCABKAkiqQIKDFN5bmNSZXNwb25zZRIkCgZldmVudHMYBSABKAsyEi53b3Jrb3V0LnYxLkV2ZW50c0gAEg4KBGhlYWQYASABKANIABImCgdzZXNzaW9uGAYgASgLMhMud29ya291dC52MS5TZXNzaW9uSAASMwoOcGFydG5lcl9ldmVudHMYByABKAsyGS53b3Jrb3V0LnYxLlBhcnRuZXJFdmVudHNIABI8Cg1qb2luX3JlcXVlc3RzGAMgASgLMiMud29ya291dC52MS5HZXRKb2luUmVxdWVzdHNSZXNwb25zZUgAEisKB2FjY291bnQYCCABKAsyGC53b3Jrb3V0LnYxLkFjY291bnRTdGF0ZUgAQgYKBGtpbmRKBAgCEANKBAgEEAVSB2xpYnJhcnkiPwoNUGFydG5lckV2ZW50cxIPCgd1c2VyX2lkGAEgASgJEg4KBnBhY2tlZBgCIAEoDBINCgV3aG9sZRgDIAEoCCJSCgxBY2NvdW50U3RhdGUSEAoIc25hcHNob3QYASABKAwSCwoDc2VxGAIgASgDEhIKCnBsYWNlZF9pZHMYAyADKAkSDwoHbGFzdF9pZBgEIAEoCSImCgZFdmVudHMSDgoGcGFja2VkGAEgASgMEgwKBGhlYWQYAiABKAMyTAoLU3luY1NlcnZpY2USPQoEU3luYxIXLndvcmtvdXQudjEuU3luY1JlcXVlc3QaGC53b3Jrb3V0LnYxLlN5bmNSZXNwb25zZSgBMAFiBnByb3RvMw", [file_workout_v1_group, file_workout_v1_workout]);
+  fileDesc("Chh3b3Jrb3V0L3YxL2FjY291bnQucHJvdG8SCndvcmtvdXQudjEihAEKDUltcG9ydEhpc3RvcnkSLQoId29ya291dHMYASADKAsyGy53b3Jrb3V0LnYxLkltcG9ydGVkV29ya291dBI0ChBzdGFydGluZ193ZWlnaHRzGAMgAygLMhoud29ya291dC52MS5FeGVyY2lzZVdlaWdodEoECAIQA1IIdHJhY2tlcnMiFwoVSW1wb3J0SGlzdG9yeVJlc3BvbnNlImUKFFByZXZpZXdJbXBvcnRSZXF1ZXN0EgsKA2NzdhgBIAEoCRIkCgR1bml0GAIgASgOMhYud29ya291dC52MS5XZWlnaHRVbml0EhoKEnV0Y19vZmZzZXRfc2Vjb25kcxgDIAEoBSLXAQoVUHJldmlld0ltcG9ydFJlc3BvbnNlEg4KBnNvdXJjZRgBIAEoCRIQCgh3b3Jrb3V0cxgCIAEoBRIMCgRzZXRzGAMgASgFEhAKCGZpcnN0X2F0GAQgASgDEg8KB2xhc3RfYXQYBSABKAMSFAoMYWxyZWFkeV9oZXJlGAYgASgFEi8KCWV4ZXJjaXNlcxgHIAMoCzIcLndvcmtvdXQudjEuSW1wb3J0ZWRFeGVyY2lzZRIQCghwcm9ibGVtcxgIIAMoCRISCgp1bml0X2dpdmVuGAkgASgIInwKEEltcG9ydGVkRXhlcmNpc2USDAoEbmFtZRgBIAEoCRIQCghzZXNzaW9ucxgCIAEoBRIMCgRzZXRzGAMgASgFEhAKCGV4ZXJjaXNlGAQgASgJEigKBWRyYWZ0GAUgASgLMhkud29ya291dC52MS5FeGVyY2lzZURyYWZ0IvgBCg1FeGVyY2lzZURyYWZ0EgsKA2tleRgBIAEoCRIMCgRuYW1lGAIgASgJEhIKCnNob3J0X25hbWUYAyABKAkSLAoJZXF1aXBtZW50GAQgASgOMhkud29ya291dC52MS5FcXVpcG1lbnRLaW5kEiQKB21lYXN1cmUYBSABKA4yEy53b3Jrb3V0LnYxLk1lYXN1cmUSEgoKY2xhc3NfbmFtZRgGIAEoCRIpCgd3ZWlnaHRzGAcgAygLMhgud29ya291dC52MS5NdXNjbGVXZWlnaHQSEAoIcGVyX3NpZGUYCCABKAgSEwoLZGVzY3JpcHRpb24YCSABKAkihwIKEUltcG9ydEZpbGVSZXF1ZXN0EgsKA2NzdhgBIAEoCRIkCgR1bml0GAIgASgOMhYud29ya291dC52MS5XZWlnaHRVbml0EhoKEnV0Y19vZmZzZXRfc2Vjb25kcxgDIAEoBRI/CglleGVyY2lzZXMYBCADKAsyLC53b3Jrb3V0LnYxLkltcG9ydEZpbGVSZXF1ZXN0LkV4ZXJjaXNlc0VudHJ5EjAKDW5ld19leGVyY2lzZXMYBSADKAsyGS53b3Jrb3V0LnYxLkV4ZXJjaXNlRHJhZnQaMAoORXhlcmNpc2VzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJKChJJbXBvcnRGaWxlUmVzcG9uc2USEAoId29ya291dHMYASABKAUSDAoEc2V0cxgCIAEoBRIUCgxhbHJlYWR5X2hlcmUYAyABKAUigAIKD0ltcG9ydGVkV29ya291dBIkCgd3b3Jrb3V0GAEgASgLMhMud29ya291dC52MS5Xb3Jrb3V0Ei4KDXByb3Bvc2VkX3NldHMYAiADKAsyFy53b3Jrb3V0LnYxLlByb3Bvc2VkU2V0EjAKDmNvbXBsZXRlZF9zZXRzGAMgAygLMhgud29ya291dC52MS5Db21wbGV0ZWRTZXQSNQoKaGVhcnRfcmF0ZRgEIAMoCzIhLndvcmtvdXQudjEuV29ya291dEhlYXJ0UmF0ZVBvaW50Ei4KDWV4ZXJjaXNlX2xvZ3MYBSADKAsyFy53b3Jrb3V0LnYxLkV4ZXJjaXNlTG9nIpQBCgtTeW5jUmVxdWVzdBITCglhZnRlcl9zZXEYAyABKANIABIkCgRvcGVuGAUgASgLMhQud29ya291dC52MS5TeW5jT3BlbkgAEhAKBmV2ZW50cxgEIAEoDEgAEioKCWhlYXJ0YmVhdBgCIAEoCzIVLndvcmtvdXQudjEuSGVhcnRiZWF0SABCBgoEa2luZEoECAEQAiILCglIZWFydGJlYXQiUQoIU3luY09wZW4SEQoJYWZ0ZXJfc2VxGAEgASgDEgwKBGZvbGQYAiABKAkSEwoLcGVuZGluZ19pZHMYAyADKAkSDwoHbGFzdF9pZBgEIAEoCSKpAgoMU3luY1Jlc3BvbnNlEiQKBmV2ZW50cxgFIAEoCzISLndvcmtvdXQudjEuRXZlbnRzSAASDgoEaGVhZBgBIAEoA0gAEiYKB3Nlc3Npb24YBiABKAsyEy53b3Jrb3V0LnYxLlNlc3Npb25IABIzCg5wYXJ0bmVyX2V2ZW50cxgHIAEoCzIZLndvcmtvdXQudjEuUGFydG5lckV2ZW50c0gAEjwKDWpvaW5fcmVxdWVzdHMYAyABKAsyIy53b3Jrb3V0LnYxLkdldEpvaW5SZXF1ZXN0c1Jlc3BvbnNlSAASKwoHYWNjb3VudBgIIAEoCzIYLndvcmtvdXQudjEuQWNjb3VudFN0YXRlSABCBgoEa2luZEoECAIQA0oECAQQBVIHbGlicmFyeSI/Cg1QYXJ0bmVyRXZlbnRzEg8KB3VzZXJfaWQYASABKAkSDgoGcGFja2VkGAIgASgMEg0KBXdob2xlGAMgASgIIlIKDEFjY291bnRTdGF0ZRIQCghzbmFwc2hvdBgBIAEoDBILCgNzZXEYAiABKAMSEgoKcGxhY2VkX2lkcxgDIAMoCRIPCgdsYXN0X2lkGAQgASgJIiYKBkV2ZW50cxIOCgZwYWNrZWQYASABKAwSDAoEaGVhZBgCIAEoAzJMCgtTeW5jU2VydmljZRI9CgRTeW5jEhcud29ya291dC52MS5TeW5jUmVxdWVzdBoYLndvcmtvdXQudjEuU3luY1Jlc3BvbnNlKAEwAWIGcHJvdG8z", [file_workout_v1_group, file_workout_v1_settings, file_workout_v1_workout]);
 
 /**
  * History brought in from elsewhere, as it was: finished workouts, and the
@@ -56,6 +58,280 @@ export const ImportHistoryResponseSchema: GenMessage<ImportHistoryResponse> = /*
   messageDesc(file_workout_v1_account, 1);
 
 /**
+ * @generated from message workout.v1.PreviewImportRequest
+ */
+export type PreviewImportRequest = Message<"workout.v1.PreviewImportRequest"> & {
+  /**
+   * @generated from field: string csv = 1;
+   */
+  csv: string;
+
+  /**
+   * What an export that doesn't say records its weights in.
+   *
+   * @generated from field: workout.v1.WeightUnit unit = 2;
+   */
+  unit: WeightUnit;
+
+  /**
+   * The phone's offset from UTC, in seconds east: exports write local
+   * times.
+   *
+   * @generated from field: int32 utc_offset_seconds = 3;
+   */
+  utcOffsetSeconds: number;
+};
+
+/**
+ * Describes the message workout.v1.PreviewImportRequest.
+ * Use `create(PreviewImportRequestSchema)` to create a new message.
+ */
+export const PreviewImportRequestSchema: GenMessage<PreviewImportRequest> = /*@__PURE__*/
+  messageDesc(file_workout_v1_account, 2);
+
+/**
+ * @generated from message workout.v1.PreviewImportResponse
+ */
+export type PreviewImportResponse = Message<"workout.v1.PreviewImportResponse"> & {
+  /**
+   * "strong" or "hevy".
+   *
+   * @generated from field: string source = 1;
+   */
+  source: string;
+
+  /**
+   * @generated from field: int32 workouts = 2;
+   */
+  workouts: number;
+
+  /**
+   * @generated from field: int32 sets = 3;
+   */
+  sets: number;
+
+  /**
+   * The first and last workout's start (Unix seconds).
+   *
+   * @generated from field: int64 first_at = 4;
+   */
+  firstAt: bigint;
+
+  /**
+   * @generated from field: int64 last_at = 5;
+   */
+  lastAt: bigint;
+
+  /**
+   * Workouts the account has already (by when they started): left out.
+   *
+   * @generated from field: int32 already_here = 6;
+   */
+  alreadyHere: number;
+
+  /**
+   * In the order the export first does them.
+   *
+   * @generated from field: repeated workout.v1.ImportedExercise exercises = 7;
+   */
+  exercises: ImportedExercise[];
+
+  /**
+   * Rows that couldn't be read, and why: the first few.
+   *
+   * @generated from field: repeated string problems = 8;
+   */
+  problems: string[];
+
+  /**
+   * The export says its unit; otherwise its weights are read as `unit`.
+   *
+   * @generated from field: bool unit_given = 9;
+   */
+  unitGiven: boolean;
+};
+
+/**
+ * Describes the message workout.v1.PreviewImportResponse.
+ * Use `create(PreviewImportResponseSchema)` to create a new message.
+ */
+export const PreviewImportResponseSchema: GenMessage<PreviewImportResponse> = /*@__PURE__*/
+  messageDesc(file_workout_v1_account, 3);
+
+/**
+ * @generated from message workout.v1.ImportedExercise
+ */
+export type ImportedExercise = Message<"workout.v1.ImportedExercise"> & {
+  /**
+   * As the other app calls it.
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: int32 sessions = 2;
+   */
+  sessions: number;
+
+  /**
+   * @generated from field: int32 sets = 3;
+   */
+  sets: number;
+
+  /**
+   * The account's lift it is, or empty: none is, and `draft` is the lift
+   * of its own it would be.
+   *
+   * @generated from field: string exercise = 4;
+   */
+  exercise: string;
+
+  /**
+   * @generated from field: workout.v1.ExerciseDraft draft = 5;
+   */
+  draft?: ExerciseDraft | undefined;
+};
+
+/**
+ * Describes the message workout.v1.ImportedExercise.
+ * Use `create(ImportedExerciseSchema)` to create a new message.
+ */
+export const ImportedExerciseSchema: GenMessage<ImportedExercise> = /*@__PURE__*/
+  messageDesc(file_workout_v1_account, 4);
+
+/**
+ * A lift of the account's own, as the person makes it: the app's new
+ * exercise screen, and the importer's guess for an exercise it doesn't
+ * know.
+ *
+ * @generated from message workout.v1.ExerciseDraft
+ */
+export type ExerciseDraft = Message<"workout.v1.ExerciseDraft"> & {
+  /**
+   * @generated from field: string key = 1;
+   */
+  key: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string short_name = 3;
+   */
+  shortName: string;
+
+  /**
+   * @generated from field: workout.v1.EquipmentKind equipment = 4;
+   */
+  equipment: EquipmentKind;
+
+  /**
+   * @generated from field: workout.v1.Measure measure = 5;
+   */
+  measure: Measure;
+
+  /**
+   * @generated from field: string class_name = 6;
+   */
+  className: string;
+
+  /**
+   * @generated from field: repeated workout.v1.MuscleWeight weights = 7;
+   */
+  weights: MuscleWeight[];
+
+  /**
+   * @generated from field: bool per_side = 8;
+   */
+  perSide: boolean;
+
+  /**
+   * @generated from field: string description = 9;
+   */
+  description: string;
+};
+
+/**
+ * Describes the message workout.v1.ExerciseDraft.
+ * Use `create(ExerciseDraftSchema)` to create a new message.
+ */
+export const ExerciseDraftSchema: GenMessage<ExerciseDraft> = /*@__PURE__*/
+  messageDesc(file_workout_v1_account, 5);
+
+/**
+ * @generated from message workout.v1.ImportFileRequest
+ */
+export type ImportFileRequest = Message<"workout.v1.ImportFileRequest"> & {
+  /**
+   * @generated from field: string csv = 1;
+   */
+  csv: string;
+
+  /**
+   * @generated from field: workout.v1.WeightUnit unit = 2;
+   */
+  unit: WeightUnit;
+
+  /**
+   * @generated from field: int32 utc_offset_seconds = 3;
+   */
+  utcOffsetSeconds: number;
+
+  /**
+   * Each of the export's exercises (by its name) as the account's lift (a
+   * key it has, or one of `new_exercises`); one not named, or named "", is
+   * left out.
+   *
+   * @generated from field: map<string, string> exercises = 4;
+   */
+  exercises: { [key: string]: string };
+
+  /**
+   * Lifts of the account's own to add first.
+   *
+   * @generated from field: repeated workout.v1.ExerciseDraft new_exercises = 5;
+   */
+  newExercises: ExerciseDraft[];
+};
+
+/**
+ * Describes the message workout.v1.ImportFileRequest.
+ * Use `create(ImportFileRequestSchema)` to create a new message.
+ */
+export const ImportFileRequestSchema: GenMessage<ImportFileRequest> = /*@__PURE__*/
+  messageDesc(file_workout_v1_account, 6);
+
+/**
+ * @generated from message workout.v1.ImportFileResponse
+ */
+export type ImportFileResponse = Message<"workout.v1.ImportFileResponse"> & {
+  /**
+   * @generated from field: int32 workouts = 1;
+   */
+  workouts: number;
+
+  /**
+   * @generated from field: int32 sets = 2;
+   */
+  sets: number;
+
+  /**
+   * @generated from field: int32 already_here = 3;
+   */
+  alreadyHere: number;
+};
+
+/**
+ * Describes the message workout.v1.ImportFileResponse.
+ * Use `create(ImportFileResponseSchema)` to create a new message.
+ */
+export const ImportFileResponseSchema: GenMessage<ImportFileResponse> = /*@__PURE__*/
+  messageDesc(file_workout_v1_account, 7);
+
+/**
  * A finished workout with everything recorded in it.
  *
  * @generated from message workout.v1.ImportedWorkout
@@ -92,7 +368,7 @@ export type ImportedWorkout = Message<"workout.v1.ImportedWorkout"> & {
  * Use `create(ImportedWorkoutSchema)` to create a new message.
  */
 export const ImportedWorkoutSchema: GenMessage<ImportedWorkout> = /*@__PURE__*/
-  messageDesc(file_workout_v1_account, 2);
+  messageDesc(file_workout_v1_account, 8);
 
 /**
  * @generated from message workout.v1.SyncRequest
@@ -144,7 +420,7 @@ export type SyncRequest = Message<"workout.v1.SyncRequest"> & {
  * Use `create(SyncRequestSchema)` to create a new message.
  */
 export const SyncRequestSchema: GenMessage<SyncRequest> = /*@__PURE__*/
-  messageDesc(file_workout_v1_account, 3);
+  messageDesc(file_workout_v1_account, 9);
 
 /**
  * @generated from message workout.v1.Heartbeat
@@ -157,7 +433,7 @@ export type Heartbeat = Message<"workout.v1.Heartbeat"> & {
  * Use `create(HeartbeatSchema)` to create a new message.
  */
 export const HeartbeatSchema: GenMessage<Heartbeat> = /*@__PURE__*/
-  messageDesc(file_workout_v1_account, 4);
+  messageDesc(file_workout_v1_account, 10);
 
 /**
  * How a device opens its stream: the last seq it holds, the rules it folds
@@ -207,7 +483,7 @@ export type SyncOpen = Message<"workout.v1.SyncOpen"> & {
  * Use `create(SyncOpenSchema)` to create a new message.
  */
 export const SyncOpenSchema: GenMessage<SyncOpen> = /*@__PURE__*/
-  messageDesc(file_workout_v1_account, 5);
+  messageDesc(file_workout_v1_account, 11);
 
 /**
  * @generated from message workout.v1.SyncResponse
@@ -274,7 +550,7 @@ export type SyncResponse = Message<"workout.v1.SyncResponse"> & {
  * Use `create(SyncResponseSchema)` to create a new message.
  */
 export const SyncResponseSchema: GenMessage<SyncResponse> = /*@__PURE__*/
-  messageDesc(file_workout_v1_account, 6);
+  messageDesc(file_workout_v1_account, 12);
 
 /**
  * @generated from message workout.v1.PartnerEvents
@@ -307,7 +583,7 @@ export type PartnerEvents = Message<"workout.v1.PartnerEvents"> & {
  * Use `create(PartnerEventsSchema)` to create a new message.
  */
 export const PartnerEventsSchema: GenMessage<PartnerEvents> = /*@__PURE__*/
-  messageDesc(file_workout_v1_account, 7);
+  messageDesc(file_workout_v1_account, 13);
 
 /**
  * @generated from message workout.v1.AccountState
@@ -349,7 +625,7 @@ export type AccountState = Message<"workout.v1.AccountState"> & {
  * Use `create(AccountStateSchema)` to create a new message.
  */
 export const AccountStateSchema: GenMessage<AccountState> = /*@__PURE__*/
-  messageDesc(file_workout_v1_account, 8);
+  messageDesc(file_workout_v1_account, 14);
 
 /**
  * @generated from message workout.v1.Events
@@ -375,7 +651,7 @@ export type Events = Message<"workout.v1.Events"> & {
  * Use `create(EventsSchema)` to create a new message.
  */
 export const EventsSchema: GenMessage<Events> = /*@__PURE__*/
-  messageDesc(file_workout_v1_account, 9);
+  messageDesc(file_workout_v1_account, 15);
 
 /**
  * @generated from service workout.v1.SyncService

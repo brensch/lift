@@ -16,6 +16,7 @@ import 'package:fixnum/fixnum.dart' as $fixnum;
 import 'package:protobuf/protobuf.dart' as $pb;
 
 import 'group.pb.dart' as $2;
+import 'settings.pbenum.dart' as $3;
 import 'workout.pb.dart' as $1;
 
 export 'package:protobuf/protobuf.dart' show GeneratedMessageGenericExtensions;
@@ -116,6 +117,670 @@ class ImportHistoryResponse extends $pb.GeneratedMessage {
   static ImportHistoryResponse getDefault() => _defaultInstance ??=
       $pb.GeneratedMessage.$_defaultFor<ImportHistoryResponse>(create);
   static ImportHistoryResponse? _defaultInstance;
+}
+
+class PreviewImportRequest extends $pb.GeneratedMessage {
+  factory PreviewImportRequest({
+    $core.String? csv,
+    $3.WeightUnit? unit,
+    $core.int? utcOffsetSeconds,
+  }) {
+    final result = create();
+    if (csv != null) result.csv = csv;
+    if (unit != null) result.unit = unit;
+    if (utcOffsetSeconds != null) result.utcOffsetSeconds = utcOffsetSeconds;
+    return result;
+  }
+
+  PreviewImportRequest._();
+
+  factory PreviewImportRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory PreviewImportRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'PreviewImportRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'csv')
+    ..aE<$3.WeightUnit>(2, _omitFieldNames ? '' : 'unit',
+        enumValues: $3.WeightUnit.values)
+    ..aI(3, _omitFieldNames ? '' : 'utcOffsetSeconds')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PreviewImportRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PreviewImportRequest copyWith(void Function(PreviewImportRequest) updates) =>
+      super.copyWith((message) => updates(message as PreviewImportRequest))
+          as PreviewImportRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static PreviewImportRequest create() => PreviewImportRequest._();
+  @$core.override
+  PreviewImportRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static PreviewImportRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<PreviewImportRequest>(create);
+  static PreviewImportRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get csv => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set csv($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasCsv() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearCsv() => $_clearField(1);
+
+  /// What an export that doesn't say records its weights in.
+  @$pb.TagNumber(2)
+  $3.WeightUnit get unit => $_getN(1);
+  @$pb.TagNumber(2)
+  set unit($3.WeightUnit value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasUnit() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearUnit() => $_clearField(2);
+
+  /// The phone's offset from UTC, in seconds east: exports write local
+  /// times.
+  @$pb.TagNumber(3)
+  $core.int get utcOffsetSeconds => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set utcOffsetSeconds($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasUtcOffsetSeconds() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearUtcOffsetSeconds() => $_clearField(3);
+}
+
+class PreviewImportResponse extends $pb.GeneratedMessage {
+  factory PreviewImportResponse({
+    $core.String? source,
+    $core.int? workouts,
+    $core.int? sets,
+    $fixnum.Int64? firstAt,
+    $fixnum.Int64? lastAt,
+    $core.int? alreadyHere,
+    $core.Iterable<ImportedExercise>? exercises,
+    $core.Iterable<$core.String>? problems,
+    $core.bool? unitGiven,
+  }) {
+    final result = create();
+    if (source != null) result.source = source;
+    if (workouts != null) result.workouts = workouts;
+    if (sets != null) result.sets = sets;
+    if (firstAt != null) result.firstAt = firstAt;
+    if (lastAt != null) result.lastAt = lastAt;
+    if (alreadyHere != null) result.alreadyHere = alreadyHere;
+    if (exercises != null) result.exercises.addAll(exercises);
+    if (problems != null) result.problems.addAll(problems);
+    if (unitGiven != null) result.unitGiven = unitGiven;
+    return result;
+  }
+
+  PreviewImportResponse._();
+
+  factory PreviewImportResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory PreviewImportResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'PreviewImportResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'source')
+    ..aI(2, _omitFieldNames ? '' : 'workouts')
+    ..aI(3, _omitFieldNames ? '' : 'sets')
+    ..aInt64(4, _omitFieldNames ? '' : 'firstAt')
+    ..aInt64(5, _omitFieldNames ? '' : 'lastAt')
+    ..aI(6, _omitFieldNames ? '' : 'alreadyHere')
+    ..pPM<ImportedExercise>(7, _omitFieldNames ? '' : 'exercises',
+        subBuilder: ImportedExercise.create)
+    ..pPS(8, _omitFieldNames ? '' : 'problems')
+    ..aOB(9, _omitFieldNames ? '' : 'unitGiven')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PreviewImportResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PreviewImportResponse copyWith(
+          void Function(PreviewImportResponse) updates) =>
+      super.copyWith((message) => updates(message as PreviewImportResponse))
+          as PreviewImportResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static PreviewImportResponse create() => PreviewImportResponse._();
+  @$core.override
+  PreviewImportResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static PreviewImportResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<PreviewImportResponse>(create);
+  static PreviewImportResponse? _defaultInstance;
+
+  /// "strong" or "hevy".
+  @$pb.TagNumber(1)
+  $core.String get source => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set source($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSource() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSource() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get workouts => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set workouts($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasWorkouts() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearWorkouts() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.int get sets => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set sets($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasSets() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearSets() => $_clearField(3);
+
+  /// The first and last workout's start (Unix seconds).
+  @$pb.TagNumber(4)
+  $fixnum.Int64 get firstAt => $_getI64(3);
+  @$pb.TagNumber(4)
+  set firstAt($fixnum.Int64 value) => $_setInt64(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasFirstAt() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearFirstAt() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $fixnum.Int64 get lastAt => $_getI64(4);
+  @$pb.TagNumber(5)
+  set lastAt($fixnum.Int64 value) => $_setInt64(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasLastAt() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearLastAt() => $_clearField(5);
+
+  /// Workouts the account has already (by when they started): left out.
+  @$pb.TagNumber(6)
+  $core.int get alreadyHere => $_getIZ(5);
+  @$pb.TagNumber(6)
+  set alreadyHere($core.int value) => $_setSignedInt32(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasAlreadyHere() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearAlreadyHere() => $_clearField(6);
+
+  /// In the order the export first does them.
+  @$pb.TagNumber(7)
+  $pb.PbList<ImportedExercise> get exercises => $_getList(6);
+
+  /// Rows that couldn't be read, and why: the first few.
+  @$pb.TagNumber(8)
+  $pb.PbList<$core.String> get problems => $_getList(7);
+
+  /// The export says its unit; otherwise its weights are read as `unit`.
+  @$pb.TagNumber(9)
+  $core.bool get unitGiven => $_getBF(8);
+  @$pb.TagNumber(9)
+  set unitGiven($core.bool value) => $_setBool(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasUnitGiven() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearUnitGiven() => $_clearField(9);
+}
+
+class ImportedExercise extends $pb.GeneratedMessage {
+  factory ImportedExercise({
+    $core.String? name,
+    $core.int? sessions,
+    $core.int? sets,
+    $core.String? exercise,
+    ExerciseDraft? draft,
+  }) {
+    final result = create();
+    if (name != null) result.name = name;
+    if (sessions != null) result.sessions = sessions;
+    if (sets != null) result.sets = sets;
+    if (exercise != null) result.exercise = exercise;
+    if (draft != null) result.draft = draft;
+    return result;
+  }
+
+  ImportedExercise._();
+
+  factory ImportedExercise.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ImportedExercise.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ImportedExercise',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'name')
+    ..aI(2, _omitFieldNames ? '' : 'sessions')
+    ..aI(3, _omitFieldNames ? '' : 'sets')
+    ..aOS(4, _omitFieldNames ? '' : 'exercise')
+    ..aOM<ExerciseDraft>(5, _omitFieldNames ? '' : 'draft',
+        subBuilder: ExerciseDraft.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ImportedExercise clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ImportedExercise copyWith(void Function(ImportedExercise) updates) =>
+      super.copyWith((message) => updates(message as ImportedExercise))
+          as ImportedExercise;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ImportedExercise create() => ImportedExercise._();
+  @$core.override
+  ImportedExercise createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ImportedExercise getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ImportedExercise>(create);
+  static ImportedExercise? _defaultInstance;
+
+  /// As the other app calls it.
+  @$pb.TagNumber(1)
+  $core.String get name => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set name($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasName() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearName() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get sessions => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set sessions($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasSessions() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearSessions() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.int get sets => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set sets($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasSets() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearSets() => $_clearField(3);
+
+  /// The account's lift it is, or empty: none is, and `draft` is the lift
+  /// of its own it would be.
+  @$pb.TagNumber(4)
+  $core.String get exercise => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set exercise($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasExercise() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearExercise() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  ExerciseDraft get draft => $_getN(4);
+  @$pb.TagNumber(5)
+  set draft(ExerciseDraft value) => $_setField(5, value);
+  @$pb.TagNumber(5)
+  $core.bool hasDraft() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearDraft() => $_clearField(5);
+  @$pb.TagNumber(5)
+  ExerciseDraft ensureDraft() => $_ensure(4);
+}
+
+/// A lift of the account's own, as the person makes it: the app's new
+/// exercise screen, and the importer's guess for an exercise it doesn't
+/// know.
+class ExerciseDraft extends $pb.GeneratedMessage {
+  factory ExerciseDraft({
+    $core.String? key,
+    $core.String? name,
+    $core.String? shortName,
+    $1.EquipmentKind? equipment,
+    $1.Measure? measure,
+    $core.String? className,
+    $core.Iterable<$1.MuscleWeight>? weights,
+    $core.bool? perSide,
+    $core.String? description,
+  }) {
+    final result = create();
+    if (key != null) result.key = key;
+    if (name != null) result.name = name;
+    if (shortName != null) result.shortName = shortName;
+    if (equipment != null) result.equipment = equipment;
+    if (measure != null) result.measure = measure;
+    if (className != null) result.className = className;
+    if (weights != null) result.weights.addAll(weights);
+    if (perSide != null) result.perSide = perSide;
+    if (description != null) result.description = description;
+    return result;
+  }
+
+  ExerciseDraft._();
+
+  factory ExerciseDraft.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ExerciseDraft.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ExerciseDraft',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'key')
+    ..aOS(2, _omitFieldNames ? '' : 'name')
+    ..aOS(3, _omitFieldNames ? '' : 'shortName')
+    ..aE<$1.EquipmentKind>(4, _omitFieldNames ? '' : 'equipment',
+        enumValues: $1.EquipmentKind.values)
+    ..aE<$1.Measure>(5, _omitFieldNames ? '' : 'measure',
+        enumValues: $1.Measure.values)
+    ..aOS(6, _omitFieldNames ? '' : 'className')
+    ..pPM<$1.MuscleWeight>(7, _omitFieldNames ? '' : 'weights',
+        subBuilder: $1.MuscleWeight.create)
+    ..aOB(8, _omitFieldNames ? '' : 'perSide')
+    ..aOS(9, _omitFieldNames ? '' : 'description')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ExerciseDraft clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ExerciseDraft copyWith(void Function(ExerciseDraft) updates) =>
+      super.copyWith((message) => updates(message as ExerciseDraft))
+          as ExerciseDraft;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ExerciseDraft create() => ExerciseDraft._();
+  @$core.override
+  ExerciseDraft createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ExerciseDraft getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ExerciseDraft>(create);
+  static ExerciseDraft? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get key => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set key($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasKey() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearKey() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get name => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set name($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasName() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearName() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get shortName => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set shortName($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasShortName() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearShortName() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $1.EquipmentKind get equipment => $_getN(3);
+  @$pb.TagNumber(4)
+  set equipment($1.EquipmentKind value) => $_setField(4, value);
+  @$pb.TagNumber(4)
+  $core.bool hasEquipment() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearEquipment() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $1.Measure get measure => $_getN(4);
+  @$pb.TagNumber(5)
+  set measure($1.Measure value) => $_setField(5, value);
+  @$pb.TagNumber(5)
+  $core.bool hasMeasure() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearMeasure() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.String get className => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set className($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasClassName() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearClassName() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $pb.PbList<$1.MuscleWeight> get weights => $_getList(6);
+
+  @$pb.TagNumber(8)
+  $core.bool get perSide => $_getBF(7);
+  @$pb.TagNumber(8)
+  set perSide($core.bool value) => $_setBool(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasPerSide() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearPerSide() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $core.String get description => $_getSZ(8);
+  @$pb.TagNumber(9)
+  set description($core.String value) => $_setString(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasDescription() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearDescription() => $_clearField(9);
+}
+
+class ImportFileRequest extends $pb.GeneratedMessage {
+  factory ImportFileRequest({
+    $core.String? csv,
+    $3.WeightUnit? unit,
+    $core.int? utcOffsetSeconds,
+    $core.Iterable<$core.MapEntry<$core.String, $core.String>>? exercises,
+    $core.Iterable<ExerciseDraft>? newExercises,
+  }) {
+    final result = create();
+    if (csv != null) result.csv = csv;
+    if (unit != null) result.unit = unit;
+    if (utcOffsetSeconds != null) result.utcOffsetSeconds = utcOffsetSeconds;
+    if (exercises != null) result.exercises.addEntries(exercises);
+    if (newExercises != null) result.newExercises.addAll(newExercises);
+    return result;
+  }
+
+  ImportFileRequest._();
+
+  factory ImportFileRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ImportFileRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ImportFileRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'csv')
+    ..aE<$3.WeightUnit>(2, _omitFieldNames ? '' : 'unit',
+        enumValues: $3.WeightUnit.values)
+    ..aI(3, _omitFieldNames ? '' : 'utcOffsetSeconds')
+    ..m<$core.String, $core.String>(4, _omitFieldNames ? '' : 'exercises',
+        entryClassName: 'ImportFileRequest.ExercisesEntry',
+        keyFieldType: $pb.PbFieldType.OS,
+        valueFieldType: $pb.PbFieldType.OS,
+        packageName: const $pb.PackageName('workout.v1'))
+    ..pPM<ExerciseDraft>(5, _omitFieldNames ? '' : 'newExercises',
+        subBuilder: ExerciseDraft.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ImportFileRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ImportFileRequest copyWith(void Function(ImportFileRequest) updates) =>
+      super.copyWith((message) => updates(message as ImportFileRequest))
+          as ImportFileRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ImportFileRequest create() => ImportFileRequest._();
+  @$core.override
+  ImportFileRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ImportFileRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ImportFileRequest>(create);
+  static ImportFileRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get csv => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set csv($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasCsv() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearCsv() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $3.WeightUnit get unit => $_getN(1);
+  @$pb.TagNumber(2)
+  set unit($3.WeightUnit value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasUnit() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearUnit() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.int get utcOffsetSeconds => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set utcOffsetSeconds($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasUtcOffsetSeconds() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearUtcOffsetSeconds() => $_clearField(3);
+
+  /// Each of the export's exercises (by its name) as the account's lift (a
+  /// key it has, or one of `new_exercises`); one not named, or named "", is
+  /// left out.
+  @$pb.TagNumber(4)
+  $pb.PbMap<$core.String, $core.String> get exercises => $_getMap(3);
+
+  /// Lifts of the account's own to add first.
+  @$pb.TagNumber(5)
+  $pb.PbList<ExerciseDraft> get newExercises => $_getList(4);
+}
+
+class ImportFileResponse extends $pb.GeneratedMessage {
+  factory ImportFileResponse({
+    $core.int? workouts,
+    $core.int? sets,
+    $core.int? alreadyHere,
+  }) {
+    final result = create();
+    if (workouts != null) result.workouts = workouts;
+    if (sets != null) result.sets = sets;
+    if (alreadyHere != null) result.alreadyHere = alreadyHere;
+    return result;
+  }
+
+  ImportFileResponse._();
+
+  factory ImportFileResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ImportFileResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ImportFileResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aI(1, _omitFieldNames ? '' : 'workouts')
+    ..aI(2, _omitFieldNames ? '' : 'sets')
+    ..aI(3, _omitFieldNames ? '' : 'alreadyHere')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ImportFileResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ImportFileResponse copyWith(void Function(ImportFileResponse) updates) =>
+      super.copyWith((message) => updates(message as ImportFileResponse))
+          as ImportFileResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ImportFileResponse create() => ImportFileResponse._();
+  @$core.override
+  ImportFileResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ImportFileResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ImportFileResponse>(create);
+  static ImportFileResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get workouts => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set workouts($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasWorkouts() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearWorkouts() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get sets => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set sets($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasSets() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearSets() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.int get alreadyHere => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set alreadyHere($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasAlreadyHere() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearAlreadyHere() => $_clearField(3);
 }
 
 /// A finished workout with everything recorded in it.

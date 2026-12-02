@@ -1,2 +1,5 @@
 - Muscles are now yours to set: there are fourteen to start with (traps, rear delts, forearms and adductors join the original ten), every lift says how much of a set it counts for each muscle it trains, and an AI assistant can add muscles of your own, change those numbers or stop tracking a muscle.
 - Home's suggestion now picks the workout that closes the most of this week's gaps, counting every muscle a workout trains rather than only each lift's main one.
+- You can make exercises of your own: give one a name, its equipment, whether you count reps, seconds or metres, its class, and how much of a set it counts for each muscle. Change any lift the same way from its page, which now shows what each set counts for.
+- Settings → Program → Muscles lists every muscle the programme counts: change one's weekly target or recovery time, stop counting it on Home, or add a muscle of your own.
+- Bring your history in from Strong or Hevy: export a CSV there, then Your data → Import from Strong or Hevy. Each of its exercises becomes one of your lifts or a new one of your own, and importing the same file twice adds nothing.

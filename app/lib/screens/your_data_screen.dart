@@ -12,6 +12,7 @@ import '../services/file_saver.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
+import 'other_app_import_screen.dart';
 
 /// Settings → Your data: take a copy of the account (the export, gzipped,
 /// saved where the person picks) or bring one back (an import of this
@@ -136,6 +137,19 @@ class _YourDataScreenState extends State<YourDataScreen> {
             status: _importing ? c.importing : _importDone,
             working: _importing,
             onTap: _busy ? null : _import,
+          ),
+          FlatHeading(c.otherHeading),
+          _About(c.otherBody),
+          FlatRow(
+            icon: AppIcons.history,
+            label: c.otherButton,
+            onTap: _busy
+                ? null
+                : () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const OtherAppImportScreen(),
+                    ),
+                  ),
           ),
         ],
       ),

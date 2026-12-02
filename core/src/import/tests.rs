@@ -1,0 +1,318 @@
+use super::*;
+use crate::account::Account;
+use crate::api::Call;
+use crate::events::Event;
+use crate::pb::{ImportFileRequest, PreviewImportRequest, WeightUnit};
+
+/// Strong, as an iPhone writes it: no units, durations in words, a warmup,
+/// a rest timer row and a note row, an exercise of its own.
+const STRONG: &str = "\
+Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes,RPE
+2024-03-04 18:00:00,\"Push, heavy\",1h 5m,Bench Press (Barbell),W,95,5,0,0,,,
+2024-03-04 18:00:00,\"Push, heavy\",1h 5m,Bench Press (Barbell),1,185,5,0,0,,,8
+2024-03-04 18:00:00,\"Push, heavy\",1h 5m,Bench Press (Barbell),2,185,5,0,0,\"felt \"\"good\"\"\",,
+2024-03-04 18:00:00,\"Push, heavy\",1h 5m,Bench Press (Barbell),Rest Timer,0,0,0,90,,,
+2024-03-04 18:00:00,\"Push, heavy\",1h 5m,Lateral Raise (Dumbbell),1,20,12,0,0,,,
+2024-03-04 18:00:00,\"Push, heavy\",1h 5m,Landmine Press,1,70,10,0,0,,,
+2024-03-04 18:00:00,\"Push, heavy\",1h 5m,Plank,1,0,0,0,60,,,
+2024-03-04 18:00:00,\"Push, heavy\",1h 5m,Note,Note,0,0,0,0,,,
+2024-03-06 07:30:00,Legs,45m,Squat (Barbell),1,225,5,0,0,,,
+2024-03-06 07:30:00,Legs,45m,Squat (Barbell),D,135,10,0,0,,,
+";
+
+/// Hevy: weights in kilograms, its own date format, set types.
+const HEVY: &str = "\
+title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe
+Upper,\"01 Aug 2024, 18:23\",\"01 Aug 2024, 19:30\",,Bench Press (Barbell),,,0,warmup,40,8,,,
+Upper,\"01 Aug 2024, 18:23\",\"01 Aug 2024, 19:30\",,Bench Press (Barbell),,,1,normal,100,5,,,
+Upper,\"01 Aug 2024, 18:23\",\"01 Aug 2024, 19:30\",,Pull Up,,,0,normal,0,8,,,
+Upper,\"01 Aug 2024, 18:23\",\"01 Aug 2024, 19:30\",,Pull Up (Assisted),,,0,normal,-20,8,,,
+Upper,\"01 Aug 2024, 18:23\",\"01 Aug 2024, 19:30\",,Bicep Curl (Dumbbell),,,0,failure,15,10,,,
+";
+
+fn lb() -> AppWeightUnit {
+    AppWeightUnit::Lb
+}
+
+#[test]
+fn csv_quotes_and_delimiters() {
+    let rows = parse_csv("a,\"b,c\",\"d \"\"e\"\"\"\r\n1,2,3\n", ',');
+    assert_eq!(rows, vec![vec!["a", "b,c", "d \"e\""], vec!["1", "2", "3"]]);
+    let rows = parse_csv("a;\"b;c\"\n\"line\nbreak\";x", ';');
+    assert_eq!(rows, vec![vec!["a", "b;c"], vec!["line\nbreak", "x"]]);
+}
+
+#[test]
+fn times_as_the_exports_write_them() {
+    let at = 1_709_575_200; // 2024-03-04 18:00:00 UTC
+    assert_eq!(local_time("2024-03-04 18:00:00", 0), Some(at));
+    assert_eq!(local_time("2024-03-04 18:00", 0), Some(at));
+    assert_eq!(local_time("2024-03-04T18:00:00Z", 3600), Some(at));
+    assert_eq!(local_time("2024-03-04T19:00:00+01:00", 0), Some(at));
+    assert_eq!(local_time("04 Mar 2024, 18:00", 0), Some(at));
+    assert_eq!(local_time("Mar 4, 2024, 6:00 PM", 0), Some(at));
+    // Local times east of UTC are earlier in UTC.
+    assert_eq!(local_time("2024-03-04 18:00:00", 3600), Some(at - 3600));
+    assert_eq!(local_time("yesterday", 0), None);
+    assert_eq!(local_time("", 0), None);
+    assert_eq!(seconds_of("1h 5m"), 3900);
+    assert_eq!(seconds_of("45m"), 2700);
+    assert_eq!(seconds_of("3600"), 3600);
+    assert_eq!(seconds_of("01:02:00"), 3720);
+}
+
+#[test]
+fn strong_reads() {
+    let export = read(STRONG, lb(), 0).unwrap();
+    assert_eq!(export.source, Source::Strong);
+    assert!(!export.unit_given);
+    assert_eq!(export.sessions.len(), 2);
+    let push = &export.sessions[0];
+    assert_eq!(push.name, "Push, heavy");
+    assert_eq!(push.end - push.start, 3900);
+    // The rest timer and the note aren't sets.
+    assert_eq!(push.rows.len(), 6);
+    assert_eq!(push.rows[0].kind, Kind::Warmup);
+    assert_eq!(push.rows[1].weight_lb, 185.0);
+    assert_eq!(push.rows[5].seconds, 60);
+    assert_eq!(export.sessions[1].rows[1].kind, Kind::Drop);
+}
+
+#[test]
+fn strong_on_android_and_with_units() {
+    let csv = "Date;Workout Name;Duration (sec);Exercise Name;Set Order;Weight (kg);Reps;Distance (m);Seconds;Notes;Workout Notes;RPE\n\
+               2024-03-04 18:00:00;Push;3900;Bench Press (Barbell);1;100;5;0;0;;;\n";
+    let export = read(csv, lb(), 0).unwrap();
+    assert!(export.unit_given);
+    let s = &export.sessions[0];
+    assert_eq!(s.end - s.start, 3900);
+    assert!((s.rows[0].weight_lb - 220.462).abs() < 0.01);
+}
+
+#[test]
+fn hevy_reads() {
+    let export = read(HEVY, lb(), 0).unwrap();
+    assert_eq!(export.source, Source::Hevy);
+    assert!(export.unit_given);
+    let s = &export.sessions[0];
+    assert_eq!(s.end - s.start, 67 * 60);
+    assert_eq!(s.rows.len(), 5);
+    assert_eq!(s.rows[0].kind, Kind::Warmup);
+    // Help on an assisted lift isn't weight added.
+    assert_eq!(s.rows[3].weight_lb, 0.0);
+    assert_eq!(s.rows[4].kind, Kind::Working);
+}
+
+#[test]
+fn not_an_export() {
+    assert!(read("", lb(), 0).is_err());
+    assert!(read("a,b,c\n1,2,3\n", lb(), 0).is_err());
+    let only_bad =
+        "Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps\nnope,A,1h,Squat,1,100,5\n";
+    let err = read(only_bad, lb(), 0).unwrap_err();
+    assert!(err.0.contains("line 2"), "{err:?}");
+}
+
+#[test]
+fn names_match_the_builtin_lifts() {
+    let p = Program::builtin();
+    let m = |name: &str| match_exercise(&p, name, LiftMeasure::Reps);
+    assert_eq!(m("Bench Press (Barbell)").as_deref(), Some("bench_press"));
+    assert_eq!(
+        m("Bench Press (Dumbbell)").as_deref(),
+        Some("dumbbell_bench_press")
+    );
+    assert_eq!(m("Squat (Barbell)").as_deref(), Some("squat"));
+    assert_eq!(m("Bicep Curl (Dumbbell)").as_deref(), Some("dumbbell_curl"));
+    assert_eq!(m("Lat Pulldown (Cable)").as_deref(), Some("lat_pulldown"));
+    assert_eq!(m("Pull Up").as_deref(), Some("pull_up"));
+    assert_eq!(m("Pull Up (Weighted)").as_deref(), Some("pull_up"));
+    assert_eq!(
+        m("Romanian Deadlift (Barbell)").as_deref(),
+        Some("romanian_deadlift")
+    );
+    assert_eq!(m("Leg Press").as_deref(), Some("leg_press"));
+    // Assisted, or loaded another way, isn't the lift.
+    assert_eq!(m("Pull Up (Assisted)"), None);
+    assert_eq!(m("Squat (Smith Machine)"), None);
+    assert_eq!(m("Landmine Press"), None);
+    // A plank held for time is the plank only if the plank is timed.
+    let plank = p.exercise("plank").unwrap().measure;
+    assert_eq!(match_exercise(&p, "Plank", plank).as_deref(), Some("plank"));
+}
+
+#[test]
+fn a_draft_for_what_no_lift_is() {
+    let p = Program::builtin();
+    let row = Row {
+        exercise: "Landmine Press".into(),
+        kind: Kind::Working,
+        weight_lb: 70.0,
+        reps: 10,
+        seconds: 0,
+        metres: 0,
+    };
+    let d = draft_for(&p, "Landmine Press", &[&row], &HashSet::new());
+    assert_eq!(d.key, "landmine_press");
+    assert_eq!(d.class_name, "standard");
+    assert_eq!(d.weights[0].muscle, "chest");
+    let taken: HashSet<String> = ["landmine_press".to_string()].into();
+    assert_eq!(
+        draft_for(&p, "Landmine Press", &[&row], &taken).key,
+        "landmine_press_2"
+    );
+    let d = draft_for(&p, "Squat (Smith Machine)", &[&row], &HashSet::new());
+    assert_eq!(d.key, "squat_smith_machine");
+    assert_eq!(d.equipment, EquipmentKind::Machine as i32);
+    assert_eq!(d.weights[0].muscle, "quads");
+    // Every draft makes a lift the program takes.
+    let mut program = (*p).clone();
+    program.exercises.push(exercise_from_draft(&d));
+    program.normalize();
+    let errors: Vec<_> = crate::program::check(&program)
+        .into_iter()
+        .filter(|p| p.error)
+        .collect();
+    assert!(errors.is_empty(), "{errors:?}");
+}
+
+fn call(account: &mut Account, n: usize) -> Call<'_> {
+    Call::new(account, 1_800_000_000, format!("import-{n}"))
+}
+
+#[test]
+fn import_through_the_api() {
+    let mut account = Account::default();
+    let preview = call(&mut account, 0)
+        .view()
+        .preview_import(PreviewImportRequest {
+            csv: STRONG.into(),
+            unit: WeightUnit::Lb as i32,
+            utc_offset_seconds: 0,
+        })
+        .unwrap();
+    assert_eq!(preview.source, "strong");
+    assert_eq!(preview.workouts, 2);
+    assert_eq!(preview.already_here, 0);
+    let names: Vec<(&str, &str)> = preview
+        .exercises
+        .iter()
+        .map(|e| (e.name.as_str(), e.exercise.as_str()))
+        .collect();
+    assert_eq!(
+        names,
+        vec![
+            ("Bench Press (Barbell)", "bench_press"),
+            ("Lateral Raise (Dumbbell)", "lateral_raise"),
+            ("Landmine Press", ""),
+            (
+                "Plank",
+                if Program::builtin().exercise("plank").unwrap().measure == LiftMeasure::Seconds {
+                    "plank"
+                } else {
+                    ""
+                }
+            ),
+            ("Squat (Barbell)", "squat"),
+        ]
+    );
+    // Take every match, add the landmine press as its own lift.
+    let landmine = preview.exercises[2].draft.clone().unwrap();
+    let mut chosen: HashMap<String, String> = preview
+        .exercises
+        .iter()
+        .filter(|e| !e.exercise.is_empty())
+        .map(|e| (e.name.clone(), e.exercise.clone()))
+        .collect();
+    chosen.insert("Landmine Press".into(), landmine.key.clone());
+    let request = ImportFileRequest {
+        csv: STRONG.into(),
+        unit: WeightUnit::Lb as i32,
+        utc_offset_seconds: 0,
+        exercises: chosen,
+        new_exercises: vec![landmine.clone()],
+    };
+    let mut c = call(&mut account, 1);
+    let done = c.import_file(request.clone()).unwrap();
+    let events: Vec<Event> = std::mem::take(&mut c.events);
+    assert_eq!(done.workouts, 2);
+    assert_eq!(done.already_here, 0);
+    assert!(account.program.knows(&landmine.key));
+    assert_eq!(account.workouts.len(), 2);
+    let push = &account.workouts[0];
+    assert_eq!(push.workout.name, "Push, heavy");
+    let bench: Vec<_> = push
+        .proposed_sets
+        .iter()
+        .filter(|s| s.exercise == "bench_press")
+        .collect();
+    assert_eq!(bench.len(), 3);
+    assert!(bench[0].warmup);
+    assert_eq!(bench[1].target_weight, 185.0);
+    // The planner reads them as sessions.
+    let outcomes = crate::exercise_progress::session_outcomes(push);
+    assert_eq!(outcomes["bench_press"].sets.len(), 2);
+    assert!(outcomes["bench_press"].all_hit());
+
+    // Folding the events again makes the same account.
+    let mut again = Account::default();
+    for (i, e) in events.iter().enumerate() {
+        let mut e = e.clone();
+        e.seq = i as i64 + 1;
+        again.apply(&e).unwrap();
+    }
+    assert_eq!(again.workouts.len(), 2);
+    assert_eq!(again.workouts[0].workout.id, push.workout.id);
+
+    // Importing it again adds nothing; the lift is now the account's own
+    // and matches by name.
+    let preview = call(&mut account, 2)
+        .view()
+        .preview_import(PreviewImportRequest {
+            csv: STRONG.into(),
+            unit: WeightUnit::Lb as i32,
+            utc_offset_seconds: 0,
+        })
+        .unwrap();
+    assert_eq!(preview.workouts, 0);
+    assert_eq!(preview.already_here, 2);
+    let mut request = request;
+    request.new_exercises.clear();
+    let done = call(&mut account, 3).import_file(request).unwrap();
+    assert_eq!((done.workouts, done.already_here), (0, 2));
+    assert_eq!(account.workouts.len(), 2);
+}
+
+#[test]
+fn a_new_lift_with_an_error_records_nothing() {
+    let mut account = Account::default();
+    let mut bad = draft_for(
+        &Program::builtin(),
+        "Landmine Press",
+        &[&Row {
+            exercise: "Landmine Press".into(),
+            kind: Kind::Working,
+            weight_lb: 70.0,
+            reps: 10,
+            seconds: 0,
+            metres: 0,
+        }],
+        &HashSet::new(),
+    );
+    bad.weights = vec![MuscleWeight {
+        muscle: "no_such_muscle".into(),
+        sets: 1.0,
+    }];
+    let mut c = call(&mut account, 0);
+    let result = c.import_file(ImportFileRequest {
+        csv: STRONG.into(),
+        unit: WeightUnit::Lb as i32,
+        utc_offset_seconds: 0,
+        exercises: [("Landmine Press".to_string(), bad.key.clone())].into(),
+        new_exercises: vec![bad],
+    });
+    assert!(result.is_err());
+    assert!(c.events.is_empty());
+    drop(c);
+    assert!(account.workouts.is_empty());
+}

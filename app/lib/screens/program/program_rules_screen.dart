@@ -8,28 +8,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../gen/copy.dart';
-import '../../gen/workout/v1/settings.pb.dart' show MuscleGroup;
-import '../../logic/exercises.dart';
 import '../../logic/program_doc.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/connect_ai.dart';
 import 'rule_fields.dart';
-
-/// The document's muscle names to the app's.
-const _muscles = {
-  'chest': MuscleGroup.MUSCLE_GROUP_CHEST,
-  'back': MuscleGroup.MUSCLE_GROUP_BACK,
-  'shoulders': MuscleGroup.MUSCLE_GROUP_SHOULDERS,
-  'biceps': MuscleGroup.MUSCLE_GROUP_BICEPS,
-  'triceps': MuscleGroup.MUSCLE_GROUP_TRICEPS,
-  'quads': MuscleGroup.MUSCLE_GROUP_QUADS,
-  'hamstrings': MuscleGroup.MUSCLE_GROUP_HAMSTRINGS,
-  'glutes': MuscleGroup.MUSCLE_GROUP_GLUTES,
-  'calves': MuscleGroup.MUSCLE_GROUP_CALVES,
-  'core': MuscleGroup.MUSCLE_GROUP_CORE,
-};
 
 class ProgramRulesScreen extends StatefulWidget {
   const ProgramRulesScreen({super.key});
@@ -55,9 +39,7 @@ class _ProgramRulesScreenState extends State<ProgramRulesScreen> {
 
   Json get _d => _doc!.doc;
   Json get _volume => _d['volume'] as Json;
-  Json get _targets => (_volume['targets'] ??= <String, dynamic>{}) as Json;
   Json get _recovery => _d['recovery'] as Json;
-  Json get _hours => _recovery['hours'] as Json;
   Json get _schedule => (_d['schedule'] ??= <String, dynamic>{}) as Json;
 
   Future<void> _save() async {
@@ -208,19 +190,6 @@ class _ProgramRulesScreenState extends State<ProgramRulesScreen> {
           _volume['target_high'] = h;
         }),
       ),
-      for (final m in muscleKeys)
-        ..._band(
-          muscleShortLabels[_muscles[m]] ?? m,
-          ((_targets[m] as Json?)?['low'] as num? ?? low).toInt(),
-          ((_targets[m] as Json?)?['high'] as num? ?? high).toInt(),
-          (l, h) => setState(() {
-            if (l == low && h == high) {
-              _targets.remove(m);
-            } else {
-              _targets[m] = {'low': l, 'high': h};
-            }
-          }),
-        ),
     ];
   }
 
@@ -237,15 +206,6 @@ class _ProgramRulesScreenState extends State<ProgramRulesScreen> {
         step: 6,
         onChanged: (v) => setState(() => _recovery['default_hours'] = v),
       ),
-      for (final m in muscleKeys)
-        NumberRow(
-          label: muscleShortLabels[_muscles[m]] ?? m,
-          value: (_hours[m] as num? ?? fallback).toInt(),
-          min: 0,
-          max: 240,
-          step: 6,
-          onChanged: (v) => setState(() => _hours[m] = v),
-        ),
     ];
   }
 }

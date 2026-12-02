@@ -1244,8 +1244,10 @@ impl Program {
     }
 
     /// The document, as stored and as an assistant reads it.
+    /// The whole document, its muscles listed (an older program's from
+    /// its legacy fields), as the app and an assistant read it.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).expect("a program serialises")
+        serde_json::to_string_pretty(&self.normalized()).expect("a program serialises")
     }
 
     /// The rules laying out a workout of `exercises` reads.
