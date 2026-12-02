@@ -1304,13 +1304,17 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Forget everything: the account was closed (signed out).
   Future<void> clear() async {
-    if (!_sandbox) await NotificationService.cancelAll();
+    // The account is forgotten before anything is waited on: the next
+    // account opens straight after this is called, and Home must not show
+    // it this one's state meanwhile (it would take this one's walkthrough
+    // and setup for its own).
     _wasResting = false;
     _clearWorkout();
     _resetWearHeartRateBuffer();
     _setHome(null);
     _userId = null;
     notifyListeners();
+    if (!_sandbox) await NotificationService.cancelAll();
   }
 
   // ── Heart rate from the watch ──
