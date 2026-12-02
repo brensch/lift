@@ -221,6 +221,12 @@ class _FullscreenTimerState extends State<FullscreenTimer>
     super.dispose();
   }
 
+  /// How near an edge a back swipe starts, and how far in it must go.
+  static const _edge = 40.0;
+  static const _swipeIn = 60.0;
+  double? _swipeFrom;
+  double _swipeTo = 0;
+
   void _leave() {
     if (mounted) Navigator.of(context).maybePop();
   }
@@ -235,7 +241,20 @@ class _FullscreenTimerState extends State<FullscreenTimer>
         behavior: HitTestBehavior.opaque,
         // With the bars hidden, Android hands the app the first swipe in
         // from an edge (it only shows the bars): back, as the swipe meant.
-        onHorizontalDragEnd: (_) => _leave(),
+        // Only a swipe that starts at an edge and goes a way in; a tap, or
+        // a finger that wanders on the clock, leaves it be.
+        onHorizontalDragStart: (d) {
+          final width = MediaQuery.sizeOf(context).width;
+          final x = d.globalPosition.dx;
+          _swipeFrom = x < _edge || x > width - _edge ? x : null;
+          _swipeTo = x;
+        },
+        onHorizontalDragUpdate: (d) => _swipeTo = d.globalPosition.dx,
+        onHorizontalDragEnd: (_) {
+          final from = _swipeFrom;
+          _swipeFrom = null;
+          if (from != null && (_swipeTo - from).abs() > _swipeIn) _leave();
+        },
         child: ListenableBuilder(
           listenable: Listenable.merge([wp.clock, WorkoutTimers.instance]),
           builder: (context, _) {
