@@ -115,10 +115,12 @@ class FullscreenTimer extends StatefulWidget {
   State<FullscreenTimer> createState() => _FullscreenTimerState();
 }
 
-class _FullscreenTimerState extends State<FullscreenTimer> {
+class _FullscreenTimerState extends State<FullscreenTimer>
+    with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,
@@ -126,8 +128,16 @@ class _FullscreenTimerState extends State<FullscreenTimer> {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
 
+  /// Android shows its bars again as the screen turns: hidden once more
+  /// whenever the window changes.
+  @override
+  void didChangeMetrics() {
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
@@ -482,10 +492,14 @@ class _Controls extends StatelessWidget {
   final VoidCallback onToggle;
   final VoidCallback onReset;
 
+  /// Set how long it runs (the countdown); none for the stopwatch.
+  final VoidCallback? onSet;
+
   const _Controls({
     required this.running,
     required this.onToggle,
     required this.onReset,
+    this.onSet,
   });
 
   @override
@@ -503,6 +517,16 @@ class _Controls extends StatelessWidget {
             ),
           ),
         ),
+        if (onSet != null) ...[
+          const SizedBox(width: 12),
+          SizedBox(
+            height: 52,
+            child: OutlinedButton(
+              onPressed: onSet,
+              child: Icon(AppIcons.timer, semanticLabel: c.setLength),
+            ),
+          ),
+        ],
         const SizedBox(width: 12),
         SizedBox(
           height: 52,
@@ -575,44 +599,136 @@ class _Countdown extends StatelessWidget {
 
   const _Countdown({required this.timers, required this.now});
 
+  Future<void> _setLength(BuildContext context) async {
+    final length = await showCountdownLengthDialog(
+      context,
+      timers.countdownLength,
+    );
+    if (length != null) timers.setCountdown(length);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final presets = [
-      for (final p in copy.clockPage.presets) int.tryParse(p) ?? 60,
-    ];
-    final length = timers.countdownLength.inSeconds;
     return FlatSection(
       label: copy.clockPage.countdown,
-      flush: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          FlatScrollTabs(
-            labels: [for (final p in presets) _clock(p)],
-            selected: presets.contains(length) ? presets.indexOf(length) : null,
-            onSelect: (i) {
-              if (i != null) {
-                timers.setCountdown(Duration(seconds: presets[i]));
-              }
-            },
+          // Tapping the time sets how long it runs.
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _setLength(context),
+            child: _Timer(read: _countdownReading, now: now),
           ),
-          Padding(
-            padding: const EdgeInsets.all(FlatSection.margin),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _Timer(read: _countdownReading, now: now),
-                const SizedBox(height: 12),
-                _Controls(
-                  running: timers.countdownRunning,
-                  onToggle: timers.toggleCountdown,
-                  onReset: timers.resetCountdown,
-                ),
-              ],
-            ),
+          const SizedBox(height: 12),
+          _Controls(
+            running: timers.countdownRunning,
+            onToggle: timers.toggleCountdown,
+            onReset: timers.resetCountdown,
+            onSet: () => _setLength(context),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// How long the countdown runs: minutes and seconds, typed. Null when
+/// cancelled or nothing.
+Future<Duration?> showCountdownLengthDialog(
+  BuildContext context,
+  Duration initial,
+) => showDialog<Duration>(
+  context: context,
+  builder: (_) => _LengthDialog(initial: initial),
+);
+
+class _LengthDialog extends StatefulWidget {
+  final Duration initial;
+
+  const _LengthDialog({required this.initial});
+
+  @override
+  State<_LengthDialog> createState() => _LengthDialogState();
+}
+
+class _LengthDialogState extends State<_LengthDialog> {
+  late final _minutes = TextEditingController(
+    text: '${widget.initial.inMinutes}',
+  );
+  late final _seconds = TextEditingController(
+    text: (widget.initial.inSeconds % 60).toString().padLeft(2, '0'),
+  );
+
+  @override
+  void dispose() {
+    _minutes.dispose();
+    _seconds.dispose();
+    super.dispose();
+  }
+
+  void _done() {
+    final m = int.tryParse(_minutes.text.trim()) ?? 0;
+    final s = int.tryParse(_seconds.text.trim()) ?? 0;
+    final total = Duration(seconds: m * 60 + s);
+    Navigator.pop(context, total > Duration.zero ? total : null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final c = copy.clockPage;
+    Widget field(
+      TextEditingController ctl,
+      String label, {
+      bool first = false,
+    }) => Expanded(
+      child: TextField(
+        controller: ctl,
+        autofocus: first,
+        keyboardType: TextInputType.number,
+        inputFormatters: [
+          FilteringTextInputFormatter.digitsOnly,
+          LengthLimitingTextInputFormatter(3),
+        ],
+        textAlign: TextAlign.center,
+        textInputAction: first ? TextInputAction.next : TextInputAction.done,
+        onSubmitted: first ? null : (_) => _done(),
+        onTap: () => ctl.selection = TextSelection(
+          baseOffset: 0,
+          extentOffset: ctl.text.length,
+        ),
+        style: t.mono(
+          TextStyle(fontSize: t.size.display, fontWeight: t.weight.bold),
+        ),
+        decoration: InputDecoration(labelText: label),
+      ),
+    );
+    return AlertDialog(
+      title: Text(c.setLength),
+      content: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          field(_minutes, c.minutes, first: true),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Text(
+              ':',
+              style: t.mono(
+                TextStyle(fontSize: t.size.display, fontWeight: t.weight.bold),
+              ),
+            ),
+          ),
+          field(_seconds, c.seconds),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(c.cancel),
+        ),
+        FilledButton(onPressed: _done, child: Text(c.setButton)),
+      ],
     );
   }
 }

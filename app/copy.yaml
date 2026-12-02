@@ -695,8 +695,13 @@ clock_page:
   reset: Reset
   # The button in a timer's corner that shows just it, sideways.
   fullscreen: Fullscreen
-  # The countdown's quick lengths, in seconds.
-  presets: [30, 60, 90, 120, 180, 300]
+  # Setting how long the countdown runs: its button, the pop-up's title,
+  # its two boxes and buttons.
+  set_length: Set the countdown
+  minutes: Minutes
+  seconds: Seconds
+  set_button: Set
+  cancel: Cancel
 
 # The plate sheet: what to load for a weight. Placeholders.
 plates:
