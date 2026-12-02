@@ -279,10 +279,90 @@ mod home_and_onboarding {
         assert_eq!(raise.last_performed_at, 0);
     }
 
+    /// A lift's first StrongLifts session: the ramp answered Hard settles
+    /// the working weight, every rep of the 5×5 there is hit, and the next
+    /// session is that weight a step heavier, never back under it.
     #[test]
+    fn stronglifts_after_the_ramp_steps_up_from_the_working_sets() {
+        let mut app = App::new();
+        app.call()
+            .complete_onboarding(CompleteOnboardingRequest {
+                unit: WeightUnit::Lb as i32,
+                strength: Some(0.5),
+                ..Default::default()
+            })
+            .unwrap();
+        let started = start(&mut app, &["squat", "overhead_press", "deadlift"]);
+        let wid = started.id.clone();
+        // As the phone does it: the next set not done, done in full; a rung
+        // that asks is answered Hard.
+        let mut at = NOW;
+        let mut heaviest = 0.0f32;
+        let mut proposed = started.proposed_sets.clone();
+        let mut done: Vec<String> = Vec::new();
+        for _ in 0..60 {
+            let Some(set) = proposed
+                .iter()
+                .find(|p| !p.warmup && !p.cancelled && !done.contains(&p.id))
+                .cloned()
+            else {
+                break;
+            };
+            done.push(set.id.clone());
+            at += 120;
+            let state = app
+                .call()
+                .append_workout_mutations(AppendWorkoutMutationsRequest {
+                    mutations: vec![mutation(Mutation::CompleteSet(CompleteSetRequest {
+                        workout_id: wid.clone(),
+                        proposed_set_id: set.id.clone(),
+                        actual_reps: set.target_reps,
+                        actual_weight: set.target_weight,
+                        completed_at: at,
+                    }))],
+                })
+                .unwrap()
+                .workout_state
+                .unwrap();
+            if set.exercise == "squat" && !set.calibration {
+                heaviest = heaviest.max(set.target_weight);
+            }
+            proposed = state.proposed_sets.clone();
+            if state.rung_question_set_id == set.id {
+                proposed = app
+                    .call()
+                    .append_workout_mutations(AppendWorkoutMutationsRequest {
+                        mutations: vec![mutation(Mutation::AnswerRung(AnswerRungRequest {
+                            workout_id: wid.clone(),
+                            proposed_set_id: set.id.clone(),
+                            reps_left: RepsLeft::ZeroToOne as i32,
+                            jump_lb: 0.0,
+                        }))],
+                    })
+                    .unwrap()
+                    .workout_state
+                    .unwrap()
+                    .proposed_sets;
+            }
+        }
+        app.call()
+            .append_workout_mutations(AppendWorkoutMutationsRequest {
+                mutations: vec![mutation(Mutation::EndWorkout(EndWorkoutRequest {
+                    workout_id: wid.clone(),
+                    ended_at: at + 60,
+                }))],
+            })
+            .unwrap();
+        assert!(heaviest > 0.0, "working sets were done");
+        let next = plan(&app, "squat");
+        assert!(!next.calibration);
+        assert_eq!(next.weight, heaviest + 5.0, "{next:?}");
+    }
+
     /// Setup's default is StrongLifts, and StrongLifts as written: 5×5,
     /// deadlift 1×5, a step heavier each session. Other picks keep the
     /// program's rules.
+    #[test]
     fn onboarding_stronglifts_is_five_by_five() {
         let mut app = App::new();
         app.call()
