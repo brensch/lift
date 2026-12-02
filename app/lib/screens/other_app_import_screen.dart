@@ -247,12 +247,16 @@ class _OtherAppImportScreenState extends State<OtherAppImportScreen> {
       final d = DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
       return '${shortDate(d)} ${d.year}';
     }
+
     return [
       _Note(
         p.workouts == 0
             ? c.nothingNew
             : c.summary
-                  .replaceAll('{source}', p.source == 'hevy' ? 'Hevy' : 'Strong')
+                  .replaceAll(
+                    '{source}',
+                    p.source == 'hevy' ? 'Hevy' : 'Strong',
+                  )
                   .replaceAll('{workouts}', '${p.workouts}')
                   .replaceAll('{sets}', '${p.sets}')
                   .replaceAll('{from}', date(p.firstAt.toInt()))

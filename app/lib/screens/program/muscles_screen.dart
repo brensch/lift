@@ -278,18 +278,16 @@ class _MuscleScreenState extends State<MuscleScreen> {
           value: band.$1,
           min: 0,
           max: band.$2,
-          onChanged: (v) => setState(
-            () => (_m['target'] as Json)['low'] = v.toInt(),
-          ),
+          onChanged: (v) =>
+              setState(() => (_m['target'] as Json)['low'] = v.toInt()),
         ),
         NumberRow(
           label: c.targetHigh,
           value: band.$2,
           min: band.$1,
           max: 100,
-          onChanged: (v) => setState(
-            () => (_m['target'] as Json)['high'] = v.toInt(),
-          ),
+          onChanged: (v) =>
+              setState(() => (_m['target'] as Json)['high'] = v.toInt()),
         ),
       ],
       SwitchRow(

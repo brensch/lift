@@ -1274,11 +1274,14 @@ mod stream {
             assert_eq!(state.last_id, events.last().unwrap().id);
         }
 
-        /// One version: an app folding by other rules is told to update.
-        /// One just behind (another device wrote since) gets the account
-        /// whole: no events are read from the files.
+        /// An app folding by other rules (a release on its way out, or in)
+        /// can't read this server's account whole: it gets the events it
+        /// lacks from the files and folds them itself. One whose history
+        /// parted from this server's can't be caught up so: it updates.
+        /// One on these rules just behind (another device wrote since)
+        /// gets the account whole: no events are read from the files.
         #[tokio::test]
-        async fn other_rules_update_and_one_behind_gets_the_account_whole() {
+        async fn other_rules_get_events_and_one_behind_gets_the_account_whole() {
             let db = db().await;
             let token = db.create_auth_session("u1").await.unwrap();
             let (_, events) = history(300);
@@ -1288,13 +1291,34 @@ mod stream {
                 channel.clone(),
                 &token,
                 SyncOpen {
-                    after_seq: 0,
+                    after_seq: 100,
                     fold: "an older core".to_string(),
-                    ..Default::default()
+                    pending_ids: Vec::new(),
+                    last_id: events[99].id.clone(),
                 },
             )
             .await;
-            let status = tokio::time::timeout(Duration::from_secs(5), old.down.message())
+            let caught_up = old.events_through(events.len() as i64).await;
+            assert_eq!(
+                caught_up.iter().map(|e| e.id.clone()).collect::<Vec<_>>(),
+                events[100..]
+                    .iter()
+                    .map(|e| e.id.clone())
+                    .collect::<Vec<_>>(),
+                "the events after its own, from the files"
+            );
+            let mut parted = Link::open_with(
+                channel.clone(),
+                &token,
+                SyncOpen {
+                    after_seq: 100,
+                    fold: "an older core".to_string(),
+                    pending_ids: Vec::new(),
+                    last_id: "an event this server never placed there".to_string(),
+                },
+            )
+            .await;
+            let status = tokio::time::timeout(Duration::from_secs(5), parted.down.message())
                 .await
                 .unwrap()
                 .unwrap_err();

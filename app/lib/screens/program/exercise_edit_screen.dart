@@ -98,10 +98,11 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
                 : doc.classes.keys.first,
           }
         : jsonCopy(found);
-    final weights = ((e['weights'] as Json?) ?? {}).entries
-        .map((w) => (w.key, (w.value as num).toDouble()))
-        .toList()
-      ..sort((a, b) => b.$2.compareTo(a.$2));
+    final weights =
+        ((e['weights'] as Json?) ?? {}).entries
+            .map((w) => (w.key, (w.value as num).toDouble()))
+            .toList()
+          ..sort((a, b) => b.$2.compareTo(a.$2));
     setState(() {
       _doc = doc;
       _e = e;
@@ -299,7 +300,8 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
       ),
       for (var i = 0; i < _weights.length; i++)
         _ShareRow(
-          name: doc.muscle(_weights[i].$1)?['name'] as String? ?? _weights[i].$1,
+          name:
+              doc.muscle(_weights[i].$1)?['name'] as String? ?? _weights[i].$1,
           sets: _weights[i].$2,
           onChanged: (v) => setState(() => _weights[i] = (_weights[i].$1, v)),
           onRemove: () => setState(() => _weights.removeAt(i)),
@@ -347,10 +349,7 @@ class _ShareRow extends StatelessWidget {
               Text(
                 shareText(sets),
                 style: t.mono(
-                  TextStyle(
-                    fontSize: t.size.bodyLg,
-                    fontWeight: t.weight.bold,
-                  ),
+                  TextStyle(fontSize: t.size.bodyLg, fontWeight: t.weight.bold),
                 ),
               ),
               IconButton(

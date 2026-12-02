@@ -1,0 +1,89 @@
+name: Store Go Live
+
+# The cutover for a release staged with `hold` (store-promote.yml): once
+# Apple has approved the App Store version, Play's draft goes live and the
+# App Store version is released, in one run, so both stores ship together.
+# Until Apple approves it changes nothing.
+#
+# Runs every hour, so the release follows Apple's approval within the hour,
+# and by hand: Actions -> Store Go Live -> Run workflow. See
+# docs/releasing.md.
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, e.g. 0.26.0 (empty: whichever Apple approved)"
+        required: false
+        default: ""
+        type: string
+      android_only:
+        description: "Release Play's draft alone (this release has no iOS build)"
+        required: true
+        default: false
+        type: boolean
+      play_rollout:
+        description: "Google Play rollout fraction, 0 < x <= 1 (1 = everyone)"
+        required: true
+        default: "1"
+        type: string
+      dry_run:
+        description: "Look everything up and print the plan without changing anything"
+        required: true
+        default: false
+        type: boolean
+
+concurrency:
+  group: store-promote
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  go-live:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install the store API clients
+        run: |
+          pip3 install --quiet httplib2 google-api-python-client google-auth \
+            google-auth-httplib2 "pyjwt[crypto]"
+
+      - name: Release both stores once Apple has approved
+        env:
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY_BASE64 }}
+          VERSION_IN: ${{ inputs.version }}
+          ANDROID_ONLY_IN: ${{ inputs.android_only }}
+          PLAY_ROLLOUT_IN: ${{ inputs.play_rollout }}
+          DRY_RUN_IN: ${{ inputs.dry_run }}
+        run: |
+          VERSION="${VERSION_IN#v}"
+          if [ -n "$VERSION" ] && ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Version must look like 0.26.0, got '$VERSION'"; exit 1
+          fi
+          PLAY_ROLLOUT="${PLAY_ROLLOUT_IN:-1}"
+          if ! [[ "$PLAY_ROLLOUT" =~ ^(0?\.[0-9]+|1(\.0+)?)$ ]]; then
+            echo "play_rollout must be between 0 and 1, got '$PLAY_ROLLOUT'"; exit 1
+          fi
+          args=(
+            --bundle-id com.brensch.schlift
+            --package-name com.brensch.schlift
+            --play-track production
+            --play-track "wear:production"
+            --user-fraction "$PLAY_ROLLOUT"
+          )
+          [ -n "$VERSION" ] && args+=(--version "$VERSION")
+          [ "$ANDROID_ONLY_IN" = "true" ] && args+=(--android-only)
+          [ "$DRY_RUN_IN" = "true" ] && args+=(--dry-run)
+          python3 scripts/store_go_live.py "${args[@]}"
