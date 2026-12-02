@@ -429,7 +429,10 @@ class _SplitBar extends StatelessWidget {
             // The bar: true to the shares, whatever room the words took.
             SizedBox(
               height: 40,
+              // Stretched: a colour with nothing in it is otherwise no
+              // height at all.
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (final p in shown)
                     Expanded(
