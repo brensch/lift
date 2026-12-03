@@ -720,7 +720,7 @@ mod session_history_tests {
         let (alice_id, _) = user(&svc, "alice").await;
         let (bob_id, bob_tok) = user(&svc, "bob").await;
         svc.db
-            .update_user_profile(&alice_id, "", "", 82.5)
+            .update_user_profile(&alice_id, "", "", 82.5, 0)
             .await
             .unwrap();
         let alice_invite = svc.db.get_invite_token(&alice_id).await.unwrap().unwrap();

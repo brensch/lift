@@ -164,9 +164,7 @@ class SettingsScreen extends StatelessWidget {
       final user = await UserServiceWrapper(
         context.read<GrpcClient>(),
       ).updateMyBodyWeight(bodyWeightKg: savedKg);
-      if (context.mounted) {
-        auth.setBodyWeight(user.bodyWeightKg.toDouble());
-      }
+      if (context.mounted) auth.setBodyWeightFrom(user);
     } catch (e) {
       debugPrint('Body weight save failed: $e');
       if (context.mounted) {
@@ -190,6 +188,11 @@ class SettingsScreen extends StatelessWidget {
         '{weight}',
         _bodyWeightText(kg, unit),
       ),
+      BodyWeightYoursIsNewer(:final kg) =>
+        copy.settings.bodyWeightYoursNewer.replaceAll(
+          '{weight}',
+          _bodyWeightText(kg, unit),
+        ),
       BodyWeightNotInHealth() => copy.settings.bodyWeightNotFound,
       BodyWeightSyncFailed() => copy.settings.bodyWeightSyncFailed,
     };

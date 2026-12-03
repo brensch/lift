@@ -30,6 +30,7 @@ class User extends $pb.GeneratedMessage {
     $core.String? profileEmoji,
     $core.String? profileColorHex,
     $core.double? bodyWeightKg,
+    $fixnum.Int64? bodyWeightSetAtMs,
   }) {
     final result = create();
     if (id != null) result.id = id;
@@ -38,6 +39,7 @@ class User extends $pb.GeneratedMessage {
     if (profileEmoji != null) result.profileEmoji = profileEmoji;
     if (profileColorHex != null) result.profileColorHex = profileColorHex;
     if (bodyWeightKg != null) result.bodyWeightKg = bodyWeightKg;
+    if (bodyWeightSetAtMs != null) result.bodyWeightSetAtMs = bodyWeightSetAtMs;
     return result;
   }
 
@@ -61,6 +63,7 @@ class User extends $pb.GeneratedMessage {
     ..aOS(5, _omitFieldNames ? '' : 'profileColorHex')
     ..aD(6, _omitFieldNames ? '' : 'bodyWeightKg',
         fieldType: $pb.PbFieldType.OF)
+    ..aInt64(7, _omitFieldNames ? '' : 'bodyWeightSetAtMs')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -134,6 +137,17 @@ class User extends $pb.GeneratedMessage {
   $core.bool hasBodyWeightKg() => $_has(5);
   @$pb.TagNumber(6)
   void clearBodyWeightKg() => $_clearField(6);
+
+  /// When that weight was set, unix ms: when it was sent, or for one read
+  /// from Health, when Health measured it. 0 = never.
+  @$pb.TagNumber(7)
+  $fixnum.Int64 get bodyWeightSetAtMs => $_getI64(6);
+  @$pb.TagNumber(7)
+  set bodyWeightSetAtMs($fixnum.Int64 value) => $_setInt64(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasBodyWeightSetAtMs() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearBodyWeightSetAtMs() => $_clearField(7);
 }
 
 class Workout extends $pb.GeneratedMessage {
@@ -11421,11 +11435,14 @@ class UpdateMyProfileRequest extends $pb.GeneratedMessage {
     $core.String? profileEmoji,
     $core.String? profileColorHex,
     $core.double? bodyWeightKg,
+    $fixnum.Int64? bodyWeightMeasuredAtMs,
   }) {
     final result = create();
     if (profileEmoji != null) result.profileEmoji = profileEmoji;
     if (profileColorHex != null) result.profileColorHex = profileColorHex;
     if (bodyWeightKg != null) result.bodyWeightKg = bodyWeightKg;
+    if (bodyWeightMeasuredAtMs != null)
+      result.bodyWeightMeasuredAtMs = bodyWeightMeasuredAtMs;
     return result;
   }
 
@@ -11446,6 +11463,7 @@ class UpdateMyProfileRequest extends $pb.GeneratedMessage {
     ..aOS(2, _omitFieldNames ? '' : 'profileColorHex')
     ..aD(3, _omitFieldNames ? '' : 'bodyWeightKg',
         fieldType: $pb.PbFieldType.OF)
+    ..aInt64(4, _omitFieldNames ? '' : 'bodyWeightMeasuredAtMs')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -11494,6 +11512,18 @@ class UpdateMyProfileRequest extends $pb.GeneratedMessage {
   $core.bool hasBodyWeightKg() => $_has(2);
   @$pb.TagNumber(3)
   void clearBodyWeightKg() => $_clearField(3);
+
+  /// When Health measured body_weight_kg, unix ms: then it is taken only if
+  /// newer than the weight the user has. 0 = the user entered it now, which
+  /// always counts.
+  @$pb.TagNumber(4)
+  $fixnum.Int64 get bodyWeightMeasuredAtMs => $_getI64(3);
+  @$pb.TagNumber(4)
+  set bodyWeightMeasuredAtMs($fixnum.Int64 value) => $_setInt64(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasBodyWeightMeasuredAtMs() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearBodyWeightMeasuredAtMs() => $_clearField(4);
 }
 
 class UpdateMyProfileResponse extends $pb.GeneratedMessage {

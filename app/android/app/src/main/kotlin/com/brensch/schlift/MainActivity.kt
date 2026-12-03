@@ -2,6 +2,7 @@ package com.brensch.schlift
 
 import androidx.activity.result.contract.ActivityResultContracts
 import com.brensch.schlift.appicon.AppIcon
+import com.brensch.schlift.health.HealthWorkout
 import com.brensch.schlift.livestatus.LiveStatus
 import com.brensch.schlift.livestatus.LiveStatusPhase
 import com.brensch.schlift.wearbridge.WearBridgeManager
@@ -65,6 +66,49 @@ class MainActivity : FlutterFragmentActivity() {
                     pendingSave?.second?.success(false)
                     pendingSave = path to result
                     createDocument.launch(name)
+                }
+
+                else -> {
+                    result.notImplemented()
+                }
+            }
+        }
+
+        // A finished workout into Health Connect in one insert
+        // (health/HealthWorkout.kt).
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "schlift/health_workout",
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "write" -> {
+                    val workoutId = call.argument<String>("workoutId")
+                    val startMs = call.argument<Number>("startMs")?.toLong()
+                    val endMs = call.argument<Number>("endMs")?.toLong()
+                    if (workoutId == null || startMs == null || endMs == null) {
+                        result.error("invalid_args", "Missing workoutId, startMs or endMs", null)
+                        return@setMethodCallHandler
+                    }
+                    val context = applicationContext
+                    CoroutineScope(Dispatchers.Main).launch {
+                        try {
+                            withContext(Dispatchers.IO) {
+                                HealthWorkout.write(
+                                    context,
+                                    workoutId = workoutId,
+                                    startMs = startMs,
+                                    endMs = endMs,
+                                    title = call.argument<String>("title").orEmpty(),
+                                    activeKcal = call.argument<Number>("activeKcal")?.toDouble() ?: 0.0,
+                                    heartRateAtMs = call.argument<LongArray>("heartRateAtMs") ?: LongArray(0),
+                                    heartRateBpm = call.argument<IntArray>("heartRateBpm") ?: IntArray(0),
+                                )
+                            }
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.error("write_failed", e.message, null)
+                        }
+                    }
                 }
 
                 else -> {

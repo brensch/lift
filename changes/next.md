@@ -3,3 +3,4 @@
 - Connecting to the server costs it about a third of what it did, so it keeps up when lots of phones connect at once, like right after an update.
 - Coming back to the app (unlocking your phone between sets, switching apps, pulling down notifications) carries on with the connection it had instead of making a new one, so it's up to date at once; a connection that did drop is noticed within seconds and replaced.
 - The train-together sheet can always be dragged closed: by its handle, or by pulling its content down from the top, even when it's taller than the screen (as on a smaller iPhone), and it no longer reaches up under the status bar.
+- Workouts reach Apple Health and Health Connect whole: the session, its calories and every heartbeat in one save, with the calories as active energy so Health shows them on the workout. Each workout also takes your weight from Health when Health's is newer than the one you entered, and a weight you enter always counts.

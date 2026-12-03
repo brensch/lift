@@ -16,7 +16,7 @@ use sha2::{Digest, Sha256};
 use sqlx::{Pool, Sqlite};
 
 /// The version [BASELINE] and the steps below bring a database to.
-const LATEST: i64 = 15;
+const LATEST: i64 = 16;
 
 /// The oldest version a step here starts from.
 const OLDEST: i64 = 13;
@@ -54,6 +54,14 @@ pub(super) async fn migrate(pool: &Pool<Sqlite>) -> DbResult<()> {
         let mut tx = pool.begin().await?;
         sqlx::raw_sql(V15).execute(&mut *tx).await?;
         sqlx::query("PRAGMA user_version = 15")
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+    }
+    if version < 16 {
+        let mut tx = pool.begin().await?;
+        sqlx::raw_sql(V16).execute(&mut *tx).await?;
+        sqlx::query("PRAGMA user_version = 16")
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
@@ -106,6 +114,13 @@ CREATE TABLE bug_reports (
 CREATE INDEX bug_reports_user ON bug_reports(user_id, created_at_ms);
 "#;
 
+/// 1.0.1: when each user's body weight was set, so a reading from Health
+/// only replaces one entered before it was measured. A weight set before
+/// this counts as set at 0: any reading from Health is newer.
+const V16: &str = r#"
+ALTER TABLE users ADD COLUMN body_weight_set_at_ms INTEGER NOT NULL DEFAULT 0;
+"#;
+
 /// A new database, at [LATEST].
 const BASELINE: &str = r#"
 CREATE TABLE users (
@@ -117,7 +132,10 @@ CREATE TABLE users (
     color_hex TEXT NOT NULL,
     body_weight_kg REAL NOT NULL DEFAULT 0,
     -- When the user was made an admin (`schlift admin add`); NULL if not one.
-    admin_since INTEGER
+    admin_since INTEGER,
+    -- When body_weight_kg was set, unix ms: when it was sent, or for one
+    -- read from Health, when Health measured it. 0 = never.
+    body_weight_set_at_ms INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE passkeys (
@@ -411,8 +429,12 @@ mod tests {
             .unwrap();
         let old = sqlx::SqlitePool::connect("sqlite::memory:").await.unwrap();
         // The baseline as it was at 13: session times in seconds, no
-        // rewrites.
+        // rewrites, no time on the body weight.
         let at_13 = super::BASELINE
+            .replace(
+                ",\n    -- When body_weight_kg was set, unix ms: when it was sent, or for one\n    -- read from Health, when Health measured it. 0 = never.\n    body_weight_set_at_ms INTEGER NOT NULL DEFAULT 0",
+                "",
+            )
             .replace("joined_at_ms", "joined_at")
             .replace("left_at_ms", "left_at")
             .replace("ended_at_ms", "ended_at");
