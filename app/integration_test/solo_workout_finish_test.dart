@@ -31,11 +31,11 @@ void main() {
       await s.settle(seconds: 2);
       await s.shot('One set logged, mid-workout');
 
-      // End the workout via the confirm dialog (the link under the list).
+      // End the workout via the sheet (the link under the list).
       await s.tapText(copy.workout.endWorkout);
-      await s.mustSee('This will end your current workout.', seconds: 6);
-      await s.shot('End-workout confirm dialog');
-      await s.tap(find.text('End Workout').last); // dialog's confirm button
+      await s.mustSee(copy.endWorkoutSheet.title, seconds: 6);
+      await s.shot('End-workout sheet');
+      await s.tap(find.text(copy.endWorkoutSheet.confirm).last);
 
       // Land on the workout summary.
       await s.mustSee(copy.summary.session, seconds: 15);

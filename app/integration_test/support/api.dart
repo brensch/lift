@@ -95,9 +95,25 @@ class Peer {
     final (packed, _) = await core.outbox(0);
     if (packed.isNotEmpty) up.add(SyncRequest(events: packed));
     await for (final message in down) {
-      if (!message.hasEvents()) continue;
-      final head = message.events.head.toInt();
-      await core.receive(message.events.packed);
+      // A peer behind or new is sent the account whole, as of a seq, and
+      // nothing after it until something changes; one level with the
+      // server hears the head.
+      final int head;
+      if (message.hasAccount()) {
+        final account = message.account;
+        await core.receiveAccount(
+          account.snapshot,
+          account.seq.toInt(),
+          account.lastId,
+          account.placedIds,
+        );
+        head = account.seq.toInt();
+      } else if (message.hasEvents()) {
+        head = message.events.head.toInt();
+        await core.receive(message.events.packed);
+      } else {
+        continue;
+      }
       // A workout under way waits on the server until it ends: nothing
       // else may wait.
       if (await core.oldestPendingAtMs() == 0 &&
