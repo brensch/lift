@@ -1,4 +1,6 @@
+import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:schlift/gen/workout/v1/workout.pb.dart' show User;
 import 'package:schlift/providers/auth_provider.dart';
 import 'package:schlift/services/auth_service.dart';
 import 'package:schlift/services/grpc_client.dart';
@@ -28,7 +30,7 @@ void main() {
     SharedPreferences.setMockInitialValues(saved);
     final auth = provider();
     await auth.loadSession();
-    auth.setBodyWeight(92);
+    auth.setBodyWeightFrom(User(bodyWeightKg: 92, bodyWeightSetAt: Int64(5)));
 
     await auth.logout();
 

@@ -51,6 +51,10 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// over it, for an end on the phone or the watch alike.
   void Function(String workoutId)? onWorkoutEnded;
 
+  /// Called when a workout has started: the app shell reads the body
+  /// weight from Health then, so the workout's calories count the latest.
+  void Function()? onWorkoutStarted;
+
   void setBodyWeightKg(double kg) => _bodyWeightKg = kg;
 
   String? _lastLoadError;
@@ -1014,6 +1018,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       _applyWorkoutResponse(await _service.getWorkout(started.id));
       _startTimer();
       notifyListeners();
+      if (!_sandbox) onWorkoutStarted?.call();
       return started.id;
     } catch (e) {
       _handleError(e);
@@ -1385,10 +1390,12 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
           .join(', ');
 
       final stored = await HealthService.writeCompletedWorkout(
+        workoutId: workout.id,
         startTime: startTime,
         endTime: endTime,
         title: title,
         bodyWeightKg: _bodyWeightKg,
+        heartRate: heartRate,
       );
       if (stored) {
         showToast(
@@ -1404,18 +1411,6 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
         backgroundColor: schliftSpec.error,
         textColor: schliftSpec.onPrimary,
       );
-    }
-    // The workout's heart rate, written after it; a failure here is only
-    // logged and never changes what the workout write reported.
-    try {
-      await HealthService.writeHeartRateSamples(
-        workoutId: workout.id,
-        samples: heartRate,
-      );
-    } catch (e) {
-      AppLogger.instance.warn('Health', 'heart rate write failed', {
-        'error': e.toString(),
-      });
     }
   }
 

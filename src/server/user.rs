@@ -39,6 +39,7 @@ impl UserService for ServerUserService {
                 &req.profile_emoji,
                 &req.profile_color_hex,
                 req.body_weight_kg,
+                req.body_weight_measured_at,
             )
             .await
             .map_err(internal_error)?

@@ -6,6 +6,7 @@ import 'package:grpc/grpc.dart' show GrpcError, StatusCode;
 import 'package:passkeys/exceptions.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../gen/copy.dart';
+import '../gen/workout/v1/workout.pb.dart' show User;
 import '../logic/user_profile.dart';
 import '../services/auth_service.dart';
 import '../services/app_logger.dart';
@@ -26,6 +27,12 @@ final class BodyWeightSynced extends BodyWeightSync {
 }
 
 /// Health has no body weight.
+/// Not taken: the weight the user entered, [kg], is newer than Health's.
+final class BodyWeightYoursIsNewer extends BodyWeightSync {
+  final double kg;
+  const BodyWeightYoursIsNewer(this.kg);
+}
+
 final class BodyWeightNotInHealth extends BodyWeightSync {
   const BodyWeightNotInHealth();
 }
@@ -50,6 +57,10 @@ class AuthProvider extends ChangeNotifier {
   String _profileEmoji = defaultProfileEmoji;
   String _profileColorHex = defaultProfileColorHex;
   double _bodyWeightKg = 0;
+
+  /// When [bodyWeightKg] was set, unix seconds (0: never): a weight in
+  /// Health measured before it is not taken.
+  int _bodyWeightSetAt = 0;
   bool _isLoading = false;
   bool _sessionLoaded = false;
   Future<void>? _initialProfileLoad;
@@ -187,6 +198,7 @@ class AuthProvider extends ChangeNotifier {
     _profileEmoji = defaultProfileEmoji;
     _profileColorHex = defaultProfileColorHex;
     _bodyWeightKg = 0;
+    _bodyWeightSetAt = 0;
     _grpcClient.setToken(null);
 
     final prefs = await SharedPreferences.getInstance();
@@ -240,6 +252,7 @@ class AuthProvider extends ChangeNotifier {
       _profileEmoji = normalizedProfileEmoji(user.profileEmoji);
       _profileColorHex = normalizedProfileColorHex(user.profileColorHex);
       _bodyWeightKg = user.bodyWeightKg.toDouble();
+      _bodyWeightSetAt = user.bodyWeightSetAt.toInt();
       _profileRefreshFailures = 0;
       if (notify) {
         notifyListeners();
@@ -272,8 +285,10 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setBodyWeight(double kg) {
-    _bodyWeightKg = kg;
+  /// The weight the server now holds for the user, from its answer.
+  void setBodyWeightFrom(User user) {
+    _bodyWeightKg = user.bodyWeightKg.toDouble();
+    _bodyWeightSetAt = user.bodyWeightSetAt.toInt();
     notifyListeners();
   }
 
@@ -285,24 +300,24 @@ class AuthProvider extends ChangeNotifier {
     try {
       // Compare against the server's body weight, not the 0 we start with.
       await _initialProfileLoad;
-      final importedKg = await HealthService.readLatestBodyWeightKg();
-      if (importedKg == null || importedKg <= 0) {
-        return const BodyWeightNotInHealth();
-      }
-
-      final changed = (_bodyWeightKg - importedKg).abs() >= 0.05;
-      if (!changed) {
+      final health = await HealthService.readLatestBodyWeight();
+      if (health == null) return const BodyWeightNotInHealth();
+      // Health's only when it was measured after the weight the user has
+      // (the server holds to the same rule).
+      final measuredAt = health.measuredAt.millisecondsSinceEpoch ~/ 1000;
+      if (measuredAt <= _bodyWeightSetAt) {
         AppLogger.instance.info('Auth', 'bodyweight sync skipped', {
-          'reason': 'unchanged',
-          'bodyWeightKg': importedKg,
+          'reason': 'yours is newer',
         });
-        return BodyWeightSynced(importedKg);
+        return BodyWeightYoursIsNewer(_bodyWeightKg);
       }
 
-      final user = await UserServiceWrapper(
-        _grpcClient,
-      ).updateMyBodyWeight(bodyWeightKg: importedKg);
+      final user = await UserServiceWrapper(_grpcClient).updateMyBodyWeight(
+        bodyWeightKg: health.kg,
+        measuredAt: health.measuredAt,
+      );
       _bodyWeightKg = user.bodyWeightKg.toDouble();
+      _bodyWeightSetAt = user.bodyWeightSetAt.toInt();
       AppLogger.instance.info('Auth', 'bodyweight sync applied', {
         'bodyWeightKg': _bodyWeightKg,
       });

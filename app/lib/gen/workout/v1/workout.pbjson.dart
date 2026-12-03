@@ -307,6 +307,13 @@ const User$json = {
     {'1': 'profile_emoji', '3': 4, '4': 1, '5': 9, '10': 'profileEmoji'},
     {'1': 'profile_color_hex', '3': 5, '4': 1, '5': 9, '10': 'profileColorHex'},
     {'1': 'body_weight_kg', '3': 6, '4': 1, '5': 2, '10': 'bodyWeightKg'},
+    {
+      '1': 'body_weight_set_at',
+      '3': 7,
+      '4': 1,
+      '5': 3,
+      '10': 'bodyWeightSetAt'
+    },
   ],
 };
 
@@ -315,7 +322,8 @@ final $typed_data.Uint8List userDescriptor = $convert.base64Decode(
     'CgRVc2VyEg4KAmlkGAEgASgJUgJpZBISCgRuYW1lGAIgASgJUgRuYW1lEh0KCmNyZWF0ZWRfYX'
     'QYAyABKANSCWNyZWF0ZWRBdBIjCg1wcm9maWxlX2Vtb2ppGAQgASgJUgxwcm9maWxlRW1vamkS'
     'KgoRcHJvZmlsZV9jb2xvcl9oZXgYBSABKAlSD3Byb2ZpbGVDb2xvckhleBIkCg5ib2R5X3dlaW'
-    'dodF9rZxgGIAEoAlIMYm9keVdlaWdodEtn');
+    'dodF9rZxgGIAEoAlIMYm9keVdlaWdodEtnEisKEmJvZHlfd2VpZ2h0X3NldF9hdBgHIAEoA1IP'
+    'Ym9keVdlaWdodFNldEF0');
 
 @$core.Deprecated('Use workoutDescriptor instead')
 const Workout$json = {
@@ -3901,6 +3909,13 @@ const UpdateMyProfileRequest$json = {
     {'1': 'profile_emoji', '3': 1, '4': 1, '5': 9, '10': 'profileEmoji'},
     {'1': 'profile_color_hex', '3': 2, '4': 1, '5': 9, '10': 'profileColorHex'},
     {'1': 'body_weight_kg', '3': 3, '4': 1, '5': 2, '10': 'bodyWeightKg'},
+    {
+      '1': 'body_weight_measured_at',
+      '3': 4,
+      '4': 1,
+      '5': 3,
+      '10': 'bodyWeightMeasuredAt'
+    },
   ],
 };
 
@@ -3908,7 +3923,8 @@ const UpdateMyProfileRequest$json = {
 final $typed_data.Uint8List updateMyProfileRequestDescriptor = $convert.base64Decode(
     'ChZVcGRhdGVNeVByb2ZpbGVSZXF1ZXN0EiMKDXByb2ZpbGVfZW1vamkYASABKAlSDHByb2ZpbG'
     'VFbW9qaRIqChFwcm9maWxlX2NvbG9yX2hleBgCIAEoCVIPcHJvZmlsZUNvbG9ySGV4EiQKDmJv'
-    'ZHlfd2VpZ2h0X2tnGAMgASgCUgxib2R5V2VpZ2h0S2c=');
+    'ZHlfd2VpZ2h0X2tnGAMgASgCUgxib2R5V2VpZ2h0S2cSNQoXYm9keV93ZWlnaHRfbWVhc3VyZW'
+    'RfYXQYBCABKANSFGJvZHlXZWlnaHRNZWFzdXJlZEF0');
 
 @$core.Deprecated('Use updateMyProfileResponseDescriptor instead')
 const UpdateMyProfileResponse$json = {
