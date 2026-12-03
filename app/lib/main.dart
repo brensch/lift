@@ -122,7 +122,9 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
   String? _openUserId;
   bool _hadServerSession = false;
 
-  Future<void> _syncBodyWeightOnAppLoad() async {
+  /// The body weight from Health, when it was measured after the one the
+  /// user has: on opening the app and at the start of each workout.
+  Future<void> _syncBodyWeightFromHealth() async {
     final synced = await _authProvider.syncBodyWeightFromHealth();
     if (synced is BodyWeightSynced) {
       _workoutProvider.setBodyWeightKg(synced.kg);
@@ -249,6 +251,8 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
 
     // Listen to auth changes: clear state on logout, load settings on login.
     // This covers mid-session signups/logins (not just app startup).
+    _workoutProvider.onWorkoutStarted = () =>
+        unawaited(_syncBodyWeightFromHealth());
     _authProvider.addListener(() {
       _workoutProvider.setBodyWeightKg(_authProvider.bodyWeightKg);
       final userId = _authProvider.userId;
@@ -279,7 +283,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
       if (userId != null && hasServerSession && !_hadServerSession) {
         PageTracker.instance.onLogin();
         _accountSync.redial();
-        unawaited(_syncBodyWeightOnAppLoad());
+        unawaited(_syncBodyWeightFromHealth());
         _multiplayerProvider.startSync();
         // Complete a join from a link tapped before this login/signup.
         if (_pendingJoinToken != null) {

@@ -25,6 +25,9 @@ message User {
   string profile_emoji = 4;
   string profile_color_hex = 5;
   float body_weight_kg = 6; // 0 = not set
+  // When that weight was set, unix seconds: when it was sent, or for one
+  // read from Health, when Health measured it. 0 = never.
+  int64 body_weight_set_at = 7;
 }
 
 message Workout {
@@ -1590,6 +1593,10 @@ message UpdateMyProfileRequest {
   string profile_emoji = 1;
   string profile_color_hex = 2;
   float body_weight_kg = 3; // 0 = unchanged
+  // When Health measured body_weight_kg, unix seconds: then it is taken
+  // only if newer than the weight the user has. 0 = the user entered it
+  // now, which always counts.
+  int64 body_weight_measured_at = 4;
 }
 
 message UpdateMyProfileResponse {

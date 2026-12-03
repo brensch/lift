@@ -9,7 +9,8 @@ const LOGIN_SECONDS: i64 = 30 * 24 * 60 * 60;
 /// most one write a day per login, not one per request.
 const LOGIN_EXTEND_AFTER_SECONDS: i64 = 24 * 60 * 60;
 
-const USER_COLUMNS: &str = "id, username, created_at, emoji, color_hex, body_weight_kg";
+const USER_COLUMNS: &str =
+    "id, username, created_at, emoji, color_hex, body_weight_kg, body_weight_set_at";
 
 fn user_from(row: &sqlx::sqlite::SqliteRow) -> User {
     User {
@@ -19,6 +20,7 @@ fn user_from(row: &sqlx::sqlite::SqliteRow) -> User {
         profile_emoji: row.get("emoji"),
         profile_color_hex: row.get("color_hex"),
         body_weight_kg: row.get::<f64, _>("body_weight_kg") as f32,
+        body_weight_set_at: row.get("body_weight_set_at"),
     }
 }
 
@@ -62,6 +64,7 @@ async fn insert_user(
         profile_emoji: default_profile_emoji().to_string(),
         profile_color_hex: default_profile_color_hex().to_string(),
         body_weight_kg: 0.0,
+        body_weight_set_at: 0,
     };
     sqlx::query(
         "INSERT INTO users (id, username, invite_token, created_at, emoji, color_hex)
@@ -174,29 +177,45 @@ impl ServerDb {
     }
 
     /// Change what was given: an empty emoji or colour, or no weight, keeps
-    /// what the user had.
+    /// what the user had. A weight is set at [weight_measured_at] when it
+    /// is a reading from Health, and taken only if that is after the
+    /// weight the user has was set; else (0) it is the user's own, set now.
     pub async fn update_user_profile(
         &self,
         user_id: &str,
         profile_emoji: &str,
         profile_color_hex: &str,
         body_weight_kg: f32,
+        weight_measured_at: i64,
     ) -> DbResult<Option<User>> {
         let given = |value: &str| !value.trim().is_empty();
+        let set_at = if weight_measured_at > 0 {
+            weight_measured_at
+        } else {
+            now_unix()
+        };
+        // The same condition on both columns: the weight and its time
+        // change together or not at all.
         sqlx::query(
             "UPDATE users SET
-               emoji = CASE WHEN ? THEN ? ELSE emoji END,
-               color_hex = CASE WHEN ? THEN ? ELSE color_hex END,
-               body_weight_kg = CASE WHEN ? > 0 THEN ? ELSE body_weight_kg END
-             WHERE id = ?",
+               emoji = CASE WHEN ?3 THEN ?4 ELSE emoji END,
+               color_hex = CASE WHEN ?5 THEN ?6 ELSE color_hex END,
+               body_weight_kg = CASE
+                 WHEN ?1 > 0 AND (?8 = 0 OR ?2 > body_weight_set_at) THEN ?1
+                 ELSE body_weight_kg END,
+               body_weight_set_at = CASE
+                 WHEN ?1 > 0 AND (?8 = 0 OR ?2 > body_weight_set_at) THEN ?2
+                 ELSE body_weight_set_at END
+             WHERE id = ?7",
         )
+        .bind(body_weight_kg)
+        .bind(set_at)
         .bind(given(profile_emoji))
         .bind(normalize_profile_emoji(profile_emoji))
         .bind(given(profile_color_hex))
         .bind(normalize_profile_color_hex(profile_color_hex))
-        .bind(body_weight_kg)
-        .bind(body_weight_kg)
         .bind(user_id)
+        .bind(weight_measured_at)
         .execute(&self.write_pool)
         .await?;
         self.get_user(user_id).await
@@ -476,6 +495,44 @@ mod tests {
     async fn temp_db() -> ServerDb {
         let dir = std::env::temp_dir().join(format!("lift-auth-test-{}", Uuid::new_v4()));
         ServerDb::new_in_dir(&dir).await.unwrap()
+    }
+
+    /// A weight typed in is set when it was sent and always counts; one
+    /// read from Health is set when Health measured it and counts only if
+    /// that is after the weight the user has.
+    #[tokio::test]
+    async fn a_weight_from_health_counts_only_when_newer() {
+        let db = temp_db().await;
+        db.create_user_with_id("u", "u").await.unwrap();
+        let weigh = |kg: f32, at: i64| db.update_user_profile("u", "", "", kg, at);
+
+        let typed = weigh(80.0, 0).await.unwrap().unwrap();
+        assert_eq!(typed.body_weight_kg, 80.0);
+        let typed_at = typed.body_weight_set_at;
+        assert!((now_unix() - typed_at).abs() < 5, "set when it was sent");
+
+        let older = weigh(90.0, typed_at - 3_600).await.unwrap().unwrap();
+        assert_eq!(
+            (older.body_weight_kg, older.body_weight_set_at),
+            (80.0, typed_at),
+            "measured before the typed one: ignored"
+        );
+
+        let newer = weigh(78.5, typed_at + 60).await.unwrap().unwrap();
+        assert_eq!(
+            (newer.body_weight_kg, newer.body_weight_set_at),
+            (78.5, typed_at + 60),
+            "measured after: taken, at its own time"
+        );
+
+        let typed_again = weigh(81.0, 0).await.unwrap().unwrap();
+        assert_eq!(typed_again.body_weight_kg, 81.0, "typed: always counts");
+        let unchanged = db
+            .update_user_profile("u", "🦦", "", 0.0, 0)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(unchanged.body_weight_kg, 81.0, "no weight given: kept");
     }
 
     #[tokio::test]

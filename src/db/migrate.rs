@@ -136,6 +136,14 @@ pub(super) async fn migrate(pool: &Pool<Sqlite>) -> DbResult<()> {
             .await?;
         tx.commit().await?;
     }
+    if version < 14 {
+        let mut tx = pool.begin().await?;
+        v14(&mut tx).await?;
+        sqlx::query("PRAGMA user_version = 14")
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+    }
     // A step that moves events (as v6 did) leaves snapshots folded from the
     // events as they were: any step run marks them by no rules, so each is
     // folded again from the event files when next used. Never deleted: an
@@ -150,7 +158,7 @@ pub(super) async fn migrate(pool: &Pool<Sqlite>) -> DbResult<()> {
 }
 
 /// The version the steps above bring a database to: a new step moves it.
-const LATEST: i64 = 13;
+const LATEST: i64 = 14;
 
 /// A login token as stored: its SHA-256, so the table never holds a token
 /// that would let someone in.
@@ -741,6 +749,23 @@ async fn v13(tx: &mut Transaction<'_, Sqlite>) -> DbResult<()> {
     Ok(())
 }
 
+/// When each user's body weight was set, so a reading from Health only
+/// replaces one entered before it was measured. A weight set before this
+/// counts as set at 0: any reading from Health is newer.
+async fn v14(tx: &mut Transaction<'_, Sqlite>) -> DbResult<()> {
+    let has: bool = sqlx::query_scalar(
+        "SELECT COUNT(*) > 0 FROM pragma_table_info('users') WHERE name = 'body_weight_set_at'",
+    )
+    .fetch_one(&mut **tx)
+    .await?;
+    if !has {
+        sqlx::query("ALTER TABLE users ADD COLUMN body_weight_set_at INTEGER NOT NULL DEFAULT 0")
+            .execute(&mut **tx)
+            .await?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use crate::db::ServerDb;
@@ -866,6 +891,7 @@ mod tests {
             profile_emoji: "🦦".into(),
             profile_color_hex: "#112233".into(),
             body_weight_kg: 61.5,
+            body_weight_set_at: 0,
         };
         for (sql, binds) in [
             (

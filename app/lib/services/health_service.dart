@@ -1,5 +1,6 @@
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:health/health.dart';
 import '../gen/workout/v1/wearable.pb.dart';
 import 'app_logger.dart';
@@ -19,6 +20,13 @@ class HeartRateZoneProfile {
       restingHeartRateBpm != null && restingHeartRateBpm! > 0;
 }
 
+/// A body weight Health holds, and when it was measured.
+class HealthWeight {
+  final double kg;
+  final DateTime measuredAt;
+  const HealthWeight(this.kg, this.measuredAt);
+}
+
 class HealthService {
   // MET value for traditional strength training from the 2011 Compendium of
   // Physical Activities (Ainsworth et al., Med Sci Sports Exerc 43(8):1575-81).
@@ -26,6 +34,14 @@ class HealthService {
   static const _strengthTrainingMet = 3.5;
   // Fallback flat rate when bodyweight is unknown (conservative estimate).
   static const _fallbackKcalPerMin = 5.0;
+
+  /// Resting, in the same METs: what the body burns anyway. A workout's
+  /// active calories, what Health counts as its burn, are the rest.
+  static const _restingMet = 1.0;
+
+  /// The workout into Health in one write, on Android
+  /// (health/HealthWorkout.kt) and iPhone (HealthWorkoutPlugin.swift).
+  static const _workoutChannel = MethodChannel('schlift/health_workout');
 
   static Future<HeartRateZoneProfile?>? _cachedZoneProfileFuture;
   static bool _healthPermissionRequestInFlight = false;
@@ -98,9 +114,10 @@ class HealthService {
     }
   }
 
-  /// The most recent body weight in Health, or null when there is none or
-  /// the WEIGHT read was never granted. Never prompts.
-  static Future<double?> readLatestBodyWeightKg() async {
+  /// The most recent body weight in Health and when it was measured, or
+  /// null when there is none or the WEIGHT read was never granted. Never
+  /// prompts.
+  static Future<HealthWeight?> readLatestBodyWeight() async {
     if (!_available) return null;
     try {
       AppLogger.instance.info('Health', 'readLatestBodyWeightKg', {
@@ -137,23 +154,23 @@ class HealthService {
         startTime: now.subtract(const Duration(days: 30)),
         endTime: now,
       );
-      double? weightKg = _latestNumericValueForType(recentPoints, type);
+      var latest = _latestPoint(recentPoints, type);
       AppLogger.instance.info('Health', 'weight recent read', {
         'points': recentPoints.length,
-        'weightKg': weightKg,
+        'found': latest != null,
       });
 
-      if (weightKg == null && Platform.isAndroid) {
+      if (latest == null && Platform.isAndroid) {
         try {
           final historicalPoints = await health.getHealthDataFromTypes(
             types: [type],
             startTime: now.subtract(const Duration(days: 365)),
             endTime: now,
           );
-          weightKg = _latestNumericValueForType(historicalPoints, type);
+          latest = _latestPoint(historicalPoints, type);
           AppLogger.instance.info('Health', 'weight historical read', {
             'points': historicalPoints.length,
-            'weightKg': weightKg,
+            'found': latest != null,
           });
         } catch (e) {
           debugPrint('Health: extended WEIGHT read failed: $e');
@@ -165,9 +182,9 @@ class HealthService {
 
       AppLogger.instance.info('Health', 'readLatestBodyWeightKg', {
         'phase': 'done',
-        'weightKg': weightKg,
+        'weightKg': latest?.kg,
       });
-      return weightKg != null && weightKg > 0 ? weightKg : null;
+      return latest;
     } catch (e, st) {
       debugPrint('Health: readLatestBodyWeightKg failed: $e\n$st');
       AppLogger.instance.error('Health', 'readLatestBodyWeightKg failed', {
@@ -188,76 +205,61 @@ class HealthService {
     return (durationMinutes * _fallbackKcalPerMin).round();
   }
 
-  /// Whether the platform stored the workout.
+  /// The calories over resting that [estimateCalories] counts: what the
+  /// training burned beyond what the body would have anyway, which is what
+  /// Health counts as a workout's burn.
+  static int estimateActiveCalories({
+    required double durationMinutes,
+    required double bodyWeightKg,
+  }) {
+    const activeShare =
+        (_strengthTrainingMet - _restingMet) / _strengthTrainingMet;
+    return (estimateCalories(
+              durationMinutes: durationMinutes,
+              bodyWeightKg: bodyWeightKg,
+            ) *
+            activeShare)
+        .round();
+  }
+
+  /// The finished workout into Health in one write: the session, the
+  /// active calories it burned and every heart-rate sample of it, all or
+  /// nothing (HealthKit's workout builder; one Health Connect insert). Its
+  /// records carry [workoutId], so writing it again replaces it. Whether the
+  /// platform stored it.
   static Future<bool> writeCompletedWorkout({
+    required String workoutId,
     required DateTime startTime,
     required DateTime endTime,
     required String title,
     required double bodyWeightKg,
+    required List<HeartRateSample> heartRate,
   }) async {
     if (!_available) return false;
-    debugPrint('Health: writeCompletedWorkout called');
-
-    final health = Health();
-    await health.configure();
-    debugPrint('Health: configured');
-
-    // Auth was requested once, comprehensively, by PermissionsService. Just
-    // attempt the write; it fails quietly if it was declined.
     final durationMinutes = endTime.difference(startTime).inSeconds / 60.0;
-    final calories = estimateCalories(
+    final activeKcal = estimateActiveCalories(
       durationMinutes: durationMinutes,
       bodyWeightKg: bodyWeightKg,
     );
-
-    debugPrint(
-      'Health: writing workout "$title", ${durationMinutes.toStringAsFixed(1)} min, $calories kcal',
-    );
-
-    final success = await health.writeWorkoutData(
-      activityType: Platform.isAndroid
-          ? HealthWorkoutActivityType.STRENGTH_TRAINING
-          : HealthWorkoutActivityType.TRADITIONAL_STRENGTH_TRAINING,
-      title: title,
-      start: startTime,
-      end: endTime,
-      totalEnergyBurned: calories,
-      totalEnergyBurnedUnit: HealthDataUnit.KILOCALORIE,
-    );
-
-    // Note: we deliberately do NOT read the workout back in-app to "confirm" it.
-    // The health plugin's workout read pulls associated Distance/Steps/Calories
-    // records too, which would force this strength-training app to request
-    // READ_DISTANCE/READ_STEPS — permissions it has no business asking for. A
-    // successful insert (result=true) is Health Connect's own confirmation that
-    // the record was stored; readability was verified out-of-band via the Health
-    // Connect UI.
-    debugPrint('Health: writeWorkoutData result=$success');
-    return success;
-  }
-
-  static Future<void> writeHeartRateSamples({
-    required String workoutId,
-    required List<HeartRateSample> samples,
-  }) async {
-    if (samples.isEmpty || !_available) return;
-
-    final health = Health();
-    await health.configure();
-
-    // Heart-rate write access is part of the single comprehensive request
-    // (PermissionsService). Just attempt the writes; never prompt per write.
-    for (final sample in samples) {
-      final ts = DateTime.fromMillisecondsSinceEpoch(sample.sampledAt.toInt());
-      await health.writeHealthData(
-        value: sample.bpm.toDouble(),
-        type: HealthDataType.HEART_RATE,
-        startTime: ts,
-        endTime: ts,
-        clientRecordId: 'lift_hr_${workoutId}_${sample.sampledAt.toInt()}',
-        clientRecordVersion: 1,
-      );
-    }
+    AppLogger.instance.info('Health', 'writeCompletedWorkout', {
+      'minutes': durationMinutes.round(),
+      'activeKcal': activeKcal,
+      'heartRateSamples': heartRate.length,
+    });
+    final stored = await _workoutChannel.invokeMethod<bool>('write', {
+      'workoutId': workoutId,
+      'startMs': startTime.millisecondsSinceEpoch,
+      'endMs': endTime.millisecondsSinceEpoch,
+      'title': title,
+      'activeKcal': activeKcal.toDouble(),
+      'heartRateAtMs': Int64List.fromList([
+        for (final s in heartRate) s.sampledAt.toInt(),
+      ]),
+      'heartRateBpm': Int32List.fromList([
+        for (final s in heartRate) s.bpm.round(),
+      ]),
+    });
+    return stored == true;
   }
 
   static Future<HeartRateZoneProfile?> readHeartRateZoneProfile() async {
@@ -365,6 +367,21 @@ class HealthService {
       debugPrint('Health: readHeartRateZoneProfile failed: $e\n$st');
       return null;
     }
+  }
+
+  /// The newest positive reading of [type] in [points], and when it was
+  /// measured.
+  static HealthWeight? _latestPoint(
+    List<HealthDataPoint> points,
+    HealthDataType type,
+  ) {
+    final matches = points.where((p) => p.type == type).toList()
+      ..sort((a, b) => b.dateTo.compareTo(a.dateTo));
+    for (final point in matches) {
+      final v = _numericValue(point);
+      if (v != null && v > 0) return HealthWeight(v.toDouble(), point.dateTo);
+    }
+    return null;
   }
 
   static double? _latestNumericValueForType(

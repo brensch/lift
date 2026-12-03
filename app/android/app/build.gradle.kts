@@ -110,6 +110,9 @@ dependencies {
     }
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     implementation("com.google.android.gms:play-services-wearable:19.0.0")
+    // Health Connect, as the health plugin has it: the workout, its energy
+    // and its heart rate in one insert (health/HealthWorkout.kt).
+    implementation("androidx.health.connect:connect-client:1.2.0-alpha06")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
     implementation("com.google.protobuf:protobuf-javalite:4.30.2")

@@ -1,0 +1,1 @@
+- Workouts reach Apple Health and Health Connect whole: the session, its calories and every heartbeat in one save, with the calories as active energy so Health shows them on the workout. Each workout also takes your weight from Health when Health's is newer than the one you entered, and a weight you enter always counts.
