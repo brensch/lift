@@ -52,20 +52,27 @@ Future<void> _open(WidgetTester tester) async {
   expect(find.text('row 0'), findsOneWidget);
 }
 
+/// An iPhone's lists bounce at the top, Android's don't: on iOS a pull
+/// down there only stretched the list and sprang back, never the sheet.
+const _both = TargetPlatformVariant({
+  TargetPlatform.iOS,
+  TargetPlatform.android,
+});
+
 void main() {
   testWidgets('a tall sheet still drags closed by its handle', (tester) async {
     await _open(tester);
     await tester.drag(find.byKey(const Key('handle')), const Offset(0, 500));
     await tester.pumpAndSettle();
     expect(find.text('row 0'), findsNothing);
-  });
+  }, variant: _both);
 
   testWidgets('pulled down past its top, it closes', (tester) async {
     await _open(tester);
     await tester.drag(find.text('row 2'), const Offset(0, 300));
     await tester.pumpAndSettle();
     expect(find.text('row 0'), findsNothing);
-  });
+  }, variant: _both);
 
   testWidgets('scrolled down, a pull scrolls back rather than closing', (
     tester,
@@ -76,5 +83,5 @@ void main() {
     await tester.drag(find.text('row 12'), const Offset(0, 200));
     await tester.pumpAndSettle();
     expect(find.text('row 12'), findsOneWidget, reason: 'still open');
-  });
+  }, variant: _both);
 }
