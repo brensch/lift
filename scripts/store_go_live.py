@@ -135,13 +135,25 @@ def send_play_live(args: argparse.Namespace, version: str) -> None:
             print(f"Play {track!r}: v{version} draft -> {status['status']}")
             release.pop("userFraction", None)
             release.update(status)
-            # The draft goes live; any other release on the track stays as
-            # it was (Play halts or completes the one it replaces).
+            # The draft goes live and replaces what was out: a track holds
+            # one completed release, so a full rollout is the track's only
+            # live one; a staged rollout keeps the last completed release
+            # serving everyone it hasn't reached. Other drafts stay.
+            keep_completed = status["status"] == "inProgress"
+            others = [
+                r
+                for r in releases
+                if r is not release
+                and (
+                    r.get("status") == "draft"
+                    or (keep_completed and r.get("status") == "completed")
+                )
+            ]
             edits.tracks().update(
                 packageName=args.package_name,
                 editId=edit_id,
                 track=track,
-                body={"track": track, "releases": releases},
+                body={"track": track, "releases": [release, *others]},
             ).execute()
             changed = True
         if args.dry_run or not changed:
