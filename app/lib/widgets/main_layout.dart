@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import '../gen/copy.dart';
 import '../providers/auth_provider.dart';
@@ -52,6 +53,7 @@ class MainLayout extends StatelessWidget {
               MenuProfile(
                 onEditProfile: () => open('/settings/profile-marker'),
               ),
+              const MenuLifetime(),
               // The pages, as rows like every other list in the app (the
               // Settings page's): an icon, the name, a line under each.
               FlatRow(
@@ -87,38 +89,44 @@ class MainLayout extends StatelessWidget {
                     top: BorderSide(color: context.tokens.hairline),
                   ),
                 ),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: FlatRow(
-                        icon: AppIcons.settings,
-                        large: true,
-                        label: copy.menu.settings,
-                        onTap: () => open('/settings'),
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FlatRow(
+                            icon: AppIcons.settings,
+                            large: true,
+                            label: copy.menu.settings,
+                            onTap: () => open('/settings'),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: copy.menu.logout,
+                          onPressed: () async {
+                            final sure = await confirmDialog(
+                              context,
+                              title: copy.menu.logoutTitle,
+                              body: copy.menu.logoutBody,
+                              confirm: copy.menu.logout,
+                              cancel: copy.menu.logoutCancel,
+                              destructive: true,
+                            );
+                            if (!sure || !context.mounted) return;
+                            Navigator.pop(context);
+                            authProvider.logout();
+                            context.go('/login');
+                          },
+                          icon: Icon(
+                            AppIcons.logout,
+                            size: context.tokens.size.titleLg,
+                            color: colorScheme.error,
+                          ),
+                        ),
+                      ],
                     ),
-                    IconButton(
-                      tooltip: copy.menu.logout,
-                      onPressed: () async {
-                        final sure = await confirmDialog(
-                          context,
-                          title: copy.menu.logoutTitle,
-                          body: copy.menu.logoutBody,
-                          confirm: copy.menu.logout,
-                          cancel: copy.menu.logoutCancel,
-                          destructive: true,
-                        );
-                        if (!sure || !context.mounted) return;
-                        Navigator.pop(context);
-                        authProvider.logout();
-                        context.go('/login');
-                      },
-                      icon: Icon(
-                        AppIcons.logout,
-                        size: context.tokens.size.titleLg,
-                        color: colorScheme.error,
-                      ),
-                    ),
+                    _VersionLine(onTap: () => open('/build-info')),
                   ],
                 ),
               ),
@@ -174,6 +182,43 @@ class MainLayout extends StatelessWidget {
       bottomNavigationBar: WorkoutBottomBar(
         key: ValueKey(wp.workout?.id ?? 'none'),
       ),
+    );
+  }
+}
+
+/// The app's version and the commit it was built from, small, over
+/// Settings. Tap for the build info.
+class _VersionLine extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _VersionLine({required this.onTap});
+
+  static const _gitHash = String.fromEnvironment(
+    'GIT_HASH',
+    defaultValue: 'dev',
+  );
+  static final _info = PackageInfo.fromPlatform();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return FutureBuilder<PackageInfo>(
+      future: _info,
+      builder: (context, snapshot) {
+        final version = snapshot.data?.version ?? '…';
+        return InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+            child: Text(
+              copy.menu.version
+                  .replaceAll('{version}', version)
+                  .replaceAll('{hash}', _gitHash),
+              style: t.mono(TextStyle(fontSize: t.size.small, color: t.muted)),
+            ),
+          ),
+        );
+      },
     );
   }
 }

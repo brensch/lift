@@ -27,6 +27,7 @@ import '../../logic/rotation_text.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
+import '../program/muscles_screen.dart';
 import '../../services/wearable_bridge_service.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/suggestion_screen.dart';
@@ -110,6 +111,21 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// The Edit sheet: the user's workouts and the library.
+  /// The muscles: which are tracked and the weekly volume each aims for.
+  /// Home's week is counted again on the way back.
+  Future<void> _editMuscles() async {
+    final wp = context.read<WorkoutProvider>();
+    await Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ChangeNotifierProvider.value(
+          value: wp,
+          child: const MusclesScreen(),
+        ),
+      ),
+    );
+    await _refresh();
+  }
+
   Future<void> _editTemplates() =>
       showTemplateLibrary(context, provider: context.read<WorkoutProvider>());
 
@@ -192,6 +208,7 @@ class _HomeScreenState extends State<HomeScreen> {
               id: 'home_volume',
               child: FlatSection(
                 label: copy.home.thisWeek,
+                onEdit: _editMuscles,
                 child: VolumeCard(
                   volume: home.volume,
                   recovery: home.recovery,
@@ -232,6 +249,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ],
                     ),
                 ],
+                onEdit: _editTemplates,
                 rotation: [
                   for (final template in templates)
                     if (template.inRotation) chip(template),
@@ -245,24 +263,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     selected: emptySelected,
                     onTap: () =>
                         setState(() => _selectedTemplateId = _emptyWorkoutId),
-                  ),
-                ],
-                actions: [
-                  // Straight to a blank workout of your own.
-                  _ActionChip(
-                    icon: AppIcons.add,
-                    label: copy.library.newButton,
-                    selected: false,
-                    onTap: () => _editTemplate(null),
-                  ),
-                  TutorialTarget(
-                    id: 'home_add',
-                    child: _ActionChip(
-                      icon: AppIcons.manage,
-                      label: copy.library.editButton,
-                      selected: false,
-                      onTap: _editTemplates,
-                    ),
                   ),
                 ],
               ),
@@ -337,16 +337,18 @@ class HomeHeader extends StatelessWidget {
 class _TemplateChips extends StatelessWidget {
   final List<Widget> rotation;
   final List<Widget> reserves;
-  final List<Widget> actions;
 
   /// What others suggested, waiting: a section of its own above the
   /// rotation, only while there's any.
   final List<Widget> suggested;
 
+  /// The rotation's and the reserves' pencil: the workouts, to manage.
+  final VoidCallback onEdit;
+
   const _TemplateChips({
     required this.rotation,
     required this.reserves,
-    required this.actions,
+    required this.onEdit,
     this.suggested = const [],
   });
 
@@ -363,6 +365,7 @@ class _TemplateChips extends StatelessWidget {
           FlatSection(label: copy.suggestions.heading, child: wrap(suggested)),
         FlatSection(
           label: l.rotationHeading,
+          onEdit: onEdit,
           child: rotation.isEmpty
               ? Text(
                   l.rotationEmptyHome,
@@ -372,16 +375,8 @@ class _TemplateChips extends StatelessWidget {
         ),
         FlatSection(
           label: l.reservesHeading,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (reserves.isNotEmpty) ...[
-                wrap(reserves),
-                const SizedBox(height: 12),
-              ],
-              wrap(actions),
-            ],
-          ),
+          onEdit: onEdit,
+          child: wrap(reserves),
         ),
       ],
     );
@@ -640,33 +635,30 @@ class VolumeCard extends StatelessWidget {
               color: context.tokens.panel,
             )
           : null,
-      child: Column(
-        children: [
+      child: _MuscleGrid(
+        cells: [
           for (final entry in volume)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3.5),
-              child: proportional
-                  ? _ShareRow(entry: entry, most: most)
-                  : _VolumeRow(
-                      entry: entry,
-                      recovery: recoveryByMuscle[entry.key],
-                      targeted: highlight.contains(entry.key),
-                      anySelected: highlight.isNotEmpty,
-                    ),
-            ),
+            proportional
+                ? _ShareCell(entry: entry, most: most)
+                : _WeekCell(
+                    entry: entry,
+                    recovery: recoveryByMuscle[entry.key],
+                    targeted: highlight.contains(entry.key),
+                    anySelected: highlight.isNotEmpty,
+                  ),
         ],
       ),
     );
   }
 }
 
-class _VolumeRow extends StatelessWidget {
+class _WeekCell extends StatelessWidget {
   final MuscleVolume entry;
   final MuscleRecoveryStatus? recovery;
   final bool targeted;
   final bool anySelected;
 
-  const _VolumeRow({
+  const _WeekCell({
     required this.entry,
     required this.recovery,
     required this.targeted,
@@ -675,6 +667,7 @@ class _VolumeRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
     final cs = Theme.of(context).colorScheme;
     final sets = entry.completedSets7d;
     final low = entry.targetLow.toDouble();
@@ -685,133 +678,135 @@ class _VolumeRow extends StatelessWidget {
     final inBand = sets >= low && sets <= high;
     final over = sets > high;
     final fill = over
-        ? context.tokens.overdue
+        ? t.overdue
         : inBand
-        ? context.tokens.ready
-        : context.tokens.outline;
-
+        ? t.ready
+        : t.outline;
     final recovering = recovery != null && !recovery!.recovered;
     // The selected workout's muscles are picked out in the primary orange.
-    final nameColor = targeted ? context.tokens.primary : cs.onSurface;
+    final nameColor = targeted ? t.primary : cs.onSurface;
 
-    final row = Row(
+    final cell = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
-          width: 96,
-          child: Text(
-            muscleShort(entry.key),
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: context.tokens.size.bodyLg,
-              fontWeight: context.tokens.weight.bold,
-              color: nameColor,
+        // The name, and at the right the hours it is still recovering.
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Expanded(
+              child: Text(
+                muscleShort(entry.key),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: t.size.small,
+                  fontWeight: t.weight.bold,
+                  color: nameColor,
+                ),
+              ),
             ),
-          ),
+            if (recovering)
+              Text(
+                '${recovery!.hoursRemaining}h',
+                style: TextStyle(
+                  fontSize: t.size.small,
+                  fontWeight: t.weight.heavy,
+                  color: targeted ? t.primary : t.muted,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+          ],
         ),
-        // Hours still recovering, just left of the bar; the slot is kept
-        // empty when there are none so every bar lines up.
+        const SizedBox(height: 3),
         SizedBox(
-          width: 52,
-          child: recovering
-              ? Align(
-                  alignment: Alignment.centerRight,
-                  child: _RecoveryChip(
-                    hours: recovery!.hoursRemaining.toInt(),
-                    urgent: targeted,
+          height: 5,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth;
+              return Stack(
+                children: [
+                  Container(
+                    decoration: BoxDecoration(
+                      color: cs.surfaceContainerHighest.withValues(alpha: 0.35),
+                      borderRadius: t.brXs,
+                    ),
                   ),
-                )
-              : null,
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: SizedBox(
-            height: 6,
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final width = constraints.maxWidth;
-                return Stack(
-                  children: [
-                    // Track with the 10–20 band zone tinted.
-                    Container(
+                  // The target band, tinted.
+                  Positioned(
+                    left: width * (low / trackMax),
+                    width: width * ((high - low) / trackMax),
+                    top: 0,
+                    bottom: 0,
+                    child: ColoredBox(color: t.ready.withValues(alpha: 0.10)),
+                  ),
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: width * (sets / trackMax).clamp(0.0, 1.0),
+                    child: Container(
                       decoration: BoxDecoration(
-                        color: cs.surfaceContainerHighest.withValues(
-                          alpha: 0.35,
-                        ),
-                        borderRadius: context.tokens.brXs,
+                        color: fill,
+                        borderRadius: t.brXs,
                       ),
                     ),
-                    Positioned(
-                      left: width * (low / trackMax),
-                      width: width * ((high - low) / trackMax),
-                      top: 0,
-                      bottom: 0,
-                      child: Container(
-                        color: context.tokens.ready.withValues(alpha: 0.10),
-                      ),
+                  ),
+                  // Tick at the band floor.
+                  Positioned(
+                    left: width * (low / trackMax) - 1,
+                    top: 0,
+                    bottom: 0,
+                    child: Container(
+                      width: 2,
+                      color: cs.onSurface.withValues(alpha: 0.28),
                     ),
-                    // The fill, inset like the mock's rounded pill.
-                    Positioned(
-                      left: 0,
-                      top: 2,
-                      bottom: 2,
-                      width: width * (sets / trackMax).clamp(0.0, 1.0),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: fill,
-                          borderRadius: context.tokens.brXs,
-                        ),
-                      ),
-                    ),
-                    // Tick at the band floor.
-                    Positioned(
-                      left: width * (low / trackMax) - 1,
-                      top: 0,
-                      bottom: 0,
-                      child: Container(
-                        width: 2,
-                        color: cs.onSurface.withValues(alpha: 0.28),
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        SizedBox(
-          width: 44,
-          child: Text(
-            sets % 1 == 0 ? sets.toStringAsFixed(0) : sets.toStringAsFixed(1),
-            textAlign: TextAlign.right,
-            style: TextStyle(
-              // In the target range the number goes green.
-              color: inBand
-                  ? context.tokens.ready
-                  : over
-                  ? cs.onSurface
-                  : cs.onSurface.withValues(alpha: 0.55),
-              fontSize: context.tokens.size.bodyLg,
-              fontWeight: context.tokens.weight.heavy,
-              fontFeatures: [FontFeature.tabularFigures()],
-            ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ],
     );
-
     // With a workout selected, untargeted muscles step back.
-    return Opacity(opacity: anySelected && !targeted ? 0.45 : 1.0, child: row);
+    return Opacity(opacity: anySelected && !targeted ? 0.45 : 1.0, child: cell);
   }
 }
 
-/// One muscle as a share: its name and a bar against [most], the
-/// largest of the card's. Nothing else.
-class _ShareRow extends StatelessWidget {
+/// The muscles three to a row, each a small name over a thin bar.
+class _MuscleGrid extends StatelessWidget {
+  final List<Widget> cells;
+
+  const _MuscleGrid({required this.cells});
+
+  static const _perRow = 3;
+  static const _gap = 14.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = (constraints.maxWidth - _gap * (_perRow - 1)) / _perRow;
+        return Wrap(
+          spacing: _gap,
+          runSpacing: 8,
+          children: [
+            for (final cell in cells) SizedBox(width: width, child: cell),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// One muscle's share of the most-trained one's sets ([most]): its name
+/// and a bar. Nothing else.
+class _ShareCell extends StatelessWidget {
   final MuscleVolume entry;
   final double most;
 
-  const _ShareRow({required this.entry, required this.most});
+  const _ShareCell({required this.entry, required this.most});
 
   @override
   Widget build(BuildContext context) {
@@ -820,80 +815,43 @@ class _ShareRow extends StatelessWidget {
     final share = most > 0
         ? (entry.completedSets7d / most).clamp(0.0, 1.0)
         : 0.0;
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
-          width: 96,
-          child: Text(
-            muscleShort(entry.key),
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: t.size.bodyLg,
-              fontWeight: t.weight.bold,
-              color: cs.onSurface,
-            ),
+        Text(
+          muscleShort(entry.key),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: t.size.small,
+            fontWeight: t.weight.bold,
+            color: cs.onSurface,
           ),
         ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: SizedBox(
-            height: 6,
-            child: Stack(
-              children: [
-                Container(
+        const SizedBox(height: 3),
+        SizedBox(
+          height: 4,
+          child: Stack(
+            children: [
+              Container(
+                decoration: BoxDecoration(
+                  color: cs.surfaceContainerHighest.withValues(alpha: 0.35),
+                  borderRadius: t.brXs,
+                ),
+              ),
+              FractionallySizedBox(
+                widthFactor: share,
+                child: Container(
                   decoration: BoxDecoration(
-                    color: cs.surfaceContainerHighest.withValues(alpha: 0.35),
+                    color: t.muted,
                     borderRadius: t.brXs,
                   ),
                 ),
-                FractionallySizedBox(
-                  widthFactor: share,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: t.muted,
-                      borderRadius: t.brXs,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ],
-    );
-  }
-}
-
-/// "14h" — hours until this muscle is recovered. Amber when the selected
-/// workout is about to train it anyway.
-class _RecoveryChip extends StatelessWidget {
-  final int hours;
-  final bool urgent;
-  const _RecoveryChip({required this.hours, required this.urgent});
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final color = urgent
-        ? context.tokens.primary
-        : cs.onSurface.withValues(alpha: 0.45);
-    final border = urgent
-        ? context.tokens.primary
-        : cs.outline.withValues(alpha: 0.6);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-      decoration: BoxDecoration(
-        border: Border.all(color: border),
-        borderRadius: context.tokens.brXs,
-      ),
-      child: Text(
-        '${hours}h',
-        style: TextStyle(
-          fontSize: context.tokens.size.small,
-          fontWeight: context.tokens.weight.heavy,
-          color: color,
-        ),
-      ),
     );
   }
 }
@@ -1083,6 +1041,7 @@ class SelectedTemplateCard extends StatelessWidget {
             padding: const EdgeInsets.only(right: 8),
             child: TutorialTarget(
               id: 'home_start',
+              radius: context.tokens.brMd,
               child: _StartButton(isStarting: isStarting, onStart: onStart),
             ),
           ),

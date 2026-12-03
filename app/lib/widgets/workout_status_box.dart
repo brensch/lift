@@ -507,7 +507,18 @@ class _UpNextState extends State<_UpNext> with SingleTickerProviderStateMixin {
   late final AnimationController _cycle = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 3),
-  )..repeat();
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Still when the phone asks for no animation.
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _cycle.stop();
+    } else if (!_cycle.isAnimating) {
+      _cycle.repeat();
+    }
+  }
 
   @override
   void dispose() {
@@ -519,31 +530,35 @@ class _UpNextState extends State<_UpNext> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final colors = t.series;
-    return AnimatedBuilder(
-      animation: _cycle,
-      builder: (context, _) {
-        // Glide from each palette colour to the next.
-        final at = _cycle.value * colors.length;
-        final from = colors[at.floor() % colors.length];
-        final to = colors[(at.floor() + 1) % colors.length];
-        final color = Color.lerp(from, to, at - at.floor())!;
-        return Container(
-          padding: widget.compact
-              ? const EdgeInsets.symmetric(horizontal: 5, vertical: 2)
-              : const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-          decoration: BoxDecoration(color: t.panel, borderRadius: t.brSm),
-          child: Text(
-            copy.workout.upNext,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: widget.compact ? t.size.caption : t.size.small,
-              fontWeight: t.weight.bold,
-              color: color,
-              height: widget.compact ? 1.0 : 1.1,
+    // It glides every frame for as long as someone is up next: it repaints
+    // alone, not the whole bar it sits in.
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _cycle,
+        builder: (context, _) {
+          // Glide from each palette colour to the next.
+          final at = _cycle.value * colors.length;
+          final from = colors[at.floor() % colors.length];
+          final to = colors[(at.floor() + 1) % colors.length];
+          final color = Color.lerp(from, to, at - at.floor())!;
+          return Container(
+            padding: widget.compact
+                ? const EdgeInsets.symmetric(horizontal: 5, vertical: 2)
+                : const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+            decoration: BoxDecoration(color: t.panel, borderRadius: t.brSm),
+            child: Text(
+              copy.workout.upNext,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: widget.compact ? t.size.caption : t.size.small,
+                fontWeight: t.weight.bold,
+                color: color,
+                height: widget.compact ? 1.0 : 1.1,
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

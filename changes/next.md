@@ -1,0 +1,5 @@
+- The menu shows your lifetime stats up top: workouts, total time, and how it splits into lifting, resting and yapping on the same bar as the timer page, with the app's version under Settings.
+- Home's muscles are now "Muscles worked, last 7 days", three to a row with each one's recovery countdown, and a pencil on each section takes you to change it.
+- Your workouts is a full page: rotation coverage at a glance, then your rotation and reserves, with New workout, Add workout and Ready-made plans each on a page of their own.
+- The walkthrough is shorter and highlights exactly what it's talking about, and the papers page is gone.
+- The app no longer starts a second copy of itself when opened from a link or another screen, and animates less while idle, so it runs lighter on older phones.

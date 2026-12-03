@@ -1,6 +1,6 @@
 /// One workout in a list, compact: a drag handle or a tick box (when it
 /// has one), the name (and, when asked, its lifts on one line under it,
-/// and a note under those), any actions, and a chevron that drops down
+/// and a note under those), any actions, and an info button that drops down
 /// what's in it — so a whole library fits on screen until you want detail. Onboarding's pick and Home's Manage sheet
 /// are the same rows.
 library;
@@ -40,6 +40,10 @@ class TemplateRow extends StatefulWidget {
   /// A muted line under the name and lifts; none when empty.
   final String note;
 
+  /// Room at the row's sides, inside its line: the page's margin for a row
+  /// whose line runs edge to edge.
+  final double inset;
+
   const TemplateRow({
     super.key,
     required this.name,
@@ -53,6 +57,7 @@ class TemplateRow extends StatefulWidget {
     this.leading,
     this.expandable = true,
     this.note = '',
+    this.inset = 2,
   });
 
   @override
@@ -76,10 +81,19 @@ class _TemplateRowState extends State<TemplateRow> {
             constraints: const BoxConstraints(minHeight: 48),
             decoration: BoxDecoration(
               border: Border(
-                bottom: BorderSide(color: cs.outline.withValues(alpha: 0.3)),
+                bottom: BorderSide(
+                  color: widget.inset > 2
+                      ? context.tokens.hairline
+                      : cs.outline.withValues(alpha: 0.3),
+                ),
               ),
             ),
-            padding: const EdgeInsets.fromLTRB(2, 0, 0, 0),
+            padding: EdgeInsets.fromLTRB(
+              widget.inset,
+              0,
+              widget.inset > 2 ? widget.inset - 8 : 0,
+              0,
+            ),
             child: Row(
               children: [
                 ?widget.leading,
@@ -133,8 +147,11 @@ class _TemplateRowState extends State<TemplateRow> {
                 if (widget.expandable)
                   IconButton(
                     onPressed: () => setState(() => _open = !_open),
-                    icon: Icon(_open ? AppIcons.expandUp : AppIcons.expandDown),
-                    color: cs.onSurface.withValues(alpha: 0.6),
+                    // What's in it: lit while it shows.
+                    icon: const Icon(AppIcons.info),
+                    color: _open
+                        ? cs.primary
+                        : cs.onSurface.withValues(alpha: 0.6),
                     visualDensity: VisualDensity.compact,
                   ),
               ],
@@ -142,8 +159,21 @@ class _TemplateRowState extends State<TemplateRow> {
           ),
         ),
         if (_open && widget.expandable)
-          Padding(
-            padding: EdgeInsets.fromLTRB(selected != null ? 36 : 2, 6, 12, 10),
+          // Lined up with the name, and its own line under it like a row's.
+          Container(
+            decoration: widget.inset > 2
+                ? BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: context.tokens.hairline),
+                    ),
+                  )
+                : null,
+            padding: EdgeInsets.fromLTRB(
+              (selected != null ? 34 : 0) + widget.inset,
+              8,
+              widget.inset > 2 ? widget.inset : 12,
+              12,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

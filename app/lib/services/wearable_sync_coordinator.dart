@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 
 import 'package:fixnum/fixnum.dart';
 
@@ -33,7 +34,7 @@ class WearableSyncCoordinator {
   final Map<String, WearSensorBatch> _pendingSensorBatches = {};
   final Set<String> _handledIntentIds = <String>{};
   bool _workoutEverLoaded = false;
-  String? _lastPublishedSnapshotKey;
+  Uint8List? _lastPublishedSnapshotKey;
   String? _lastWorkoutId;
   // Workout id we've already told the watch to end, so we send the dedicated end command
   // exactly once when a workout finishes (phone- or watch-initiated).
@@ -260,18 +261,21 @@ class WearableSyncCoordinator {
 
     if (snapshot == null) return;
     final snapshotKey = _snapshotPublishKey(snapshot);
-    if (!force && _lastPublishedSnapshotKey == snapshotKey) return;
+    final last = _lastPublishedSnapshotKey;
+    if (!force && last != null && listEquals(last, snapshotKey)) return;
     _lastPublishedSnapshotKey = snapshotKey;
     unawaited(_bridgeService.publishSnapshot(snapshot));
   }
 
-  String _snapshotPublishKey(WearWorkoutSnapshot snapshot) {
+  /// The snapshot's bytes without what changes every second: compared as
+  /// they are, not made into a string first.
+  Uint8List _snapshotPublishKey(WearWorkoutSnapshot snapshot) {
     final normalized = snapshot.deepCopy()
       ..emittedAt = Int64.ZERO
       ..elapsedText = '';
     if (normalized.hasYouCard()) {
       normalized.youCard = normalized.youCard.deepCopy()..timerText = '';
     }
-    return normalized.writeToBuffer().join(',');
+    return normalized.writeToBuffer();
   }
 }

@@ -7,6 +7,7 @@ import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/logic/rotation_text.dart';
 import 'package:schlift/providers/auth_provider.dart';
 import 'package:schlift/screens/home/home_screen.dart';
+import 'package:schlift/screens/home/template_library_sheet.dart';
 import 'package:schlift/widgets/template_row.dart';
 import 'package:schlift/services/auth_service.dart';
 import 'package:schlift/services/grpc_client.dart';
@@ -73,7 +74,7 @@ Future<void> settle(WidgetTester tester, bool Function() done) async {
   }
 }
 
-final _sheet = find.byType(DraggableScrollableSheet);
+final _sheet = find.byType(TemplateLibraryPage);
 Finder _inSheet(Finder f) => find.descendant(of: _sheet, matching: f);
 
 /// Drag the sheet's list until [target] is built, letting the core answer
@@ -87,7 +88,8 @@ Future<void> scrollSheetTo(
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 50)),
     );
-    await tester.drag(_inSheet(find.byType(Scrollable)).first, Offset(0, -by));
+    // The page on top: the ones under it are offstage.
+    await tester.drag(find.byType(Scrollable).first, Offset(0, -by));
     await tester.pump();
   }
   await tester.ensureVisible(target);
@@ -96,13 +98,41 @@ Future<void> scrollSheetTo(
 
 /// Open the Manage sheet and wait for the library.
 Future<void> openSheet(WidgetTester tester) async {
-  await tester.tap(find.text(copy.library.editButton));
+  // The rotation's pencil (the first is the week's).
+  await tester.tap(find.byIcon(AppIcons.edit).at(1));
   await settle(
     tester,
     () =>
         _sheet.evaluate().isNotEmpty &&
         _inSheet(find.byType(CircularProgressIndicator)).evaluate().isEmpty,
   );
+}
+
+/// From the workouts page, the library's page (or the plans'); wait for
+/// the library.
+Future<void> openAdd(WidgetTester tester, {bool plans = false}) async {
+  final label = plans ? copy.library.plansHeading : copy.library.addWorkout;
+  await scrollSheetTo(tester, find.text(label), 200);
+  await tester.tap(find.text(label));
+  final page = find.byType(AddWorkoutPage);
+  await settle(
+    tester,
+    () =>
+        page.evaluate().isNotEmpty &&
+        find
+            .descendant(
+              of: page,
+              matching: find.byType(CircularProgressIndicator),
+            )
+            .evaluate()
+            .isEmpty,
+  );
+}
+
+/// Back from the page on top.
+Future<void> back(WidgetTester tester) async {
+  await tester.tap(find.byIcon(AppIcons.back));
+  await tester.pumpAndSettle();
 }
 
 /// The chips in their groups, the suggestion's reason, and the Manage
@@ -119,9 +149,8 @@ void main() {
     );
     expect(suggested.inRotation, isTrue);
 
-    // Chips in three groups: the rotation under its title, the reserves
-    // (and the Empty workout) under theirs, then New and Manage on a line
-    // of their own.
+    // Chips in two groups: the rotation under its title, the reserves
+    // (and the blank workout) under theirs.
     final l = copy.library;
     double y(Finder f) => tester.getTopLeft(f).dy;
     double chipY(String name) => y(find.widgetWithText(TemplateChip, name));
@@ -131,10 +160,7 @@ void main() {
     expect(chipY('StrongLifts A'), lessThan(reservesTitle));
     expect(chipY('StrongLifts B'), lessThan(reservesTitle));
     expect(chipY('Arms'), greaterThan(reservesTitle));
-    final empty = y(find.text('Empty'));
-    expect(empty, greaterThan(reservesTitle));
-    expect(y(find.text(l.newButton)), greaterThan(empty));
-    expect(y(find.text(l.editButton)), y(find.text(l.newButton)));
+    expect(y(find.text(copy.home.emptyChip)), greaterThan(reservesTitle));
     expect(find.byType(Divider), findsNothing);
 
     // The reason under the suggested template's name, from the core's
@@ -177,12 +203,12 @@ void main() {
 
     await openSheet(tester);
 
-    // The check: the owner's line above the bars of one lap's shares per
+    // The check: its heading above the bars of one lap's shares per
     // muscle, and only the warnings that apply; no gap line.
     final r = copy.rotation;
     final check = h.provider.rotationCheck!;
     final names = {for (final t in h.provider.templates) t.id: t.name};
-    final body = inSheet(find.text(r.checkBody));
+    final body = inSheet(find.text(r.coverage));
     expect(body, findsOneWidget);
     final bars = inSheet(find.byType(VolumeCard));
     expect(bars, findsOneWidget);
@@ -224,16 +250,21 @@ void main() {
     );
     expect(inSheet(find.byType(Checkbox)), findsNothing);
 
-    // + adds a library workout to the rotation, and its library row is
-    // gone.
+    // + adds a library workout to the rotation and goes back to the
+    // workouts, where it is.
+    await openAdd(tester);
     await scrollTo(rowIcon('Big Three', l.addToPlan), 200);
     await tester.tap(rowIcon('Big Three', l.addToPlan));
     await settle(
       tester,
-      () => h.provider.templates.any((t) => t.name == 'Big Three'),
+      () =>
+          h.provider.templates.any((t) => t.name == 'Big Three') &&
+          find.byType(AddWorkoutPage).evaluate().isEmpty,
     );
+    await tester.pumpAndSettle();
     expect(named('Big Three').inRotation, isTrue);
-    expect(rowIcon('Big Three', l.addToPlan), findsNothing);
+    expect(find.byType(AddWorkoutPage), findsNothing);
+    expect(rowIcon('Big Three', l.delete), findsOneWidget);
 
     // The list is [Rotation, A, B, Big Three, Reserves, Arms]. A drag
     // (through the list's own callback) of B past the Reserves heading makes
@@ -257,7 +288,9 @@ void main() {
     await settle(tester, () => named('Arms').inRotation);
     expect(names_(true), ['Arms', 'StrongLifts A', 'Big Three']);
     expect(names_(false), ['StrongLifts B']);
-    // Home's chips follow the same order.
+    // Home's chips follow the same order, back on Home.
+    await tester.tap(find.byIcon(AppIcons.back));
+    await tester.pumpAndSettle();
     expect(
       tester.getTopLeft(find.widgetWithText(TemplateChip, 'Arms')).dx,
       lessThan(
@@ -266,12 +299,14 @@ void main() {
             .dx,
       ),
     );
+    await openSheet(tester);
 
     // Emptying the reserves leaves a line to drop on.
     drag(5, 1);
     await settle(tester, () => named('StrongLifts B').inRotation);
     expect(names_(false), isEmpty);
-    await scrollTo(inSheet(find.text(l.dropHere)), -200);
+    // Opened again, the page is at its top: down to the reserves.
+    await scrollTo(inSheet(find.text(l.dropHere)), 200);
     expect(inSheet(find.text(l.dropHere)), findsOneWidget);
 
     // Delete removes one; a library workout goes without asking.
@@ -300,10 +335,12 @@ void main() {
 
     // So does a library row: Lower adds calves and core, Arms (back on
     // offer) nothing.
+    await openAdd(tester);
     await scrollTo(row('Lower'), 200);
     expect(note('Lower'), additionLine(['calves', 'core']));
     await scrollTo(rowIcon('Arms', l.addToPlan), 200);
     expect(note('Arms'), isEmpty);
+    await back(tester);
 
     // Core goes (a library workout, without asking) and is back on offer.
     await scrollTo(rowIcon('Core', l.delete), -200);
@@ -312,6 +349,7 @@ void main() {
       tester,
       () => h.provider.templates.every((t) => t.name != 'Core'),
     );
+    await openAdd(tester);
     await scrollTo(rowIcon('Core', l.addToPlan), 200);
     expect(note('Core'), core);
   });
@@ -350,9 +388,10 @@ void main() {
         .toList();
     expect(shares.length, card.volume.length);
     expect(shares.reduce((a, b) => a! > b! ? a : b), 1.0);
+    // Home, under the page.
     final home = find.descendant(
-      of: find.byType(HomeScreen),
-      matching: find.byType(VolumeCard),
+      of: find.byType(HomeScreen, skipOffstage: false),
+      matching: find.byType(VolumeCard, skipOffstage: false),
     );
     expect(tester.widget<VolumeCard>(home.first).proportional, isFalse);
   });
@@ -369,30 +408,35 @@ void main() {
         find.descendant(of: plan(id), matching: f);
 
     // StrongLifts is what the rotation is; the others can be applied.
+    await openAdd(tester, plans: true);
     await scrollSheetTo(tester, plan('push_pull_legs'), 200);
     expect(inPlan('stronglifts', find.text(l.planCurrent)), findsOneWidget);
-    expect(inPlan('stronglifts', find.byTooltip(l.applyPlan)), findsNothing);
+    expect(inPlan('stronglifts', find.text(l.usePlan)), findsNothing);
     expect(
       inPlan('push_pull_legs', find.text('Push · Pull · Legs')),
       findsOneWidget,
     );
 
-    await tester.tap(inPlan('push_pull_legs', find.byTooltip(l.applyPlan)));
+    await tester.tap(inPlan('push_pull_legs', find.text(l.usePlan)));
     List<String> names(bool main) => [
       for (final t in h.provider.templates)
         if (t.inRotation == main) t.name,
     ];
     await settle(tester, () => names(true).join() == 'PushPullLegs');
+    await tester.pumpAndSettle();
     expect(names(true), ['Push', 'Pull', 'Legs']);
     expect(names(false), ['StrongLifts A', 'StrongLifts B', 'Arms']);
+    // Back on the workouts; the library says which plan is the rotation.
+    expect(find.byType(AddWorkoutPage), findsNothing);
+    await openAdd(tester, plans: true);
     await scrollSheetTo(tester, plan('push_pull_legs'), 200);
     expect(inPlan('push_pull_legs', find.text(l.planCurrent)), findsOneWidget);
-    expect(inPlan('stronglifts', find.byTooltip(l.applyPlan)), findsOneWidget);
+    expect(inPlan('stronglifts', find.text(l.usePlan)), findsOneWidget);
 
     // Home's chips: the plan's three under the rotation's heading, the
     // old rotation under the reserves'.
-    await tester.tap(find.byIcon(AppIcons.close));
-    await tester.pumpAndSettle();
+    await back(tester);
+    await back(tester);
     double y(Finder f) => tester.getTopLeft(f).dy;
     double chipY(String name) => y(find.widgetWithText(TemplateChip, name));
     final reserves = y(find.text(l.reservesHeading));

@@ -83,8 +83,8 @@ class _SetCircleState extends State<SetCircle>
   );
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
     _syncPulse();
   }
 
@@ -95,7 +95,9 @@ class _SetCircleState extends State<SetCircle>
   }
 
   void _syncPulse() {
-    if (widget.state == SetCircleState.lifting) {
+    // Still when the phone asks for no animation.
+    if (widget.state == SetCircleState.lifting &&
+        !MediaQuery.disableAnimationsOf(context)) {
       if (!_pulse.isAnimating) _pulse.repeat(reverse: true);
     } else if (_pulse.isAnimating) {
       _pulse.stop();
@@ -136,55 +138,59 @@ class _SetCircleState extends State<SetCircle>
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
         onLongPress: widget.onLongPress,
-        child: AnimatedBuilder(
-          animation: _pulse,
-          builder: (context, child) => DecoratedBox(
-            decoration: ShapeDecoration(
-              shape: shape,
-              shadows: widget.state == SetCircleState.lifting
-                  ? [
-                      BoxShadow(
-                        color: t.lifting.withValues(alpha: 0.28),
-                        spreadRadius: 6 * _pulse.value,
-                      ),
-                    ]
-                  : null,
+        // The pulse repaints the circle alone, not the card or bar it's in:
+        // it beats for the whole of a set.
+        child: RepaintBoundary(
+          child: AnimatedBuilder(
+            animation: _pulse,
+            builder: (context, child) => DecoratedBox(
+              decoration: ShapeDecoration(
+                shape: shape,
+                shadows: widget.state == SetCircleState.lifting
+                    ? [
+                        BoxShadow(
+                          color: t.lifting.withValues(alpha: 0.28),
+                          spreadRadius: 6 * _pulse.value,
+                        ),
+                      ]
+                    : null,
+              ),
+              child: child,
             ),
-            child: child,
-          ),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 140),
-            width: size,
-            height: size,
-            alignment: Alignment.center,
-            decoration: ShapeDecoration(
-              color: fill,
-              shape: shape.copyWith(
-                side: BorderSide(
-                  color: quiet ? ring.withValues(alpha: 0.6) : ring,
-                  width: widget.state == SetCircleState.next
-                      ? SetCircle.outlineNext
-                      : SetCircle.outline,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 140),
+              width: size,
+              height: size,
+              alignment: Alignment.center,
+              decoration: ShapeDecoration(
+                color: fill,
+                shape: shape.copyWith(
+                  side: BorderSide(
+                    color: quiet ? ring.withValues(alpha: 0.6) : ring,
+                    width: widget.state == SetCircleState.next
+                        ? SetCircle.outlineNext
+                        : SetCircle.outline,
+                  ),
                 ),
               ),
-            ),
-            // "120s" in a circle sized for "12": the longer ones shrink.
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 7),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  widget.text ??
-                      (widget.state == SetCircleState.skipped
-                          ? '–'
-                          : '${widget.number}'),
-                  maxLines: 1,
-                  style: t.mono(
-                    TextStyle(
-                      fontSize: t.size.titleLg,
-                      fontWeight: t.weight.bold,
-                      color: ink,
-                      height: 1,
+              // "120s" in a circle sized for "12": the longer ones shrink.
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 7),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    widget.text ??
+                        (widget.state == SetCircleState.skipped
+                            ? '–'
+                            : '${widget.number}'),
+                    maxLines: 1,
+                    style: t.mono(
+                      TextStyle(
+                        fontSize: t.size.titleLg,
+                        fontWeight: t.weight.bold,
+                        color: ink,
+                        height: 1,
+                      ),
                     ),
                   ),
                 ),

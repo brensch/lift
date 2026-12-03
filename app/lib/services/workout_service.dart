@@ -389,12 +389,19 @@ class WorkoutServiceWrapper {
   Future<List<LibraryTemplate>> listTemplateLibrary() async =>
       (await templateLibrary()).templates;
 
-  /// The template library and the ready-made plans made from it.
-  Future<ListTemplateLibraryResponse> templateLibrary() => _call(
-    'ListTemplateLibrary',
-    ListTemplateLibraryRequest(),
-    ListTemplateLibraryResponse.fromBuffer,
-  );
+  /// The template library and the ready-made plans made from it. The
+  /// same for everyone while the app runs (it is built into the core), so
+  /// asked for once: a big answer, slow to decode, kept from then on.
+  Future<ListTemplateLibraryResponse> templateLibrary() => _library ??=
+      _call(
+        'ListTemplateLibrary',
+        ListTemplateLibraryRequest(),
+        ListTemplateLibraryResponse.fromBuffer,
+      )..catchError((Object _) {
+        _library = null;
+        return ListTemplateLibraryResponse();
+      });
+  Future<ListTemplateLibraryResponse>? _library;
 
   /// Makes a ready-made plan the rotation: entries the user lacks are
   /// added, the rest become reserves.

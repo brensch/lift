@@ -4,11 +4,9 @@ import '../gen/copy.dart';
 import '../theme/app_icons.dart';
 import '../widgets/common/flat.dart';
 import 'maths_screen.dart';
-import 'science_screen.dart';
 import 'tutorial_screen.dart';
 
-/// The walkthrough and the reading behind the app, a page of its own on the
-/// menu.
+/// The walkthrough and the calorie maths, a page of their own on the menu.
 class LearnScreen extends StatelessWidget {
   const LearnScreen({super.key});
 
@@ -24,12 +22,6 @@ class LearnScreen extends StatelessWidget {
             label: copy.learn.tutorial,
             subtitle: copy.learn.tutorialSub,
             onTap: () => _push(context, 'tutorial', const TutorialScreen()),
-          ),
-          FlatRow(
-            icon: AppIcons.science,
-            label: copy.learn.science,
-            subtitle: copy.learn.scienceSub,
-            onTap: () => _push(context, 'science', const ScienceScreen()),
           ),
           FlatRow(
             icon: AppIcons.maths,

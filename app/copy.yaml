@@ -10,7 +10,6 @@ tutorial:
   next: Next
   previous: Back
   finish: Let's schlift
-  papers_button: Read the papers
 
   # The walkthrough runs over the real screens with a sample account behind
   # them. Each step points at one `target` (an id the screens know: see
@@ -24,9 +23,6 @@ tutorial:
     - target: home_templates
       title: Pick your workout
       body: The star is today's suggestion from your programme. You can ignore that though and just do butt again if you want.
-    - target: home_add
-      title: Need more options?
-      body: We're spoilt for choice in today's society. Continue being spoilt by browsing the lovingly curated set of workouts to add to your rotation, or make your own.
     - target: home_start
       title: Start
       body: Pressing Start is how you Start. Let's get schlifting!
@@ -34,10 +30,11 @@ tutorial:
 # The template library: templates/library.yaml, offered during setup and
 # from the Manage chip on the home screen.
 library:
-  # The home chip that opens a blank workout of your own. Placeholder.
-  new_button: New
-  # The home chip that opens the sheet. Placeholder.
-  edit_button: Manage
+  # The Manage page's first row: a blank workout of your own. Placeholder.
+  new_workout: New workout
+  # A row on the Manage page, and the title of the page it opens: the library's
+  # plans and workouts. Placeholder.
+  add_workout: Add workout
   sheet_title: Your workouts
   # The groups, on Home's chips and in the sheet: the rotation (what the
   # suggestion picks from) and the reserves (saved, never suggested).
@@ -46,22 +43,21 @@ library:
   # Under each heading in the Manage sheet.
   rotation_description: The workouts the app picks from when suggesting the best workout to do next.
   reserves_description: In case you want to sneak a cheeky butt sesh, keep it here ready to choose.
-  # The sheet's last section: library workouts the user doesn't have yet.
-  add_heading: Add
   # Home, when nothing is in the rotation. Placeholder.
-  rotation_empty_home: Nothing in the rotation. Manage puts some in.
+  rotation_empty_home: Nothing in the rotation. The pencil puts some in.
   # An empty section in the sheet, where a workout can be dropped.
   # Placeholder.
   drop_here: Drag a workout here
   # The sheet's library rows: + adds it to the rotation. Placeholder.
   add_to_plan: Add to the rotation
-  # Under Add, first: ready-made rotations, one tap each. Applying one
-  # makes its workouts the rotation and moves the rest to the reserves.
-  # Placeholders.
+  # A row on the Manage page and the title of its page: ready-made
+  # rotations. Using one makes its workouts the rotation and moves the rest
+  # to the reserves. Placeholders.
   plans_heading: Ready-made plans
-  apply_plan: Make this the rotation
   # A ready-made plan whose workouts are the rotation already.
   plan_current: Current
+  # The button beside each ready-made plan: makes it the rotation. Placeholder.
+  use_plan: Use
   # Marks a workout as the user's own, on home and in the sheet.
   personal: Personalised
   remove: Remove
@@ -102,7 +98,8 @@ rotation:
   scheduled_in: "On your programme in {days} days. Rest up."
   # The rotation check, at the top of the sheet: this line, the bars of
   # one lap of the rotation's sets per muscle, then any warnings.
-  check_body: "Here's what an average rotation would work. Got enough butt in it? Legs? Biceps? Move things into your rotation that we cycle through to make sure you're sculpting the right bits."
+  # Its heading. Placeholder.
+  coverage: Rotation coverage
   overlap: "{a} and {b} share {shared} of {of} lifts."
   # Under a reserve's or a library workout's lifts, when it trains muscles
   # the rotation trains none of. {muscles} is "calves" or "calves and
@@ -642,6 +639,13 @@ menu:
   logout_body: This is permanent until you log back in again
   logout_cancel: Cancel
   settings: Settings
+  # The heading over your totals at the top of the menu, and their labels.
+  # Placeholders.
+  lifetime: Lifetime stats
+  workouts: Workouts
+  time: Time
+  # The app's version, above Settings; tap for the build info. Placeholder.
+  version: "v{version} · {hash}"
   connect_ai: Connect AI
   # The tooltip of the multiplayer button (home and the workout's top row).
   multiplayer: Multiplayer
@@ -852,12 +856,13 @@ progress:
 home:
   # Both cards' button. (workout.start is the set circle's and the watch's.)
   start: Start
-  # Over the muscle tracker, beside the menu button. Placeholder.
-  this_week: This week
+  # Over the muscle tracker: a rolling window (volume.window_days), not
+  # the calendar week.
+  this_week: Muscles worked, last 7 days
   # The freestyle workout: its chip, and its card.
-  empty_chip: Empty
+  empty_chip: Blank workout
   empty_title: "Don't tell me what to do"
-  empty_body: I'll add exercises as I go. The app still brings the weights, sets and reps for whatever you pick.
+  empty_body: I'll add exercises as I go.
   # The card menu, on a workout of your own.
   edit: Edit
   # Asked before a workout is removed from Home. {name} is its name.
@@ -1092,51 +1097,8 @@ learn:
   title: Learn
   tutorial: Tutorial
   tutorial_sub: The walkthrough again
-  science: Workout science
-  science_sub: The papers behind the app
   maths: Calorie maths
   maths_sub: How burn is worked out
-
-# Learn → Workout science: what the plan is built on. The papers
-# cited under each section stay in the code, by id. Placeholders.
-science:
-  title: 🧠 Workout science
-  intro: "Every number I give you comes from one estimate per lift and the time you said you have. The studies behind it are below."
-  sections:
-    - id: kinds
-      title: "Three kinds of lift"
-      body: "Barbell compounds are heavy: 5–8 reps, 3:00 rest, warmups first. Every other loaded lift is 8–12 reps with 2:00. Bodyweight and core are 5–15 reps with 1:30. Heavy is better for strength. For size, anything from about 6 to 30 reps works if it's hard. Long rest beats short on the big lifts."
-    - id: max
-      title: "Your estimated max"
-      body: "Each lift has one number: the most I think you could lift once. For bodyweight lifts it's the most reps in a set. I work it out from every set you've logged, assuming one rep left in the tank and a bit of fatigue per set. Hit every rep and it goes up a rep's worth. Miss one and it drops to what you actually showed. Stop early, or lower the weight yourself, and it stays put."
-    - id: reps
-      title: "Reps and weight"
-      body: "I keep you at the weight you did last time, for as many reps as your max covers. Past the top of the range, the weight goes up a step. Under the bottom, it comes down to what you can do. So you add a rep a session, then a plate. More reps works about as well as more weight."
-    - id: sets
-      title: "Sets: three a lift"
-      body: "Every lift gets three working sets unless your programme says otherwise. Short on time? Do fewer, or ask your AI to change it. I time your sets and rests, and once I have ten of each I use yours instead of my guesses, so the length on each workout's card gets more accurate."
-    - id: volume
-      title: "Weekly volume: 10–20 sets per muscle"
-      body: "Ten hard sets a week per muscle beats fewer. Past twenty you're mostly just tired. That's the band on the home screen."
-    - id: time_off
-      title: "Time off"
-      body: "Strength holds for about three weeks. Away from a lift longer than that and I cut its max to 90%. Six weeks, 80%. It comes back fast."
-    - id: first_time
-      title: "The first time"
-      body: "A lift you've never done starts from the weight your emoji picked, or wherever you tell me to start. Sets of 5 from 60% of it, 10% heavier each set, until you miss a rep. Six sets at most. Get all 5 and I ask how many more you had in you. 0–1 and we're done there. 2–4, the next set goes up as usual. 5+, it jumps about a fifth, to roughly one rep short of what you showed. Or type exactly how much to add and the next set goes up by that. Don't answer and it goes up as usual. Under 3 reps and it was too heavy, which tells me nothing, so the next set is a fifth lighter (never back down to one you already did all 5 of). 3 or 4 reps and we're done. The set you got 3 or 4 on, or the one you said 0–1 on, tells me your max, and the rest of the workout comes from that. Bodyweight lifts start at the bottom of the range."
-    - id: overrides
-      title: "Your own numbers"
-      body: "Tap a lift in a workout's editor to give it your own weight and reps, and sets if you want. I work out the max that means and carry on from there. Take them off and I go back to your history."
-    - id: no_drops
-      title: "No automatic drops"
-      body: "I never lower a weight during a workout. Missed reps? Rest and go again. Cooked? Lower it yourself. I'll take the hint next time."
-    - id: warmups
-      title: "Warmups"
-      body: "Heavy lifts get four warmup sets at about 40, 55, 70 and 85% of the working weight. Everything else warms itself up."
-    - id: recovery
-      title: "Recovery"
-      body: "Big muscles take about 48 hours, arms and shoulders 36, calves and core 24. The amber marker is a suggestion, not a bouncer."
-  honesty: "Honesty note: the effects in these studies are small and most of them are short. Good programs barely differ. Showing up beats all of it, so I kept it simple."
 
 # Learn → Calorie maths: how a workout's burn is worked out. {…} are
 # substituted by the code; the formula's symbols stay in the code.

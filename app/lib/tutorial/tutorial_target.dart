@@ -10,6 +10,12 @@ import 'package:flutter/widgets.dart';
 class TutorialRegistry extends ChangeNotifier {
   final Map<String, BuildContext> _targets = {};
 
+  /// The corners of [id]'s widget, so the highlight is its shape.
+  BorderRadius radiusFor(String id) {
+    final widget = contextFor(id)?.widget;
+    return widget is TutorialTarget ? widget.radius : BorderRadius.zero;
+  }
+
   BuildContext? contextFor(String id) {
     final ctx = _targets[id];
     return ctx != null && ctx.mounted ? ctx : null;
@@ -50,7 +56,15 @@ class TutorialTarget extends StatefulWidget {
   final String id;
   final Widget child;
 
-  const TutorialTarget({super.key, required this.id, required this.child});
+  /// The child's corners: the highlight cut to the same shape.
+  final BorderRadius radius;
+
+  const TutorialTarget({
+    super.key,
+    required this.id,
+    required this.child,
+    this.radius = BorderRadius.zero,
+  });
 
   @override
   State<TutorialTarget> createState() => _TutorialTargetState();

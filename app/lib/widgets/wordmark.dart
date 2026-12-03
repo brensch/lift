@@ -74,6 +74,11 @@ class _WobblyLetterState extends State<_WobblyLetter>
   late final List<double> _phases;
   late final List<double> _speeds;
 
+  /// Frames a second the drift is drawn at. It moves a few pixels over
+  /// seconds, so 20 looks as smooth as 60 at a third of the work: the
+  /// wordmark is on Home for as long as Home is open.
+  static const _fps = 20;
+
   /// Seconds for the first wave to come round once.
   static const _period = 13.0;
 
@@ -86,9 +91,20 @@ class _WobblyLetterState extends State<_WobblyLetter>
     super.initState();
     _phases = [for (var i = 0; i < 6; i++) widget.rng.nextDouble() * 2 * pi];
     _speeds = [for (var i = 0; i < 3; i++) 0.7 + widget.rng.nextDouble() * 0.6];
-    _ticker = createTicker(
-      (elapsed) => _seconds.value = elapsed.inMicroseconds / 1e6,
-    )..start();
+    _ticker = createTicker((elapsed) {
+      final t = elapsed.inMicroseconds / 1e6;
+      if (t - _seconds.value >= 1 / _fps) _seconds.value = t;
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Still when nothing would move, or the phone asks for no animation.
+    final still =
+        widget.maxOffset == 0 || MediaQuery.disableAnimationsOf(context);
+    if (still && _ticker.isActive) _ticker.stop();
+    if (!still && !_ticker.isActive) _ticker.start();
   }
 
   @override

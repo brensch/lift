@@ -374,8 +374,14 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
         stateAt(snapshot, _nowSecs) == WorkoutState.WORKOUT_STATE_RESTING) {
       return;
     }
-    unawaited(_reload());
+    // One at a time: on a slow phone the answer can take longer than the
+    // tick, which would otherwise ask again every second until it came.
+    if (_reloading) return;
+    _reloading = true;
+    unawaited(_reload().whenComplete(() => _reloading = false));
   }
+
+  bool _reloading = false;
 
   void _applyStateSnapshot(WorkoutStateSnapshot? snapshot) {
     final oldRestUntil = _snapshot?.restUntil.toInt();
