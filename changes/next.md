@@ -1,0 +1,1 @@
+- The train-together sheet can always be dragged closed: by its handle, or by pulling its content down from the top, even when it's taller than the screen (as on a smaller iPhone), and it no longer reaches up under the status bar.
