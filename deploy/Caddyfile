@@ -64,15 +64,15 @@ schlift.com {
     }
 
     # Native gRPC here is an app from before its own listener (0.22 and
-    # older). Served until the app that dials the listener is the one the
-    # stores give; then MIN_APP_VERSION goes up and this answers
-    # `import update_required` instead (deploy/README.md).
+    # older): every app the stores give dials the listener, and
+    # MIN_APP_VERSION is past them, so this answers "update required"
+    # without reaching the backend (deploy/README.md).
     @grpc {
         method POST
         path /workout.v1.*
     }
     handle @grpc {
-        import backend 127.0.0.1:50051
+        import update_required
     }
 
     # Redirect old paths
@@ -129,15 +129,15 @@ dev.schlift.com {
     }
 
     # Native gRPC here is an app from before its own listener (0.22 and
-    # older). Served until the app that dials the listener is the one the
-    # stores give; then MIN_APP_VERSION goes up and this answers
-    # `import update_required` instead (deploy/README.md).
+    # older): every app the stores give dials the listener, and
+    # MIN_APP_VERSION is past them, so this answers "update required"
+    # without reaching the backend (deploy/README.md).
     @grpc {
         method POST
         path /workout.v1.*
     }
     handle @grpc {
-        import backend 127.0.0.1:50052
+        import update_required
     }
 
     # The website built from the commit the dev backend runs
