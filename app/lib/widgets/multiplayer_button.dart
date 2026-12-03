@@ -17,6 +17,9 @@ void showMultiplayerSheet(BuildContext context) {
     routeSettings: const RouteSettings(name: 'sheet/multiplayer'),
     isScrollControlled: true,
     useRootNavigator: true,
+    // Never up under the status bar: the space above stays the page, a
+    // tap there closes it.
+    useSafeArea: true,
     builder: (context) => const MultiplayerModal(),
   );
 }
