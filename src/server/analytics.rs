@@ -42,7 +42,7 @@ fn training_stats(
     accounts: Vec<(AccountRow, Training)>,
     together: &HashSet<String>,
     days: i32,
-    since: i64,
+    since_ms: i64,
 ) -> GetTrainingStatsResponse {
     let mut response = GetTrainingStatsResponse {
         days,
@@ -73,16 +73,16 @@ fn training_stats(
             };
             user.workouts += 1;
             user.volume_lb += summary.total_volume as f64;
-            user.last_workout_at = user.last_workout_at.max(workout.start_time);
+            user.last_workout_at_ms = user.last_workout_at_ms.max(workout.started_at_ms);
             response.workouts_total += 1;
-            if workout.start_time < since {
+            if workout.started_at_ms < since_ms {
                 continue;
             }
             user.workouts_in_window += 1;
             response.workouts_in_window += 1;
             response.volume_lb_in_window += summary.total_volume as f64;
             let day = daily
-                .entry(workout.start_time.div_euclid(86_400))
+                .entry(workout.started_at_ms.div_euclid(86_400_000))
                 .or_default();
             day.0 += 1;
             day.1.insert(row.user_id.clone());
@@ -95,8 +95,8 @@ fn training_stats(
             response.workouts.push(AdminWorkout {
                 username: row.username.clone(),
                 name: workout.name.clone(),
-                start_time: workout.start_time,
-                duration_seconds: summary.duration_seconds,
+                started_at_ms: workout.started_at_ms,
+                duration_ms: summary.duration_ms,
                 volume_lb: summary.total_volume as f64,
                 sets: summary.exercises.iter().map(|e| e.total_sets).sum(),
                 exercises: summary.exercises.len() as i32,
@@ -115,8 +115,8 @@ fn training_stats(
             .then_with(|| a.username.cmp(&b.username))
     });
     response.workouts.sort_by(|a, b| {
-        b.start_time
-            .cmp(&a.start_time)
+        b.started_at_ms
+            .cmp(&a.started_at_ms)
             .then_with(|| a.username.cmp(&b.username))
     });
     response.workouts.truncate(MAX_WORKOUTS_LISTED);
@@ -209,7 +209,7 @@ impl AnalyticsService for ServerAnalyticsService {
         let req = request.into_inner();
         info!(rpc = "RecordPageViews", %user_id, views = req.views.len(), "request");
 
-        let views = sanitize_views(req.views, now_unix() * 1000);
+        let views = sanitize_views(req.views, now_ms());
         let accepted = self
             .db
             .record_page_views(&user_id, &platform, &app_version, &views)
@@ -316,7 +316,7 @@ impl AdminService for ServerAdminService {
         let admin_id = authed_admin_id(&request, &self.db).await?;
         let days = window_days(request.into_inner().days);
         info!(rpc = "GetTrainingStats", %admin_id, days, "request");
-        let now = now_unix();
+        let now = now_ms();
 
         let rows = self.db.account_rows().await.map_err(internal_error)?;
         let together = self
@@ -349,7 +349,7 @@ impl AdminService for ServerAdminService {
             accounts,
             &together,
             days,
-            now - days as i64 * 86_400,
+            now - i64::from(days) * 86_400_000,
         )))
     }
 
@@ -430,7 +430,7 @@ impl AdminService for ServerAdminService {
             .map_err(internal_error)?
             .ok_or_else(nothing)?;
 
-        let now = now_unix();
+        let now = now_ms();
         let (training, templates) = self
             .db
             .read_account(&user_id, move |account| {
@@ -691,7 +691,7 @@ mod tests {
             .await
             .unwrap();
         let service = ServerAnalyticsService { db: db.clone() };
-        let now_ms = now_unix() * 1000;
+        let now_ms = now_ms();
         let batch = RecordPageViewsRequest {
             views: vec![view(1, "/", now_ms), view(2, "/settings", now_ms)],
         };
@@ -761,7 +761,7 @@ mod tests {
             .unwrap();
         assert!(db.grant_admin("Boss").await.unwrap().is_some());
 
-        let now_ms = now_unix() * 1000;
+        let now_ms = now_ms();
         ServerAnalyticsService { db: db.clone() }
             .record_page_views(authed(
                 RecordPageViewsRequest {
@@ -806,7 +806,7 @@ mod tests {
             .await
             .unwrap();
         db.grant_admin("boss").await.unwrap();
-        let now_ms = now_unix() * 1000;
+        let now_ms = now_ms();
         for n in 0..201 {
             let (user, _) = db
                 .get_or_create_user_with_auth_session(&format!("lifter{n}"))
@@ -874,18 +874,18 @@ mod tests {
         }
     }
 
-    fn workout(id: &str, start_time: i64, sets: i32, volume: f32) -> WorkoutWithSummary {
+    fn workout(id: &str, started_at_ms: i64, sets: i32, volume: f32) -> WorkoutWithSummary {
         WorkoutWithSummary {
             workout: Some(Workout {
                 id: id.to_string(),
                 name: "Legs".to_string(),
-                start_time,
-                end_time: start_time + 3_600,
+                started_at_ms,
+                ended_at_ms: started_at_ms + 3_600_000,
                 ..Default::default()
             }),
             summary: Some(WorkoutSummary {
                 total_volume: volume,
-                duration_seconds: 3_600,
+                duration_ms: 3_600_000,
                 exercises: vec![ExerciseSummary {
                     exercise: "squat".to_string(),
                     total_sets: sets,
@@ -899,13 +899,13 @@ mod tests {
 
     #[test]
     fn training_is_counted_per_user_day_and_exercise_inside_the_window() {
-        let day = 86_400;
+        let day = 86_400_000;
         let since = 100 * day;
         let ann = Training {
             // Newest first, as the core lists them: two inside the window
             // on one day, one before it.
             workouts: vec![
-                workout("a3", 101 * day + 7_200, 3, 300.0),
+                workout("a3", 101 * day + 7_200_000, 3, 300.0),
                 workout("a2", 101 * day, 2, 200.0),
                 workout("a1", 50 * day, 5, 500.0),
             ],
@@ -933,7 +933,7 @@ mod tests {
         let ann = &stats.users[1];
         assert_eq!((ann.workouts, ann.workouts_in_window), (3, 2));
         assert_eq!(ann.volume_lb, 1_000.0);
-        assert_eq!(ann.last_workout_at, 101 * day + 7_200);
+        assert_eq!(ann.last_workout_at_ms, 101 * day + 7_200_000);
         assert!(ann.lifting_now);
 
         assert_eq!(stats.workouts_total, 4);
@@ -977,7 +977,7 @@ mod tests {
             .unwrap();
 
         // A workout started and ended on the lifter's phone, then synced.
-        let now = now_unix();
+        let now = now_ms();
         let mut phone = Account::default();
         let mut events = Vec::new();
         let mut write = |at: i64, f: &mut dyn FnMut(&mut Call)| {
@@ -986,7 +986,7 @@ mod tests {
             events.append(&mut call.events);
         };
         let mut workout_id = String::new();
-        write(now - 3_600, &mut |call| {
+        write(now - 3_600_000, &mut |call| {
             let started = call
                 .start_workout(StartWorkoutRequest {
                     exercises: vec!["pull_up".to_string()],
@@ -995,7 +995,7 @@ mod tests {
                 .unwrap();
             workout_id = started.id;
         });
-        write(now - 60, &mut |call| {
+        write(now - 60_000, &mut |call| {
             call.end_workout(EndWorkoutRequest {
                 workout_id: workout_id.clone(),
                 ..Default::default()

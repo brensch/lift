@@ -20,7 +20,7 @@ use schlift_core::api::{self, Call};
 use schlift_core::events::Event;
 use schlift_core::pb::workout_mutation::Mutation;
 use schlift_core::pb::*;
-use schlift_testkit::{Lifter, Move, BUDGET_MINUTES};
+use schlift_testkit::{Lifter, Move};
 
 /// Where a phone is in its workout.
 enum Step {
@@ -111,19 +111,12 @@ impl Phone {
         Ok((response.workout_state.unwrap_or_default(), events))
     }
 
-    /// The person's next action, at `now` (Unix seconds).
+    /// The person's next action, at `now` (unix ms).
     pub fn act(&mut self, rng: &mut StdRng, now: i64) -> Result<Done, String> {
         match std::mem::replace(&mut self.step, Step::Done) {
             Step::Waiting => {
-                let (home, _): (GetHomeResponse, _) = self.call(
-                    rng,
-                    "GetHome",
-                    GetHomeRequest {
-                        budget_minutes: BUDGET_MINUTES,
-                        ..Default::default()
-                    },
-                    now,
-                )?;
+                let (home, _): (GetHomeResponse, _) =
+                    self.call(rng, "GetHome", GetHomeRequest::default(), now)?;
                 let template_id = match home.suggested_template_id.as_str() {
                     "" => home
                         .templates
@@ -137,8 +130,7 @@ impl Phone {
                     "StartWorkout",
                     StartWorkoutRequest {
                         template_id,
-                        budget_minutes: BUDGET_MINUTES,
-                        started_at: now,
+                        started_at_ms: now,
                         ..Default::default()
                     },
                     now,
@@ -175,7 +167,7 @@ impl Phone {
                     })
                 }
                 Move::Lift(mut begin, done) => {
-                    begin.started_at = now;
+                    begin.started_at_ms = now;
                     let (_, events) = self.mutate(rng, Mutation::StartSet(begin), now)?;
                     self.step = Step::Lifting(id, done);
                     // A set takes half a minute to a minute.
@@ -191,7 +183,7 @@ impl Phone {
                         "EndWorkout",
                         EndWorkoutRequest {
                             workout_id: id.clone(),
-                            ended_at: now,
+                            ended_at_ms: now,
                         },
                         now,
                     )?;
@@ -201,14 +193,14 @@ impl Phone {
                     let start = self
                         .account
                         .workout(&id)
-                        .map_or(now, |r| r.workout.start_time);
+                        .map_or(now, |r| r.workout.started_at_ms);
                     let mut bpm = 95.0_f32;
-                    let samples: Vec<WorkoutHeartRatePoint> = (start * 1000..now * 1000)
+                    let samples: Vec<WorkoutHeartRatePoint> = (start..now)
                         .step_by(5_000)
-                        .map(|sampled_at| {
+                        .map(|sampled_at_ms| {
                             bpm = (bpm + rng.gen_range(-6.0..6.5)).clamp(70.0, 185.0);
                             WorkoutHeartRatePoint {
-                                sampled_at,
+                                sampled_at_ms,
                                 bpm: bpm.round(),
                             }
                         })
@@ -225,7 +217,7 @@ impl Phone {
                 }
             },
             Step::Lifting(id, mut done) => {
-                done.completed_at = now;
+                done.completed_at_ms = now;
                 let (state, events) = self.mutate(rng, Mutation::CompleteSet(done), now)?;
                 // The plan's rest, give or take a third (at least half a minute).
                 let rest = state

@@ -26,12 +26,10 @@ use schlift_core::pb::{
 };
 use schlift_native::store::Store;
 
-/// The workout budget the lifter asks home for.
-pub const BUDGET_MINUTES: i32 = 45;
 /// A workout ends here at the latest, whatever the plan.
 const MAX_SETS: usize = 40;
-/// How long a set takes to lift, seconds.
-const SET_SECONDS: i64 = 40;
+/// How long a set takes to lift, ms.
+const SET_MS: i64 = 40_000;
 /// The watch's heart-rate reading, every this many ms.
 const HEART_RATE_EVERY_MS: i64 = 2_000;
 
@@ -86,14 +84,14 @@ impl Lifter {
             StartSetRequest {
                 workout_id: workout_id.to_string(),
                 proposed_set_id: set.id.clone(),
-                started_at: 0,
+                started_at_ms: 0,
             },
             CompleteSetRequest {
                 workout_id: workout_id.to_string(),
                 proposed_set_id: set.id.clone(),
                 actual_reps: (set.target_reps - missed).max(0),
                 actual_weight: set.target_weight,
-                completed_at: 0,
+                completed_at_ms: 0,
             },
         )
     }
@@ -112,7 +110,7 @@ impl Lifter {
             };
             let bpm = 100.0 + 50.0 * shape + self.rng.gen_range(-4.0..4.0);
             samples.push(WorkoutHeartRatePoint {
-                sampled_at: at,
+                sampled_at_ms: at,
                 bpm: bpm.round(),
             });
             at += HEART_RATE_EVERY_MS + self.rng.gen_range(-300..300);
@@ -160,19 +158,11 @@ pub fn onboard(store: &mut Store, now: i64) -> Result<()> {
     Ok(())
 }
 
-/// One whole workout from `start` (unix seconds), at the times a person
+/// One whole workout from `start` (unix ms), at the times a person
 /// would do it: a set every rest, heart rate throughout, ended when the plan
 /// runs out. Returns when it ended.
 pub fn workout(store: &mut Store, lifter: &mut Lifter, start: i64) -> Result<i64> {
-    let home: GetHomeResponse = call(
-        store,
-        "GetHome",
-        GetHomeRequest {
-            budget_minutes: BUDGET_MINUTES,
-            ..Default::default()
-        },
-        start,
-    )?;
+    let home: GetHomeResponse = call(store, "GetHome", GetHomeRequest::default(), start)?;
     let template_id = match home.suggested_template_id.as_str() {
         "" => home
             .templates
@@ -186,8 +176,7 @@ pub fn workout(store: &mut Store, lifter: &mut Lifter, start: i64) -> Result<i64
         "StartWorkout",
         StartWorkoutRequest {
             template_id,
-            budget_minutes: BUDGET_MINUTES,
-            started_at: start,
+            started_at_ms: start,
             ..Default::default()
         },
         start,
@@ -197,7 +186,7 @@ pub fn workout(store: &mut Store, lifter: &mut Lifter, start: i64) -> Result<i64
         next_up_set: started.next_up_set,
         ..Default::default()
     };
-    let (_, now) = train(store, lifter, &id, state, start + 120, MAX_SETS)?;
+    let (_, now) = train(store, lifter, &id, state, start + 120_000, MAX_SETS)?;
     end(store, lifter, id, start, now)?;
     Ok(now)
 }
@@ -225,12 +214,12 @@ fn train(
                     .next_up_set
                     .as_ref()
                     .map_or(90, |s| i64::from(s.rest_seconds.max(30)));
-                begin.started_at = now;
+                begin.started_at_ms = now;
                 mutate(store, Mutation::StartSet(begin), now)?;
-                now += SET_SECONDS;
-                done.completed_at = now;
+                now += SET_MS;
+                done.completed_at_ms = now;
                 state = mutate(store, Mutation::CompleteSet(done), now)?;
-                now += rest;
+                now += rest * 1000;
             }
             Move::End => break,
         }
@@ -245,7 +234,7 @@ fn end(store: &mut Store, lifter: &mut Lifter, id: String, start: i64, now: i64)
         "AppendWorkoutHeartRate",
         AppendWorkoutHeartRateRequest {
             workout_id: id.clone(),
-            samples: lifter.heart_rate(start * 1000, now * 1000),
+            samples: lifter.heart_rate(start, now),
         },
         now,
     )?;
@@ -254,14 +243,14 @@ fn end(store: &mut Store, lifter: &mut Lifter, id: String, start: i64, now: i64)
         "EndWorkout",
         EndWorkoutRequest {
             workout_id: id,
-            ended_at: now,
+            ended_at_ms: now,
         },
         now,
     )?;
     Ok(())
 }
 
-/// `weeks` of training ending before `until` (unix seconds): `per_week`
+/// `weeks` of training ending before `until` (unix ms): `per_week`
 /// workouts a week, early evenings, as an onboarded lifter. Returns how many.
 pub fn history(
     store: &mut Store,
@@ -270,13 +259,13 @@ pub fn history(
     per_week: u32,
     until: i64,
 ) -> Result<usize> {
-    const DAY: i64 = 86_400;
+    const DAY: i64 = 86_400_000;
     let first = until - i64::from(weeks) * 7 * DAY;
     let mut done = 0;
     for week in 0..i64::from(weeks) {
         for n in 0..i64::from(per_week) {
             let day = first + week * 7 * DAY + n * 7 * DAY / i64::from(per_week.max(1));
-            let start = day - day % DAY + 18 * 3_600 + lifter.rng.gen_range(0..3_600);
+            let start = day - day % DAY + 18 * 3_600_000 + lifter.rng.gen_range(0..3_600) * 1000;
             if start >= until {
                 return Ok(done);
             }
@@ -302,8 +291,8 @@ fn imported(end: i64) -> ImportHistory {
         workout: Some(Workout {
             id: id.clone(),
             name: "Imported".into(),
-            start_time: end - 3_600,
-            end_time: end,
+            started_at_ms: end - 3_600_000,
+            ended_at_ms: end,
             ..Default::default()
         }),
         ..Default::default()
@@ -326,13 +315,13 @@ fn imported(end: i64) -> ImportHistory {
             proposed_set_id: set_id,
             actual_reps: 5,
             actual_weight: 135.0,
-            ended_at: end - 900 + i64::from(n) * 240,
+            ended_at_ms: end - 900_000 + i64::from(n) * 240_000,
             ..Default::default()
         });
     }
     workout.heart_rate = (0..30)
         .map(|n| WorkoutHeartRatePoint {
-            sampled_at: (end - 1_800) * 1000 + n * 60_000,
+            sampled_at_ms: end - 1_800_000 + n * 60_000,
             bpm: 110.0 + n as f32,
         })
         .collect();
@@ -346,15 +335,7 @@ fn imported(end: i64) -> ImportHistory {
 }
 
 fn home(store: &mut Store, now: i64) -> Result<GetHomeResponse> {
-    call(
-        store,
-        "GetHome",
-        GetHomeRequest {
-            budget_minutes: BUDGET_MINUTES,
-            ..Default::default()
-        },
-        now,
-    )
+    call(store, "GetHome", GetHomeRequest::default(), now)
 }
 
 fn save(store: &mut Store, template: WorkoutTemplate, now: i64) -> Result<()> {
@@ -382,14 +363,14 @@ fn setting(store: &mut Store, setting: user_setting::Setting, now: i64) -> Resul
 }
 
 /// Every other write the app makes, with fixed choices, around the
-/// lifter's training from `start` (unix seconds): history imported, both
+/// lifter's training from `start` (unix ms): history imported, both
 /// settings (the unit changed partway), an override, templates saved,
 /// edited, made their own, reordered and deleted, a library entry and a
 /// plan, a workout discarded, and in one workout warmups skipped, weights
 /// moved, a done set edited and one undone, lifts added, removed and
 /// reordered, and the session set. Returns when the last workout ended.
 pub fn edits(store: &mut Store, lifter: &mut Lifter, start: i64) -> Result<i64> {
-    const DAY: i64 = 86_400;
+    const DAY: i64 = 86_400_000;
     write(store, "ImportHistory", imported(start - 3 * DAY), start)?;
     setting(
         store,
@@ -524,14 +505,13 @@ pub fn edits(store: &mut Store, lifter: &mut Lifter, start: i64) -> Result<i64> 
                 "bench_press".to_string(),
                 "barbell_row".to_string(),
             ],
-            budget_minutes: BUDGET_MINUTES,
-            started_at: begin,
+            started_at_ms: begin,
             ..Default::default()
         },
         begin,
     )?;
     let id = started.id;
-    let mut now = begin + 120;
+    let mut now = begin + 120_000;
     let squat = "squat";
     mutate(
         store,
@@ -637,7 +617,7 @@ pub fn edits(store: &mut Store, lifter: &mut Lifter, start: i64) -> Result<i64> 
         "StartWorkout",
         StartWorkoutRequest {
             exercises: vec!["deadlift".to_string()],
-            started_at: begin,
+            started_at_ms: begin,
             ..Default::default()
         },
         begin,
@@ -648,9 +628,9 @@ pub fn edits(store: &mut Store, lifter: &mut Lifter, start: i64) -> Result<i64> 
         DiscardWorkoutRequest {
             workout_id: thrown.id,
         },
-        begin + 60,
+        begin + 60_000,
     )?;
-    let ended = workout(store, lifter, begin + 600)?;
+    let ended = workout(store, lifter, begin + 600_000)?;
     let arms = home(store, ended)?
         .templates
         .into_iter()

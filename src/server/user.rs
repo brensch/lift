@@ -2,6 +2,28 @@ use super::*;
 
 // ── User Service ──
 
+/// A bug report's line, and what may follow it, in characters.
+pub const BUG_TITLE_CHARS: usize = 50;
+pub const BUG_BODY_CHARS: usize = 250;
+/// The most log a report keeps: its newest end, past this.
+const BUG_LOG_BYTES: usize = 2 << 20;
+
+/// Reports one person may send: a few at once, then one every ten minutes.
+static BUG_REPORTS: std::sync::LazyLock<crate::rate::Limiter> =
+    std::sync::LazyLock::new(|| crate::rate::Limiter::new(5, std::time::Duration::from_secs(600)));
+
+/// The last `max` bytes of `text`, cut where a character starts.
+fn tail(text: &str, max: usize) -> &str {
+    if text.len() <= max {
+        return text;
+    }
+    let mut start = text.len() - max;
+    while !text.is_char_boundary(start) {
+        start += 1;
+    }
+    &text[start..]
+}
+
 #[derive(Clone)]
 pub struct ServerUserService {
     pub db: ServerDb,
@@ -55,5 +77,76 @@ impl UserService for ServerUserService {
         }
 
         Ok(Response::new(UpdateMyProfileResponse { user: Some(user) }))
+    }
+
+    async fn report_bug(
+        &self,
+        request: Request<ReportBugRequest>,
+    ) -> Result<Response<ReportBugResponse>, Status> {
+        let user_id = authed_user_id(&request, &self.db).await?;
+        let (platform, app_version) = client_labels(&request);
+        let req = request.into_inner();
+        info!(rpc = "ReportBug", %user_id, "request");
+        let title = req.title.trim();
+        let body = req.body.trim();
+        if title.is_empty() {
+            return Err(Status::invalid_argument(
+                "a report needs a line saying what went wrong",
+            ));
+        }
+        if title.chars().count() > BUG_TITLE_CHARS || body.chars().count() > BUG_BODY_CHARS {
+            return Err(Status::invalid_argument(format!(
+                "a report is at most {BUG_TITLE_CHARS} characters, then {BUG_BODY_CHARS}"
+            )));
+        }
+        if !BUG_REPORTS.allow(&user_id) {
+            return Err(Status::resource_exhausted(
+                "too many reports: try again later",
+            ));
+        }
+        let logs = tail(&req.logs, BUG_LOG_BYTES);
+        let id = self
+            .db
+            .record_bug_report(&crate::db::bug_reports::BugReport {
+                user_id: &user_id,
+                title,
+                body,
+                logs,
+                app_version: &app_version,
+                platform: &platform,
+            })
+            .await
+            .map_err(internal_error)?;
+        let username = self
+            .db
+            .get_user(&user_id)
+            .await
+            .map_err(internal_error)?
+            .map(|u| u.name)
+            .unwrap_or_default();
+        crate::discord::bug_report(crate::discord::Report {
+            id,
+            username,
+            title: title.to_string(),
+            body: body.to_string(),
+            app_version,
+            platform,
+            logs: logs.to_string(),
+        });
+        Ok(Response::new(ReportBugResponse {}))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_long_log_keeps_its_newest_end() {
+        assert_eq!(tail("abcdef", 3), "def");
+        assert_eq!(tail("ab", 3), "ab");
+        // Never cut inside a character.
+        assert_eq!(tail("aé", 1), "");
+        assert_eq!(tail("aéb", 3), "éb");
     }
 }

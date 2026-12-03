@@ -19,7 +19,9 @@ import '../logic/weight_units.dart';
 import '../providers/settings_provider.dart';
 import '../theme/theme_spec.dart';
 import '../screens/workout/set_circle.dart';
+import 'participant_ticker.dart';
 import 'plate_visualization.dart';
+import 'seconds_builder.dart';
 
 /// What your status row needs besides the set's label: the bar's and the
 /// box's margins (48), the gaps, × and the circle (98), and the least the
@@ -30,14 +32,14 @@ class StatusBox extends StatelessWidget {
   final String emoji;
   final Color profileColor;
 
-  /// The stage ("Lifting", "Resting", …) and its colour: the band.
-  final String stateLabel;
-  final Color stateColor;
-  final String? timerText;
+  /// The band at a moment (unix ms): the stage ("Lifting", "Resting", …),
+  /// its colour, the clock, and the rest still to go (the band's colour
+  /// drains from the right as it runs out).
+  final ParticipantVisualStatus Function(int nowMs) status;
 
-  /// 0..1 of the rest still to go: the band's colour drains from the right as
-  /// it runs out. Null when not resting.
-  final double? restLeft;
+  /// The moments the band's clock counts from or down to: it alone redraws
+  /// as each one's second turns, not the box.
+  final List<int> clockOrigins;
 
   /// The set in front of them, and the plan it belongs to (for "Set 2 of
   /// 5"); null when they're done.
@@ -69,10 +71,8 @@ class StatusBox extends StatelessWidget {
     super.key,
     required this.emoji,
     required this.profileColor,
-    required this.stateLabel,
-    required this.stateColor,
-    this.timerText,
-    this.restLeft,
+    required this.status,
+    this.clockOrigins = const [],
     this.set,
     this.plan = const [],
     this.upNext = false,
@@ -87,118 +87,14 @@ class StatusBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final unit = context.watch<SettingsProvider>().weightUnit;
-    final onBand = t.inkOn(stateColor);
     final set = this.set;
-
-    // On the band: the stage in words, the clock in figures.
-    TextStyle onBandText(double size) => TextStyle(
-      fontSize: size,
-      fontWeight: t.weight.bold,
-      color: onBand,
-      height: 1,
-    );
-
-    // The band: their emoji on a block of their own colour, full height
-    // from the left edge; the stage (and, compact, their set under it);
-    // UP NEXT when the rack is theirs; the clock hard right. The stage and
-    // the clock shrink to fit a narrow screen; nothing wraps.
     final bandHeight = compact ? 38.0 : 56.0;
-    final stage = FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.centerLeft,
-      child: Text(
-        stateLabel,
-        maxLines: 1,
-        style: onBandText(compact ? t.size.title : t.size.headlineLg),
-      ),
-    );
-    final band = SizedBox(
-      height: bandHeight,
-      child: LayoutBuilder(
-        builder: (context, box) => Stack(
-          fit: StackFit.expand,
-          children: [
-            // Resting: a paler track, and the colour over it shrinking to the
-            // left as the rest runs out (eased across each one-second tick).
-            // It shrinks to the emoji's block, not under it: the rest is over
-            // when the colour is gone, not a block's width before.
-            ColoredBox(
-              color: restLeft == null
-                  ? stateColor
-                  : Color.lerp(stateColor, t.panel, 0.45)!,
-            ),
-            if (restLeft != null)
-              Positioned.fill(
-                left: bandHeight,
-                child: AnimatedFractionallySizedBox(
-                  duration: const Duration(seconds: 1),
-                  alignment: Alignment.centerLeft,
-                  widthFactor: restLeft!.clamp(0.0, 1.0),
-                  child: ColoredBox(color: stateColor),
-                ),
-              ),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(
-                  width: bandHeight,
-                  alignment: Alignment.center,
-                  color: profileColor,
-                  child: Text(
-                    emoji,
-                    style: TextStyle(
-                      fontSize: compact ? t.size.titleLg : t.size.display,
-                      height: 1,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // The stage at the left; Up next hard right, against
-                      // the clock.
-                      Row(
-                        children: [
-                          Expanded(child: stage),
-                          if (upNext) ...[
-                            const SizedBox(width: 8),
-                            _UpNext(compact: compact),
-                          ],
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                if (timerText != null)
-                  // The clock is read from across the gym: the biggest thing
-                  // in the band, but never more than a third of it.
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: box.maxWidth / 3),
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: 8, right: 12),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerRight,
-                        child: Text(
-                          timerText!,
-                          style: t.mono(
-                            onBandText(
-                              compact ? t.size.headline : t.size.displayLg,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  )
-                else
-                  const SizedBox(width: 12),
-              ],
-            ),
-          ],
-        ),
+    // Its own layer: through a rest its colour drains every frame, and
+    // that repaints the band, not the screen around it.
+    final band = RepaintBoundary(
+      child: SecondsBuilder(
+        origins: clockOrigins,
+        builder: (context, nowMs) => _band(context, status(nowMs), bandHeight),
       ),
     );
 
@@ -419,6 +315,134 @@ class StatusBox extends StatelessWidget {
               child: body,
             ),
         ],
+      ),
+    );
+  }
+
+  /// The band: their emoji on a block of their own colour, full height
+  /// from the left edge; the stage (and, compact, their set under it);
+  /// UP NEXT when the rack is theirs; the clock hard right.
+  Widget _band(
+    BuildContext context,
+    ParticipantVisualStatus status,
+    double bandHeight,
+  ) {
+    final t = context.tokens;
+    final onBand = t.inkOn(status.stateColor);
+    // On the band: the stage in words, the clock in figures.
+    TextStyle onBandText(double size) => TextStyle(
+      fontSize: size,
+      fontWeight: t.weight.bold,
+      color: onBand,
+      height: 1,
+    );
+
+    // The band: their emoji on a block of their own colour, full height
+    // from the left edge; the stage (and, compact, their set under it);
+    // UP NEXT when the rack is theirs; the clock hard right. The stage and
+    // the clock shrink to fit a narrow screen; nothing wraps.
+    final stage = FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text(
+        status.stateLabel,
+        maxLines: 1,
+        style: onBandText(compact ? t.size.title : t.size.headlineLg),
+      ),
+    );
+    return SizedBox(
+      height: bandHeight,
+      child: LayoutBuilder(
+        builder: (context, box) => Stack(
+          fit: StackFit.expand,
+          children: [
+            // Resting: a paler track, and the colour over it shrinking to the
+            // left as the rest runs out, a step each second.
+            // It shrinks to the emoji's block, not under it: the rest is over
+            // when the colour is gone, not a block's width before.
+            ColoredBox(
+              color: status.restLeft == null
+                  ? status.stateColor
+                  : Color.lerp(status.stateColor, t.panel, 0.45)!,
+            ),
+            if (status.restLeft != null)
+              Positioned.fill(
+                left: bandHeight,
+                // A step each second, with the clock: nothing animates, so
+                // a rest draws two frames a second, not one per refresh.
+                // Scaled, not sized: it lays out nothing.
+                child: Transform(
+                  alignment: Alignment.centerLeft,
+                  transform: Matrix4.diagonal3Values(
+                    status.restLeft!.clamp(0.0, 1.0),
+                    1,
+                    1,
+                  ),
+                  child: ColoredBox(color: status.stateColor),
+                ),
+              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  width: bandHeight,
+                  alignment: Alignment.center,
+                  color: profileColor,
+                  child: Text(
+                    emoji,
+                    style: TextStyle(
+                      fontSize: compact ? t.size.titleLg : t.size.display,
+                      height: 1,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // The stage at the left; Up next hard right, against
+                      // the clock.
+                      Row(
+                        children: [
+                          Expanded(child: stage),
+                          if (upNext) ...[
+                            const SizedBox(width: 8),
+                            _UpNext(compact: compact),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                if (status.timerText != null)
+                  // The clock is read from across the gym: the biggest thing
+                  // in the band, but never more than a third of it.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: box.maxWidth / 3),
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 8, right: 12),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          status.timerText!,
+                          style: t.mono(
+                            onBandText(
+                              compact ? t.size.headline : t.size.displayLg,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  const SizedBox(width: 12),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

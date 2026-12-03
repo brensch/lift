@@ -11,10 +11,11 @@ use schlift_core::sync::{pack, unpack};
 use crate::registry::{insert, remove, with_store};
 use crate::store::{file_owner, Store, StoreResult};
 
-fn now_unix() -> i64 {
+/// Now, in unix ms.
+fn now_ms() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs() as i64)
+        .map(|d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
         .unwrap_or_default()
 }
 
@@ -39,7 +40,7 @@ pub fn close_account(handle: u32) {
 pub fn call(handle: u32, method: String, request: Vec<u8>) -> StoreResult<(Vec<u8>, bool)> {
     with_store(handle, |store| {
         let before = store.pending_count()?;
-        let response = store.call(&method, &request, now_unix())?;
+        let response = store.call(&method, &request, now_ms())?;
         Ok((response, store.pending_count()? > before))
     })
 }
@@ -67,10 +68,12 @@ pub fn pending_ids(handle: u32) -> StoreResult<Vec<String>> {
     with_store(handle, |store| store.pending_ids())
 }
 
-/// When the oldest event waiting for the server was recorded (Unix
-/// seconds), or 0 if none waits.
-pub fn oldest_pending_at(handle: u32) -> StoreResult<i64> {
-    with_store(handle, |store| Ok(store.oldest_pending_at()?.unwrap_or(0)))
+/// When the oldest event waiting for the server was recorded (unix ms), or
+/// 0 if none waits.
+pub fn oldest_pending_at_ms(handle: u32) -> StoreResult<i64> {
+    with_store(handle, |store| {
+        Ok(store.oldest_pending_at_ms()?.unwrap_or(0))
+    })
 }
 
 /// The account whole from the server, as of `seq`, and which of this
@@ -123,15 +126,15 @@ pub fn pending_count(handle: u32) -> StoreResult<i64> {
     with_store(handle, |store| store.pending_count())
 }
 
-/// Events from the server (packed), in its order, and the last seq it
-/// holds. Returns whether the account changed under the app.
-pub fn receive(handle: u32, packed: Vec<u8>, head: i64) -> StoreResult<bool> {
+/// Events from the server (packed), in its order. Returns whether the
+/// account changed under the app.
+pub fn receive(handle: u32, packed: Vec<u8>) -> StoreResult<bool> {
     let events = if packed.is_empty() {
         Vec::new()
     } else {
         unpack(&packed).map_err(|e| format!("invalid_argument: {e}"))?
     };
-    with_store(handle, |store| store.receive(events, head))
+    with_store(handle, |store| store.receive(events))
 }
 
 /// A session partner's workout events (packed) from the server: their
@@ -154,16 +157,16 @@ pub fn receive_partner(
 }
 
 /// Where a partner is up to now (a ParticipantStatus, without who they are),
-/// given when they joined and ended from the session; None once they're off
-/// show.
+/// given when they joined and ended (unix ms) from the session; None once
+/// they're off show.
 pub fn partner_status(
     handle: u32,
     partner: String,
-    joined_at: i64,
-    ended_at: i64,
+    joined_at_ms: i64,
+    ended_at_ms: i64,
 ) -> StoreResult<Option<Vec<u8>>> {
     with_store(handle, |store| {
-        Ok(store.partner_status(&partner, joined_at, ended_at, now_unix()))
+        Ok(store.partner_status(&partner, joined_at_ms, ended_at_ms, now_ms()))
     })
 }
 

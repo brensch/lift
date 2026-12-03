@@ -89,9 +89,9 @@ void main() {
       // Backend truth: every proposed set completed exactly once.
       final d = await peer.endedWorkoutDetail();
       final proposed = d.proposedSets.where((p) => !p.cancelled).length;
-      final done = d.completedSets.where((c) => c.endedAt != 0).toList();
+      final done = d.completedSets.where((c) => c.endedAtMs != 0).toList();
       final completedRows = done.length;
-      final neverStarted = done.where((c) => c.startedAt == 0).length;
+      final neverStarted = done.where((c) => c.startedAtMs == 0).length;
       final distinctDone = done.map((c) => c.proposedSetId).toSet().length;
       if (distinctDone != proposed) {
         throw StateError(

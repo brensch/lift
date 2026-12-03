@@ -60,7 +60,7 @@ class SectionWorkout {
       liftingSetId: wp.workout?.liftingSetId ?? '',
       nextSetId: held ? null : wp.doneTargetSet?.id,
       questionSetId: wp.questionSetId,
-      state: stateAt(wp.stateSnapshot, wp.now.millisecondsSinceEpoch ~/ 1000),
+      state: stateAt(wp.stateSnapshot, wp.now.millisecondsSinceEpoch),
       passedWarmupIds: {
         for (final s in wp.proposedSets)
           if (wp.isPassedWarmup(s)) s.id,
@@ -73,14 +73,14 @@ class SectionWorkout {
   /// A session partner's workout, to look at.
   factory SectionWorkout.of(ParticipantStatus p) {
     final snapshot = p.hasStateSnapshot() ? p.stateSnapshot : null;
-    final nowUnix = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
     return SectionWorkout(
       completedSets: p.completedSets,
       liftingSetId: p.hasActiveWorkout() ? p.activeWorkout.liftingSetId : '',
       nextSetId: shownSet(snapshot, p.hasNextUpSet() ? p.nextUpSet : null)?.id,
       // A partner's status carries no open question for you to answer.
       questionSetId: '',
-      state: stateAt(snapshot, nowUnix),
+      state: stateAt(snapshot, nowMs),
       passedWarmupIds: p.passedWarmupIds.toSet(),
       firstTimeSetIds: p.firstTimeSetIds.toSet(),
       actions: null,
@@ -89,7 +89,7 @@ class SectionWorkout {
 
   CompletedSet? doneFor(String proposedSetId) {
     for (final c in completedSets) {
-      if (c.proposedSetId == proposedSetId && c.endedAt != Int64.ZERO) {
+      if (c.proposedSetId == proposedSetId && c.endedAtMs != Int64.ZERO) {
         return c;
       }
     }

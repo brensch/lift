@@ -902,10 +902,10 @@ internal data class AmbientRest(
 )
 
 internal fun ambientRest(snapshot: Wearable.WearWorkoutSnapshot): AmbientRest? {
-    val restUntilMs = snapshot.restUntil.toLong() * 1000L
+    val restUntilMs = snapshot.restUntilMs
     if (restUntilMs <= 0L) return null
     val words = snapshot.ambientCopy
-    val nowMs = WearDataRepository.synchronizedNowUnixMillis()
+    val nowMs = PhoneClock.nowMs()
     val leftMs = restUntilMs - nowMs
     val minutes =
         when {
@@ -913,8 +913,8 @@ internal fun ambientRest(snapshot: Wearable.WearWorkoutSnapshot): AmbientRest? {
             leftMs > 0L -> words.underAMin
             else -> words.minOver.replace("{n}", "${maxOf(1L, (-leftMs + MINUTE_MS - 1) / MINUTE_MS)}")
         }
-    // restUntil is the phone's clock; the end as this watch's clock reads it.
-    val endsAt = restUntilMs - (nowMs - System.currentTimeMillis())
+    // restUntilMs is the phone's clock; the end as this watch's clock reads it.
+    val endsAt = PhoneClock.toWatch(restUntilMs)
     val time =
         java.text
             .SimpleDateFormat("H:mm", java.util.Locale.getDefault())
@@ -930,8 +930,8 @@ internal fun ambientRest(snapshot: Wearable.WearWorkoutSnapshot): AmbientRest? {
  * first.
  */
 internal fun ambientDelayMs(snapshot: Wearable.WearWorkoutSnapshot?): Long {
-    val restUntilMs = (snapshot?.restUntil ?: 0).toLong() * 1000L
-    val nowMs = WearDataRepository.synchronizedNowUnixMillis()
+    val restUntilMs = snapshot?.restUntilMs ?: 0L
+    val nowMs = PhoneClock.nowMs()
     // The clock on the face turns over on the minute too: whichever is first.
     val clock = MINUTE_MS - Math.floorMod(System.currentTimeMillis(), MINUTE_MS)
     val phase =
@@ -978,7 +978,7 @@ internal fun DoneScreen(
                 if (summary != null) {
                     DoneLine(d, round, 0.40f, summary.durationText, 0.13f, WearPalette.Text)
                     DoneLine(d, round, 0.55f, "${summary.completedWorkingSets} sets", 0.075f, WearPalette.Muted)
-                    DoneLine(d, round, 0.64f, summary.volumeText.ifEmpty { "${summary.totalVolumeLb} lb" }, 0.075f, WearPalette.Muted)
+                    DoneLine(d, round, 0.64f, summary.volumeText, 0.075f, WearPalette.Muted)
                 }
             }
             Box(
@@ -1053,13 +1053,14 @@ internal fun IdleScreen() {
 // ── Text the watch assembles: timers from timestamps. It never formats a
 // weight. ──
 
-/** Elapsed since the workout started, against the phone-synchronised clock. */
-internal fun deriveElapsedText(snapshot: Wearable.WearWorkoutSnapshot): String {
-    val startTime = snapshot.workoutStartTime.toLong()
-    if (startTime <= 0L) return snapshot.elapsedText
-    val currentApiNowMs = WearDataRepository.synchronizedNowUnixMillis()
-    val elapsed = ((currentApiNowMs - (startTime * 1000L)).coerceAtLeast(0L) / 1000L).toInt()
-    return formatElapsedDuration(elapsed)
+/** Elapsed since the workout started, at [nowMs] on the phone's clock. */
+internal fun deriveElapsedText(
+    snapshot: Wearable.WearWorkoutSnapshot,
+    nowMs: Long,
+): String {
+    val startedAtMs = snapshot.workoutStartedAtMs
+    if (startedAtMs <= 0L) return ""
+    return formatElapsedDuration(((nowMs - startedAtMs).coerceAtLeast(0L) / 1000L).toInt())
 }
 
 /** The rest timer: [countingUp] once rest has ended (yapping). */
@@ -1069,27 +1070,37 @@ internal data class RestTimer(
 )
 
 /**
- * Counts up from Start while a set is being lifted; a timed set counts down
- * from its seconds instead, as on the phone. Decided locally each tick.
+ * Counts up from the set's start while it is lifted; a timed set counts
+ * down from its seconds instead, as on the phone. At [nowMs] on the
+ * phone's clock.
  */
-internal fun deriveLiftingTimer(snapshot: Wearable.WearWorkoutSnapshot): String {
-    val startedAt = snapshot.liftingStartedAt.toLong()
-    if (startedAt <= 0L) return snapshot.youCard.timerText
-    val elapsed = ((WearDataRepository.synchronizedNowUnixMillis() - startedAt * 1000L).coerceAtLeast(0L) / 1000L).toInt()
+internal fun deriveLiftingTimer(
+    snapshot: Wearable.WearWorkoutSnapshot,
+    nowMs: Long,
+): String {
+    val startedAtMs = snapshot.liftingStartedAtMs
+    if (startedAtMs <= 0L) return ""
     val target = snapshot.liftingTargetSeconds
-    if (target > 0) return formatDuration((target - elapsed).coerceAtLeast(0))
-    return formatElapsedDuration(elapsed)
+    if (target > 0) {
+        // Round up so the countdown reads 0:01 until it is truly over.
+        val leftMs = (startedAtMs + target * 1000L - nowMs).coerceAtLeast(0L)
+        return formatDuration(((leftMs + 999L) / 1000L).toInt())
+    }
+    return formatElapsedDuration(((nowMs - startedAtMs).coerceAtLeast(0L) / 1000L).toInt())
 }
 
 /**
- * Counts down to restUntil, then up from it until the next Start. Before the
- * first rest of a workout there is no timer. Decided locally each tick, so
- * the watch flips to yapping the second the countdown reaches zero.
+ * Counts down to the end of rest, then up from it until the next start.
+ * Before the first rest of a workout there is no timer. At [nowMs] on the
+ * phone's clock, so the watch flips to yapping the moment rest ends.
  */
-internal fun deriveRestTimer(snapshot: Wearable.WearWorkoutSnapshot): RestTimer {
-    val restUntil = snapshot.restUntil.toLong()
-    if (restUntil <= 0L) return RestTimer(text = snapshot.youCard.timerText, countingUp = false)
-    val deltaMs = WearDataRepository.synchronizedNowUnixMillis() - restUntil * 1000L
+internal fun deriveRestTimer(
+    snapshot: Wearable.WearWorkoutSnapshot,
+    nowMs: Long,
+): RestTimer {
+    val restUntilMs = snapshot.restUntilMs
+    if (restUntilMs <= 0L) return RestTimer(text = "", countingUp = false)
+    val deltaMs = nowMs - restUntilMs
     return if (deltaMs < 0L) {
         // Round up so the countdown reads 0:01 until it is truly over.
         RestTimer(text = formatDuration(((-deltaMs + 999L) / 1000L).toInt()), countingUp = false)

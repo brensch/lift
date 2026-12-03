@@ -472,9 +472,10 @@ fn int(arguments: &Value, name: &str, default: i64, lo: i64, hi: i64) -> i32 {
 }
 
 /// A day as `2026-11-22` (UTC).
-fn date(unix: i64) -> String {
+/// A unix ms time's UTC date.
+fn date(at_ms: i64) -> String {
     // Days to civil date (Howard Hinnant's algorithm).
-    let z = unix.div_euclid(86_400) + 719_468;
+    let z = at_ms.div_euclid(86_400_000) + 719_468;
     let era = z.div_euclid(146_097);
     let doe = z - era * 146_097;
     let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
@@ -553,7 +554,7 @@ pub async fn call(
     name: &str,
     arguments: &Value,
 ) -> Result<Value, Failure> {
-    let now = crate::time::now_unix();
+    let now = crate::time::now_ms();
     // Whose account a reading tool reads: the person's own, or someone who
     // lets them suggest, checked on every call.
     let person = arguments
@@ -588,7 +589,7 @@ pub async fn call(
                     (View::new(a, now).get_program(), shown(&a.program))
                 })
                 .await?;
-            let summary = |s: &schlift_core::pb::ProgramSummary| json!({ "id": s.id, "name": s.name, "author": s.author, "note": s.note, "set_on": if s.set_at > 0 { date(s.set_at) } else { String::new() } });
+            let summary = |s: &schlift_core::pb::ProgramSummary| json!({ "id": s.id, "name": s.name, "author": s.author, "note": s.note, "set_on": if s.set_at_ms > 0 { date(s.set_at_ms) } else { String::new() } });
             Ok(text(&json!({
                 "current": got.summary.as_ref().map(summary),
                 "earlier": got.history.iter().map(summary).collect::<Vec<_>>(),
@@ -622,7 +623,7 @@ pub async fn call(
                 "name": s.name,
                 "author": s.author,
                 "note": s.note,
-                "set_on": date(s.set_at),
+                "set_on": date(s.set_at_ms),
                 "exercises_note": note,
                 "program": program,
             })))
@@ -639,7 +640,7 @@ pub async fn call(
             let since = arguments
                 .get("since_days")
                 .and_then(Value::as_i64)
-                .map(|d| now - d.clamp(1, 3650) * 86_400);
+                .map(|d| now - d.clamp(1, 3650) * 86_400_000);
             let limit = int(arguments, "limit", 20, 1, 200) as usize;
             let history = mcp
                 .db
@@ -699,7 +700,6 @@ pub async fn call(
                     .to_string(),
                 history: int(arguments, "history", 6, 0, 60),
                 exercises: strings(arguments, "exercises").unwrap_or_default(),
-                ..Default::default()
             };
             let maxes = maxes(arguments)?;
             let maxes_given: Vec<String> = maxes.keys().cloned().collect();
@@ -746,7 +746,7 @@ pub async fn call(
                     "applied": applied,
                     "draft": id,
                     "workouts": run.workouts.iter().enumerate().filter_map(|(i, w)| detail(i).map(|d| {
-                        format!("{} {} · {} min", date(w.at), w.name, d.minutes)
+                        format!("{} {} · {} min", date(w.at_ms), w.name, d.minutes)
                     })).collect::<Vec<_>>(),
                     "lifts": summary(&run.workouts, &details, &shown),
                     "problems": problems(&run.problems),
@@ -765,7 +765,7 @@ pub async fn call(
                 .enumerate()
                 .map(|(i, w)| {
                     json!({
-                        "date": date(w.at),
+                        "date": date(w.at_ms),
                         "past": w.past,
                         "workout": w.name,
                         "minutes": detail(i).map(|d| d.minutes),
@@ -841,7 +841,7 @@ pub async fn call(
             let since = arguments
                 .get("since_days")
                 .and_then(Value::as_i64)
-                .map(|d| now - d.clamp(1, 3650) * 86_400)
+                .map(|d| now - d.clamp(1, 3650) * 86_400_000)
                 .unwrap_or(0);
             let progress = mcp
                 .db
@@ -1078,7 +1078,7 @@ fn exercises(program: &Program, arguments: &Value) -> Value {
         "found": total,
         "shown": total.min(limit),
         "exercises": matching.into_iter().take(limit).collect::<Vec<_>>(),
-        "muscles": program.muscle_list().iter().map(|m| json!({
+        "muscles": program.muscles.iter().map(|m| json!({
             "key": m.key, "name": m.name, "tracked": m.tracked,
         })).collect::<Vec<_>>(),
     })
@@ -1106,7 +1106,7 @@ fn problems(problems: &[schlift_core::pb::ProgramProblem]) -> Vec<Value> {
 /// Where the person stands, for an assistant.
 fn profile(account: &Account, now: i64) -> Value {
     let view = View::new(account, now);
-    let home = view.home(0);
+    let home = view.home();
     let planner = Planner::new(account, now);
     let program = &account.program;
     let unit = match account.unit() {
@@ -1116,7 +1116,7 @@ fn profile(account: &Account, now: i64) -> Value {
     let lifts: Vec<Value> = home
         .plans
         .iter()
-        .filter(|p| p.last_performed_at > 0)
+        .filter(|p| p.last_performed_at_ms > 0)
         .filter_map(|p| {
             let d = p.decision.as_ref()?;
             let walk = planner.walk(&d.exercise);
@@ -1124,7 +1124,7 @@ fn profile(account: &Account, now: i64) -> Value {
                 "exercise": d.exercise,
                 "name": program.exercise(&d.exercise).map(|e| e.name.clone()).unwrap_or_default(),
                 "sessions": walk.points.len(),
-                "last_done": date(p.last_performed_at),
+                "last_done": date(p.last_performed_at_ms),
                 "estimated_max": walk.max.map(round),
                 "last": walk.last.as_ref().map(|l| json!({ "weight_lb": round(l.weight), "reps": l.reps, "sets": l.sets })),
                 "next": plan(d),
@@ -1143,7 +1143,7 @@ fn profile(account: &Account, now: i64) -> Value {
         "finished_workouts": view.finished().len(),
         "starting_weights_lb": account.starting_weights,
         "set_by_hand": account.overrides.iter().map(|(k, o)| json!({
-            "exercise": k, "weight_lb": round(o.weight), "reps": o.reps, "sets": o.sets, "on": date(o.at),
+            "exercise": k, "weight_lb": round(o.weight), "reps": o.reps, "sets": o.sets, "on": date(o.at_ms),
         })).collect::<Vec<_>>(),
         "this_week": home.volume.iter().map(|v| json!({
             "muscle": v.key, "hard_sets": round(v.completed_sets_7d), "target": [v.target_low, v.target_high],
@@ -1170,7 +1170,7 @@ fn history(
         .active_workout()
         .into_iter()
         .chain(view.finished())
-        .filter(|r| since.is_none_or(|s| r.workout.start_time >= s))
+        .filter(|r| since.is_none_or(|s| r.workout.started_at_ms >= s))
         .filter(|r| exercise.is_none_or(|e| r.proposed_sets.iter().any(|s| s.exercise == e)))
         .take(limit)
         .map(|r| {
@@ -1180,21 +1180,21 @@ fn history(
                     keys.push(&s.exercise);
                 }
             }
-            let under_way = r.workout.end_time == 0;
-            let end = if under_way { now } else { r.workout.end_time };
+            let under_way = r.workout.ended_at_ms == 0;
+            let end = if under_way { now } else { r.workout.ended_at_ms };
             json!({
                 "id": r.workout.id,
-                "date": date(r.workout.start_time),
+                "date": date(r.workout.started_at_ms),
                 "name": r.workout.name,
                 "under_way": under_way,
-                "minutes": (end - r.workout.start_time) / 60,
+                "minutes": (end - r.workout.started_at_ms) / 60_000,
                 "workout_id": r.workout.template_id,
                 "lifts": keys.iter().map(|key| {
                     let planned = r.decision(key);
                     let sets: Vec<Value> = r.proposed_sets.iter()
                         .filter(|s| s.exercise == *key && !s.cancelled)
                         .map(|s| {
-                            let done = r.completed_sets.iter().find(|c| c.proposed_set_id == s.id && c.ended_at > 0);
+                            let done = r.completed_sets.iter().find(|c| c.proposed_set_id == s.id && c.ended_at_ms > 0);
                             json!({
                                 "kind": if s.calibration { "ramp" } else if s.warmup { "warmup" } else { "working" },
                                 "target": format!("{} × {}", s.target_reps, round(s.target_weight)),
@@ -1283,7 +1283,7 @@ fn summary(
             }
             let mut line = format!(
                 "{} {}{planned}",
-                date(w.at),
+                date(w.at_ms),
                 if w.past { "(past) " } else { "" }
             );
             if d.max > 0.0 && !d.calibration {
@@ -1463,10 +1463,10 @@ fn progress(account: &Account, now: i64, exercise: Option<&str>, since: i64) -> 
             let points: Vec<Value> = e
                 .points
                 .iter()
-                .filter(|p| p.date >= since)
+                .filter(|p| p.date_ms >= since)
                 .map(|p| {
                     json!({
-                        "date": date(p.date),
+                        "date": date(p.date_ms),
                         "top_set": format!("{} × {}", p.top_reps, round(p.top_weight)),
                         "sets": p.sets,
                         "volume_lb": round(p.volume),

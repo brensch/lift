@@ -71,7 +71,7 @@ why.
   `exercises[<key>]` and a workout `workouts[<id>]`, by name, never by
   position. Lists without names use a position: `time_off[0].days`,
   `warmups.ladder[2].reps`. Map entries are fields: `classes.heavy`,
-  `progressions.squat_lp`, `recovery.hours.chest`.
+  `progressions.squat_lp`, `muscles[chest].recovery_hours`.
 - **`set`** puts the value at the path, replacing what is there. To change
   one field, point at that field (`workouts[a].rotation`), not the whole
   item. Setting an exercise or workout that doesn't exist adds it at the
@@ -203,10 +203,6 @@ Each one looks like this:
   it. A muscle counts as trained by a lift (for recovery, the rotation
   check and the suggestion) when the lift gives it at least
   `recovery.min_credit` (0.5) of a set.
-- `muscles`: written by the app from `weights`, for apps from before them.
-  Leave it out. A lift from before weights has only this: its first muscle
-  counts 1 and each other `volume.secondary_credit`; giving it `weights`
-  replaces that.
 - `class`: a name in `classes`: how its reps, rest and warmups go (a heavy
   barbell lift, an accessory, a bodyweight lift). A new kind of lift can
   have a new class.
@@ -643,8 +639,7 @@ settles the ramp), 2–4 counts `reserve_two_to_four`, and 5+ counts
 Hard sets per muscle over the last `window_days`, which Home shows against
 `target_low` to `target_high` (or the muscle's own `target`). A working set
 counts its lift's `weights`; a drop or mini set counts `partial_credit` of
-that (default 0.5). `secondary_credit` is what a lift without `weights`
-counts for each muscle after its first.
+that (default 0.5).
 
 `next: "volume"` scores each rotation workout by how much of the tracked,
 rested muscles' gaps (below `target_low`) one pass through it closes, each
@@ -652,18 +647,13 @@ lift counting `rotation_check.sets_per_lift` sets times its weights.
 Workouts within `tie_fraction` of the best score are tied, and the tie goes
 to the one done least recently.
 
-`targets` is written by the app from each muscle's `target`, for apps from
-before `muscles`; set `muscles[<key>].target` instead.
-
 ### `recovery`
 
 A muscle needs its `recovery_hours` (or `default_hours`) after a workout
 that trained it before Home counts it as rested. A lift trains a muscle
 when its weight for it is at least `min_credit` (default 0.5), so a
 quarter-set doesn't hold a muscle back. A rotation workout whose first
-lift's main muscle is still recovering is not suggested. `hours` is
-written by the app from each muscle's `recovery_hours`, for apps from
-before `muscles`.
+lift's main muscle is still recovering is not suggested.
 
 ### `rotation_check`
 

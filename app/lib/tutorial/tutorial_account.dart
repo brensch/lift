@@ -17,7 +17,7 @@ class TutorialAccount {
 
   TutorialAccount._(this.core);
 
-  static const _day = 86400;
+  static const _day = 86400000;
 
   static const _pull = [
     'barbell_row',
@@ -46,7 +46,7 @@ class TutorialAccount {
   static Future<TutorialAccount> create(WeightUnit unit) async {
     final core = await LocalCore.memory('tutorial');
     final service = WorkoutServiceWrapper(FixedCore(core));
-    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final now = DateTime.now().millisecondsSinceEpoch;
     await service.updateSetting(
       UserSetting(weightUnit: WeightUnitConfig(unit: unit)),
     );
@@ -100,7 +100,7 @@ class TutorialAccount {
             restSeconds: 120,
           ),
         );
-        t += 160;
+        t += 160000;
         completed.add(
           CompletedSet(
             id: '$setId-done',
@@ -108,8 +108,8 @@ class TutorialAccount {
             proposedSetId: setId,
             actualReps: 8,
             actualWeight: _weights[exercise],
-            endedAt: Int64(t),
-            restUntil: Int64(t + 120),
+            endedAtMs: Int64(t),
+            restUntilMs: Int64(t + 120000),
           ),
         );
       }
@@ -118,8 +118,8 @@ class TutorialAccount {
       workout: Workout(
         id: workoutId,
         name: id,
-        startTime: Int64(at),
-        endTime: Int64(t + 60),
+        startedAtMs: Int64(at),
+        endedAtMs: Int64(t + 60000),
       ),
       proposedSets: proposed,
       completedSets: completed,

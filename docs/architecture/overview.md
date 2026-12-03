@@ -64,7 +64,7 @@ core/               The domain, pure Rust (no IO): shared by phone and server
   src/program/      The program: types, validation, formulas, loading
   src/plan.rs       The planner: interprets the program
   src/simulate.rs   A draft program run over history and forward
-  src/migrate.rs    The one-time move of stored events to programs
+  src/rewrite.rs    Moves stored events to a new shape, once
   src/projection.rs The account as SQL tables, for an exported file
   src/workout/      Workout planning + state reduction
   src/exercise_progress.rs, volume.rs, …
@@ -181,7 +181,8 @@ Server layout (see `deploy/README.md`):
 Deployment is push-to-`main` via `.github/workflows/backend-deploy.yml`: an
 arm64 GitHub runner builds the binary, and the server (an Oracle Cloud Ampere VM) pulls it: an agent on the
 box (`deploy/puller/`) sees the new GitHub Deployment, checks the build against a
-copy of the database, installs it into a new release directory, restarts the unit
+copy of the database and its event and heart-rate files (so a rewrite of
+stored events runs on the copy first), installs it into a new release directory, restarts the unit
 and reports back. There is no runner on the server.
 
 The backend is a single binary with an embedded SQLite file — no external

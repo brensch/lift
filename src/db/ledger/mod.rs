@@ -43,13 +43,13 @@ use std::time::{Duration, Instant};
 
 use schlift_core::account::Account;
 use schlift_core::events::{Event, Fact};
-use schlift_core::session::{shared_with_partners, SHOWN_FOR_SECONDS};
+use schlift_core::session::{shared_with_partners, SHOWN_FOR_MS};
 use sqlx::{Pool, Sqlite};
 use tokio::sync::{oneshot, Notify};
 
 use super::changes::Changes;
 use super::{Change, DbResult, Topic};
-use crate::time::now_unix;
+use crate::time::{now_ms, now_unix};
 use files::{Beats, Row};
 
 /// The ledger's timings and memory, from the environment.
@@ -152,7 +152,7 @@ struct Log {
     /// Writes waiting on this account's next write (a write no phone holds).
     waiters: Vec<oneshot::Sender<Vec<Event>>>,
     /// Workouts written recently whose owner is in a session: what a
-    /// partner who appears later is sent of them, until `SHOWN_FOR_SECONDS`.
+    /// partner who appears later is sent of them, until `SHOWN_FOR_MS`.
     shown: Vec<(String, i64, Vec<Arc<Event>>)>,
     last_used: Option<Instant>,
 }
@@ -206,19 +206,6 @@ fn is_heart_rate(event: &Event) -> bool {
     matches!(event.fact, Fact::HeartRateRecorded(_))
 }
 
-/// The fact's name, as the event's JSON writes it: the key after `at`.
-fn kind_of(json: &str) -> String {
-    let Some(at) = json.find("\"at\":") else {
-        return String::new();
-    };
-    let rest = &json[at..];
-    let Some(comma) = rest.find(",\"") else {
-        return String::new();
-    };
-    let rest = &rest[comma + 2..];
-    rest.split('"').next().unwrap_or_default().to_string()
-}
-
 fn approx_bytes(event: &Event) -> usize {
     // What the event holds, as its JSON (a phone chose its strings and
     // lists: a guess by kind let a few huge events count as small ones),
@@ -236,7 +223,7 @@ fn approx_bytes(event: &Event) -> usize {
     let mut count = Count(0);
     let _ = serde_json::to_writer(&mut count, event);
     let floor = match &event.fact {
-        Fact::HeartRateRecorded(h) => 128 + h.bpm.len() * 6,
+        Fact::HeartRateRecorded(h) => 128 + h.packed.len(),
         Fact::WorkoutStarted(_) => 8_192,
         _ => 384,
     };
@@ -272,15 +259,13 @@ impl std::fmt::Display for Refused {
 
 impl std::error::Error for Refused {}
 
-fn now_ms() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_millis() as i64)
-}
-
-/// An account moved in from SQLite: its id, seq, snapshot, latest ids and
-/// workout under way.
+/// An account moved to 1.0: its id, seq, snapshot, latest ids and workout
+/// under way.
 type Moved = (String, i64, Vec<u8>, String, String);
+
+/// The move to 1.0 worked out: each new file and what it holds, each
+/// account's snapshot, and how many events moved.
+type Rewritten = (Vec<(String, Vec<files::Span>)>, Vec<Moved>, usize);
 
 /// An account's held events taken for a write: who, its log, the events,
 /// its head and the writes waiting on it.
@@ -293,8 +278,8 @@ type Taken = (
 );
 
 impl Ledger {
-    /// The ledger over `data_dir`, its index reconciled with the files
-    /// there, and the events of a database from before it moved in.
+    /// The ledger over `data_dir`, its events moved to 1.0 if they aren't
+    /// yet, and its index reconciled with the files there.
     pub(super) async fn open(
         data_dir: &Path,
         read_pool: Pool<Sqlite>,
@@ -325,7 +310,7 @@ impl Ledger {
             files_written: AtomicU64::new(0),
             stopped: Default::default(),
         });
-        ledger.move_in_from_sqlite().await?;
+        ledger.rewrite().await?;
         ledger.reconcile().await?;
         Ok(ledger)
     }
@@ -715,7 +700,7 @@ impl Ledger {
                     }
                     held.snapshot_ours = true;
                     let in_session = self.in_session(&user).await.unwrap_or(false);
-                    let now = now_unix();
+                    let now = now_ms();
                     held.shown.retain(|(_, until, _)| *until > now);
                     if in_session {
                         for workout in written
@@ -733,7 +718,7 @@ impl Ledger {
                                 .cloned()
                                 .map(Arc::new)
                                 .collect();
-                            held.shown.push((workout, now + SHOWN_FOR_SECONDS, shared));
+                            held.shown.push((workout, now + SHOWN_FOR_MS, shared));
                         }
                     }
                     drop(held);
@@ -1035,10 +1020,10 @@ impl Ledger {
     async fn in_session(&self, user_id: &str) -> DbResult<bool> {
         Ok(sqlx::query_scalar(
             "SELECT EXISTS (SELECT 1 FROM session_members
-             WHERE user_id = ? AND (left_at = 0 OR ended_at > ?))",
+             WHERE user_id = ? AND (left_at_ms = 0 OR ended_at_ms > ?))",
         )
         .bind(user_id)
-        .bind(now_unix() - SHOWN_FOR_SECONDS)
+        .bind(now_ms() - SHOWN_FOR_MS)
         .fetch_one(&self.read_pool)
         .await?)
     }
@@ -1310,124 +1295,100 @@ impl Ledger {
         Ok(())
     }
 
-    /// A database from before the ledger holds its events in
-    /// `account_events`: they are written as files (sorted by account),
-    /// indexed, each account's snapshot folded and written, and the table
-    /// dropped, in that order, so a crash between starts the move again.
-    async fn move_in_from_sqlite(&self) -> DbResult<()> {
-        let has_table: bool = sqlx::query_scalar(
-            "SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'account_events')",
+    /// The move to 1.0 (`schlift_core::rewrite`), once: every account's
+    /// events, read from the files the index names, are written again in
+    /// their 1.0 shape (numbered from 1) as new files, and in one
+    /// transaction the index points at those, each account's snapshot is
+    /// folded from them, and the move is marked done. `reconcile` then
+    /// sets the old files aside. A crash before the commit leaves the old
+    /// index whole, and the move runs again. Heart-rate files are already
+    /// in ms and stay as they are.
+    async fn rewrite(&self) -> DbResult<()> {
+        let pending: Option<String> = sqlx::query_scalar(
+            "SELECT name FROM ledger_rewrites WHERE done_at = 0 ORDER BY name LIMIT 1",
         )
-        .fetch_one(&self.read_pool)
+        .fetch_optional(&self.read_pool)
         .await?;
-        if !has_table {
+        let Some(name) = pending else {
             return Ok(());
-        }
-        let moved_dir = self.events_dir().join("moved");
-        let _ = std::fs::remove_dir_all(&moved_dir);
-        let _ = std::fs::remove_dir_all(self.beats_dir().join("moved"));
-        // Each workout's heart rate, its last record (a later one replaces
-        // an earlier), for the heart-rate files.
-        let mut beats: HashMap<(String, String), Beats> = HashMap::new();
-        let total: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM account_events")
-            .fetch_one(&self.read_pool)
-            .await?;
-        let mut index = Vec::new();
-        let mut snapshots: Vec<Moved> = Vec::new();
-        let (mut after_user, mut after_seq) = (String::new(), 0i64);
-        let mut part = 0;
-        // Per account as it goes: the fold, and its ids.
-        let mut account: Option<(String, Account, Vec<String>, i64)> = None;
-        let finish = |account: Option<(String, Account, Vec<String>, i64)>,
-                      snapshots: &mut Vec<Moved>| {
-            if let Some((user, folded, ids, seq)) = account {
-                let recent = ids[ids.len().saturating_sub(RECENT_IDS)..].to_vec();
-                snapshots.push((
-                    user,
-                    seq,
-                    schlift_core::snapshot::snapshot(&folded, seq),
-                    serde_json::to_string(&recent).unwrap_or_else(|_| "[]".into()),
-                    folded.active_workout_id.clone(),
-                ));
-            }
         };
-        loop {
-            let chunk: Vec<(String, i64, String, String)> = sqlx::query_as(
-                "SELECT user_id, seq, id, event FROM account_events
-                 WHERE (user_id, seq) > (?, ?) ORDER BY user_id, seq LIMIT 200000",
-            )
-            .bind(&after_user)
-            .bind(after_seq)
-            .fetch_all(&self.read_pool)
-            .await?;
-            let Some(last) = chunk.last() else { break };
-            (after_user, after_seq) = (last.0.clone(), last.1);
-            let mut rows = Vec::with_capacity(chunk.len());
-            for (user_id, seq, id, json) in chunk {
-                let event: Event = serde_json::from_str(&json)?;
-                if account.as_ref().is_none_or(|(u, _, _, _)| *u != user_id) {
-                    finish(account.take(), &mut snapshots);
-                    account = Some((
-                        user_id.clone(),
-                        Account::fold_without_heart_rate([]),
-                        Vec::new(),
-                        0,
+        let spans: Vec<(String, String, i64, i64)> =
+            sqlx::query_as("SELECT file, user_id, min_seq, max_seq FROM event_files")
+                .fetch_all(&self.read_pool)
+                .await?;
+        let dir = self.events_dir();
+        let out_dir = dir.join("rewrite");
+        let _ = std::fs::remove_dir_all(&out_dir);
+        let (index, snapshots, events) =
+            tokio::task::spawn_blocking(move || -> DbResult<Rewritten> {
+                // What the index names of each account: its seqs, from the
+                // files that hold them.
+                let mut by_file: HashMap<String, Vec<(String, i64, i64)>> = HashMap::new();
+                for (file, user, min, max) in spans {
+                    by_file.entry(file).or_default().push((user, min, max));
+                }
+                let mut stored: HashMap<String, std::collections::BTreeMap<i64, String>> =
+                    HashMap::new();
+                for (file, named) in &by_file {
+                    for (user, seq, json) in files::read_stored(&dir.join(file))? {
+                        if named
+                            .iter()
+                            .any(|(u, min, max)| *u == user && (*min..=*max).contains(&seq))
+                        {
+                            stored.entry(user).or_default().insert(seq, json);
+                        }
+                    }
+                }
+                let mut users: Vec<String> = stored.keys().cloned().collect();
+                users.sort();
+                let mut rows = Vec::new();
+                let mut snapshots = Vec::new();
+                for user_id in users {
+                    let values: Vec<serde_json::Value> = stored[&user_id]
+                        .values()
+                        .filter_map(|json| serde_json::from_str(json).ok())
+                        .collect();
+                    let moved = schlift_core::rewrite::account(&values);
+                    let mut folded = Account::fold_without_heart_rate([]);
+                    for event in &moved {
+                        if !is_heart_rate(event) {
+                            folded.replay(event);
+                        }
+                        rows.push(Row {
+                            user_id: user_id.clone(),
+                            seq: event.seq,
+                            id: event.id.clone(),
+                            at_ms: event.at_ms,
+                            kind: event.fact.name().to_string(),
+                            workout_id: event.workout_id().unwrap_or_default().to_string(),
+                            heart_rate: is_heart_rate(event),
+                            event: json(event),
+                        });
+                    }
+                    let seq = moved.last().map_or(0, |e| e.seq);
+                    let ids: Vec<&String> = moved.iter().map(|e| &e.id).collect();
+                    let recent = &ids[ids.len().saturating_sub(RECENT_IDS)..];
+                    snapshots.push((
+                        user_id,
+                        seq,
+                        schlift_core::snapshot::snapshot(&folded, seq),
+                        serde_json::to_string(recent)?,
+                        folded.active_workout_id.clone(),
                     ));
                 }
-                if let Some((_, folded, ids, last)) = account.as_mut() {
-                    folded.replay(&event);
-                    ids.push(id.clone());
-                    *last = seq;
+                let mut index = Vec::new();
+                for (part, chunk) in rows.chunks(200_000).enumerate() {
+                    let file = format!("rewrite/r-{part:06}.parquet");
+                    files::write_events(&dir.join(&file), chunk, 3)?;
+                    index.push((file, files::spans(chunk)));
                 }
-                for b in beats_of(&user_id, &event) {
-                    beats.insert((b.user_id.clone(), b.workout_id.clone()), b);
-                }
-                rows.push(Row {
-                    heart_rate: is_heart_rate(&event),
-                    kind: kind_of(&json),
-                    workout_id: event.workout_id().unwrap_or_default().to_string(),
-                    at: event.at,
-                    user_id,
-                    seq,
-                    id,
-                    event: json,
-                });
-            }
-            let file = format!("moved/m-{part:06}.parquet");
-            part += 1;
-            let path = self.events_dir().join(&file);
-            let spans = tokio::task::spawn_blocking(move || -> std::io::Result<_> {
-                files::write_events(&path, &rows, 3)?;
-                Ok(files::spans(&rows))
+                Ok((index, snapshots, rows.len()))
             })
             .await??;
-            index.push((file, spans));
-        }
-        finish(account.take(), &mut snapshots);
-        let mut beats: Vec<Beats> = beats.into_values().collect();
-        beats.sort_by(|a, b| (&a.user_id, &a.workout_id).cmp(&(&b.user_id, &b.workout_id)));
-        let beats_file = "moved/m-heart-rate.parquet";
-        if !beats.is_empty() {
-            let path = self.beats_dir().join(beats_file);
-            let beats = beats.clone();
-            tokio::task::spawn_blocking(move || files::write_beats(&path, &beats, 3)).await??;
-        }
         let mut tx = self.write_pool.begin().await?;
-        let beat_index: Vec<(&str, &str)> = beats
-            .iter()
-            .map(|b| (b.user_id.as_str(), b.workout_id.as_str()))
-            .collect();
-        if !beat_index.is_empty() {
-            sqlx::query(
-                "INSERT OR REPLACE INTO heart_rate_files (user_id, workout_id, file)
-                 SELECT value ->> 0, value ->> 1, ? FROM json_each(?)
-                 WHERE EXISTS (SELECT 1 FROM users WHERE id = value ->> 0)",
-            )
-            .bind(beats_file)
-            .bind(serde_json::to_string(&beat_index)?)
+        sqlx::query("DELETE FROM event_files")
             .execute(&mut *tx)
             .await?;
-        }
         for (file, spans) in &index {
             let rows: Vec<(&str, &str, i64, i64, i64)> = spans
                 .iter()
@@ -1442,7 +1403,7 @@ impl Ledger {
                 })
                 .collect();
             sqlx::query(
-                "INSERT OR IGNORE INTO event_files (file, user_id, min_seq, max_seq, events)
+                "INSERT INTO event_files (file, user_id, min_seq, max_seq, events)
                  SELECT value ->> 0, value ->> 1, value ->> 2, value ->> 3, value ->> 4
                  FROM json_each(?) WHERE EXISTS (SELECT 1 FROM users WHERE id = value ->> 1)",
             )
@@ -1450,10 +1411,14 @@ impl Ledger {
             .execute(&mut *tx)
             .await?;
         }
+        // An account with no events left starts again from nothing.
+        sqlx::query("DELETE FROM account_snapshots")
+            .execute(&mut *tx)
+            .await?;
         let now = now_unix();
         for (user, seq, state, recent, active) in &snapshots {
             sqlx::query(
-                "INSERT OR REPLACE INTO account_snapshots
+                "INSERT INTO account_snapshots
                      (user_id, seq, fold, state, recent_ids, updated_at, active_workout, last_id)
                  SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, coalesce(?5 ->> '$[#-1]', '')
                  WHERE EXISTS (SELECT 1 FROM users WHERE id = ?1)",
@@ -1468,14 +1433,17 @@ impl Ledger {
             .execute(&mut *tx)
             .await?;
         }
-        sqlx::query("DROP TABLE account_events")
+        sqlx::query("UPDATE ledger_rewrites SET done_at = ? WHERE name = ?")
+            .bind(now)
+            .bind(&name)
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
         tracing::info!(
-            events = total,
+            rewrite = name,
+            events,
             accounts = snapshots.len(),
-            "moved account events into the ledger"
+            "moved account events to 1.0"
         );
         Ok(())
     }
@@ -1487,8 +1455,8 @@ fn beats_of(user_id: &str, event: &Event) -> Vec<Beats> {
     let beats = |workout_id: &str, samples: &[schlift_core::pb::WorkoutHeartRatePoint]| Beats {
         user_id: user_id.to_string(),
         workout_id: workout_id.to_string(),
-        start_ms: samples.first().map_or(0, |s| s.sampled_at),
-        t_ms: samples.iter().map(|s| s.sampled_at).collect(),
+        start_ms: samples.first().map_or(0, |s| s.sampled_at_ms),
+        t_ms: samples.iter().map(|s| s.sampled_at_ms).collect(),
         bpm: samples.iter().map(|s| s.bpm.round() as u16).collect(),
     };
     match &event.fact {
@@ -1572,8 +1540,8 @@ fn place(
             user_id: user_id.clone(),
             seq,
             id: event.id.clone(),
-            at: event.at,
-            kind: kind_of(&json),
+            at_ms: event.at_ms,
+            kind: event.fact.name().to_string(),
             workout_id: event.workout_id().unwrap_or_default().to_string(),
             heart_rate: is_heart_rate(&event),
             event: json,

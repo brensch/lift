@@ -299,8 +299,6 @@ passkey_errors:
   not_verified: Your password manager didn't check it was you. Unlock it and try again.
   # Adding a passkey to a password manager that already has one for this account.
   already_held: This password manager already has a passkey for this account. Save the new one somewhere else.
-  # The passkey prompt was left open too long.
-  too_slow: That took too long. Try again.
 
 # Over the app when someone has asked, at schlift.com/recover, to get into
 # this account with a new passkey: the owner can refuse it. Placeholders.
@@ -421,9 +419,6 @@ plan:
     first_time: "First time. The ramp finds your max."
     first_time_bodyweight: "First time. Bottom of the range."
     user_set: "Your numbers, from {date}."
-    # SETS_FROM_TIME: more than the two every lift gets.
-    sets_extra: "{sets} sets. {muscle} is behind this week."
-    sets_floor: "{sets} sets. That's what the time fits."
     # A lift on a progression the program sets out (linear, double, a
     # cycle, a formula), and the program's own note on it. Empty notes
     # show nothing.
@@ -548,13 +543,11 @@ your_data:
   other_body: Bring in your history from Strong or Hevy. Export it as a CSV in that app, then pick the file here.
   other_button: Import from Strong or Hevy
 
-# Ending a workout: the prompt the End workout button asks first.
+# Ending a workout: the sheet the End workout buttons slide up first.
 # Placeholders.
-end_workout_dialog:
-  title: End Workout?
-  body: This will end your current workout.
-  confirm: End Workout
-  cancel: Cancel
+end_workout_sheet:
+  title: End workout?
+  confirm: End workout
 
 # The exercise picker: the full-height sheet for adding lifts to a workout
 # or a template. Placeholders.
@@ -647,8 +640,22 @@ menu:
   # The app's version, above Settings; tap for the build info. Placeholder.
   version: "v{version} · {hash}"
   connect_ai: Connect AI
+  report_bug: Report a bug
   # The tooltip of the multiplayer button (home and the workout's top row).
   multiplayer: Multiplayer
+
+# The Report a bug page, from the menu: a line, a few more words, and the
+# app's log of the last five minutes sent with them. Placeholders.
+report_bug:
+  title: Report a bug
+  what_label: What went wrong
+  what_hint: eg. I have a skill issue
+  more_label: More about it
+  more_hint: eg. What you were doing, what you expected
+  logs_note: The app's log of the last five minutes goes with it, to help find the bug.
+  send: Send
+  sent: Sent. Thanks!
+  failed: "Couldn't send it: {error}"
 
 # The log of done sets on the workout screen. {…} are substituted.
 # Placeholders.
@@ -677,9 +684,6 @@ workout_notes:
   cancel: Cancel
   # Over a note being changed (the note box puts what it is about after it).
   edit_title: Editing note
-  # The log's own row for a note about the whole workout, and its heading.
-  add_workout: Note on the workout
-  workout_heading: About the workout
   # A set's button in the log.
   add_to_set: Note on this set
   # A note's top line in the log when it's about the whole workout (one
@@ -693,7 +697,7 @@ workout_notes:
   lift_notes_title: "Notes on {lift}"
   lift_notes_empty: No notes on this lift yet. Write one from a set in the log, or the Note box during a workout.
   # Ending a workout: the box for a last note on it.
-  end_hint: Anything to remember about this one?
+  end_hint: Any notes for this session?
 
 # The page the clock opens: the stage in big numbers, where the time went,
 # and timers of your own. Placeholders.
@@ -720,7 +724,6 @@ plates:
   dumbbells: Dumbbells
   # Under Plates: the plates listed are for each side.
   each_side: each side
-  loading_order: Each side, in loading order
 
 # The sheet for changing a lift's weight and reps mid-workout. {…} are
 # substituted. Placeholders.
@@ -730,7 +733,6 @@ adjust_weight:
   # be changed here, it follows the working weight), then the working sets
   # this sheet does change. Placeholders.
   warmup_now: This warmup
-  warmup_body: Warmups follow your working weight.
   working: Working sets
   reps: Reps
   sets: Sets
@@ -897,7 +899,7 @@ workout_page:
 # account failing to open. Placeholders.
 startup:
   exit_title: Exit app?
-  exit_body: Are you sure you want to quit?
+  exit_body: I'll miss you
   exit_cancel: Cancel
   exit_confirm: Exit
   failed: Could not finish startup
@@ -922,6 +924,7 @@ summary:
   exercises: Exercises
   # {weight} is the heaviest set's weight.
   heaviest_set: "Heaviest set: {weight}"
+  # The button under a just-finished workout's summary: on to home.
 
 # Settings, and the sheets it opens. {…} are substituted by the code.
 # Placeholders.
@@ -982,7 +985,6 @@ program:
   builtin: The built-in rules
   author_app: you, in the app
   author_builtin: Schlift
-  author_migration: Schlift
   history_heading: Earlier programs
   history_empty: None yet.
   reset: Back to the built-in rules
@@ -1234,7 +1236,6 @@ suggestions:
   can_suggest: Can suggest workouts
   can_suggest_body: They see your training and can send you workouts or changes. Nothing changes until you say yes.
   suggest_workout: Suggest a workout
-  suggest_pick: Which of yours?
   sent: "Sent to {name}"
 
 # Connecting an AI over MCP: the menu's page (the steps are setup's, under
@@ -1344,7 +1345,6 @@ rules:
   group_row: "{lifts}"
   group_rest: Rest after each round (s)
   group_remove: Remove
-  groups_save_first: Save the workout first, then link lifts into supersets.
   # Programme rules.
   next_heading: How Home picks your workout
   next_volume: What your muscles need most
@@ -1434,7 +1434,6 @@ exercise_editor:
     metres: Metres
   per_side: The number is per side
   class_heading: Class
-  class_hint: How its reps, rest and warmups go.
   # {low}–{high} reps, {rest} seconds' rest.
   class_sub: "{low}–{high} reps · {rest}s rest"
   class_warmups: " · warmups"
@@ -1467,7 +1466,6 @@ app_import:
   as_lift: "As {lift}"
   as_new: "New: {lift}"
   left_out: Left out
-  choose: Choose…
   choose_new: A new lift of my own
   choose_skip: Leave it out
   choose_other: One of my lifts…

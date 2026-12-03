@@ -31,7 +31,7 @@ use tonic::Request;
 /// Past any version gate a dev backend sets.
 const APP_VERSION: &str = "999.0.0";
 
-const DAY: i64 = 86_400;
+const DAY: i64 = 86_400_000;
 
 /// Workouts in one history import: a long history goes in as several, each
 /// a modest event to store and send.
@@ -62,14 +62,15 @@ struct Args {
     server: String,
 }
 
-fn now_unix() -> i64 {
+/// Now, in unix ms.
+fn now_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs() as i64)
+        .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
 }
 
-/// "+hhmm" or "-hhmm", in seconds.
-fn offset_seconds(offset: &str) -> Result<i64, String> {
+/// "+hhmm" or "-hhmm", in ms.
+fn offset_ms(offset: &str) -> Result<i64, String> {
     let bad = || format!("--utc-offset {offset}: expected +hhmm or -hhmm");
     let (sign, digits) = match offset.split_at_checked(1) {
         Some(("+", d)) => (1, d),
@@ -81,11 +82,11 @@ fn offset_seconds(offset: &str) -> Result<i64, String> {
     }
     let hours: i64 = digits[..2].parse().map_err(|_| bad())?;
     let minutes: i64 = digits[2..].parse().map_err(|_| bad())?;
-    Ok(sign * (hours * 3_600 + minutes * 60))
+    Ok(sign * (hours * 3_600_000 + minutes * 60_000))
 }
 
 /// When the lifter trains over the weeks asked for, ending before `until`
-/// (unix seconds; the times of day `offset` seconds from UTC). Between
+/// (unix ms; the times of day `offset` ms from UTC). Between
 /// sessions, a day or a few around `per_week`'s pace, now and then a week
 /// or two; after every five months to a year, three to nine weeks off. Most
 /// sessions in the evening, some in the morning, the odd one at lunch.
@@ -112,7 +113,7 @@ fn schedule(args: &Args, until: i64, offset: i64) -> Vec<i64> {
             5..=7 => rng.gen_range(11..14),
             _ => rng.gen_range(16..21),
         };
-        let start = midnight + hour * 3_600 + rng.gen_range(0..3_600);
+        let start = midnight + hour * 3_600_000 + rng.gen_range(0..3_600) * 1000;
         if start >= until {
             return starts;
         }
@@ -123,8 +124,8 @@ fn schedule(args: &Args, until: i64, offset: i64) -> Vec<i64> {
 /// The workouts a fresh lifter records on that schedule, heart rate and
 /// all, as imports.
 fn workouts(args: &Args) -> Result<Vec<ImportHistory>, String> {
-    let now = now_unix();
-    let starts = schedule(args, now - DAY, offset_seconds(&args.utc_offset)?);
+    let now = now_ms();
+    let starts = schedule(args, now - DAY, offset_ms(&args.utc_offset)?);
     let mut store = Store::open(Path::new(":memory:"), "seed", "seed")?;
     let mut lifter = Lifter::new(args.seed);
     schlift_testkit::onboard(&mut store, starts.first().map_or(now, |s| s - DAY))?;
@@ -135,7 +136,7 @@ fn workouts(args: &Args) -> Result<Vec<ImportHistory>, String> {
     let finished: Vec<ImportedWorkout> = account
         .workouts
         .into_iter()
-        .filter(|r| r.workout.end_time > 0)
+        .filter(|r| r.workout.ended_at_ms > 0)
         .map(std::sync::Arc::unwrap_or_clone)
         .map(|r| ImportedWorkout {
             workout: Some(r.workout),
@@ -221,7 +222,8 @@ async fn run(args: Args) -> Result<(), String> {
                 .map_err(|_| "sync stream closed".to_string())
         }
     };
-    send(sync_request::Kind::AfterSeq(0)).await?;
+    // No fold rules named: the server sends events, not a snapshot.
+    send(sync_request::Kind::Open(SyncOpen::default())).await?;
     let mut down = SyncServiceClient::new(channel)
         .max_decoding_message_size(64 << 20)
         .sync(request(ReceiverStream::new(rx), &signed_in.session_token))
@@ -229,7 +231,7 @@ async fn run(args: Args) -> Result<(), String> {
         .map_err(|s| format!("sync: {}", s.message()))?
         .into_inner();
     let mut held: Vec<Event> = Vec::new();
-    let head = loop {
+    loop {
         if let Some(sync_response::Kind::Events(events)) = next(&mut down).await?.kind {
             if !events.packed.is_empty() {
                 let batch =
@@ -237,10 +239,10 @@ async fn run(args: Args) -> Result<(), String> {
                 held.extend(batch);
             }
             if held.last().map_or(0, |e| e.seq) >= events.head {
-                break events.head;
+                break;
             }
         }
-    };
+    }
 
     // What to send, as this account's own events, made by its core.
     let mut store = Store::open(
@@ -248,7 +250,7 @@ async fn run(args: Args) -> Result<(), String> {
         &signed_in.user_id,
         &signed_in.username,
     )?;
-    store.receive(held.clone(), head)?;
+    store.receive(held.clone())?;
     let replaced = if args.replace {
         imported(&held)
     } else {
@@ -260,14 +262,14 @@ async fn run(args: Args) -> Result<(), String> {
             &prost::Message::encode_to_vec(&DiscardWorkoutRequest {
                 workout_id: workout_id.clone(),
             }),
-            now_unix(),
+            now_ms(),
         )?;
     }
     for import in &imports {
         store.call(
             "ImportHistory",
             &prost::Message::encode_to_vec(import),
-            now_unix(),
+            now_ms(),
         )?;
     }
     let events = store.pending()?;

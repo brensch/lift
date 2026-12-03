@@ -67,7 +67,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1274896356;
+  int get rustContentHash => -1360568587;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -116,7 +116,7 @@ abstract class RustLibApi extends BaseApi {
     required List<String> partners,
   });
 
-  Future<PlatformInt64> crateApiOldestPendingAt({required int handle});
+  Future<PlatformInt64> crateApiOldestPendingAtMs({required int handle});
 
   Future<int> crateApiOpenAccount({
     required String path,
@@ -136,8 +136,8 @@ abstract class RustLibApi extends BaseApi {
   Future<Uint8List?> crateApiPartnerStatus({
     required int handle,
     required String partner,
-    required PlatformInt64 joinedAt,
-    required PlatformInt64 endedAt,
+    required PlatformInt64 joinedAtMs,
+    required PlatformInt64 endedAtMs,
   });
 
   Future<PlatformInt64> crateApiPendingCount({required int handle});
@@ -155,7 +155,6 @@ abstract class RustLibApi extends BaseApi {
   Future<bool> crateApiReceive({
     required int handle,
     required List<int> packed,
-    required PlatformInt64 head,
   });
 
   Future<void> crateApiReceiveAccount({
@@ -542,7 +541,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
-  Future<PlatformInt64> crateApiOldestPendingAt({required int handle}) {
+  Future<PlatformInt64> crateApiOldestPendingAtMs({required int handle}) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -559,15 +558,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_i_64,
           decodeErrorData: sse_decode_String,
         ),
-        constMeta: kCrateApiOldestPendingAtConstMeta,
+        constMeta: kCrateApiOldestPendingAtMsConstMeta,
         argValues: [handle],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiOldestPendingAtConstMeta =>
-      const TaskConstMeta(debugName: "oldest_pending_at", argNames: ["handle"]);
+  TaskConstMeta get kCrateApiOldestPendingAtMsConstMeta => const TaskConstMeta(
+    debugName: "oldest_pending_at_ms",
+    argNames: ["handle"],
+  );
 
   @override
   Future<int> crateApiOpenAccount({
@@ -697,8 +698,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Future<Uint8List?> crateApiPartnerStatus({
     required int handle,
     required String partner,
-    required PlatformInt64 joinedAt,
-    required PlatformInt64 endedAt,
+    required PlatformInt64 joinedAtMs,
+    required PlatformInt64 endedAtMs,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -706,8 +707,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_u_32(handle, serializer);
           sse_encode_String(partner, serializer);
-          sse_encode_i_64(joinedAt, serializer);
-          sse_encode_i_64(endedAt, serializer);
+          sse_encode_i_64(joinedAtMs, serializer);
+          sse_encode_i_64(endedAtMs, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -720,7 +721,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_String,
         ),
         constMeta: kCrateApiPartnerStatusConstMeta,
-        argValues: [handle, partner, joinedAt, endedAt],
+        argValues: [handle, partner, joinedAtMs, endedAtMs],
         apiImpl: this,
       ),
     );
@@ -728,7 +729,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiPartnerStatusConstMeta => const TaskConstMeta(
     debugName: "partner_status",
-    argNames: ["handle", "partner", "joinedAt", "endedAt"],
+    argNames: ["handle", "partner", "joinedAtMs", "endedAtMs"],
   );
 
   @override
@@ -831,7 +832,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Future<bool> crateApiReceive({
     required int handle,
     required List<int> packed,
-    required PlatformInt64 head,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -839,7 +839,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_u_32(handle, serializer);
           sse_encode_list_prim_u_8_loose(packed, serializer);
-          sse_encode_i_64(head, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -852,16 +851,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_String,
         ),
         constMeta: kCrateApiReceiveConstMeta,
-        argValues: [handle, packed, head],
+        argValues: [handle, packed],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiReceiveConstMeta => const TaskConstMeta(
-    debugName: "receive",
-    argNames: ["handle", "packed", "head"],
-  );
+  TaskConstMeta get kCrateApiReceiveConstMeta =>
+      const TaskConstMeta(debugName: "receive", argNames: ["handle", "packed"]);
 
   @override
   Future<void> crateApiReceiveAccount({

@@ -759,13 +759,13 @@ class Session extends $pb.GeneratedMessage {
 class SessionMember extends $pb.GeneratedMessage {
   factory SessionMember({
     $1.User? user,
-    $fixnum.Int64? joinedAt,
-    $fixnum.Int64? endedAt,
+    $fixnum.Int64? joinedAtMs,
+    $fixnum.Int64? endedAtMs,
   }) {
     final result = create();
     if (user != null) result.user = user;
-    if (joinedAt != null) result.joinedAt = joinedAt;
-    if (endedAt != null) result.endedAt = endedAt;
+    if (joinedAtMs != null) result.joinedAtMs = joinedAtMs;
+    if (endedAtMs != null) result.endedAtMs = endedAtMs;
     return result;
   }
 
@@ -783,8 +783,8 @@ class SessionMember extends $pb.GeneratedMessage {
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
     ..aOM<$1.User>(1, _omitFieldNames ? '' : 'user', subBuilder: $1.User.create)
-    ..aInt64(2, _omitFieldNames ? '' : 'joinedAt')
-    ..aInt64(3, _omitFieldNames ? '' : 'endedAt')
+    ..aInt64(2, _omitFieldNames ? '' : 'joinedAtMs')
+    ..aInt64(3, _omitFieldNames ? '' : 'endedAtMs')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -818,24 +818,24 @@ class SessionMember extends $pb.GeneratedMessage {
   $1.User ensureUser() => $_ensure(0);
 
   @$pb.TagNumber(2)
-  $fixnum.Int64 get joinedAt => $_getI64(1);
+  $fixnum.Int64 get joinedAtMs => $_getI64(1);
   @$pb.TagNumber(2)
-  set joinedAt($fixnum.Int64 value) => $_setInt64(1, value);
+  set joinedAtMs($fixnum.Int64 value) => $_setInt64(1, value);
   @$pb.TagNumber(2)
-  $core.bool hasJoinedAt() => $_has(1);
+  $core.bool hasJoinedAtMs() => $_has(1);
   @$pb.TagNumber(2)
-  void clearJoinedAt() => $_clearField(2);
+  void clearJoinedAtMs() => $_clearField(2);
 
   /// When they ended their workout, which took them out of the session; 0
   /// while they're in it. A finished workout stays on show a while.
   @$pb.TagNumber(3)
-  $fixnum.Int64 get endedAt => $_getI64(2);
+  $fixnum.Int64 get endedAtMs => $_getI64(2);
   @$pb.TagNumber(3)
-  set endedAt($fixnum.Int64 value) => $_setInt64(2, value);
+  set endedAtMs($fixnum.Int64 value) => $_setInt64(2, value);
   @$pb.TagNumber(3)
-  $core.bool hasEndedAt() => $_has(2);
+  $core.bool hasEndedAtMs() => $_has(2);
   @$pb.TagNumber(3)
-  void clearEndedAt() => $_clearField(3);
+  void clearEndedAtMs() => $_clearField(3);
 }
 
 /// A session partner's workout as the caller's own core folds it from their
@@ -998,14 +998,14 @@ class TrainingPartner extends $pb.GeneratedMessage {
   factory TrainingPartner({
     $1.User? user,
     $core.int? sessionsTogether,
-    $fixnum.Int64? lastTrainedAt,
+    $fixnum.Int64? lastTrainedAtMs,
     $core.bool? canSuggestToMe,
     $core.bool? letsMeSuggest,
   }) {
     final result = create();
     if (user != null) result.user = user;
     if (sessionsTogether != null) result.sessionsTogether = sessionsTogether;
-    if (lastTrainedAt != null) result.lastTrainedAt = lastTrainedAt;
+    if (lastTrainedAtMs != null) result.lastTrainedAtMs = lastTrainedAtMs;
     if (canSuggestToMe != null) result.canSuggestToMe = canSuggestToMe;
     if (letsMeSuggest != null) result.letsMeSuggest = letsMeSuggest;
     return result;
@@ -1026,7 +1026,7 @@ class TrainingPartner extends $pb.GeneratedMessage {
       createEmptyInstance: create)
     ..aOM<$1.User>(1, _omitFieldNames ? '' : 'user', subBuilder: $1.User.create)
     ..aI(2, _omitFieldNames ? '' : 'sessionsTogether')
-    ..aInt64(3, _omitFieldNames ? '' : 'lastTrainedAt')
+    ..aInt64(3, _omitFieldNames ? '' : 'lastTrainedAtMs')
     ..aOB(4, _omitFieldNames ? '' : 'canSuggestToMe')
     ..aOB(5, _omitFieldNames ? '' : 'letsMeSuggest')
     ..hasRequiredFields = false;
@@ -1071,13 +1071,13 @@ class TrainingPartner extends $pb.GeneratedMessage {
   void clearSessionsTogether() => $_clearField(2);
 
   @$pb.TagNumber(3)
-  $fixnum.Int64 get lastTrainedAt => $_getI64(2);
+  $fixnum.Int64 get lastTrainedAtMs => $_getI64(2);
   @$pb.TagNumber(3)
-  set lastTrainedAt($fixnum.Int64 value) => $_setInt64(2, value);
+  set lastTrainedAtMs($fixnum.Int64 value) => $_setInt64(2, value);
   @$pb.TagNumber(3)
-  $core.bool hasLastTrainedAt() => $_has(2);
+  $core.bool hasLastTrainedAtMs() => $_has(2);
   @$pb.TagNumber(3)
-  void clearLastTrainedAt() => $_clearField(3);
+  void clearLastTrainedAtMs() => $_clearField(3);
 
   /// The caller lets them suggest changes to the caller's workouts.
   @$pb.TagNumber(4)
@@ -1308,12 +1308,12 @@ class JoinRequest extends $pb.GeneratedMessage {
   factory JoinRequest({
     $core.String? requestId,
     $1.User? fromUser,
-    $fixnum.Int64? createdAt,
+    $fixnum.Int64? createdAtMs,
   }) {
     final result = create();
     if (requestId != null) result.requestId = requestId;
     if (fromUser != null) result.fromUser = fromUser;
-    if (createdAt != null) result.createdAt = createdAt;
+    if (createdAtMs != null) result.createdAtMs = createdAtMs;
     return result;
   }
 
@@ -1333,7 +1333,7 @@ class JoinRequest extends $pb.GeneratedMessage {
     ..aOS(1, _omitFieldNames ? '' : 'requestId')
     ..aOM<$1.User>(2, _omitFieldNames ? '' : 'fromUser',
         subBuilder: $1.User.create)
-    ..aInt64(3, _omitFieldNames ? '' : 'createdAt')
+    ..aInt64(3, _omitFieldNames ? '' : 'createdAtMs')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1376,13 +1376,13 @@ class JoinRequest extends $pb.GeneratedMessage {
   $1.User ensureFromUser() => $_ensure(1);
 
   @$pb.TagNumber(3)
-  $fixnum.Int64 get createdAt => $_getI64(2);
+  $fixnum.Int64 get createdAtMs => $_getI64(2);
   @$pb.TagNumber(3)
-  set createdAt($fixnum.Int64 value) => $_setInt64(2, value);
+  set createdAtMs($fixnum.Int64 value) => $_setInt64(2, value);
   @$pb.TagNumber(3)
-  $core.bool hasCreatedAt() => $_has(2);
+  $core.bool hasCreatedAtMs() => $_has(2);
   @$pb.TagNumber(3)
-  void clearCreatedAt() => $_clearField(3);
+  void clearCreatedAtMs() => $_clearField(3);
 }
 
 class GetJoinRequestsRequest extends $pb.GeneratedMessage {

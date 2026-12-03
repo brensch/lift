@@ -87,14 +87,14 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
         .map(|v| {
             let ProgramVersion {
                 id,
-                at,
+                at_ms,
                 author,
                 note,
                 program,
             } = v;
             SnapshotProgramVersion {
                 id: id.clone(),
-                at: *at,
+                at_ms: *at_ms,
                 author: author.clone(),
                 note: note.clone(),
                 program: shared.place(program),
@@ -148,14 +148,14 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
             .iter()
             .map(|(lift, o)| {
                 let Override {
-                    at,
+                    at_ms,
                     weight,
                     reps,
                     sets,
                 } = o;
                 SnapshotOverride {
                     lift: lift.clone(),
-                    at: *at,
+                    at_ms: *at_ms,
                     weight: *weight,
                     reps: *reps,
                     has_sets: sets.is_some(),
@@ -169,17 +169,17 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
             .map(|s| {
                 let Suggestion {
                     id,
-                    at,
+                    at_ms,
                     suggested,
                     answer,
                 } = s;
                 SnapshotSuggestion {
                     id: id.clone(),
-                    at: *at,
+                    at_ms: *at_ms,
                     suggested: serde_json::to_string(suggested).expect("a suggestion serialises"),
                     answered: answer.is_some(),
                     accepted: answer.is_some_and(|(accepted, _)| accepted),
-                    answered_at: answer.map_or(0, |(_, at)| at),
+                    answered_at_ms: answer.map_or(0, |(_, at)| at),
                 }
             })
             .collect(),
@@ -219,7 +219,7 @@ pub fn decode(snapshot: AccountSnapshot) -> Result<(Account, i64), String> {
             .map(|v| {
                 Ok(ProgramVersion {
                     id: v.id,
-                    at: v.at,
+                    at_ms: v.at_ms,
                     author: v.author,
                     note: v.note,
                     program: program(v.program)?,
@@ -239,7 +239,7 @@ pub fn decode(snapshot: AccountSnapshot) -> Result<(Account, i64), String> {
                 (
                     o.lift,
                     Override {
-                        at: o.at,
+                        at_ms: o.at_ms,
                         weight: o.weight,
                         reps: o.reps,
                         sets: o.has_sets.then_some(o.sets),
@@ -272,9 +272,9 @@ pub fn decode(snapshot: AccountSnapshot) -> Result<(Account, i64), String> {
             .map(|s| {
                 Ok(Suggestion {
                     id: s.id,
-                    at: s.at,
+                    at_ms: s.at_ms,
                     suggested: serde_json::from_str(&s.suggested).map_err(|e| e.to_string())?,
-                    answer: s.answered.then_some((s.accepted, s.answered_at)),
+                    answer: s.answered.then_some((s.accepted, s.answered_at_ms)),
                 })
             })
             .collect::<Result<_, String>>()?,

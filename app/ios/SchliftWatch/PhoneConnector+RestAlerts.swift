@@ -9,10 +9,8 @@ extension PhoneConnector {
     func scheduleRestExpiryRequest(for snapshot: Workout_V1_WearWorkoutSnapshot) {
         restExpiryRequest?.cancel()
         restExpiryRequest = nil
-        guard snapshot.state == .resting, snapshot.restUntil > 0 else { return }
-        let nowMs = synchronizedNowMs()
-        let restUntilMs = snapshot.restUntil * 1000
-        let delayMs = max(0, restUntilMs - nowMs)
+        guard snapshot.state == .resting, snapshot.restUntilMs > 0 else { return }
+        let delayMs = max(0, snapshot.restUntilMs - phoneNowMs())
         let workItem = DispatchWorkItem { [weak self] in
             self?.requestSnapshotFromPhone()
         }
@@ -20,7 +18,7 @@ extension PhoneConnector {
         DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(Int(delayMs)), execute: workItem)
     }
 
-    /// The watch owns the rest-end alert locally once it has a `restUntil`.
+    /// The watch owns the rest-end alert locally once it has a `restUntilMs`.
     /// If the exact deadline was missed while the UI was dimmed or suspended, fire
     /// once immediately on wake / next snapshot rather than depending on a new push
     /// from the phone to tell us the timer already expired.
@@ -30,68 +28,66 @@ extension PhoneConnector {
             return
         }
 
-        if snapshot.state == .resting, snapshot.restUntil > 0 {
-            scheduleRestCompletionAlert(for: snapshot.restUntil)
+        if snapshot.state == .resting, snapshot.restUntilMs > 0 {
+            scheduleRestCompletionAlert(for: snapshot.restUntilMs)
             return
         }
 
         // The rest already ended before this snapshot landed (the watch was asleep and
         // the phone has moved on to ready). Fire the alert once if it is still recent.
-        if snapshot.restUntil > 0 {
-            maybeCatchUpRestCompletionAlert(restUntil: snapshot.restUntil)
+        if snapshot.restUntilMs > 0 {
+            maybeCatchUpRestCompletionAlert(restUntilMs: snapshot.restUntilMs)
         }
         cancelRestCompletionAlert()
     }
 
-    private func scheduleRestCompletionAlert(for restUntil: Int64) {
-        guard restUntil > 0 else {
+    private func scheduleRestCompletionAlert(for restUntilMs: Int64) {
+        guard restUntilMs > 0 else {
             cancelRestCompletionAlert()
             return
         }
-        if restUntil == lastHapticForRestUntil {
+        if restUntilMs == lastHapticForRestUntil {
             cancelRestCompletionAlert()
             return
         }
 
-        let nowMs = synchronizedNowMs()
-        let restUntilMs = restUntil * 1000
+        let nowMs = phoneNowMs()
         if nowMs >= restUntilMs {
-            maybeCatchUpRestCompletionAlert(restUntil: restUntil)
+            maybeCatchUpRestCompletionAlert(restUntilMs: restUntilMs)
             cancelRestCompletionAlert()
             return
         }
 
-        if restUntil == scheduledRestCompletionForRestUntil, restCompletionHaptic != nil {
+        if restUntilMs == scheduledRestCompletionForRestUntil, restCompletionHaptic != nil {
             return
         }
 
         restCompletionHaptic?.cancel()
         let delayMs = max(0, restUntilMs - nowMs)
         let workItem = DispatchWorkItem { [weak self] in
-            self?.fireRestCompletionAlert(restUntil: restUntil)
+            self?.fireRestCompletionAlert(restUntilMs: restUntilMs)
         }
         restCompletionHaptic = workItem
-        scheduledRestCompletionForRestUntil = restUntil
+        scheduledRestCompletionForRestUntil = restUntilMs
         DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(Int(delayMs)), execute: workItem)
     }
 
-    private func maybeCatchUpRestCompletionAlert(restUntil: Int64) {
-        guard restUntil > 0, restUntil != lastHapticForRestUntil else { return }
-        let nowMs = synchronizedNowMs()
-        let restUntilMs = restUntil * 1000
+    private func maybeCatchUpRestCompletionAlert(restUntilMs: Int64) {
+        guard restUntilMs > 0, restUntilMs != lastHapticForRestUntil else { return }
+        let nowMs = phoneNowMs()
         guard nowMs >= restUntilMs else { return }
         guard nowMs - restUntilMs <= PhoneConnector.restCompletionCatchUpWindowMs else {
             return
         }
-        fireRestCompletionAlert(restUntil: restUntil)
+        fireRestCompletionAlert(restUntilMs: restUntilMs)
     }
 
-    private func fireRestCompletionAlert(restUntil: Int64) {
-        guard restUntil > 0, restUntil != lastHapticForRestUntil else { return }
+    private func fireRestCompletionAlert(restUntilMs: Int64) {
+        guard restUntilMs > 0, restUntilMs != lastHapticForRestUntil else { return }
         restCompletionHaptic?.cancel()
         restCompletionHaptic = nil
         scheduledRestCompletionForRestUntil = 0
-        lastHapticForRestUntil = restUntil
+        lastHapticForRestUntil = restUntilMs
         playRestCompletionHaptic()
     }
 

@@ -132,95 +132,6 @@ public final class Wearable {
   }
 
   /**
-   * Protobuf enum {@code workout.v1.HeartRateAvailability}
-   */
-  public enum HeartRateAvailability
-      implements com.google.protobuf.Internal.EnumLite {
-    /**
-     * <code>HEART_RATE_AVAILABILITY_UNSPECIFIED = 0;</code>
-     */
-    HEART_RATE_AVAILABILITY_UNSPECIFIED(0),
-    /**
-     * <code>HEART_RATE_AVAILABILITY_AVAILABLE = 1;</code>
-     */
-    HEART_RATE_AVAILABILITY_AVAILABLE(1),
-    UNRECOGNIZED(-1),
-    ;
-
-    /**
-     * <code>HEART_RATE_AVAILABILITY_UNSPECIFIED = 0;</code>
-     */
-    public static final int HEART_RATE_AVAILABILITY_UNSPECIFIED_VALUE = 0;
-    /**
-     * <code>HEART_RATE_AVAILABILITY_AVAILABLE = 1;</code>
-     */
-    public static final int HEART_RATE_AVAILABILITY_AVAILABLE_VALUE = 1;
-
-
-    @java.lang.Override
-    public final int getNumber() {
-      if (this == UNRECOGNIZED) {
-        throw new java.lang.IllegalArgumentException(
-            "Can't get the number of an unknown enum value.");
-      }
-      return value;
-    }
-
-    /**
-     * @param value The number of the enum to look for.
-     * @return The enum associated with the given number.
-     * @deprecated Use {@link #forNumber(int)} instead.
-     */
-    @java.lang.Deprecated
-    public static HeartRateAvailability valueOf(int value) {
-      return forNumber(value);
-    }
-
-    public static HeartRateAvailability forNumber(int value) {
-      switch (value) {
-        case 0: return HEART_RATE_AVAILABILITY_UNSPECIFIED;
-        case 1: return HEART_RATE_AVAILABILITY_AVAILABLE;
-        default: return null;
-      }
-    }
-
-    public static com.google.protobuf.Internal.EnumLiteMap<HeartRateAvailability>
-        internalGetValueMap() {
-      return internalValueMap;
-    }
-    private static final com.google.protobuf.Internal.EnumLiteMap<
-        HeartRateAvailability> internalValueMap =
-          new com.google.protobuf.Internal.EnumLiteMap<HeartRateAvailability>() {
-            @java.lang.Override
-            public HeartRateAvailability findValueByNumber(int number) {
-              return HeartRateAvailability.forNumber(number);
-            }
-          };
-
-    public static com.google.protobuf.Internal.EnumVerifier 
-        internalGetVerifier() {
-      return HeartRateAvailabilityVerifier.INSTANCE;
-    }
-
-    private static final class HeartRateAvailabilityVerifier implements 
-         com.google.protobuf.Internal.EnumVerifier { 
-            static final com.google.protobuf.Internal.EnumVerifier           INSTANCE = new HeartRateAvailabilityVerifier();
-            @java.lang.Override
-            public boolean isInRange(int number) {
-              return HeartRateAvailability.forNumber(number) != null;
-            }
-          };
-
-    private final int value;
-
-    private HeartRateAvailability(int value) {
-      this.value = value;
-    }
-
-    // @@protoc_insertion_point(enum_scope:workout.v1.HeartRateAvailability)
-  }
-
-  /**
    * <pre>
    * What a set's circle shows, as the phone's own circle does.
    * </pre>
@@ -586,46 +497,7 @@ public final class Wearable {
 
     /**
      * <pre>
-     * optional
-     * </pre>
-     *
-     * <code>string timer_text = 4 [json_name = "timerText"];</code>
-     * @return The timerText.
-     */
-    java.lang.String getTimerText();
-    /**
-     * <pre>
-     * optional
-     * </pre>
-     *
-     * <code>string timer_text = 4 [json_name = "timerText"];</code>
-     * @return The bytes for timerText.
-     */
-    com.google.protobuf.ByteString
-        getTimerTextBytes();
-
-    /**
-     * <pre>
-     * the next pending set, if any
-     * </pre>
-     *
-     * <code>.workout.v1.ProposedSet display_set = 6 [json_name = "displaySet"];</code>
-     * @return Whether the displaySet field is set.
-     */
-    boolean hasDisplaySet();
-    /**
-     * <pre>
-     * the next pending set, if any
-     * </pre>
-     *
-     * <code>.workout.v1.ProposedSet display_set = 6 [json_name = "displaySet"];</code>
-     * @return The displaySet.
-     */
-    workout.v1.WorkoutOuterClass.ProposedSet getDisplaySet();
-
-    /**
-     * <pre>
-     * of display_set
+     * of the set up next
      * </pre>
      *
      * <code>string exercise_name = 9 [json_name = "exerciseName"];</code>
@@ -634,7 +506,7 @@ public final class Wearable {
     java.lang.String getExerciseName();
     /**
      * <pre>
-     * of display_set
+     * of the set up next
      * </pre>
      *
      * <code>string exercise_name = 9 [json_name = "exerciseName"];</code>
@@ -665,7 +537,7 @@ public final class Wearable {
 
     /**
      * <pre>
-     * display_set in the user's unit, e.g. "60 kg × 5"
+     * the set up next in the user's unit, e.g. "60 kg × 5"
      * </pre>
      *
      * <code>string set_text = 11 [json_name = "setText"];</code>
@@ -674,7 +546,7 @@ public final class Wearable {
     java.lang.String getSetText();
     /**
      * <pre>
-     * display_set in the user's unit, e.g. "60 kg × 5"
+     * the set up next in the user's unit, e.g. "60 kg × 5"
      * </pre>
      *
      * <code>string set_text = 11 [json_name = "setText"];</code>
@@ -707,7 +579,7 @@ public final class Wearable {
 
     /**
      * <pre>
-     * display_set's weight in the user's unit, "225"; empty on a first time
+     * the set's weight in the user's unit, "225"; empty on a first time
      * </pre>
      *
      * <code>string weight_text = 14 [json_name = "weightText"];</code>
@@ -716,7 +588,7 @@ public final class Wearable {
     java.lang.String getWeightText();
     /**
      * <pre>
-     * display_set's weight in the user's unit, "225"; empty on a first time
+     * the set's weight in the user's unit, "225"; empty on a first time
      * </pre>
      *
      * <code>string weight_text = 14 [json_name = "weightText"];</code>
@@ -747,7 +619,7 @@ public final class Wearable {
 
     /**
      * <pre>
-     * display_set's target reps, "5"; empty on a first time
+     * the set's target reps, "5"; empty on a first time
      * </pre>
      *
      * <code>string reps_text = 16 [json_name = "repsText"];</code>
@@ -756,7 +628,7 @@ public final class Wearable {
     java.lang.String getRepsText();
     /**
      * <pre>
-     * display_set's target reps, "5"; empty on a first time
+     * the set's target reps, "5"; empty on a first time
      * </pre>
      *
      * <code>string reps_text = 16 [json_name = "repsText"];</code>
@@ -802,7 +674,7 @@ public final class Wearable {
 
     /**
      * <pre>
-     * The plates for display_set, one side, heaviest (loaded first) first;
+     * The plates for the set, one side, heaviest (loaded first) first;
      * empty off a barbell or on an empty bar. Shown when the weight is tapped.
      * </pre>
      *
@@ -812,7 +684,7 @@ public final class Wearable {
         getPlatesList();
     /**
      * <pre>
-     * The plates for display_set, one side, heaviest (loaded first) first;
+     * The plates for the set, one side, heaviest (loaded first) first;
      * empty off a barbell or on an empty bar. Shown when the weight is tapped.
      * </pre>
      *
@@ -821,7 +693,7 @@ public final class Wearable {
     workout.v1.Wearable.WearPlate getPlates(int index);
     /**
      * <pre>
-     * The plates for display_set, one side, heaviest (loaded first) first;
+     * The plates for the set, one side, heaviest (loaded first) first;
      * empty off a barbell or on an empty bar. Shown when the weight is tapped.
      * </pre>
      *
@@ -848,31 +720,13 @@ public final class Wearable {
      */
     com.google.protobuf.ByteString
         getPlatesTextBytes();
-
-    /**
-     * <pre>
-     * "Bar 45 lb"; empty off a barbell
-     * </pre>
-     *
-     * <code>string bar_text = 21 [json_name = "barText"];</code>
-     * @return The barText.
-     */
-    java.lang.String getBarText();
-    /**
-     * <pre>
-     * "Bar 45 lb"; empty off a barbell
-     * </pre>
-     *
-     * <code>string bar_text = 21 [json_name = "barText"];</code>
-     * @return The bytes for barText.
-     */
-    com.google.protobuf.ByteString
-        getBarTextBytes();
   }
   /**
    * <pre>
-   * Everything the watch prints is a string the phone rendered. The watch
-   * lays them out; it never derives text from the workout.
+   * Everything the watch prints is a string the phone rendered, but for the
+   * clocks: those it counts itself, from the snapshot's times (unix ms on the
+   * phone's clock) and its estimate of that clock (see emitted_at_ms). The
+   * watch lays the strings out; it never derives text from the workout.
    * </pre>
    *
    * Protobuf type {@code workout.v1.WearStatusCard}
@@ -884,7 +738,6 @@ public final class Wearable {
       WearStatusCardOrBuilder {
     private WearStatusCard() {
       stateLabel_ = "";
-      timerText_ = "";
       exerciseName_ = "";
       setLine_ = "";
       setText_ = "";
@@ -895,7 +748,6 @@ public final class Wearable {
       firstTimeText_ = "";
       plates_ = emptyProtobufList();
       platesText_ = "";
-      barText_ = "";
     }
     public static final int STATE_LABEL_FIELD_NUMBER = 3;
     private java.lang.String stateLabel_;
@@ -964,144 +816,11 @@ public final class Wearable {
       
     }
 
-    public static final int TIMER_TEXT_FIELD_NUMBER = 4;
-    private java.lang.String timerText_;
-    /**
-     * <pre>
-     * optional
-     * </pre>
-     *
-     * <code>string timer_text = 4 [json_name = "timerText"];</code>
-     * @return The timerText.
-     */
-    @java.lang.Override
-    public java.lang.String getTimerText() {
-      return timerText_;
-    }
-    /**
-     * <pre>
-     * optional
-     * </pre>
-     *
-     * <code>string timer_text = 4 [json_name = "timerText"];</code>
-     * @return The bytes for timerText.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getTimerTextBytes() {
-      return com.google.protobuf.ByteString.copyFromUtf8(timerText_);
-    }
-    /**
-     * <pre>
-     * optional
-     * </pre>
-     *
-     * <code>string timer_text = 4 [json_name = "timerText"];</code>
-     * @param value The timerText to set.
-     */
-    private void setTimerText(
-        java.lang.String value) {
-      java.lang.Class<?> valueClass = value.getClass();
-  
-      timerText_ = value;
-    }
-    /**
-     * <pre>
-     * optional
-     * </pre>
-     *
-     * <code>string timer_text = 4 [json_name = "timerText"];</code>
-     */
-    private void clearTimerText() {
-      
-      timerText_ = getDefaultInstance().getTimerText();
-    }
-    /**
-     * <pre>
-     * optional
-     * </pre>
-     *
-     * <code>string timer_text = 4 [json_name = "timerText"];</code>
-     * @param value The bytes for timerText to set.
-     */
-    private void setTimerTextBytes(
-        com.google.protobuf.ByteString value) {
-      checkByteStringIsUtf8(value);
-      timerText_ = value.toStringUtf8();
-      
-    }
-
-    public static final int DISPLAY_SET_FIELD_NUMBER = 6;
-    private workout.v1.WorkoutOuterClass.ProposedSet displaySet_;
-    /**
-     * <pre>
-     * the next pending set, if any
-     * </pre>
-     *
-     * <code>.workout.v1.ProposedSet display_set = 6 [json_name = "displaySet"];</code>
-     */
-    @java.lang.Override
-    public boolean hasDisplaySet() {
-      return displaySet_ != null;
-    }
-    /**
-     * <pre>
-     * the next pending set, if any
-     * </pre>
-     *
-     * <code>.workout.v1.ProposedSet display_set = 6 [json_name = "displaySet"];</code>
-     */
-    @java.lang.Override
-    public workout.v1.WorkoutOuterClass.ProposedSet getDisplaySet() {
-      return displaySet_ == null ? workout.v1.WorkoutOuterClass.ProposedSet.getDefaultInstance() : displaySet_;
-    }
-    /**
-     * <pre>
-     * the next pending set, if any
-     * </pre>
-     *
-     * <code>.workout.v1.ProposedSet display_set = 6 [json_name = "displaySet"];</code>
-     */
-    private void setDisplaySet(workout.v1.WorkoutOuterClass.ProposedSet value) {
-      value.getClass();
-  displaySet_ = value;
-      
-      }
-    /**
-     * <pre>
-     * the next pending set, if any
-     * </pre>
-     *
-     * <code>.workout.v1.ProposedSet display_set = 6 [json_name = "displaySet"];</code>
-     */
-    @java.lang.SuppressWarnings({"ReferenceEquality"})
-    private void mergeDisplaySet(workout.v1.WorkoutOuterClass.ProposedSet value) {
-      value.getClass();
-  if (displaySet_ != null &&
-          displaySet_ != workout.v1.WorkoutOuterClass.ProposedSet.getDefaultInstance()) {
-        displaySet_ =
-          workout.v1.WorkoutOuterClass.ProposedSet.newBuilder(displaySet_).mergeFrom(value).buildPartial();
-      } else {
-        displaySet_ = value;
-      }
-      
-    }
-    /**
-     * <pre>
-     * the next pending set, if any
-     * </pre>
-     *
-     * <code>.workout.v1.ProposedSet display_set = 6 [json_name = "displaySet"];</code>
-     */
-    private void clearDisplaySet() {  displaySet_ = null;
-      
-    }
-
     public static final int EXERCISE_NAME_FIELD_NUMBER = 9;
     private java.lang.String exerciseName_;
     /**
      * <pre>
-     * of display_set
+     * of the set up next
      * </pre>
      *
      * <code>string exercise_name = 9 [json_name = "exerciseName"];</code>
@@ -1113,7 +832,7 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * of display_set
+     * of the set up next
      * </pre>
      *
      * <code>string exercise_name = 9 [json_name = "exerciseName"];</code>
@@ -1126,7 +845,7 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * of display_set
+     * of the set up next
      * </pre>
      *
      * <code>string exercise_name = 9 [json_name = "exerciseName"];</code>
@@ -1140,7 +859,7 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * of display_set
+     * of the set up next
      * </pre>
      *
      * <code>string exercise_name = 9 [json_name = "exerciseName"];</code>
@@ -1151,7 +870,7 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * of display_set
+     * of the set up next
      * </pre>
      *
      * <code>string exercise_name = 9 [json_name = "exerciseName"];</code>
@@ -1235,7 +954,7 @@ public final class Wearable {
     private java.lang.String setText_;
     /**
      * <pre>
-     * display_set in the user's unit, e.g. "60 kg × 5"
+     * the set up next in the user's unit, e.g. "60 kg × 5"
      * </pre>
      *
      * <code>string set_text = 11 [json_name = "setText"];</code>
@@ -1247,7 +966,7 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * display_set in the user's unit, e.g. "60 kg × 5"
+     * the set up next in the user's unit, e.g. "60 kg × 5"
      * </pre>
      *
      * <code>string set_text = 11 [json_name = "setText"];</code>
@@ -1260,7 +979,7 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * display_set in the user's unit, e.g. "60 kg × 5"
+     * the set up next in the user's unit, e.g. "60 kg × 5"
      * </pre>
      *
      * <code>string set_text = 11 [json_name = "setText"];</code>
@@ -1274,7 +993,7 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * display_set in the user's unit, e.g. "60 kg × 5"
+     * the set up next in the user's unit, e.g. "60 kg × 5"
      * </pre>
      *
      * <code>string set_text = 11 [json_name = "setText"];</code>
@@ -1285,7 +1004,7 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * display_set in the user's unit, e.g. "60 kg × 5"
+     * the set up next in the user's unit, e.g. "60 kg × 5"
      * </pre>
      *
      * <code>string set_text = 11 [json_name = "setText"];</code>
@@ -1374,7 +1093,7 @@ public final class Wearable {
     private java.lang.String weightText_;
     /**
      * <pre>
-     * display_set's weight in the user's unit, "225"; empty on a first time
+     * the set's weight in the user's unit, "225"; empty on a first time
      * </pre>
      *
      * <code>string weight_text = 14 [json_name = "weightText"];</code>
@@ -1386,7 +1105,7 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * display_set's weight in the user's unit, "225"; empty on a first time
+     * the set's weight in the user's unit, "225"; empty on a first time
      * </pre>
      *
      * <code>string weight_text = 14 [json_name = "weightText"];</code>
@@ -1399,7 +1118,7 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * display_set's weight in the user's unit, "225"; empty on a first time
+     * the set's weight in the user's unit, "225"; empty on a first time
      * </pre>
      *
      * <code>string weight_text = 14 [json_name = "weightText"];</code>
@@ -1413,7 +1132,7 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * display_set's weight in the user's unit, "225"; empty on a first time
+     * the set's weight in the user's unit, "225"; empty on a first time
      * </pre>
      *
      * <code>string weight_text = 14 [json_name = "weightText"];</code>
@@ -1424,7 +1143,7 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * display_set's weight in the user's unit, "225"; empty on a first time
+     * the set's weight in the user's unit, "225"; empty on a first time
      * </pre>
      *
      * <code>string weight_text = 14 [json_name = "weightText"];</code>
@@ -1508,7 +1227,7 @@ public final class Wearable {
     private java.lang.String repsText_;
     /**
      * <pre>
-     * display_set's target reps, "5"; empty on a first time
+     * the set's target reps, "5"; empty on a first time
      * </pre>
      *
      * <code>string reps_text = 16 [json_name = "repsText"];</code>
@@ -1520,7 +1239,7 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * display_set's target reps, "5"; empty on a first time
+     * the set's target reps, "5"; empty on a first time
      * </pre>
      *
      * <code>string reps_text = 16 [json_name = "repsText"];</code>
@@ -1533,7 +1252,7 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * display_set's target reps, "5"; empty on a first time
+     * the set's target reps, "5"; empty on a first time
      * </pre>
      *
      * <code>string reps_text = 16 [json_name = "repsText"];</code>
@@ -1547,7 +1266,7 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * display_set's target reps, "5"; empty on a first time
+     * the set's target reps, "5"; empty on a first time
      * </pre>
      *
      * <code>string reps_text = 16 [json_name = "repsText"];</code>
@@ -1558,7 +1277,7 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * display_set's target reps, "5"; empty on a first time
+     * the set's target reps, "5"; empty on a first time
      * </pre>
      *
      * <code>string reps_text = 16 [json_name = "repsText"];</code>
@@ -1695,7 +1414,7 @@ public final class Wearable {
     private com.google.protobuf.Internal.ProtobufList<workout.v1.Wearable.WearPlate> plates_;
     /**
      * <pre>
-     * The plates for display_set, one side, heaviest (loaded first) first;
+     * The plates for the set, one side, heaviest (loaded first) first;
      * empty off a barbell or on an empty bar. Shown when the weight is tapped.
      * </pre>
      *
@@ -1707,7 +1426,7 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * The plates for display_set, one side, heaviest (loaded first) first;
+     * The plates for the set, one side, heaviest (loaded first) first;
      * empty off a barbell or on an empty bar. Shown when the weight is tapped.
      * </pre>
      *
@@ -1719,7 +1438,7 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * The plates for display_set, one side, heaviest (loaded first) first;
+     * The plates for the set, one side, heaviest (loaded first) first;
      * empty off a barbell or on an empty bar. Shown when the weight is tapped.
      * </pre>
      *
@@ -1731,7 +1450,7 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * The plates for display_set, one side, heaviest (loaded first) first;
+     * The plates for the set, one side, heaviest (loaded first) first;
      * empty off a barbell or on an empty bar. Shown when the weight is tapped.
      * </pre>
      *
@@ -1743,7 +1462,7 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * The plates for display_set, one side, heaviest (loaded first) first;
+     * The plates for the set, one side, heaviest (loaded first) first;
      * empty off a barbell or on an empty bar. Shown when the weight is tapped.
      * </pre>
      *
@@ -1763,7 +1482,7 @@ public final class Wearable {
 
     /**
      * <pre>
-     * The plates for display_set, one side, heaviest (loaded first) first;
+     * The plates for the set, one side, heaviest (loaded first) first;
      * empty off a barbell or on an empty bar. Shown when the weight is tapped.
      * </pre>
      *
@@ -1777,7 +1496,7 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * The plates for display_set, one side, heaviest (loaded first) first;
+     * The plates for the set, one side, heaviest (loaded first) first;
      * empty off a barbell or on an empty bar. Shown when the weight is tapped.
      * </pre>
      *
@@ -1790,7 +1509,7 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * The plates for display_set, one side, heaviest (loaded first) first;
+     * The plates for the set, one side, heaviest (loaded first) first;
      * empty off a barbell or on an empty bar. Shown when the weight is tapped.
      * </pre>
      *
@@ -1804,7 +1523,7 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * The plates for display_set, one side, heaviest (loaded first) first;
+     * The plates for the set, one side, heaviest (loaded first) first;
      * empty off a barbell or on an empty bar. Shown when the weight is tapped.
      * </pre>
      *
@@ -1818,7 +1537,7 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * The plates for display_set, one side, heaviest (loaded first) first;
+     * The plates for the set, one side, heaviest (loaded first) first;
      * empty off a barbell or on an empty bar. Shown when the weight is tapped.
      * </pre>
      *
@@ -1829,7 +1548,7 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * The plates for display_set, one side, heaviest (loaded first) first;
+     * The plates for the set, one side, heaviest (loaded first) first;
      * empty off a barbell or on an empty bar. Shown when the weight is tapped.
      * </pre>
      *
@@ -1904,73 +1623,6 @@ public final class Wearable {
         com.google.protobuf.ByteString value) {
       checkByteStringIsUtf8(value);
       platesText_ = value.toStringUtf8();
-      
-    }
-
-    public static final int BAR_TEXT_FIELD_NUMBER = 21;
-    private java.lang.String barText_;
-    /**
-     * <pre>
-     * "Bar 45 lb"; empty off a barbell
-     * </pre>
-     *
-     * <code>string bar_text = 21 [json_name = "barText"];</code>
-     * @return The barText.
-     */
-    @java.lang.Override
-    public java.lang.String getBarText() {
-      return barText_;
-    }
-    /**
-     * <pre>
-     * "Bar 45 lb"; empty off a barbell
-     * </pre>
-     *
-     * <code>string bar_text = 21 [json_name = "barText"];</code>
-     * @return The bytes for barText.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getBarTextBytes() {
-      return com.google.protobuf.ByteString.copyFromUtf8(barText_);
-    }
-    /**
-     * <pre>
-     * "Bar 45 lb"; empty off a barbell
-     * </pre>
-     *
-     * <code>string bar_text = 21 [json_name = "barText"];</code>
-     * @param value The barText to set.
-     */
-    private void setBarText(
-        java.lang.String value) {
-      java.lang.Class<?> valueClass = value.getClass();
-  
-      barText_ = value;
-    }
-    /**
-     * <pre>
-     * "Bar 45 lb"; empty off a barbell
-     * </pre>
-     *
-     * <code>string bar_text = 21 [json_name = "barText"];</code>
-     */
-    private void clearBarText() {
-      
-      barText_ = getDefaultInstance().getBarText();
-    }
-    /**
-     * <pre>
-     * "Bar 45 lb"; empty off a barbell
-     * </pre>
-     *
-     * <code>string bar_text = 21 [json_name = "barText"];</code>
-     * @param value The bytes for barText to set.
-     */
-    private void setBarTextBytes(
-        com.google.protobuf.ByteString value) {
-      checkByteStringIsUtf8(value);
-      barText_ = value.toStringUtf8();
       
     }
 
@@ -2057,8 +1709,10 @@ public final class Wearable {
 
     /**
      * <pre>
-     * Everything the watch prints is a string the phone rendered. The watch
-     * lays them out; it never derives text from the workout.
+     * Everything the watch prints is a string the phone rendered, but for the
+     * clocks: those it counts itself, from the snapshot's times (unix ms on the
+     * phone's clock) and its estimate of that clock (see emitted_at_ms). The
+     * watch lays the strings out; it never derives text from the workout.
      * </pre>
      *
      * Protobuf type {@code workout.v1.WearStatusCard}
@@ -2145,147 +1799,7 @@ public final class Wearable {
 
       /**
        * <pre>
-       * optional
-       * </pre>
-       *
-       * <code>string timer_text = 4 [json_name = "timerText"];</code>
-       * @return The timerText.
-       */
-      @java.lang.Override
-      public java.lang.String getTimerText() {
-        return instance.getTimerText();
-      }
-      /**
-       * <pre>
-       * optional
-       * </pre>
-       *
-       * <code>string timer_text = 4 [json_name = "timerText"];</code>
-       * @return The bytes for timerText.
-       */
-      @java.lang.Override
-      public com.google.protobuf.ByteString
-          getTimerTextBytes() {
-        return instance.getTimerTextBytes();
-      }
-      /**
-       * <pre>
-       * optional
-       * </pre>
-       *
-       * <code>string timer_text = 4 [json_name = "timerText"];</code>
-       * @param value The timerText to set.
-       * @return This builder for chaining.
-       */
-      public Builder setTimerText(
-          java.lang.String value) {
-        copyOnWrite();
-        instance.setTimerText(value);
-        return this;
-      }
-      /**
-       * <pre>
-       * optional
-       * </pre>
-       *
-       * <code>string timer_text = 4 [json_name = "timerText"];</code>
-       * @return This builder for chaining.
-       */
-      public Builder clearTimerText() {
-        copyOnWrite();
-        instance.clearTimerText();
-        return this;
-      }
-      /**
-       * <pre>
-       * optional
-       * </pre>
-       *
-       * <code>string timer_text = 4 [json_name = "timerText"];</code>
-       * @param value The bytes for timerText to set.
-       * @return This builder for chaining.
-       */
-      public Builder setTimerTextBytes(
-          com.google.protobuf.ByteString value) {
-        copyOnWrite();
-        instance.setTimerTextBytes(value);
-        return this;
-      }
-
-      /**
-       * <pre>
-       * the next pending set, if any
-       * </pre>
-       *
-       * <code>.workout.v1.ProposedSet display_set = 6 [json_name = "displaySet"];</code>
-       */
-      @java.lang.Override
-      public boolean hasDisplaySet() {
-        return instance.hasDisplaySet();
-      }
-      /**
-       * <pre>
-       * the next pending set, if any
-       * </pre>
-       *
-       * <code>.workout.v1.ProposedSet display_set = 6 [json_name = "displaySet"];</code>
-       */
-      @java.lang.Override
-      public workout.v1.WorkoutOuterClass.ProposedSet getDisplaySet() {
-        return instance.getDisplaySet();
-      }
-      /**
-       * <pre>
-       * the next pending set, if any
-       * </pre>
-       *
-       * <code>.workout.v1.ProposedSet display_set = 6 [json_name = "displaySet"];</code>
-       */
-      public Builder setDisplaySet(workout.v1.WorkoutOuterClass.ProposedSet value) {
-        copyOnWrite();
-        instance.setDisplaySet(value);
-        return this;
-        }
-      /**
-       * <pre>
-       * the next pending set, if any
-       * </pre>
-       *
-       * <code>.workout.v1.ProposedSet display_set = 6 [json_name = "displaySet"];</code>
-       */
-      public Builder setDisplaySet(
-          workout.v1.WorkoutOuterClass.ProposedSet.Builder builderForValue) {
-        copyOnWrite();
-        instance.setDisplaySet(builderForValue.build());
-        return this;
-      }
-      /**
-       * <pre>
-       * the next pending set, if any
-       * </pre>
-       *
-       * <code>.workout.v1.ProposedSet display_set = 6 [json_name = "displaySet"];</code>
-       */
-      public Builder mergeDisplaySet(workout.v1.WorkoutOuterClass.ProposedSet value) {
-        copyOnWrite();
-        instance.mergeDisplaySet(value);
-        return this;
-      }
-      /**
-       * <pre>
-       * the next pending set, if any
-       * </pre>
-       *
-       * <code>.workout.v1.ProposedSet display_set = 6 [json_name = "displaySet"];</code>
-       */
-      public Builder clearDisplaySet() {  copyOnWrite();
-        instance.clearDisplaySet();
-        return this;
-      }
-
-      /**
-       * <pre>
-       * of display_set
+       * of the set up next
        * </pre>
        *
        * <code>string exercise_name = 9 [json_name = "exerciseName"];</code>
@@ -2297,7 +1811,7 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * of display_set
+       * of the set up next
        * </pre>
        *
        * <code>string exercise_name = 9 [json_name = "exerciseName"];</code>
@@ -2310,7 +1824,7 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * of display_set
+       * of the set up next
        * </pre>
        *
        * <code>string exercise_name = 9 [json_name = "exerciseName"];</code>
@@ -2325,7 +1839,7 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * of display_set
+       * of the set up next
        * </pre>
        *
        * <code>string exercise_name = 9 [json_name = "exerciseName"];</code>
@@ -2338,7 +1852,7 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * of display_set
+       * of the set up next
        * </pre>
        *
        * <code>string exercise_name = 9 [json_name = "exerciseName"];</code>
@@ -2423,7 +1937,7 @@ public final class Wearable {
 
       /**
        * <pre>
-       * display_set in the user's unit, e.g. "60 kg × 5"
+       * the set up next in the user's unit, e.g. "60 kg × 5"
        * </pre>
        *
        * <code>string set_text = 11 [json_name = "setText"];</code>
@@ -2435,7 +1949,7 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * display_set in the user's unit, e.g. "60 kg × 5"
+       * the set up next in the user's unit, e.g. "60 kg × 5"
        * </pre>
        *
        * <code>string set_text = 11 [json_name = "setText"];</code>
@@ -2448,7 +1962,7 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * display_set in the user's unit, e.g. "60 kg × 5"
+       * the set up next in the user's unit, e.g. "60 kg × 5"
        * </pre>
        *
        * <code>string set_text = 11 [json_name = "setText"];</code>
@@ -2463,7 +1977,7 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * display_set in the user's unit, e.g. "60 kg × 5"
+       * the set up next in the user's unit, e.g. "60 kg × 5"
        * </pre>
        *
        * <code>string set_text = 11 [json_name = "setText"];</code>
@@ -2476,7 +1990,7 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * display_set in the user's unit, e.g. "60 kg × 5"
+       * the set up next in the user's unit, e.g. "60 kg × 5"
        * </pre>
        *
        * <code>string set_text = 11 [json_name = "setText"];</code>
@@ -2566,7 +2080,7 @@ public final class Wearable {
 
       /**
        * <pre>
-       * display_set's weight in the user's unit, "225"; empty on a first time
+       * the set's weight in the user's unit, "225"; empty on a first time
        * </pre>
        *
        * <code>string weight_text = 14 [json_name = "weightText"];</code>
@@ -2578,7 +2092,7 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * display_set's weight in the user's unit, "225"; empty on a first time
+       * the set's weight in the user's unit, "225"; empty on a first time
        * </pre>
        *
        * <code>string weight_text = 14 [json_name = "weightText"];</code>
@@ -2591,7 +2105,7 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * display_set's weight in the user's unit, "225"; empty on a first time
+       * the set's weight in the user's unit, "225"; empty on a first time
        * </pre>
        *
        * <code>string weight_text = 14 [json_name = "weightText"];</code>
@@ -2606,7 +2120,7 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * display_set's weight in the user's unit, "225"; empty on a first time
+       * the set's weight in the user's unit, "225"; empty on a first time
        * </pre>
        *
        * <code>string weight_text = 14 [json_name = "weightText"];</code>
@@ -2619,7 +2133,7 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * display_set's weight in the user's unit, "225"; empty on a first time
+       * the set's weight in the user's unit, "225"; empty on a first time
        * </pre>
        *
        * <code>string weight_text = 14 [json_name = "weightText"];</code>
@@ -2704,7 +2218,7 @@ public final class Wearable {
 
       /**
        * <pre>
-       * display_set's target reps, "5"; empty on a first time
+       * the set's target reps, "5"; empty on a first time
        * </pre>
        *
        * <code>string reps_text = 16 [json_name = "repsText"];</code>
@@ -2716,7 +2230,7 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * display_set's target reps, "5"; empty on a first time
+       * the set's target reps, "5"; empty on a first time
        * </pre>
        *
        * <code>string reps_text = 16 [json_name = "repsText"];</code>
@@ -2729,7 +2243,7 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * display_set's target reps, "5"; empty on a first time
+       * the set's target reps, "5"; empty on a first time
        * </pre>
        *
        * <code>string reps_text = 16 [json_name = "repsText"];</code>
@@ -2744,7 +2258,7 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * display_set's target reps, "5"; empty on a first time
+       * the set's target reps, "5"; empty on a first time
        * </pre>
        *
        * <code>string reps_text = 16 [json_name = "repsText"];</code>
@@ -2757,7 +2271,7 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * display_set's target reps, "5"; empty on a first time
+       * the set's target reps, "5"; empty on a first time
        * </pre>
        *
        * <code>string reps_text = 16 [json_name = "repsText"];</code>
@@ -2897,7 +2411,7 @@ public final class Wearable {
 
       /**
        * <pre>
-       * The plates for display_set, one side, heaviest (loaded first) first;
+       * The plates for the set, one side, heaviest (loaded first) first;
        * empty off a barbell or on an empty bar. Shown when the weight is tapped.
        * </pre>
        *
@@ -2910,7 +2424,7 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * The plates for display_set, one side, heaviest (loaded first) first;
+       * The plates for the set, one side, heaviest (loaded first) first;
        * empty off a barbell or on an empty bar. Shown when the weight is tapped.
        * </pre>
        *
@@ -2921,7 +2435,7 @@ public final class Wearable {
         return instance.getPlatesCount();
       }/**
        * <pre>
-       * The plates for display_set, one side, heaviest (loaded first) first;
+       * The plates for the set, one side, heaviest (loaded first) first;
        * empty off a barbell or on an empty bar. Shown when the weight is tapped.
        * </pre>
        *
@@ -2933,7 +2447,7 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * The plates for display_set, one side, heaviest (loaded first) first;
+       * The plates for the set, one side, heaviest (loaded first) first;
        * empty off a barbell or on an empty bar. Shown when the weight is tapped.
        * </pre>
        *
@@ -2947,7 +2461,7 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * The plates for display_set, one side, heaviest (loaded first) first;
+       * The plates for the set, one side, heaviest (loaded first) first;
        * empty off a barbell or on an empty bar. Shown when the weight is tapped.
        * </pre>
        *
@@ -2962,7 +2476,7 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * The plates for display_set, one side, heaviest (loaded first) first;
+       * The plates for the set, one side, heaviest (loaded first) first;
        * empty off a barbell or on an empty bar. Shown when the weight is tapped.
        * </pre>
        *
@@ -2975,7 +2489,7 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * The plates for display_set, one side, heaviest (loaded first) first;
+       * The plates for the set, one side, heaviest (loaded first) first;
        * empty off a barbell or on an empty bar. Shown when the weight is tapped.
        * </pre>
        *
@@ -2989,7 +2503,7 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * The plates for display_set, one side, heaviest (loaded first) first;
+       * The plates for the set, one side, heaviest (loaded first) first;
        * empty off a barbell or on an empty bar. Shown when the weight is tapped.
        * </pre>
        *
@@ -3003,7 +2517,7 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * The plates for display_set, one side, heaviest (loaded first) first;
+       * The plates for the set, one side, heaviest (loaded first) first;
        * empty off a barbell or on an empty bar. Shown when the weight is tapped.
        * </pre>
        *
@@ -3018,7 +2532,7 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * The plates for display_set, one side, heaviest (loaded first) first;
+       * The plates for the set, one side, heaviest (loaded first) first;
        * empty off a barbell or on an empty bar. Shown when the weight is tapped.
        * </pre>
        *
@@ -3032,7 +2546,7 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * The plates for display_set, one side, heaviest (loaded first) first;
+       * The plates for the set, one side, heaviest (loaded first) first;
        * empty off a barbell or on an empty bar. Shown when the weight is tapped.
        * </pre>
        *
@@ -3045,7 +2559,7 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * The plates for display_set, one side, heaviest (loaded first) first;
+       * The plates for the set, one side, heaviest (loaded first) first;
        * empty off a barbell or on an empty bar. Shown when the weight is tapped.
        * </pre>
        *
@@ -3126,75 +2640,6 @@ public final class Wearable {
         return this;
       }
 
-      /**
-       * <pre>
-       * "Bar 45 lb"; empty off a barbell
-       * </pre>
-       *
-       * <code>string bar_text = 21 [json_name = "barText"];</code>
-       * @return The barText.
-       */
-      @java.lang.Override
-      public java.lang.String getBarText() {
-        return instance.getBarText();
-      }
-      /**
-       * <pre>
-       * "Bar 45 lb"; empty off a barbell
-       * </pre>
-       *
-       * <code>string bar_text = 21 [json_name = "barText"];</code>
-       * @return The bytes for barText.
-       */
-      @java.lang.Override
-      public com.google.protobuf.ByteString
-          getBarTextBytes() {
-        return instance.getBarTextBytes();
-      }
-      /**
-       * <pre>
-       * "Bar 45 lb"; empty off a barbell
-       * </pre>
-       *
-       * <code>string bar_text = 21 [json_name = "barText"];</code>
-       * @param value The barText to set.
-       * @return This builder for chaining.
-       */
-      public Builder setBarText(
-          java.lang.String value) {
-        copyOnWrite();
-        instance.setBarText(value);
-        return this;
-      }
-      /**
-       * <pre>
-       * "Bar 45 lb"; empty off a barbell
-       * </pre>
-       *
-       * <code>string bar_text = 21 [json_name = "barText"];</code>
-       * @return This builder for chaining.
-       */
-      public Builder clearBarText() {
-        copyOnWrite();
-        instance.clearBarText();
-        return this;
-      }
-      /**
-       * <pre>
-       * "Bar 45 lb"; empty off a barbell
-       * </pre>
-       *
-       * <code>string bar_text = 21 [json_name = "barText"];</code>
-       * @param value The bytes for barText to set.
-       * @return This builder for chaining.
-       */
-      public Builder setBarTextBytes(
-          com.google.protobuf.ByteString value) {
-        copyOnWrite();
-        instance.setBarTextBytes(value);
-        return this;
-      }
-
       // @@protoc_insertion_point(builder_scope:workout.v1.WearStatusCard)
     }
     @java.lang.Override
@@ -3212,8 +2657,6 @@ public final class Wearable {
         case BUILD_MESSAGE_INFO: {
             java.lang.Object[] objects = new java.lang.Object[] {
               "stateLabel_",
-              "timerText_",
-              "displaySet_",
               "exerciseName_",
               "setLine_",
               "setText_",
@@ -3225,13 +2668,12 @@ public final class Wearable {
               "plates_",
               workout.v1.Wearable.WearPlate.class,
               "platesText_",
-              "barText_",
               "firstTimeText_",
             };
             java.lang.String info =
-                "\u0000\u000f\u0000\u0000\u0003\u0016\u000f\u0000\u0001\u0000\u0003\u0208\u0004\u0208" +
-                "\u0006\t\t\u0208\n\u0208\u000b\u0208\f\u0208\u000e\u0208\u000f\u0208\u0010\u0208" +
-                "\u0012\u0007\u0013\u001b\u0014\u0208\u0015\u0208\u0016\u0208";
+                "\u0000\f\u0000\u0000\u0003\u0016\f\u0000\u0001\u0000\u0003\u0208\t\u0208\n\u0208" +
+                "\u000b\u0208\f\u0208\u000e\u0208\u000f\u0208\u0010\u0208\u0012\u0007\u0013\u001b" +
+                "\u0014\u0208\u0016\u0208";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through
@@ -6104,13 +5546,16 @@ public final class Wearable {
 
     /**
      * <pre>
-     * Unix milliseconds (the watches sync their clock to it)
+     * When the phone sent it, on its clock. A watch takes the phone's clock
+     * to be its own plus the largest (emitted_at_ms − when it arrived) of
+     * the snapshots lately: never ahead of the phone's, behind it by the
+     * quickest delivery. Every time a watch shows or sends is on it.
      * </pre>
      *
-     * <code>int64 emitted_at = 2 [json_name = "emittedAt"];</code>
-     * @return The emittedAt.
+     * <code>int64 emitted_at_ms = 2 [json_name = "emittedAtMs"];</code>
+     * @return The emittedAtMs.
      */
-    long getEmittedAt();
+    long getEmittedAtMs();
 
     /**
      * <code>.workout.v1.WorkoutState state = 3 [json_name = "state"];</code>
@@ -6124,42 +5569,30 @@ public final class Wearable {
     workout.v1.WorkoutOuterClass.WorkoutState getState();
 
     /**
-     * <code>int64 workout_start_time = 4 [json_name = "workoutStartTime"];</code>
-     * @return The workoutStartTime.
+     * <code>int64 workout_started_at_ms = 4 [json_name = "workoutStartedAtMs"];</code>
+     * @return The workoutStartedAtMs.
      */
-    long getWorkoutStartTime();
+    long getWorkoutStartedAtMs();
 
     /**
      * <pre>
      * RESTING counts down to it, YAPPING counts up from it
      * </pre>
      *
-     * <code>int64 rest_until = 6 [json_name = "restUntil"];</code>
-     * @return The restUntil.
+     * <code>int64 rest_until_ms = 6 [json_name = "restUntilMs"];</code>
+     * @return The restUntilMs.
      */
-    long getRestUntil();
+    long getRestUntilMs();
 
     /**
      * <pre>
      * LIFTING counts up from it
      * </pre>
      *
-     * <code>int64 lifting_started_at = 15 [json_name = "liftingStartedAt"];</code>
-     * @return The liftingStartedAt.
+     * <code>int64 lifting_started_at_ms = 15 [json_name = "liftingStartedAtMs"];</code>
+     * @return The liftingStartedAtMs.
      */
-    long getLiftingStartedAt();
-
-    /**
-     * <code>string elapsed_text = 8 [json_name = "elapsedText"];</code>
-     * @return The elapsedText.
-     */
-    java.lang.String getElapsedText();
-    /**
-     * <code>string elapsed_text = 8 [json_name = "elapsedText"];</code>
-     * @return The bytes for elapsedText.
-     */
-    com.google.protobuf.ByteString
-        getElapsedTextBytes();
+    long getLiftingStartedAtMs();
 
     /**
      * <code>.workout.v1.WearStatusCard you_card = 9 [json_name = "youCard"];</code>
@@ -6207,13 +5640,13 @@ public final class Wearable {
 
     /**
      * <pre>
-     * Unix seconds: when the latest done set ended; rest drains from it
+     * unix ms: when the latest done set ended; rest drains from it
      * </pre>
      *
-     * <code>int64 last_set_ended_at = 16 [json_name = "lastSetEndedAt"];</code>
-     * @return The lastSetEndedAt.
+     * <code>int64 last_set_ended_at_ms = 16 [json_name = "lastSetEndedAtMs"];</code>
+     * @return The lastSetEndedAtMs.
      */
-    long getLastSetEndedAt();
+    long getLastSetEndedAtMs();
 
     /**
      * <pre>
@@ -6322,7 +5755,7 @@ public final class Wearable {
     /**
      * <pre>
      * Lifting a timed set: its seconds. The watch counts down from
-     * lifting_started_at + this instead of up. 0 for any other set.
+     * lifting_started_at_ms + this instead of up. 0 for any other set.
      * </pre>
      *
      * <code>int32 lifting_target_seconds = 24 [json_name = "liftingTargetSeconds"];</code>
@@ -6340,7 +5773,6 @@ public final class Wearable {
       WearWorkoutSnapshotOrBuilder {
     private WearWorkoutSnapshot() {
       workoutId_ = "";
-      elapsedText_ = "";
       actions_ = emptyProtobufList();
       circles_ = emptyProtobufList();
       upNextText_ = "";
@@ -6393,42 +5825,51 @@ public final class Wearable {
       
     }
 
-    public static final int EMITTED_AT_FIELD_NUMBER = 2;
-    private long emittedAt_;
+    public static final int EMITTED_AT_MS_FIELD_NUMBER = 2;
+    private long emittedAtMs_;
     /**
      * <pre>
-     * Unix milliseconds (the watches sync their clock to it)
+     * When the phone sent it, on its clock. A watch takes the phone's clock
+     * to be its own plus the largest (emitted_at_ms − when it arrived) of
+     * the snapshots lately: never ahead of the phone's, behind it by the
+     * quickest delivery. Every time a watch shows or sends is on it.
      * </pre>
      *
-     * <code>int64 emitted_at = 2 [json_name = "emittedAt"];</code>
-     * @return The emittedAt.
+     * <code>int64 emitted_at_ms = 2 [json_name = "emittedAtMs"];</code>
+     * @return The emittedAtMs.
      */
     @java.lang.Override
-    public long getEmittedAt() {
-      return emittedAt_;
+    public long getEmittedAtMs() {
+      return emittedAtMs_;
     }
     /**
      * <pre>
-     * Unix milliseconds (the watches sync their clock to it)
+     * When the phone sent it, on its clock. A watch takes the phone's clock
+     * to be its own plus the largest (emitted_at_ms − when it arrived) of
+     * the snapshots lately: never ahead of the phone's, behind it by the
+     * quickest delivery. Every time a watch shows or sends is on it.
      * </pre>
      *
-     * <code>int64 emitted_at = 2 [json_name = "emittedAt"];</code>
-     * @param value The emittedAt to set.
+     * <code>int64 emitted_at_ms = 2 [json_name = "emittedAtMs"];</code>
+     * @param value The emittedAtMs to set.
      */
-    private void setEmittedAt(long value) {
+    private void setEmittedAtMs(long value) {
       
-      emittedAt_ = value;
+      emittedAtMs_ = value;
     }
     /**
      * <pre>
-     * Unix milliseconds (the watches sync their clock to it)
+     * When the phone sent it, on its clock. A watch takes the phone's clock
+     * to be its own plus the largest (emitted_at_ms − when it arrived) of
+     * the snapshots lately: never ahead of the phone's, behind it by the
+     * quickest delivery. Every time a watch shows or sends is on it.
      * </pre>
      *
-     * <code>int64 emitted_at = 2 [json_name = "emittedAt"];</code>
+     * <code>int64 emitted_at_ms = 2 [json_name = "emittedAtMs"];</code>
      */
-    private void clearEmittedAt() {
+    private void clearEmittedAtMs() {
       
-      emittedAt_ = 0L;
+      emittedAtMs_ = 0L;
     }
 
     public static final int STATE_FIELD_NUMBER = 3;
@@ -6473,153 +5914,106 @@ public final class Wearable {
       state_ = 0;
     }
 
-    public static final int WORKOUT_START_TIME_FIELD_NUMBER = 4;
-    private long workoutStartTime_;
+    public static final int WORKOUT_STARTED_AT_MS_FIELD_NUMBER = 4;
+    private long workoutStartedAtMs_;
     /**
-     * <code>int64 workout_start_time = 4 [json_name = "workoutStartTime"];</code>
-     * @return The workoutStartTime.
+     * <code>int64 workout_started_at_ms = 4 [json_name = "workoutStartedAtMs"];</code>
+     * @return The workoutStartedAtMs.
      */
     @java.lang.Override
-    public long getWorkoutStartTime() {
-      return workoutStartTime_;
+    public long getWorkoutStartedAtMs() {
+      return workoutStartedAtMs_;
     }
     /**
-     * <code>int64 workout_start_time = 4 [json_name = "workoutStartTime"];</code>
-     * @param value The workoutStartTime to set.
+     * <code>int64 workout_started_at_ms = 4 [json_name = "workoutStartedAtMs"];</code>
+     * @param value The workoutStartedAtMs to set.
      */
-    private void setWorkoutStartTime(long value) {
+    private void setWorkoutStartedAtMs(long value) {
       
-      workoutStartTime_ = value;
+      workoutStartedAtMs_ = value;
     }
     /**
-     * <code>int64 workout_start_time = 4 [json_name = "workoutStartTime"];</code>
+     * <code>int64 workout_started_at_ms = 4 [json_name = "workoutStartedAtMs"];</code>
      */
-    private void clearWorkoutStartTime() {
+    private void clearWorkoutStartedAtMs() {
       
-      workoutStartTime_ = 0L;
+      workoutStartedAtMs_ = 0L;
     }
 
-    public static final int REST_UNTIL_FIELD_NUMBER = 6;
-    private long restUntil_;
+    public static final int REST_UNTIL_MS_FIELD_NUMBER = 6;
+    private long restUntilMs_;
     /**
      * <pre>
      * RESTING counts down to it, YAPPING counts up from it
      * </pre>
      *
-     * <code>int64 rest_until = 6 [json_name = "restUntil"];</code>
-     * @return The restUntil.
+     * <code>int64 rest_until_ms = 6 [json_name = "restUntilMs"];</code>
+     * @return The restUntilMs.
      */
     @java.lang.Override
-    public long getRestUntil() {
-      return restUntil_;
-    }
-    /**
-     * <pre>
-     * RESTING counts down to it, YAPPING counts up from it
-     * </pre>
-     *
-     * <code>int64 rest_until = 6 [json_name = "restUntil"];</code>
-     * @param value The restUntil to set.
-     */
-    private void setRestUntil(long value) {
-      
-      restUntil_ = value;
+    public long getRestUntilMs() {
+      return restUntilMs_;
     }
     /**
      * <pre>
      * RESTING counts down to it, YAPPING counts up from it
      * </pre>
      *
-     * <code>int64 rest_until = 6 [json_name = "restUntil"];</code>
+     * <code>int64 rest_until_ms = 6 [json_name = "restUntilMs"];</code>
+     * @param value The restUntilMs to set.
      */
-    private void clearRestUntil() {
+    private void setRestUntilMs(long value) {
       
-      restUntil_ = 0L;
+      restUntilMs_ = value;
+    }
+    /**
+     * <pre>
+     * RESTING counts down to it, YAPPING counts up from it
+     * </pre>
+     *
+     * <code>int64 rest_until_ms = 6 [json_name = "restUntilMs"];</code>
+     */
+    private void clearRestUntilMs() {
+      
+      restUntilMs_ = 0L;
     }
 
-    public static final int LIFTING_STARTED_AT_FIELD_NUMBER = 15;
-    private long liftingStartedAt_;
+    public static final int LIFTING_STARTED_AT_MS_FIELD_NUMBER = 15;
+    private long liftingStartedAtMs_;
     /**
      * <pre>
      * LIFTING counts up from it
      * </pre>
      *
-     * <code>int64 lifting_started_at = 15 [json_name = "liftingStartedAt"];</code>
-     * @return The liftingStartedAt.
+     * <code>int64 lifting_started_at_ms = 15 [json_name = "liftingStartedAtMs"];</code>
+     * @return The liftingStartedAtMs.
      */
     @java.lang.Override
-    public long getLiftingStartedAt() {
-      return liftingStartedAt_;
-    }
-    /**
-     * <pre>
-     * LIFTING counts up from it
-     * </pre>
-     *
-     * <code>int64 lifting_started_at = 15 [json_name = "liftingStartedAt"];</code>
-     * @param value The liftingStartedAt to set.
-     */
-    private void setLiftingStartedAt(long value) {
-      
-      liftingStartedAt_ = value;
+    public long getLiftingStartedAtMs() {
+      return liftingStartedAtMs_;
     }
     /**
      * <pre>
      * LIFTING counts up from it
      * </pre>
      *
-     * <code>int64 lifting_started_at = 15 [json_name = "liftingStartedAt"];</code>
+     * <code>int64 lifting_started_at_ms = 15 [json_name = "liftingStartedAtMs"];</code>
+     * @param value The liftingStartedAtMs to set.
      */
-    private void clearLiftingStartedAt() {
+    private void setLiftingStartedAtMs(long value) {
       
-      liftingStartedAt_ = 0L;
-    }
-
-    public static final int ELAPSED_TEXT_FIELD_NUMBER = 8;
-    private java.lang.String elapsedText_;
-    /**
-     * <code>string elapsed_text = 8 [json_name = "elapsedText"];</code>
-     * @return The elapsedText.
-     */
-    @java.lang.Override
-    public java.lang.String getElapsedText() {
-      return elapsedText_;
+      liftingStartedAtMs_ = value;
     }
     /**
-     * <code>string elapsed_text = 8 [json_name = "elapsedText"];</code>
-     * @return The bytes for elapsedText.
+     * <pre>
+     * LIFTING counts up from it
+     * </pre>
+     *
+     * <code>int64 lifting_started_at_ms = 15 [json_name = "liftingStartedAtMs"];</code>
      */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getElapsedTextBytes() {
-      return com.google.protobuf.ByteString.copyFromUtf8(elapsedText_);
-    }
-    /**
-     * <code>string elapsed_text = 8 [json_name = "elapsedText"];</code>
-     * @param value The elapsedText to set.
-     */
-    private void setElapsedText(
-        java.lang.String value) {
-      java.lang.Class<?> valueClass = value.getClass();
-  
-      elapsedText_ = value;
-    }
-    /**
-     * <code>string elapsed_text = 8 [json_name = "elapsedText"];</code>
-     */
-    private void clearElapsedText() {
+    private void clearLiftingStartedAtMs() {
       
-      elapsedText_ = getDefaultInstance().getElapsedText();
-    }
-    /**
-     * <code>string elapsed_text = 8 [json_name = "elapsedText"];</code>
-     * @param value The bytes for elapsedText to set.
-     */
-    private void setElapsedTextBytes(
-        com.google.protobuf.ByteString value) {
-      checkByteStringIsUtf8(value);
-      elapsedText_ = value.toStringUtf8();
-      
+      liftingStartedAtMs_ = 0L;
     }
 
     public static final int YOU_CARD_FIELD_NUMBER = 9;
@@ -6828,42 +6222,42 @@ public final class Wearable {
       
     }
 
-    public static final int LAST_SET_ENDED_AT_FIELD_NUMBER = 16;
-    private long lastSetEndedAt_;
+    public static final int LAST_SET_ENDED_AT_MS_FIELD_NUMBER = 16;
+    private long lastSetEndedAtMs_;
     /**
      * <pre>
-     * Unix seconds: when the latest done set ended; rest drains from it
+     * unix ms: when the latest done set ended; rest drains from it
      * </pre>
      *
-     * <code>int64 last_set_ended_at = 16 [json_name = "lastSetEndedAt"];</code>
-     * @return The lastSetEndedAt.
+     * <code>int64 last_set_ended_at_ms = 16 [json_name = "lastSetEndedAtMs"];</code>
+     * @return The lastSetEndedAtMs.
      */
     @java.lang.Override
-    public long getLastSetEndedAt() {
-      return lastSetEndedAt_;
+    public long getLastSetEndedAtMs() {
+      return lastSetEndedAtMs_;
     }
     /**
      * <pre>
-     * Unix seconds: when the latest done set ended; rest drains from it
+     * unix ms: when the latest done set ended; rest drains from it
      * </pre>
      *
-     * <code>int64 last_set_ended_at = 16 [json_name = "lastSetEndedAt"];</code>
-     * @param value The lastSetEndedAt to set.
+     * <code>int64 last_set_ended_at_ms = 16 [json_name = "lastSetEndedAtMs"];</code>
+     * @param value The lastSetEndedAtMs to set.
      */
-    private void setLastSetEndedAt(long value) {
+    private void setLastSetEndedAtMs(long value) {
       
-      lastSetEndedAt_ = value;
+      lastSetEndedAtMs_ = value;
     }
     /**
      * <pre>
-     * Unix seconds: when the latest done set ended; rest drains from it
+     * unix ms: when the latest done set ended; rest drains from it
      * </pre>
      *
-     * <code>int64 last_set_ended_at = 16 [json_name = "lastSetEndedAt"];</code>
+     * <code>int64 last_set_ended_at_ms = 16 [json_name = "lastSetEndedAtMs"];</code>
      */
-    private void clearLastSetEndedAt() {
+    private void clearLastSetEndedAtMs() {
       
-      lastSetEndedAt_ = 0L;
+      lastSetEndedAtMs_ = 0L;
     }
 
     public static final int CIRCLES_FIELD_NUMBER = 17;
@@ -7275,7 +6669,7 @@ public final class Wearable {
     /**
      * <pre>
      * Lifting a timed set: its seconds. The watch counts down from
-     * lifting_started_at + this instead of up. 0 for any other set.
+     * lifting_started_at_ms + this instead of up. 0 for any other set.
      * </pre>
      *
      * <code>int32 lifting_target_seconds = 24 [json_name = "liftingTargetSeconds"];</code>
@@ -7288,7 +6682,7 @@ public final class Wearable {
     /**
      * <pre>
      * Lifting a timed set: its seconds. The watch counts down from
-     * lifting_started_at + this instead of up. 0 for any other set.
+     * lifting_started_at_ms + this instead of up. 0 for any other set.
      * </pre>
      *
      * <code>int32 lifting_target_seconds = 24 [json_name = "liftingTargetSeconds"];</code>
@@ -7301,7 +6695,7 @@ public final class Wearable {
     /**
      * <pre>
      * Lifting a timed set: its seconds. The watch counts down from
-     * lifting_started_at + this instead of up. 0 for any other set.
+     * lifting_started_at_ms + this instead of up. 0 for any other set.
      * </pre>
      *
      * <code>int32 lifting_target_seconds = 24 [json_name = "liftingTargetSeconds"];</code>
@@ -7457,41 +6851,50 @@ public final class Wearable {
 
       /**
        * <pre>
-       * Unix milliseconds (the watches sync their clock to it)
+       * When the phone sent it, on its clock. A watch takes the phone's clock
+       * to be its own plus the largest (emitted_at_ms − when it arrived) of
+       * the snapshots lately: never ahead of the phone's, behind it by the
+       * quickest delivery. Every time a watch shows or sends is on it.
        * </pre>
        *
-       * <code>int64 emitted_at = 2 [json_name = "emittedAt"];</code>
-       * @return The emittedAt.
+       * <code>int64 emitted_at_ms = 2 [json_name = "emittedAtMs"];</code>
+       * @return The emittedAtMs.
        */
       @java.lang.Override
-      public long getEmittedAt() {
-        return instance.getEmittedAt();
+      public long getEmittedAtMs() {
+        return instance.getEmittedAtMs();
       }
       /**
        * <pre>
-       * Unix milliseconds (the watches sync their clock to it)
+       * When the phone sent it, on its clock. A watch takes the phone's clock
+       * to be its own plus the largest (emitted_at_ms − when it arrived) of
+       * the snapshots lately: never ahead of the phone's, behind it by the
+       * quickest delivery. Every time a watch shows or sends is on it.
        * </pre>
        *
-       * <code>int64 emitted_at = 2 [json_name = "emittedAt"];</code>
-       * @param value The emittedAt to set.
+       * <code>int64 emitted_at_ms = 2 [json_name = "emittedAtMs"];</code>
+       * @param value The emittedAtMs to set.
        * @return This builder for chaining.
        */
-      public Builder setEmittedAt(long value) {
+      public Builder setEmittedAtMs(long value) {
         copyOnWrite();
-        instance.setEmittedAt(value);
+        instance.setEmittedAtMs(value);
         return this;
       }
       /**
        * <pre>
-       * Unix milliseconds (the watches sync their clock to it)
+       * When the phone sent it, on its clock. A watch takes the phone's clock
+       * to be its own plus the largest (emitted_at_ms − when it arrived) of
+       * the snapshots lately: never ahead of the phone's, behind it by the
+       * quickest delivery. Every time a watch shows or sends is on it.
        * </pre>
        *
-       * <code>int64 emitted_at = 2 [json_name = "emittedAt"];</code>
+       * <code>int64 emitted_at_ms = 2 [json_name = "emittedAtMs"];</code>
        * @return This builder for chaining.
        */
-      public Builder clearEmittedAt() {
+      public Builder clearEmittedAtMs() {
         copyOnWrite();
-        instance.clearEmittedAt();
+        instance.clearEmittedAtMs();
         return this;
       }
 
@@ -7542,30 +6945,30 @@ public final class Wearable {
       }
 
       /**
-       * <code>int64 workout_start_time = 4 [json_name = "workoutStartTime"];</code>
-       * @return The workoutStartTime.
+       * <code>int64 workout_started_at_ms = 4 [json_name = "workoutStartedAtMs"];</code>
+       * @return The workoutStartedAtMs.
        */
       @java.lang.Override
-      public long getWorkoutStartTime() {
-        return instance.getWorkoutStartTime();
+      public long getWorkoutStartedAtMs() {
+        return instance.getWorkoutStartedAtMs();
       }
       /**
-       * <code>int64 workout_start_time = 4 [json_name = "workoutStartTime"];</code>
-       * @param value The workoutStartTime to set.
+       * <code>int64 workout_started_at_ms = 4 [json_name = "workoutStartedAtMs"];</code>
+       * @param value The workoutStartedAtMs to set.
        * @return This builder for chaining.
        */
-      public Builder setWorkoutStartTime(long value) {
+      public Builder setWorkoutStartedAtMs(long value) {
         copyOnWrite();
-        instance.setWorkoutStartTime(value);
+        instance.setWorkoutStartedAtMs(value);
         return this;
       }
       /**
-       * <code>int64 workout_start_time = 4 [json_name = "workoutStartTime"];</code>
+       * <code>int64 workout_started_at_ms = 4 [json_name = "workoutStartedAtMs"];</code>
        * @return This builder for chaining.
        */
-      public Builder clearWorkoutStartTime() {
+      public Builder clearWorkoutStartedAtMs() {
         copyOnWrite();
-        instance.clearWorkoutStartTime();
+        instance.clearWorkoutStartedAtMs();
         return this;
       }
 
@@ -7574,25 +6977,25 @@ public final class Wearable {
        * RESTING counts down to it, YAPPING counts up from it
        * </pre>
        *
-       * <code>int64 rest_until = 6 [json_name = "restUntil"];</code>
-       * @return The restUntil.
+       * <code>int64 rest_until_ms = 6 [json_name = "restUntilMs"];</code>
+       * @return The restUntilMs.
        */
       @java.lang.Override
-      public long getRestUntil() {
-        return instance.getRestUntil();
+      public long getRestUntilMs() {
+        return instance.getRestUntilMs();
       }
       /**
        * <pre>
        * RESTING counts down to it, YAPPING counts up from it
        * </pre>
        *
-       * <code>int64 rest_until = 6 [json_name = "restUntil"];</code>
-       * @param value The restUntil to set.
+       * <code>int64 rest_until_ms = 6 [json_name = "restUntilMs"];</code>
+       * @param value The restUntilMs to set.
        * @return This builder for chaining.
        */
-      public Builder setRestUntil(long value) {
+      public Builder setRestUntilMs(long value) {
         copyOnWrite();
-        instance.setRestUntil(value);
+        instance.setRestUntilMs(value);
         return this;
       }
       /**
@@ -7600,12 +7003,12 @@ public final class Wearable {
        * RESTING counts down to it, YAPPING counts up from it
        * </pre>
        *
-       * <code>int64 rest_until = 6 [json_name = "restUntil"];</code>
+       * <code>int64 rest_until_ms = 6 [json_name = "restUntilMs"];</code>
        * @return This builder for chaining.
        */
-      public Builder clearRestUntil() {
+      public Builder clearRestUntilMs() {
         copyOnWrite();
-        instance.clearRestUntil();
+        instance.clearRestUntilMs();
         return this;
       }
 
@@ -7614,25 +7017,25 @@ public final class Wearable {
        * LIFTING counts up from it
        * </pre>
        *
-       * <code>int64 lifting_started_at = 15 [json_name = "liftingStartedAt"];</code>
-       * @return The liftingStartedAt.
+       * <code>int64 lifting_started_at_ms = 15 [json_name = "liftingStartedAtMs"];</code>
+       * @return The liftingStartedAtMs.
        */
       @java.lang.Override
-      public long getLiftingStartedAt() {
-        return instance.getLiftingStartedAt();
+      public long getLiftingStartedAtMs() {
+        return instance.getLiftingStartedAtMs();
       }
       /**
        * <pre>
        * LIFTING counts up from it
        * </pre>
        *
-       * <code>int64 lifting_started_at = 15 [json_name = "liftingStartedAt"];</code>
-       * @param value The liftingStartedAt to set.
+       * <code>int64 lifting_started_at_ms = 15 [json_name = "liftingStartedAtMs"];</code>
+       * @param value The liftingStartedAtMs to set.
        * @return This builder for chaining.
        */
-      public Builder setLiftingStartedAt(long value) {
+      public Builder setLiftingStartedAtMs(long value) {
         copyOnWrite();
-        instance.setLiftingStartedAt(value);
+        instance.setLiftingStartedAtMs(value);
         return this;
       }
       /**
@@ -7640,61 +7043,12 @@ public final class Wearable {
        * LIFTING counts up from it
        * </pre>
        *
-       * <code>int64 lifting_started_at = 15 [json_name = "liftingStartedAt"];</code>
+       * <code>int64 lifting_started_at_ms = 15 [json_name = "liftingStartedAtMs"];</code>
        * @return This builder for chaining.
        */
-      public Builder clearLiftingStartedAt() {
+      public Builder clearLiftingStartedAtMs() {
         copyOnWrite();
-        instance.clearLiftingStartedAt();
-        return this;
-      }
-
-      /**
-       * <code>string elapsed_text = 8 [json_name = "elapsedText"];</code>
-       * @return The elapsedText.
-       */
-      @java.lang.Override
-      public java.lang.String getElapsedText() {
-        return instance.getElapsedText();
-      }
-      /**
-       * <code>string elapsed_text = 8 [json_name = "elapsedText"];</code>
-       * @return The bytes for elapsedText.
-       */
-      @java.lang.Override
-      public com.google.protobuf.ByteString
-          getElapsedTextBytes() {
-        return instance.getElapsedTextBytes();
-      }
-      /**
-       * <code>string elapsed_text = 8 [json_name = "elapsedText"];</code>
-       * @param value The elapsedText to set.
-       * @return This builder for chaining.
-       */
-      public Builder setElapsedText(
-          java.lang.String value) {
-        copyOnWrite();
-        instance.setElapsedText(value);
-        return this;
-      }
-      /**
-       * <code>string elapsed_text = 8 [json_name = "elapsedText"];</code>
-       * @return This builder for chaining.
-       */
-      public Builder clearElapsedText() {
-        copyOnWrite();
-        instance.clearElapsedText();
-        return this;
-      }
-      /**
-       * <code>string elapsed_text = 8 [json_name = "elapsedText"];</code>
-       * @param value The bytes for elapsedText to set.
-       * @return This builder for chaining.
-       */
-      public Builder setElapsedTextBytes(
-          com.google.protobuf.ByteString value) {
-        copyOnWrite();
-        instance.setElapsedTextBytes(value);
+        instance.clearLiftingStartedAtMs();
         return this;
       }
 
@@ -7920,41 +7274,41 @@ public final class Wearable {
 
       /**
        * <pre>
-       * Unix seconds: when the latest done set ended; rest drains from it
+       * unix ms: when the latest done set ended; rest drains from it
        * </pre>
        *
-       * <code>int64 last_set_ended_at = 16 [json_name = "lastSetEndedAt"];</code>
-       * @return The lastSetEndedAt.
+       * <code>int64 last_set_ended_at_ms = 16 [json_name = "lastSetEndedAtMs"];</code>
+       * @return The lastSetEndedAtMs.
        */
       @java.lang.Override
-      public long getLastSetEndedAt() {
-        return instance.getLastSetEndedAt();
+      public long getLastSetEndedAtMs() {
+        return instance.getLastSetEndedAtMs();
       }
       /**
        * <pre>
-       * Unix seconds: when the latest done set ended; rest drains from it
+       * unix ms: when the latest done set ended; rest drains from it
        * </pre>
        *
-       * <code>int64 last_set_ended_at = 16 [json_name = "lastSetEndedAt"];</code>
-       * @param value The lastSetEndedAt to set.
+       * <code>int64 last_set_ended_at_ms = 16 [json_name = "lastSetEndedAtMs"];</code>
+       * @param value The lastSetEndedAtMs to set.
        * @return This builder for chaining.
        */
-      public Builder setLastSetEndedAt(long value) {
+      public Builder setLastSetEndedAtMs(long value) {
         copyOnWrite();
-        instance.setLastSetEndedAt(value);
+        instance.setLastSetEndedAtMs(value);
         return this;
       }
       /**
        * <pre>
-       * Unix seconds: when the latest done set ended; rest drains from it
+       * unix ms: when the latest done set ended; rest drains from it
        * </pre>
        *
-       * <code>int64 last_set_ended_at = 16 [json_name = "lastSetEndedAt"];</code>
+       * <code>int64 last_set_ended_at_ms = 16 [json_name = "lastSetEndedAtMs"];</code>
        * @return This builder for chaining.
        */
-      public Builder clearLastSetEndedAt() {
+      public Builder clearLastSetEndedAtMs() {
         copyOnWrite();
-        instance.clearLastSetEndedAt();
+        instance.clearLastSetEndedAtMs();
         return this;
       }
 
@@ -8394,7 +7748,7 @@ public final class Wearable {
       /**
        * <pre>
        * Lifting a timed set: its seconds. The watch counts down from
-       * lifting_started_at + this instead of up. 0 for any other set.
+       * lifting_started_at_ms + this instead of up. 0 for any other set.
        * </pre>
        *
        * <code>int32 lifting_target_seconds = 24 [json_name = "liftingTargetSeconds"];</code>
@@ -8407,7 +7761,7 @@ public final class Wearable {
       /**
        * <pre>
        * Lifting a timed set: its seconds. The watch counts down from
-       * lifting_started_at + this instead of up. 0 for any other set.
+       * lifting_started_at_ms + this instead of up. 0 for any other set.
        * </pre>
        *
        * <code>int32 lifting_target_seconds = 24 [json_name = "liftingTargetSeconds"];</code>
@@ -8422,7 +7776,7 @@ public final class Wearable {
       /**
        * <pre>
        * Lifting a timed set: its seconds. The watch counts down from
-       * lifting_started_at + this instead of up. 0 for any other set.
+       * lifting_started_at_ms + this instead of up. 0 for any other set.
        * </pre>
        *
        * <code>int32 lifting_target_seconds = 24 [json_name = "liftingTargetSeconds"];</code>
@@ -8451,17 +7805,16 @@ public final class Wearable {
         case BUILD_MESSAGE_INFO: {
             java.lang.Object[] objects = new java.lang.Object[] {
               "workoutId_",
-              "emittedAt_",
+              "emittedAtMs_",
               "state_",
-              "workoutStartTime_",
-              "restUntil_",
-              "elapsedText_",
+              "workoutStartedAtMs_",
+              "restUntilMs_",
               "youCard_",
               "actions_",
               workout.v1.Wearable.WearAction.class,
               "completionSummary_",
-              "liftingStartedAt_",
-              "lastSetEndedAt_",
+              "liftingStartedAtMs_",
+              "lastSetEndedAtMs_",
               "circles_",
               workout.v1.Wearable.WearSetCircle.class,
               "upNextText_",
@@ -8471,9 +7824,9 @@ public final class Wearable {
               "liftingTargetSeconds_",
             };
             java.lang.String info =
-                "\u0000\u0011\u0000\u0000\u0001\u0018\u0011\u0000\u0002\u0000\u0001\u0208\u0002\u0002" +
-                "\u0003\f\u0004\u0002\u0006\u0002\b\u0208\t\t\u000b\u001b\f\t\u000f\u0002\u0010\u0002" +
-                "\u0011\u001b\u0014\u0208\u0015\t\u0016\u0208\u0017\t\u0018\u0004";
+                "\u0000\u0010\u0000\u0000\u0001\u0018\u0010\u0000\u0002\u0000\u0001\u0208\u0002\u0002" +
+                "\u0003\f\u0004\u0002\u0006\u0002\t\t\u000b\u001b\f\t\u000f\u0002\u0010\u0002\u0011" +
+                "\u001b\u0014\u0208\u0015\t\u0016\u0208\u0017\t\u0018\u0004";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through
@@ -9814,12 +9167,6 @@ public final class Wearable {
     int getCompletedWorkingSets();
 
     /**
-     * <code>int32 total_volume_lb = 3 [json_name = "totalVolumeLb"];</code>
-     * @return The totalVolumeLb.
-     */
-    int getTotalVolumeLb();
-
-    /**
      * <pre>
      * phone-rendered in the user's unit, e.g. "1,500 kg"
      * </pre>
@@ -9922,32 +9269,6 @@ public final class Wearable {
     private void clearCompletedWorkingSets() {
       
       completedWorkingSets_ = 0;
-    }
-
-    public static final int TOTAL_VOLUME_LB_FIELD_NUMBER = 3;
-    private int totalVolumeLb_;
-    /**
-     * <code>int32 total_volume_lb = 3 [json_name = "totalVolumeLb"];</code>
-     * @return The totalVolumeLb.
-     */
-    @java.lang.Override
-    public int getTotalVolumeLb() {
-      return totalVolumeLb_;
-    }
-    /**
-     * <code>int32 total_volume_lb = 3 [json_name = "totalVolumeLb"];</code>
-     * @param value The totalVolumeLb to set.
-     */
-    private void setTotalVolumeLb(int value) {
-      
-      totalVolumeLb_ = value;
-    }
-    /**
-     * <code>int32 total_volume_lb = 3 [json_name = "totalVolumeLb"];</code>
-     */
-    private void clearTotalVolumeLb() {
-      
-      totalVolumeLb_ = 0;
     }
 
     public static final int VOLUME_TEXT_FIELD_NUMBER = 4;
@@ -10190,34 +9511,6 @@ public final class Wearable {
       }
 
       /**
-       * <code>int32 total_volume_lb = 3 [json_name = "totalVolumeLb"];</code>
-       * @return The totalVolumeLb.
-       */
-      @java.lang.Override
-      public int getTotalVolumeLb() {
-        return instance.getTotalVolumeLb();
-      }
-      /**
-       * <code>int32 total_volume_lb = 3 [json_name = "totalVolumeLb"];</code>
-       * @param value The totalVolumeLb to set.
-       * @return This builder for chaining.
-       */
-      public Builder setTotalVolumeLb(int value) {
-        copyOnWrite();
-        instance.setTotalVolumeLb(value);
-        return this;
-      }
-      /**
-       * <code>int32 total_volume_lb = 3 [json_name = "totalVolumeLb"];</code>
-       * @return This builder for chaining.
-       */
-      public Builder clearTotalVolumeLb() {
-        copyOnWrite();
-        instance.clearTotalVolumeLb();
-        return this;
-      }
-
-      /**
        * <pre>
        * phone-rendered in the user's unit, e.g. "1,500 kg"
        * </pre>
@@ -10304,12 +9597,11 @@ public final class Wearable {
             java.lang.Object[] objects = new java.lang.Object[] {
               "durationText_",
               "completedWorkingSets_",
-              "totalVolumeLb_",
               "volumeText_",
             };
             java.lang.String info =
-                "\u0000\u0004\u0000\u0000\u0001\u0004\u0004\u0000\u0000\u0000\u0001\u0208\u0002\u0004" +
-                "\u0003\u0004\u0004\u0208";
+                "\u0000\u0003\u0000\u0000\u0001\u0004\u0003\u0000\u0000\u0000\u0001\u0208\u0002\u0004" +
+                "\u0004\u0208";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through
@@ -10406,13 +9698,13 @@ public final class Wearable {
 
     /**
      * <pre>
-     * Unix seconds, time of first tap
+     * the first tap, on the phone's clock
      * </pre>
      *
-     * <code>int64 completed_at = 5 [json_name = "completedAt"];</code>
-     * @return The completedAt.
+     * <code>int64 completed_at_ms = 5 [json_name = "completedAtMs"];</code>
+     * @return The completedAtMs.
      */
-    long getCompletedAt();
+    long getCompletedAtMs();
   }
   /**
    * Protobuf type {@code workout.v1.CompleteSetIntent}
@@ -10572,42 +9864,42 @@ public final class Wearable {
       actualWeight_ = 0F;
     }
 
-    public static final int COMPLETED_AT_FIELD_NUMBER = 5;
-    private long completedAt_;
+    public static final int COMPLETED_AT_MS_FIELD_NUMBER = 5;
+    private long completedAtMs_;
     /**
      * <pre>
-     * Unix seconds, time of first tap
+     * the first tap, on the phone's clock
      * </pre>
      *
-     * <code>int64 completed_at = 5 [json_name = "completedAt"];</code>
-     * @return The completedAt.
+     * <code>int64 completed_at_ms = 5 [json_name = "completedAtMs"];</code>
+     * @return The completedAtMs.
      */
     @java.lang.Override
-    public long getCompletedAt() {
-      return completedAt_;
+    public long getCompletedAtMs() {
+      return completedAtMs_;
     }
     /**
      * <pre>
-     * Unix seconds, time of first tap
+     * the first tap, on the phone's clock
      * </pre>
      *
-     * <code>int64 completed_at = 5 [json_name = "completedAt"];</code>
-     * @param value The completedAt to set.
+     * <code>int64 completed_at_ms = 5 [json_name = "completedAtMs"];</code>
+     * @param value The completedAtMs to set.
      */
-    private void setCompletedAt(long value) {
+    private void setCompletedAtMs(long value) {
       
-      completedAt_ = value;
+      completedAtMs_ = value;
     }
     /**
      * <pre>
-     * Unix seconds, time of first tap
+     * the first tap, on the phone's clock
      * </pre>
      *
-     * <code>int64 completed_at = 5 [json_name = "completedAt"];</code>
+     * <code>int64 completed_at_ms = 5 [json_name = "completedAtMs"];</code>
      */
-    private void clearCompletedAt() {
+    private void clearCompletedAtMs() {
       
-      completedAt_ = 0L;
+      completedAtMs_ = 0L;
     }
 
     public static workout.v1.Wearable.CompleteSetIntent parseFrom(
@@ -10861,41 +10153,41 @@ public final class Wearable {
 
       /**
        * <pre>
-       * Unix seconds, time of first tap
+       * the first tap, on the phone's clock
        * </pre>
        *
-       * <code>int64 completed_at = 5 [json_name = "completedAt"];</code>
-       * @return The completedAt.
+       * <code>int64 completed_at_ms = 5 [json_name = "completedAtMs"];</code>
+       * @return The completedAtMs.
        */
       @java.lang.Override
-      public long getCompletedAt() {
-        return instance.getCompletedAt();
+      public long getCompletedAtMs() {
+        return instance.getCompletedAtMs();
       }
       /**
        * <pre>
-       * Unix seconds, time of first tap
+       * the first tap, on the phone's clock
        * </pre>
        *
-       * <code>int64 completed_at = 5 [json_name = "completedAt"];</code>
-       * @param value The completedAt to set.
+       * <code>int64 completed_at_ms = 5 [json_name = "completedAtMs"];</code>
+       * @param value The completedAtMs to set.
        * @return This builder for chaining.
        */
-      public Builder setCompletedAt(long value) {
+      public Builder setCompletedAtMs(long value) {
         copyOnWrite();
-        instance.setCompletedAt(value);
+        instance.setCompletedAtMs(value);
         return this;
       }
       /**
        * <pre>
-       * Unix seconds, time of first tap
+       * the first tap, on the phone's clock
        * </pre>
        *
-       * <code>int64 completed_at = 5 [json_name = "completedAt"];</code>
+       * <code>int64 completed_at_ms = 5 [json_name = "completedAtMs"];</code>
        * @return This builder for chaining.
        */
-      public Builder clearCompletedAt() {
+      public Builder clearCompletedAtMs() {
         copyOnWrite();
-        instance.clearCompletedAt();
+        instance.clearCompletedAtMs();
         return this;
       }
 
@@ -10919,7 +10211,7 @@ public final class Wearable {
               "setId_",
               "reps_",
               "actualWeight_",
-              "completedAt_",
+              "completedAtMs_",
             };
             java.lang.String info =
                 "\u0000\u0005\u0000\u0000\u0001\u0005\u0005\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
@@ -11008,13 +10300,13 @@ public final class Wearable {
 
     /**
      * <pre>
-     * Unix seconds, time of the tap
+     * the tap, on the phone's clock
      * </pre>
      *
-     * <code>int64 started_at = 3 [json_name = "startedAt"];</code>
-     * @return The startedAt.
+     * <code>int64 started_at_ms = 3 [json_name = "startedAtMs"];</code>
+     * @return The startedAtMs.
      */
-    long getStartedAt();
+    long getStartedAtMs();
   }
   /**
    * Protobuf type {@code workout.v1.StartSetIntent}
@@ -11122,42 +10414,42 @@ public final class Wearable {
       
     }
 
-    public static final int STARTED_AT_FIELD_NUMBER = 3;
-    private long startedAt_;
+    public static final int STARTED_AT_MS_FIELD_NUMBER = 3;
+    private long startedAtMs_;
     /**
      * <pre>
-     * Unix seconds, time of the tap
+     * the tap, on the phone's clock
      * </pre>
      *
-     * <code>int64 started_at = 3 [json_name = "startedAt"];</code>
-     * @return The startedAt.
+     * <code>int64 started_at_ms = 3 [json_name = "startedAtMs"];</code>
+     * @return The startedAtMs.
      */
     @java.lang.Override
-    public long getStartedAt() {
-      return startedAt_;
+    public long getStartedAtMs() {
+      return startedAtMs_;
     }
     /**
      * <pre>
-     * Unix seconds, time of the tap
+     * the tap, on the phone's clock
      * </pre>
      *
-     * <code>int64 started_at = 3 [json_name = "startedAt"];</code>
-     * @param value The startedAt to set.
+     * <code>int64 started_at_ms = 3 [json_name = "startedAtMs"];</code>
+     * @param value The startedAtMs to set.
      */
-    private void setStartedAt(long value) {
+    private void setStartedAtMs(long value) {
       
-      startedAt_ = value;
+      startedAtMs_ = value;
     }
     /**
      * <pre>
-     * Unix seconds, time of the tap
+     * the tap, on the phone's clock
      * </pre>
      *
-     * <code>int64 started_at = 3 [json_name = "startedAt"];</code>
+     * <code>int64 started_at_ms = 3 [json_name = "startedAtMs"];</code>
      */
-    private void clearStartedAt() {
+    private void clearStartedAtMs() {
       
-      startedAt_ = 0L;
+      startedAtMs_ = 0L;
     }
 
     public static workout.v1.Wearable.StartSetIntent parseFrom(
@@ -11355,41 +10647,41 @@ public final class Wearable {
 
       /**
        * <pre>
-       * Unix seconds, time of the tap
+       * the tap, on the phone's clock
        * </pre>
        *
-       * <code>int64 started_at = 3 [json_name = "startedAt"];</code>
-       * @return The startedAt.
+       * <code>int64 started_at_ms = 3 [json_name = "startedAtMs"];</code>
+       * @return The startedAtMs.
        */
       @java.lang.Override
-      public long getStartedAt() {
-        return instance.getStartedAt();
+      public long getStartedAtMs() {
+        return instance.getStartedAtMs();
       }
       /**
        * <pre>
-       * Unix seconds, time of the tap
+       * the tap, on the phone's clock
        * </pre>
        *
-       * <code>int64 started_at = 3 [json_name = "startedAt"];</code>
-       * @param value The startedAt to set.
+       * <code>int64 started_at_ms = 3 [json_name = "startedAtMs"];</code>
+       * @param value The startedAtMs to set.
        * @return This builder for chaining.
        */
-      public Builder setStartedAt(long value) {
+      public Builder setStartedAtMs(long value) {
         copyOnWrite();
-        instance.setStartedAt(value);
+        instance.setStartedAtMs(value);
         return this;
       }
       /**
        * <pre>
-       * Unix seconds, time of the tap
+       * the tap, on the phone's clock
        * </pre>
        *
-       * <code>int64 started_at = 3 [json_name = "startedAt"];</code>
+       * <code>int64 started_at_ms = 3 [json_name = "startedAtMs"];</code>
        * @return This builder for chaining.
        */
-      public Builder clearStartedAt() {
+      public Builder clearStartedAtMs() {
         copyOnWrite();
-        instance.clearStartedAt();
+        instance.clearStartedAtMs();
         return this;
       }
 
@@ -11411,7 +10703,7 @@ public final class Wearable {
             java.lang.Object[] objects = new java.lang.Object[] {
               "workoutId_",
               "setId_",
-              "startedAt_",
+              "startedAtMs_",
             };
             java.lang.String info =
                 "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
@@ -11497,6 +10789,16 @@ public final class Wearable {
      */
     com.google.protobuf.ByteString
         getSetIdBytes();
+
+    /**
+     * <pre>
+     * the tap, on the phone's clock
+     * </pre>
+     *
+     * <code>int64 at_ms = 3 [json_name = "atMs"];</code>
+     * @return The atMs.
+     */
+    long getAtMs();
   }
   /**
    * <pre>
@@ -11607,6 +10909,44 @@ public final class Wearable {
       checkByteStringIsUtf8(value);
       setId_ = value.toStringUtf8();
       
+    }
+
+    public static final int AT_MS_FIELD_NUMBER = 3;
+    private long atMs_;
+    /**
+     * <pre>
+     * the tap, on the phone's clock
+     * </pre>
+     *
+     * <code>int64 at_ms = 3 [json_name = "atMs"];</code>
+     * @return The atMs.
+     */
+    @java.lang.Override
+    public long getAtMs() {
+      return atMs_;
+    }
+    /**
+     * <pre>
+     * the tap, on the phone's clock
+     * </pre>
+     *
+     * <code>int64 at_ms = 3 [json_name = "atMs"];</code>
+     * @param value The atMs to set.
+     */
+    private void setAtMs(long value) {
+      
+      atMs_ = value;
+    }
+    /**
+     * <pre>
+     * the tap, on the phone's clock
+     * </pre>
+     *
+     * <code>int64 at_ms = 3 [json_name = "atMs"];</code>
+     */
+    private void clearAtMs() {
+      
+      atMs_ = 0L;
     }
 
     public static workout.v1.Wearable.TapSetIntent parseFrom(
@@ -11807,6 +11147,46 @@ public final class Wearable {
         return this;
       }
 
+      /**
+       * <pre>
+       * the tap, on the phone's clock
+       * </pre>
+       *
+       * <code>int64 at_ms = 3 [json_name = "atMs"];</code>
+       * @return The atMs.
+       */
+      @java.lang.Override
+      public long getAtMs() {
+        return instance.getAtMs();
+      }
+      /**
+       * <pre>
+       * the tap, on the phone's clock
+       * </pre>
+       *
+       * <code>int64 at_ms = 3 [json_name = "atMs"];</code>
+       * @param value The atMs to set.
+       * @return This builder for chaining.
+       */
+      public Builder setAtMs(long value) {
+        copyOnWrite();
+        instance.setAtMs(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * the tap, on the phone's clock
+       * </pre>
+       *
+       * <code>int64 at_ms = 3 [json_name = "atMs"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearAtMs() {
+        copyOnWrite();
+        instance.clearAtMs();
+        return this;
+      }
+
       // @@protoc_insertion_point(builder_scope:workout.v1.TapSetIntent)
     }
     @java.lang.Override
@@ -11825,10 +11205,11 @@ public final class Wearable {
             java.lang.Object[] objects = new java.lang.Object[] {
               "workoutId_",
               "setId_",
+              "atMs_",
             };
             java.lang.String info =
-                "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
-                "";
+                "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+                "\u0003\u0002";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through
@@ -11898,6 +11279,16 @@ public final class Wearable {
      */
     com.google.protobuf.ByteString
         getWorkoutIdBytes();
+
+    /**
+     * <pre>
+     * the tap, on the phone's clock
+     * </pre>
+     *
+     * <code>int64 ended_at_ms = 2 [json_name = "endedAtMs"];</code>
+     * @return The endedAtMs.
+     */
+    long getEndedAtMs();
   }
   /**
    * Protobuf type {@code workout.v1.EndWorkoutIntent}
@@ -11955,6 +11346,44 @@ public final class Wearable {
       checkByteStringIsUtf8(value);
       workoutId_ = value.toStringUtf8();
       
+    }
+
+    public static final int ENDED_AT_MS_FIELD_NUMBER = 2;
+    private long endedAtMs_;
+    /**
+     * <pre>
+     * the tap, on the phone's clock
+     * </pre>
+     *
+     * <code>int64 ended_at_ms = 2 [json_name = "endedAtMs"];</code>
+     * @return The endedAtMs.
+     */
+    @java.lang.Override
+    public long getEndedAtMs() {
+      return endedAtMs_;
+    }
+    /**
+     * <pre>
+     * the tap, on the phone's clock
+     * </pre>
+     *
+     * <code>int64 ended_at_ms = 2 [json_name = "endedAtMs"];</code>
+     * @param value The endedAtMs to set.
+     */
+    private void setEndedAtMs(long value) {
+      
+      endedAtMs_ = value;
+    }
+    /**
+     * <pre>
+     * the tap, on the phone's clock
+     * </pre>
+     *
+     * <code>int64 ended_at_ms = 2 [json_name = "endedAtMs"];</code>
+     */
+    private void clearEndedAtMs() {
+      
+      endedAtMs_ = 0L;
     }
 
     public static workout.v1.Wearable.EndWorkoutIntent parseFrom(
@@ -12101,6 +11530,46 @@ public final class Wearable {
         return this;
       }
 
+      /**
+       * <pre>
+       * the tap, on the phone's clock
+       * </pre>
+       *
+       * <code>int64 ended_at_ms = 2 [json_name = "endedAtMs"];</code>
+       * @return The endedAtMs.
+       */
+      @java.lang.Override
+      public long getEndedAtMs() {
+        return instance.getEndedAtMs();
+      }
+      /**
+       * <pre>
+       * the tap, on the phone's clock
+       * </pre>
+       *
+       * <code>int64 ended_at_ms = 2 [json_name = "endedAtMs"];</code>
+       * @param value The endedAtMs to set.
+       * @return This builder for chaining.
+       */
+      public Builder setEndedAtMs(long value) {
+        copyOnWrite();
+        instance.setEndedAtMs(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * the tap, on the phone's clock
+       * </pre>
+       *
+       * <code>int64 ended_at_ms = 2 [json_name = "endedAtMs"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearEndedAtMs() {
+        copyOnWrite();
+        instance.clearEndedAtMs();
+        return this;
+      }
+
       // @@protoc_insertion_point(builder_scope:workout.v1.EndWorkoutIntent)
     }
     @java.lang.Override
@@ -12118,9 +11587,11 @@ public final class Wearable {
         case BUILD_MESSAGE_INFO: {
             java.lang.Object[] objects = new java.lang.Object[] {
               "workoutId_",
+              "endedAtMs_",
             };
             java.lang.String info =
-                "\u0000\u0001\u0000\u0000\u0001\u0001\u0001\u0000\u0000\u0000\u0001\u0208";
+                "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0000\u0000\u0001\u0208\u0002\u0002" +
+                "";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through
@@ -13642,439 +13113,6 @@ public final class Wearable {
     }
   }
 
-  public interface HeartRateSampleOrBuilder extends
-      // @@protoc_insertion_point(interface_extends:workout.v1.HeartRateSample)
-      com.google.protobuf.MessageLiteOrBuilder {
-
-    /**
-     * <pre>
-     * Unix milliseconds
-     * </pre>
-     *
-     * <code>int64 sampled_at = 1 [json_name = "sampledAt"];</code>
-     * @return The sampledAt.
-     */
-    long getSampledAt();
-
-    /**
-     * <code>float bpm = 2 [json_name = "bpm"];</code>
-     * @return The bpm.
-     */
-    float getBpm();
-
-    /**
-     * <code>.workout.v1.HeartRateAvailability availability = 3 [json_name = "availability"];</code>
-     * @return The enum numeric value on the wire for availability.
-     */
-    int getAvailabilityValue();
-    /**
-     * <code>.workout.v1.HeartRateAvailability availability = 3 [json_name = "availability"];</code>
-     * @return The availability.
-     */
-    workout.v1.Wearable.HeartRateAvailability getAvailability();
-  }
-  /**
-   * Protobuf type {@code workout.v1.HeartRateSample}
-   */
-  public  static final class HeartRateSample extends
-      com.google.protobuf.GeneratedMessageLite<
-          HeartRateSample, HeartRateSample.Builder> implements
-      // @@protoc_insertion_point(message_implements:workout.v1.HeartRateSample)
-      HeartRateSampleOrBuilder {
-    private HeartRateSample() {
-    }
-    public static final int SAMPLED_AT_FIELD_NUMBER = 1;
-    private long sampledAt_;
-    /**
-     * <pre>
-     * Unix milliseconds
-     * </pre>
-     *
-     * <code>int64 sampled_at = 1 [json_name = "sampledAt"];</code>
-     * @return The sampledAt.
-     */
-    @java.lang.Override
-    public long getSampledAt() {
-      return sampledAt_;
-    }
-    /**
-     * <pre>
-     * Unix milliseconds
-     * </pre>
-     *
-     * <code>int64 sampled_at = 1 [json_name = "sampledAt"];</code>
-     * @param value The sampledAt to set.
-     */
-    private void setSampledAt(long value) {
-      
-      sampledAt_ = value;
-    }
-    /**
-     * <pre>
-     * Unix milliseconds
-     * </pre>
-     *
-     * <code>int64 sampled_at = 1 [json_name = "sampledAt"];</code>
-     */
-    private void clearSampledAt() {
-      
-      sampledAt_ = 0L;
-    }
-
-    public static final int BPM_FIELD_NUMBER = 2;
-    private float bpm_;
-    /**
-     * <code>float bpm = 2 [json_name = "bpm"];</code>
-     * @return The bpm.
-     */
-    @java.lang.Override
-    public float getBpm() {
-      return bpm_;
-    }
-    /**
-     * <code>float bpm = 2 [json_name = "bpm"];</code>
-     * @param value The bpm to set.
-     */
-    private void setBpm(float value) {
-      
-      bpm_ = value;
-    }
-    /**
-     * <code>float bpm = 2 [json_name = "bpm"];</code>
-     */
-    private void clearBpm() {
-      
-      bpm_ = 0F;
-    }
-
-    public static final int AVAILABILITY_FIELD_NUMBER = 3;
-    private int availability_;
-    /**
-     * <code>.workout.v1.HeartRateAvailability availability = 3 [json_name = "availability"];</code>
-     * @return The enum numeric value on the wire for availability.
-     */
-    @java.lang.Override
-    public int getAvailabilityValue() {
-      return availability_;
-    }
-    /**
-     * <code>.workout.v1.HeartRateAvailability availability = 3 [json_name = "availability"];</code>
-     * @return The availability.
-     */
-    @java.lang.Override
-    public workout.v1.Wearable.HeartRateAvailability getAvailability() {
-      workout.v1.Wearable.HeartRateAvailability result = workout.v1.Wearable.HeartRateAvailability.forNumber(availability_);
-      return result == null ? workout.v1.Wearable.HeartRateAvailability.UNRECOGNIZED : result;
-    }
-    /**
-     * <code>.workout.v1.HeartRateAvailability availability = 3 [json_name = "availability"];</code>
-     * @param value The enum numeric value on the wire for availability to set.
-     */
-    private void setAvailabilityValue(int value) {
-        availability_ = value;
-    }
-    /**
-     * <code>.workout.v1.HeartRateAvailability availability = 3 [json_name = "availability"];</code>
-     * @param value The availability to set.
-     */
-    private void setAvailability(workout.v1.Wearable.HeartRateAvailability value) {
-      availability_ = value.getNumber();
-      
-    }
-    /**
-     * <code>.workout.v1.HeartRateAvailability availability = 3 [json_name = "availability"];</code>
-     */
-    private void clearAvailability() {
-      
-      availability_ = 0;
-    }
-
-    public static workout.v1.Wearable.HeartRateSample parseFrom(
-        java.nio.ByteBuffer data)
-        throws com.google.protobuf.InvalidProtocolBufferException {
-      return com.google.protobuf.GeneratedMessageLite.parseFrom(
-          DEFAULT_INSTANCE, data);
-    }
-    public static workout.v1.Wearable.HeartRateSample parseFrom(
-        java.nio.ByteBuffer data,
-        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
-        throws com.google.protobuf.InvalidProtocolBufferException {
-      return com.google.protobuf.GeneratedMessageLite.parseFrom(
-          DEFAULT_INSTANCE, data, extensionRegistry);
-    }
-    public static workout.v1.Wearable.HeartRateSample parseFrom(
-        com.google.protobuf.ByteString data)
-        throws com.google.protobuf.InvalidProtocolBufferException {
-      return com.google.protobuf.GeneratedMessageLite.parseFrom(
-          DEFAULT_INSTANCE, data);
-    }
-    public static workout.v1.Wearable.HeartRateSample parseFrom(
-        com.google.protobuf.ByteString data,
-        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
-        throws com.google.protobuf.InvalidProtocolBufferException {
-      return com.google.protobuf.GeneratedMessageLite.parseFrom(
-          DEFAULT_INSTANCE, data, extensionRegistry);
-    }
-    public static workout.v1.Wearable.HeartRateSample parseFrom(byte[] data)
-        throws com.google.protobuf.InvalidProtocolBufferException {
-      return com.google.protobuf.GeneratedMessageLite.parseFrom(
-          DEFAULT_INSTANCE, data);
-    }
-    public static workout.v1.Wearable.HeartRateSample parseFrom(
-        byte[] data,
-        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
-        throws com.google.protobuf.InvalidProtocolBufferException {
-      return com.google.protobuf.GeneratedMessageLite.parseFrom(
-          DEFAULT_INSTANCE, data, extensionRegistry);
-    }
-    public static workout.v1.Wearable.HeartRateSample parseFrom(java.io.InputStream input)
-        throws java.io.IOException {
-      return com.google.protobuf.GeneratedMessageLite.parseFrom(
-          DEFAULT_INSTANCE, input);
-    }
-    public static workout.v1.Wearable.HeartRateSample parseFrom(
-        java.io.InputStream input,
-        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
-        throws java.io.IOException {
-      return com.google.protobuf.GeneratedMessageLite.parseFrom(
-          DEFAULT_INSTANCE, input, extensionRegistry);
-    }
-    public static workout.v1.Wearable.HeartRateSample parseDelimitedFrom(java.io.InputStream input)
-        throws java.io.IOException {
-      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
-    }
-    public static workout.v1.Wearable.HeartRateSample parseDelimitedFrom(
-        java.io.InputStream input,
-        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
-        throws java.io.IOException {
-      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
-    }
-    public static workout.v1.Wearable.HeartRateSample parseFrom(
-        com.google.protobuf.CodedInputStream input)
-        throws java.io.IOException {
-      return com.google.protobuf.GeneratedMessageLite.parseFrom(
-          DEFAULT_INSTANCE, input);
-    }
-    public static workout.v1.Wearable.HeartRateSample parseFrom(
-        com.google.protobuf.CodedInputStream input,
-        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
-        throws java.io.IOException {
-      return com.google.protobuf.GeneratedMessageLite.parseFrom(
-          DEFAULT_INSTANCE, input, extensionRegistry);
-    }
-
-    public static Builder newBuilder() {
-      return (Builder) DEFAULT_INSTANCE.createBuilder();
-    }
-    public static Builder newBuilder(workout.v1.Wearable.HeartRateSample prototype) {
-      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
-    }
-
-    /**
-     * Protobuf type {@code workout.v1.HeartRateSample}
-     */
-    public static final class Builder extends
-        com.google.protobuf.GeneratedMessageLite.Builder<
-          workout.v1.Wearable.HeartRateSample, Builder> implements
-        // @@protoc_insertion_point(builder_implements:workout.v1.HeartRateSample)
-        workout.v1.Wearable.HeartRateSampleOrBuilder {
-      // Construct using workout.v1.Wearable.HeartRateSample.newBuilder()
-      private Builder() {
-        super(DEFAULT_INSTANCE);
-      }
-
-
-      /**
-       * <pre>
-       * Unix milliseconds
-       * </pre>
-       *
-       * <code>int64 sampled_at = 1 [json_name = "sampledAt"];</code>
-       * @return The sampledAt.
-       */
-      @java.lang.Override
-      public long getSampledAt() {
-        return instance.getSampledAt();
-      }
-      /**
-       * <pre>
-       * Unix milliseconds
-       * </pre>
-       *
-       * <code>int64 sampled_at = 1 [json_name = "sampledAt"];</code>
-       * @param value The sampledAt to set.
-       * @return This builder for chaining.
-       */
-      public Builder setSampledAt(long value) {
-        copyOnWrite();
-        instance.setSampledAt(value);
-        return this;
-      }
-      /**
-       * <pre>
-       * Unix milliseconds
-       * </pre>
-       *
-       * <code>int64 sampled_at = 1 [json_name = "sampledAt"];</code>
-       * @return This builder for chaining.
-       */
-      public Builder clearSampledAt() {
-        copyOnWrite();
-        instance.clearSampledAt();
-        return this;
-      }
-
-      /**
-       * <code>float bpm = 2 [json_name = "bpm"];</code>
-       * @return The bpm.
-       */
-      @java.lang.Override
-      public float getBpm() {
-        return instance.getBpm();
-      }
-      /**
-       * <code>float bpm = 2 [json_name = "bpm"];</code>
-       * @param value The bpm to set.
-       * @return This builder for chaining.
-       */
-      public Builder setBpm(float value) {
-        copyOnWrite();
-        instance.setBpm(value);
-        return this;
-      }
-      /**
-       * <code>float bpm = 2 [json_name = "bpm"];</code>
-       * @return This builder for chaining.
-       */
-      public Builder clearBpm() {
-        copyOnWrite();
-        instance.clearBpm();
-        return this;
-      }
-
-      /**
-       * <code>.workout.v1.HeartRateAvailability availability = 3 [json_name = "availability"];</code>
-       * @return The enum numeric value on the wire for availability.
-       */
-      @java.lang.Override
-      public int getAvailabilityValue() {
-        return instance.getAvailabilityValue();
-      }
-      /**
-       * <code>.workout.v1.HeartRateAvailability availability = 3 [json_name = "availability"];</code>
-       * @param value The availability to set.
-       * @return This builder for chaining.
-       */
-      public Builder setAvailabilityValue(int value) {
-        copyOnWrite();
-        instance.setAvailabilityValue(value);
-        return this;
-      }
-      /**
-       * <code>.workout.v1.HeartRateAvailability availability = 3 [json_name = "availability"];</code>
-       * @return The availability.
-       */
-      @java.lang.Override
-      public workout.v1.Wearable.HeartRateAvailability getAvailability() {
-        return instance.getAvailability();
-      }
-      /**
-       * <code>.workout.v1.HeartRateAvailability availability = 3 [json_name = "availability"];</code>
-       * @param value The enum numeric value on the wire for availability to set.
-       * @return This builder for chaining.
-       */
-      public Builder setAvailability(workout.v1.Wearable.HeartRateAvailability value) {
-        copyOnWrite();
-        instance.setAvailability(value);
-        return this;
-      }
-      /**
-       * <code>.workout.v1.HeartRateAvailability availability = 3 [json_name = "availability"];</code>
-       * @return This builder for chaining.
-       */
-      public Builder clearAvailability() {
-        copyOnWrite();
-        instance.clearAvailability();
-        return this;
-      }
-
-      // @@protoc_insertion_point(builder_scope:workout.v1.HeartRateSample)
-    }
-    @java.lang.Override
-    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
-    protected final java.lang.Object dynamicMethod(
-        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
-        java.lang.Object arg0, java.lang.Object arg1) {
-      switch (method) {
-        case NEW_MUTABLE_INSTANCE: {
-          return new workout.v1.Wearable.HeartRateSample();
-        }
-        case NEW_BUILDER: {
-          return new Builder();
-        }
-        case BUILD_MESSAGE_INFO: {
-            java.lang.Object[] objects = new java.lang.Object[] {
-              "sampledAt_",
-              "bpm_",
-              "availability_",
-            };
-            java.lang.String info =
-                "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u0002\u0002\u0001" +
-                "\u0003\f";
-            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
-        }
-        // fall through
-        case GET_DEFAULT_INSTANCE: {
-          return DEFAULT_INSTANCE;
-        }
-        case GET_PARSER: {
-          com.google.protobuf.Parser<workout.v1.Wearable.HeartRateSample> parser = PARSER;
-          if (parser == null) {
-            synchronized (workout.v1.Wearable.HeartRateSample.class) {
-              parser = PARSER;
-              if (parser == null) {
-                parser =
-                    new DefaultInstanceBasedParser<workout.v1.Wearable.HeartRateSample>(
-                        DEFAULT_INSTANCE);
-                PARSER = parser;
-              }
-            }
-          }
-          return parser;
-      }
-      case GET_MEMOIZED_IS_INITIALIZED: {
-        return (byte) 1;
-      }
-      case SET_MEMOIZED_IS_INITIALIZED: {
-        return null;
-      }
-      }
-      throw new UnsupportedOperationException();
-    }
-
-
-    // @@protoc_insertion_point(class_scope:workout.v1.HeartRateSample)
-    private static final workout.v1.Wearable.HeartRateSample DEFAULT_INSTANCE;
-    static {
-      HeartRateSample defaultInstance = new HeartRateSample();
-      // New instances are implicitly immutable so no need to make
-      // immutable.
-      DEFAULT_INSTANCE = defaultInstance;
-      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
-        HeartRateSample.class, defaultInstance);
-    }
-
-    public static workout.v1.Wearable.HeartRateSample getDefaultInstance() {
-      return DEFAULT_INSTANCE;
-    }
-
-    private static volatile com.google.protobuf.Parser<HeartRateSample> PARSER;
-
-    public static com.google.protobuf.Parser<HeartRateSample> parser() {
-      return DEFAULT_INSTANCE.getParserForType();
-    }
-  }
-
   public interface WearSensorBatchOrBuilder extends
       // @@protoc_insertion_point(interface_extends:workout.v1.WearSensorBatch)
       com.google.protobuf.MessageLiteOrBuilder {
@@ -14112,18 +13150,30 @@ public final class Wearable {
         getWorkoutIdBytes();
 
     /**
-     * <code>repeated .workout.v1.HeartRateSample heart_rate_samples = 4 [json_name = "heartRateSamples"];</code>
+     * <pre>
+     * Each reading at its time on the watch's estimate of the phone's clock.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.WorkoutHeartRatePoint heart_rate = 3 [json_name = "heartRate"];</code>
      */
-    java.util.List<workout.v1.Wearable.HeartRateSample> 
-        getHeartRateSamplesList();
+    java.util.List<workout.v1.WorkoutOuterClass.WorkoutHeartRatePoint> 
+        getHeartRateList();
     /**
-     * <code>repeated .workout.v1.HeartRateSample heart_rate_samples = 4 [json_name = "heartRateSamples"];</code>
+     * <pre>
+     * Each reading at its time on the watch's estimate of the phone's clock.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.WorkoutHeartRatePoint heart_rate = 3 [json_name = "heartRate"];</code>
      */
-    workout.v1.Wearable.HeartRateSample getHeartRateSamples(int index);
+    workout.v1.WorkoutOuterClass.WorkoutHeartRatePoint getHeartRate(int index);
     /**
-     * <code>repeated .workout.v1.HeartRateSample heart_rate_samples = 4 [json_name = "heartRateSamples"];</code>
+     * <pre>
+     * Each reading at its time on the watch's estimate of the phone's clock.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.WorkoutHeartRatePoint heart_rate = 3 [json_name = "heartRate"];</code>
      */
-    int getHeartRateSamplesCount();
+    int getHeartRateCount();
   }
   /**
    * Protobuf type {@code workout.v1.WearSensorBatch}
@@ -14136,7 +13186,7 @@ public final class Wearable {
     private WearSensorBatch() {
       batchId_ = "";
       workoutId_ = "";
-      heartRateSamples_ = emptyProtobufList();
+      heartRate_ = emptyProtobufList();
     }
     public static final int BATCH_ID_FIELD_NUMBER = 1;
     private java.lang.String batchId_;
@@ -14252,98 +13302,142 @@ public final class Wearable {
       
     }
 
-    public static final int HEART_RATE_SAMPLES_FIELD_NUMBER = 4;
-    private com.google.protobuf.Internal.ProtobufList<workout.v1.Wearable.HeartRateSample> heartRateSamples_;
+    public static final int HEART_RATE_FIELD_NUMBER = 3;
+    private com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.WorkoutHeartRatePoint> heartRate_;
     /**
-     * <code>repeated .workout.v1.HeartRateSample heart_rate_samples = 4 [json_name = "heartRateSamples"];</code>
+     * <pre>
+     * Each reading at its time on the watch's estimate of the phone's clock.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.WorkoutHeartRatePoint heart_rate = 3 [json_name = "heartRate"];</code>
      */
     @java.lang.Override
-    public java.util.List<workout.v1.Wearable.HeartRateSample> getHeartRateSamplesList() {
-      return heartRateSamples_;
+    public java.util.List<workout.v1.WorkoutOuterClass.WorkoutHeartRatePoint> getHeartRateList() {
+      return heartRate_;
     }
     /**
-     * <code>repeated .workout.v1.HeartRateSample heart_rate_samples = 4 [json_name = "heartRateSamples"];</code>
+     * <pre>
+     * Each reading at its time on the watch's estimate of the phone's clock.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.WorkoutHeartRatePoint heart_rate = 3 [json_name = "heartRate"];</code>
      */
-    public java.util.List<? extends workout.v1.Wearable.HeartRateSampleOrBuilder> 
-        getHeartRateSamplesOrBuilderList() {
-      return heartRateSamples_;
+    public java.util.List<? extends workout.v1.WorkoutOuterClass.WorkoutHeartRatePointOrBuilder> 
+        getHeartRateOrBuilderList() {
+      return heartRate_;
     }
     /**
-     * <code>repeated .workout.v1.HeartRateSample heart_rate_samples = 4 [json_name = "heartRateSamples"];</code>
+     * <pre>
+     * Each reading at its time on the watch's estimate of the phone's clock.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.WorkoutHeartRatePoint heart_rate = 3 [json_name = "heartRate"];</code>
      */
     @java.lang.Override
-    public int getHeartRateSamplesCount() {
-      return heartRateSamples_.size();
+    public int getHeartRateCount() {
+      return heartRate_.size();
     }
     /**
-     * <code>repeated .workout.v1.HeartRateSample heart_rate_samples = 4 [json_name = "heartRateSamples"];</code>
+     * <pre>
+     * Each reading at its time on the watch's estimate of the phone's clock.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.WorkoutHeartRatePoint heart_rate = 3 [json_name = "heartRate"];</code>
      */
     @java.lang.Override
-    public workout.v1.Wearable.HeartRateSample getHeartRateSamples(int index) {
-      return heartRateSamples_.get(index);
+    public workout.v1.WorkoutOuterClass.WorkoutHeartRatePoint getHeartRate(int index) {
+      return heartRate_.get(index);
     }
     /**
-     * <code>repeated .workout.v1.HeartRateSample heart_rate_samples = 4 [json_name = "heartRateSamples"];</code>
+     * <pre>
+     * Each reading at its time on the watch's estimate of the phone's clock.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.WorkoutHeartRatePoint heart_rate = 3 [json_name = "heartRate"];</code>
      */
-    public workout.v1.Wearable.HeartRateSampleOrBuilder getHeartRateSamplesOrBuilder(
+    public workout.v1.WorkoutOuterClass.WorkoutHeartRatePointOrBuilder getHeartRateOrBuilder(
         int index) {
-      return heartRateSamples_.get(index);
+      return heartRate_.get(index);
     }
-    private void ensureHeartRateSamplesIsMutable() {
-      com.google.protobuf.Internal.ProtobufList<workout.v1.Wearable.HeartRateSample> tmp = heartRateSamples_;
+    private void ensureHeartRateIsMutable() {
+      com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.WorkoutHeartRatePoint> tmp = heartRate_;
       if (!tmp.isModifiable()) {
-        heartRateSamples_ =
+        heartRate_ =
             com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
        }
     }
 
     /**
-     * <code>repeated .workout.v1.HeartRateSample heart_rate_samples = 4 [json_name = "heartRateSamples"];</code>
+     * <pre>
+     * Each reading at its time on the watch's estimate of the phone's clock.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.WorkoutHeartRatePoint heart_rate = 3 [json_name = "heartRate"];</code>
      */
-    private void setHeartRateSamples(
-        int index, workout.v1.Wearable.HeartRateSample value) {
+    private void setHeartRate(
+        int index, workout.v1.WorkoutOuterClass.WorkoutHeartRatePoint value) {
       value.getClass();
-  ensureHeartRateSamplesIsMutable();
-      heartRateSamples_.set(index, value);
+  ensureHeartRateIsMutable();
+      heartRate_.set(index, value);
     }
     /**
-     * <code>repeated .workout.v1.HeartRateSample heart_rate_samples = 4 [json_name = "heartRateSamples"];</code>
+     * <pre>
+     * Each reading at its time on the watch's estimate of the phone's clock.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.WorkoutHeartRatePoint heart_rate = 3 [json_name = "heartRate"];</code>
      */
-    private void addHeartRateSamples(workout.v1.Wearable.HeartRateSample value) {
+    private void addHeartRate(workout.v1.WorkoutOuterClass.WorkoutHeartRatePoint value) {
       value.getClass();
-  ensureHeartRateSamplesIsMutable();
-      heartRateSamples_.add(value);
+  ensureHeartRateIsMutable();
+      heartRate_.add(value);
     }
     /**
-     * <code>repeated .workout.v1.HeartRateSample heart_rate_samples = 4 [json_name = "heartRateSamples"];</code>
+     * <pre>
+     * Each reading at its time on the watch's estimate of the phone's clock.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.WorkoutHeartRatePoint heart_rate = 3 [json_name = "heartRate"];</code>
      */
-    private void addHeartRateSamples(
-        int index, workout.v1.Wearable.HeartRateSample value) {
+    private void addHeartRate(
+        int index, workout.v1.WorkoutOuterClass.WorkoutHeartRatePoint value) {
       value.getClass();
-  ensureHeartRateSamplesIsMutable();
-      heartRateSamples_.add(index, value);
+  ensureHeartRateIsMutable();
+      heartRate_.add(index, value);
     }
     /**
-     * <code>repeated .workout.v1.HeartRateSample heart_rate_samples = 4 [json_name = "heartRateSamples"];</code>
+     * <pre>
+     * Each reading at its time on the watch's estimate of the phone's clock.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.WorkoutHeartRatePoint heart_rate = 3 [json_name = "heartRate"];</code>
      */
-    private void addAllHeartRateSamples(
-        java.lang.Iterable<? extends workout.v1.Wearable.HeartRateSample> values) {
-      ensureHeartRateSamplesIsMutable();
+    private void addAllHeartRate(
+        java.lang.Iterable<? extends workout.v1.WorkoutOuterClass.WorkoutHeartRatePoint> values) {
+      ensureHeartRateIsMutable();
       com.google.protobuf.AbstractMessageLite.addAll(
-          values, heartRateSamples_);
+          values, heartRate_);
     }
     /**
-     * <code>repeated .workout.v1.HeartRateSample heart_rate_samples = 4 [json_name = "heartRateSamples"];</code>
+     * <pre>
+     * Each reading at its time on the watch's estimate of the phone's clock.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.WorkoutHeartRatePoint heart_rate = 3 [json_name = "heartRate"];</code>
      */
-    private void clearHeartRateSamples() {
-      heartRateSamples_ = emptyProtobufList();
+    private void clearHeartRate() {
+      heartRate_ = emptyProtobufList();
     }
     /**
-     * <code>repeated .workout.v1.HeartRateSample heart_rate_samples = 4 [json_name = "heartRateSamples"];</code>
+     * <pre>
+     * Each reading at its time on the watch's estimate of the phone's clock.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.WorkoutHeartRatePoint heart_rate = 3 [json_name = "heartRate"];</code>
      */
-    private void removeHeartRateSamples(int index) {
-      ensureHeartRateSamplesIsMutable();
-      heartRateSamples_.remove(index);
+    private void removeHeartRate(int index) {
+      ensureHeartRateIsMutable();
+      heartRate_.remove(index);
     }
 
     public static workout.v1.Wearable.WearSensorBatch parseFrom(
@@ -14560,104 +13654,152 @@ public final class Wearable {
       }
 
       /**
-       * <code>repeated .workout.v1.HeartRateSample heart_rate_samples = 4 [json_name = "heartRateSamples"];</code>
+       * <pre>
+       * Each reading at its time on the watch's estimate of the phone's clock.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.WorkoutHeartRatePoint heart_rate = 3 [json_name = "heartRate"];</code>
        */
       @java.lang.Override
-      public java.util.List<workout.v1.Wearable.HeartRateSample> getHeartRateSamplesList() {
+      public java.util.List<workout.v1.WorkoutOuterClass.WorkoutHeartRatePoint> getHeartRateList() {
         return java.util.Collections.unmodifiableList(
-            instance.getHeartRateSamplesList());
+            instance.getHeartRateList());
       }
       /**
-       * <code>repeated .workout.v1.HeartRateSample heart_rate_samples = 4 [json_name = "heartRateSamples"];</code>
+       * <pre>
+       * Each reading at its time on the watch's estimate of the phone's clock.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.WorkoutHeartRatePoint heart_rate = 3 [json_name = "heartRate"];</code>
        */
       @java.lang.Override
-      public int getHeartRateSamplesCount() {
-        return instance.getHeartRateSamplesCount();
+      public int getHeartRateCount() {
+        return instance.getHeartRateCount();
       }/**
-       * <code>repeated .workout.v1.HeartRateSample heart_rate_samples = 4 [json_name = "heartRateSamples"];</code>
+       * <pre>
+       * Each reading at its time on the watch's estimate of the phone's clock.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.WorkoutHeartRatePoint heart_rate = 3 [json_name = "heartRate"];</code>
        */
       @java.lang.Override
-      public workout.v1.Wearable.HeartRateSample getHeartRateSamples(int index) {
-        return instance.getHeartRateSamples(index);
+      public workout.v1.WorkoutOuterClass.WorkoutHeartRatePoint getHeartRate(int index) {
+        return instance.getHeartRate(index);
       }
       /**
-       * <code>repeated .workout.v1.HeartRateSample heart_rate_samples = 4 [json_name = "heartRateSamples"];</code>
+       * <pre>
+       * Each reading at its time on the watch's estimate of the phone's clock.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.WorkoutHeartRatePoint heart_rate = 3 [json_name = "heartRate"];</code>
        */
-      public Builder setHeartRateSamples(
-          int index, workout.v1.Wearable.HeartRateSample value) {
+      public Builder setHeartRate(
+          int index, workout.v1.WorkoutOuterClass.WorkoutHeartRatePoint value) {
         copyOnWrite();
-        instance.setHeartRateSamples(index, value);
+        instance.setHeartRate(index, value);
         return this;
       }
       /**
-       * <code>repeated .workout.v1.HeartRateSample heart_rate_samples = 4 [json_name = "heartRateSamples"];</code>
+       * <pre>
+       * Each reading at its time on the watch's estimate of the phone's clock.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.WorkoutHeartRatePoint heart_rate = 3 [json_name = "heartRate"];</code>
        */
-      public Builder setHeartRateSamples(
-          int index, workout.v1.Wearable.HeartRateSample.Builder builderForValue) {
+      public Builder setHeartRate(
+          int index, workout.v1.WorkoutOuterClass.WorkoutHeartRatePoint.Builder builderForValue) {
         copyOnWrite();
-        instance.setHeartRateSamples(index,
+        instance.setHeartRate(index,
             builderForValue.build());
         return this;
       }
       /**
-       * <code>repeated .workout.v1.HeartRateSample heart_rate_samples = 4 [json_name = "heartRateSamples"];</code>
+       * <pre>
+       * Each reading at its time on the watch's estimate of the phone's clock.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.WorkoutHeartRatePoint heart_rate = 3 [json_name = "heartRate"];</code>
        */
-      public Builder addHeartRateSamples(workout.v1.Wearable.HeartRateSample value) {
+      public Builder addHeartRate(workout.v1.WorkoutOuterClass.WorkoutHeartRatePoint value) {
         copyOnWrite();
-        instance.addHeartRateSamples(value);
+        instance.addHeartRate(value);
         return this;
       }
       /**
-       * <code>repeated .workout.v1.HeartRateSample heart_rate_samples = 4 [json_name = "heartRateSamples"];</code>
+       * <pre>
+       * Each reading at its time on the watch's estimate of the phone's clock.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.WorkoutHeartRatePoint heart_rate = 3 [json_name = "heartRate"];</code>
        */
-      public Builder addHeartRateSamples(
-          int index, workout.v1.Wearable.HeartRateSample value) {
+      public Builder addHeartRate(
+          int index, workout.v1.WorkoutOuterClass.WorkoutHeartRatePoint value) {
         copyOnWrite();
-        instance.addHeartRateSamples(index, value);
+        instance.addHeartRate(index, value);
         return this;
       }
       /**
-       * <code>repeated .workout.v1.HeartRateSample heart_rate_samples = 4 [json_name = "heartRateSamples"];</code>
+       * <pre>
+       * Each reading at its time on the watch's estimate of the phone's clock.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.WorkoutHeartRatePoint heart_rate = 3 [json_name = "heartRate"];</code>
        */
-      public Builder addHeartRateSamples(
-          workout.v1.Wearable.HeartRateSample.Builder builderForValue) {
+      public Builder addHeartRate(
+          workout.v1.WorkoutOuterClass.WorkoutHeartRatePoint.Builder builderForValue) {
         copyOnWrite();
-        instance.addHeartRateSamples(builderForValue.build());
+        instance.addHeartRate(builderForValue.build());
         return this;
       }
       /**
-       * <code>repeated .workout.v1.HeartRateSample heart_rate_samples = 4 [json_name = "heartRateSamples"];</code>
+       * <pre>
+       * Each reading at its time on the watch's estimate of the phone's clock.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.WorkoutHeartRatePoint heart_rate = 3 [json_name = "heartRate"];</code>
        */
-      public Builder addHeartRateSamples(
-          int index, workout.v1.Wearable.HeartRateSample.Builder builderForValue) {
+      public Builder addHeartRate(
+          int index, workout.v1.WorkoutOuterClass.WorkoutHeartRatePoint.Builder builderForValue) {
         copyOnWrite();
-        instance.addHeartRateSamples(index,
+        instance.addHeartRate(index,
             builderForValue.build());
         return this;
       }
       /**
-       * <code>repeated .workout.v1.HeartRateSample heart_rate_samples = 4 [json_name = "heartRateSamples"];</code>
+       * <pre>
+       * Each reading at its time on the watch's estimate of the phone's clock.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.WorkoutHeartRatePoint heart_rate = 3 [json_name = "heartRate"];</code>
        */
-      public Builder addAllHeartRateSamples(
-          java.lang.Iterable<? extends workout.v1.Wearable.HeartRateSample> values) {
+      public Builder addAllHeartRate(
+          java.lang.Iterable<? extends workout.v1.WorkoutOuterClass.WorkoutHeartRatePoint> values) {
         copyOnWrite();
-        instance.addAllHeartRateSamples(values);
+        instance.addAllHeartRate(values);
         return this;
       }
       /**
-       * <code>repeated .workout.v1.HeartRateSample heart_rate_samples = 4 [json_name = "heartRateSamples"];</code>
+       * <pre>
+       * Each reading at its time on the watch's estimate of the phone's clock.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.WorkoutHeartRatePoint heart_rate = 3 [json_name = "heartRate"];</code>
        */
-      public Builder clearHeartRateSamples() {
+      public Builder clearHeartRate() {
         copyOnWrite();
-        instance.clearHeartRateSamples();
+        instance.clearHeartRate();
         return this;
       }
       /**
-       * <code>repeated .workout.v1.HeartRateSample heart_rate_samples = 4 [json_name = "heartRateSamples"];</code>
+       * <pre>
+       * Each reading at its time on the watch's estimate of the phone's clock.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.WorkoutHeartRatePoint heart_rate = 3 [json_name = "heartRate"];</code>
        */
-      public Builder removeHeartRateSamples(int index) {
+      public Builder removeHeartRate(int index) {
         copyOnWrite();
-        instance.removeHeartRateSamples(index);
+        instance.removeHeartRate(index);
         return this;
       }
 
@@ -14679,12 +13821,12 @@ public final class Wearable {
             java.lang.Object[] objects = new java.lang.Object[] {
               "batchId_",
               "workoutId_",
-              "heartRateSamples_",
-              workout.v1.Wearable.HeartRateSample.class,
+              "heartRate_",
+              workout.v1.WorkoutOuterClass.WorkoutHeartRatePoint.class,
             };
             java.lang.String info =
-                "\u0000\u0003\u0000\u0000\u0001\u0004\u0003\u0000\u0001\u0000\u0001\u0208\u0002\u0208" +
-                "\u0004\u001b";
+                "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0001\u0000\u0001\u0208\u0002\u0208" +
+                "\u0003\u001b";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through

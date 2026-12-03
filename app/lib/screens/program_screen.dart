@@ -137,8 +137,8 @@ class _ProgramScreenState extends State<ProgramScreen> {
     };
   }
 
-  static String _date(Int64 seconds) =>
-      dayDate(DateTime.fromMillisecondsSinceEpoch(seconds.toInt() * 1000));
+  static String _date(Int64 ms) =>
+      dayDate(DateTime.fromMillisecondsSinceEpoch(ms.toInt()));
 
   /// Who set [s] and when.
   static String _byline(ProgramSummary s) {
@@ -146,7 +146,7 @@ class _ProgramScreenState extends State<ProgramScreen> {
     if (s.id.isEmpty) return t.builtin;
     return [
       t.setBy.replaceAll('{author}', _author(s.author)),
-      if (s.setAt > 0) t.setOn.replaceAll('{date}', _date(s.setAt)),
+      if (s.setAtMs > 0) t.setOn.replaceAll('{date}', _date(s.setAtMs)),
     ].join(' ');
   }
 
@@ -182,7 +182,8 @@ class _ProgramScreenState extends State<ProgramScreen> {
       icon: AppIcons.bot,
       label: g.clientName,
       subtitle: g.lastUsedAt > 0
-          ? t.lastUsed.replaceAll('{date}', _date(g.lastUsedAt))
+          // The server's own time of it: unix seconds.
+          ? t.lastUsed.replaceAll('{date}', _date(g.lastUsedAt * 1000))
           : t.neverUsed,
       trailing: TextButton(onPressed: () => _revoke(g), child: Text(t.revoke)),
     );

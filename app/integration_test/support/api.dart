@@ -82,16 +82,26 @@ class Peer {
     final core = _core ??= await LocalCore.memory(userId);
     final up = StreamController<SyncRequest>();
     final down = _api.sync.sync(up.stream, options: _opts);
-    up.add(SyncRequest(afterSeq: Int64(await core.confirmed())));
+    up.add(
+      SyncRequest(
+        open: SyncOpen(
+          afterSeq: Int64(await core.opensAfter()),
+          fold: await LocalCore.foldRules(),
+          pendingIds: await core.pendingIds(),
+          lastId: await core.confirmedId(),
+        ),
+      ),
+    );
     final (packed, _) = await core.outbox(0);
     if (packed.isNotEmpty) up.add(SyncRequest(events: packed));
     await for (final message in down) {
       if (!message.hasEvents()) continue;
       final head = message.events.head.toInt();
-      await core.receive(message.events.packed, head);
+      await core.receive(message.events.packed);
       // A workout under way waits on the server until it ends: nothing
       // else may wait.
-      if (await core.oldestPendingAt() == 0 && await core.confirmed() >= head) {
+      if (await core.oldestPendingAtMs() == 0 &&
+          await core.confirmed() >= head) {
         break;
       }
     }
@@ -160,7 +170,7 @@ class Peer {
     for (var i = 0; i < seconds; i++) {
       try {
         final detail = await workoutDetail();
-        if (detail != null && detail.workout.endTime != Int64.ZERO) {
+        if (detail != null && detail.workout.endedAtMs != Int64.ZERO) {
           return detail;
         }
       } catch (e) {
@@ -311,7 +321,7 @@ class Peer {
   /// instead of warmups + working sets.
   Future<bool> hasPerformed(String exercise) async {
     final plan = await planFor(exercise);
-    return plan != null && plan.lastPerformedAt > Int64.ZERO;
+    return plan != null && plan.lastPerformedAtMs > Int64.ZERO;
   }
 
   Future<void> endWorkout() async {

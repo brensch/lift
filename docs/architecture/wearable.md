@@ -60,19 +60,21 @@ same contract is generated for Dart, Kotlin and Swift.
 ```mermaid
 graph TD
     snap["WearWorkoutSnapshot"]
-    snap --> ids["workout_id, emitted_at, state"]
-    snap --> times["workout_start_time, rest_until<br/>(the rest's end, kept through yapping),<br/>lifting_started_at"]
+    snap --> ids["workout_id, emitted_at_ms, state"]
+    snap --> times["workout_started_at_ms, rest_until_ms<br/>(the rest's end, kept through yapping),<br/>lifting_started_at_ms, lifting_target_seconds"]
     snap --> you["you_card: WearStatusCard"]
     snap --> acts["actions: [WearAction]"]
     snap --> comp["completion_summary (optional)"]
     snap --> circles["circles: [WearSetCircle]<br/>(the exercise in hand's sets)"]
-    snap --> more["last_set_ended_at, up_next_text,<br/>ambient_copy"]
+    snap --> more["last_set_ended_at_ms, up_next_text,<br/>ambient_copy"]
 ```
 
 A `WearStatusCard` carries `state_label`, `exercise_name`, `set_line`
 ("Set 2 of 3"), `weight_text` / `unit_text` / `reps_text` (the set in the
-user's unit; the watch never formats a weight), the plates for the weight
-and a `display_set` — strings the watch prints directly. Each
+user's unit; the watch never formats a weight) and the plates for the
+weight (`plates`, `plates_text`) — strings the watch prints directly. The
+timers and the workout's length are not sent as text: the watch counts
+them from the snapshot's times. Each
 `WearSetCircle` is a set as the phone's circle draws it: its number and its
 state (pending, next, lifting, full, short, zero, skipped). A `WearAction`
 carries its own `label` and `set_id`.
@@ -82,16 +84,20 @@ release. The cost is that snapshots are chunky and must be republished on every
 state change. `WearableSyncCoordinator._publishSnapshot({force})` rebuilds via
 `WearableSnapshotBuilder` whenever the workout changes.
 
-Timers are sent as **absolute Unix timestamps** (`rest_until`,
-`lifting_started_at`), not durations, so the watch counts down against its own clock without drifting as
-messages are delayed. When the countdown reaches zero the watch flips to
-yapping on its own (pink, counting up from `rest_until`, labelled with the
-snapshot's `yapping_label`) until the next snapshot arrives.
+Timers are sent as **moments** in unix ms on the phone's clock
+(`rest_until_ms`, `lifting_started_at_ms`, `workout_started_at_ms`), not
+durations, so the watch counts them on its estimate of the phone's clock
+(below) without drifting as messages are delayed. There is no 1 Hz tick:
+each readout redraws when its own displayed second flips, counted from its
+own origin (a count-up from its start, a countdown from its end). When the
+countdown reaches zero the watch flips to yapping on its own (pink,
+counting up from `rest_until_ms`, labelled with the snapshot's
+`yapping_label`) until the next snapshot arrives.
 
 The watch has one face for every live state: the phone's status box stacked
 for the wrist. From the top: the exercise's set circles, the status band
 (stage, UP NEXT! when you lift next in a session, its timer; the rest drains
-the band from `last_set_ended_at` to `rest_until`), the exercise and set, the
+the band from `last_set_ended_at_ms` to `rest_until_ms`), the exercise and set, the
 weight (tap for the plates) × the reps in the set's circle, then heart rate,
 workout length and the time. A tap on any circle is a `TapSetIntent`: the
 phone does what a tap on its own circle does (start, done, a rep off, undone),
@@ -144,13 +150,14 @@ sequenceDiagram
 
 Intent types: `TapSetIntent` (a tap on a set's circle), `StartSetIntent`
 and `CompleteSetIntent` (the rep circle when no circle is in hand),
-`EndWorkoutIntent`.
+`AnswerQuestionIntent`, `EndWorkoutIntent`.
 
 Every intent carries a client-generated `intent_id` for dedupe, because the
-platform transports can deliver more than once. `CompleteSetIntent` also carries
-`completed_at` and `StartSetIntent` `started_at` — **the time of the tap** —
-so a delayed delivery records when you actually started or finished the set,
-not when the message arrived.
+platform transports can deliver more than once. `TapSetIntent.at_ms`,
+`StartSetIntent.started_at_ms`, `CompleteSetIntent.completed_at_ms` and
+`EndWorkoutIntent.ended_at_ms` carry **the time of the tap**, taken in the
+tap handler on the phone's clock, so a delayed delivery records when you
+actually started or finished, not when the message arrived.
 
 Intents arriving while the phone app isn't ready are queued and replayed rather
 than dropped.
@@ -167,7 +174,7 @@ sequenceDiagram
     HR->>O: samples
     O->>O: batch, persist to disk
     loop until acked
-        O->>P: WearSensorBatch{batch_id, samples}
+        O->>P: WearSensorBatch{batch_id, heart_rate}
         P->>O: WearSensorBatchAck{batch_id}
         O->>O: drop batch
     end
@@ -180,8 +187,8 @@ The outbox (`WatchSensorBatchOutbox.swift`, `WearSensorBatchOutbox.kt`) is
 **durable** — batches survive the watch app being killed and are retried until
 acked. This is why heart-rate data survives a watch app crash mid-workout.
 
-Sample timestamps are Unix **milliseconds** (`HeartRateSample.sampled_at`), while
-most other timestamps in the system are seconds. The phone hands heart rate
+A batch's readings are `WorkoutHeartRatePoint`s (`sampled_at_ms`, `bpm`),
+each stamped on the phone's clock by the watch. The phone hands heart rate
 to its store in 5-second batches, which gathers it in a table of its own
 (`heart_rate`, this device's alone) until the workout ends, then records the
 whole workout's readings as one compact event (`HeartRateRecorded`: the
@@ -191,22 +198,20 @@ workout or opened from History, reads them from the account, the event syncs
 like any other, and an exported file's `workout_heart_rate_samples` table has
 a row per sample.
 
-Each `HeartRateSample` carries a `HeartRateAvailability`; the watches mark
-every sample `AVAILABLE`, and only the debug notifications screen reads it.
+## The phone's clock
 
-## Clock skew
+Every time the watch shows or sends is on the phone's clock. The watch keeps
+one offset to it (`PhoneClock`: `PhoneClock.kt`, `PhoneConnector.swift`),
+from the snapshots: each is stamped `emitted_at_ms` by the phone, and the
+offset is the largest `emitted_at_ms − arrival` (the arrival on the watch's
+clock) over the last ten minutes: the least-delayed snapshot, so delivery
+lag never runs the clock behind. Phone now = watch clock + offset. With no
+snapshot yet the watch's own clock stands in. The window lets a watch
+clock that is set or drifts be followed.
 
-`getWatchClockSync()` returns a `WatchClockSync` with the watch's clock reading
-plus send/receive timestamps, and computes:
-
-```
-roundTripMs              = receivedAtMs - sentAtMs
-estimatedPhoneMidpointMs = sentAtMs + roundTripMs / 2
-deltaMs                  = watchTimeMs - estimatedPhoneMidpointMs
-```
-
-A simple midpoint estimate — it assumes a symmetric round trip. Good enough to
-correct sample timestamps by a known offset; not a substitute for NTP.
+`getWatchClockSync()` (the phone's debug and build-info screens) is a
+separate diagnostic: the watch's clock reading with the send and receive
+times, and a midpoint estimate of the difference.
 
 ## Ending a workout
 

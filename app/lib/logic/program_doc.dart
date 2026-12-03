@@ -125,22 +125,6 @@ class ProgramDoc {
     }
   }
 
-  /// The document without what the core writes from the rest for older
-  /// apps (each muscle's band and hours in `volume.targets` and
-  /// `recovery.hours`, a weighted lift's `muscles`): what is set is only
-  /// what the person changed.
-  Json withoutDerived() {
-    final out = jsonCopy(doc);
-    ((out['volume'] as Json?) ?? {}).remove('targets');
-    ((out['recovery'] as Json?) ?? {}).remove('hours');
-    for (final e in (out['exercises'] as List? ?? const []).cast<Json>()) {
-      if (e['weights'] is Map && (e['weights'] as Map).isNotEmpty) {
-        e.remove('muscles');
-      }
-    }
-    return out;
-  }
-
   Json? exercise(String key) {
     for (final e in exercises) {
       if (e['key'] == key) return e;

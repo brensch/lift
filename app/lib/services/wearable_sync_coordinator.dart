@@ -143,6 +143,25 @@ class WearableSyncCoordinator {
     }
   }
 
+  /// The tap's moment an intent carries (unix ms on the phone's clock, as
+  /// the watch estimates it); null, so the provider takes now, when unset or
+  /// further from now than a tap's delivery takes. A watch whose estimate is
+  /// off would otherwise move a set by as much: a rest started minutes ago.
+  static int? _tapMs(Int64 atMs, {int? nowMs}) {
+    final at = atMs.toInt();
+    final now = nowMs ?? DateTime.now().millisecondsSinceEpoch;
+    if (at <= 0 || at < now - tapDeliveryMs || at > now + 1000) return null;
+    return at;
+  }
+
+  /// The longest a tap's intent takes to reach the phone: sent as it
+  /// happens, never queued.
+  static const tapDeliveryMs = 10000;
+
+  @visibleForTesting
+  static int? tapMs(Int64 atMs, {required int nowMs}) =>
+      _tapMs(atMs, nowMs: nowMs);
+
   Future<void> _executeIntent(WearIntent intent) async {
     final workoutId = _workoutProvider.workout?.id;
     if (workoutId == null) return;
@@ -154,7 +173,7 @@ class WearableSyncCoordinator {
       if (intent.hasStartSet() && intent.startSet.workoutId == workoutId) {
         await _workoutProvider.startSet(
           intent.startSet.setId,
-          startedAt: intent.startSet.startedAt.toInt(),
+          startedAtMs: _tapMs(intent.startSet.startedAtMs),
         );
       } else if (intent.hasCompleteSet() &&
           intent.completeSet.workoutId == workoutId) {
@@ -162,7 +181,7 @@ class WearableSyncCoordinator {
           intent.completeSet.setId,
           intent.completeSet.reps,
           intent.completeSet.actualWeight,
-          completedAt: intent.completeSet.completedAt.toInt(),
+          completedAtMs: _tapMs(intent.completeSet.completedAtMs),
         );
       } else if (intent.hasTapSet() && intent.tapSet.workoutId == workoutId) {
         // A circle tapped on the watch: what a tap on the phone's does.
@@ -174,6 +193,7 @@ class WearableSyncCoordinator {
             _workoutProvider,
             SectionWorkout.mine(_workoutProvider),
             set,
+            atMs: _tapMs(intent.tapSet.atMs),
           );
         }
       } else if (intent.hasAnswerQuestion() &&
@@ -185,7 +205,9 @@ class WearableSyncCoordinator {
         );
       } else if (intent.hasEndWorkout() &&
           intent.endWorkout.workoutId == workoutId) {
-        await _workoutProvider.endWorkout();
+        await _workoutProvider.endWorkout(
+          endedAtMs: _tapMs(intent.endWorkout.endedAtMs),
+        );
       }
     } finally {
       _inFlightIntents--;
@@ -223,7 +245,7 @@ class WearableSyncCoordinator {
       WearWorkoutSnapshot(
         workoutId: workoutId,
         state: WorkoutState.WORKOUT_STATE_ALL_DONE,
-        emittedAt: Int64(DateTime.now().millisecondsSinceEpoch),
+        emittedAtMs: Int64(DateTime.now().millisecondsSinceEpoch),
       ),
     );
     await _bridgeService.endWatchWorkout(workoutId);
@@ -270,12 +292,7 @@ class WearableSyncCoordinator {
   /// The snapshot's bytes without what changes every second: compared as
   /// they are, not made into a string first.
   Uint8List _snapshotPublishKey(WearWorkoutSnapshot snapshot) {
-    final normalized = snapshot.deepCopy()
-      ..emittedAt = Int64.ZERO
-      ..elapsedText = '';
-    if (normalized.hasYouCard()) {
-      normalized.youCard = normalized.youCard.deepCopy()..timerText = '';
-    }
+    final normalized = snapshot.deepCopy()..emittedAtMs = Int64.ZERO;
     return normalized.writeToBuffer();
   }
 }

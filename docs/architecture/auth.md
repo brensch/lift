@@ -245,8 +245,8 @@ credential JSON rather than as its own column
 
 `passkeys.credential_id` is the credential id as the passkey's own JSON
 spells it (base64url; `credential_key`). It used to be how a Rust type
-happened to print (`HumanBinaryData([1, 2, …])`); migration step 4 rekeyed
-the rows from their JSON.
+happened to print (`HumanBinaryData([1, 2, …])`); the rows were rekeyed
+from their JSON.
 
 The passkeys screen says so when an account has only one.
 

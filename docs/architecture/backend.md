@@ -73,7 +73,7 @@ graph TD
 | `server/workout.rs` | `WorkoutService`: two reads for the web (`ListWorkoutSummaries`, `GetExerciseProgress`), answered by the core's `View` |
 | `server/settings.rs` | `SettingsService.GetSettings`, the same way |
 | `server/multiplayer.rs` | Sessions, invites, join requests, training partners |
-| `server/support.rs` | `authed_user_id` / `authed_admin_id`, `read_api`, error mapping, the app-version gate |
+| `server/support.rs` | `authed_user_id` / `authed_admin_id`, `read_api`, error mapping, the app-version gate (with `MIN_APP_VERSION` set, a call from an older app, or a native one with no `x-app-version`, gets `app_update_required`; the website, over grpc-web, sends none and passes) |
 | `server/user.rs` | `GetUser`, `UpdateMyProfile` |
 | `server/auth.rs` | Passkey RPC surface (delegates to `auth.rs`) |
 | `server/analytics.rs` | Page views, admin stats |
@@ -157,34 +157,19 @@ status is not on the server at all. See
 
 ### Schema changes
 
-`src/db/migrate.rs` holds the schema, one version at a time. `PRAGMA
-user_version` is the version a database is at; `migrate` runs every step
-past it, in order, each in its own transaction, at startup (from
+`src/db/migrate.rs` holds the schema. `PRAGMA user_version` is the version
+a database is at. An empty database is made at the latest version whole
+(`BASELINE`); a database below version 13 (from before 0.26) is refused;
+past that, `migrate` runs every step after the database's version, in
+order, each in its own transaction, at startup (from
 `ServerDb::new_in_dir`). A schema change is a new `if version < N` block at
-the end; a step that has shipped is never edited.
+the end, and the same change made to `BASELINE`; a step that has shipped is
+never edited.
 
-Step 1 creates the schema in an empty database, or converts one from before
-versions (it has `users_current`): users out of their proto blob into
-columns (admins onto the row), live login tokens hashed, passkeys and page
-views copied, events copied byte for byte, each user's open session
-memberships closed but the current one; then the old copies of the events
-(the workout tables), the live-status cache, `join_requests` and eight
-tables left from older designs are dropped, and the file is vacuumed.
-
-Step 2 makes `account_events` hold facts: `(user_id, seq, id, event)`, the
-event as JSON. It converts nothing: a database whose events are still the
-requests that made them (proto blobs) is refused, and is converted out of
-band first by folding every account both ways, with the core that wrote it
-and this one, and writing the facts only if each comes out the same.
-
-Steps 3–5 add a session member's workout and passkey recoveries.
-
-Step 6 moves every account to programs: each account's stored events are
-read as JSON, run through `schlift_core::migrate` (exercises to keys, the
-template facts to one `ProgramSet`, seqs from 1) and written back. See
-[data-model.md](data-model.md#migration-to-programs).
-
-Step 7 creates the assistant tables (`db/assistants.rs`).
+Step 14 (1.0) moves `session_members`' times to unix ms and queues the 1.0
+rewrite of every account's events (`ledger_rewrites`), which the ledger
+runs when it opens (see
+[local-first.md](local-first.md#on-the-server)).
 
 ## Service surface
 
@@ -326,8 +311,8 @@ and message before unwinding.
   session, a new profile to partners without the body weight, a device
   catching up and hearing the others, and a stranger turned away.
 - `src/db/migrate.rs` — a fresh database starts at the latest version, one
-  from before versions is converted, and an account stored before programs
-  moves to them (step 6).
+  from 0.26 moves to the baseline (its schema the same, the rewrite
+  queued), and one from before 0.26 is refused.
 - `src/mcp/tests.rs` — only safe redirect URIs register; an assistant
   registers, is allowed, exchanges and refreshes its tokens, and sets a
   program through the tools; one connects by its metadata document (served

@@ -170,6 +170,14 @@ class UserServiceClient extends $grpc.Client {
     return $createUnaryCall(_$updateMyProfile, request, options: options);
   }
 
+  /// Report a bug, with the app's recent log: kept, and sent to the owner.
+  $grpc.ResponseFuture<$0.ReportBugResponse> reportBug(
+    $0.ReportBugRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$reportBug, request, options: options);
+  }
+
   // method descriptors
 
   static final _$getUser =
@@ -182,6 +190,11 @@ class UserServiceClient extends $grpc.Client {
           '/workout.v1.UserService/UpdateMyProfile',
           ($0.UpdateMyProfileRequest value) => value.writeToBuffer(),
           $0.UpdateMyProfileResponse.fromBuffer);
+  static final _$reportBug =
+      $grpc.ClientMethod<$0.ReportBugRequest, $0.ReportBugResponse>(
+          '/workout.v1.UserService/ReportBug',
+          ($0.ReportBugRequest value) => value.writeToBuffer(),
+          $0.ReportBugResponse.fromBuffer);
 }
 
 @$pb.GrpcServiceName('workout.v1.UserService')
@@ -205,6 +218,13 @@ abstract class UserServiceBase extends $grpc.Service {
         ($core.List<$core.int> value) =>
             $0.UpdateMyProfileRequest.fromBuffer(value),
         ($0.UpdateMyProfileResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.ReportBugRequest, $0.ReportBugResponse>(
+        'ReportBug',
+        reportBug_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) => $0.ReportBugRequest.fromBuffer(value),
+        ($0.ReportBugResponse value) => value.writeToBuffer()));
   }
 
   $async.Future<$0.GetUserResponse> getUser_Pre($grpc.ServiceCall $call,
@@ -223,4 +243,12 @@ abstract class UserServiceBase extends $grpc.Service {
 
   $async.Future<$0.UpdateMyProfileResponse> updateMyProfile(
       $grpc.ServiceCall call, $0.UpdateMyProfileRequest request);
+
+  $async.Future<$0.ReportBugResponse> reportBug_Pre($grpc.ServiceCall $call,
+      $async.Future<$0.ReportBugRequest> $request) async {
+    return reportBug($call, await $request);
+  }
+
+  $async.Future<$0.ReportBugResponse> reportBug(
+      $grpc.ServiceCall call, $0.ReportBugRequest request);
 }

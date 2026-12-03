@@ -1,5 +1,5 @@
 use crate::db::ServerDb;
-use crate::time::now_unix;
+use crate::time::{now_ms, now_unix};
 use schlift::workout::v1::admin_service_server::AdminService;
 use schlift::workout::v1::analytics_service_server::AnalyticsService;
 use schlift::workout::v1::assistant_service_server::AssistantService;

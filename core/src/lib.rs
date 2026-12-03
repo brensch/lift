@@ -7,6 +7,32 @@
 /// rules is not used.
 pub const FOLD: &str = env!("SCHLIFT_FOLD");
 
+/// Whether a value is its type's default: such a field is not written into
+/// a stored event or a program (it reads back as the default), except
+/// inside [with_defaults].
+pub fn is_default<T: Default + PartialEq>(value: &T) -> bool {
+    skips(*value == T::default())
+}
+
+thread_local! {
+    static WRITE_DEFAULTS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Whether a field at its default (`at_default`) is left out of what is
+/// written: always, but inside [with_defaults].
+pub fn skips(at_default: bool) -> bool {
+    at_default && !WRITE_DEFAULTS.with(std::cell::Cell::get)
+}
+
+/// `write`, with every field written, defaults too: a whole program
+/// document, for edits by path and for comparing two programs.
+pub fn with_defaults<R>(write: impl FnOnce() -> R) -> R {
+    let was = WRITE_DEFAULTS.with(|w| w.replace(true));
+    let written = write();
+    WRITE_DEFAULTS.with(|w| w.set(was));
+    written
+}
+
 pub mod pb {
     include!(concat!(env!("OUT_DIR"), "/workout.v1.rs"));
 }
@@ -18,13 +44,13 @@ pub mod exercise_progress;
 pub mod history;
 pub mod ids;
 pub mod import;
-pub mod migrate;
 pub mod onboarding;
 pub mod plan;
 pub mod program;
 pub mod progress;
 pub mod projection;
 pub mod recovery;
+pub mod rewrite;
 pub mod rotation;
 pub mod session;
 pub mod simulate;

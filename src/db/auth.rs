@@ -704,9 +704,19 @@ mod tests {
             .await
             .unwrap();
         db.set_can_suggest(u, u, true).await.unwrap();
+        db.record_bug_report(&crate::db::bug_reports::BugReport {
+            user_id: u,
+            title: "Stuck",
+            body: "",
+            logs: "",
+            app_version: "",
+            platform: "",
+        })
+        .await
+        .unwrap();
         // An event, stored: its file indexed under the account.
         let event: schlift_core::events::Event = serde_json::from_str(
-            r#"{"seq":0,"id":"e","at":1,"WorkoutDiscarded":{"workout_id":"w"}}"#,
+            r#"{"seq":0,"id":"e","at_ms":1,"WorkoutDiscarded":{"workout_id":"w"}}"#,
         )
         .unwrap();
         db.push_events(u, vec![event]).await.unwrap();

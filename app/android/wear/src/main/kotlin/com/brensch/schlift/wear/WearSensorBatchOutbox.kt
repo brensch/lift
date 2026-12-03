@@ -33,7 +33,7 @@ object WearSensorBatchOutbox {
                     }.toMutableList()
             updated.add(encodeBatch(batch))
             persistEncodedBatches(appContext, updated)
-            Log.d("SchliftWear", "Enqueued HR batch id=${batch.batchId} samples=${batch.heartRateSamplesCount}")
+            Log.d("SchliftWear", "Enqueued HR batch id=${batch.batchId} samples=${batch.heartRateCount}")
         }
     }
 
@@ -73,7 +73,7 @@ object WearSensorBatchOutbox {
                         if (sent == 0) {
                             throw IllegalStateException("No connected phone node")
                         }
-                        Log.d("SchliftWear", "Sent queued HR batch id=${batch.batchId} samples=${batch.heartRateSamplesCount}")
+                        Log.d("SchliftWear", "Sent queued HR batch id=${batch.batchId} samples=${batch.heartRateCount}")
                     }.onFailure {
                         Log.w("SchliftWear", "Failed sending queued HR batch id=${batch.batchId}", it)
                         return@withLock

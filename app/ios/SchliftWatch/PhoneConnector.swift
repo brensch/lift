@@ -15,6 +15,8 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
     /// minute dimmed), so a reading does not redraw the always-on face between its ticks.
     private(set) var latestBpm: Double?
     @Published private(set) var isActionPending = false
+    /// The phone's clock, as this watch reads it: every time shown or sent is on it.
+    let clock = PhoneClock()
 
     private var heartbeatTimer: Timer?
     private let workoutSessionManager = WorkoutSessionManager()
@@ -32,7 +34,7 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
     // push a fresh snapshot back (that round-trip is unreliable, which is why the button
     // appeared to "not update"). Reset when a new/different workout starts.
     @Published private(set) var endedWorkoutID: String = ""
-    var pendingHRSamples: [Workout_V1_HeartRateSample] = []
+    var pendingHRSamples: [Workout_V1_WorkoutHeartRatePoint] = []
     let hrLock = NSLock()
     var pendingHRWorkoutID: String = ""
     var hrWatchdogTimer: Timer?
@@ -42,8 +44,12 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         workoutSessionManager.onLatestHeartRateChanged = { [weak self] bpm in
             self?.latestBpm = bpm
         }
-        workoutSessionManager.onHeartRateSample = { [weak self] sample in
-            self?.bufferAndFlushHRSample(sample)
+        workoutSessionManager.onHeartRateSample = { [weak self] sampledAt, bpm in
+            guard let self = self else { return }
+            var point = Workout_V1_WorkoutHeartRatePoint()
+            point.sampledAtMs = self.clock.phoneMs(of: sampledAt)
+            point.bpm = Float(bpm)
+            self.bufferAndFlushHRSample(point)
         }
         if WCSession.isSupported() {
             let session = WCSession.default
@@ -163,18 +169,10 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         }
     }
 
-    func synchronizedNowMs() -> Int64 {
-        // The watch's wall clock is NTP-synced with the phone, so it is already a
-        // faithful estimate of "phone now" — which is exactly what restUntil /
-        // workoutStartTime (phone wall-clock seconds) are compared against. We
-        // deliberately do NOT anchor on snapshot.emittedAt:
-        // snapshots routinely arrive stale (the phone replies to snapshot_request
-        // with cached bytes, and pushes are delayed while the phone app is
-        // suspended), so anchoring would repeatedly drag this clock back to the
-        // emit time and freeze/reset the on-watch timer. WearOS must anchor on
-        // emittedAt only because its monotonic clock (SystemClock.elapsedRealtime)
-        // is not a wall clock; the watch has no such constraint.
-        Int64(Date().timeIntervalSince1970 * 1000)
+    /// Now, on the phone's clock (unix ms): what the snapshot's times are compared
+    /// against, and what every intent carries.
+    func phoneNowMs() -> Int64 {
+        clock.nowMs()
     }
 
     func handleSnapshot(_ snapshot: Workout_V1_WearWorkoutSnapshot) {
@@ -187,11 +185,11 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         }
         // Drop-stale guard: out-of-order publishes from the phone (unawaited
         // sends + last-writer-wins native cache) could otherwise clobber newer
-        // state with an older snapshot. `emittedAt` is monotonic per workout.
+        // state with an older snapshot. `emittedAtMs` is monotonic per workout.
         if let existing = self.snapshot,
            existing.workoutID == snapshot.workoutID,
-           snapshot.emittedAt > 0,
-           snapshot.emittedAt < existing.emittedAt
+           snapshot.emittedAtMs > 0,
+           snapshot.emittedAtMs < existing.emittedAtMs
         {
             return
         }
@@ -250,17 +248,16 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
     /// What a tap can change. A snapshot with a different key re-enables the buttons
     /// before the 2 s safety timeout; one with the same key is the phone re-sending.
     private func meaningfulSnapshotKey(_ snapshot: Workout_V1_WearWorkoutSnapshot) -> String {
-        let currentSet = snapshot.youCard.hasDisplaySet ? snapshot.youCard.displaySet : nil
-        return [
+        [
             snapshot.workoutID,
             "\(snapshot.state.rawValue)",
-            "\(snapshot.restUntil)",
-            "\(snapshot.liftingStartedAt)",
+            "\(snapshot.restUntilMs)",
+            "\(snapshot.liftingStartedAtMs)",
             snapshot.youCard.stateLabel,
             snapshot.actions.map { "\($0.type.rawValue)" }.joined(separator: ","),
-            currentSet?.id ?? "",
-            currentSet.map { "\($0.targetReps)" } ?? "",
-            currentSet.map { "\($0.targetWeight)" } ?? "",
+            snapshot.circles.map { "\($0.setID):\($0.state.rawValue):\($0.text)" }.joined(separator: ","),
+            snapshot.youCard.weightText,
+            snapshot.youCard.repsText,
         ].joined(separator: "|")
     }
 
@@ -293,6 +290,65 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
     private func stopHeartbeat() {
         heartbeatTimer?.invalidate()
         heartbeatTimer = nil
+    }
+}
+
+/// The phone's clock, as this watch estimates it. Each snapshot says when the phone
+/// sent it (`emittedAtMs`, its clock); it arrives here some delivery time later, so
+/// `emitted − arrived` is the phone's lead on this watch less that delivery: never more
+/// than the true lead. The largest of the last ten minutes' is taken (the quickest
+/// delivery). A snapshot seen before (the cached application context, a reply with
+/// cached bytes) says nothing new, and one more than five seconds behind was delivered
+/// late (the two clocks are NTP-synced to well within that), so neither counts. With no
+/// reading yet, the watch's own clock stands for the phone's.
+final class PhoneClock {
+    private static let windowMs: Int64 = 10 * 60000
+    private static let lateMs: Int64 = 5000
+
+    private let lock = NSLock()
+    private var readings: [(arrivedMs: Int64, aheadMs: Int64)] = []
+    private var latestEmittedMs: Int64 = 0
+    private var aheadMs: Int64 = 0
+
+    /// A snapshot sent at `emittedAtMs` (the phone's clock) arrived at `arrivedMs`
+    /// (this watch's).
+    func observe(emittedAtMs: Int64, arrivedMs: Int64) {
+        guard emittedAtMs > 0 else { return }
+        lock.lock()
+        defer { lock.unlock() }
+        guard emittedAtMs > latestEmittedMs else { return }
+        latestEmittedMs = emittedAtMs
+        let ahead = emittedAtMs - arrivedMs
+        guard ahead >= -PhoneClock.lateMs else { return }
+        readings.append((arrivedMs: arrivedMs, aheadMs: ahead))
+        readings.removeAll { arrivedMs - $0.arrivedMs > PhoneClock.windowMs }
+        aheadMs = readings.map { $0.aheadMs }.max() ?? aheadMs
+    }
+
+    private var ahead: Int64 {
+        lock.lock()
+        defer { lock.unlock() }
+        return aheadMs
+    }
+
+    /// Now on the phone's clock, unix ms.
+    func nowMs() -> Int64 {
+        phoneMs(of: Date())
+    }
+
+    /// `date` (this watch's clock) on the phone's clock, unix ms.
+    func phoneMs(of date: Date) -> Int64 {
+        PhoneClock.watchMs(date) + ahead
+    }
+
+    /// A time on the phone's clock as a moment on this watch's.
+    func watchDate(ofPhoneMs phoneMs: Int64) -> Date {
+        Date(timeIntervalSince1970: TimeInterval(phoneMs - ahead) / 1000)
+    }
+
+    /// `date` in unix ms on this watch's own clock.
+    static func watchMs(_ date: Date = Date()) -> Int64 {
+        Int64((date.timeIntervalSince1970 * 1000).rounded())
     }
 }
 

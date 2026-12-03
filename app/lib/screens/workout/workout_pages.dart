@@ -22,8 +22,11 @@ import 'workout_clock_page.dart';
 import 'workout_panels.dart';
 
 /// Push the workout page at [path] over the workout, unless it is already
-/// the page on show (the boxes that open them are under every page). The
-/// tutorial's sandbox is outside the router: there [page] is pushed as it is.
+/// the page on show (the boxes that open them are under every page). From
+/// another of these pages it takes that one's place, so back is always the
+/// workout and they never pile up (each still counting under the others).
+/// The tutorial's sandbox is outside the router: there [page] is pushed as
+/// it is.
 void _open(BuildContext context, String path, Widget page) {
   final String current;
   try {
@@ -32,8 +35,15 @@ void _open(BuildContext context, String path, Widget page) {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
     return;
   }
-  if (current != path) context.push(path);
+  if (current == path) return;
+  if (_workoutPages.contains(current)) {
+    context.pushReplacement(path);
+  } else {
+    context.push(path);
+  }
 }
+
+const _workoutPages = {'/workout/log', '/workout/clock', '/workout/heart'};
 
 /// The log of sets done: the status box stays under it.
 void openWorkoutLog(BuildContext context) =>
@@ -133,7 +143,7 @@ class WorkoutHeartPage extends StatelessWidget {
                   HeartRateChart(
                     heartRateSamples: wp.wearHeartRateSamples,
                     completedSets: wp.completedSets,
-                    workoutStartTime: workout.startTime,
+                    workoutStartedAtMs: workout.startedAtMs,
                     now: wp.now,
                     stateSnapshot: wp.stateSnapshot,
                     inset: 16,

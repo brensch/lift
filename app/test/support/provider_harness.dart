@@ -60,7 +60,7 @@ class ProviderHarness {
   /// its (weight lb, reps), every rep made — so a start plans from that
   /// history: no calibration ramp, no time off.
   Future<void> seedHistory(Map<String, (double, int)> lifts) async {
-    final start = DateTime.now().millisecondsSinceEpoch ~/ 1000 - 86400;
+    final start = DateTime.now().millisecondsSinceEpoch - 86400000;
     const id = 'seed';
     final proposed = <ProposedSet>[];
     final completed = <CompletedSet>[];
@@ -80,7 +80,7 @@ class ProviderHarness {
             restSeconds: 120,
           ),
         );
-        t += 160;
+        t += 160000;
         completed.add(
           CompletedSet(
             id: '$setId-done',
@@ -88,8 +88,8 @@ class ProviderHarness {
             proposedSetId: setId,
             actualReps: reps,
             actualWeight: weight,
-            endedAt: Int64(t),
-            restUntil: Int64(t + 120),
+            endedAtMs: Int64(t),
+            restUntilMs: Int64(t + 120000),
           ),
         );
       }
@@ -102,8 +102,8 @@ class ProviderHarness {
             workout: Workout(
               id: id,
               name: 'Seed',
-              startTime: Int64(start),
-              endTime: Int64(t + 60),
+              startedAtMs: Int64(start),
+              endedAtMs: Int64(t + 60000),
             ),
             proposedSets: proposed,
             completedSets: completed,

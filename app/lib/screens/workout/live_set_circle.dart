@@ -92,20 +92,27 @@ class LiveSetCircle extends StatelessWidget {
   /// undone), or, as many as you can, gains one; the set being lifted is
   /// done with every rep; anything else starts. The watch's taps run this
   /// too; a first-ever exercise waits on the phone, which asks for the
-  /// weight first.
+  /// weight first. [atMs] is the tap's moment (unix ms), now if not given.
   static Future<void> tapSet(
     WorkoutProvider wp,
     SectionWorkout w,
-    ProposedSet set,
-  ) {
+    ProposedSet set, {
+    int? atMs,
+  }) {
+    final at = atMs ?? DateTime.now().millisecondsSinceEpoch;
     final done = w.doneFor(set.id);
     if (done != null) {
       return set.amrap ? wp.addRepToDoneSet(done.id) : wp.tapDoneSet(done.id);
     }
     if (w.liftingSetId == set.id) {
-      return wp.completeSet(set.id, set.targetReps, set.targetWeight);
+      return wp.completeSet(
+        set.id,
+        set.targetReps,
+        set.targetWeight,
+        completedAtMs: at,
+      );
     }
-    return wp.startSet(set.id);
+    return wp.startSet(set.id, startedAtMs: at);
   }
 }
 

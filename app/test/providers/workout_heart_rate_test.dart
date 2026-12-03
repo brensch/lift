@@ -5,6 +5,7 @@ library;
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:schlift/gen/workout/v1/wearable.pb.dart';
+import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/providers/workout_provider.dart';
 
 import '../support/provider_harness.dart';
@@ -21,7 +22,7 @@ void main() {
     await h.seedHistory({'squat': (185, 5)});
     await h.start(['squat']);
     workoutId = h.provider.workout!.id;
-    startMs = h.provider.workout!.startTime.toInt() * 1000;
+    startMs = h.provider.workout!.startedAtMs.toInt();
   });
 
   tearDown(() => h.dispose());
@@ -31,18 +32,22 @@ void main() {
       WearSensorBatch(
         batchId: id,
         workoutId: workout ?? workoutId,
-        heartRateSamples: [
+        heartRate: [
           for (final o in offsets)
-            HeartRateSample(sampledAt: Int64(startMs + o), bpm: 100.0 + o),
+            WorkoutHeartRatePoint(
+              sampledAtMs: Int64(startMs + o),
+              bpm: 100.0 + o,
+            ),
         ],
       );
 
-  List<int> offsets(WorkoutProvider p) =>
-      p.wearHeartRateSamples.map((s) => s.sampledAt.toInt() - startMs).toList();
+  List<int> offsets(WorkoutProvider p) => p.wearHeartRateSamples
+      .map((s) => s.sampledAtMs.toInt() - startMs)
+      .toList();
 
   Future<List<int>> stored() async => (await h.service.getWorkoutHeartRate(
     workoutId,
-  )).map((s) => s.sampledAt.toInt() - startMs).toList()..sort();
+  )).map((s) => s.sampledAtMs.toInt() - startMs).toList()..sort();
 
   test('samples are kept in time order, a late one slotted in', () async {
     h.provider.ingestWearHeartRateBatch(batch('a', [10, 30]));

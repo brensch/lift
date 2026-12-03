@@ -202,10 +202,10 @@ export function Training({
           head={["Started", "User", "Workout", "Time", "Lifts", "Sets", "Volume", "With others"]}
           numeric={[3, 4, 5, 6]}
           rows={stats.workouts.map((w) => [
-            formatWhen(Number(w.startTime) * 1000),
+            formatWhen(Number(w.startedAtMs)),
             w.username,
             w.name || "–",
-            formatDuration(Number(w.durationSeconds)),
+            formatDuration(Number(w.durationMs) / 1000),
             w.exercises,
             w.sets,
             `${formatCompact(w.volumeLb)} lb`,
@@ -244,7 +244,7 @@ export function Training({
             u.workoutsInWindow === u.workouts
               ? formatNumber(u.workouts, 0)
               : `${formatNumber(u.workoutsInWindow, 0)} / ${formatNumber(u.workouts, 0)}`,
-            ago(Number(u.lastWorkoutAt) * 1000),
+            ago(Number(u.lastWorkoutAtMs)),
             `${formatCompact(u.volumeLb)} lb`,
             u.passkeys,
             u.logins,

@@ -20,6 +20,7 @@ mod auth;
 mod db;
 #[cfg(feature = "test-auth")]
 mod demo_seed;
+mod discord;
 mod mcp;
 mod rate;
 mod server;
@@ -65,6 +66,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         error!("PANIC at {}: {}", location, message);
     }));
 
+    discord::init();
     let data_dir = std::env::var("DATA_DIR").unwrap_or_else(|_| "data".to_string());
     let server_db = ServerDb::new_in_dir(data_dir).await?;
 

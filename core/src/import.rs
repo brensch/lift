@@ -40,7 +40,7 @@ pub const MAX_ROWS: usize = 200_000;
 /// Workouts in one `HistoryImported`, so no one event is huge.
 pub const WORKOUTS_PER_EVENT: usize = 50;
 /// A workout starting this close to one the account has is the same one.
-const SAME_WORKOUT_SECONDS: i64 = 120;
+const SAME_WORKOUT_MS: i64 = 120_000;
 /// The problems a preview lists.
 const MAX_PROBLEMS: usize = 10;
 
@@ -89,6 +89,7 @@ struct Row {
 #[derive(Clone, Debug, PartialEq)]
 struct Session {
     name: String,
+    /// Unix ms; `end` 0 when the export doesn't say.
     start: i64,
     end: i64,
     rows: Vec<Row>,
@@ -279,8 +280,12 @@ fn read_strong(
         let at = *by_start.entry((start, name.clone())).or_insert_with(|| {
             export.sessions.push(Session {
                 name,
-                start,
-                end: if length > 0 { start + length } else { 0 },
+                start: start * 1000,
+                end: if length > 0 {
+                    (start + length) * 1000
+                } else {
+                    0
+                },
                 rows: Vec::new(),
             });
             export.sessions.len() - 1
@@ -366,8 +371,8 @@ fn read_hevy(
         let at = *by_start.entry((start, name.clone())).or_insert_with(|| {
             export.sessions.push(Session {
                 name,
-                start,
-                end,
+                start: start * 1000,
+                end: end * 1000,
                 rows: Vec::new(),
             });
             export.sessions.len() - 1
@@ -1059,7 +1064,7 @@ fn draft_for(
     } else {
         program.classes.keys().next().cloned().unwrap_or_default()
     };
-    let list = program.muscle_list();
+    let list = &program.muscles;
     let known = |m: &str| list.iter().any(|d| d.key == m);
     let mut weights: Vec<MuscleWeight> = Vec::new();
     for (muscle, sets) in guess_weights(&base) {
@@ -1117,8 +1122,7 @@ fn draft_for(
 
 /// Whether the account has a workout starting at about `start`.
 fn already_held(held: &[i64], start: i64) -> bool {
-    held.iter()
-        .any(|t| (t - start).abs() <= SAME_WORKOUT_SECONDS)
+    held.iter().any(|t| (t - start).abs() <= SAME_WORKOUT_MS)
 }
 
 /// What an export holds, as a preview shows it: each exercise with the
@@ -1130,7 +1134,7 @@ pub fn preview(
 ) -> crate::pb::PreviewImportResponse {
     let held: Vec<i64> = history
         .iter()
-        .map(|r| r.as_ref().workout.start_time)
+        .map(|r| r.as_ref().workout.started_at_ms)
         .collect();
     let mut order: Vec<String> = Vec::new();
     let mut rows: HashMap<&str, Vec<&Row>> = HashMap::new();
@@ -1185,8 +1189,8 @@ pub fn preview(
         source: export.source.key().to_string(),
         workouts: new,
         sets,
-        first_at: starts.first().copied().unwrap_or(0),
-        last_at: starts.last().copied().unwrap_or(0),
+        first_at_ms: starts.first().copied().unwrap_or(0),
+        last_at_ms: starts.last().copied().unwrap_or(0),
         already_here: already,
         exercises,
         problems: export.problems.clone(),
@@ -1213,7 +1217,6 @@ pub fn exercise_from_draft(draft: &ExerciseDraft) -> ExerciseDef {
         name: draft.name.trim().to_string(),
         short_name: draft.short_name.trim().to_string(),
         equipment,
-        muscles: Vec::new(),
         weights: draft
             .weights
             .iter()
@@ -1242,7 +1245,7 @@ pub fn workouts(
 ) -> (Vec<ImportedWorkout>, i32) {
     let held: Vec<i64> = history
         .iter()
-        .map(|r| r.as_ref().workout.start_time)
+        .map(|r| r.as_ref().workout.started_at_ms)
         .collect();
     let mut out = Vec::new();
     let mut already = 0;
@@ -1268,7 +1271,7 @@ pub fn workouts(
         let length = if s.end > s.start {
             s.end - s.start
         } else {
-            rows.len() as i64 * 120
+            rows.len() as i64 * 120_000
         };
         let step = length / (rows.len() as i64 + 1);
         let mut proposed = Vec::new();
@@ -1322,9 +1325,9 @@ pub fn workouts(
                 proposed_set_id: set_id,
                 actual_reps: count,
                 actual_weight: weight,
-                started_at: ended - 30.min(step),
-                ended_at: ended,
-                rest_until: ended,
+                started_at_ms: ended - 30_000.min(step),
+                ended_at_ms: ended,
+                rest_until_ms: ended,
                 ..Default::default()
             });
         }
@@ -1339,8 +1342,8 @@ pub fn workouts(
                 } else {
                     s.name.trim().chars().take(100).collect()
                 },
-                start_time: s.start,
-                end_time: s.start + length,
+                started_at_ms: s.start,
+                ended_at_ms: s.start + length,
                 ..Default::default()
             }),
             proposed_sets: proposed,

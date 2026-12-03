@@ -226,6 +226,22 @@ class AppLogger {
     return all.reversed.map((e) => e.toStructuredString()).join('\n');
   }
 
+  /// Every entry logged in the last [window], oldest first, one per line:
+  /// what a bug report sends.
+  Future<String> since(Duration window) async {
+    final cutoff = DateTime.now().subtract(window);
+    final recent = <LogEntry>[];
+    var before = 0;
+    while (true) {
+      final page = await read(before: before, limit: 500);
+      recent.addAll(page.takeWhile((e) => !e.timestamp.isBefore(cutoff)));
+      final reachedCutoff = page.any((e) => e.timestamp.isBefore(cutoff));
+      if (reachedCutoff || page.length < 500 || !_attached) break;
+      before = page.last.id;
+    }
+    return recent.reversed.map((e) => e.toStructuredString()).join('\n');
+  }
+
   void debug(String tag, String message, [Map<String, dynamic>? fields]) =>
       _add(LogLevel.debug, tag, message, fields);
 

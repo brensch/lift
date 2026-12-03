@@ -1,10 +1,11 @@
 //! Events already stored, on phones and the server, must keep reading the
-//! same. `testdata/stored_events.json` holds one of every fact, written by
-//! an earlier core; it is only ever added to. (It was made once from
-//! `stored_events_before_programs.json`, the facts from before programs,
-//! by `schlift_core::migrate`, which its own tests run on that file.) A field renamed or removed
-//! (in a fact, or in a message one holds) would be dropped on reading, and
-//! fails here; a field added is fine, taking its default.
+//! same. `testdata/stored_events.json` holds one of every fact as 1.0
+//! stores it (made by `schlift_core::rewrite` from the events stored
+//! before, `rewrite.rs`). A field renamed or removed (in a fact, or in a
+//! message one holds) would be dropped on reading, and fails here; a field
+//! added is fine, taking its default. Changing a fact's shape on purpose is
+//! a step in `schlift_core::rewrite`, run over every stored account, with
+//! `MIN_APP_VERSION` raised to the app that knows it.
 
 use schlift_core::events::{Event, Fact};
 use serde_json::Value;

@@ -40,4 +40,15 @@ class UserServiceWrapper {
     );
     return response.user;
   }
+
+  /// Send a bug report, with the app's recent log.
+  Future<void> reportBug({
+    required String title,
+    required String body,
+    required String logs,
+  }) async {
+    await _client.userService.reportBug(
+      ReportBugRequest(title: title, body: body, logs: logs),
+    );
+  }
 }

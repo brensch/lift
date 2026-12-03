@@ -9,22 +9,22 @@ breaks.
 
 ## The invariant
 
-`session_members(session_id, user_id, joined_at, left_at, ended_at,
-workout_id)` is the single source of truth for "is this user in a group right
-now?". The user's current session is their row with `left_at = 0`, and a
-partial unique index on `user_id WHERE left_at = 0` makes a second one
+`session_members(session_id, user_id, joined_at_ms, left_at_ms,
+ended_at_ms, workout_id)` (times in unix ms, as accounts' are) is the
+single source of truth for "is this user in a group right now?". The user's current session is their row with `left_at_ms = 0`, and a
+partial unique index on `user_id WHERE left_at_ms = 0` makes a second one
 impossible. Rows are written when someone joins, leaves, first trains in the
-session or ends that workout — never per set. `ended_at` is when ending their
+session or ends that workout — never per set. `ended_at_ms` is when ending their
 workout took them out: their finished workout stays on show to the others for
-`SHOWN_FOR_SECONDS` (3 h, `schlift_core::session`).
+`SHOWN_FOR_MS` (3 h, `schlift_core::session`).
 
 **A member's part in a session is one workout**, `workout_id`: the first
 they train in after joining (the one under way when they join, or the next
 they start). It is set from the first of their pushed events that starts it,
 puts it in the session (`SetWorkoutSession`) or does a set of it, as long as
-that comes within `SHOWN_FOR_SECONDS` of joining (`ServerDb::follow_session`,
+that comes within `SHOWN_FOR_MS` of joining (`ServerDb::follow_session`,
 `src/db/session.rs`). A workout left open from earlier is not under way: one
-with nothing in it for `SHOWN_FOR_SECONDS` before it is put in the session,
+with nothing in it for `SHOWN_FOR_MS` before it is put in the session,
 ended or thrown away stays the member's own, and ending or throwing it away
 leaves them in the session for the next one they start. Only that workout's events go to the others — all of
 them, late ones and catch-up after a reconnect included, until the member is
@@ -51,7 +51,7 @@ A partner's status is folded on the caller's phone
 the last one to end since they joined, from the events of that workout alone.
 A workout carries everything it needs to fold — its name and unit are on its
 `WorkoutStarted` — so the rest of their account is never needed, and never
-sent. A partner is off show once their workout ended `SHOWN_FOR_SECONDS` ago,
+sent. A partner is off show once their workout ended `SHOWN_FOR_MS` ago,
 or once it (or, before they have one, their joining) has gone that long
 without an event (walked off without ending, or joined and never started).
 
@@ -61,11 +61,11 @@ without an event (walked off without ending, or joined and never started).
 stateDiagram-v2
     [*] --> Solo
     Solo --> InSession: JoinViaInvite / RespondJoinRequest(accept)<br/>(both users gathered into one session)
-    InSession --> Solo: LeaveCurrentSession<br/>(left_at stamped, off show)
+    InSession --> Solo: LeaveCurrentSession<br/>(left_at_ms stamped, off show)
     InSession --> InSession: first trains in a workout<br/>(workout_id set)
-    InSession --> Solo: their workout ended<br/>(left_at and ended_at stamped, still on show)
-    InSession --> Solo: their workout discarded, or another started<br/>(left_at stamped, off show)
-    InSession --> Solo: idle SHOWN_FOR_SECONDS<br/>(left_at stamped when first noticed)
+    InSession --> Solo: their workout ended<br/>(left_at_ms and ended_at_ms stamped, still on show)
+    InSession --> Solo: their workout discarded, or another started<br/>(left_at_ms stamped, off show)
+    InSession --> Solo: idle SHOWN_FOR_MS<br/>(left_at_ms stamped when first noticed)
     note right of Solo
         After EndWorkout the finished
         workout stays on show a while,
@@ -74,8 +74,8 @@ stateDiagram-v2
 ```
 
 Idle is measured on the member's workout, not on reads: they are out once
-their workout in the session has had no event for `SHOWN_FOR_SECONDS`, or,
-with none yet, once they joined that long ago. It is written (`left_at`) the
+their workout in the session has had no event for `SHOWN_FOR_MS`, or,
+with none yet, once they joined that long ago. It is written (`left_at_ms`) the
 first time it is noticed — when their phone connects, someone joins them, they
 join someone (so rejoining a session they went idle in is a fresh join), or
 they push the event that would start training late — so a member who walked
@@ -168,7 +168,7 @@ itself from its own account.
 `RequestJoinPartner` asks someone you have trained with before
 (`have_trained_together`) to train together; they see it on their stream and
 answer with `RespondJoinRequest`. A request can be answered for two minutes
-(`JOIN_REQUEST_TTL_SECONDS`); the phone stops showing it then, and it is
+(`JOIN_REQUEST_TTL_MS`); the phone stops showing it then, and it is
 deleted once answered. Requests live in memory only (`JoinRequests`,
 `src/db/session.rs`): a restart drops at most a question someone asks again.
 

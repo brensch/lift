@@ -4,7 +4,7 @@
 //! The exercises (what each one is, how it loads, what it trains), the
 //! workouts (the templates, and which are the rotation), the classes, the
 //! progressions (how a lift moves from session to session) and every number
-//! the planner reads — the estimate, time off, the time budget's costs, the
+//! the planner reads — the estimate, time off, the costs of a workout's parts, the
 //! warmup ladder, the calibration ramp, weekly volume, recovery, the
 //! rotation check, the equipment's steps and plates — are read from here.
 //! None of it is a constant in the code.
@@ -25,7 +25,7 @@ use std::sync::{Arc, OnceLock};
 
 use serde::{Deserialize, Serialize};
 
-use crate::pb::{EquipmentKind, MuscleGroup};
+use crate::pb::EquipmentKind;
 use crate::weight_units::AppWeightUnit;
 
 pub mod edit;
@@ -50,10 +50,7 @@ pub struct Program {
     pub name: String,
     /// Free text: who it is for and why it is the way it is.
     pub notes: String,
-    /// The muscles the account counts, in the order Home shows them. Empty
-    /// in a program from before it had its own: the ten of
-    /// [`MuscleKind`], with `recovery.hours` and `volume.targets`.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    /// The muscles the account counts, in the order Home shows them.
     pub muscles: Vec<MuscleDef>,
     /// In the order the picker shows them.
     pub exercises: Vec<ExerciseDef>,
@@ -61,11 +58,11 @@ pub struct Program {
     pub workouts: Vec<WorkoutDef>,
     /// How Home picks the next workout from the rotation. Volume in a
     /// program from before it existed.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "crate::is_default")]
     pub next: Next,
     /// For `next: schedule`, the workout (by id) each day of the week is
     /// for; a day not named is a rest day.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "crate::is_default")]
     pub schedule: BTreeMap<Weekday, String>,
     /// By name; every exercise is in one.
     pub classes: BTreeMap<String, Class>,
@@ -73,7 +70,7 @@ pub struct Program {
     pub progressions: BTreeMap<String, Progression>,
     /// By name; a class or an exercise names the one its sets are laid out
     /// by. `straight` needn't be written.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "crate::is_default")]
     pub schemes: BTreeMap<String, Scheme>,
     pub estimate: Estimate,
     /// The max cut for time away. The largest `days` reached applies.
@@ -88,13 +85,17 @@ pub struct Program {
     /// The rest after an exercise's last set: the next thing is another lift.
     pub end_of_exercise_rest_seconds: i64,
     /// The rest between two lifts of a group within a round.
-    #[serde(default = "transition")]
+    #[serde(default = "transition", skip_serializing_if = "is_transition")]
     pub transition_seconds: i32,
     pub equipment: Equipment,
 }
 
 fn transition() -> i32 {
     15
+}
+
+fn is_transition(value: &i32) -> bool {
+    crate::skips(*value == transition())
 }
 
 /// One exercise: what it is, how it loads and what it trains.
@@ -106,16 +107,8 @@ pub struct ExerciseDef {
     pub name: String,
     pub short_name: String,
     pub equipment: EquipmentStyle,
-    /// The ten built-in muscles it trains, primary mover first. Where
-    /// `weights` is empty these are what it counts: 1.0 a set for the
-    /// first, `volume.secondary_credit` for the rest. Where it isn't, they
-    /// are written from it ([`Program::normalize`]) for apps from before
-    /// weights, and nothing here reads them.
-    #[serde(default)]
-    pub muscles: Vec<MuscleKind>,
     /// What one working set counts for each muscle it trains, by the
-    /// muscle's key: 1 is a whole set, 0.5 half of one. Empty in a lift
-    /// from before weights: `muscles` says.
+    /// muscle's key: 1 is a whole set, 0.5 half of one.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub weights: BTreeMap<String, f32>,
     pub class: String,
@@ -126,20 +119,20 @@ pub struct ExerciseDef {
     /// This lift's own values for numbers of the rule it follows (see
     /// [`tune`]): one rule for several lifts that differ in a number, like
     /// a bigger step for legs. None in a program from before it existed.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "crate::is_default")]
     pub params: BTreeMap<String, f64>,
     /// What its number counts: reps, or seconds (a plank), or metres (a
     /// carry). Reps in a program from before it existed.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "crate::is_default")]
     pub measure: Measure,
     /// The number is for each side.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "crate::is_default")]
     pub per_side: bool,
     /// A cue shown with its sets ("3-1-1"), or "".
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "crate::is_default")]
     pub tempo: String,
     /// Its own scheme, over its class's.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "crate::is_default")]
     pub scheme: Option<String>,
 }
 
@@ -179,21 +172,21 @@ pub struct Step {
     /// main steps'.
     pub count: StepCount,
     /// The number for each set; none: the rule's.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "crate::is_default")]
     pub reps: Option<i32>,
     /// Of the working weight; for a drop, of the set before it.
-    #[serde(default = "one")]
+    #[serde(default = "one", skip_serializing_if = "is_one")]
     pub fraction: f32,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "crate::is_default")]
     pub amrap: bool,
     /// Reps left in the tank to aim for: the set asks after it.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "crate::is_default")]
     pub rir: Option<i32>,
     /// After each set; none: the class's rest (a drop's: none).
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "crate::is_default")]
     pub rest_seconds: Option<i32>,
     /// EMOM: the next set starts this long after this one started.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "crate::is_default")]
     pub every_seconds: Option<i32>,
     /// What missing one of its sets changes for the rest of the lift.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -217,6 +210,10 @@ pub struct OnMiss {
 
 fn one() -> f32 {
     1.0
+}
+
+fn is_one(value: &f32) -> bool {
+    crate::skips(*value == one())
 }
 
 /// A set's role in its lift.
@@ -268,7 +265,7 @@ impl StepCount {
 pub struct GroupDef {
     pub exercises: Vec<String>,
     /// After a round; none: the last lift's own rest.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "crate::is_default")]
     pub rest_seconds: Option<i32>,
 }
 
@@ -286,7 +283,7 @@ pub struct WorkoutDef {
     pub from_library: String,
     /// Lifts whose sets alternate (supersets, circuits). None in a program
     /// from before it existed.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "crate::is_default")]
     pub groups: Vec<GroupDef>,
 }
 
@@ -299,12 +296,16 @@ pub struct Class {
     pub progression: String,
     /// The name of its lifts' scheme; `straight` in a program from before
     /// schemes.
-    #[serde(default = "straight")]
+    #[serde(default = "straight", skip_serializing_if = "is_straight")]
     pub scheme: String,
 }
 
 fn one_step() -> i32 {
     1
+}
+
+fn is_one_step(value: &i32) -> bool {
+    crate::skips(*value == one_step())
 }
 
 /// The scheme every lift had before schemes: the rule's sets, identical.
@@ -314,12 +315,16 @@ fn straight() -> String {
     STRAIGHT.to_string()
 }
 
+fn is_straight(value: &String) -> bool {
+    crate::skips(*value == straight())
+}
+
 /// How a lift moves from one session to the next. See the guide.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Progression {
     /// The walk: an estimated max from every session, the class's rep
-    /// range, sets from the time budget.
+    /// range, `sets.per_lift` sets.
     EstimatedMax,
     /// The same sets, reps and weight every time.
     Fixed {
@@ -347,7 +352,7 @@ pub enum Progression {
         rep_high: i32,
         increment_lb: f32,
         /// How many reps (or seconds, or metres) a session climbs by.
-        #[serde(default = "one_step")]
+        #[serde(default = "one_step", skip_serializing_if = "is_one_step")]
         rep_step: i32,
     },
     /// One step a session, round and round: sets × reps at a fraction of
@@ -370,7 +375,7 @@ pub struct Formula {
     /// Names the other expressions can use, in any order (no cycles).
     #[serde(rename = "let")]
     pub lets: BTreeMap<String, String>,
-    /// None: the time budget gives the sets.
+    /// None: `sets.per_lift`.
     pub sets: Option<String>,
     pub reps: String,
     /// Pounds; snapped to what loads.
@@ -511,39 +516,22 @@ pub struct TimeOff {
     pub factor: f32,
 }
 
-/// How many working sets a lift gets from the time budget.
+/// How many working sets a lift gets.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Sets {
-    /// The working sets of a lift whose rule names none. 3 in a program
-    /// from before it existed (which handed them out by a time budget).
-    #[serde(default = "three")]
+    /// The working sets of a lift whose rule names none.
+    #[serde(default = "three", skip_serializing_if = "is_three")]
     pub per_lift: i32,
     /// An override that names no sets is held for this many.
     pub override_sets: i32,
-    /// No longer read: the time budget these sized sets by is gone. Kept
-    /// so stored programs read back as they were written.
-    #[serde(default = "sixty")]
-    pub default_budget_minutes: i32,
-    #[serde(default = "two")]
-    pub min: i32,
-    #[serde(default = "five")]
-    pub max: i32,
 }
 
 fn three() -> i32 {
     3
 }
 
-fn sixty() -> i32 {
-    60
-}
-
-fn two() -> i32 {
-    2
-}
-
-fn five() -> i32 {
-    5
+fn is_three(value: &i32) -> bool {
+    crate::skips(*value == three())
 }
 
 /// What a workout's parts cost until the user's own timings are learned.
@@ -598,18 +586,11 @@ pub struct Volume {
     pub window_days: i64,
     pub target_low: i32,
     pub target_high: i32,
-    /// A working set counts this much for each muscle after the first.
-    pub secondary_credit: f32,
     /// A template within this fraction of the best score is tied with it.
     pub tie_fraction: f32,
     /// What a drop or mini set counts toward a muscle's week, of a set.
-    #[serde(default = "half")]
+    #[serde(default = "half", skip_serializing_if = "is_half")]
     pub partial_credit: f32,
-    /// The built-in muscles' own bands, for apps from before `muscles`:
-    /// written from it ([`Program::normalize`]); read only in a program
-    /// that has no `muscles`.
-    #[serde(default)]
-    pub targets: BTreeMap<MuscleKind, Band>,
 }
 
 fn half() -> f32 {
@@ -666,21 +647,16 @@ impl Weekday {
         self as usize
     }
 
-    /// The day `unix` seconds falls on, `utc_offset` seconds east of UTC.
-    pub fn of(unix: i64, utc_offset: i64) -> Weekday {
+    /// The day unix ms `at_ms` falls on, `utc_offset` seconds east of UTC.
+    pub fn of(at_ms: i64, utc_offset: i64) -> Weekday {
         // 1 January 1970 was a Thursday.
-        let day = (unix + utc_offset).div_euclid(86_400);
+        let day = (at_ms + utc_offset * 1000).div_euclid(86_400_000);
         Weekday::ALL[(day + 3).rem_euclid(7) as usize]
     }
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Recovery {
-    /// The built-in muscles' hours, for apps from before `muscles`: written
-    /// from it ([`Program::normalize`]); read only in a program that has no
-    /// `muscles`.
-    #[serde(default)]
-    pub hours: BTreeMap<MuscleKind, i64>,
     /// A muscle without its own `recovery_hours` takes this.
     pub default_hours: i64,
     /// A set tires a muscle (starts its recovery) when it counts at least
@@ -778,102 +754,6 @@ impl EquipmentStyle {
     }
 }
 
-/// The ten muscles every program had before it had its own: what the
-/// legacy fields (`exercises[].muscles`, `volume.targets`,
-/// `recovery.hours`) can name, so apps from before muscles were the
-/// program's still read every program. A program's own muscles are
-/// [`MuscleDef`]s, named by key.
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[serde(rename_all = "snake_case")]
-pub enum MuscleKind {
-    Chest,
-    Back,
-    Shoulders,
-    Biceps,
-    Triceps,
-    Quads,
-    Hamstrings,
-    Glutes,
-    Calves,
-    Core,
-}
-
-impl MuscleKind {
-    /// In display order.
-    pub const ALL: [MuscleKind; 10] = [
-        MuscleKind::Chest,
-        MuscleKind::Back,
-        MuscleKind::Shoulders,
-        MuscleKind::Biceps,
-        MuscleKind::Triceps,
-        MuscleKind::Quads,
-        MuscleKind::Hamstrings,
-        MuscleKind::Glutes,
-        MuscleKind::Calves,
-        MuscleKind::Core,
-    ];
-
-    pub fn key(self) -> &'static str {
-        match self {
-            MuscleKind::Chest => "chest",
-            MuscleKind::Back => "back",
-            MuscleKind::Shoulders => "shoulders",
-            MuscleKind::Biceps => "biceps",
-            MuscleKind::Triceps => "triceps",
-            MuscleKind::Quads => "quads",
-            MuscleKind::Hamstrings => "hamstrings",
-            MuscleKind::Glutes => "glutes",
-            MuscleKind::Calves => "calves",
-            MuscleKind::Core => "core",
-        }
-    }
-
-    pub fn from_key(key: &str) -> Option<Self> {
-        MuscleKind::ALL.into_iter().find(|m| m.key() == key)
-    }
-
-    pub fn to_proto(self) -> MuscleGroup {
-        match self {
-            MuscleKind::Chest => MuscleGroup::Chest,
-            MuscleKind::Back => MuscleGroup::Back,
-            MuscleKind::Shoulders => MuscleGroup::Shoulders,
-            MuscleKind::Biceps => MuscleGroup::Biceps,
-            MuscleKind::Triceps => MuscleGroup::Triceps,
-            MuscleKind::Quads => MuscleGroup::Quads,
-            MuscleKind::Hamstrings => MuscleGroup::Hamstrings,
-            MuscleKind::Glutes => MuscleGroup::Glutes,
-            MuscleKind::Calves => MuscleGroup::Calves,
-            MuscleKind::Core => MuscleGroup::Core,
-        }
-    }
-
-    /// The muscle as a program from before muscles had it: its name, the
-    /// region it is in, and no numbers of its own.
-    fn legacy_def(self) -> MuscleDef {
-        let (name, short_name, region) = match self {
-            MuscleKind::Chest => ("Chest", "Chest", Region::Chest),
-            MuscleKind::Back => ("Back", "Back", Region::Back),
-            MuscleKind::Shoulders => ("Shoulders", "Delts", Region::Shoulders),
-            MuscleKind::Biceps => ("Biceps", "Biceps", Region::Arms),
-            MuscleKind::Triceps => ("Triceps", "Triceps", Region::Arms),
-            MuscleKind::Quads => ("Quads", "Quads", Region::Legs),
-            MuscleKind::Hamstrings => ("Hamstrings", "Hams", Region::Legs),
-            MuscleKind::Glutes => ("Glutes", "Glutes", Region::Glutes),
-            MuscleKind::Calves => ("Calves", "Calves", Region::Legs),
-            MuscleKind::Core => ("Core", "Core", Region::Core),
-        };
-        MuscleDef {
-            key: self.key().to_string(),
-            name: name.to_string(),
-            short_name: short_name.to_string(),
-            region,
-            tracked: true,
-            recovery_hours: None,
-            target: None,
-        }
-    }
-}
-
 /// Where on the body a muscle is: how the exercise picker groups lifts.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
@@ -909,20 +789,6 @@ impl Region {
             Region::Core => "core",
         }
     }
-
-    /// The built-in muscle an app from before muscles counts a lift of
-    /// this region as, when none of its muscles is built in.
-    pub fn legacy(self) -> MuscleKind {
-        match self {
-            Region::Chest => MuscleKind::Chest,
-            Region::Back => MuscleKind::Back,
-            Region::Shoulders => MuscleKind::Shoulders,
-            Region::Arms => MuscleKind::Biceps,
-            Region::Legs => MuscleKind::Quads,
-            Region::Glutes => MuscleKind::Glutes,
-            Region::Core => MuscleKind::Core,
-        }
-    }
 }
 
 /// One muscle the program counts: its weekly sets against a band, and its
@@ -938,7 +804,7 @@ pub struct MuscleDef {
     pub region: Region,
     /// Counted on Home and by the suggestion. One not tracked is still
     /// trained, and still recovers, but nothing aims at it.
-    #[serde(default = "yes")]
+    #[serde(default = "yes", skip_serializing_if = "is_yes")]
     pub tracked: bool,
     /// None: `recovery.default_hours`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -950,6 +816,10 @@ pub struct MuscleDef {
 
 fn yes() -> bool {
     true
+}
+
+fn is_yes(value: &bool) -> bool {
+    crate::skips(*value == yes())
 }
 
 /// What laying a workout's sets out reads from the program it was planned
@@ -996,7 +866,6 @@ fn unknown_exercise() -> &'static ExerciseDef {
         name: String::new(),
         short_name: String::new(),
         equipment: EquipmentStyle::Machine,
-        muscles: Vec::new(),
         weights: BTreeMap::new(),
         class: String::new(),
         progression: None,
@@ -1139,28 +1008,9 @@ impl Program {
         }
     }
 
-    /// The muscles it counts, in Home's order: its own, or (a program
-    /// from before it had them) the ten built-in ones with their numbers
-    /// from `volume.targets` and `recovery.hours`.
-    pub fn muscle_list(&self) -> Cow<'_, [MuscleDef]> {
-        if !self.muscles.is_empty() {
-            return Cow::Borrowed(&self.muscles);
-        }
-        Cow::Owned(
-            MuscleKind::ALL
-                .iter()
-                .map(|&kind| MuscleDef {
-                    recovery_hours: self.recovery.hours.get(&kind).copied(),
-                    target: self.volume.targets.get(&kind).copied(),
-                    ..kind.legacy_def()
-                })
-                .collect(),
-        )
-    }
-
     /// The muscle named `key`.
     pub fn muscle(&self, key: &str) -> Option<MuscleDef> {
-        self.muscle_list().iter().find(|m| m.key == key).cloned()
+        self.muscles.iter().find(|m| m.key == key).cloned()
     }
 
     /// The hours a muscle takes to recover.
@@ -1179,75 +1029,9 @@ impl Program {
             })
     }
 
-    /// The legacy fields written from the program's own: every muscle
-    /// listed (a program from before has the ten built-in ones), the
-    /// built-in muscles' bands and hours in `volume.targets` and
-    /// `recovery.hours`, and each weighted lift's built-in muscles in
-    /// `muscles`, so an app from before muscles were the program's reads
-    /// it and counts it as near as it can. Everything recorded is
-    /// normalized; reading one that isn't gives the same answers.
-    pub fn normalize(&mut self) {
-        if self.muscles.is_empty() {
-            self.muscles = self.muscle_list().into_owned();
-        }
-        self.recovery.hours = self
-            .muscles
-            .iter()
-            .filter_map(|m| Some((MuscleKind::from_key(&m.key)?, m.recovery_hours?)))
-            .collect();
-        self.volume.targets = self
-            .muscles
-            .iter()
-            .filter_map(|m| Some((MuscleKind::from_key(&m.key)?, m.target?)))
-            .collect();
-        let regions: BTreeMap<String, Region> = self
-            .muscles
-            .iter()
-            .map(|m| (m.key.clone(), m.region))
-            .collect();
-        for e in &mut self.exercises {
-            if e.weights.is_empty() {
-                continue;
-            }
-            let ordered = ordered_weights(&e.weights, &self.muscles);
-            // The built-in ones it trains (at least `recovery.min_credit`),
-            // which an older app counts 1 for the first and
-            // `secondary_credit` after; else the most of any built in.
-            let built_in = |min: f32| -> Vec<MuscleKind> {
-                ordered
-                    .iter()
-                    .filter(|(_, w)| *w >= min)
-                    .filter_map(|(key, _)| MuscleKind::from_key(key))
-                    .collect()
-            };
-            let mut legacy = built_in(self.recovery.min_credit);
-            if legacy.is_empty() {
-                legacy = built_in(0.0).into_iter().take(1).collect();
-            }
-            if legacy.is_empty() {
-                // None built in: the region of its main muscle.
-                if let Some(region) = ordered.first().and_then(|(k, _)| regions.get(k)) {
-                    legacy.push(region.legacy());
-                }
-            }
-            if !legacy.is_empty() {
-                e.muscles = legacy;
-            }
-        }
-    }
-
-    /// The program, normalized ([`Program::normalize`]).
-    pub fn normalized(&self) -> Program {
-        let mut p = self.clone();
-        p.normalize();
-        p
-    }
-
-    /// The document, as stored and as an assistant reads it.
-    /// The whole document, its muscles listed (an older program's from
-    /// its legacy fields), as the app and an assistant read it.
+    /// The whole document, as an assistant reads it.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(&self.normalized()).expect("a program serialises")
+        serde_json::to_string_pretty(self).expect("a program serialises")
     }
 
     /// The rules laying out a workout of `exercises` reads.

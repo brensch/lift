@@ -140,24 +140,25 @@ class Workout extends $pb.GeneratedMessage {
   factory Workout({
     $core.String? id,
     $core.String? name,
-    $fixnum.Int64? startTime,
-    $fixnum.Int64? endTime,
+    $fixnum.Int64? startedAtMs,
+    $fixnum.Int64? endedAtMs,
     $core.String? sessionId,
     $core.String? templateId,
     $core.String? liftingSetId,
-    $fixnum.Int64? liftingStartedAt,
+    $fixnum.Int64? liftingStartedAtMs,
     $core.String? motivation,
     $core.Iterable<WorkoutNote>? notes,
   }) {
     final result = create();
     if (id != null) result.id = id;
     if (name != null) result.name = name;
-    if (startTime != null) result.startTime = startTime;
-    if (endTime != null) result.endTime = endTime;
+    if (startedAtMs != null) result.startedAtMs = startedAtMs;
+    if (endedAtMs != null) result.endedAtMs = endedAtMs;
     if (sessionId != null) result.sessionId = sessionId;
     if (templateId != null) result.templateId = templateId;
     if (liftingSetId != null) result.liftingSetId = liftingSetId;
-    if (liftingStartedAt != null) result.liftingStartedAt = liftingStartedAt;
+    if (liftingStartedAtMs != null)
+      result.liftingStartedAtMs = liftingStartedAtMs;
     if (motivation != null) result.motivation = motivation;
     if (notes != null) result.notes.addAll(notes);
     return result;
@@ -178,12 +179,12 @@ class Workout extends $pb.GeneratedMessage {
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'id')
     ..aOS(2, _omitFieldNames ? '' : 'name')
-    ..aInt64(3, _omitFieldNames ? '' : 'startTime')
-    ..aInt64(4, _omitFieldNames ? '' : 'endTime')
+    ..aInt64(3, _omitFieldNames ? '' : 'startedAtMs')
+    ..aInt64(4, _omitFieldNames ? '' : 'endedAtMs')
     ..aOS(5, _omitFieldNames ? '' : 'sessionId')
     ..aOS(6, _omitFieldNames ? '' : 'templateId')
     ..aOS(7, _omitFieldNames ? '' : 'liftingSetId')
-    ..aInt64(8, _omitFieldNames ? '' : 'liftingStartedAt')
+    ..aInt64(8, _omitFieldNames ? '' : 'liftingStartedAtMs')
     ..aOS(9, _omitFieldNames ? '' : 'motivation')
     ..pPM<WorkoutNote>(10, _omitFieldNames ? '' : 'notes',
         subBuilder: WorkoutNote.create)
@@ -226,22 +227,22 @@ class Workout extends $pb.GeneratedMessage {
   void clearName() => $_clearField(2);
 
   @$pb.TagNumber(3)
-  $fixnum.Int64 get startTime => $_getI64(2);
+  $fixnum.Int64 get startedAtMs => $_getI64(2);
   @$pb.TagNumber(3)
-  set startTime($fixnum.Int64 value) => $_setInt64(2, value);
+  set startedAtMs($fixnum.Int64 value) => $_setInt64(2, value);
   @$pb.TagNumber(3)
-  $core.bool hasStartTime() => $_has(2);
+  $core.bool hasStartedAtMs() => $_has(2);
   @$pb.TagNumber(3)
-  void clearStartTime() => $_clearField(3);
+  void clearStartedAtMs() => $_clearField(3);
 
   @$pb.TagNumber(4)
-  $fixnum.Int64 get endTime => $_getI64(3);
+  $fixnum.Int64 get endedAtMs => $_getI64(3);
   @$pb.TagNumber(4)
-  set endTime($fixnum.Int64 value) => $_setInt64(3, value);
+  set endedAtMs($fixnum.Int64 value) => $_setInt64(3, value);
   @$pb.TagNumber(4)
-  $core.bool hasEndTime() => $_has(3);
+  $core.bool hasEndedAtMs() => $_has(3);
   @$pb.TagNumber(4)
-  void clearEndTime() => $_clearField(4);
+  void clearEndedAtMs() => $_clearField(4);
 
   @$pb.TagNumber(5)
   $core.String get sessionId => $_getSZ(4);
@@ -275,16 +276,15 @@ class Workout extends $pb.GeneratedMessage {
   void clearLiftingSetId() => $_clearField(7);
 
   @$pb.TagNumber(8)
-  $fixnum.Int64 get liftingStartedAt => $_getI64(7);
+  $fixnum.Int64 get liftingStartedAtMs => $_getI64(7);
   @$pb.TagNumber(8)
-  set liftingStartedAt($fixnum.Int64 value) => $_setInt64(7, value);
+  set liftingStartedAtMs($fixnum.Int64 value) => $_setInt64(7, value);
   @$pb.TagNumber(8)
-  $core.bool hasLiftingStartedAt() => $_has(7);
+  $core.bool hasLiftingStartedAtMs() => $_has(7);
   @$pb.TagNumber(8)
-  void clearLiftingStartedAt() => $_clearField(8);
+  void clearLiftingStartedAtMs() => $_clearField(8);
 
-  /// The workout's motivational quote, picked when it started and kept; ""
-  /// for a workout started before there were any.
+  /// The workout's motivational quote, picked when it started and kept.
   @$pb.TagNumber(9)
   $core.String get motivation => $_getSZ(8);
   @$pb.TagNumber(9)
@@ -305,13 +305,13 @@ class Workout extends $pb.GeneratedMessage {
 class WorkoutNote extends $pb.GeneratedMessage {
   factory WorkoutNote({
     $core.String? id,
-    $fixnum.Int64? at,
+    $fixnum.Int64? atMs,
     $core.String? text,
     $core.String? setId,
   }) {
     final result = create();
     if (id != null) result.id = id;
-    if (at != null) result.at = at;
+    if (atMs != null) result.atMs = atMs;
     if (text != null) result.text = text;
     if (setId != null) result.setId = setId;
     return result;
@@ -331,7 +331,7 @@ class WorkoutNote extends $pb.GeneratedMessage {
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'id')
-    ..aInt64(2, _omitFieldNames ? '' : 'at')
+    ..aInt64(2, _omitFieldNames ? '' : 'atMs')
     ..aOS(3, _omitFieldNames ? '' : 'text')
     ..aOS(4, _omitFieldNames ? '' : 'setId')
     ..hasRequiredFields = false;
@@ -366,13 +366,13 @@ class WorkoutNote extends $pb.GeneratedMessage {
 
   /// When it was written (Unix seconds).
   @$pb.TagNumber(2)
-  $fixnum.Int64 get at => $_getI64(1);
+  $fixnum.Int64 get atMs => $_getI64(1);
   @$pb.TagNumber(2)
-  set at($fixnum.Int64 value) => $_setInt64(1, value);
+  set atMs($fixnum.Int64 value) => $_setInt64(1, value);
   @$pb.TagNumber(2)
-  $core.bool hasAt() => $_has(1);
+  $core.bool hasAtMs() => $_has(1);
   @$pb.TagNumber(2)
-  void clearAt() => $_clearField(2);
+  void clearAtMs() => $_clearField(2);
 
   @$pb.TagNumber(3)
   $core.String get text => $_getSZ(2);
@@ -400,7 +400,7 @@ class PastNote extends $pb.GeneratedMessage {
   factory PastNote({
     $core.String? exercise,
     $core.String? text,
-    $fixnum.Int64? at,
+    $fixnum.Int64? atMs,
     $core.String? workoutId,
     $core.double? weight,
     $core.int? reps,
@@ -408,7 +408,7 @@ class PastNote extends $pb.GeneratedMessage {
     final result = create();
     if (exercise != null) result.exercise = exercise;
     if (text != null) result.text = text;
-    if (at != null) result.at = at;
+    if (atMs != null) result.atMs = atMs;
     if (workoutId != null) result.workoutId = workoutId;
     if (weight != null) result.weight = weight;
     if (reps != null) result.reps = reps;
@@ -430,7 +430,7 @@ class PastNote extends $pb.GeneratedMessage {
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'exercise')
     ..aOS(2, _omitFieldNames ? '' : 'text')
-    ..aInt64(3, _omitFieldNames ? '' : 'at')
+    ..aInt64(3, _omitFieldNames ? '' : 'atMs')
     ..aOS(4, _omitFieldNames ? '' : 'workoutId')
     ..aD(5, _omitFieldNames ? '' : 'weight', fieldType: $pb.PbFieldType.OF)
     ..aI(6, _omitFieldNames ? '' : 'reps')
@@ -473,13 +473,13 @@ class PastNote extends $pb.GeneratedMessage {
   void clearText() => $_clearField(2);
 
   @$pb.TagNumber(3)
-  $fixnum.Int64 get at => $_getI64(2);
+  $fixnum.Int64 get atMs => $_getI64(2);
   @$pb.TagNumber(3)
-  set at($fixnum.Int64 value) => $_setInt64(2, value);
+  set atMs($fixnum.Int64 value) => $_setInt64(2, value);
   @$pb.TagNumber(3)
-  $core.bool hasAt() => $_has(2);
+  $core.bool hasAtMs() => $_has(2);
   @$pb.TagNumber(3)
-  void clearAt() => $_clearField(3);
+  void clearAtMs() => $_clearField(3);
 
   @$pb.TagNumber(4)
   $core.String get workoutId => $_getSZ(3);
@@ -923,7 +923,7 @@ class ProposedSet extends $pb.GeneratedMessage {
   void clearEverySeconds() => $_clearField(25);
 
   /// Its weight as a share of the lift's working weight (a back-off, a
-  /// drop, a pyramid step): a new working weight scales it. 0 reads as 1.
+  /// drop, a pyramid step): a new working weight scales it.
   @$pb.TagNumber(26)
   $core.double get fraction => $_getN(19);
   @$pb.TagNumber(26)
@@ -973,9 +973,9 @@ class CompletedSet extends $pb.GeneratedMessage {
     $core.String? proposedSetId,
     $core.int? actualReps,
     $core.double? actualWeight,
-    $fixnum.Int64? endedAt,
-    $fixnum.Int64? restUntil,
-    $fixnum.Int64? startedAt,
+    $fixnum.Int64? endedAtMs,
+    $fixnum.Int64? restUntilMs,
+    $fixnum.Int64? startedAtMs,
     RepsLeft? repsLeft,
     $core.double? jumpLb,
   }) {
@@ -985,9 +985,9 @@ class CompletedSet extends $pb.GeneratedMessage {
     if (proposedSetId != null) result.proposedSetId = proposedSetId;
     if (actualReps != null) result.actualReps = actualReps;
     if (actualWeight != null) result.actualWeight = actualWeight;
-    if (endedAt != null) result.endedAt = endedAt;
-    if (restUntil != null) result.restUntil = restUntil;
-    if (startedAt != null) result.startedAt = startedAt;
+    if (endedAtMs != null) result.endedAtMs = endedAtMs;
+    if (restUntilMs != null) result.restUntilMs = restUntilMs;
+    if (startedAtMs != null) result.startedAtMs = startedAtMs;
     if (repsLeft != null) result.repsLeft = repsLeft;
     if (jumpLb != null) result.jumpLb = jumpLb;
     return result;
@@ -1012,9 +1012,9 @@ class CompletedSet extends $pb.GeneratedMessage {
     ..aI(4, _omitFieldNames ? '' : 'actualReps')
     ..aD(5, _omitFieldNames ? '' : 'actualWeight',
         fieldType: $pb.PbFieldType.OF)
-    ..aInt64(7, _omitFieldNames ? '' : 'endedAt')
-    ..aInt64(8, _omitFieldNames ? '' : 'restUntil')
-    ..aInt64(11, _omitFieldNames ? '' : 'startedAt')
+    ..aInt64(7, _omitFieldNames ? '' : 'endedAtMs')
+    ..aInt64(8, _omitFieldNames ? '' : 'restUntilMs')
+    ..aInt64(11, _omitFieldNames ? '' : 'startedAtMs')
     ..aE<RepsLeft>(12, _omitFieldNames ? '' : 'repsLeft',
         enumValues: RepsLeft.values)
     ..aD(13, _omitFieldNames ? '' : 'jumpLb', fieldType: $pb.PbFieldType.OF)
@@ -1085,33 +1085,33 @@ class CompletedSet extends $pb.GeneratedMessage {
   void clearActualWeight() => $_clearField(5);
 
   @$pb.TagNumber(7)
-  $fixnum.Int64 get endedAt => $_getI64(5);
+  $fixnum.Int64 get endedAtMs => $_getI64(5);
   @$pb.TagNumber(7)
-  set endedAt($fixnum.Int64 value) => $_setInt64(5, value);
+  set endedAtMs($fixnum.Int64 value) => $_setInt64(5, value);
   @$pb.TagNumber(7)
-  $core.bool hasEndedAt() => $_has(5);
+  $core.bool hasEndedAtMs() => $_has(5);
   @$pb.TagNumber(7)
-  void clearEndedAt() => $_clearField(7);
+  void clearEndedAtMs() => $_clearField(7);
 
   @$pb.TagNumber(8)
-  $fixnum.Int64 get restUntil => $_getI64(6);
+  $fixnum.Int64 get restUntilMs => $_getI64(6);
   @$pb.TagNumber(8)
-  set restUntil($fixnum.Int64 value) => $_setInt64(6, value);
+  set restUntilMs($fixnum.Int64 value) => $_setInt64(6, value);
   @$pb.TagNumber(8)
-  $core.bool hasRestUntil() => $_has(6);
+  $core.bool hasRestUntilMs() => $_has(6);
   @$pb.TagNumber(8)
-  void clearRestUntil() => $_clearField(8);
+  void clearRestUntilMs() => $_clearField(8);
 
   /// When the set was started (its StartSet), 0 if it was done without
   /// one. Lifting is started_at → ended_at.
   @$pb.TagNumber(11)
-  $fixnum.Int64 get startedAt => $_getI64(7);
+  $fixnum.Int64 get startedAtMs => $_getI64(7);
   @$pb.TagNumber(11)
-  set startedAt($fixnum.Int64 value) => $_setInt64(7, value);
+  set startedAtMs($fixnum.Int64 value) => $_setInt64(7, value);
   @$pb.TagNumber(11)
-  $core.bool hasStartedAt() => $_has(7);
+  $core.bool hasStartedAtMs() => $_has(7);
   @$pb.TagNumber(11)
-  void clearStartedAt() => $_clearField(11);
+  void clearStartedAtMs() => $_clearField(11);
 
   /// A calibration rung done in full: the user's answer to "how many more
   /// could you have done?" (AnswerRungRequest). Unspecified when unanswered.
@@ -1146,10 +1146,7 @@ class PlanReason extends $pb.GeneratedMessage {
     $core.int? daysOff,
     $core.String? workoutId,
     $core.String? setId,
-    $fixnum.Int64? at,
-    $core.int? budgetMinutes,
-    $1.MuscleGroup? muscle,
-    $core.double? weeklySets,
+    $fixnum.Int64? atMs,
     PlanChangeCause? cause,
     $core.int? repsBefore,
     $core.int? repsAfter,
@@ -1167,10 +1164,7 @@ class PlanReason extends $pb.GeneratedMessage {
     if (daysOff != null) result.daysOff = daysOff;
     if (workoutId != null) result.workoutId = workoutId;
     if (setId != null) result.setId = setId;
-    if (at != null) result.at = at;
-    if (budgetMinutes != null) result.budgetMinutes = budgetMinutes;
-    if (muscle != null) result.muscle = muscle;
-    if (weeklySets != null) result.weeklySets = weeklySets;
+    if (atMs != null) result.atMs = atMs;
     if (cause != null) result.cause = cause;
     if (repsBefore != null) result.repsBefore = repsBefore;
     if (repsAfter != null) result.repsAfter = repsAfter;
@@ -1203,11 +1197,7 @@ class PlanReason extends $pb.GeneratedMessage {
     ..aI(4, _omitFieldNames ? '' : 'daysOff')
     ..aOS(5, _omitFieldNames ? '' : 'workoutId')
     ..aOS(6, _omitFieldNames ? '' : 'setId')
-    ..aInt64(7, _omitFieldNames ? '' : 'at')
-    ..aI(8, _omitFieldNames ? '' : 'budgetMinutes')
-    ..aE<$1.MuscleGroup>(9, _omitFieldNames ? '' : 'muscle',
-        enumValues: $1.MuscleGroup.values)
-    ..aD(10, _omitFieldNames ? '' : 'weeklySets', fieldType: $pb.PbFieldType.OF)
+    ..aInt64(7, _omitFieldNames ? '' : 'atMs')
     ..aE<PlanChangeCause>(11, _omitFieldNames ? '' : 'cause',
         enumValues: PlanChangeCause.values)
     ..aI(12, _omitFieldNames ? '' : 'repsBefore')
@@ -1249,7 +1239,6 @@ class PlanReason extends $pb.GeneratedMessage {
 
   /// The estimated max (rep max for bodyweight) before and after the step.
   /// FIRST_TIME: the starting weight and the ramp's first rung.
-  /// SETS_FROM_TIME: the sets every lift starts with, and this lift's.
   @$pb.TagNumber(2)
   $core.double get before => $_getN(1);
   @$pb.TagNumber(2)
@@ -1301,128 +1290,99 @@ class PlanReason extends $pb.GeneratedMessage {
   /// When the step's source happened (Unix seconds): the session's end, or
   /// the override.
   @$pb.TagNumber(7)
-  $fixnum.Int64 get at => $_getI64(6);
+  $fixnum.Int64 get atMs => $_getI64(6);
   @$pb.TagNumber(7)
-  set at($fixnum.Int64 value) => $_setInt64(6, value);
+  set atMs($fixnum.Int64 value) => $_setInt64(6, value);
   @$pb.TagNumber(7)
-  $core.bool hasAt() => $_has(6);
+  $core.bool hasAtMs() => $_has(6);
   @$pb.TagNumber(7)
-  void clearAt() => $_clearField(7);
-
-  /// SETS_FROM_TIME: the budget, this lift's primary muscle and its hard
-  /// sets this week before the workout.
-  @$pb.TagNumber(8)
-  $core.int get budgetMinutes => $_getIZ(7);
-  @$pb.TagNumber(8)
-  set budgetMinutes($core.int value) => $_setSignedInt32(7, value);
-  @$pb.TagNumber(8)
-  $core.bool hasBudgetMinutes() => $_has(7);
-  @$pb.TagNumber(8)
-  void clearBudgetMinutes() => $_clearField(8);
-
-  @$pb.TagNumber(9)
-  $1.MuscleGroup get muscle => $_getN(8);
-  @$pb.TagNumber(9)
-  set muscle($1.MuscleGroup value) => $_setField(9, value);
-  @$pb.TagNumber(9)
-  $core.bool hasMuscle() => $_has(8);
-  @$pb.TagNumber(9)
-  void clearMuscle() => $_clearField(9);
-
-  @$pb.TagNumber(10)
-  $core.double get weeklySets => $_getN(9);
-  @$pb.TagNumber(10)
-  set weeklySets($core.double value) => $_setFloat(9, value);
-  @$pb.TagNumber(10)
-  $core.bool hasWeeklySets() => $_has(9);
-  @$pb.TagNumber(10)
-  void clearWeeklySets() => $_clearField(10);
+  void clearAtMs() => $_clearField(7);
 
   /// WEIGHT_UP .. SAME_AS_LAST: why, and last time's reps and sets against
   /// this plan's. HELD: STOPPED_EARLY or RUSHED, or unspecified (a lowered
   /// weight).
   @$pb.TagNumber(11)
-  PlanChangeCause get cause => $_getN(10);
+  PlanChangeCause get cause => $_getN(7);
   @$pb.TagNumber(11)
   set cause(PlanChangeCause value) => $_setField(11, value);
   @$pb.TagNumber(11)
-  $core.bool hasCause() => $_has(10);
+  $core.bool hasCause() => $_has(7);
   @$pb.TagNumber(11)
   void clearCause() => $_clearField(11);
 
   @$pb.TagNumber(12)
-  $core.int get repsBefore => $_getIZ(11);
+  $core.int get repsBefore => $_getIZ(8);
   @$pb.TagNumber(12)
-  set repsBefore($core.int value) => $_setSignedInt32(11, value);
+  set repsBefore($core.int value) => $_setSignedInt32(8, value);
   @$pb.TagNumber(12)
-  $core.bool hasRepsBefore() => $_has(11);
+  $core.bool hasRepsBefore() => $_has(8);
   @$pb.TagNumber(12)
   void clearRepsBefore() => $_clearField(12);
 
   @$pb.TagNumber(13)
-  $core.int get repsAfter => $_getIZ(12);
+  $core.int get repsAfter => $_getIZ(9);
   @$pb.TagNumber(13)
-  set repsAfter($core.int value) => $_setSignedInt32(12, value);
+  set repsAfter($core.int value) => $_setSignedInt32(9, value);
   @$pb.TagNumber(13)
-  $core.bool hasRepsAfter() => $_has(12);
+  $core.bool hasRepsAfter() => $_has(9);
   @$pb.TagNumber(13)
   void clearRepsAfter() => $_clearField(13);
 
   @$pb.TagNumber(14)
-  $core.int get setsBefore => $_getIZ(13);
+  $core.int get setsBefore => $_getIZ(10);
   @$pb.TagNumber(14)
-  set setsBefore($core.int value) => $_setSignedInt32(13, value);
+  set setsBefore($core.int value) => $_setSignedInt32(10, value);
   @$pb.TagNumber(14)
-  $core.bool hasSetsBefore() => $_has(13);
+  $core.bool hasSetsBefore() => $_has(10);
   @$pb.TagNumber(14)
   void clearSetsBefore() => $_clearField(14);
 
   @$pb.TagNumber(15)
-  $core.int get setsAfter => $_getIZ(14);
+  $core.int get setsAfter => $_getIZ(11);
   @$pb.TagNumber(15)
-  set setsAfter($core.int value) => $_setSignedInt32(14, value);
+  set setsAfter($core.int value) => $_setSignedInt32(11, value);
   @$pb.TagNumber(15)
-  $core.bool hasSetsAfter() => $_has(14);
+  $core.bool hasSetsAfter() => $_has(11);
   @$pb.TagNumber(15)
   void clearSetsAfter() => $_clearField(15);
 
   /// RULE, FALLBACK: the progression's name in the program, and its note
   /// (or, FALLBACK, what went wrong).
   @$pb.TagNumber(16)
-  $core.String get rule => $_getSZ(15);
+  $core.String get rule => $_getSZ(12);
   @$pb.TagNumber(16)
-  set rule($core.String value) => $_setString(15, value);
+  set rule($core.String value) => $_setString(12, value);
   @$pb.TagNumber(16)
-  $core.bool hasRule() => $_has(15);
+  $core.bool hasRule() => $_has(12);
   @$pb.TagNumber(16)
   void clearRule() => $_clearField(16);
 
   @$pb.TagNumber(17)
-  $core.String get text => $_getSZ(16);
+  $core.String get text => $_getSZ(13);
   @$pb.TagNumber(17)
-  set text($core.String value) => $_setString(16, value);
+  set text($core.String value) => $_setString(13, value);
   @$pb.TagNumber(17)
-  $core.bool hasText() => $_has(16);
+  $core.bool hasText() => $_has(13);
   @$pb.TagNumber(17)
   void clearText() => $_clearField(17);
 
   /// DELOAD: the sessions missed in a row. CYCLE_STEP: the step, from 1, of
   /// `of`.
   @$pb.TagNumber(18)
-  $core.int get count => $_getIZ(17);
+  $core.int get count => $_getIZ(14);
   @$pb.TagNumber(18)
-  set count($core.int value) => $_setSignedInt32(17, value);
+  set count($core.int value) => $_setSignedInt32(14, value);
   @$pb.TagNumber(18)
-  $core.bool hasCount() => $_has(17);
+  $core.bool hasCount() => $_has(14);
   @$pb.TagNumber(18)
   void clearCount() => $_clearField(18);
 
   @$pb.TagNumber(19)
-  $core.int get of => $_getIZ(18);
+  $core.int get of => $_getIZ(15);
   @$pb.TagNumber(19)
-  set of($core.int value) => $_setSignedInt32(18, value);
+  set of($core.int value) => $_setSignedInt32(15, value);
   @$pb.TagNumber(19)
-  $core.bool hasOf() => $_has(18);
+  $core.bool hasOf() => $_has(15);
   @$pb.TagNumber(19)
   void clearOf() => $_clearField(19);
 }
@@ -1513,7 +1473,7 @@ class PlannedSet extends $pb.GeneratedMessage {
   void clearReps() => $_clearField(2);
 
   /// Of the working weight; a drop's is already multiplied through the sets
-  /// before it. 0 reads as 1.
+  /// before it.
   @$pb.TagNumber(3)
   $core.double get fraction => $_getN(2);
   @$pb.TagNumber(3)
@@ -1668,7 +1628,6 @@ class ExerciseDecision extends $pb.GeneratedMessage {
     $core.int? repHigh,
     $core.double? max,
     $core.bool? calibration,
-    $core.int? budgetMinutes,
     $core.int? estimatedSeconds,
     $core.Iterable<PlanReason>? reasons,
     $core.String? exercise,
@@ -1691,7 +1650,6 @@ class ExerciseDecision extends $pb.GeneratedMessage {
     if (repHigh != null) result.repHigh = repHigh;
     if (max != null) result.max = max;
     if (calibration != null) result.calibration = calibration;
-    if (budgetMinutes != null) result.budgetMinutes = budgetMinutes;
     if (estimatedSeconds != null) result.estimatedSeconds = estimatedSeconds;
     if (reasons != null) result.reasons.addAll(reasons);
     if (exercise != null) result.exercise = exercise;
@@ -1728,7 +1686,6 @@ class ExerciseDecision extends $pb.GeneratedMessage {
     ..aI(8, _omitFieldNames ? '' : 'repHigh')
     ..aD(9, _omitFieldNames ? '' : 'max', fieldType: $pb.PbFieldType.OF)
     ..aOB(10, _omitFieldNames ? '' : 'calibration')
-    ..aI(11, _omitFieldNames ? '' : 'budgetMinutes')
     ..aI(12, _omitFieldNames ? '' : 'estimatedSeconds')
     ..pPM<PlanReason>(13, _omitFieldNames ? '' : 'reasons',
         subBuilder: PlanReason.create)
@@ -1852,35 +1809,26 @@ class ExerciseDecision extends $pb.GeneratedMessage {
   @$pb.TagNumber(10)
   void clearCalibration() => $_clearField(10);
 
-  @$pb.TagNumber(11)
-  $core.int get budgetMinutes => $_getIZ(9);
-  @$pb.TagNumber(11)
-  set budgetMinutes($core.int value) => $_setSignedInt32(9, value);
-  @$pb.TagNumber(11)
-  $core.bool hasBudgetMinutes() => $_has(9);
-  @$pb.TagNumber(11)
-  void clearBudgetMinutes() => $_clearField(11);
-
   /// This lift's share of the workout's estimated length: its sets, its
   /// warmups, and the move to it from the lift before.
   @$pb.TagNumber(12)
-  $core.int get estimatedSeconds => $_getIZ(10);
+  $core.int get estimatedSeconds => $_getIZ(9);
   @$pb.TagNumber(12)
-  set estimatedSeconds($core.int value) => $_setSignedInt32(10, value);
+  set estimatedSeconds($core.int value) => $_setSignedInt32(9, value);
   @$pb.TagNumber(12)
-  $core.bool hasEstimatedSeconds() => $_has(10);
+  $core.bool hasEstimatedSeconds() => $_has(9);
   @$pb.TagNumber(12)
   void clearEstimatedSeconds() => $_clearField(12);
 
   @$pb.TagNumber(13)
-  $pb.PbList<PlanReason> get reasons => $_getList(11);
+  $pb.PbList<PlanReason> get reasons => $_getList(10);
 
   @$pb.TagNumber(14)
-  $core.String get exercise => $_getSZ(12);
+  $core.String get exercise => $_getSZ(11);
   @$pb.TagNumber(14)
-  set exercise($core.String value) => $_setString(12, value);
+  set exercise($core.String value) => $_setString(11, value);
   @$pb.TagNumber(14)
-  $core.bool hasExercise() => $_has(12);
+  $core.bool hasExercise() => $_has(11);
   @$pb.TagNumber(14)
   void clearExercise() => $_clearField(14);
 
@@ -1888,20 +1836,20 @@ class ExerciseDecision extends $pb.GeneratedMessage {
   /// kind (`estimated_max`, `linear`, `double`, `fixed`, `cycle`,
   /// `formula`).
   @$pb.TagNumber(15)
-  $core.String get progression => $_getSZ(13);
+  $core.String get progression => $_getSZ(12);
   @$pb.TagNumber(15)
-  set progression($core.String value) => $_setString(13, value);
+  set progression($core.String value) => $_setString(12, value);
   @$pb.TagNumber(15)
-  $core.bool hasProgression() => $_has(13);
+  $core.bool hasProgression() => $_has(12);
   @$pb.TagNumber(15)
   void clearProgression() => $_clearField(15);
 
   @$pb.TagNumber(16)
-  $core.String get progressionKind => $_getSZ(14);
+  $core.String get progressionKind => $_getSZ(13);
   @$pb.TagNumber(16)
-  set progressionKind($core.String value) => $_setString(14, value);
+  set progressionKind($core.String value) => $_setString(13, value);
   @$pb.TagNumber(16)
-  $core.bool hasProgressionKind() => $_has(14);
+  $core.bool hasProgressionKind() => $_has(13);
   @$pb.TagNumber(16)
   void clearProgressionKind() => $_clearField(16);
 
@@ -1909,52 +1857,52 @@ class ExerciseDecision extends $pb.GeneratedMessage {
   /// the lift is in a group. Empty: `sets` identical sets of `reps` at
   /// `weight`, resting `rest_seconds`, as every decision before schemes.
   @$pb.TagNumber(17)
-  $pb.PbList<PlannedSet> get schemeSets => $_getList(15);
+  $pb.PbList<PlannedSet> get schemeSets => $_getList(14);
 
   @$pb.TagNumber(18)
-  Measure get measure => $_getN(16);
+  Measure get measure => $_getN(15);
   @$pb.TagNumber(18)
   set measure(Measure value) => $_setField(18, value);
   @$pb.TagNumber(18)
-  $core.bool hasMeasure() => $_has(16);
+  $core.bool hasMeasure() => $_has(15);
   @$pb.TagNumber(18)
   void clearMeasure() => $_clearField(18);
 
   @$pb.TagNumber(19)
-  $core.bool get perSide => $_getBF(17);
+  $core.bool get perSide => $_getBF(16);
   @$pb.TagNumber(19)
-  set perSide($core.bool value) => $_setBool(17, value);
+  set perSide($core.bool value) => $_setBool(16, value);
   @$pb.TagNumber(19)
-  $core.bool hasPerSide() => $_has(17);
+  $core.bool hasPerSide() => $_has(16);
   @$pb.TagNumber(19)
   void clearPerSide() => $_clearField(19);
 
   @$pb.TagNumber(20)
-  $core.String get tempo => $_getSZ(18);
+  $core.String get tempo => $_getSZ(17);
   @$pb.TagNumber(20)
-  set tempo($core.String value) => $_setString(18, value);
+  set tempo($core.String value) => $_setString(17, value);
   @$pb.TagNumber(20)
-  $core.bool hasTempo() => $_has(18);
+  $core.bool hasTempo() => $_has(17);
   @$pb.TagNumber(20)
   void clearTempo() => $_clearField(20);
 
   /// Its group within the workout ("" for none): the group's sets alternate.
   @$pb.TagNumber(21)
-  $core.String get group => $_getSZ(19);
+  $core.String get group => $_getSZ(18);
   @$pb.TagNumber(21)
-  set group($core.String value) => $_setString(19, value);
+  set group($core.String value) => $_setString(18, value);
   @$pb.TagNumber(21)
-  $core.bool hasGroup() => $_has(19);
+  $core.bool hasGroup() => $_has(18);
   @$pb.TagNumber(21)
   void clearGroup() => $_clearField(21);
 
   /// The scheme's name in the program, for reading the plan back.
   @$pb.TagNumber(22)
-  $core.String get scheme => $_getSZ(20);
+  $core.String get scheme => $_getSZ(19);
   @$pb.TagNumber(22)
-  set scheme($core.String value) => $_setString(20, value);
+  set scheme($core.String value) => $_setString(19, value);
   @$pb.TagNumber(22)
-  $core.bool hasScheme() => $_has(20);
+  $core.bool hasScheme() => $_has(19);
   @$pb.TagNumber(22)
   void clearScheme() => $_clearField(22);
 }
@@ -1962,14 +1910,14 @@ class ExerciseDecision extends $pb.GeneratedMessage {
 /// A weight changed during a workout, and why.
 class WeightChange extends $pb.GeneratedMessage {
   factory WeightChange({
-    $fixnum.Int64? at,
+    $fixnum.Int64? atMs,
     $core.String? fromSetId,
     $core.double? before,
     $core.double? after,
     WeightChangeCause? cause,
   }) {
     final result = create();
-    if (at != null) result.at = at;
+    if (atMs != null) result.atMs = atMs;
     if (fromSetId != null) result.fromSetId = fromSetId;
     if (before != null) result.before = before;
     if (after != null) result.after = after;
@@ -1990,7 +1938,7 @@ class WeightChange extends $pb.GeneratedMessage {
       _omitMessageNames ? '' : 'WeightChange',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
-    ..aInt64(1, _omitFieldNames ? '' : 'at')
+    ..aInt64(1, _omitFieldNames ? '' : 'atMs')
     ..aOS(2, _omitFieldNames ? '' : 'fromSetId')
     ..aD(3, _omitFieldNames ? '' : 'before', fieldType: $pb.PbFieldType.OF)
     ..aD(4, _omitFieldNames ? '' : 'after', fieldType: $pb.PbFieldType.OF)
@@ -2018,13 +1966,13 @@ class WeightChange extends $pb.GeneratedMessage {
   static WeightChange? _defaultInstance;
 
   @$pb.TagNumber(1)
-  $fixnum.Int64 get at => $_getI64(0);
+  $fixnum.Int64 get atMs => $_getI64(0);
   @$pb.TagNumber(1)
-  set at($fixnum.Int64 value) => $_setInt64(0, value);
+  set atMs($fixnum.Int64 value) => $_setInt64(0, value);
   @$pb.TagNumber(1)
-  $core.bool hasAt() => $_has(0);
+  $core.bool hasAtMs() => $_has(0);
   @$pb.TagNumber(1)
-  void clearAt() => $_clearField(1);
+  void clearAtMs() => $_clearField(1);
 
   /// The first set the new weight applies to (CORRECTION: the set fixed).
   @$pb.TagNumber(2)
@@ -2136,20 +2084,16 @@ class ExercisePlan extends $pb.GeneratedMessage {
   factory ExercisePlan({
     ExerciseDecision? decision,
     $core.bool? overridden,
-    $1.MuscleGroup? primaryMuscle,
     EquipmentKind? equipment,
-    $fixnum.Int64? lastPerformedAt,
+    $fixnum.Int64? lastPerformedAtMs,
     $core.double? step,
-    $core.String? primaryMuscleKey,
   }) {
     final result = create();
     if (decision != null) result.decision = decision;
     if (overridden != null) result.overridden = overridden;
-    if (primaryMuscle != null) result.primaryMuscle = primaryMuscle;
     if (equipment != null) result.equipment = equipment;
-    if (lastPerformedAt != null) result.lastPerformedAt = lastPerformedAt;
+    if (lastPerformedAtMs != null) result.lastPerformedAtMs = lastPerformedAtMs;
     if (step != null) result.step = step;
-    if (primaryMuscleKey != null) result.primaryMuscleKey = primaryMuscleKey;
     return result;
   }
 
@@ -2169,13 +2113,10 @@ class ExercisePlan extends $pb.GeneratedMessage {
     ..aOM<ExerciseDecision>(1, _omitFieldNames ? '' : 'decision',
         subBuilder: ExerciseDecision.create)
     ..aOB(2, _omitFieldNames ? '' : 'overridden')
-    ..aE<$1.MuscleGroup>(3, _omitFieldNames ? '' : 'primaryMuscle',
-        enumValues: $1.MuscleGroup.values)
     ..aE<EquipmentKind>(4, _omitFieldNames ? '' : 'equipment',
         enumValues: EquipmentKind.values)
-    ..aInt64(5, _omitFieldNames ? '' : 'lastPerformedAt')
+    ..aInt64(5, _omitFieldNames ? '' : 'lastPerformedAtMs')
     ..aD(7, _omitFieldNames ? '' : 'step', fieldType: $pb.PbFieldType.OF)
-    ..aOS(8, _omitFieldNames ? '' : 'primaryMuscleKey')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2218,69 +2159,49 @@ class ExercisePlan extends $pb.GeneratedMessage {
   @$pb.TagNumber(2)
   void clearOverridden() => $_clearField(2);
 
-  @$pb.TagNumber(3)
-  $1.MuscleGroup get primaryMuscle => $_getN(2);
-  @$pb.TagNumber(3)
-  set primaryMuscle($1.MuscleGroup value) => $_setField(3, value);
-  @$pb.TagNumber(3)
-  $core.bool hasPrimaryMuscle() => $_has(2);
-  @$pb.TagNumber(3)
-  void clearPrimaryMuscle() => $_clearField(3);
-
   @$pb.TagNumber(4)
-  EquipmentKind get equipment => $_getN(3);
+  EquipmentKind get equipment => $_getN(2);
   @$pb.TagNumber(4)
   set equipment(EquipmentKind value) => $_setField(4, value);
   @$pb.TagNumber(4)
-  $core.bool hasEquipment() => $_has(3);
+  $core.bool hasEquipment() => $_has(2);
   @$pb.TagNumber(4)
   void clearEquipment() => $_clearField(4);
 
   /// When it was last done (the session's end), 0 = never.
   @$pb.TagNumber(5)
-  $fixnum.Int64 get lastPerformedAt => $_getI64(4);
+  $fixnum.Int64 get lastPerformedAtMs => $_getI64(3);
   @$pb.TagNumber(5)
-  set lastPerformedAt($fixnum.Int64 value) => $_setInt64(4, value);
+  set lastPerformedAtMs($fixnum.Int64 value) => $_setInt64(3, value);
   @$pb.TagNumber(5)
-  $core.bool hasLastPerformedAt() => $_has(4);
+  $core.bool hasLastPerformedAtMs() => $_has(3);
   @$pb.TagNumber(5)
-  void clearLastPerformedAt() => $_clearField(5);
+  void clearLastPerformedAtMs() => $_clearField(5);
 
   /// One step of its weight (lb): what it goes up by. 0 for bodyweight,
   /// which goes up in reps.
   @$pb.TagNumber(7)
-  $core.double get step => $_getN(5);
+  $core.double get step => $_getN(4);
   @$pb.TagNumber(7)
-  set step($core.double value) => $_setFloat(5, value);
+  set step($core.double value) => $_setFloat(4, value);
   @$pb.TagNumber(7)
-  $core.bool hasStep() => $_has(5);
+  $core.bool hasStep() => $_has(4);
   @$pb.TagNumber(7)
   void clearStep() => $_clearField(7);
-
-  @$pb.TagNumber(8)
-  $core.String get primaryMuscleKey => $_getSZ(6);
-  @$pb.TagNumber(8)
-  set primaryMuscleKey($core.String value) => $_setString(6, value);
-  @$pb.TagNumber(8)
-  $core.bool hasPrimaryMuscleKey() => $_has(6);
-  @$pb.TagNumber(8)
-  void clearPrimaryMuscleKey() => $_clearField(8);
 }
 
 class StartWorkoutRequest extends $pb.GeneratedMessage {
   factory StartWorkoutRequest({
     $core.String? name,
-    $fixnum.Int64? startedAt,
+    $fixnum.Int64? startedAtMs,
     $core.String? templateId,
-    $core.int? budgetMinutes,
     $core.String? motivation,
     $core.Iterable<$core.String>? exercises,
   }) {
     final result = create();
     if (name != null) result.name = name;
-    if (startedAt != null) result.startedAt = startedAt;
+    if (startedAtMs != null) result.startedAtMs = startedAtMs;
     if (templateId != null) result.templateId = templateId;
-    if (budgetMinutes != null) result.budgetMinutes = budgetMinutes;
     if (motivation != null) result.motivation = motivation;
     if (exercises != null) result.exercises.addAll(exercises);
     return result;
@@ -2300,9 +2221,8 @@ class StartWorkoutRequest extends $pb.GeneratedMessage {
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'name')
-    ..aInt64(3, _omitFieldNames ? '' : 'startedAt')
+    ..aInt64(3, _omitFieldNames ? '' : 'startedAtMs')
     ..aOS(4, _omitFieldNames ? '' : 'templateId')
-    ..aI(7, _omitFieldNames ? '' : 'budgetMinutes')
     ..aOS(8, _omitFieldNames ? '' : 'motivation')
     ..pPS(9, _omitFieldNames ? '' : 'exercises')
     ..hasRequiredFields = false;
@@ -2336,13 +2256,13 @@ class StartWorkoutRequest extends $pb.GeneratedMessage {
   void clearName() => $_clearField(1);
 
   @$pb.TagNumber(3)
-  $fixnum.Int64 get startedAt => $_getI64(1);
+  $fixnum.Int64 get startedAtMs => $_getI64(1);
   @$pb.TagNumber(3)
-  set startedAt($fixnum.Int64 value) => $_setInt64(1, value);
+  set startedAtMs($fixnum.Int64 value) => $_setInt64(1, value);
   @$pb.TagNumber(3)
-  $core.bool hasStartedAt() => $_has(1);
+  $core.bool hasStartedAtMs() => $_has(1);
   @$pb.TagNumber(3)
-  void clearStartedAt() => $_clearField(3);
+  void clearStartedAtMs() => $_clearField(3);
 
   /// The template it starts from ("" = none); names the workout.
   @$pb.TagNumber(4)
@@ -2354,29 +2274,19 @@ class StartWorkoutRequest extends $pb.GeneratedMessage {
   @$pb.TagNumber(4)
   void clearTemplateId() => $_clearField(4);
 
-  /// The time the user has; 0 = the program's default.
-  @$pb.TagNumber(7)
-  $core.int get budgetMinutes => $_getIZ(3);
-  @$pb.TagNumber(7)
-  set budgetMinutes($core.int value) => $_setSignedInt32(3, value);
-  @$pb.TagNumber(7)
-  $core.bool hasBudgetMinutes() => $_has(3);
-  @$pb.TagNumber(7)
-  void clearBudgetMinutes() => $_clearField(7);
-
   /// The workout's motivational quote, picked by the app; kept as given.
   @$pb.TagNumber(8)
-  $core.String get motivation => $_getSZ(4);
+  $core.String get motivation => $_getSZ(3);
   @$pb.TagNumber(8)
-  set motivation($core.String value) => $_setString(4, value);
+  set motivation($core.String value) => $_setString(3, value);
   @$pb.TagNumber(8)
-  $core.bool hasMotivation() => $_has(4);
+  $core.bool hasMotivation() => $_has(3);
   @$pb.TagNumber(8)
   void clearMotivation() => $_clearField(8);
 
   /// The exercises, in order; empty means the template's.
   @$pb.TagNumber(9)
-  $pb.PbList<$core.String> get exercises => $_getList(5);
+  $pb.PbList<$core.String> get exercises => $_getList(4);
 }
 
 class StartWorkoutResponse extends $pb.GeneratedMessage {
@@ -2699,19 +2609,19 @@ class ExerciseSummary extends $pb.GeneratedMessage {
 class WorkoutSummary extends $pb.GeneratedMessage {
   factory WorkoutSummary({
     $core.double? totalVolume,
-    $fixnum.Int64? durationSeconds,
-    $fixnum.Int64? restingSeconds,
+    $fixnum.Int64? durationMs,
+    $fixnum.Int64? restingMs,
     $core.Iterable<ExerciseSummary>? exercises,
-    $fixnum.Int64? yappingSeconds,
-    $fixnum.Int64? liftingSeconds,
+    $fixnum.Int64? yappingMs,
+    $fixnum.Int64? liftingMs,
   }) {
     final result = create();
     if (totalVolume != null) result.totalVolume = totalVolume;
-    if (durationSeconds != null) result.durationSeconds = durationSeconds;
-    if (restingSeconds != null) result.restingSeconds = restingSeconds;
+    if (durationMs != null) result.durationMs = durationMs;
+    if (restingMs != null) result.restingMs = restingMs;
     if (exercises != null) result.exercises.addAll(exercises);
-    if (yappingSeconds != null) result.yappingSeconds = yappingSeconds;
-    if (liftingSeconds != null) result.liftingSeconds = liftingSeconds;
+    if (yappingMs != null) result.yappingMs = yappingMs;
+    if (liftingMs != null) result.liftingMs = liftingMs;
     return result;
   }
 
@@ -2729,12 +2639,12 @@ class WorkoutSummary extends $pb.GeneratedMessage {
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
     ..aD(1, _omitFieldNames ? '' : 'totalVolume', fieldType: $pb.PbFieldType.OF)
-    ..aInt64(2, _omitFieldNames ? '' : 'durationSeconds')
-    ..aInt64(4, _omitFieldNames ? '' : 'restingSeconds')
+    ..aInt64(2, _omitFieldNames ? '' : 'durationMs')
+    ..aInt64(4, _omitFieldNames ? '' : 'restingMs')
     ..pPM<ExerciseSummary>(8, _omitFieldNames ? '' : 'exercises',
         subBuilder: ExerciseSummary.create)
-    ..aInt64(9, _omitFieldNames ? '' : 'yappingSeconds')
-    ..aInt64(10, _omitFieldNames ? '' : 'liftingSeconds')
+    ..aInt64(9, _omitFieldNames ? '' : 'yappingMs')
+    ..aInt64(10, _omitFieldNames ? '' : 'liftingMs')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2766,22 +2676,22 @@ class WorkoutSummary extends $pb.GeneratedMessage {
   void clearTotalVolume() => $_clearField(1);
 
   @$pb.TagNumber(2)
-  $fixnum.Int64 get durationSeconds => $_getI64(1);
+  $fixnum.Int64 get durationMs => $_getI64(1);
   @$pb.TagNumber(2)
-  set durationSeconds($fixnum.Int64 value) => $_setInt64(1, value);
+  set durationMs($fixnum.Int64 value) => $_setInt64(1, value);
   @$pb.TagNumber(2)
-  $core.bool hasDurationSeconds() => $_has(1);
+  $core.bool hasDurationMs() => $_has(1);
   @$pb.TagNumber(2)
-  void clearDurationSeconds() => $_clearField(2);
+  void clearDurationMs() => $_clearField(2);
 
   @$pb.TagNumber(4)
-  $fixnum.Int64 get restingSeconds => $_getI64(2);
+  $fixnum.Int64 get restingMs => $_getI64(2);
   @$pb.TagNumber(4)
-  set restingSeconds($fixnum.Int64 value) => $_setInt64(2, value);
+  set restingMs($fixnum.Int64 value) => $_setInt64(2, value);
   @$pb.TagNumber(4)
-  $core.bool hasRestingSeconds() => $_has(2);
+  $core.bool hasRestingMs() => $_has(2);
   @$pb.TagNumber(4)
-  void clearRestingSeconds() => $_clearField(4);
+  void clearRestingMs() => $_clearField(4);
 
   @$pb.TagNumber(8)
   $pb.PbList<ExerciseSummary> get exercises => $_getList(3);
@@ -2790,23 +2700,23 @@ class WorkoutSummary extends $pb.GeneratedMessage {
   /// until the next set was started (or done, if it never was): the YAPPING
   /// state, summed.
   @$pb.TagNumber(9)
-  $fixnum.Int64 get yappingSeconds => $_getI64(4);
+  $fixnum.Int64 get yappingMs => $_getI64(4);
   @$pb.TagNumber(9)
-  set yappingSeconds($fixnum.Int64 value) => $_setInt64(4, value);
+  set yappingMs($fixnum.Int64 value) => $_setInt64(4, value);
   @$pb.TagNumber(9)
-  $core.bool hasYappingSeconds() => $_has(4);
+  $core.bool hasYappingMs() => $_has(4);
   @$pb.TagNumber(9)
-  void clearYappingSeconds() => $_clearField(9);
+  void clearYappingMs() => $_clearField(9);
 
   /// Start to Done, summed over every set that was started: LIFTING.
   @$pb.TagNumber(10)
-  $fixnum.Int64 get liftingSeconds => $_getI64(5);
+  $fixnum.Int64 get liftingMs => $_getI64(5);
   @$pb.TagNumber(10)
-  set liftingSeconds($fixnum.Int64 value) => $_setInt64(5, value);
+  set liftingMs($fixnum.Int64 value) => $_setInt64(5, value);
   @$pb.TagNumber(10)
-  $core.bool hasLiftingSeconds() => $_has(5);
+  $core.bool hasLiftingMs() => $_has(5);
   @$pb.TagNumber(10)
-  void clearLiftingSeconds() => $_clearField(10);
+  void clearLiftingMs() => $_clearField(10);
 }
 
 class GetWorkoutResponse extends $pb.GeneratedMessage {
@@ -3005,14 +2915,15 @@ class WorkoutStateSnapshot extends $pb.GeneratedMessage {
   factory WorkoutStateSnapshot({
     WorkoutState? state,
     ProposedSet? displaySet,
-    $fixnum.Int64? restUntil,
-    $fixnum.Int64? liftingStartedAt,
+    $fixnum.Int64? restUntilMs,
+    $fixnum.Int64? liftingStartedAtMs,
   }) {
     final result = create();
     if (state != null) result.state = state;
     if (displaySet != null) result.displaySet = displaySet;
-    if (restUntil != null) result.restUntil = restUntil;
-    if (liftingStartedAt != null) result.liftingStartedAt = liftingStartedAt;
+    if (restUntilMs != null) result.restUntilMs = restUntilMs;
+    if (liftingStartedAtMs != null)
+      result.liftingStartedAtMs = liftingStartedAtMs;
     return result;
   }
 
@@ -3033,8 +2944,8 @@ class WorkoutStateSnapshot extends $pb.GeneratedMessage {
         enumValues: WorkoutState.values)
     ..aOM<ProposedSet>(2, _omitFieldNames ? '' : 'displaySet',
         subBuilder: ProposedSet.create)
-    ..aInt64(4, _omitFieldNames ? '' : 'restUntil')
-    ..aInt64(7, _omitFieldNames ? '' : 'liftingStartedAt')
+    ..aInt64(4, _omitFieldNames ? '' : 'restUntilMs')
+    ..aInt64(7, _omitFieldNames ? '' : 'liftingStartedAtMs')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -3079,24 +2990,24 @@ class WorkoutStateSnapshot extends $pb.GeneratedMessage {
   /// When the last done set's rest ends: RESTING counts down to it, YAPPING
   /// counts up from it. 0 when READY or ALL_DONE.
   @$pb.TagNumber(4)
-  $fixnum.Int64 get restUntil => $_getI64(2);
+  $fixnum.Int64 get restUntilMs => $_getI64(2);
   @$pb.TagNumber(4)
-  set restUntil($fixnum.Int64 value) => $_setInt64(2, value);
+  set restUntilMs($fixnum.Int64 value) => $_setInt64(2, value);
   @$pb.TagNumber(4)
-  $core.bool hasRestUntil() => $_has(2);
+  $core.bool hasRestUntilMs() => $_has(2);
   @$pb.TagNumber(4)
-  void clearRestUntil() => $_clearField(4);
+  void clearRestUntilMs() => $_clearField(4);
 
   /// When LIFTING: when the set was started; the lifting timer counts up
   /// from it. 0 otherwise.
   @$pb.TagNumber(7)
-  $fixnum.Int64 get liftingStartedAt => $_getI64(3);
+  $fixnum.Int64 get liftingStartedAtMs => $_getI64(3);
   @$pb.TagNumber(7)
-  set liftingStartedAt($fixnum.Int64 value) => $_setInt64(3, value);
+  set liftingStartedAtMs($fixnum.Int64 value) => $_setInt64(3, value);
   @$pb.TagNumber(7)
-  $core.bool hasLiftingStartedAt() => $_has(3);
+  $core.bool hasLiftingStartedAtMs() => $_has(3);
   @$pb.TagNumber(7)
-  void clearLiftingStartedAt() => $_clearField(7);
+  void clearLiftingStartedAtMs() => $_clearField(7);
 }
 
 class WorkoutWithSummary extends $pb.GeneratedMessage {
@@ -3267,7 +3178,7 @@ class ListWorkoutSummariesResponse extends $pb.GeneratedMessage {
 /// One session's data point for one exercise (working sets only).
 class ExerciseProgressPoint extends $pb.GeneratedMessage {
   factory ExerciseProgressPoint({
-    $fixnum.Int64? date,
+    $fixnum.Int64? dateMs,
     $core.String? workoutId,
     $core.double? topWeight,
     $core.int? topReps,
@@ -3276,7 +3187,7 @@ class ExerciseProgressPoint extends $pb.GeneratedMessage {
     $core.double? estimatedMax,
   }) {
     final result = create();
-    if (date != null) result.date = date;
+    if (dateMs != null) result.dateMs = dateMs;
     if (workoutId != null) result.workoutId = workoutId;
     if (topWeight != null) result.topWeight = topWeight;
     if (topReps != null) result.topReps = topReps;
@@ -3299,7 +3210,7 @@ class ExerciseProgressPoint extends $pb.GeneratedMessage {
       _omitMessageNames ? '' : 'ExerciseProgressPoint',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
-    ..aInt64(1, _omitFieldNames ? '' : 'date')
+    ..aInt64(1, _omitFieldNames ? '' : 'dateMs')
     ..aOS(2, _omitFieldNames ? '' : 'workoutId')
     ..aD(3, _omitFieldNames ? '' : 'topWeight', fieldType: $pb.PbFieldType.OF)
     ..aI(4, _omitFieldNames ? '' : 'topReps')
@@ -3330,13 +3241,13 @@ class ExerciseProgressPoint extends $pb.GeneratedMessage {
   static ExerciseProgressPoint? _defaultInstance;
 
   @$pb.TagNumber(1)
-  $fixnum.Int64 get date => $_getI64(0);
+  $fixnum.Int64 get dateMs => $_getI64(0);
   @$pb.TagNumber(1)
-  set date($fixnum.Int64 value) => $_setInt64(0, value);
+  set dateMs($fixnum.Int64 value) => $_setInt64(0, value);
   @$pb.TagNumber(1)
-  $core.bool hasDate() => $_has(0);
+  $core.bool hasDateMs() => $_has(0);
   @$pb.TagNumber(1)
-  void clearDate() => $_clearField(1);
+  void clearDateMs() => $_clearField(1);
 
   @$pb.TagNumber(2)
   $core.String get workoutId => $_getSZ(1);
@@ -3527,13 +3438,13 @@ class GetExerciseProgressResponse extends $pb.GeneratedMessage {
     $core.Iterable<ExerciseProgress>? exercises,
     $core.int? workoutCount,
     $core.double? totalVolume,
-    $fixnum.Int64? since,
+    $fixnum.Int64? sinceMs,
   }) {
     final result = create();
     if (exercises != null) result.exercises.addAll(exercises);
     if (workoutCount != null) result.workoutCount = workoutCount;
     if (totalVolume != null) result.totalVolume = totalVolume;
-    if (since != null) result.since = since;
+    if (sinceMs != null) result.sinceMs = sinceMs;
     return result;
   }
 
@@ -3554,7 +3465,7 @@ class GetExerciseProgressResponse extends $pb.GeneratedMessage {
         subBuilder: ExerciseProgress.create)
     ..aI(2, _omitFieldNames ? '' : 'workoutCount')
     ..aD(3, _omitFieldNames ? '' : 'totalVolume', fieldType: $pb.PbFieldType.OF)
-    ..aInt64(4, _omitFieldNames ? '' : 'since')
+    ..aInt64(4, _omitFieldNames ? '' : 'sinceMs')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -3601,13 +3512,13 @@ class GetExerciseProgressResponse extends $pb.GeneratedMessage {
   void clearTotalVolume() => $_clearField(3);
 
   @$pb.TagNumber(4)
-  $fixnum.Int64 get since => $_getI64(3);
+  $fixnum.Int64 get sinceMs => $_getI64(3);
   @$pb.TagNumber(4)
-  set since($fixnum.Int64 value) => $_setInt64(3, value);
+  set sinceMs($fixnum.Int64 value) => $_setInt64(3, value);
   @$pb.TagNumber(4)
-  $core.bool hasSince() => $_has(3);
+  $core.bool hasSinceMs() => $_has(3);
   @$pb.TagNumber(4)
-  void clearSince() => $_clearField(4);
+  void clearSinceMs() => $_clearField(4);
 }
 
 /// Append one block of sets per exercise, laid out from its decision.
@@ -4182,12 +4093,12 @@ class StartSetRequest extends $pb.GeneratedMessage {
   factory StartSetRequest({
     $core.String? workoutId,
     $core.String? proposedSetId,
-    $fixnum.Int64? startedAt,
+    $fixnum.Int64? startedAtMs,
   }) {
     final result = create();
     if (workoutId != null) result.workoutId = workoutId;
     if (proposedSetId != null) result.proposedSetId = proposedSetId;
-    if (startedAt != null) result.startedAt = startedAt;
+    if (startedAtMs != null) result.startedAtMs = startedAtMs;
     return result;
   }
 
@@ -4206,7 +4117,7 @@ class StartSetRequest extends $pb.GeneratedMessage {
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'workoutId')
     ..aOS(2, _omitFieldNames ? '' : 'proposedSetId')
-    ..aInt64(3, _omitFieldNames ? '' : 'startedAt')
+    ..aInt64(3, _omitFieldNames ? '' : 'startedAtMs')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -4247,13 +4158,13 @@ class StartSetRequest extends $pb.GeneratedMessage {
   void clearProposedSetId() => $_clearField(2);
 
   @$pb.TagNumber(3)
-  $fixnum.Int64 get startedAt => $_getI64(2);
+  $fixnum.Int64 get startedAtMs => $_getI64(2);
   @$pb.TagNumber(3)
-  set startedAt($fixnum.Int64 value) => $_setInt64(2, value);
+  set startedAtMs($fixnum.Int64 value) => $_setInt64(2, value);
   @$pb.TagNumber(3)
-  $core.bool hasStartedAt() => $_has(2);
+  $core.bool hasStartedAtMs() => $_has(2);
   @$pb.TagNumber(3)
-  void clearStartedAt() => $_clearField(3);
+  void clearStartedAtMs() => $_clearField(3);
 }
 
 class CompleteSetRequest extends $pb.GeneratedMessage {
@@ -4262,14 +4173,14 @@ class CompleteSetRequest extends $pb.GeneratedMessage {
     $core.String? proposedSetId,
     $core.int? actualReps,
     $core.double? actualWeight,
-    $fixnum.Int64? completedAt,
+    $fixnum.Int64? completedAtMs,
   }) {
     final result = create();
     if (workoutId != null) result.workoutId = workoutId;
     if (proposedSetId != null) result.proposedSetId = proposedSetId;
     if (actualReps != null) result.actualReps = actualReps;
     if (actualWeight != null) result.actualWeight = actualWeight;
-    if (completedAt != null) result.completedAt = completedAt;
+    if (completedAtMs != null) result.completedAtMs = completedAtMs;
     return result;
   }
 
@@ -4291,7 +4202,7 @@ class CompleteSetRequest extends $pb.GeneratedMessage {
     ..aI(3, _omitFieldNames ? '' : 'actualReps')
     ..aD(4, _omitFieldNames ? '' : 'actualWeight',
         fieldType: $pb.PbFieldType.OF)
-    ..aInt64(5, _omitFieldNames ? '' : 'completedAt')
+    ..aInt64(5, _omitFieldNames ? '' : 'completedAtMs')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -4350,13 +4261,13 @@ class CompleteSetRequest extends $pb.GeneratedMessage {
   void clearActualWeight() => $_clearField(4);
 
   @$pb.TagNumber(5)
-  $fixnum.Int64 get completedAt => $_getI64(4);
+  $fixnum.Int64 get completedAtMs => $_getI64(4);
   @$pb.TagNumber(5)
-  set completedAt($fixnum.Int64 value) => $_setInt64(4, value);
+  set completedAtMs($fixnum.Int64 value) => $_setInt64(4, value);
   @$pb.TagNumber(5)
-  $core.bool hasCompletedAt() => $_has(4);
+  $core.bool hasCompletedAtMs() => $_has(4);
   @$pb.TagNumber(5)
-  void clearCompletedAt() => $_clearField(5);
+  void clearCompletedAtMs() => $_clearField(5);
 }
 
 class DeleteCompletedSetRequest extends $pb.GeneratedMessage {
@@ -4522,11 +4433,11 @@ class EditCompletedSetRequest extends $pb.GeneratedMessage {
 class EndWorkoutRequest extends $pb.GeneratedMessage {
   factory EndWorkoutRequest({
     $core.String? workoutId,
-    $fixnum.Int64? endedAt,
+    $fixnum.Int64? endedAtMs,
   }) {
     final result = create();
     if (workoutId != null) result.workoutId = workoutId;
-    if (endedAt != null) result.endedAt = endedAt;
+    if (endedAtMs != null) result.endedAtMs = endedAtMs;
     return result;
   }
 
@@ -4544,7 +4455,7 @@ class EndWorkoutRequest extends $pb.GeneratedMessage {
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'workoutId')
-    ..aInt64(2, _omitFieldNames ? '' : 'endedAt')
+    ..aInt64(2, _omitFieldNames ? '' : 'endedAtMs')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -4576,13 +4487,13 @@ class EndWorkoutRequest extends $pb.GeneratedMessage {
   void clearWorkoutId() => $_clearField(1);
 
   @$pb.TagNumber(2)
-  $fixnum.Int64 get endedAt => $_getI64(1);
+  $fixnum.Int64 get endedAtMs => $_getI64(1);
   @$pb.TagNumber(2)
-  set endedAt($fixnum.Int64 value) => $_setInt64(1, value);
+  set endedAtMs($fixnum.Int64 value) => $_setInt64(1, value);
   @$pb.TagNumber(2)
-  $core.bool hasEndedAt() => $_has(1);
+  $core.bool hasEndedAtMs() => $_has(1);
   @$pb.TagNumber(2)
-  void clearEndedAt() => $_clearField(2);
+  void clearEndedAtMs() => $_clearField(2);
 }
 
 /// Throw a workout away, under way or finished: it is gone from the account
@@ -5456,14 +5367,12 @@ class AddLibraryTemplatesResponse extends $pb.GeneratedMessage {
 /// (1 a whole set); warmups and cancelled sets count 0.
 class MuscleVolume extends $pb.GeneratedMessage {
   factory MuscleVolume({
-    $1.MuscleGroup? muscle,
     $core.double? completedSets7d,
     $core.int? targetLow,
     $core.int? targetHigh,
     $core.String? key,
   }) {
     final result = create();
-    if (muscle != null) result.muscle = muscle;
     if (completedSets7d != null) result.completedSets7d = completedSets7d;
     if (targetLow != null) result.targetLow = targetLow;
     if (targetHigh != null) result.targetHigh = targetHigh;
@@ -5484,8 +5393,6 @@ class MuscleVolume extends $pb.GeneratedMessage {
       _omitMessageNames ? '' : 'MuscleVolume',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
-    ..aE<$1.MuscleGroup>(1, _omitFieldNames ? '' : 'muscle',
-        enumValues: $1.MuscleGroup.values)
     ..aD(2, _omitFieldNames ? '' : 'completedSets7d',
         protoName: 'completed_sets_7d', fieldType: $pb.PbFieldType.OF)
     ..aI(3, _omitFieldNames ? '' : 'targetLow')
@@ -5512,50 +5419,39 @@ class MuscleVolume extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<MuscleVolume>(create);
   static MuscleVolume? _defaultInstance;
 
-  /// The built-in muscle, or unspecified for one of the program's own: key
-  /// says which, always.
-  @$pb.TagNumber(1)
-  $1.MuscleGroup get muscle => $_getN(0);
-  @$pb.TagNumber(1)
-  set muscle($1.MuscleGroup value) => $_setField(1, value);
-  @$pb.TagNumber(1)
-  $core.bool hasMuscle() => $_has(0);
-  @$pb.TagNumber(1)
-  void clearMuscle() => $_clearField(1);
-
   @$pb.TagNumber(2)
-  $core.double get completedSets7d => $_getN(1);
+  $core.double get completedSets7d => $_getN(0);
   @$pb.TagNumber(2)
-  set completedSets7d($core.double value) => $_setFloat(1, value);
+  set completedSets7d($core.double value) => $_setFloat(0, value);
   @$pb.TagNumber(2)
-  $core.bool hasCompletedSets7d() => $_has(1);
+  $core.bool hasCompletedSets7d() => $_has(0);
   @$pb.TagNumber(2)
   void clearCompletedSets7d() => $_clearField(2);
 
   @$pb.TagNumber(3)
-  $core.int get targetLow => $_getIZ(2);
+  $core.int get targetLow => $_getIZ(1);
   @$pb.TagNumber(3)
-  set targetLow($core.int value) => $_setSignedInt32(2, value);
+  set targetLow($core.int value) => $_setSignedInt32(1, value);
   @$pb.TagNumber(3)
-  $core.bool hasTargetLow() => $_has(2);
+  $core.bool hasTargetLow() => $_has(1);
   @$pb.TagNumber(3)
   void clearTargetLow() => $_clearField(3);
 
   @$pb.TagNumber(4)
-  $core.int get targetHigh => $_getIZ(3);
+  $core.int get targetHigh => $_getIZ(2);
   @$pb.TagNumber(4)
-  set targetHigh($core.int value) => $_setSignedInt32(3, value);
+  set targetHigh($core.int value) => $_setSignedInt32(2, value);
   @$pb.TagNumber(4)
-  $core.bool hasTargetHigh() => $_has(3);
+  $core.bool hasTargetHigh() => $_has(2);
   @$pb.TagNumber(4)
   void clearTargetHigh() => $_clearField(4);
 
   @$pb.TagNumber(5)
-  $core.String get key => $_getSZ(4);
+  $core.String get key => $_getSZ(3);
   @$pb.TagNumber(5)
-  set key($core.String value) => $_setString(4, value);
+  set key($core.String value) => $_setString(3, value);
   @$pb.TagNumber(5)
-  $core.bool hasKey() => $_has(4);
+  $core.bool hasKey() => $_has(3);
   @$pb.TagNumber(5)
   void clearKey() => $_clearField(5);
 }
@@ -5564,13 +5460,11 @@ class MuscleRecoveryStatus extends $pb.GeneratedMessage {
   factory MuscleRecoveryStatus({
     $fixnum.Int64? hoursRemaining,
     $core.bool? recovered,
-    $1.MuscleGroup? muscle,
     $core.String? key,
   }) {
     final result = create();
     if (hoursRemaining != null) result.hoursRemaining = hoursRemaining;
     if (recovered != null) result.recovered = recovered;
-    if (muscle != null) result.muscle = muscle;
     if (key != null) result.key = key;
     return result;
   }
@@ -5590,8 +5484,6 @@ class MuscleRecoveryStatus extends $pb.GeneratedMessage {
       createEmptyInstance: create)
     ..aInt64(6, _omitFieldNames ? '' : 'hoursRemaining')
     ..aOB(7, _omitFieldNames ? '' : 'recovered')
-    ..aE<$1.MuscleGroup>(9, _omitFieldNames ? '' : 'muscle',
-        enumValues: $1.MuscleGroup.values)
     ..aOS(10, _omitFieldNames ? '' : 'key')
     ..hasRequiredFields = false;
 
@@ -5632,32 +5524,21 @@ class MuscleRecoveryStatus extends $pb.GeneratedMessage {
   @$pb.TagNumber(7)
   void clearRecovered() => $_clearField(7);
 
-  @$pb.TagNumber(9)
-  $1.MuscleGroup get muscle => $_getN(2);
-  @$pb.TagNumber(9)
-  set muscle($1.MuscleGroup value) => $_setField(9, value);
-  @$pb.TagNumber(9)
-  $core.bool hasMuscle() => $_has(2);
-  @$pb.TagNumber(9)
-  void clearMuscle() => $_clearField(9);
-
   @$pb.TagNumber(10)
-  $core.String get key => $_getSZ(3);
+  $core.String get key => $_getSZ(2);
   @$pb.TagNumber(10)
-  set key($core.String value) => $_setString(3, value);
+  set key($core.String value) => $_setString(2, value);
   @$pb.TagNumber(10)
-  $core.bool hasKey() => $_has(3);
+  $core.bool hasKey() => $_has(2);
   @$pb.TagNumber(10)
   void clearKey() => $_clearField(10);
 }
 
 class GetHomeRequest extends $pb.GeneratedMessage {
   factory GetHomeRequest({
-    $core.int? budgetMinutes,
     $core.int? utcOffsetSeconds,
   }) {
     final result = create();
-    if (budgetMinutes != null) result.budgetMinutes = budgetMinutes;
     if (utcOffsetSeconds != null) result.utcOffsetSeconds = utcOffsetSeconds;
     return result;
   }
@@ -5675,7 +5556,6 @@ class GetHomeRequest extends $pb.GeneratedMessage {
       _omitMessageNames ? '' : 'GetHomeRequest',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
-    ..aI(1, _omitFieldNames ? '' : 'budgetMinutes')
     ..aI(2, _omitFieldNames ? '' : 'utcOffsetSeconds')
     ..hasRequiredFields = false;
 
@@ -5698,24 +5578,14 @@ class GetHomeRequest extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<GetHomeRequest>(create);
   static GetHomeRequest? _defaultInstance;
 
-  /// The time the user has for a workout; 0 = the default (60).
-  @$pb.TagNumber(1)
-  $core.int get budgetMinutes => $_getIZ(0);
-  @$pb.TagNumber(1)
-  set budgetMinutes($core.int value) => $_setSignedInt32(0, value);
-  @$pb.TagNumber(1)
-  $core.bool hasBudgetMinutes() => $_has(0);
-  @$pb.TagNumber(1)
-  void clearBudgetMinutes() => $_clearField(1);
-
   /// The phone's offset from UTC, in seconds east: which day it is for a
   /// program that schedules by the day of the week.
   @$pb.TagNumber(2)
-  $core.int get utcOffsetSeconds => $_getIZ(1);
+  $core.int get utcOffsetSeconds => $_getIZ(0);
   @$pb.TagNumber(2)
-  set utcOffsetSeconds($core.int value) => $_setSignedInt32(1, value);
+  set utcOffsetSeconds($core.int value) => $_setSignedInt32(0, value);
   @$pb.TagNumber(2)
-  $core.bool hasUtcOffsetSeconds() => $_has(1);
+  $core.bool hasUtcOffsetSeconds() => $_has(0);
   @$pb.TagNumber(2)
   void clearUtcOffsetSeconds() => $_clearField(2);
 }
@@ -5730,7 +5600,6 @@ class GetHomeResponse extends $pb.GeneratedMessage {
     $core.bool? onboarded,
     $core.Iterable<ExercisePlan>? plans,
     $core.Iterable<TemplatePlan>? templatePlans,
-    $core.int? budgetMinutes,
     SuggestionReason? suggestionReason,
     RotationCheck? rotationCheck,
     $core.Iterable<$core.String>? addableLibraryIds,
@@ -5747,7 +5616,6 @@ class GetHomeResponse extends $pb.GeneratedMessage {
     if (onboarded != null) result.onboarded = onboarded;
     if (plans != null) result.plans.addAll(plans);
     if (templatePlans != null) result.templatePlans.addAll(templatePlans);
-    if (budgetMinutes != null) result.budgetMinutes = budgetMinutes;
     if (suggestionReason != null) result.suggestionReason = suggestionReason;
     if (rotationCheck != null) result.rotationCheck = rotationCheck;
     if (addableLibraryIds != null)
@@ -5783,7 +5651,6 @@ class GetHomeResponse extends $pb.GeneratedMessage {
         subBuilder: ExercisePlan.create)
     ..pPM<TemplatePlan>(11, _omitFieldNames ? '' : 'templatePlans',
         subBuilder: TemplatePlan.create)
-    ..aI(12, _omitFieldNames ? '' : 'budgetMinutes')
     ..aOM<SuggestionReason>(13, _omitFieldNames ? '' : 'suggestionReason',
         subBuilder: SuggestionReason.create)
     ..aOM<RotationCheck>(14, _omitFieldNames ? '' : 'rotationCheck',
@@ -5854,76 +5721,67 @@ class GetHomeResponse extends $pb.GeneratedMessage {
   void clearOnboarded() => $_clearField(9);
 
   /// Every exercise in the program, planned at the home's now on its own (a
-  /// workout of that one lift, in the budget).
+  /// workout of that one lift).
   @$pb.TagNumber(10)
   $pb.PbList<ExercisePlan> get plans => $_getList(6);
 
-  /// Each template's lifts, planned at the home's now in the budget: exactly
+  /// Each template's lifts, planned at the home's now: exactly
   /// what starting it then records.
   @$pb.TagNumber(11)
   $pb.PbList<TemplatePlan> get templatePlans => $_getList(7);
 
-  @$pb.TagNumber(12)
-  $core.int get budgetMinutes => $_getIZ(8);
-  @$pb.TagNumber(12)
-  set budgetMinutes($core.int value) => $_setSignedInt32(8, value);
-  @$pb.TagNumber(12)
-  $core.bool hasBudgetMinutes() => $_has(8);
-  @$pb.TagNumber(12)
-  void clearBudgetMinutes() => $_clearField(12);
-
   @$pb.TagNumber(13)
-  SuggestionReason get suggestionReason => $_getN(9);
+  SuggestionReason get suggestionReason => $_getN(8);
   @$pb.TagNumber(13)
   set suggestionReason(SuggestionReason value) => $_setField(13, value);
   @$pb.TagNumber(13)
-  $core.bool hasSuggestionReason() => $_has(9);
+  $core.bool hasSuggestionReason() => $_has(8);
   @$pb.TagNumber(13)
   void clearSuggestionReason() => $_clearField(13);
   @$pb.TagNumber(13)
-  SuggestionReason ensureSuggestionReason() => $_ensure(9);
+  SuggestionReason ensureSuggestionReason() => $_ensure(8);
 
   /// The rotation's shape, one pass through it: sets per muscle, what is
   /// wrong with it, and what each workout outside it would add.
   @$pb.TagNumber(14)
-  RotationCheck get rotationCheck => $_getN(10);
+  RotationCheck get rotationCheck => $_getN(9);
   @$pb.TagNumber(14)
   set rotationCheck(RotationCheck value) => $_setField(14, value);
   @$pb.TagNumber(14)
-  $core.bool hasRotationCheck() => $_has(10);
+  $core.bool hasRotationCheck() => $_has(9);
   @$pb.TagNumber(14)
   void clearRotationCheck() => $_clearField(14);
   @$pb.TagNumber(14)
-  RotationCheck ensureRotationCheck() => $_ensure(10);
+  RotationCheck ensureRotationCheck() => $_ensure(9);
 
   /// The library entries the user does not have (no template follows one or
   /// was made from it): what the Add sheet offers.
   @$pb.TagNumber(16)
-  $pb.PbList<$core.String> get addableLibraryIds => $_getList(11);
+  $pb.PbList<$core.String> get addableLibraryIds => $_getList(10);
 
   /// The ready-made plan (LibraryPlan.id) the rotation already is: the same
   /// workouts, each following or made from one of its entries, in any
   /// order. Empty when none.
   @$pb.TagNumber(17)
-  $core.String get currentPlanId => $_getSZ(12);
+  $core.String get currentPlanId => $_getSZ(11);
   @$pb.TagNumber(17)
-  set currentPlanId($core.String value) => $_setString(12, value);
+  set currentPlanId($core.String value) => $_setString(11, value);
   @$pb.TagNumber(17)
-  $core.bool hasCurrentPlanId() => $_has(12);
+  $core.bool hasCurrentPlanId() => $_has(11);
   @$pb.TagNumber(17)
   void clearCurrentPlanId() => $_clearField(17);
 
   /// The program everything here was planned by.
   @$pb.TagNumber(18)
-  ProgramSummary get program => $_getN(13);
+  ProgramSummary get program => $_getN(12);
   @$pb.TagNumber(18)
   set program(ProgramSummary value) => $_setField(18, value);
   @$pb.TagNumber(18)
-  $core.bool hasProgram() => $_has(13);
+  $core.bool hasProgram() => $_has(12);
   @$pb.TagNumber(18)
   void clearProgram() => $_clearField(18);
   @$pb.TagNumber(18)
-  ProgramSummary ensureProgram() => $_ensure(13);
+  ProgramSummary ensureProgram() => $_ensure(12);
 }
 
 /// Why the suggestion is the template it is.
@@ -6064,13 +5922,11 @@ class SuggestionReason extends $pb.GeneratedMessage {
 
 class SuggestionMuscle extends $pb.GeneratedMessage {
   factory SuggestionMuscle({
-    $1.MuscleGroup? muscle,
     $core.double? sets7d,
     $core.int? target,
     $core.String? key,
   }) {
     final result = create();
-    if (muscle != null) result.muscle = muscle;
     if (sets7d != null) result.sets7d = sets7d;
     if (target != null) result.target = target;
     if (key != null) result.key = key;
@@ -6090,8 +5946,6 @@ class SuggestionMuscle extends $pb.GeneratedMessage {
       _omitMessageNames ? '' : 'SuggestionMuscle',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
-    ..aE<$1.MuscleGroup>(1, _omitFieldNames ? '' : 'muscle',
-        enumValues: $1.MuscleGroup.values)
     ..aD(2, _omitFieldNames ? '' : 'sets7d',
         protoName: 'sets_7d', fieldType: $pb.PbFieldType.OF)
     ..aI(3, _omitFieldNames ? '' : 'target')
@@ -6117,51 +5971,40 @@ class SuggestionMuscle extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<SuggestionMuscle>(create);
   static SuggestionMuscle? _defaultInstance;
 
-  @$pb.TagNumber(1)
-  $1.MuscleGroup get muscle => $_getN(0);
-  @$pb.TagNumber(1)
-  set muscle($1.MuscleGroup value) => $_setField(1, value);
-  @$pb.TagNumber(1)
-  $core.bool hasMuscle() => $_has(0);
-  @$pb.TagNumber(1)
-  void clearMuscle() => $_clearField(1);
-
   @$pb.TagNumber(2)
-  $core.double get sets7d => $_getN(1);
+  $core.double get sets7d => $_getN(0);
   @$pb.TagNumber(2)
-  set sets7d($core.double value) => $_setFloat(1, value);
+  set sets7d($core.double value) => $_setFloat(0, value);
   @$pb.TagNumber(2)
-  $core.bool hasSets7d() => $_has(1);
+  $core.bool hasSets7d() => $_has(0);
   @$pb.TagNumber(2)
   void clearSets7d() => $_clearField(2);
 
   @$pb.TagNumber(3)
-  $core.int get target => $_getIZ(2);
+  $core.int get target => $_getIZ(1);
   @$pb.TagNumber(3)
-  set target($core.int value) => $_setSignedInt32(2, value);
+  set target($core.int value) => $_setSignedInt32(1, value);
   @$pb.TagNumber(3)
-  $core.bool hasTarget() => $_has(2);
+  $core.bool hasTarget() => $_has(1);
   @$pb.TagNumber(3)
   void clearTarget() => $_clearField(3);
 
   @$pb.TagNumber(4)
-  $core.String get key => $_getSZ(3);
+  $core.String get key => $_getSZ(2);
   @$pb.TagNumber(4)
-  set key($core.String value) => $_setString(3, value);
+  set key($core.String value) => $_setString(2, value);
   @$pb.TagNumber(4)
-  $core.bool hasKey() => $_has(3);
+  $core.bool hasKey() => $_has(2);
   @$pb.TagNumber(4)
   void clearKey() => $_clearField(4);
 }
 
 class RecoveringMuscle extends $pb.GeneratedMessage {
   factory RecoveringMuscle({
-    $1.MuscleGroup? muscle,
     $core.int? hoursRemaining,
     $core.String? key,
   }) {
     final result = create();
-    if (muscle != null) result.muscle = muscle;
     if (hoursRemaining != null) result.hoursRemaining = hoursRemaining;
     if (key != null) result.key = key;
     return result;
@@ -6180,8 +6023,6 @@ class RecoveringMuscle extends $pb.GeneratedMessage {
       _omitMessageNames ? '' : 'RecoveringMuscle',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
-    ..aE<$1.MuscleGroup>(1, _omitFieldNames ? '' : 'muscle',
-        enumValues: $1.MuscleGroup.values)
     ..aI(2, _omitFieldNames ? '' : 'hoursRemaining')
     ..aOS(3, _omitFieldNames ? '' : 'key')
     ..hasRequiredFields = false;
@@ -6205,30 +6046,21 @@ class RecoveringMuscle extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<RecoveringMuscle>(create);
   static RecoveringMuscle? _defaultInstance;
 
-  @$pb.TagNumber(1)
-  $1.MuscleGroup get muscle => $_getN(0);
-  @$pb.TagNumber(1)
-  set muscle($1.MuscleGroup value) => $_setField(1, value);
-  @$pb.TagNumber(1)
-  $core.bool hasMuscle() => $_has(0);
-  @$pb.TagNumber(1)
-  void clearMuscle() => $_clearField(1);
-
   @$pb.TagNumber(2)
-  $core.int get hoursRemaining => $_getIZ(1);
+  $core.int get hoursRemaining => $_getIZ(0);
   @$pb.TagNumber(2)
-  set hoursRemaining($core.int value) => $_setSignedInt32(1, value);
+  set hoursRemaining($core.int value) => $_setSignedInt32(0, value);
   @$pb.TagNumber(2)
-  $core.bool hasHoursRemaining() => $_has(1);
+  $core.bool hasHoursRemaining() => $_has(0);
   @$pb.TagNumber(2)
   void clearHoursRemaining() => $_clearField(2);
 
   @$pb.TagNumber(3)
-  $core.String get key => $_getSZ(2);
+  $core.String get key => $_getSZ(1);
   @$pb.TagNumber(3)
-  set key($core.String value) => $_setString(2, value);
+  set key($core.String value) => $_setString(1, value);
   @$pb.TagNumber(3)
-  $core.bool hasKey() => $_has(2);
+  $core.bool hasKey() => $_has(1);
   @$pb.TagNumber(3)
   void clearKey() => $_clearField(3);
 }
@@ -6309,13 +6141,11 @@ class RotationAddition extends $pb.GeneratedMessage {
   factory RotationAddition({
     $core.String? templateId,
     $core.String? libraryId,
-    $core.Iterable<$1.MuscleGroup>? muscles,
     $core.Iterable<$core.String>? muscleKeys,
   }) {
     final result = create();
     if (templateId != null) result.templateId = templateId;
     if (libraryId != null) result.libraryId = libraryId;
-    if (muscles != null) result.muscles.addAll(muscles);
     if (muscleKeys != null) result.muscleKeys.addAll(muscleKeys);
     return result;
   }
@@ -6335,11 +6165,6 @@ class RotationAddition extends $pb.GeneratedMessage {
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'templateId')
     ..aOS(2, _omitFieldNames ? '' : 'libraryId')
-    ..pc<$1.MuscleGroup>(
-        3, _omitFieldNames ? '' : 'muscles', $pb.PbFieldType.KE,
-        valueOf: $1.MuscleGroup.valueOf,
-        enumValues: $1.MuscleGroup.values,
-        defaultEnumValue: $1.MuscleGroup.MUSCLE_GROUP_UNSPECIFIED)
     ..pPS(4, _omitFieldNames ? '' : 'muscleKeys')
     ..hasRequiredFields = false;
 
@@ -6381,19 +6206,14 @@ class RotationAddition extends $pb.GeneratedMessage {
   @$pb.TagNumber(2)
   void clearLibraryId() => $_clearField(2);
 
-  /// The muscles, in Home's order: the built-in ones (unspecified for a
-  /// program's own), and every one by key.
-  @$pb.TagNumber(3)
-  $pb.PbList<$1.MuscleGroup> get muscles => $_getList(2);
-
+  /// The muscles, in Home's order, by key.
   @$pb.TagNumber(4)
-  $pb.PbList<$core.String> get muscleKeys => $_getList(3);
+  $pb.PbList<$core.String> get muscleKeys => $_getList(2);
 }
 
 class RotationWarning extends $pb.GeneratedMessage {
   factory RotationWarning({
     RotationWarningKind? kind,
-    $core.Iterable<$1.MuscleGroup>? muscles,
     $core.Iterable<$core.String>? templateIds,
     $core.int? shared,
     $core.int? of,
@@ -6401,7 +6221,6 @@ class RotationWarning extends $pb.GeneratedMessage {
   }) {
     final result = create();
     if (kind != null) result.kind = kind;
-    if (muscles != null) result.muscles.addAll(muscles);
     if (templateIds != null) result.templateIds.addAll(templateIds);
     if (shared != null) result.shared = shared;
     if (of != null) result.of = of;
@@ -6424,11 +6243,6 @@ class RotationWarning extends $pb.GeneratedMessage {
       createEmptyInstance: create)
     ..aE<RotationWarningKind>(1, _omitFieldNames ? '' : 'kind',
         enumValues: RotationWarningKind.values)
-    ..pc<$1.MuscleGroup>(
-        2, _omitFieldNames ? '' : 'muscles', $pb.PbFieldType.KE,
-        valueOf: $1.MuscleGroup.valueOf,
-        enumValues: $1.MuscleGroup.values,
-        defaultEnumValue: $1.MuscleGroup.MUSCLE_GROUP_UNSPECIFIED)
     ..pPS(3, _omitFieldNames ? '' : 'templateIds')
     ..aI(4, _omitFieldNames ? '' : 'shared')
     ..aI(5, _omitFieldNames ? '' : 'of')
@@ -6463,36 +6277,32 @@ class RotationWarning extends $pb.GeneratedMessage {
   @$pb.TagNumber(1)
   void clearKind() => $_clearField(1);
 
-  /// GAP: every muscle nothing trains (the built-in ones, and every one by
-  /// key).
-  @$pb.TagNumber(2)
-  $pb.PbList<$1.MuscleGroup> get muscles => $_getList(1);
-
   /// OVERLAP: the two templates.
   @$pb.TagNumber(3)
-  $pb.PbList<$core.String> get templateIds => $_getList(2);
+  $pb.PbList<$core.String> get templateIds => $_getList(1);
 
   /// OVERLAP: lifts the two share, and the smaller template's count.
   @$pb.TagNumber(4)
-  $core.int get shared => $_getIZ(3);
+  $core.int get shared => $_getIZ(2);
   @$pb.TagNumber(4)
-  set shared($core.int value) => $_setSignedInt32(3, value);
+  set shared($core.int value) => $_setSignedInt32(2, value);
   @$pb.TagNumber(4)
-  $core.bool hasShared() => $_has(3);
+  $core.bool hasShared() => $_has(2);
   @$pb.TagNumber(4)
   void clearShared() => $_clearField(4);
 
   @$pb.TagNumber(5)
-  $core.int get of => $_getIZ(4);
+  $core.int get of => $_getIZ(3);
   @$pb.TagNumber(5)
-  set of($core.int value) => $_setSignedInt32(4, value);
+  set of($core.int value) => $_setSignedInt32(3, value);
   @$pb.TagNumber(5)
-  $core.bool hasOf() => $_has(4);
+  $core.bool hasOf() => $_has(3);
   @$pb.TagNumber(5)
   void clearOf() => $_clearField(5);
 
+  /// GAP: every muscle nothing trains, by key.
   @$pb.TagNumber(6)
-  $pb.PbList<$core.String> get muscleKeys => $_getList(5);
+  $pb.PbList<$core.String> get muscleKeys => $_getList(4);
 }
 
 class TemplatePlan extends $pb.GeneratedMessage {
@@ -6500,13 +6310,11 @@ class TemplatePlan extends $pb.GeneratedMessage {
     $core.String? templateId,
     $core.Iterable<ExercisePlan>? plans,
     $core.int? estimatedSeconds,
-    $core.int? maxSeconds,
   }) {
     final result = create();
     if (templateId != null) result.templateId = templateId;
     if (plans != null) result.plans.addAll(plans);
     if (estimatedSeconds != null) result.estimatedSeconds = estimatedSeconds;
-    if (maxSeconds != null) result.maxSeconds = maxSeconds;
     return result;
   }
 
@@ -6527,7 +6335,6 @@ class TemplatePlan extends $pb.GeneratedMessage {
     ..pPM<ExercisePlan>(2, _omitFieldNames ? '' : 'plans',
         subBuilder: ExercisePlan.create)
     ..aI(3, _omitFieldNames ? '' : 'estimatedSeconds')
-    ..aI(4, _omitFieldNames ? '' : 'maxSeconds')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -6561,8 +6368,7 @@ class TemplatePlan extends $pb.GeneratedMessage {
   @$pb.TagNumber(2)
   $pb.PbList<ExercisePlan> get plans => $_getList(1);
 
-  /// The workout's estimated length: more than the budget when two sets a
-  /// lift do not fit ("needs N min").
+  /// The workout's estimated length.
   @$pb.TagNumber(3)
   $core.int get estimatedSeconds => $_getIZ(2);
   @$pb.TagNumber(3)
@@ -6571,30 +6377,16 @@ class TemplatePlan extends $pb.GeneratedMessage {
   $core.bool hasEstimatedSeconds() => $_has(2);
   @$pb.TagNumber(3)
   void clearEstimatedSeconds() => $_clearField(3);
-
-  /// The longest it gets: the estimate with every lift whose sets are the
-  /// budget's to give at the most sets a lift takes (fixed sets as they
-  /// are). A budget at or past it buys nothing more.
-  @$pb.TagNumber(4)
-  $core.int get maxSeconds => $_getIZ(3);
-  @$pb.TagNumber(4)
-  set maxSeconds($core.int value) => $_setSignedInt32(3, value);
-  @$pb.TagNumber(4)
-  $core.bool hasMaxSeconds() => $_has(3);
-  @$pb.TagNumber(4)
-  void clearMaxSeconds() => $_clearField(4);
 }
 
-/// A list of lifts planned at now as one workout in the budget, as starting
+/// A list of lifts planned at now as one workout, as starting
 /// a template of them would plan it: the template editor's rows, saved or
 /// not.
 class GetTemplatePlanRequest extends $pb.GeneratedMessage {
   factory GetTemplatePlanRequest({
-    $core.int? budgetMinutes,
     $core.Iterable<$core.String>? exercises,
   }) {
     final result = create();
-    if (budgetMinutes != null) result.budgetMinutes = budgetMinutes;
     if (exercises != null) result.exercises.addAll(exercises);
     return result;
   }
@@ -6612,7 +6404,6 @@ class GetTemplatePlanRequest extends $pb.GeneratedMessage {
       _omitMessageNames ? '' : 'GetTemplatePlanRequest',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
-    ..aI(2, _omitFieldNames ? '' : 'budgetMinutes')
     ..pPS(3, _omitFieldNames ? '' : 'exercises')
     ..hasRequiredFields = false;
 
@@ -6636,17 +6427,8 @@ class GetTemplatePlanRequest extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<GetTemplatePlanRequest>(create);
   static GetTemplatePlanRequest? _defaultInstance;
 
-  @$pb.TagNumber(2)
-  $core.int get budgetMinutes => $_getIZ(0);
-  @$pb.TagNumber(2)
-  set budgetMinutes($core.int value) => $_setSignedInt32(0, value);
-  @$pb.TagNumber(2)
-  $core.bool hasBudgetMinutes() => $_has(0);
-  @$pb.TagNumber(2)
-  void clearBudgetMinutes() => $_clearField(2);
-
   @$pb.TagNumber(3)
-  $pb.PbList<$core.String> get exercises => $_getList(1);
+  $pb.PbList<$core.String> get exercises => $_getList(0);
 }
 
 class GetTemplatePlanResponse extends $pb.GeneratedMessage {
@@ -7096,7 +6878,7 @@ class SetOverrideRequest extends $pb.GeneratedMessage {
   @$pb.TagNumber(3)
   void clearReps() => $_clearField(3);
 
-  /// Kept as they are by the time budget.
+  /// None: the lift's rule's, else the program's `sets.per_lift`.
   @$pb.TagNumber(4)
   $core.int get sets => $_getIZ(2);
   @$pb.TagNumber(4)
@@ -7618,11 +7400,11 @@ class GetActiveWorkoutResponse extends $pb.GeneratedMessage {
 
 class WorkoutHeartRatePoint extends $pb.GeneratedMessage {
   factory WorkoutHeartRatePoint({
-    $fixnum.Int64? sampledAt,
+    $fixnum.Int64? sampledAtMs,
     $core.double? bpm,
   }) {
     final result = create();
-    if (sampledAt != null) result.sampledAt = sampledAt;
+    if (sampledAtMs != null) result.sampledAtMs = sampledAtMs;
     if (bpm != null) result.bpm = bpm;
     return result;
   }
@@ -7640,7 +7422,7 @@ class WorkoutHeartRatePoint extends $pb.GeneratedMessage {
       _omitMessageNames ? '' : 'WorkoutHeartRatePoint',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
-    ..aInt64(1, _omitFieldNames ? '' : 'sampledAt')
+    ..aInt64(1, _omitFieldNames ? '' : 'sampledAtMs')
     ..aD(2, _omitFieldNames ? '' : 'bpm', fieldType: $pb.PbFieldType.OF)
     ..hasRequiredFields = false;
 
@@ -7665,13 +7447,13 @@ class WorkoutHeartRatePoint extends $pb.GeneratedMessage {
   static WorkoutHeartRatePoint? _defaultInstance;
 
   @$pb.TagNumber(1)
-  $fixnum.Int64 get sampledAt => $_getI64(0);
+  $fixnum.Int64 get sampledAtMs => $_getI64(0);
   @$pb.TagNumber(1)
-  set sampledAt($fixnum.Int64 value) => $_setInt64(0, value);
+  set sampledAtMs($fixnum.Int64 value) => $_setInt64(0, value);
   @$pb.TagNumber(1)
-  $core.bool hasSampledAt() => $_has(0);
+  $core.bool hasSampledAtMs() => $_has(0);
   @$pb.TagNumber(1)
-  void clearSampledAt() => $_clearField(1);
+  void clearSampledAtMs() => $_clearField(1);
 
   @$pb.TagNumber(2)
   $core.double get bpm => $_getN(1);
@@ -7975,14 +7757,12 @@ class WriteWorkoutNoteRequest extends $pb.GeneratedMessage {
     $core.String? workoutId,
     $core.String? noteId,
     $core.String? text,
-    $fixnum.Int64? writtenAt,
     $core.String? setId,
   }) {
     final result = create();
     if (workoutId != null) result.workoutId = workoutId;
     if (noteId != null) result.noteId = noteId;
     if (text != null) result.text = text;
-    if (writtenAt != null) result.writtenAt = writtenAt;
     if (setId != null) result.setId = setId;
     return result;
   }
@@ -8003,7 +7783,6 @@ class WriteWorkoutNoteRequest extends $pb.GeneratedMessage {
     ..aOS(1, _omitFieldNames ? '' : 'workoutId')
     ..aOS(2, _omitFieldNames ? '' : 'noteId')
     ..aOS(3, _omitFieldNames ? '' : 'text')
-    ..aInt64(4, _omitFieldNames ? '' : 'writtenAt')
     ..aOS(5, _omitFieldNames ? '' : 'setId')
     ..hasRequiredFields = false;
 
@@ -8054,21 +7833,12 @@ class WriteWorkoutNoteRequest extends $pb.GeneratedMessage {
   @$pb.TagNumber(3)
   void clearText() => $_clearField(3);
 
-  @$pb.TagNumber(4)
-  $fixnum.Int64 get writtenAt => $_getI64(3);
-  @$pb.TagNumber(4)
-  set writtenAt($fixnum.Int64 value) => $_setInt64(3, value);
-  @$pb.TagNumber(4)
-  $core.bool hasWrittenAt() => $_has(3);
-  @$pb.TagNumber(4)
-  void clearWrittenAt() => $_clearField(4);
-
   @$pb.TagNumber(5)
-  $core.String get setId => $_getSZ(4);
+  $core.String get setId => $_getSZ(3);
   @$pb.TagNumber(5)
-  set setId($core.String value) => $_setString(4, value);
+  set setId($core.String value) => $_setString(3, value);
   @$pb.TagNumber(5)
-  $core.bool hasSetId() => $_has(4);
+  $core.bool hasSetId() => $_has(3);
   @$pb.TagNumber(5)
   void clearSetId() => $_clearField(5);
 }
@@ -8521,7 +8291,7 @@ class ProgramSummary extends $pb.GeneratedMessage {
     $core.String? name,
     $core.String? author,
     $core.String? note,
-    $fixnum.Int64? setAt,
+    $fixnum.Int64? setAtMs,
     $core.bool? builtinRules,
   }) {
     final result = create();
@@ -8529,7 +8299,7 @@ class ProgramSummary extends $pb.GeneratedMessage {
     if (name != null) result.name = name;
     if (author != null) result.author = author;
     if (note != null) result.note = note;
-    if (setAt != null) result.setAt = setAt;
+    if (setAtMs != null) result.setAtMs = setAtMs;
     if (builtinRules != null) result.builtinRules = builtinRules;
     return result;
   }
@@ -8551,7 +8321,7 @@ class ProgramSummary extends $pb.GeneratedMessage {
     ..aOS(2, _omitFieldNames ? '' : 'name')
     ..aOS(3, _omitFieldNames ? '' : 'author')
     ..aOS(4, _omitFieldNames ? '' : 'note')
-    ..aInt64(5, _omitFieldNames ? '' : 'setAt')
+    ..aInt64(5, _omitFieldNames ? '' : 'setAtMs')
     ..aOB(6, _omitFieldNames ? '' : 'builtinRules')
     ..hasRequiredFields = false;
 
@@ -8615,13 +8385,13 @@ class ProgramSummary extends $pb.GeneratedMessage {
 
   /// When it was set (Unix seconds); 0 for the built-in program.
   @$pb.TagNumber(5)
-  $fixnum.Int64 get setAt => $_getI64(4);
+  $fixnum.Int64 get setAtMs => $_getI64(4);
   @$pb.TagNumber(5)
-  set setAt($fixnum.Int64 value) => $_setInt64(4, value);
+  set setAtMs($fixnum.Int64 value) => $_setInt64(4, value);
   @$pb.TagNumber(5)
-  $core.bool hasSetAt() => $_has(4);
+  $core.bool hasSetAtMs() => $_has(4);
   @$pb.TagNumber(5)
-  void clearSetAt() => $_clearField(5);
+  void clearSetAtMs() => $_clearField(5);
 
   /// It plans by the built-in rules (its workouts aside): nothing to reset.
   @$pb.TagNumber(6)
@@ -8852,9 +8622,8 @@ class Suggestion extends $pb.GeneratedMessage {
     $core.String? kind,
     $core.String? title,
     $core.String? note,
-    $fixnum.Int64? suggestedAt,
+    $fixnum.Int64? suggestedAtMs,
     SuggestionStatus? status,
-    $fixnum.Int64? answeredAt,
     $core.Iterable<SuggestedChange>? changes,
     $core.String? problem,
     $core.Iterable<$core.String>? exercises,
@@ -8866,9 +8635,8 @@ class Suggestion extends $pb.GeneratedMessage {
     if (kind != null) result.kind = kind;
     if (title != null) result.title = title;
     if (note != null) result.note = note;
-    if (suggestedAt != null) result.suggestedAt = suggestedAt;
+    if (suggestedAtMs != null) result.suggestedAtMs = suggestedAtMs;
     if (status != null) result.status = status;
-    if (answeredAt != null) result.answeredAt = answeredAt;
     if (changes != null) result.changes.addAll(changes);
     if (problem != null) result.problem = problem;
     if (exercises != null) result.exercises.addAll(exercises);
@@ -8894,10 +8662,9 @@ class Suggestion extends $pb.GeneratedMessage {
     ..aOS(4, _omitFieldNames ? '' : 'kind')
     ..aOS(5, _omitFieldNames ? '' : 'title')
     ..aOS(6, _omitFieldNames ? '' : 'note')
-    ..aInt64(7, _omitFieldNames ? '' : 'suggestedAt')
+    ..aInt64(7, _omitFieldNames ? '' : 'suggestedAtMs')
     ..aE<SuggestionStatus>(8, _omitFieldNames ? '' : 'status',
         enumValues: SuggestionStatus.values)
-    ..aInt64(9, _omitFieldNames ? '' : 'answeredAt')
     ..pPM<SuggestedChange>(10, _omitFieldNames ? '' : 'changes',
         subBuilder: SuggestedChange.create)
     ..aOS(11, _omitFieldNames ? '' : 'problem')
@@ -8979,13 +8746,13 @@ class Suggestion extends $pb.GeneratedMessage {
   void clearNote() => $_clearField(6);
 
   @$pb.TagNumber(7)
-  $fixnum.Int64 get suggestedAt => $_getI64(6);
+  $fixnum.Int64 get suggestedAtMs => $_getI64(6);
   @$pb.TagNumber(7)
-  set suggestedAt($fixnum.Int64 value) => $_setInt64(6, value);
+  set suggestedAtMs($fixnum.Int64 value) => $_setInt64(6, value);
   @$pb.TagNumber(7)
-  $core.bool hasSuggestedAt() => $_has(6);
+  $core.bool hasSuggestedAtMs() => $_has(6);
   @$pb.TagNumber(7)
-  void clearSuggestedAt() => $_clearField(7);
+  void clearSuggestedAtMs() => $_clearField(7);
 
   @$pb.TagNumber(8)
   SuggestionStatus get status => $_getN(7);
@@ -8996,32 +8763,23 @@ class Suggestion extends $pb.GeneratedMessage {
   @$pb.TagNumber(8)
   void clearStatus() => $_clearField(8);
 
-  @$pb.TagNumber(9)
-  $fixnum.Int64 get answeredAt => $_getI64(8);
-  @$pb.TagNumber(9)
-  set answeredAt($fixnum.Int64 value) => $_setInt64(8, value);
-  @$pb.TagNumber(9)
-  $core.bool hasAnsweredAt() => $_has(8);
-  @$pb.TagNumber(9)
-  void clearAnsweredAt() => $_clearField(9);
-
   @$pb.TagNumber(10)
-  $pb.PbList<SuggestedChange> get changes => $_getList(9);
+  $pb.PbList<SuggestedChange> get changes => $_getList(8);
 
   /// Waiting, but it no longer applies to the program as it is now: why.
   /// Only declining is offered then.
   @$pb.TagNumber(11)
-  $core.String get problem => $_getSZ(10);
+  $core.String get problem => $_getSZ(9);
   @$pb.TagNumber(11)
-  set problem($core.String value) => $_setString(10, value);
+  set problem($core.String value) => $_setString(9, value);
   @$pb.TagNumber(11)
-  $core.bool hasProblem() => $_has(10);
+  $core.bool hasProblem() => $_has(9);
   @$pb.TagNumber(11)
   void clearProblem() => $_clearField(11);
 
   /// A workout suggestion: its lifts, for the plan preview.
   @$pb.TagNumber(12)
-  $pb.PbList<$core.String> get exercises => $_getList(11);
+  $pb.PbList<$core.String> get exercises => $_getList(10);
 }
 
 /// A suggestion laid out to decide on: what the week becomes, how each
@@ -10436,7 +10194,6 @@ class SimulateProgramRequest extends $pb.GeneratedMessage {
     SimulatedEffort? effort,
     $core.int? missEvery,
     $core.String? templateId,
-    $core.int? budgetMinutes,
     $core.int? history,
     $core.Iterable<$core.String>? exercises,
   }) {
@@ -10447,7 +10204,6 @@ class SimulateProgramRequest extends $pb.GeneratedMessage {
     if (effort != null) result.effort = effort;
     if (missEvery != null) result.missEvery = missEvery;
     if (templateId != null) result.templateId = templateId;
-    if (budgetMinutes != null) result.budgetMinutes = budgetMinutes;
     if (history != null) result.history = history;
     if (exercises != null) result.exercises.addAll(exercises);
     return result;
@@ -10473,7 +10229,6 @@ class SimulateProgramRequest extends $pb.GeneratedMessage {
         enumValues: SimulatedEffort.values)
     ..aI(5, _omitFieldNames ? '' : 'missEvery')
     ..aOS(6, _omitFieldNames ? '' : 'templateId')
-    ..aI(7, _omitFieldNames ? '' : 'budgetMinutes')
     ..aI(8, _omitFieldNames ? '' : 'history')
     ..pPS(9, _omitFieldNames ? '' : 'exercises')
     ..hasRequiredFields = false;
@@ -10553,22 +10308,13 @@ class SimulateProgramRequest extends $pb.GeneratedMessage {
   @$pb.TagNumber(6)
   void clearTemplateId() => $_clearField(6);
 
-  @$pb.TagNumber(7)
-  $core.int get budgetMinutes => $_getIZ(6);
-  @$pb.TagNumber(7)
-  set budgetMinutes($core.int value) => $_setSignedInt32(6, value);
-  @$pb.TagNumber(7)
-  $core.bool hasBudgetMinutes() => $_has(6);
-  @$pb.TagNumber(7)
-  void clearBudgetMinutes() => $_clearField(7);
-
   /// At most this many past workouts, newest kept; 0 = none.
   @$pb.TagNumber(8)
-  $core.int get history => $_getIZ(7);
+  $core.int get history => $_getIZ(6);
   @$pb.TagNumber(8)
-  set history($core.int value) => $_setSignedInt32(7, value);
+  set history($core.int value) => $_setSignedInt32(6, value);
   @$pb.TagNumber(8)
-  $core.bool hasHistory() => $_has(7);
+  $core.bool hasHistory() => $_has(6);
   @$pb.TagNumber(8)
   void clearHistory() => $_clearField(8);
 
@@ -10576,7 +10322,7 @@ class SimulateProgramRequest extends $pb.GeneratedMessage {
   /// With neither this nor template_id, and no workout in the program, the
   /// lifts of the last finished workout.
   @$pb.TagNumber(9)
-  $pb.PbList<$core.String> get exercises => $_getList(8);
+  $pb.PbList<$core.String> get exercises => $_getList(7);
 }
 
 class SimulatedLift extends $pb.GeneratedMessage {
@@ -10705,14 +10451,14 @@ class SimulatedLift extends $pb.GeneratedMessage {
 
 class SimulatedWorkout extends $pb.GeneratedMessage {
   factory SimulatedWorkout({
-    $fixnum.Int64? at,
+    $fixnum.Int64? atMs,
     $core.String? templateId,
     $core.String? name,
     $core.bool? past,
     $core.Iterable<SimulatedLift>? lifts,
   }) {
     final result = create();
-    if (at != null) result.at = at;
+    if (atMs != null) result.atMs = atMs;
     if (templateId != null) result.templateId = templateId;
     if (name != null) result.name = name;
     if (past != null) result.past = past;
@@ -10733,7 +10479,7 @@ class SimulatedWorkout extends $pb.GeneratedMessage {
       _omitMessageNames ? '' : 'SimulatedWorkout',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
-    ..aInt64(1, _omitFieldNames ? '' : 'at')
+    ..aInt64(1, _omitFieldNames ? '' : 'atMs')
     ..aOS(2, _omitFieldNames ? '' : 'templateId')
     ..aOS(3, _omitFieldNames ? '' : 'name')
     ..aOB(4, _omitFieldNames ? '' : 'past')
@@ -10761,13 +10507,13 @@ class SimulatedWorkout extends $pb.GeneratedMessage {
   static SimulatedWorkout? _defaultInstance;
 
   @$pb.TagNumber(1)
-  $fixnum.Int64 get at => $_getI64(0);
+  $fixnum.Int64 get atMs => $_getI64(0);
   @$pb.TagNumber(1)
-  set at($fixnum.Int64 value) => $_setInt64(0, value);
+  set atMs($fixnum.Int64 value) => $_setInt64(0, value);
   @$pb.TagNumber(1)
-  $core.bool hasAt() => $_has(0);
+  $core.bool hasAtMs() => $_has(0);
   @$pb.TagNumber(1)
-  void clearAt() => $_clearField(1);
+  void clearAtMs() => $_clearField(1);
 
   @$pb.TagNumber(2)
   $core.String get templateId => $_getSZ(1);
@@ -10865,7 +10611,6 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     $core.String? name,
     $core.String? shortName,
     EquipmentKind? equipment,
-    $core.Iterable<$1.MuscleGroup>? muscles,
     $core.String? description,
     $core.String? className,
     $core.String? progression,
@@ -10873,14 +10618,12 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     Measure? measure,
     $core.bool? perSide,
     $core.bool? builtin,
-    $core.bool? ownWeights,
   }) {
     final result = create();
     if (key != null) result.key = key;
     if (name != null) result.name = name;
     if (shortName != null) result.shortName = shortName;
     if (equipment != null) result.equipment = equipment;
-    if (muscles != null) result.muscles.addAll(muscles);
     if (description != null) result.description = description;
     if (className != null) result.className = className;
     if (progression != null) result.progression = progression;
@@ -10888,7 +10631,6 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     if (measure != null) result.measure = measure;
     if (perSide != null) result.perSide = perSide;
     if (builtin != null) result.builtin = builtin;
-    if (ownWeights != null) result.ownWeights = ownWeights;
     return result;
   }
 
@@ -10910,11 +10652,6 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     ..aOS(3, _omitFieldNames ? '' : 'shortName')
     ..aE<EquipmentKind>(4, _omitFieldNames ? '' : 'equipment',
         enumValues: EquipmentKind.values)
-    ..pc<$1.MuscleGroup>(
-        5, _omitFieldNames ? '' : 'muscles', $pb.PbFieldType.KE,
-        valueOf: $1.MuscleGroup.valueOf,
-        enumValues: $1.MuscleGroup.values,
-        defaultEnumValue: $1.MuscleGroup.MUSCLE_GROUP_UNSPECIFIED)
     ..aOS(6, _omitFieldNames ? '' : 'description')
     ..aOS(7, _omitFieldNames ? '' : 'className')
     ..aOS(8, _omitFieldNames ? '' : 'progression')
@@ -10924,7 +10661,6 @@ class ExerciseInfo extends $pb.GeneratedMessage {
         enumValues: Measure.values)
     ..aOB(11, _omitFieldNames ? '' : 'perSide')
     ..aOB(12, _omitFieldNames ? '' : 'builtin')
-    ..aOB(13, _omitFieldNames ? '' : 'ownWeights')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -10982,78 +10718,64 @@ class ExerciseInfo extends $pb.GeneratedMessage {
   @$pb.TagNumber(4)
   void clearEquipment() => $_clearField(4);
 
-  /// The built-in muscles it trains, primary first.
-  @$pb.TagNumber(5)
-  $pb.PbList<$1.MuscleGroup> get muscles => $_getList(4);
-
   @$pb.TagNumber(6)
-  $core.String get description => $_getSZ(5);
+  $core.String get description => $_getSZ(4);
   @$pb.TagNumber(6)
-  set description($core.String value) => $_setString(5, value);
+  set description($core.String value) => $_setString(4, value);
   @$pb.TagNumber(6)
-  $core.bool hasDescription() => $_has(5);
+  $core.bool hasDescription() => $_has(4);
   @$pb.TagNumber(6)
   void clearDescription() => $_clearField(6);
 
   @$pb.TagNumber(7)
-  $core.String get className => $_getSZ(6);
+  $core.String get className => $_getSZ(5);
   @$pb.TagNumber(7)
-  set className($core.String value) => $_setString(6, value);
+  set className($core.String value) => $_setString(5, value);
   @$pb.TagNumber(7)
-  $core.bool hasClassName() => $_has(6);
+  $core.bool hasClassName() => $_has(5);
   @$pb.TagNumber(7)
   void clearClassName() => $_clearField(7);
 
   @$pb.TagNumber(8)
-  $core.String get progression => $_getSZ(7);
+  $core.String get progression => $_getSZ(6);
   @$pb.TagNumber(8)
-  set progression($core.String value) => $_setString(7, value);
+  set progression($core.String value) => $_setString(6, value);
   @$pb.TagNumber(8)
-  $core.bool hasProgression() => $_has(7);
+  $core.bool hasProgression() => $_has(6);
   @$pb.TagNumber(8)
   void clearProgression() => $_clearField(8);
 
   /// What one working set counts for each muscle it trains, most first.
   @$pb.TagNumber(9)
-  $pb.PbList<MuscleWeight> get weights => $_getList(8);
+  $pb.PbList<MuscleWeight> get weights => $_getList(7);
 
   @$pb.TagNumber(10)
-  Measure get measure => $_getN(9);
+  Measure get measure => $_getN(8);
   @$pb.TagNumber(10)
   set measure(Measure value) => $_setField(10, value);
   @$pb.TagNumber(10)
-  $core.bool hasMeasure() => $_has(9);
+  $core.bool hasMeasure() => $_has(8);
   @$pb.TagNumber(10)
   void clearMeasure() => $_clearField(10);
 
   @$pb.TagNumber(11)
-  $core.bool get perSide => $_getBF(10);
+  $core.bool get perSide => $_getBF(9);
   @$pb.TagNumber(11)
-  set perSide($core.bool value) => $_setBool(10, value);
+  set perSide($core.bool value) => $_setBool(9, value);
   @$pb.TagNumber(11)
-  $core.bool hasPerSide() => $_has(10);
+  $core.bool hasPerSide() => $_has(9);
   @$pb.TagNumber(11)
   void clearPerSide() => $_clearField(11);
 
   /// One of the built-in program's: it can be changed, not removed.
   @$pb.TagNumber(12)
-  $core.bool get builtin => $_getBF(11);
+  $core.bool get builtin => $_getBF(10);
   @$pb.TagNumber(12)
-  set builtin($core.bool value) => $_setBool(11, value);
+  set builtin($core.bool value) => $_setBool(10, value);
   @$pb.TagNumber(12)
-  $core.bool hasBuiltin() => $_has(11);
+  $core.bool hasBuiltin() => $_has(10);
   @$pb.TagNumber(12)
   void clearBuiltin() => $_clearField(12);
-
-  /// Its weights are its own, not the built-in rule from its muscles.
-  @$pb.TagNumber(13)
-  $core.bool get ownWeights => $_getBF(12);
-  @$pb.TagNumber(13)
-  set ownWeights($core.bool value) => $_setBool(12, value);
-  @$pb.TagNumber(13)
-  $core.bool hasOwnWeights() => $_has(12);
-  @$pb.TagNumber(13)
-  void clearOwnWeights() => $_clearField(13);
 }
 
 class MuscleWeight extends $pb.GeneratedMessage {
@@ -11137,7 +10859,6 @@ class MuscleInfo extends $pb.GeneratedMessage {
     $core.bool? ownTarget,
     $fixnum.Int64? recoveryHours,
     $core.bool? ownRecovery,
-    $1.MuscleGroup? builtin,
   }) {
     final result = create();
     if (key != null) result.key = key;
@@ -11150,7 +10871,6 @@ class MuscleInfo extends $pb.GeneratedMessage {
     if (ownTarget != null) result.ownTarget = ownTarget;
     if (recoveryHours != null) result.recoveryHours = recoveryHours;
     if (ownRecovery != null) result.ownRecovery = ownRecovery;
-    if (builtin != null) result.builtin = builtin;
     return result;
   }
 
@@ -11177,8 +10897,6 @@ class MuscleInfo extends $pb.GeneratedMessage {
     ..aOB(8, _omitFieldNames ? '' : 'ownTarget')
     ..aInt64(9, _omitFieldNames ? '' : 'recoveryHours')
     ..aOB(10, _omitFieldNames ? '' : 'ownRecovery')
-    ..aE<$1.MuscleGroup>(11, _omitFieldNames ? '' : 'builtin',
-        enumValues: $1.MuscleGroup.values)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -11293,16 +11011,6 @@ class MuscleInfo extends $pb.GeneratedMessage {
   $core.bool hasOwnRecovery() => $_has(9);
   @$pb.TagNumber(10)
   void clearOwnRecovery() => $_clearField(10);
-
-  /// One of the ten every program had: unspecified for a program's own.
-  @$pb.TagNumber(11)
-  $1.MuscleGroup get builtin => $_getN(10);
-  @$pb.TagNumber(11)
-  set builtin($1.MuscleGroup value) => $_setField(11, value);
-  @$pb.TagNumber(11)
-  $core.bool hasBuiltin() => $_has(10);
-  @$pb.TagNumber(11)
-  void clearBuiltin() => $_clearField(11);
 }
 
 /// The classes a lift can be in: how its reps, rest and warmups go.
@@ -11843,6 +11551,127 @@ class UpdateMyProfileResponse extends $pb.GeneratedMessage {
   void clearUser() => $_clearField(1);
   @$pb.TagNumber(1)
   User ensureUser() => $_ensure(0);
+}
+
+/// A bug report from the app's Report a bug page. The app's version and
+/// platform come from its headers.
+class ReportBugRequest extends $pb.GeneratedMessage {
+  factory ReportBugRequest({
+    $core.String? title,
+    $core.String? body,
+    $core.String? logs,
+  }) {
+    final result = create();
+    if (title != null) result.title = title;
+    if (body != null) result.body = body;
+    if (logs != null) result.logs = logs;
+    return result;
+  }
+
+  ReportBugRequest._();
+
+  factory ReportBugRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ReportBugRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ReportBugRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'title')
+    ..aOS(2, _omitFieldNames ? '' : 'body')
+    ..aOS(3, _omitFieldNames ? '' : 'logs')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ReportBugRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ReportBugRequest copyWith(void Function(ReportBugRequest) updates) =>
+      super.copyWith((message) => updates(message as ReportBugRequest))
+          as ReportBugRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ReportBugRequest create() => ReportBugRequest._();
+  @$core.override
+  ReportBugRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ReportBugRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ReportBugRequest>(create);
+  static ReportBugRequest? _defaultInstance;
+
+  /// What went wrong, in a line: at most 50 characters.
+  @$pb.TagNumber(1)
+  $core.String get title => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set title($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasTitle() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearTitle() => $_clearField(1);
+
+  /// More about it: at most 250 characters.
+  @$pb.TagNumber(2)
+  $core.String get body => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set body($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasBody() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearBody() => $_clearField(2);
+
+  /// The app's log of the last five minutes, one entry a line.
+  @$pb.TagNumber(3)
+  $core.String get logs => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set logs($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasLogs() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearLogs() => $_clearField(3);
+}
+
+class ReportBugResponse extends $pb.GeneratedMessage {
+  factory ReportBugResponse() => create();
+
+  ReportBugResponse._();
+
+  factory ReportBugResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ReportBugResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ReportBugResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ReportBugResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ReportBugResponse copyWith(void Function(ReportBugResponse) updates) =>
+      super.copyWith((message) => updates(message as ReportBugResponse))
+          as ReportBugResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ReportBugResponse create() => ReportBugResponse._();
+  @$core.override
+  ReportBugResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ReportBugResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ReportBugResponse>(create);
+  static ReportBugResponse? _defaultInstance;
 }
 
 const $core.bool _omitFieldNames =

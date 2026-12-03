@@ -7,6 +7,8 @@
 /// the watch's few seconds of taking reps off it.
 library;
 
+import 'dart:math';
+
 import 'package:fixnum/fixnum.dart';
 
 import '../gen/copy.dart';
@@ -36,17 +38,16 @@ class WearableSnapshotBuilder {
   }) {
     final workout = workoutProvider.workout;
     if (workout == null) return null;
-    final isEnded = workout.endTime != Int64.ZERO;
+    final isEnded = workout.endedAtMs != Int64.ZERO;
     final hasActive = workoutProvider.hasActiveWorkout;
     if (!hasActive && !isEnded) return null;
 
     final stateSnapshot = workoutProvider.stateSnapshot;
     final now = workoutProvider.now;
     final nowMs = now.millisecondsSinceEpoch;
-    final nowUnix = nowMs ~/ 1000;
     final state = isEnded
         ? WorkoutState.WORKOUT_STATE_ALL_DONE
-        : stateAt(stateSnapshot, nowUnix);
+        : stateAt(stateSnapshot, nowMs);
     final allDone = state == WorkoutState.WORKOUT_STATE_ALL_DONE;
     final nextSet = workoutProvider.nextPendingSet;
     final proposedSets = workoutProvider.proposedSets;
@@ -54,29 +55,24 @@ class WearableSnapshotBuilder {
     final unit = workoutProvider.weightUnit;
     final w = SectionWorkout.mine(workoutProvider);
 
-    final elapsedSeconds = _elapsedSeconds(workout, nowUnix);
+    final elapsedSeconds = _elapsedMs(workout, nowMs) ~/ 1000;
 
     final snapshot = WearWorkoutSnapshot(
       workoutId: workout.id,
-      emittedAt: Int64(nowMs),
+      emittedAtMs: Int64(nowMs),
       state: isEnded
           ? WorkoutState.WORKOUT_STATE_ALL_DONE
           : (stateSnapshot?.state ?? WorkoutState.WORKOUT_STATE_UNSPECIFIED),
-      workoutStartTime: workout.startTime,
+      workoutStartedAtMs: workout.startedAtMs,
       // Set while resting and yapping (the watch's rest-end haptic keys on
       // it), zero while lifting.
-      restUntil: stateSnapshot?.restUntil ?? Int64.ZERO,
-      liftingStartedAt: stateSnapshot?.liftingStartedAt ?? Int64.ZERO,
-      elapsedText: formatElapsedClock(elapsedSeconds < 0 ? 0 : elapsedSeconds),
+      restUntilMs: stateSnapshot?.restUntilMs ?? Int64.ZERO,
+      liftingStartedAtMs: stateSnapshot?.liftingStartedAtMs ?? Int64.ZERO,
     );
 
     final actions = <WearAction>[];
 
-    WearStatusCard card(
-      ProposedSet set, {
-      String stateLabel = '',
-      String timerText = '',
-    }) {
+    WearStatusCard card(ProposedSet set, {String stateLabel = ''}) {
       // Until it is started: the phone asks for the weight, or tests you.
       // Or a ramp set just done in full: the phone asks how many more you
       // could have done (only ever open with nothing being lifted).
@@ -91,8 +87,6 @@ class WearableSnapshotBuilder {
       final heaviest = standardPlates(unit).first;
       return WearStatusCard(
         stateLabel: stateLabel,
-        timerText: timerText,
-        displaySet: set,
         exerciseName: exerciseName(set.exercise),
         setLine: setLineFor(set, proposedSets),
         setText: setTextFor(set, unit),
@@ -116,9 +110,6 @@ class WearableSnapshotBuilder {
             : plates.isEmpty
             ? copy.workout.emptyBar
             : '${plates.map(plateLabel).join(' · ')} ${copy.workout.watchEachSide}',
-        barText: !barbell || firstTime
-            ? ''
-            : '${plateLabel(standardBarWeight(unit))} ${weightUnitSuffix(unit)}',
       );
     }
 
@@ -129,11 +120,9 @@ class WearableSnapshotBuilder {
     final lifting = state == WorkoutState.WORKOUT_STATE_LIFTING;
 
     if (target != null && !allDone) {
-      final stage = stageOf(stateSnapshot, nowUnix);
       snapshot.youCard = card(
         target,
-        stateLabel: stage.label,
-        timerText: stage.timer ?? '',
+        stateLabel: stageOf(stateSnapshot, nowMs).label,
       );
       if (lifting) {
         actions.add(
@@ -215,17 +204,17 @@ class WearableSnapshotBuilder {
       );
     }
     if (completedSets.isNotEmpty && !isEnded) {
-      snapshot.lastSetEndedAt = completedSets
-          .map((c) => c.endedAt)
+      snapshot.lastSetEndedAtMs = completedSets
+          .map((c) => c.endedAtMs)
           .reduce((a, b) => a > b ? a : b);
     }
     // Who lifts next in the session (null solo, or when nobody is).
     final nextId = computeNextToLiftUserId(
       myUserId: myUserId,
       participants: multiplayerProvider.participants,
-      nowUnix: nowUnix,
+      nowMs: nowMs,
       state: state,
-      restUntil: (stateSnapshot?.restUntil ?? Int64.ZERO).toInt(),
+      restUntilMs: (stateSnapshot?.restUntilMs ?? Int64.ZERO).toInt(),
       nextSet: nextSet,
     );
     snapshot.ambientCopy = WearAmbientCopy(
@@ -306,15 +295,15 @@ class WearableSnapshotBuilder {
     return WearCompletionSummary(
       durationText: formatDurationShort(elapsedSeconds),
       completedWorkingSets: summary.workingSets,
-      totalVolumeLb: volume.round(),
       volumeText: formatWeight(volume, unit, includeUnit: true),
     );
   }
 }
 
-int _elapsedSeconds(Workout workout, int nowUnix) {
-  final start = workout.startTime.toInt();
+/// How long the workout has run, in ms: to its end once ended.
+int _elapsedMs(Workout workout, int nowMs) {
+  final start = workout.startedAtMs.toInt();
   if (start <= 0) return 0;
-  final end = workout.endTime.toInt() > 0 ? workout.endTime.toInt() : nowUnix;
-  return (end - start).clamp(0, 1 << 30);
+  final end = workout.endedAtMs.toInt() > 0 ? workout.endedAtMs.toInt() : nowMs;
+  return max(0, end - start);
 }

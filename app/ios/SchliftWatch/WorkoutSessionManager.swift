@@ -3,7 +3,8 @@ import HealthKit
 
 class WorkoutSessionManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuilderDelegate {
     var onLatestHeartRateChanged: ((Double?) -> Void)?
-    var onHeartRateSample: ((Workout_V1_HeartRateSample) -> Void)?
+    /// A heart-rate reading: when it was taken (this watch's clock) and its bpm.
+    var onHeartRateSample: ((Date, Double) -> Void)?
 
     private let healthStore = HKHealthStore()
     private var session: HKWorkoutSession?
@@ -192,19 +193,8 @@ class WorkoutSessionManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBu
         }
         let bpm = quantity.doubleValue(for: HKUnit.count().unitDivided(by: .minute()))
 
-        let sampleTimestamp: Int64
-        if let interval = statistics.mostRecentQuantityDateInterval() {
-            sampleTimestamp = Int64(interval.start.timeIntervalSince1970 * 1000)
-        } else {
-            sampleTimestamp = Int64(Date().timeIntervalSince1970 * 1000)
-        }
-
-        var hrSample = Workout_V1_HeartRateSample()
-        hrSample.sampledAt = sampleTimestamp
-        hrSample.bpm = Float(bpm)
-        hrSample.availability = .available
-
-        onHeartRateSample?(hrSample)
+        let sampledAt = statistics.mostRecentQuantityDateInterval()?.start ?? Date()
+        onHeartRateSample?(sampledAt, bpm)
 
         DispatchQueue.main.async { [weak self] in
             self?.onLatestHeartRateChanged?(bpm)

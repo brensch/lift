@@ -1073,7 +1073,7 @@ class AdminUser extends $pb.GeneratedMessage {
     $core.int? logins,
     $core.int? workouts,
     $core.int? workoutsInWindow,
-    $fixnum.Int64? lastWorkoutAt,
+    $fixnum.Int64? lastWorkoutAtMs,
     $core.double? volumeLb,
     $fixnum.Int64? events,
     $core.bool? isAdmin,
@@ -1089,7 +1089,7 @@ class AdminUser extends $pb.GeneratedMessage {
     if (logins != null) result.logins = logins;
     if (workouts != null) result.workouts = workouts;
     if (workoutsInWindow != null) result.workoutsInWindow = workoutsInWindow;
-    if (lastWorkoutAt != null) result.lastWorkoutAt = lastWorkoutAt;
+    if (lastWorkoutAtMs != null) result.lastWorkoutAtMs = lastWorkoutAtMs;
     if (volumeLb != null) result.volumeLb = volumeLb;
     if (events != null) result.events = events;
     if (isAdmin != null) result.isAdmin = isAdmin;
@@ -1119,7 +1119,7 @@ class AdminUser extends $pb.GeneratedMessage {
     ..aI(7, _omitFieldNames ? '' : 'logins')
     ..aI(8, _omitFieldNames ? '' : 'workouts')
     ..aI(9, _omitFieldNames ? '' : 'workoutsInWindow')
-    ..aInt64(10, _omitFieldNames ? '' : 'lastWorkoutAt')
+    ..aInt64(10, _omitFieldNames ? '' : 'lastWorkoutAtMs')
     ..aD(11, _omitFieldNames ? '' : 'volumeLb')
     ..aInt64(12, _omitFieldNames ? '' : 'events')
     ..aOB(13, _omitFieldNames ? '' : 'isAdmin')
@@ -1226,13 +1226,13 @@ class AdminUser extends $pb.GeneratedMessage {
   void clearWorkoutsInWindow() => $_clearField(9);
 
   @$pb.TagNumber(10)
-  $fixnum.Int64 get lastWorkoutAt => $_getI64(9);
+  $fixnum.Int64 get lastWorkoutAtMs => $_getI64(9);
   @$pb.TagNumber(10)
-  set lastWorkoutAt($fixnum.Int64 value) => $_setInt64(9, value);
+  set lastWorkoutAtMs($fixnum.Int64 value) => $_setInt64(9, value);
   @$pb.TagNumber(10)
-  $core.bool hasLastWorkoutAt() => $_has(9);
+  $core.bool hasLastWorkoutAtMs() => $_has(9);
   @$pb.TagNumber(10)
-  void clearLastWorkoutAt() => $_clearField(10);
+  void clearLastWorkoutAtMs() => $_clearField(10);
 
   @$pb.TagNumber(11)
   $core.double get volumeLb => $_getN(10);
@@ -1276,8 +1276,8 @@ class AdminWorkout extends $pb.GeneratedMessage {
   factory AdminWorkout({
     $core.String? username,
     $core.String? name,
-    $fixnum.Int64? startTime,
-    $fixnum.Int64? durationSeconds,
+    $fixnum.Int64? startedAtMs,
+    $fixnum.Int64? durationMs,
     $core.double? volumeLb,
     $core.int? sets,
     $core.int? exercises,
@@ -1286,8 +1286,8 @@ class AdminWorkout extends $pb.GeneratedMessage {
     final result = create();
     if (username != null) result.username = username;
     if (name != null) result.name = name;
-    if (startTime != null) result.startTime = startTime;
-    if (durationSeconds != null) result.durationSeconds = durationSeconds;
+    if (startedAtMs != null) result.startedAtMs = startedAtMs;
+    if (durationMs != null) result.durationMs = durationMs;
     if (volumeLb != null) result.volumeLb = volumeLb;
     if (sets != null) result.sets = sets;
     if (exercises != null) result.exercises = exercises;
@@ -1310,8 +1310,8 @@ class AdminWorkout extends $pb.GeneratedMessage {
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'username')
     ..aOS(2, _omitFieldNames ? '' : 'name')
-    ..aInt64(3, _omitFieldNames ? '' : 'startTime')
-    ..aInt64(4, _omitFieldNames ? '' : 'durationSeconds')
+    ..aInt64(3, _omitFieldNames ? '' : 'startedAtMs')
+    ..aInt64(4, _omitFieldNames ? '' : 'durationMs')
     ..aD(5, _omitFieldNames ? '' : 'volumeLb')
     ..aI(6, _omitFieldNames ? '' : 'sets')
     ..aI(7, _omitFieldNames ? '' : 'exercises')
@@ -1356,22 +1356,22 @@ class AdminWorkout extends $pb.GeneratedMessage {
   void clearName() => $_clearField(2);
 
   @$pb.TagNumber(3)
-  $fixnum.Int64 get startTime => $_getI64(2);
+  $fixnum.Int64 get startedAtMs => $_getI64(2);
   @$pb.TagNumber(3)
-  set startTime($fixnum.Int64 value) => $_setInt64(2, value);
+  set startedAtMs($fixnum.Int64 value) => $_setInt64(2, value);
   @$pb.TagNumber(3)
-  $core.bool hasStartTime() => $_has(2);
+  $core.bool hasStartedAtMs() => $_has(2);
   @$pb.TagNumber(3)
-  void clearStartTime() => $_clearField(3);
+  void clearStartedAtMs() => $_clearField(3);
 
   @$pb.TagNumber(4)
-  $fixnum.Int64 get durationSeconds => $_getI64(3);
+  $fixnum.Int64 get durationMs => $_getI64(3);
   @$pb.TagNumber(4)
-  set durationSeconds($fixnum.Int64 value) => $_setInt64(3, value);
+  set durationMs($fixnum.Int64 value) => $_setInt64(3, value);
   @$pb.TagNumber(4)
-  $core.bool hasDurationSeconds() => $_has(3);
+  $core.bool hasDurationMs() => $_has(3);
   @$pb.TagNumber(4)
-  void clearDurationSeconds() => $_clearField(4);
+  void clearDurationMs() => $_clearField(4);
 
   @$pb.TagNumber(5)
   $core.double get volumeLb => $_getN(4);

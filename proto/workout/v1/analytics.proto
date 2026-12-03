@@ -121,7 +121,7 @@ message AdminUser {
   int32 logins = 7; // signed-in devices
   int32 workouts = 8; // finished, all time
   int32 workouts_in_window = 9;
-  int64 last_workout_at = 10; // Unix seconds; 0 = none
+  int64 last_workout_at_ms = 10; // 0 = none
   double volume_lb = 11; // all time
   int64 events = 12; // the size of the account's log
   bool is_admin = 13;
@@ -132,8 +132,8 @@ message AdminUser {
 message AdminWorkout {
   string username = 1;
   string name = 2;
-  int64 start_time = 3; // Unix seconds
-  int64 duration_seconds = 4;
+  int64 started_at_ms = 3;
+  int64 duration_ms = 4;
   double volume_lb = 5;
   int32 sets = 6;
   int32 exercises = 7;
@@ -154,8 +154,6 @@ message ExerciseUse {
   int64 sets = 2;
   int64 lifters = 3;
   double volume_lb = 4;
-  // Exercises were enum numbers before they were keys.
-  reserved 1;
 }
 
 message GetTrainingStatsResponse {

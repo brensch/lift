@@ -3,8 +3,8 @@
 //!
 //! A pass is each rotation workout once. Every lift counts the program's
 //! `rotation_check.sets_per_lift` working sets, the same for every week,
-//! so the check describes the rotation's shape and not this week's history
-//! or time budget; sets are counted the way Home counts the week.
+//! so the check describes the rotation's shape and not this week's
+//! history; sets are counted the way Home counts the week.
 
 use std::collections::BTreeMap;
 
@@ -12,7 +12,7 @@ use crate::pb::{
     LibraryTemplate, RotationAddition, RotationCheck, RotationWarning, RotationWarningKind,
 };
 use crate::program::{Program, WorkoutDef};
-use crate::volume::{muscle_number, trained_muscles, volume_rows};
+use crate::volume::{trained_muscles, volume_rows};
 
 /// A workout's lifts the program knows, each once.
 fn lifts<'a>(program: &Program, workout: &'a WorkoutDef) -> Vec<&'a str> {
@@ -49,7 +49,7 @@ pub fn rotation_check(program: &Program, library: &[LibraryTemplate]) -> Rotatio
         .map(|(m, _)| m)
         .collect();
     let untrained: Vec<String> = program
-        .muscle_list()
+        .muscles
         .iter()
         .filter(|m| m.tracked && !trained.contains(&m.key))
         .map(|m| m.key.clone())
@@ -71,7 +71,6 @@ pub fn rotation_check(program: &Program, library: &[LibraryTemplate]) -> Rotatio
         RotationAddition {
             template_id: template_id.to_string(),
             library_id: library_id.to_string(),
-            muscles: keys.iter().map(|k| muscle_number(k)).collect(),
             muscle_keys: keys,
         }
     };
@@ -98,7 +97,6 @@ pub fn rotation_check(program: &Program, library: &[LibraryTemplate]) -> Rotatio
     if !untrained.is_empty() {
         warnings.push(RotationWarning {
             kind: RotationWarningKind::Gap as i32,
-            muscles: untrained.iter().map(|m| muscle_number(m)).collect(),
             muscle_keys: untrained.clone(),
             ..Default::default()
         });
@@ -233,13 +231,6 @@ mod tests {
             .find(|w| w.kind == RotationWarningKind::Gap as i32)
             .expect("a gap");
         assert_eq!(gap.muscle_keys, ["calves", "core"]);
-        assert_eq!(
-            gap.muscles,
-            [
-                crate::pb::MuscleGroup::Calves as i32,
-                crate::pb::MuscleGroup::Core as i32
-            ]
-        );
     }
 
     /// A reserve or a library entry adds the tracked muscles its lifts
@@ -299,15 +290,6 @@ mod tests {
         assert_eq!(
             additions[0].muscle_keys,
             ["quads", "glutes", "adductors", "calves"]
-        );
-        assert_eq!(
-            additions[0].muscles,
-            [
-                crate::pb::MuscleGroup::Quads as i32,
-                crate::pb::MuscleGroup::Glutes as i32,
-                0,
-                crate::pb::MuscleGroup::Calves as i32
-            ]
         );
     }
 

@@ -6,7 +6,7 @@
 //! warmups, reorder groups, set an override, edit a done set, end twice).
 //!
 //! It runs the core in-process, as the phone does. Every start is checked
-//! against Home's preview at the same moment and budget, and the folded
+//! against Home's preview at the same moment, and the folded
 //! workout against the decisions it recorded; after every user, replaying
 //! their recorded events must rebuild the same account.
 //!
@@ -35,7 +35,7 @@ use schlift_core::pb::{
     SkipWarmupsRequest, StartSetRequest, StartWorkoutRequest, WeightUnit, WorkoutMutation,
     WorkoutState,
 };
-use schlift_core::plan::Planner;
+use schlift_core::plan::{Planner, DAY_MS};
 
 /// A rung done with fewer reps was too heavy (the built-in program's
 /// `calibration.too_heavy_reps`).
@@ -82,16 +82,16 @@ struct Sim {
 }
 
 impl Sim {
-    fn view(&self, now: i64) -> View<'_> {
-        View::new(&self.account, now)
+    fn view(&self, now_ms: i64) -> View<'_> {
+        View::new(&self.account, now_ms)
     }
 
-    fn call(&mut self, now: i64) -> Recording<'_> {
+    fn call(&mut self, now_ms: i64) -> Recording<'_> {
         self.next_id += 1;
         Recording {
             call: Call::new(
                 &mut self.account,
-                now,
+                now_ms,
                 format!("fuzz-{}-{}", self.user, self.next_id),
             ),
             log: &mut self.log,
@@ -100,9 +100,9 @@ impl Sim {
 
     /// One change to a workout, as the app sends it; one that can't apply
     /// changes nothing.
-    fn mutate(&mut self, now: i64, m: Mutation) {
+    fn mutate(&mut self, now_ms: i64, m: Mutation) {
         let _ = self
-            .call(now)
+            .call(now_ms)
             .append_workout_mutations(AppendWorkoutMutationsRequest {
                 mutations: vec![mutation(m)],
             });
@@ -156,12 +156,12 @@ fn run_user(
         next_id: 0,
         user: user_idx,
     };
-    let now = 1_700_000_000;
+    let now_ms = 1_700_000_000_000;
 
     // Onboard as the app does: the default templates, and starting weights
     // from the strength slider half the time.
     let onboarded = sim
-        .call(now)
+        .call(now_ms)
         .complete_onboarding(CompleteOnboardingRequest {
             unit: if rng.gen_bool(0.3) {
                 WeightUnit::Kg as i32
@@ -174,7 +174,7 @@ fn run_user(
             ..Default::default()
         });
     let templates = match onboarded {
-        Ok(_) => sim.view(now).home(0).templates,
+        Ok(_) => sim.view(now_ms).home().templates,
         Err(e) => {
             violations.push(Violation {
                 user: username.clone(),
@@ -192,12 +192,14 @@ fn run_user(
     let plans = schlift_core::template_library::plans();
     let templates = if !plans.is_empty() && rng.gen_bool(0.3) {
         let plan = &plans[rng.gen_range(0..plans.len())];
-        let applied = sim.call(now).apply_library_plan(ApplyLibraryPlanRequest {
-            plan_id: plan.id.clone(),
-        });
+        let applied = sim
+            .call(now_ms)
+            .apply_library_plan(ApplyLibraryPlanRequest {
+                plan_id: plan.id.clone(),
+            });
         match applied {
             Ok(_) => {
-                let after = sim.view(now).home(0).templates;
+                let after = sim.view(now_ms).home().templates;
                 let rotation: Vec<&str> = after
                     .iter()
                     .filter(|t| t.in_rotation)
@@ -231,29 +233,24 @@ fn run_user(
 
     // Time only moves forward: a session two days after the last one ended,
     // sometimes weeks later so the time-off cut is exercised.
-    let mut clock = now;
+    let mut clock = now_ms;
     for session_idx in 0..sessions {
         let at_time = clock
-            + 2 * 86_400
+            + 2 * DAY_MS
             + if rng.gen_bool(0.15) {
-                rng.gen_range(15..70) * 86_400
+                rng.gen_range(15..70) * DAY_MS
             } else {
                 0
             };
 
         // Half the sessions start from a template (the app's main path);
         // the rest send explicit exercises (the "empty workout" path). What
-        // Home previews at the same moment and budget is what the start
-        // must record.
-        let budget = [0, 15, 30, 45, 60, 90][rng.gen_range(0..6)];
+        // Home previews at the same moment is what the start must record.
         let (request, preview) = if !templates.is_empty() && rng.gen_bool(0.5) {
             let template = &templates[rng.gen_range(0..templates.len())];
             let preview: Vec<ExerciseDecision> = sim
                 .view(at_time)
-                .get_home(GetHomeRequest {
-                    budget_minutes: budget,
-                    ..Default::default()
-                })
+                .get_home(GetHomeRequest::default())
                 .map(|home| home.template_plans)
                 .unwrap_or_default()
                 .into_iter()
@@ -261,9 +258,8 @@ fn run_user(
                 .map(|p| p.plans.into_iter().filter_map(|p| p.decision).collect())
                 .unwrap_or_default();
             let request = StartWorkoutRequest {
-                started_at: at_time,
+                started_at_ms: at_time,
                 template_id: template.id.clone(),
-                budget_minutes: budget,
                 ..Default::default()
             };
             (request, preview)
@@ -278,18 +274,17 @@ fn run_user(
                     once.push(ex.clone());
                 }
             }
-            let preview = Planner::new(&sim.account, at_time).workout(&once, &[], budget);
+            let preview = Planner::new(&sim.account, at_time).workout(&once, &[]);
             let request = StartWorkoutRequest {
                 name: format!("Fuzz {session_idx}"),
                 exercises,
-                started_at: at_time,
-                budget_minutes: budget,
+                started_at_ms: at_time,
                 ..Default::default()
             };
             (request, preview)
         };
 
-        let started = match sim.call(now).start_workout(request) {
+        let started = match sim.call(now_ms).start_workout(request) {
             Ok(r) => r,
             Err(e) => {
                 violations.push(Violation {
@@ -325,14 +320,14 @@ fn run_user(
             &mut violations,
         );
 
-        let mut now = at_time + 60;
+        let mut now_ms = at_time + 60_000;
         let mut ops = rng.gen_range(6..26);
 
         while ops > 0 {
             ops -= 1;
             steps += 1;
 
-            let state = match sim.view(now).get_workout(GetWorkoutRequest {
+            let state = match sim.view(now_ms).get_workout(GetWorkoutRequest {
                 workout_id: workout_id.clone(),
             }) {
                 Ok(r) => r,
@@ -364,7 +359,7 @@ fn run_user(
             let done: Vec<CompletedSet> = state
                 .completed_sets
                 .iter()
-                .filter(|c| c.ended_at != 0)
+                .filter(|c| c.ended_at_ms != 0)
                 .cloned()
                 .collect();
 
@@ -389,38 +384,38 @@ fn run_user(
                 // rating.
                 let started = rng.gen_bool(0.7);
                 if started {
-                    now += 20;
-                    let _ = sim
-                        .call(now)
-                        .append_workout_mutations(AppendWorkoutMutationsRequest {
-                            mutations: vec![mutation(Mutation::StartSet(StartSetRequest {
-                                workout_id: workout_id.clone(),
-                                proposed_set_id: set.id.clone(),
-                                started_at: now,
-                            }))],
-                        });
+                    now_ms += 20_000;
+                    let _ =
+                        sim.call(now_ms)
+                            .append_workout_mutations(AppendWorkoutMutationsRequest {
+                                mutations: vec![mutation(Mutation::StartSet(StartSetRequest {
+                                    workout_id: workout_id.clone(),
+                                    proposed_set_id: set.id.clone(),
+                                    started_at_ms: now_ms,
+                                }))],
+                            });
                 }
                 if started && rng.gen_bool(0.2) {
                     step_name = format!("start_set({})", set.id);
                 } else {
                     step_name = format!("complete_set({})", set.id);
-                    now += 45;
+                    now_ms += 45_000;
                     let reps = rng.gen_range(0..12);
                     let first_time = !done.iter().any(|c| c.proposed_set_id == set.id);
                     sim.mutate(
-                        now,
+                        now_ms,
                         Mutation::CompleteSet(CompleteSetRequest {
                             workout_id: workout_id.clone(),
                             proposed_set_id: set.id.clone(),
                             actual_reps: reps,
                             actual_weight: set.target_weight,
-                            completed_at: now,
+                            completed_at_ms: now_ms,
                         }),
                     );
                     // A rung too heavy (under three reps) steps the ramp
                     // down, or settles it: never a heavier rung.
                     if first_time && reps < too_heavy_reps() {
-                        if let Ok(after) = sim.view(now).get_workout(GetWorkoutRequest {
+                        if let Ok(after) = sim.view(now_ms).get_workout(GetWorkoutRequest {
                             workout_id: workout_id.clone(),
                         }) {
                             check_too_heavy(
@@ -433,12 +428,12 @@ fn run_user(
                             );
                         }
                     }
-                    now += 90;
+                    now_ms += 90_000;
                     // A ramp set done in full asks how many more: usually
                     // answered (the phone's sheet, the watch's row), and now
                     // and then an answer arrives for a set it no longer
                     // applies to (a stale watch tap).
-                    if let Ok(after) = sim.view(now).get_workout(GetWorkoutRequest {
+                    if let Ok(after) = sim.view(now_ms).get_workout(GetWorkoutRequest {
                         workout_id: workout_id.clone(),
                     }) {
                         let open = after.rung_question_set_id.clone();
@@ -477,7 +472,7 @@ fn run_user(
                                     _ => (0, lifted * 2.0 + 50.0, false),
                                 },
                             };
-                            let _ = sim.call(now).append_workout_mutations(
+                            let _ = sim.call(now_ms).append_workout_mutations(
                                 AppendWorkoutMutationsRequest {
                                     mutations: vec![mutation(Mutation::AnswerRung(
                                         AnswerRungRequest {
@@ -510,7 +505,7 @@ fn run_user(
                 let exercise = warm[rng.gen_range(0..warm.len())].exercise.clone();
                 step_name = format!("skip_warmups({exercise})");
                 let _ = sim
-                    .call(now)
+                    .call(now_ms)
                     .append_workout_mutations(AppendWorkoutMutationsRequest {
                         mutations: vec![mutation(Mutation::SkipWarmups(SkipWarmupsRequest {
                             workout_id: workout_id.clone(),
@@ -524,22 +519,22 @@ fn run_user(
                 let set = &pending[rng.gen_range(0..pending.len())];
                 step_name = format!("complete_set_out_of_order({})", set.id);
                 sim.mutate(
-                    now,
+                    now_ms,
                     Mutation::CompleteSet(CompleteSetRequest {
                         workout_id: workout_id.clone(),
                         proposed_set_id: set.id.clone(),
                         actual_reps: set.target_reps,
                         actual_weight: set.target_weight,
-                        completed_at: now,
+                        completed_at_ms: now_ms,
                     }),
                 );
-                now += 90;
+                now_ms += 90_000;
             } else if action < 54 && !state.completed_sets.is_empty() {
                 // Undo a completed set.
                 let c = &state.completed_sets[rng.gen_range(0..state.completed_sets.len())];
                 step_name = format!("delete_completed_set({})", c.id);
                 sim.mutate(
-                    now,
+                    now_ms,
                     Mutation::DeleteCompletedSet(DeleteCompletedSetRequest {
                         workout_id: workout_id.clone(),
                         completed_set_id: c.id.clone(),
@@ -551,7 +546,7 @@ fn run_user(
                 let weight = (rng.gen_range(9..60) * 5) as f32;
                 step_name = format!("adjust_weight({})", s.exercise);
                 sim.mutate(
-                    now,
+                    now_ms,
                     Mutation::AdjustExerciseWeight(AdjustExerciseWeightRequest {
                         workout_id: workout_id.clone(),
                         exercise: s.exercise.clone(),
@@ -566,7 +561,7 @@ fn run_user(
                     let exercise = random_exercise(&mut rng);
                     step_name = format!("add_exercises({exercise})");
                     sim.mutate(
-                        now,
+                        now_ms,
                         Mutation::AddExercises(AddExercisesRequest {
                             workout_id: workout_id.clone(),
                             exercises: vec![exercise.clone()],
@@ -576,7 +571,7 @@ fn run_user(
                     let s = &state.proposed_sets[rng.gen_range(0..state.proposed_sets.len())];
                     step_name = format!("remove_exercise({})", s.exercise);
                     sim.mutate(
-                        now,
+                        now_ms,
                         Mutation::RemoveExercise(RemoveExerciseRequest {
                             workout_id: workout_id.clone(),
                             exercise: s.exercise.clone(),
@@ -596,7 +591,7 @@ fn run_user(
                 }
                 step_name = "reorder_exercises".to_string();
                 sim.mutate(
-                    now,
+                    now_ms,
                     Mutation::ReorderExercises(ReorderExercisesRequest {
                         workout_id: workout_id.clone(),
                         exercises,
@@ -613,7 +608,7 @@ fn run_user(
                     reps,
                     sets,
                 });
-                let _ = sim.call(now).set_override(SetOverrideRequest {
+                let _ = sim.call(now_ms).set_override(SetOverrideRequest {
                     exercise: s.exercise.clone(),
                     weight: (rng.gen_range(9..60) * 5) as f32,
                     reps,
@@ -624,7 +619,7 @@ fn run_user(
                 let session_id = format!("session-{}", rng.gen_range(0..3));
                 step_name = format!("set_session({session_id})");
                 sim.mutate(
-                    now,
+                    now_ms,
                     Mutation::SetSession(SetWorkoutSessionRequest {
                         workout_id: workout_id.clone(),
                         session_id,
@@ -646,7 +641,7 @@ fn run_user(
                     weight,
                 });
                 let _ = sim
-                    .call(now)
+                    .call(now_ms)
                     .append_workout_mutations(AppendWorkoutMutationsRequest {
                         mutations: vec![mutation(Mutation::EditCompletedSet(
                             EditCompletedSetRequest {
@@ -661,14 +656,14 @@ fn run_user(
                 continue;
             }
 
-            if let Ok(after) = sim.view(now).get_workout(GetWorkoutRequest {
+            if let Ok(after) = sim.view(now_ms).get_workout(GetWorkoutRequest {
                 workout_id: workout_id.clone(),
             }) {
                 check_invariants(&after, &username, &step_name, &mut violations);
                 if let Some(expectation) = expect {
                     let plan = match &expectation {
                         Expectation::Override { exercise, .. } => {
-                            Some(sim.view(now).exercise_plan(exercise, 0))
+                            Some(sim.view(now_ms).exercise_plan(exercise))
                         }
                         _ => None,
                     };
@@ -686,17 +681,17 @@ fn run_user(
 
         // End the workout, sometimes twice — EndWorkout must be idempotent,
         // and a re-fire must not change any plan.
-        let _ = sim.call(now).end_workout(EndWorkoutRequest {
+        let _ = sim.call(now_ms).end_workout(EndWorkoutRequest {
             workout_id: workout_id.clone(),
-            ended_at: now,
+            ended_at_ms: now_ms,
         });
         if rng.gen_bool(0.25) {
-            let before = home_plans(sim.view(now));
-            let _ = sim.call(now).end_workout(EndWorkoutRequest {
+            let before = home_plans(sim.view(now_ms));
+            let _ = sim.call(now_ms).end_workout(EndWorkoutRequest {
                 workout_id: workout_id.clone(),
-                ended_at: now,
+                ended_at_ms: now_ms,
             });
-            if home_plans(sim.view(now)) != before {
+            if home_plans(sim.view(now_ms)) != before {
                 violations.push(Violation {
                     user: username.clone(),
                     workout_id: workout_id.clone(),
@@ -707,11 +702,11 @@ fn run_user(
             }
         }
 
-        clock = now;
+        clock = now_ms;
 
         // After ending, there must be no active workout left behind.
         {
-            let active = sim.view(now).get_active_workout();
+            let active = sim.view(now_ms).get_active_workout();
             if let Some(w) = active.workout.as_ref() {
                 if w.id == workout_id {
                     violations.push(Violation {
@@ -764,7 +759,7 @@ fn check_too_heavy(
     let Some(done) = state
         .completed_sets
         .iter()
-        .find(|c| c.proposed_set_id == rung_id && c.ended_at != 0)
+        .find(|c| c.proposed_set_id == rung_id && c.ended_at_ms != 0)
     else {
         return;
     };
@@ -925,12 +920,12 @@ fn check_expectation(
                         ),
                     );
                 }
-                if c.rest_until < c.ended_at {
+                if c.rest_until_ms < c.ended_at_ms {
                     push(
                         "edit_completed_set put the rest before the set ended",
                         format!(
-                            "set {} rest_until {} < ended_at {}",
-                            c.id, c.rest_until, c.ended_at
+                            "set {} rest_until_ms {} < ended_at_ms {}",
+                            c.id, c.rest_until_ms, c.ended_at_ms
                         ),
                     );
                 }
@@ -1038,7 +1033,7 @@ fn check_invariants(state: &GetWorkoutResponse, user: &str, step: &str, out: &mu
         let completed: HashSet<&str> = state
             .completed_sets
             .iter()
-            .filter(|c| c.ended_at != 0)
+            .filter(|c| c.ended_at_ms != 0)
             .map(|c| c.proposed_set_id.as_str())
             .collect();
         if !proposed_ids.contains(next.id.as_str()) {
@@ -1057,7 +1052,7 @@ fn check_invariants(state: &GetWorkoutResponse, user: &str, step: &str, out: &mu
     }
 
     // A set being lifted lives on the workout, never as an unfinished row.
-    if let Some(c) = state.completed_sets.iter().find(|c| c.ended_at == 0) {
+    if let Some(c) = state.completed_sets.iter().find(|c| c.ended_at_ms == 0) {
         push(
             "a completed set has no ended_at",
             format!("completed {}", c.id),
@@ -1065,10 +1060,13 @@ fn check_invariants(state: &GetWorkoutResponse, user: &str, step: &str, out: &mu
     }
     // A done set's start, if any, is not after its Done.
     for c in &state.completed_sets {
-        if c.started_at > c.ended_at {
+        if c.started_at_ms > c.ended_at_ms {
             push(
                 "a done set was started after it ended",
-                format!("{} started {} ended {}", c.id, c.started_at, c.ended_at),
+                format!(
+                    "{} started {} ended {}",
+                    c.id, c.started_at_ms, c.ended_at_ms
+                ),
             );
         }
     }
@@ -1097,7 +1095,7 @@ fn check_invariants(state: &GetWorkoutResponse, user: &str, step: &str, out: &mu
         } else if lifting
             && (snap.display_set.as_ref().map(|d| d.id.as_str())
                 != Some(workout.lifting_set_id.as_str())
-                || snap.lifting_started_at != workout.lifting_started_at)
+                || snap.lifting_started_at_ms != workout.lifting_started_at_ms)
         {
             push(
                 "LIFTING does not show the set being lifted and its start",
@@ -1105,8 +1103,8 @@ fn check_invariants(state: &GetWorkoutResponse, user: &str, step: &str, out: &mu
                     "display {:?} marker {} started {} vs {}",
                     snap.display_set.as_ref().map(|d| &d.id),
                     workout.lifting_set_id,
-                    snap.lifting_started_at,
-                    workout.lifting_started_at
+                    snap.lifting_started_at_ms,
+                    workout.lifting_started_at_ms
                 ),
             );
         }

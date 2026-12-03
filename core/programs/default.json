@@ -122,10 +122,6 @@
       "name": "Squat",
       "short_name": "Squat",
       "equipment": "barbell",
-      "muscles": [
-        "quads",
-        "glutes"
-      ],
       "weights": {
         "adductors": 0.5,
         "glutes": 0.5,
@@ -140,11 +136,6 @@
       "name": "Bench Press",
       "short_name": "Bench",
       "equipment": "barbell",
-      "muscles": [
-        "chest",
-        "shoulders",
-        "triceps"
-      ],
       "weights": {
         "chest": 1,
         "shoulders": 0.5,
@@ -159,11 +150,6 @@
       "name": "Deadlift",
       "short_name": "Deads",
       "equipment": "barbell",
-      "muscles": [
-        "back",
-        "hamstrings",
-        "glutes"
-      ],
       "weights": {
         "adductors": 0.5,
         "back": 1,
@@ -181,10 +167,6 @@
       "name": "Overhead Press",
       "short_name": "OHP",
       "equipment": "barbell",
-      "muscles": [
-        "shoulders",
-        "triceps"
-      ],
       "weights": {
         "shoulders": 1,
         "traps": 0.25,
@@ -199,10 +181,6 @@
       "name": "Barbell Row",
       "short_name": "Row",
       "equipment": "barbell",
-      "muscles": [
-        "back",
-        "biceps"
-      ],
       "weights": {
         "back": 1,
         "biceps": 0.5,
@@ -219,9 +197,6 @@
       "name": "Hip Thrust",
       "short_name": "Hip Thr",
       "equipment": "barbell",
-      "muscles": [
-        "glutes"
-      ],
       "weights": {
         "adductors": 0.25,
         "glutes": 1,
@@ -236,10 +211,6 @@
       "name": "Bulgarian Split Squat",
       "short_name": "BSS",
       "equipment": "dumbbell",
-      "muscles": [
-        "quads",
-        "glutes"
-      ],
       "weights": {
         "adductors": 0.5,
         "glutes": 0.5,
@@ -254,10 +225,6 @@
       "name": "Romanian Deadlift",
       "short_name": "RDL",
       "equipment": "barbell",
-      "muscles": [
-        "hamstrings",
-        "glutes"
-      ],
       "weights": {
         "adductors": 0.5,
         "back": 0.25,
@@ -274,9 +241,6 @@
       "name": "Glute Bridge",
       "short_name": "Bridge",
       "equipment": "barbell",
-      "muscles": [
-        "glutes"
-      ],
       "weights": {
         "glutes": 1,
         "hamstrings": 0.25
@@ -290,10 +254,6 @@
       "name": "Lunge",
       "short_name": "Lunge",
       "equipment": "dumbbell",
-      "muscles": [
-        "quads",
-        "glutes"
-      ],
       "weights": {
         "adductors": 0.5,
         "glutes": 0.5,
@@ -308,9 +268,6 @@
       "name": "Leg Curl",
       "short_name": "Curl",
       "equipment": "machine",
-      "muscles": [
-        "hamstrings"
-      ],
       "weights": {
         "hamstrings": 1
       },
@@ -323,11 +280,6 @@
       "name": "Incline Bench Press",
       "short_name": "Inc Bench",
       "equipment": "barbell",
-      "muscles": [
-        "chest",
-        "shoulders",
-        "triceps"
-      ],
       "weights": {
         "chest": 1,
         "shoulders": 0.5,
@@ -342,11 +294,6 @@
       "name": "Dumbbell Bench Press",
       "short_name": "DB Bench",
       "equipment": "dumbbell",
-      "muscles": [
-        "chest",
-        "shoulders",
-        "triceps"
-      ],
       "weights": {
         "chest": 1,
         "shoulders": 0.5,
@@ -361,11 +308,6 @@
       "name": "Incline Dumbbell Press",
       "short_name": "Inc DB",
       "equipment": "dumbbell",
-      "muscles": [
-        "chest",
-        "shoulders",
-        "triceps"
-      ],
       "weights": {
         "chest": 1,
         "shoulders": 0.5,
@@ -380,9 +322,6 @@
       "name": "Dumbbell Fly",
       "short_name": "DB Fly",
       "equipment": "dumbbell",
-      "muscles": [
-        "chest"
-      ],
       "weights": {
         "chest": 1,
         "shoulders": 0.25
@@ -396,9 +335,6 @@
       "name": "Cable Fly",
       "short_name": "Cbl Fly",
       "equipment": "cable",
-      "muscles": [
-        "chest"
-      ],
       "weights": {
         "chest": 1,
         "shoulders": 0.25
@@ -412,11 +348,6 @@
       "name": "Push-Up",
       "short_name": "Push-Up",
       "equipment": "bodyweight",
-      "muscles": [
-        "chest",
-        "shoulders",
-        "triceps"
-      ],
       "weights": {
         "chest": 1,
         "core": 0.25,
@@ -432,11 +363,6 @@
       "name": "Chest Dip",
       "short_name": "Dip",
       "equipment": "bodyweight",
-      "muscles": [
-        "chest",
-        "shoulders",
-        "triceps"
-      ],
       "weights": {
         "chest": 1,
         "shoulders": 0.5,
@@ -451,11 +377,6 @@
       "name": "Machine Chest Press",
       "short_name": "Mch Press",
       "equipment": "machine",
-      "muscles": [
-        "chest",
-        "shoulders",
-        "triceps"
-      ],
       "weights": {
         "chest": 1,
         "shoulders": 0.5,
@@ -470,9 +391,6 @@
       "name": "Pec Deck",
       "short_name": "Pec Deck",
       "equipment": "machine",
-      "muscles": [
-        "chest"
-      ],
       "weights": {
         "chest": 1,
         "shoulders": 0.25
@@ -486,10 +404,6 @@
       "name": "Pull-Up",
       "short_name": "Pull-Up",
       "equipment": "bodyweight",
-      "muscles": [
-        "back",
-        "biceps"
-      ],
       "weights": {
         "back": 1,
         "biceps": 0.5,
@@ -505,10 +419,6 @@
       "name": "Chin-Up",
       "short_name": "Chin-Up",
       "equipment": "bodyweight",
-      "muscles": [
-        "back",
-        "biceps"
-      ],
       "weights": {
         "back": 1,
         "biceps": 0.5,
@@ -523,10 +433,6 @@
       "name": "Lat Pulldown",
       "short_name": "Pulldown",
       "equipment": "cable",
-      "muscles": [
-        "back",
-        "biceps"
-      ],
       "weights": {
         "back": 1,
         "biceps": 0.5,
@@ -541,10 +447,6 @@
       "name": "Seated Cable Row",
       "short_name": "Cable Row",
       "equipment": "cable",
-      "muscles": [
-        "back",
-        "biceps"
-      ],
       "weights": {
         "back": 1,
         "biceps": 0.5,
@@ -560,10 +462,6 @@
       "name": "Dumbbell Row",
       "short_name": "DB Row",
       "equipment": "dumbbell",
-      "muscles": [
-        "back",
-        "biceps"
-      ],
       "weights": {
         "back": 1,
         "biceps": 0.5,
@@ -579,10 +477,6 @@
       "name": "T-Bar Row",
       "short_name": "T-Bar",
       "equipment": "barbell",
-      "muscles": [
-        "back",
-        "biceps"
-      ],
       "weights": {
         "back": 1,
         "biceps": 0.5,
@@ -599,10 +493,6 @@
       "name": "Pendlay Row",
       "short_name": "Pendlay",
       "equipment": "barbell",
-      "muscles": [
-        "back",
-        "biceps"
-      ],
       "weights": {
         "back": 1,
         "biceps": 0.5,
@@ -619,9 +509,6 @@
       "name": "Face Pull",
       "short_name": "Face Pull",
       "equipment": "cable",
-      "muscles": [
-        "shoulders"
-      ],
       "weights": {
         "rear_delts": 1,
         "traps": 0.5
@@ -635,9 +522,6 @@
       "name": "Shrug",
       "short_name": "Shrug",
       "equipment": "barbell",
-      "muscles": [
-        "back"
-      ],
       "weights": {
         "forearms": 0.25,
         "traps": 1
@@ -651,11 +535,6 @@
       "name": "Back Extension",
       "short_name": "Back Ext",
       "equipment": "bodyweight",
-      "muscles": [
-        "back",
-        "hamstrings",
-        "glutes"
-      ],
       "weights": {
         "back": 1,
         "glutes": 0.5,
@@ -670,10 +549,6 @@
       "name": "Dumbbell Shoulder Press",
       "short_name": "DB Press",
       "equipment": "dumbbell",
-      "muscles": [
-        "shoulders",
-        "triceps"
-      ],
       "weights": {
         "shoulders": 1,
         "traps": 0.25,
@@ -688,10 +563,6 @@
       "name": "Arnold Press",
       "short_name": "Arnold",
       "equipment": "dumbbell",
-      "muscles": [
-        "shoulders",
-        "triceps"
-      ],
       "weights": {
         "shoulders": 1,
         "triceps": 0.5
@@ -705,9 +576,6 @@
       "name": "Lateral Raise",
       "short_name": "Lat Raise",
       "equipment": "dumbbell",
-      "muscles": [
-        "shoulders"
-      ],
       "weights": {
         "shoulders": 1,
         "traps": 0.25
@@ -721,9 +589,6 @@
       "name": "Front Raise",
       "short_name": "Frnt Raise",
       "equipment": "dumbbell",
-      "muscles": [
-        "shoulders"
-      ],
       "weights": {
         "shoulders": 1
       },
@@ -736,9 +601,6 @@
       "name": "Rear Delt Fly",
       "short_name": "Rear Delt",
       "equipment": "dumbbell",
-      "muscles": [
-        "shoulders"
-      ],
       "weights": {
         "rear_delts": 1,
         "traps": 0.25
@@ -752,9 +614,6 @@
       "name": "Upright Row",
       "short_name": "Up Row",
       "equipment": "barbell",
-      "muscles": [
-        "shoulders"
-      ],
       "weights": {
         "biceps": 0.25,
         "shoulders": 1,
@@ -769,9 +628,6 @@
       "name": "Barbell Curl",
       "short_name": "BB Curl",
       "equipment": "barbell",
-      "muscles": [
-        "biceps"
-      ],
       "weights": {
         "biceps": 1,
         "forearms": 0.25
@@ -785,9 +641,6 @@
       "name": "Dumbbell Curl",
       "short_name": "DB Curl",
       "equipment": "dumbbell",
-      "muscles": [
-        "biceps"
-      ],
       "weights": {
         "biceps": 1,
         "forearms": 0.25
@@ -801,9 +654,6 @@
       "name": "Hammer Curl",
       "short_name": "Hammer",
       "equipment": "dumbbell",
-      "muscles": [
-        "biceps"
-      ],
       "weights": {
         "biceps": 1,
         "forearms": 0.5
@@ -817,9 +667,6 @@
       "name": "Preacher Curl",
       "short_name": "Preacher",
       "equipment": "barbell",
-      "muscles": [
-        "biceps"
-      ],
       "weights": {
         "biceps": 1,
         "forearms": 0.25
@@ -833,9 +680,6 @@
       "name": "Concentration Curl",
       "short_name": "Conc Curl",
       "equipment": "dumbbell",
-      "muscles": [
-        "biceps"
-      ],
       "weights": {
         "biceps": 1,
         "forearms": 0.25
@@ -849,9 +693,6 @@
       "name": "Cable Curl",
       "short_name": "Cbl Curl",
       "equipment": "cable",
-      "muscles": [
-        "biceps"
-      ],
       "weights": {
         "biceps": 1,
         "forearms": 0.25
@@ -865,9 +706,6 @@
       "name": "Tricep Pushdown",
       "short_name": "Pushdown",
       "equipment": "cable",
-      "muscles": [
-        "triceps"
-      ],
       "weights": {
         "triceps": 1
       },
@@ -880,9 +718,6 @@
       "name": "Overhead Tricep Extension",
       "short_name": "OH Tri",
       "equipment": "dumbbell",
-      "muscles": [
-        "triceps"
-      ],
       "weights": {
         "triceps": 1
       },
@@ -895,9 +730,6 @@
       "name": "Skull Crusher",
       "short_name": "Skullcr",
       "equipment": "barbell",
-      "muscles": [
-        "triceps"
-      ],
       "weights": {
         "triceps": 1
       },
@@ -910,10 +742,6 @@
       "name": "Close-Grip Bench Press",
       "short_name": "CGBP",
       "equipment": "barbell",
-      "muscles": [
-        "triceps",
-        "chest"
-      ],
       "weights": {
         "chest": 0.5,
         "shoulders": 0.25,
@@ -928,10 +756,6 @@
       "name": "Tricep Dip",
       "short_name": "Tri Dip",
       "equipment": "bodyweight",
-      "muscles": [
-        "triceps",
-        "chest"
-      ],
       "weights": {
         "chest": 0.5,
         "shoulders": 0.25,
@@ -946,9 +770,6 @@
       "name": "Tricep Kickback",
       "short_name": "Kickback",
       "equipment": "dumbbell",
-      "muscles": [
-        "triceps"
-      ],
       "weights": {
         "triceps": 1
       },
@@ -961,10 +782,6 @@
       "name": "Front Squat",
       "short_name": "Frnt Sq",
       "equipment": "barbell",
-      "muscles": [
-        "quads",
-        "glutes"
-      ],
       "weights": {
         "adductors": 0.5,
         "core": 0.25,
@@ -980,10 +797,6 @@
       "name": "Leg Press",
       "short_name": "Leg Press",
       "equipment": "machine",
-      "muscles": [
-        "quads",
-        "glutes"
-      ],
       "weights": {
         "adductors": 0.5,
         "glutes": 0.5,
@@ -998,9 +811,6 @@
       "name": "Leg Extension",
       "short_name": "Leg Ext",
       "equipment": "machine",
-      "muscles": [
-        "quads"
-      ],
       "weights": {
         "quads": 1
       },
@@ -1013,10 +823,6 @@
       "name": "Hack Squat",
       "short_name": "Hack Sq",
       "equipment": "machine",
-      "muscles": [
-        "quads",
-        "glutes"
-      ],
       "weights": {
         "adductors": 0.25,
         "glutes": 0.5,
@@ -1031,10 +837,6 @@
       "name": "Goblet Squat",
       "short_name": "Goblet",
       "equipment": "dumbbell",
-      "muscles": [
-        "quads",
-        "glutes"
-      ],
       "weights": {
         "adductors": 0.5,
         "glutes": 0.5,
@@ -1049,10 +851,6 @@
       "name": "Walking Lunge",
       "short_name": "Wlk Lunge",
       "equipment": "dumbbell",
-      "muscles": [
-        "quads",
-        "glutes"
-      ],
       "weights": {
         "adductors": 0.5,
         "glutes": 0.5,
@@ -1067,10 +865,6 @@
       "name": "Step-Up",
       "short_name": "Step-Up",
       "equipment": "dumbbell",
-      "muscles": [
-        "quads",
-        "glutes"
-      ],
       "weights": {
         "glutes": 0.5,
         "quads": 1
@@ -1084,9 +878,6 @@
       "name": "Calf Raise",
       "short_name": "Calf",
       "equipment": "dumbbell",
-      "muscles": [
-        "calves"
-      ],
       "weights": {
         "calves": 1
       },
@@ -1099,9 +890,6 @@
       "name": "Seated Calf Raise",
       "short_name": "St Calf",
       "equipment": "machine",
-      "muscles": [
-        "calves"
-      ],
       "weights": {
         "calves": 1
       },
@@ -1114,9 +902,6 @@
       "name": "Nordic Curl",
       "short_name": "Nordic",
       "equipment": "bodyweight",
-      "muscles": [
-        "hamstrings"
-      ],
       "weights": {
         "hamstrings": 1
       },
@@ -1129,11 +914,6 @@
       "name": "Good Morning",
       "short_name": "Good AM",
       "equipment": "barbell",
-      "muscles": [
-        "hamstrings",
-        "back",
-        "glutes"
-      ],
       "weights": {
         "adductors": 0.25,
         "back": 0.5,
@@ -1149,9 +929,6 @@
       "name": "Glute Kickback",
       "short_name": "Glt Kick",
       "equipment": "cable",
-      "muscles": [
-        "glutes"
-      ],
       "weights": {
         "glutes": 1,
         "hamstrings": 0.25
@@ -1165,11 +942,6 @@
       "name": "Sumo Deadlift",
       "short_name": "Sumo DL",
       "equipment": "barbell",
-      "muscles": [
-        "glutes",
-        "back",
-        "hamstrings"
-      ],
       "weights": {
         "adductors": 0.5,
         "back": 0.5,
@@ -1188,10 +960,6 @@
       "name": "Sumo Squat",
       "short_name": "Sumo Sq",
       "equipment": "dumbbell",
-      "muscles": [
-        "glutes",
-        "quads"
-      ],
       "weights": {
         "adductors": 0.5,
         "glutes": 1,
@@ -1206,10 +974,6 @@
       "name": "Curtsy Lunge",
       "short_name": "Curtsy",
       "equipment": "dumbbell",
-      "muscles": [
-        "glutes",
-        "quads"
-      ],
       "weights": {
         "adductors": 0.25,
         "glutes": 1,
@@ -1224,9 +988,6 @@
       "name": "Frog Pump",
       "short_name": "Frog",
       "equipment": "bodyweight",
-      "muscles": [
-        "glutes"
-      ],
       "weights": {
         "glutes": 1
       },
@@ -1239,9 +1000,6 @@
       "name": "Single-Leg Hip Thrust",
       "short_name": "SL Thrust",
       "equipment": "bodyweight",
-      "muscles": [
-        "glutes"
-      ],
       "weights": {
         "glutes": 1,
         "hamstrings": 0.25
@@ -1255,10 +1013,6 @@
       "name": "Cable Pull-Through",
       "short_name": "Pull-Thru",
       "equipment": "cable",
-      "muscles": [
-        "glutes",
-        "hamstrings"
-      ],
       "weights": {
         "glutes": 1,
         "hamstrings": 0.5
@@ -1272,9 +1026,6 @@
       "name": "Hip Abduction",
       "short_name": "Abduction",
       "equipment": "machine",
-      "muscles": [
-        "glutes"
-      ],
       "weights": {
         "glutes": 1
       },
@@ -1287,9 +1038,6 @@
       "name": "Hip Adduction",
       "short_name": "Adduction",
       "equipment": "machine",
-      "muscles": [
-        "quads"
-      ],
       "weights": {
         "adductors": 1
       },
@@ -1302,9 +1050,6 @@
       "name": "Plank",
       "short_name": "Plank",
       "equipment": "bodyweight",
-      "muscles": [
-        "core"
-      ],
       "weights": {
         "core": 1
       },
@@ -1317,9 +1062,6 @@
       "name": "Hanging Leg Raise",
       "short_name": "Leg Raise",
       "equipment": "bodyweight",
-      "muscles": [
-        "core"
-      ],
       "weights": {
         "core": 1,
         "forearms": 0.25
@@ -1333,9 +1075,6 @@
       "name": "Cable Crunch",
       "short_name": "Cbl Crunch",
       "equipment": "cable",
-      "muscles": [
-        "core"
-      ],
       "weights": {
         "core": 1
       },
@@ -1348,9 +1087,6 @@
       "name": "Russian Twist",
       "short_name": "Twist",
       "equipment": "dumbbell",
-      "muscles": [
-        "core"
-      ],
       "weights": {
         "core": 1
       },
@@ -1363,9 +1099,6 @@
       "name": "Ab Wheel Rollout",
       "short_name": "Ab Wheel",
       "equipment": "bodyweight",
-      "muscles": [
-        "core"
-      ],
       "weights": {
         "core": 1
       },
@@ -1378,9 +1111,6 @@
       "name": "Sit-Up",
       "short_name": "Sit-Up",
       "equipment": "bodyweight",
-      "muscles": [
-        "core"
-      ],
       "weights": {
         "core": 1
       },
@@ -1393,9 +1123,6 @@
       "name": "Crunch",
       "short_name": "Crunch",
       "equipment": "bodyweight",
-      "muscles": [
-        "core"
-      ],
       "weights": {
         "core": 1
       },
@@ -1408,9 +1135,6 @@
       "name": "Mountain Climber",
       "short_name": "Mtn Climb",
       "equipment": "bodyweight",
-      "muscles": [
-        "core"
-      ],
       "weights": {
         "core": 1
       },
@@ -1623,24 +1347,10 @@
     "window_days": 7,
     "target_low": 10,
     "target_high": 20,
-    "secondary_credit": 0.5,
     "tie_fraction": 0.8,
-    "partial_credit": 0.5,
-    "targets": {}
+    "partial_credit": 0.5
   },
   "recovery": {
-    "hours": {
-      "chest": 48,
-      "back": 48,
-      "shoulders": 36,
-      "biceps": 36,
-      "triceps": 36,
-      "quads": 48,
-      "hamstrings": 48,
-      "glutes": 48,
-      "calves": 24,
-      "core": 24
-    },
     "default_hours": 48
   },
   "rotation_check": {

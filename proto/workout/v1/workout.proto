@@ -5,8 +5,6 @@ import "workout/v1/settings.proto";
 
 // --- Data Structures ---
 
-// MuscleGroup is defined in settings.proto.
-
 // How an exercise is loaded. Drives the equipment filter in the picker
 // and the size of a progression step.
 enum EquipmentKind {
@@ -30,8 +28,8 @@ message User {
 message Workout {
   string id = 1;
   string name = 2;
-  int64 start_time = 3;
-  int64 end_time = 4;
+  int64 started_at_ms = 3;
+  int64 ended_at_ms = 4;
   string session_id = 5;
   // The template this workout was started from ("" = started empty). Lets
   // the app offer "update your template?" when the session diverged.
@@ -39,9 +37,8 @@ message Workout {
   // The set being lifted: set by StartSet, cleared by its Done (or by
   // removing the set). "" when nothing is in progress.
   string lifting_set_id = 7;
-  int64 lifting_started_at = 8; // Unix seconds; 0 when lifting_set_id is ""
-  // The workout's motivational quote, picked when it started and kept; ""
-  // for a workout started before there were any.
+  int64 lifting_started_at_ms = 8; // unix ms; 0 when lifting_set_id is ""
+  // The workout's motivational quote, picked when it started and kept.
   string motivation = 9;
   // What the person wrote down during it, oldest first.
   repeated WorkoutNote notes = 10;
@@ -53,7 +50,7 @@ message Workout {
 message WorkoutNote {
   string id = 1;
   // When it was written (Unix seconds).
-  int64 at = 2;
+  int64 at_ms = 2;
   string text = 3;
   // The proposed set it is about; "" for the whole workout.
   string set_id = 4;
@@ -64,7 +61,7 @@ message WorkoutNote {
 message PastNote {
   string exercise = 1;
   string text = 2;
-  int64 at = 3;
+  int64 at_ms = 3;
   string workout_id = 4;
   // The set as done (or as planned, if it never was).
   float weight = 5;
@@ -121,7 +118,7 @@ message ProposedSet {
   // EMOM: the next set starts this long after this one started. 0: none.
   int32 every_seconds = 25;
   // Its weight as a share of the lift's working weight (a back-off, a
-  // drop, a pyramid step): a new working weight scales it. 0 reads as 1.
+  // drop, a pyramid step): a new working weight scales it.
   float fraction = 26;
   // What missing it changes for the rest of its lift (PlannedSet.on_miss).
   OnMiss on_miss = 27;
@@ -129,10 +126,6 @@ message ProposedSet {
   // before; a set put back to every rep restores it.
   string miss_from = 28;
   float weight_before_miss = 29;
-  reserved 8, 10, 12, 13, 14;
-  reserved "exercise_group_id", "is_amrap", "instruction", "progression_hint", "rest_after_success", "rest_after_failure";
-  // Exercises were enum numbers before they were keys.
-  reserved 4;
 }
 
 message CompletedSet {
@@ -141,11 +134,11 @@ message CompletedSet {
   string proposed_set_id = 3;
   int32 actual_reps = 4;
   float actual_weight = 5;
-  int64 ended_at = 7;
-  int64 rest_until = 8;
+  int64 ended_at_ms = 7;
+  int64 rest_until_ms = 8;
   // When the set was started (its StartSet), 0 if it was done without
   // one. Lifting is started_at → ended_at.
-  int64 started_at = 11;
+  int64 started_at_ms = 11;
   // A calibration rung done in full: the user's answer to "how many more
   // could you have done?" (AnswerRungRequest). Unspecified when unanswered.
   RepsLeft reps_left = 12;
@@ -153,8 +146,6 @@ message CompletedSet {
   // (AnswerRungRequest.jump_lb): the pounds added for the next rung. 0
   // when not. At most one of reps_left and jump_lb is set.
   float jump_lb = 13;
-  reserved 6, 9, 10;
-  reserved "rest_skipped", "effort";
 }
 
 // How many more reps a calibration rung done in full had left in it. Each
@@ -192,10 +183,6 @@ enum PlanReasonKind {
   PLAN_REASON_KIND_FIRST_TIME = 5;
   // The user's own weight and reps, set at `at`.
   PLAN_REASON_KIND_USER_SET = 6;
-  // This many sets: what the time budget fits, given to the lifts whose
-  // muscles are furthest behind this week.
-  // No longer given: sets were the time budget's until it went.
-  PLAN_REASON_KIND_SETS_FROM_TIME = 7;
   // The plan against the lift's last session, what the user sees move:
   // before/after are the weights (lb), reps_*/sets_* the reps and sets,
   // and `cause` why. One of these comes first whenever the lift has a
@@ -247,7 +234,6 @@ message PlanReason {
   PlanReasonKind kind = 1;
   // The estimated max (rep max for bodyweight) before and after the step.
   // FIRST_TIME: the starting weight and the ramp's first rung.
-  // SETS_FROM_TIME: the sets every lift starts with, and this lift's.
   float before = 2;
   float after = 3;
   // TIME_OFF: whole days since the lift was done.
@@ -258,12 +244,7 @@ message PlanReason {
   string set_id = 6;
   // When the step's source happened (Unix seconds): the session's end, or
   // the override.
-  int64 at = 7;
-  // SETS_FROM_TIME: the budget, this lift's primary muscle and its hard
-  // sets this week before the workout.
-  int32 budget_minutes = 8;
-  MuscleGroup muscle = 9;
-  float weekly_sets = 10;
+  int64 at_ms = 7;
   // WEIGHT_UP .. SAME_AS_LAST: why, and last time's reps and sets against
   // this plan's. HELD: STOPPED_EARLY or RUSHED, or unspecified (a lowered
   // weight).
@@ -310,7 +291,7 @@ message PlannedSet {
   // The number for this set: reps, seconds or metres, by the measure.
   int32 reps = 2;
   // Of the working weight; a drop's is already multiplied through the sets
-  // before it. 0 reads as 1.
+  // before it.
   float fraction = 3;
   bool amrap = 4;
   optional int32 rir = 5;
@@ -352,7 +333,6 @@ message ExerciseDecision {
   // Never done, loaded: the sets start with a calibration ramp of rungs
   // from `weight`, and the working sets follow from the max it finds.
   bool calibration = 10;
-  int32 budget_minutes = 11;
   // This lift's share of the workout's estimated length: its sets, its
   // warmups, and the move to it from the lift before.
   int32 estimated_seconds = 12;
@@ -373,8 +353,6 @@ message ExerciseDecision {
   string group = 21;
   // The scheme's name in the program, for reading the plan back.
   string scheme = 22;
-  // Exercises were enum numbers before they were keys.
-  reserved 1;
 }
 
 enum WeightChangeCause {
@@ -394,7 +372,7 @@ enum WeightChangeCause {
 
 // A weight changed during a workout, and why.
 message WeightChange {
-  int64 at = 1; // Unix seconds
+  int64 at_ms = 1; // unix ms
   // The first set the new weight applies to (CORRECTION: the set fixed).
   string from_set_id = 2;
   float before = 3; // lb
@@ -415,44 +393,29 @@ message ExercisePlan {
   ExerciseDecision decision = 1;
   // The user has set it by hand (an override is the latest word on it).
   bool overridden = 2;
-  MuscleGroup primary_muscle = 3;
-  string primary_muscle_key = 8;
   EquipmentKind equipment = 4;
   // When it was last done (the session's end), 0 = never.
-  int64 last_performed_at = 5;
+  int64 last_performed_at_ms = 5;
   // One step of its weight (lb): what it goes up by. 0 for bodyweight,
   // which goes up in reps.
   float step = 7;
-  reserved 6;
-  reserved "secondary_muscles";
 }
 
 // --- RPC Requests/Responses ---
 
 message StartWorkoutRequest {
   string name = 1;
-  reserved 2;
-  reserved "exercise_groups";
-  int64 started_at = 3; // Unix seconds; 0 = the event's time
+  int64 started_at_ms = 3; // unix ms; 0 = the event's time
   // The template it starts from ("" = none); names the workout.
   string template_id = 4;
   // The exercises, in order; empty means the template's.
   repeated string exercises = 9;
-  // The time the user has; 0 = the program's default.
-  int32 budget_minutes = 7;
   // The workout's motivational quote, picked by the app; kept as given.
   string motivation = 8;
-  // Exercises were enum numbers before they were keys.
-  reserved 5;
-  // The decisions are the core's, recorded on the event.
-  reserved 6;
-  reserved "decisions";
 }
 message StartWorkoutResponse {
   string id = 1;
   Workout workout = 2;
-  reserved 3;
-  reserved "exercise_groups";
   repeated ProposedSet proposed_sets = 4;
   repeated CompletedSet completed_sets = 5;
   ProposedSet next_up_set = 6;
@@ -460,8 +423,6 @@ message StartWorkoutResponse {
   repeated ExerciseLog exercise_logs = 9;
   // As GetWorkoutResponse.exercises.
   repeated ExerciseInfo exercises = 10;
-  reserved 8;
-  reserved "user_messages";
 }
 
 message GetWorkoutRequest {
@@ -474,16 +435,12 @@ message ExerciseSummary {
   int32 total_sets = 2;
   int32 total_reps = 3;
   float total_volume = 4; // lb (reps * weight, summed)
-  reserved 5;
-  reserved "best_one_rep_max";
   float heaviest_set_weight = 6; // lb
   // The lift's estimated max after this session (lb); 0 = none. Filled
   // in a GetWorkoutResponse.
   float estimated_max_after = 7;
   // What the person's program calls the lift.
   string name = 9;
-  // Exercises were enum numbers before they were keys.
-  reserved 1;
 }
 
 // The rollup for a whole workout. The client renders this directly
@@ -491,23 +448,19 @@ message ExerciseSummary {
 // resting and yapping cover every completed set (warmups included).
 message WorkoutSummary {
   float total_volume = 1; // lb
-  int64 duration_seconds = 2;
-  int64 resting_seconds = 4;
+  int64 duration_ms = 2;
+  int64 resting_ms = 4;
   // Between consecutive done sets, the time after the prescribed rest ended
   // until the next set was started (or done, if it never was): the YAPPING
   // state, summed.
-  int64 yapping_seconds = 9;
+  int64 yapping_ms = 9;
   // Start to Done, summed over every set that was started: LIFTING.
-  int64 lifting_seconds = 10;
+  int64 lifting_ms = 10;
   repeated ExerciseSummary exercises = 8; // sorted by volume, heaviest first
-  reserved 3, 5, 6, 7;
-  reserved "volume_per_minute", "work_rest_ratio";
 }
 
 message GetWorkoutResponse {
   Workout workout = 1;
-  reserved 2;
-  reserved "exercise_groups";
   repeated ProposedSet proposed_sets = 3;
   repeated CompletedSet completed_sets = 4;
   ProposedSet next_up_set = 5;
@@ -538,10 +491,6 @@ message GetWorkoutResponse {
   // The last few notes from earlier workouts on each lift in this one,
   // newest first, at most three a lift.
   repeated PastNote past_notes = 17;
-  // 13 was rung_outcomes: what each answer led to, for the dialog the
-  // banner's question replaced.
-  reserved 6, 8, 13;
-  reserved "plan_change_stats", "user_messages", "rung_outcomes";
 }
 
 // A set is pending, done or cancelled. The workout's state is derived from
@@ -559,7 +508,6 @@ enum WorkoutState {
   WORKOUT_STATE_READY = 5;
   WORKOUT_STATE_YAPPING = 6;
   WORKOUT_STATE_LIFTING = 7;
-  reserved 2;
 }
 
 message WorkoutStateSnapshot {
@@ -567,12 +515,10 @@ message WorkoutStateSnapshot {
   ProposedSet display_set = 2; // the next pending set, if any
   // When the last done set's rest ends: RESTING counts down to it, YAPPING
   // counts up from it. 0 when READY or ALL_DONE.
-  int64 rest_until = 4;
+  int64 rest_until_ms = 4;
   // When LIFTING: when the set was started; the lifting timer counts up
   // from it. 0 otherwise.
-  int64 lifting_started_at = 7;
-  reserved 3, 5, 6;
-  reserved "active_started_at", "last_rest_end", "effort_prompt";
+  int64 lifting_started_at_ms = 7;
 }
 
 message WorkoutWithSummary {
@@ -587,12 +533,10 @@ message ListWorkoutSummariesResponse {
 
 // One session's data point for one exercise (working sets only).
 message ExerciseProgressPoint {
-  int64 date = 1; // workout start_time, unix seconds
+  int64 date_ms = 1; // workout start_time, unix ms
   string workout_id = 2;
   float top_weight = 3; // heaviest working set, lb
   int32 top_reps = 4; // reps at that heaviest set
-  reserved 5;
-  reserved "best_one_rep_max";
   float volume = 6; // lb
   int32 sets = 7;
   // The estimated max after this session (rep max for bodyweight).
@@ -606,8 +550,6 @@ message ExerciseProgress {
   bool bodyweight = 3;
   // What the person's program calls the lift.
   string name = 5;
-  // Exercises were enum numbers before they were keys.
-  reserved 1;
 }
 
 message GetExerciseProgressRequest {}
@@ -615,20 +557,13 @@ message GetExerciseProgressResponse {
   repeated ExerciseProgress exercises = 1; // most-improved first
   int32 workout_count = 2;
   float total_volume = 3; // lb, all working sets ever
-  int64 since = 4; // earliest workout start_time (unix seconds)
+  int64 since_ms = 4; // earliest workout start_time (unix ms)
 }
 
 // Append one block of sets per exercise, laid out from its decision.
 message AddExercisesRequest {
   string workout_id = 1;
   repeated string exercises = 5;
-  // The decisions are the core's, recorded on the event.
-  reserved 4;
-  reserved "decisions";
-  reserved 3;
-  reserved "client_working_set_ids";
-  // Exercises were enum numbers before they were keys.
-  reserved 2;
 }
 
 // Move an exercise's remaining working sets to a new weight, in place,
@@ -641,16 +576,12 @@ message AdjustExerciseWeightRequest {
   // How many working sets the exercise has in all, done ones included: sets
   // are added after its last, or its last undone ones cancelled. 0 = unchanged.
   int32 sets = 5;
-  // Exercises were enum numbers before they were keys.
-  reserved 2;
 }
 
 // Cancel an exercise's pending sets. Completed sets stay.
 message RemoveExerciseRequest {
   string workout_id = 1;
   string exercise = 3;
-  // Exercises were enum numbers before they were keys.
-  reserved 2;
 }
 
 // Reorder the exercise blocks. Exercises not listed keep their relative
@@ -658,8 +589,6 @@ message RemoveExerciseRequest {
 message ReorderExercisesRequest {
   string workout_id = 1;
   repeated string exercises = 3;
-  // Exercises were enum numbers before they were keys.
-  reserved 2;
 }
 
 // Skip the exercise's undone warmups: they're marked skipped, never
@@ -669,8 +598,6 @@ message SkipWarmupsRequest {
   string exercise = 4;
   // The one warmup to skip; empty skips every undone warmup of the exercise.
   string proposed_set_id = 3;
-  // Exercises were enum numbers before they were keys.
-  reserved 2;
 }
 
 // The answer to "how many more could you have done?" on a calibration rung
@@ -704,7 +631,7 @@ message AnswerEffortRequest {
 message StartSetRequest {
   string workout_id = 1;
   string proposed_set_id = 2;
-  int64 started_at = 3; // Unix seconds; 0 = the event's time
+  int64 started_at_ms = 3; // unix ms; 0 = the event's time
 }
 
 message CompleteSetRequest {
@@ -716,10 +643,7 @@ message CompleteSetRequest {
 
   float actual_weight = 4;
 
-  int64 completed_at = 5; // Unix seconds; 0 = the event's time
-
-  reserved 6;
-  reserved "effort";
+  int64 completed_at_ms = 5; // unix ms; 0 = the event's time
 }
 
 message DeleteCompletedSetRequest {
@@ -739,7 +663,7 @@ message EditCompletedSetRequest {
 message EndWorkoutRequest {
   string workout_id = 1;
 
-  int64 ended_at = 2; // Unix seconds; 0 = the event's time
+  int64 ended_at_ms = 2; // unix ms; 0 = the event's time
 }
 
 // Throw a workout away, under way or finished: it is gone from the account
@@ -754,9 +678,6 @@ message EndWorkoutResponse {
   Workout workout = 1;
   // Unset when nothing was done, or the lifts done are the template's.
   TemplateOffer template_offer = 3;
-
-  reserved 2;
-  reserved "user_messages";
 }
 
 // "Save these lifts as a template?", offered when a workout ends: the
@@ -768,8 +689,6 @@ message TemplateOffer {
   string template_id = 1;
   string template_name = 2;
   repeated string exercises = 4;
-  // Exercises were enum numbers before they were keys.
-  reserved 3;
 }
 
 // ── Templates, plans, and the home screen ──
@@ -789,12 +708,6 @@ message WorkoutTemplate {
   string origin_library_id = 10;
   // Free text from whoever wrote it.
   string notes = 12;
-  // Exercises were enum numbers before they were keys.
-  reserved 4;
-  // Library coupling and stored order are gone: the program holds the
-  // workouts in order and copies library entries.
-  reserved 3, 5, 6, 7, 8;
-  reserved "order", "created_at", "updated_at", "library_id", "coupled";
 }
 
 // One entry of the template library (templates/library.yaml): a workout
@@ -806,10 +719,6 @@ message LibraryTemplate {
   string group_label = 5;
   repeated string exercises = 8;
   bool is_default = 7; // ticked by default during onboarding
-  reserved 4;
-  reserved "group_key";
-  // Exercises were enum numbers before they were keys.
-  reserved 6;
 }
 
 // The template library and the ready-made plans it can make, answered by
@@ -839,10 +748,7 @@ message LibraryPlan {
 message ApplyLibraryPlanRequest {
   string plan_id = 1;
 }
-message ApplyLibraryPlanResponse {
-  reserved 1;
-  reserved "home";
-}
+message ApplyLibraryPlanResponse {}
 
 // Copies library entries into the program's workouts, skipping any the
 // caller already has (a workout copied from it).
@@ -850,23 +756,14 @@ message AddLibraryTemplatesRequest {
   repeated string library_ids = 1;
   // Into the rotation; otherwise (the default) they are reserves.
   bool in_rotation = 3;
-  // The program event holds the copies; requests are never stored.
-  reserved 2;
-  reserved "entries";
 }
 
-message AddLibraryTemplatesResponse {
-  reserved 1;
-  reserved "home";
-}
+message AddLibraryTemplatesResponse {}
 
 // Weighted hard sets for one muscle over the program's window. A
 // completed working set counts what its lift's weights say for the muscle
 // (1 a whole set); warmups and cancelled sets count 0.
 message MuscleVolume {
-  // The built-in muscle, or unspecified for one of the program's own: key
-  // says which, always.
-  MuscleGroup muscle = 1;
   float completed_sets_7d = 2;
   int32 target_low = 3; // 10
   int32 target_high = 4; // 20
@@ -874,17 +771,12 @@ message MuscleVolume {
 }
 
 message MuscleRecoveryStatus {
-  MuscleGroup muscle = 9;
   string key = 10;
   int64 hours_remaining = 6; // hours until recovered (0 if recovered)
   bool recovered = 7;
-  reserved 1, 2, 3, 4, 5, 8;
-  reserved "muscle_key", "label", "last_trained_at", "recovered_at", "fraction", "in_next_workout";
 }
 
 message GetHomeRequest {
-  // The time the user has for a workout; 0 = the default (60).
-  int32 budget_minutes = 1;
   // The phone's offset from UTC, in seconds east: which day it is for a
   // program that schedules by the day of the week.
   int32 utc_offset_seconds = 2;
@@ -903,12 +795,11 @@ message GetHomeResponse {
   SuggestionReason suggestion_reason = 13;
   bool onboarded = 9; // templates or workouts exist
   // Every exercise in the program, planned at the home's now on its own (a
-  // workout of that one lift, in the budget).
+  // workout of that one lift).
   repeated ExercisePlan plans = 10;
-  // Each template's lifts, planned at the home's now in the budget: exactly
+  // Each template's lifts, planned at the home's now: exactly
   // what starting it then records.
   repeated TemplatePlan template_plans = 11;
-  int32 budget_minutes = 12;
   // The rotation's shape, one pass through it: sets per muscle, what is
   // wrong with it, and what each workout outside it would add.
   RotationCheck rotation_check = 14;
@@ -921,8 +812,6 @@ message GetHomeResponse {
   string current_plan_id = 17;
   // The program everything here was planned by.
   ProgramSummary program = 18;
-  reserved 2, 4, 8, 15;
-  reserved "trackers", "user_messages", "ignored_muscles";
 }
 
 // Why the suggestion is the template it is.
@@ -940,8 +829,6 @@ message SuggestionReason {
   // recovering: the suggestion is the one whose first lift's muscle
   // recovers soonest, and this is that muscle.
   RecoveringMuscle first_lift_recovering = 5;
-  reserved 4;
-  reserved "overdue";
   // How the program picks (its `next`): by volume (the fields above), in
   // the rotation's order, or by the day of the week.
   NextRule rule = 6;
@@ -960,14 +847,12 @@ enum NextRule {
 }
 
 message SuggestionMuscle {
-  MuscleGroup muscle = 1;
   float sets_7d = 2; // weighted hard sets in the last 7 days
   int32 target = 3; // the band's floor (10)
   string key = 4;
 }
 
 message RecoveringMuscle {
-  MuscleGroup muscle = 1;
   int32 hours_remaining = 2; // rounded up
   string key = 3;
 }
@@ -991,17 +876,13 @@ message RotationAddition {
   // One of the two: the user's template, or the library entry.
   string template_id = 1;
   string library_id = 2;
-  // The muscles, in Home's order: the built-in ones (unspecified for a
-  // program's own), and every one by key.
-  repeated MuscleGroup muscles = 3;
+  // The muscles, in Home's order, by key.
   repeated string muscle_keys = 4;
 }
 
 message RotationWarning {
   RotationWarningKind kind = 1;
-  // GAP: every muscle nothing trains (the built-in ones, and every one by
-  // key).
-  repeated MuscleGroup muscles = 2;
+  // GAP: every muscle nothing trains, by key.
   repeated string muscle_keys = 6;
   // OVERLAP: the two templates.
   repeated string template_ids = 3;
@@ -1016,30 +897,20 @@ enum RotationWarningKind {
   ROTATION_WARNING_KIND_GAP = 1;
   // Two templates sharing over 70% of the smaller one's lifts.
   ROTATION_WARNING_KIND_OVERLAP = 2;
-  reserved 3, 4;
-  reserved "ROTATION_WARNING_KIND_LOPSIDED", "ROTATION_WARNING_KIND_TOO_FEW";
 }
 
 message TemplatePlan {
   string template_id = 1;
   repeated ExercisePlan plans = 2; // in the template's order
-  // The workout's estimated length: more than the budget when two sets a
-  // lift do not fit ("needs N min").
+  // The workout's estimated length.
   int32 estimated_seconds = 3;
-  // The longest it gets: the estimate with every lift whose sets are the
-  // budget's to give at the most sets a lift takes (fixed sets as they
-  // are). A budget at or past it buys nothing more.
-  int32 max_seconds = 4;
 }
 
-// A list of lifts planned at now as one workout in the budget, as starting
+// A list of lifts planned at now as one workout, as starting
 // a template of them would plan it: the template editor's rows, saved or
 // not.
 message GetTemplatePlanRequest {
   repeated string exercises = 3;
-  int32 budget_minutes = 2; // 0 = the default (60)
-  // Exercises were enum numbers before they were keys.
-  reserved 1;
 }
 message GetTemplatePlanResponse {
   // template_id empty.
@@ -1049,8 +920,6 @@ message GetTemplatePlanResponse {
 // Create when id is empty; update when it exists.
 message SaveTemplateRequest {
   WorkoutTemplate template = 1;
-  reserved 2;
-  reserved "unlink";
 }
 message SaveTemplateResponse {
   WorkoutTemplate template = 1;
@@ -1079,10 +948,8 @@ message SetOverrideRequest {
   string exercise = 5;
   float weight = 2; // lb
   int32 reps = 3;
-  // Kept as they are by the time budget.
+  // None: the lift's rule's, else the program's `sets.per_lift`.
   optional int32 sets = 4;
-  // Exercises were enum numbers before they were keys.
-  reserved 1;
 }
 message SetOverrideResponse {
   ExercisePlan plan = 1;
@@ -1099,11 +966,6 @@ message CompleteOnboardingRequest {
   // weights (the bar at 0, 315 lb squat / 225 lb bench at 1). Unset keeps
   // the catalog's openers.
   optional float strength = 6;
-  reserved 1, 2, 4;
-  reserved "body_weight_kg", "experience", "gender";
-  // What the core decides is on the events, not the request.
-  reserved 7, 8;
-  reserved "library_entries", "starting_weights";
 }
 
 // The starting weights the setup slider shows: one step per 1% of the
@@ -1115,8 +977,6 @@ message GetStartingWeightsRequest {
 message ExerciseWeight {
   string exercise = 3;
   float weight_lb = 2;
-  // Exercises were enum numbers before they were keys.
-  reserved 1;
 }
 message StartingWeightsStep {
   repeated ExerciseWeight weights = 1;
@@ -1125,10 +985,7 @@ message GetStartingWeightsResponse {
   repeated StartingWeightsStep steps = 1;
 }
 
-message CompleteOnboardingResponse {
-  reserved 1;
-  reserved "home";
-}
+message CompleteOnboardingResponse {}
 
 message GetActiveWorkoutRequest {}
 
@@ -1137,10 +994,8 @@ message GetActiveWorkoutResponse {
 }
 
 message WorkoutHeartRatePoint {
-  int64 sampled_at = 1; // Unix milliseconds
+  int64 sampled_at_ms = 1; // unix ms
   float bpm = 2;
-  reserved 3;
-  reserved "availability";
 }
 
 message AppendWorkoutHeartRateRequest {
@@ -1148,10 +1003,7 @@ message AppendWorkoutHeartRateRequest {
   repeated WorkoutHeartRatePoint samples = 2;
 }
 
-message AppendWorkoutHeartRateResponse {
-  reserved 1;
-  reserved "stored";
-}
+message AppendWorkoutHeartRateResponse {}
 
 message GetWorkoutHeartRateRequest {
   string workout_id = 1;
@@ -1177,7 +1029,6 @@ message WriteWorkoutNoteRequest {
   string workout_id = 1;
   string note_id = 2;
   string text = 3;
-  int64 written_at = 4;
   string set_id = 5;
 }
 
@@ -1198,8 +1049,6 @@ message WorkoutMutation {
     AnswerEffortRequest answer_effort = 28;
     WriteWorkoutNoteRequest write_note = 29;
   }
-  reserved 1, 2, 10, 12, 15, 16, 21, 22;
-  reserved "event_id", "client_created_at", "skip_rest", "cancel_proposed_set", "rate_exercise";
 }
 
 message AppendWorkoutMutationsRequest {
@@ -1208,8 +1057,6 @@ message AppendWorkoutMutationsRequest {
 
 message AppendWorkoutMutationsResponse {
   GetWorkoutResponse workout_state = 2;
-  reserved 1;
-  reserved "applied_event_ids";
 }
 
 // ── The program ──
@@ -1229,7 +1076,7 @@ message ProgramSummary {
   // The author's one line on why.
   string note = 4;
   // When it was set (Unix seconds); 0 for the built-in program.
-  int64 set_at = 5;
+  int64 set_at_ms = 5;
   // It plans by the built-in rules (its workouts aside): nothing to reset.
   bool builtin_rules = 6;
 }
@@ -1290,9 +1137,8 @@ message Suggestion {
   string kind = 4;
   string title = 5;
   string note = 6;
-  int64 suggested_at = 7; // unix seconds
+  int64 suggested_at_ms = 7; // unix ms
   SuggestionStatus status = 8;
-  int64 answered_at = 9;
   repeated SuggestedChange changes = 10;
   // Waiting, but it no longer applies to the program as it is now: why.
   // Only declining is offered then.
@@ -1316,8 +1162,6 @@ message ExplainSuggestionResponse {
   repeated LiftRuleChange lifts = 5;
   // Other numbers it changes, by path (classes.heavy.rest_seconds).
   repeated NumberChange numbers = 7;
-  reserved 6;
-  reserved "forecasts";
 }
 
 message WorkoutChange {
@@ -1331,7 +1175,7 @@ message WorkoutChange {
 message RuleSummary {
   // estimated_max, fixed, linear, double, cycle or formula.
   string kind = 1;
-  int32 sets = 2; // 0: the time budget's
+  int32 sets = 2; // 0: the program's sets.per_lift
   int32 reps = 3;
   int32 rep_low = 4;
   int32 rep_high = 5;
@@ -1452,7 +1296,6 @@ message SimulateProgramRequest {
   SimulatedEffort effort = 4;
   int32 miss_every = 5;
   string template_id = 6;
-  int32 budget_minutes = 7; // 0 = the program's default
   // At most this many past workouts, newest kept; 0 = none.
   int32 history = 8;
   // Forward, these lifts in this order every time instead of a workout.
@@ -1473,7 +1316,7 @@ message SimulatedLift {
   bool hit = 6;
 }
 message SimulatedWorkout {
-  int64 at = 1;
+  int64 at_ms = 1;
   string template_id = 2;
   string name = 3;
   // From history (true) or projected forward.
@@ -1491,8 +1334,6 @@ message ExerciseInfo {
   string name = 2;
   string short_name = 3;
   EquipmentKind equipment = 4;
-  // The built-in muscles it trains, primary first.
-  repeated MuscleGroup muscles = 5;
   string description = 6;
   string class_name = 7;
   string progression = 8;
@@ -1502,8 +1343,6 @@ message ExerciseInfo {
   bool per_side = 11;
   // One of the built-in program's: it can be changed, not removed.
   bool builtin = 12;
-  // Its weights are its own, not the built-in rule from its muscles.
-  bool own_weights = 13;
 }
 
 message MuscleWeight {
@@ -1530,8 +1369,6 @@ message MuscleInfo {
   bool own_target = 8;
   int64 recovery_hours = 9;
   bool own_recovery = 10;
-  // One of the ten every program had: unspecified for a program's own.
-  MuscleGroup builtin = 11;
 }
 
 // The classes a lift can be in: how its reps, rest and warmups go.
@@ -1577,10 +1414,7 @@ service WorkoutService {
   rpc GetWorkoutHeartRate(GetWorkoutHeartRateRequest) returns (GetWorkoutHeartRateResponse);
 }
 
-message GetUserRequest {
-  reserved 1;
-  reserved "user_id";
-}
+message GetUserRequest {}
 
 message GetUserResponse {
   User user = 1;
@@ -1596,9 +1430,24 @@ message UpdateMyProfileResponse {
   User user = 1;
 }
 
+// A bug report from the app's Report a bug page. The app's version and
+// platform come from its headers.
+message ReportBugRequest {
+  // What went wrong, in a line: at most 50 characters.
+  string title = 1;
+  // More about it: at most 250 characters.
+  string body = 2;
+  // The app's log of the last five minutes, one entry a line.
+  string logs = 3;
+}
+
+message ReportBugResponse {}
+
 service UserService {
   // The authenticated user.
   rpc GetUser(GetUserRequest) returns (GetUserResponse);
   // Update the authenticated user's profile metadata.
   rpc UpdateMyProfile(UpdateMyProfileRequest) returns (UpdateMyProfileResponse);
+  // Report a bug, with the app's recent log: kept, and sent to the owner.
+  rpc ReportBug(ReportBugRequest) returns (ReportBugResponse);
 }

@@ -6,6 +6,8 @@ extension PhoneConnector {
     /// Every tap goes through here: one intent per action, deduped by `intentID` on the
     /// phone and gated locally for 2 s or until the next snapshot (`beginPendingAction`).
     func sendIntent(action: Workout_V1_WearAction) {
+        // The tap's moment, on the phone's clock, taken before anything else runs.
+        let tappedAtMs = phoneNowMs()
         // Explicit end from the watch: tear the session down immediately rather than waiting
         // for the phone to echo back an "ended" snapshot. We still send the intent below so
         // the phone ends the workout too.
@@ -18,7 +20,7 @@ extension PhoneConnector {
 
         var intent = Workout_V1_WearIntent()
         intent.intentID = UUID().uuidString
-        guard fill(&intent, with: action, workoutId: workoutId) else { return }
+        guard fill(&intent, with: action, workoutId: workoutId, atMs: tappedAtMs) else { return }
 
         guard let data = try? intent.serializedData() else { return }
         // Do NOT gate on isReachable — sendToPhone falls back to guaranteed transferUserInfo
@@ -31,11 +33,13 @@ extension PhoneConnector {
     /// A tap on a set circle: the phone does what a tap on that circle does there.
     /// Gated like the other taps.
     func sendTap(setID: String) {
+        let tappedAtMs = phoneNowMs()
         guard !isActionPending else { return }
         guard let workoutId = snapshot?.workoutID, !workoutId.isEmpty else { return }
         var tap = Workout_V1_TapSetIntent()
         tap.workoutID = workoutId
         tap.setID = setID
+        tap.atMs = tappedAtMs
         var intent = Workout_V1_WearIntent()
         intent.intentID = UUID().uuidString
         intent.intent = .tapSet(tap)
@@ -60,19 +64,20 @@ extension PhoneConnector {
         sendToPhone(path: WatchPaths.wearToPhoneIntent, data: data)
     }
 
-    /// Sets the intent's payload from the action the phone sent. False for an action
-    /// type the watch does not know how to send.
+    /// Sets the intent's payload from the action the phone sent, tapped at `atMs` (the
+    /// phone's clock). False for an action type the watch does not know how to send.
     private func fill(
         _ intent: inout Workout_V1_WearIntent,
         with action: Workout_V1_WearAction,
-        workoutId: String
+        workoutId: String,
+        atMs: Int64
     ) -> Bool {
         switch action.type {
         case .startSet:
             var startSet = Workout_V1_StartSetIntent()
             startSet.workoutID = workoutId
             startSet.setID = action.setID
-            startSet.startedAt = Int64(Date().timeIntervalSince1970)
+            startSet.startedAtMs = atMs
             intent.intent = .startSet(startSet)
 
         case .completeSet:
@@ -81,12 +86,13 @@ extension PhoneConnector {
             completeSet.setID = action.setID
             completeSet.reps = action.reps
             completeSet.actualWeight = action.actualWeight
-            completeSet.completedAt = Int64(Date().timeIntervalSince1970)
+            completeSet.completedAtMs = atMs
             intent.intent = .completeSet(completeSet)
 
         case .endWorkout:
             var endWorkout = Workout_V1_EndWorkoutIntent()
             endWorkout.workoutID = workoutId
+            endWorkout.endedAtMs = atMs
             intent.intent = .endWorkout(endWorkout)
 
         default:
@@ -123,7 +129,9 @@ extension PhoneConnector {
             else {
                 return
             }
-            let payload = "\(requestId):\(Int64(Date().timeIntervalSince1970 * 1000))"
+            // The phone's clock as this watch reads it: the phone sees how far off the
+            // estimate is.
+            let payload = "\(requestId):\(phoneNowMs())"
             sendToPhone(path: WatchPaths.wearToPhoneClockSync, data: Data(payload.utf8))
             return
         }
@@ -140,7 +148,9 @@ extension PhoneConnector {
 
         if path == WatchPaths.phoneToWearSnapshot {
             guard let data = message["data"] as? Data else { return }
+            let arrivedMs = PhoneClock.watchMs()
             guard let snapshot = try? Workout_V1_WearWorkoutSnapshot(serializedBytes: data) else { return }
+            clock.observe(emittedAtMs: snapshot.emittedAtMs, arrivedMs: arrivedMs)
             DispatchQueue.main.async {
                 self.handleSnapshot(snapshot)
             }

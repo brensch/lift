@@ -29,11 +29,12 @@ import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
 import '../common/horizontal_shaker.dart';
 import '../../logic/motivation.dart';
-import '../dialogs/end_workout_dialog.dart';
+import '../dialogs/end_workout_sheet.dart';
 import '../dialogs/motivation_dialog.dart';
 import '../dialogs/participant_workout_modal.dart';
 import '../dialogs/weight_adjust_sheet.dart';
 import '../participant_ticker.dart';
+import '../seconds_builder.dart';
 import '../workout_status_box.dart';
 import 'workout_focus.dart';
 
@@ -117,34 +118,40 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
     }
     final onWorkoutPage = currentUri == '/';
 
-    return ValueListenableBuilder<DateTime>(
-      valueListenable: wp.clock,
-      builder: (context, now, _) {
+    return MomentsBuilder(
+      // Who is up next, the order of the partners' boxes and the sets in
+      // them change only as someone's rest runs out; the clocks in the
+      // bands and the workout's own box count each second on their own.
+      moments: [
+        wp.stateSnapshot?.restUntilMs.toInt() ?? 0,
+        for (final p in mp.participants)
+          if (p.hasStateSnapshot()) p.stateSnapshot.restUntilMs.toInt(),
+      ],
+      builder: (context, nowMs) {
         final t = context.tokens;
-        final nowUnix = now.millisecondsSinceEpoch ~/ 1000;
         final snapshot = wp.stateSnapshot;
-        final you = workoutVisualStatus(
+        ParticipantVisualStatus youAt(int nowMs) => workoutVisualStatus(
           snapshot: snapshot,
           set: wp.doneTargetSet,
           completedSets: wp.completedSets,
-          nowUnix: nowUnix,
+          nowMs: nowMs,
           tokens: t,
         );
+        final you = youAt(nowMs);
         // The note box, the quote, the log, your heart rate and the
         // workout's clock: each a box that opens its own.
         final workout = wp.workout;
-        final ended = workout != null && workout.endTime != Int64.ZERO;
+        final ended = workout != null && workout.endedAtMs != Int64.ZERO;
         // The exercise of the set in hand: the pencil by its weight edits it.
         final editBlock = wp.exerciseBlocks
             .where((b) => b.exercise == you.proposedSet?.exercise)
             .firstOrNull;
-        final elapsed = workout == null || workout.startTime == Int64.ZERO
+        final startedAtMs = workout?.startedAtMs.toInt() ?? 0;
+        int elapsedAt(int nowMs) => startedAtMs == 0
             ? 0
-            : (ended ? workout.endTime.toInt() : nowUnix) -
-                  workout.startTime.toInt();
-        final beat = wp.wearHeartRateSamples.isNotEmpty
-            ? wp.wearHeartRateSamples.last
-            : null;
+            : secondsUp(
+                (ended ? workout.endedAtMs.toInt() : nowMs) - startedAtMs,
+              );
         final figure = t.mono(
           TextStyle(
             fontSize: t.size.bodyLg,
@@ -160,20 +167,19 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                 .where((p) => p.user.id.isNotEmpty && p.user.id != auth.userId)
                 .toList()
               ..sort(
-                (a, b) =>
-                    compareParticipantsByNextWorkout(a, b, nowUnix: nowUnix),
+                (a, b) => compareParticipantsByNextWorkout(a, b, nowMs: nowMs),
               );
         final nextToLift = computeNextToLiftUserId(
           myUserId: auth.userId,
           participants: mp.participants,
-          nowUnix: nowUnix,
-          state: stateAt(snapshot, nowUnix),
-          restUntil: snapshot?.restUntil.toInt() ?? 0,
+          nowMs: nowMs,
+          state: stateAt(snapshot, nowMs),
+          restUntilMs: snapshot?.restUntilMs.toInt() ?? 0,
           nextSet: wp.nextPendingSet,
         );
 
         Widget partnerCard(ParticipantStatus p, {Key? key}) {
-          final status = describeParticipantStatus(p, tokens: t, now: now);
+          final status = describeParticipantStatus(p, tokens: t, nowMs: nowMs);
           final upNext = nextToLift == p.user.id;
           return GestureDetector(
             key: key,
@@ -186,12 +192,13 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
               child: StatusBox(
                 emoji: participantProfileEmoji(p),
                 profileColor: participantProfileColor(p),
-                stateLabel: status.stateLabel,
-                stateColor: status.stateColor,
+                status: (nowMs) =>
+                    describeParticipantStatus(p, tokens: t, nowMs: nowMs),
+                clockOrigins: p.hasStateSnapshot()
+                    ? stageOrigins(p.stateSnapshot)
+                    : const [],
                 upNext: upNext,
                 compact: true,
-                timerText: status.timerText,
-                restLeft: status.restLeft,
                 set: status.proposedSet,
                 plan: p.proposedSets,
               ),
@@ -382,15 +389,25 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                                         size: t.size.bodyLg,
                                         color: t.heart,
                                       ),
-                                      if (!ended &&
-                                          beat != null &&
-                                          beat.bpm > 0) ...[
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          '${beat.bpm.round()}',
-                                          style: figure,
+                                      if (!ended)
+                                        // Its own listener: each beat
+                                        // redraws only the figure.
+                                        ValueListenableBuilder(
+                                          valueListenable: wp.latestBeat,
+                                          builder: (context, beat, _) =>
+                                              beat == null || beat.bpm <= 0
+                                              ? const SizedBox.shrink()
+                                              : Padding(
+                                                  padding:
+                                                      const EdgeInsets.only(
+                                                        left: 6,
+                                                      ),
+                                                  child: Text(
+                                                    '${beat.bpm.round()}',
+                                                    style: figure,
+                                                  ),
+                                                ),
                                         ),
-                                      ],
                                     ],
                                   ),
                                   const SizedBox(width: _gap),
@@ -404,11 +421,15 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                                         color: t.muted,
                                       ),
                                       const SizedBox(width: 6),
-                                      Text(
-                                        formatElapsedClock(
-                                          elapsed < 0 ? 0 : elapsed,
+                                      SecondsBuilder(
+                                        origins: [
+                                          if (startedAtMs != 0 && !ended)
+                                            startedAtMs,
+                                        ],
+                                        builder: (context, nowMs) => Text(
+                                          formatElapsedClock(elapsedAt(nowMs)),
+                                          style: figure,
                                         ),
-                                        style: figure,
                                       ),
                                     ],
                                   ),
@@ -450,13 +471,21 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                       child: StatusBox(
                         emoji: normalizedProfileEmoji(auth.profileEmoji),
                         profileColor: profileColorFromHex(auth.profileColorHex),
-                        stateLabel: asking
-                            ? copy.workout.quickQuestion
-                            : you.stateLabel,
-                        stateColor: asking ? t.yapping : you.stateColor,
+                        status: (nowMs) {
+                          final band = youAt(nowMs);
+                          // While the held set is being answered, the band
+                          // asks the question rather than showing the state.
+                          return asking
+                              ? ParticipantVisualStatus(
+                                  stateLabel: copy.workout.quickQuestion,
+                                  stateColor: t.yapping,
+                                  timerText: band.timerText,
+                                  restLeft: band.restLeft,
+                                )
+                              : band;
+                        },
+                        clockOrigins: stageOrigins(snapshot),
                         upNext: iAmNext,
-                        timerText: you.timerText,
-                        restLeft: you.restLeft,
                         // A set just done stays a moment, its circle there to
                         // tap reps off before the next set comes up; a set being
                         // asked about anchors the row behind its question.
@@ -484,7 +513,7 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                             : QuickQuestion(setId: wp.questionSetId),
                       ),
                     ),
-                    if (allDone && wp.workout?.endTime == Int64.ZERO) ...[
+                    if (allDone && wp.workout?.endedAtMs == Int64.ZERO) ...[
                       const SizedBox(height: 10),
                       SizedBox(
                         height: 56,

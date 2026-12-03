@@ -17,8 +17,6 @@ import "workout/v1/workout.proto";
 message ImportHistory {
   repeated ImportedWorkout workouts = 1;
   repeated ExerciseWeight starting_weights = 3;
-  reserved 2;
-  reserved "trackers";
 }
 
 message ImportHistoryResponse {}
@@ -45,8 +43,8 @@ message PreviewImportResponse {
   int32 workouts = 2;
   int32 sets = 3;
   // The first and last workout's start (Unix seconds).
-  int64 first_at = 4;
-  int64 last_at = 5;
+  int64 first_at_ms = 4;
+  int64 last_at_ms = 5;
   // Workouts the account has already (by when they started): left out.
   int32 already_here = 6;
   // In the order the export first does them.
@@ -130,9 +128,6 @@ service SyncService {
 
 message SyncRequest {
   oneof kind {
-    // First, and only first: the last seq the device holds, 0 for none.
-    // An app from before `open` sends this; it is sent events only.
-    int64 after_seq = 3;
     // First, and only first: where the device is (see SyncOpen).
     SyncOpen open = 5;
     // The device's own events not yet given a place, oldest first: a
@@ -142,7 +137,6 @@ message SyncRequest {
     // head, so a dead link shows within a heartbeat.
     Heartbeat heartbeat = 2;
   }
-  reserved 1;
 }
 
 message Heartbeat {}
@@ -185,10 +179,6 @@ message SyncResponse {
     // to a device far behind or new (see SyncOpen), before any events.
     AccountState account = 8;
   }
-  reserved 2;
-  // The library is built into the core; nothing follows the server's.
-  reserved 4;
-  reserved "library";
 }
 
 message PartnerEvents {

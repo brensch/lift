@@ -1,4 +1,3 @@
-import '../gen/workout/v1/settings.pbenum.dart' show MuscleGroup;
 import '../gen/workout/v1/workout.pb.dart' as pb;
 import '../gen/workout/v1/workout.pbenum.dart';
 
@@ -179,8 +178,3 @@ String exerciseName(String key) =>
 /// An exercise's short name.
 String exerciseShortName(String key) =>
     ExerciseCatalog.of(key)?.shortName ?? _readable(key);
-
-/// The key of one of the ten muscles every program has, from the enum
-/// older messages carry: `MUSCLE_GROUP_CHEST` → `chest`.
-String builtinMuscleKey(MuscleGroup muscle) =>
-    muscle.name.replaceFirst('MUSCLE_GROUP_', '').toLowerCase();

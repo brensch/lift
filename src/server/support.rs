@@ -28,28 +28,34 @@ pub(super) fn internal_error(error: impl std::fmt::Display) -> ServerError {
 }
 
 /// The version gate. When `MIN_APP_VERSION` is set (e.g. "1.2.0"), any
-/// authed call from an app that sends an older `x-app-version` is rejected
-/// with FAILED_PRECONDITION and the sentinel message `app_update_required`,
-/// which the app renders as an update prompt. A missing header passes —
-/// old apps that predate the header are the ones the gate cannot help, and
-/// the deploy order (ship the header first, set the env second) handles
-/// them.
+/// authed call from an app older than it is rejected with
+/// FAILED_PRECONDITION and the sentinel message `app_update_required`,
+/// which the app renders as an update prompt. An app that sends no
+/// `x-app-version` is older than every version that does; the website
+/// (grpc-web) sends none and has no version to be behind.
 fn check_app_version<T>(request: &Request<T>) -> ServerResult<()> {
     let Ok(min) = std::env::var("MIN_APP_VERSION") else {
         return Ok(());
     };
-    let Some(version) = request
-        .metadata()
-        .get("x-app-version")
-        .and_then(|v| v.to_str().ok())
-    else {
-        return Ok(());
-    };
-    if version_below(version, &min) {
+    let metadata = request.metadata();
+    if too_old(metadata, &min) {
+        let version = metadata
+            .get("x-app-version")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("none");
         tracing::warn!(rpc_auth = "app_too_old", %version, %min, "rejected old app");
         return Err(Status::failed_precondition("app_update_required").into());
     }
     Ok(())
+}
+
+/// Whether the caller is an app older than `min`.
+fn too_old(metadata: &tonic::metadata::MetadataMap, min: &str) -> bool {
+    let header = |name: &str| metadata.get(name).and_then(|v| v.to_str().ok());
+    match header("x-app-version") {
+        Some(version) => version_below(version, min),
+        None => metadata.get("x-grpc-web").is_none() && header("x-platform") != Some("web"),
+    }
 }
 
 /// Dotted-numeric comparison: "1.9.2" < "1.10.0". Unparseable parts read
@@ -172,9 +178,11 @@ pub(super) async fn read_api<R: Send + 'static>(
     user_id: &str,
     read: impl FnOnce(View) -> R + Send + 'static,
 ) -> ServerResult<R> {
-    db.read_account(user_id, |account| read(View::new(account, now_unix())))
-        .await
-        .map_err(internal_error)
+    db.read_account(user_id, |account| {
+        read(View::new(account, crate::time::now_ms()))
+    })
+    .await
+    .map_err(internal_error)
 }
 
 pub(super) fn core_status(error: CoreError) -> Status {
@@ -193,7 +201,29 @@ pub(super) fn as_seen_by_others(mut user: User) -> User {
 
 #[cfg(test)]
 mod version_gate_tests {
-    use super::version_below;
+    use super::*;
+    use tonic::metadata::MetadataMap;
+
+    fn with(headers: &[(&'static str, &'static str)]) -> MetadataMap {
+        let mut metadata = MetadataMap::new();
+        for (name, value) in headers {
+            metadata.insert(*name, value.parse().unwrap());
+        }
+        metadata
+    }
+
+    /// An app below the minimum is turned away, and so is one that sends
+    /// no version; the website sends none and is let through.
+    #[test]
+    fn an_app_without_a_version_is_too_old_and_the_website_is_not() {
+        assert!(too_old(&with(&[("x-app-version", "0.26.0")]), "1.0.0"));
+        assert!(!too_old(&with(&[("x-app-version", "1.0.0")]), "1.0.0"));
+        assert!(!too_old(&with(&[("x-app-version", "1.10.0")]), "1.9.2"));
+        assert!(too_old(&with(&[("x-platform", "android")]), "1.0.0"));
+        assert!(too_old(&with(&[]), "1.0.0"));
+        assert!(!too_old(&with(&[("x-platform", "web")]), "1.0.0"));
+        assert!(!too_old(&with(&[("x-grpc-web", "1")]), "1.0.0"));
+    }
 
     #[test]
     fn dotted_numeric_comparison() {

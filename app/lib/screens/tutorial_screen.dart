@@ -85,9 +85,6 @@ class _TutorialScreenState extends State<TutorialScreen>
       WorkoutServiceWrapper(_SandboxCore(_account.future)),
       context.read<SettingsProvider>(),
       sandbox: true,
-      // Short enough that every sample workout fills it: the time control
-      // shows an estimate, never its cap.
-      budgetMinutes: 45,
     );
     _registry.addListener(_measure);
     // Follow the target every frame, so the hole and the card stay on it

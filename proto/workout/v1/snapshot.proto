@@ -37,7 +37,7 @@ message AccountSnapshot {
 
 message SnapshotProgramVersion {
   string id = 1;
-  int64 at = 2;
+  int64 at_ms = 2;
   string author = 3;
   string note = 4;
   uint32 program = 5;
@@ -50,7 +50,7 @@ message SnapshotStartingWeight {
 
 message SnapshotOverride {
   string lift = 1;
-  int64 at = 2;
+  int64 at_ms = 2;
   float weight = 3;
   int32 reps = 4;
   bool has_sets = 5;
@@ -69,10 +69,10 @@ message SnapshotWorkout {
 
 message SnapshotSuggestion {
   string id = 1;
-  int64 at = 2;
+  int64 at_ms = 2;
   // The ProgramSuggested fact, as JSON.
   string suggested = 3;
   bool answered = 4;
   bool accepted = 5;
-  int64 answered_at = 6;
+  int64 answered_at_ms = 6;
 }

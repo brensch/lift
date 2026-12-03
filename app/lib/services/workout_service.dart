@@ -1,4 +1,5 @@
 import 'package:protobuf/protobuf.dart' show GeneratedMessage;
+import 'package:fixnum/fixnum.dart';
 
 import '../gen/workout/v1/account.pb.dart';
 import '../gen/workout/v1/settings.pb.dart';
@@ -65,7 +66,6 @@ class WorkoutServiceWrapper {
     String name, {
     String templateId = '',
     List<String> exercises = const [],
-    int budgetMinutes = 0,
     String motivation = '',
   }) => _call(
     'StartWorkout',
@@ -73,8 +73,7 @@ class WorkoutServiceWrapper {
       ..name = name
       ..motivation = motivation
       ..exercises.addAll(exercises)
-      ..templateId = templateId
-      ..budgetMinutes = budgetMinutes,
+      ..templateId = templateId,
     StartWorkoutResponse.fromBuffer,
   );
 
@@ -143,9 +142,12 @@ class WorkoutServiceWrapper {
   );
 
   /// Ends the workout at the event's time.
-  Future<EndWorkoutResponse> endWorkout(String workoutId) => _call(
+  Future<EndWorkoutResponse> endWorkout(
+    String workoutId, {
+    required int endedAtMs,
+  }) => _call(
     'EndWorkout',
-    EndWorkoutRequest()..workoutId = workoutId,
+    EndWorkoutRequest(workoutId: workoutId, endedAtMs: Int64(endedAtMs)),
     EndWorkoutResponse.fromBuffer,
   );
 
@@ -156,15 +158,12 @@ class WorkoutServiceWrapper {
     DiscardWorkoutResponse.fromBuffer,
   );
 
-  /// Everything the home screen needs in one call, every lift planned in
-  /// [budgetMinutes] (0 = the core's default).
-  /// Home, and the program's exercises with it: the catalog every screen
+  /// Everything the home screen needs in one call. Home, and the program's exercises with it: the catalog every screen
   /// names lifts from follows the program as Home does.
-  Future<GetHomeResponse> getHome({int budgetMinutes = 0}) async {
+  Future<GetHomeResponse> getHome() async {
     final home = await _call(
       'GetHome',
       GetHomeRequest(
-        budgetMinutes: budgetMinutes,
         // Which day it is here, for a program that schedules by the day.
         utcOffsetSeconds: DateTime.now().timeZoneOffset.inSeconds,
       ),
@@ -284,16 +283,14 @@ class WorkoutServiceWrapper {
         SaveTemplateResponse.fromBuffer,
       )).template;
 
-  /// [exercises] planned as one workout in [budgetMinutes], as starting a
-  /// template of them would plan it.
-  Future<TemplatePlan> getTemplatePlan(
-    List<String> exercises, {
-    int budgetMinutes = 0,
-  }) async => (await _call(
-    'GetTemplatePlan',
-    GetTemplatePlanRequest(exercises: exercises, budgetMinutes: budgetMinutes),
-    GetTemplatePlanResponse.fromBuffer,
-  )).plan;
+  /// [exercises] planned as one workout, as starting a template of them
+  /// would plan it.
+  Future<TemplatePlan> getTemplatePlan(List<String> exercises) async =>
+      (await _call(
+        'GetTemplatePlan',
+        GetTemplatePlanRequest(exercises: exercises),
+        GetTemplatePlanResponse.fromBuffer,
+      )).plan;
 
   /// The workout as moving [exercise] to [weightLb] (and [targetReps],
   /// [sets]; 0 leaves them) would leave it, without doing it: for the edit

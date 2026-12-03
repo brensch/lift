@@ -16,7 +16,7 @@ fn plan_lift(
     start: Option<f32>,
     over: Option<&Override>,
     sets: i32,
-    now: i64,
+    now_ms: i64,
     unit: AppWeightUnit,
 ) -> ExerciseDecision {
     let program = builtin();
@@ -28,7 +28,7 @@ fn plan_lift(
             sessions: &[],
             start,
             over,
-            now,
+            now_ms,
             unit,
         },
         sets,
@@ -94,8 +94,8 @@ fn set(weight: f32, reps: i32, hit: bool) -> SetDone {
 fn session(id: &str, day: i64, sets: Vec<SetDone>) -> SessionOutcome {
     SessionOutcome {
         workout_id: id.to_string(),
-        started_at: day * DAY - 3600,
-        at: day * DAY,
+        started_at_ms: day * DAY_MS - 3_600_000,
+        at_ms: day * DAY_MS,
         planned_sets: sets.len() as i32,
         sets,
         rungs: Vec::new(),
@@ -145,7 +145,7 @@ fn a_hit_nudges_the_max_a_rep_up() {
     assert_eq!(reason.kind, PlanReasonKind::MaxUp as i32);
     assert_eq!(reason.workout_id, "w1");
     assert!(close(w.max.unwrap(), shown_max(200.0, 7, 1.0, 3, false)));
-    let d = plan_lift("squat", &w, None, None, 3, 2 * DAY, LB);
+    let d = plan_lift("squat", &w, None, None, 3, 2 * DAY_MS, LB);
     assert_eq!((d.weight, d.reps), (200.0, 7), "rule 1: a rep more");
     assert_eq!(
         kinds(&d),
@@ -157,7 +157,7 @@ fn a_hit_nudges_the_max_a_rep_up() {
 #[test]
 fn past_the_top_it_steps_up() {
     let w = walk("squat", &[session("w1", 1, three(200.0, 8))], None);
-    let d = plan_lift("squat", &w, None, None, 3, 2 * DAY, LB);
+    let d = plan_lift("squat", &w, None, None, 3, 2 * DAY_MS, LB);
     assert_eq!(d.weight, 205.0);
     assert!((5..=8).contains(&d.reps), "{}", d.reps);
 }
@@ -183,7 +183,7 @@ fn a_miss_resets_the_max_to_what_the_sets_showed() {
     assert_eq!(reason.set_id, "205x6", "the set that showed it");
     assert!(close(w.max.unwrap(), shown_max(205.0, 6, 1.0, 1, false)));
     assert!(w.max.unwrap() <= reason.before);
-    let d = plan_lift("squat", &w, None, None, 3, 4 * DAY, LB);
+    let d = plan_lift("squat", &w, None, None, 3, 4 * DAY_MS, LB);
     assert!(d.max < reason.before);
     assert!(d.weight <= 205.0);
 
@@ -234,7 +234,7 @@ fn stopping_early_holds_the_max() {
 #[test]
 fn a_rushed_miss_holds_the_max() {
     let first = walk("squat", &[session("w1", 1, three(200.0, 6))], None);
-    let planned = plan_lift("squat", &first, None, None, 3, 2 * DAY, LB);
+    let planned = plan_lift("squat", &first, None, None, 3, 2 * DAY_MS, LB);
     let done = set(planned.weight, planned.reps, true);
     let mut rushed = session("w2", 3, vec![done.clone(), done]);
     rushed.planned_sets = 3;
@@ -248,7 +248,7 @@ fn a_rushed_miss_holds_the_max() {
         w.max.unwrap(),
         walk("squat", &sessions[..1], None).max.unwrap()
     ));
-    let d = plan_lift("squat", &w, None, None, 3, 4 * DAY, LB);
+    let d = plan_lift("squat", &w, None, None, 3, 4 * DAY_MS, LB);
     assert_eq!(
         versus(&d),
         (PlanReasonKind::SameAsLast, PlanChangeCause::Rushed)
@@ -267,7 +267,7 @@ fn a_rushed_miss_holds_the_override_for_more_sets() {
     let ex = "squat";
     let lb = kg_to_pounds(110.0);
     let over = Override {
-        at: DAY,
+        at_ms: DAY_MS,
         weight: lb,
         reps: 5,
         sets: None,
@@ -275,8 +275,8 @@ fn a_rushed_miss_holds_the_override_for_more_sets() {
     let mut record = WorkoutRecord::new(
         Workout {
             id: "w1".into(),
-            start_time: 2 * DAY,
-            end_time: 2 * DAY + 1800,
+            started_at_ms: 2 * DAY_MS,
+            ended_at_ms: 2 * DAY_MS + 1_800_000,
             ..Default::default()
         },
         Vec::new(),
@@ -284,7 +284,7 @@ fn a_rushed_miss_holds_the_override_for_more_sets() {
     );
     for (i, reps) in [5, 5, 5, 3].into_iter().enumerate() {
         let id = format!("s{i}");
-        let ended = 2 * DAY + 300 * (i as i64 + 1);
+        let ended = 2 * DAY_MS + 300_000 * (i as i64 + 1);
         record.proposed_sets.push(ProposedSet {
             id: id.clone(),
             exercise: ex.to_string(),
@@ -296,10 +296,10 @@ fn a_rushed_miss_holds_the_override_for_more_sets() {
             proposed_set_id: id,
             actual_weight: lb,
             actual_reps: reps,
-            started_at: ended - 40,
-            ended_at: ended,
+            started_at_ms: ended - 40_000,
+            ended_at_ms: ended,
             // The third's rest runs past the fourth's end.
-            rest_until: ended + if i == 2 { 400 } else { 180 },
+            rest_until_ms: ended + if i == 2 { 400_000 } else { 180_000 },
             ..Default::default()
         });
     }
@@ -314,7 +314,7 @@ fn a_rushed_miss_holds_the_override_for_more_sets() {
     assert_eq!(held_reason.kind, PlanReasonKind::Held as i32);
     assert_eq!(held_reason.cause, PlanChangeCause::Rushed as i32);
 
-    let d = plan_lift(ex, &w, None, Some(&over), 5, 3 * DAY, KG);
+    let d = plan_lift(ex, &w, None, Some(&over), 5, 3 * DAY_MS, KG);
     assert_eq!((d.sets, d.reps), (5, 5));
     // 110 × 5 with no sets named holds for as many as the plan gives.
     assert!(close(d.weight, lb), "{}", d.weight);
@@ -330,7 +330,7 @@ fn a_rushed_miss_holds_the_override_for_more_sets() {
 #[test]
 fn time_off_after_a_hit() {
     let w = walk("squat", &[session("w1", 1, three(200.0, 6))], None);
-    let d = plan_lift("squat", &w, None, None, 3, 31 * DAY, LB);
+    let d = plan_lift("squat", &w, None, None, 3, 31 * DAY_MS, LB);
     assert_eq!(
         kinds(&d),
         vec![
@@ -350,7 +350,7 @@ fn time_off_after_a_hit() {
         "no last weight: the heaviest covered at 5"
     );
     assert_eq!(
-        plan_lift("squat", &w, None, None, 3, 50 * DAY, LB).reasons[2].after,
+        plan_lift("squat", &w, None, None, 3, 50 * DAY_MS, LB).reasons[2].after,
         w.max.unwrap() * 0.8
     );
     // The walk applies the cut the next session was planned with.
@@ -380,7 +380,7 @@ fn versus(d: &ExerciseDecision) -> (PlanReasonKind, PlanChangeCause) {
 fn a_miss_brings_the_weight_down() {
     let missed = vec![set(200.0, 4, false); 3];
     let w = walk("squat", &[session("w1", 1, missed)], None);
-    let d = plan_lift("squat", &w, None, None, 3, 2 * DAY, LB);
+    let d = plan_lift("squat", &w, None, None, 3, 2 * DAY_MS, LB);
     assert_eq!(d.weight, 185.0);
     assert_eq!(
         versus(&d),
@@ -402,10 +402,10 @@ fn more_sets_bring_the_weight_down() {
         &[session("w1", 1, three(200.0, 5)[..2].to_vec())],
         None,
     );
-    let two = plan_lift("squat", &w, None, None, 2, 2 * DAY, LB);
+    let two = plan_lift("squat", &w, None, None, 2, 2 * DAY_MS, LB);
     assert_eq!((two.weight, two.reps), (200.0, 6));
     assert_eq!(versus(&two), (PlanReasonKind::RepsUp, PlanChangeCause::Hit));
-    let five = plan_lift("squat", &w, None, None, 5, 2 * DAY, LB);
+    let five = plan_lift("squat", &w, None, None, 5, 2 * DAY_MS, LB);
     assert!(five.weight < 200.0, "{}", five.weight);
     assert_eq!(
         versus(&five),
@@ -423,11 +423,11 @@ fn more_sets_bring_the_weight_down() {
 #[test]
 fn a_hit_brings_more_reps_or_more_weight() {
     let w = walk("squat", &[session("w1", 1, three(200.0, 6))], None);
-    let d = plan_lift("squat", &w, None, None, 3, 2 * DAY, LB);
+    let d = plan_lift("squat", &w, None, None, 3, 2 * DAY_MS, LB);
     assert_eq!(versus(&d), (PlanReasonKind::RepsUp, PlanChangeCause::Hit));
     assert_eq!((d.reasons[0].reps_before, d.reasons[0].reps_after), (6, 7));
     let w = walk("squat", &[session("w1", 1, three(200.0, 8))], None);
-    let d = plan_lift("squat", &w, None, None, 3, 2 * DAY, LB);
+    let d = plan_lift("squat", &w, None, None, 3, 2 * DAY_MS, LB);
     assert_eq!(versus(&d), (PlanReasonKind::WeightUp, PlanChangeCause::Hit));
     assert_eq!((d.reasons[0].before, d.reasons[0].after), (200.0, 205.0));
 }
@@ -440,7 +440,7 @@ fn stopped_early_keeps_last_times_numbers() {
     first.sets[2].reps = 5;
     first.sets[2].target = 6;
     let w1 = walk("squat", &[first.clone()], None);
-    let planned = plan_lift("squat", &w1, None, None, 3, 2 * DAY, LB);
+    let planned = plan_lift("squat", &w1, None, None, 3, 2 * DAY_MS, LB);
     let mut stopped = session(
         "w2",
         3,
@@ -453,11 +453,11 @@ fn stopped_early_keeps_last_times_numbers() {
     stopped.stopped_early = true;
     let w = walk("squat", &[first, stopped], None);
     // More sets today, the max held: the sets moved the weight.
-    let more = plan_lift("squat", &w, None, None, 5, 4 * DAY, LB);
+    let more = plan_lift("squat", &w, None, None, 5, 4 * DAY_MS, LB);
     if more.weight != planned.weight || more.reps != planned.reps {
         assert_eq!(versus(&more).1, PlanChangeCause::Sets);
     }
-    let d = plan_lift("squat", &w, None, None, 3, 4 * DAY, LB);
+    let d = plan_lift("squat", &w, None, None, 3, 4 * DAY_MS, LB);
     assert_eq!((d.weight, d.reps), (planned.weight, planned.reps));
     assert_eq!(
         versus(&d),
@@ -573,7 +573,7 @@ fn the_walk_ignores_too_heavy_rungs() {
 #[test]
 fn an_override_is_a_new_start() {
     let over = Override {
-        at: 2 * DAY,
+        at_ms: 2 * DAY_MS,
         weight: 100.0,
         reps: 10,
         sets: Some(3),
@@ -583,7 +583,7 @@ fn an_override_is_a_new_start() {
     let w = walk(press, &earlier, Some(&over));
     assert!(w.from_override);
     assert!(close(w.max.unwrap(), max_needed(100.0, 10, 3, false)));
-    let d = plan_lift(press, &w, None, Some(&over), 3, 3 * DAY, LB);
+    let d = plan_lift(press, &w, None, Some(&over), 3, 3 * DAY_MS, LB);
     assert_eq!((d.weight, d.reps), (100.0, 10));
     assert_eq!(kinds(&d), vec![PlanReasonKind::UserSet]);
 
@@ -594,7 +594,7 @@ fn an_override_is_a_new_start() {
     let w = walk(press, &after, Some(&over));
     assert!(!w.from_override);
     assert!(close(w.max.unwrap(), shown_max(100.0, 11, 1.0, 3, false)));
-    let d = plan_lift(press, &w, None, Some(&over), 3, 5 * DAY, LB);
+    let d = plan_lift(press, &w, None, Some(&over), 3, 5 * DAY_MS, LB);
     assert_eq!((d.weight, d.reps), (100.0, 11), "progressing from it");
 }
 
@@ -602,10 +602,10 @@ fn an_override_is_a_new_start() {
 #[test]
 fn bodyweight_tracks_a_rep_max() {
     let w = walk("pull_up", &[session("w1", 1, three(0.0, 8))], None);
-    let d = plan_lift("pull_up", &w, None, None, 3, 2 * DAY, LB);
+    let d = plan_lift("pull_up", &w, None, None, 3, 2 * DAY_MS, LB);
     assert_eq!((d.weight, d.reps), (0.0, 9));
     let top = walk("pull_up", &[session("w1", 1, three(0.0, 15))], None);
-    let d = plan_lift("pull_up", &top, None, None, 3, 2 * DAY, LB);
+    let d = plan_lift("pull_up", &top, None, None, 3, 2 * DAY_MS, LB);
     assert_eq!(d.reps, 15, "capped at the top");
 }
 
@@ -654,8 +654,8 @@ fn tapped_through_sets_are_not_learned_from() {
     let mut record = WorkoutRecord::new(
         Workout {
             id: "w".into(),
-            start_time: 1000,
-            end_time: 100_000,
+            started_at_ms: 1_000_000,
+            ended_at_ms: 100_000_000,
             ..Default::default()
         },
         Vec::new(),
@@ -671,14 +671,14 @@ fn tapped_through_sets_are_not_learned_from() {
         });
         record.completed_sets.push(CompletedSet {
             proposed_set_id: id,
-            started_at: 1000 + 2 * i,
-            ended_at: 1001 + 2 * i,
+            started_at_ms: 1_000_000 + 2_000 * i,
+            ended_at_ms: 1_001_000 + 2_000 * i,
             actual_reps: 8,
             ..Default::default()
         });
     }
     assert_eq!(
-        Costs::learned(&builtin(), &[record], 2000),
+        Costs::learned(&builtin(), &[record], 2_000_000),
         Costs::defaults(&builtin())
     );
 }
@@ -691,14 +691,14 @@ fn learned_timings_replace_the_defaults_at_ten() {
         let mut record = WorkoutRecord::new(
             Workout {
                 id: "w".into(),
-                start_time: 1000,
-                end_time: 100_000,
+                started_at_ms: 1_000_000,
+                ended_at_ms: 100_000_000,
                 ..Default::default()
             },
             Vec::new(),
             Vec::new(),
         );
-        let mut t = 1000;
+        let mut t = 1_000_000;
         for i in 0..n {
             let id = format!("s{i}");
             record.proposed_sets.push(ProposedSet {
@@ -709,23 +709,23 @@ fn learned_timings_replace_the_defaults_at_ten() {
             });
             record.completed_sets.push(CompletedSet {
                 proposed_set_id: id,
-                started_at: t,
-                ended_at: t + 30,
+                started_at_ms: t,
+                ended_at_ms: t + 30_000,
                 actual_reps: 8,
                 ..Default::default()
             });
-            t += 30 + 100;
+            t += 30_000 + 100_000;
         }
         vec![record]
     };
-    let few = Costs::learned(&builtin(), &build(10), 2000);
+    let few = Costs::learned(&builtin(), &build(10), 2_000_000);
     assert_eq!(few.set_seconds, 30.0, "ten sets lifted");
     assert_eq!(few.rest("standard"), 120.0, "nine rests: the default");
-    let enough = Costs::learned(&builtin(), &build(11), 2000);
+    let enough = Costs::learned(&builtin(), &build(11), 2_000_000);
     assert_eq!(enough.rest("standard"), 100.0);
     assert_eq!(enough.rest("heavy"), 180.0, "other classes keep theirs");
     assert_eq!(
-        Costs::learned(&builtin(), &build(11), 1000 + 29 * DAY),
+        Costs::learned(&builtin(), &build(11), 1_000_000 + 29 * DAY_MS),
         Costs::defaults(&builtin())
     );
 }
@@ -749,7 +749,7 @@ fn plan_by(
     ex: &str,
     sessions: &[SessionOutcome],
     sets: i32,
-    now: i64,
+    now_ms: i64,
 ) -> ExerciseDecision {
     let w = super::walk(p, ex, sessions, None);
     super::plan_lift(
@@ -760,7 +760,7 @@ fn plan_by(
             sessions,
             start: None,
             over: None,
-            now,
+            now_ms,
             unit: LB,
         },
         sets,
@@ -776,7 +776,7 @@ fn sets_by(p: &Program, ex: &str, sessions: &[SessionOutcome]) -> Option<i32> {
         sessions,
         start: None,
         over: None,
-        now: 0,
+        now_ms: 0,
         unit: LB,
     })
 }
@@ -813,7 +813,7 @@ fn linear_adds_a_step_holds_and_deloads() {
         "squat",
         &[session("w1", 1, three(200.0, 5))],
         3,
-        2 * DAY,
+        2 * DAY_MS,
     );
     assert_eq!((d.weight, d.reps, d.sets), (205.0, 5, 3));
     assert_eq!(versus(&d), (PlanReasonKind::WeightUp, PlanChangeCause::Hit));
@@ -823,7 +823,7 @@ fn linear_adds_a_step_holds_and_deloads() {
     assert_eq!(sets_by(&p, "squat", &[]), Some(3));
 
     let two = [missed(1, 200.0), missed(3, 200.0)];
-    let d = plan_by(&p, "squat", &two, 3, 4 * DAY);
+    let d = plan_by(&p, "squat", &two, 3, 4 * DAY_MS);
     assert_eq!(d.weight, 200.0, "two misses: the same weight");
     assert_eq!(
         versus(&d),
@@ -831,7 +831,7 @@ fn linear_adds_a_step_holds_and_deloads() {
     );
 
     let three_misses = [missed(1, 200.0), missed(3, 200.0), missed(5, 200.0)];
-    let d = plan_by(&p, "squat", &three_misses, 3, 6 * DAY);
+    let d = plan_by(&p, "squat", &three_misses, 3, 6 * DAY_MS);
     assert_eq!(d.weight, 180.0, "a tenth off, loadable");
     let deload = d
         .reasons
@@ -845,7 +845,7 @@ fn linear_adds_a_step_holds_and_deloads() {
 
     // A miss at a new weight starts the count again.
     let after = [missed(1, 200.0), missed(3, 200.0), missed(5, 190.0)];
-    assert_eq!(plan_by(&p, "squat", &after, 3, 6 * DAY).weight, 190.0);
+    assert_eq!(plan_by(&p, "squat", &after, 3, 6 * DAY_MS).weight, 190.0);
 
     let ten = with_rule("squat", linear(0, 10.0));
     let d = plan_by(
@@ -853,7 +853,7 @@ fn linear_adds_a_step_holds_and_deloads() {
         "squat",
         &[session("w1", 1, three(200.0, 5))],
         3,
-        2 * DAY,
+        2 * DAY_MS,
     );
     assert_eq!(d.weight, 210.0, "the rule's own increment");
 }
@@ -867,7 +867,7 @@ fn linear_after_time_off() {
         "squat",
         &[session("w1", 1, three(200.0, 5))],
         3,
-        31 * DAY,
+        31 * DAY_MS,
     );
     assert_eq!(d.weight, 180.0);
     assert!(kinds(&d).contains(&PlanReasonKind::TimeOff));
@@ -893,7 +893,7 @@ fn double_climbs_reps_then_weight() {
         "lateral_raise",
         &[session("w1", 1, three(20.0, 8))],
         3,
-        2 * DAY,
+        2 * DAY_MS,
     );
     assert_eq!((d.weight, d.reps), (20.0, 9));
     assert_eq!((d.rep_low, d.rep_high), (8, 12));
@@ -902,7 +902,7 @@ fn double_climbs_reps_then_weight() {
         "lateral_raise",
         &[session("w1", 1, three(20.0, 12))],
         3,
-        2 * DAY,
+        2 * DAY_MS,
     );
     assert_eq!((d.weight, d.reps), (25.0, 8));
     let miss = session(
@@ -914,9 +914,13 @@ fn double_climbs_reps_then_weight() {
             set(20.0, 8, false),
         ],
     );
-    let d = plan_by(&p, "lateral_raise", &[miss], 3, 2 * DAY);
+    let d = plan_by(&p, "lateral_raise", &[miss], 3, 2 * DAY_MS);
     assert_eq!((d.weight, d.reps), (20.0, 10));
-    assert_eq!(sets_by(&p, "lateral_raise", &[]), None, "the budget's sets");
+    assert_eq!(
+        sets_by(&p, "lateral_raise", &[]),
+        None,
+        "the program's sets a lift"
+    );
 }
 
 /// Fixed: the same numbers every time, snapped to what loads, no ramp.
@@ -963,7 +967,7 @@ fn cycle_steps_by_session() {
     let p = with_rule("squat", Progression::Cycle { steps });
     let one = [session("w1", 1, three(200.0, 5))];
     let max = super::walk(&p, "squat", &one, None).max.unwrap();
-    let d = plan_by(&p, "squat", &one, 3, 2 * DAY);
+    let d = plan_by(&p, "squat", &one, 3, 2 * DAY_MS);
     assert_eq!(d.reps, 3);
     assert_eq!(d.weight, p.snap_down_lb("squat", max * 0.85, LB));
     let step = d
@@ -983,7 +987,7 @@ fn cycle_steps_by_session() {
         Some(3),
         "back to the first"
     );
-    assert_eq!(plan_by(&p, "squat", &three_done, 3, 6 * DAY).reps, 5);
+    assert_eq!(plan_by(&p, "squat", &three_done, 3, 6 * DAY_MS).reps, 5);
 }
 
 fn formula(sets: Option<&str>, reps: &str, weight: &str) -> Progression {
@@ -1013,7 +1017,7 @@ fn formula_plans_from_its_expressions() {
         "squat",
         &[session("w1", 1, three(200.0, 6))],
         3,
-        2 * DAY,
+        2 * DAY_MS,
     );
     assert_eq!((d.weight, d.reps, d.rest_seconds), (200.0, 7, 150));
     let d = plan_by(
@@ -1021,7 +1025,7 @@ fn formula_plans_from_its_expressions() {
         "squat",
         &[session("w1", 1, three(200.0, 8))],
         3,
-        2 * DAY,
+        2 * DAY_MS,
     );
     assert_eq!((d.weight, d.reps), (205.0, 5));
     let rule = d.reasons.last().unwrap();
@@ -1040,7 +1044,7 @@ fn a_failing_formula_falls_back() {
         "squat",
         &[session("w1", 1, three(200.0, 6))],
         3,
-        2 * DAY,
+        2 * DAY_MS,
     );
     assert_eq!(d.progression_kind, "estimated_max");
     let fallback = d.reasons.last().unwrap();
@@ -1052,7 +1056,7 @@ fn a_failing_formula_falls_back() {
         None,
         None,
         3,
-        2 * DAY,
+        2 * DAY_MS,
         LB,
     );
     assert_eq!((d.weight, d.reps), (estimated.weight, estimated.reps));

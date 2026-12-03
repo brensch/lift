@@ -11,7 +11,7 @@ use crate::events::{
 };
 use crate::history::WorkoutRecord;
 use crate::ids::Ids;
-use crate::pb::{user_setting, ExerciseDecision, UserSetting, Workout, WorkoutNote};
+use crate::pb::{user_setting, UserSetting, Workout, WorkoutNote};
 use crate::plan::Override;
 use crate::program::{Program, ProgramRef};
 use crate::weight_units::{unit_from_proto, AppWeightUnit};
@@ -52,7 +52,7 @@ fn invalid(message: impl Into<String>) -> CoreError {
 pub struct Suggestion {
     /// The `ProgramSuggested` event's id.
     pub id: String,
-    pub at: i64,
+    pub at_ms: i64,
     pub suggested: ProgramSuggested,
     /// Accepted or not, and when; None while it waits.
     pub answer: Option<(bool, i64)>,
@@ -63,7 +63,7 @@ pub struct Suggestion {
 pub struct ProgramVersion {
     /// The `ProgramSet` event's id.
     pub id: String,
-    pub at: i64,
+    pub at_ms: i64,
     pub author: String,
     pub note: String,
     pub program: ProgramRef,
@@ -128,7 +128,7 @@ impl Account {
     /// Apply a new event: all of it, or (on an error) none of it.
     pub fn apply(&mut self, event: &Event) -> Result<(), CoreError> {
         let mut ids = Ids::new(&event.id);
-        let at = event.at;
+        let at = event.at_ms;
         match &event.fact {
             Fact::WorkoutStarted(started) => self.start_workout(started, &event.id, &mut ids)?,
             Fact::HeartRateRecorded(recorded) => {
@@ -151,7 +151,7 @@ impl Account {
                 }
                 self.suggestions.push(Suggestion {
                     id: event.id.clone(),
-                    at,
+                    at_ms: at,
                     suggested: suggested.clone(),
                     answer: None,
                 });
@@ -299,7 +299,7 @@ impl Account {
         let workout = Workout {
             id: workout_id.to_string(),
             name: req.name.clone(),
-            start_time: req.started_at,
+            started_at_ms: req.started_at_ms,
             template_id: req.template_id.clone(),
             motivation: req.motivation.clone(),
             ..Default::default()
@@ -312,7 +312,6 @@ impl Account {
             .as_ref()
             .map(|rules| ProgramRef::new(rules.program()))
             .unwrap_or_else(Program::builtin);
-        require_decisions(&record, &req.exercises, &req.decisions)?;
         reducer::apply_add_exercises(&mut record, &req.decisions, unit, ids)?;
         self.workouts.push(Arc::new(record));
         self.active_workout_id = workout_id.to_string();
@@ -364,16 +363,15 @@ impl Account {
             }
             Fact::WorkoutEnded(ended) => {
                 // Ending twice changes nothing.
-                if record.workout.end_time > 0 {
+                if record.workout.ended_at_ms > 0 {
                     return Ok(());
                 }
-                record.workout.end_time = ended.ended_at;
+                record.workout.ended_at_ms = ended.ended_at_ms;
                 if self.active_workout_id == record.workout.id {
                     self.active_workout_id.clear();
                 }
             }
             Fact::ExercisesAdded(added) => {
-                require_decisions(&record, &added.exercises, &added.decisions)?;
                 if added
                     .definitions
                     .iter()
@@ -405,21 +403,21 @@ impl Account {
                     None if noted.text.is_empty() => return Err(invalid("an empty note")),
                     None => notes.push(WorkoutNote {
                         id: noted.note_id.clone(),
-                        at: noted.at,
+                        at_ms: at,
                         text: noted.text.clone(),
                         set_id: noted.set_id.clone(),
                     }),
                 }
             }
             Fact::WorkoutEndMoved(moved) => {
-                if record.workout.end_time == 0 {
+                if record.workout.ended_at_ms == 0 {
                     return Err(invalid("the workout has not ended"));
                 }
-                record.workout.end_time = moved.ended_at;
-                let end_ms = moved.ended_at * 1000;
+                record.workout.ended_at_ms = moved.ended_at_ms;
+                let end_ms = moved.ended_at_ms;
                 Arc::make_mut(&mut self.workouts[index])
                     .heart_rate
-                    .retain(|s| s.sampled_at <= end_ms);
+                    .retain(|s| s.sampled_at_ms <= end_ms);
             }
             _ => return Err(invalid("not a fact about a workout")),
         }
@@ -436,7 +434,7 @@ impl Account {
         self.program = set.program.clone();
         self.programs.push(ProgramVersion {
             id: id.to_string(),
-            at,
+            at_ms: at,
             author: set.author.clone(),
             note: set.note.clone(),
             program: set.program.clone(),
@@ -524,7 +522,7 @@ impl Account {
         self.overrides.insert(
             req.exercise.clone(),
             Override {
-                at,
+                at_ms: at,
                 weight: req.weight,
                 reps: req.reps,
                 sets: req.sets,
@@ -557,34 +555,12 @@ impl Account {
                 program: self.program.clone(),
             }));
         }
-        self.workouts.sort_by_key(|r| r.workout.start_time);
+        self.workouts.sort_by_key(|r| r.workout.started_at_ms);
         for w in &req.starting_weights {
             self.starting_weights
                 .insert(w.exercise.clone(), w.weight_lb);
         }
     }
-}
-
-/// Every lift a start or an add names carries the decision recorded for
-/// it, unless the workout already has one. The sets are laid out from the
-/// decisions alone, so a lift named without one is refused rather than
-/// folded into an empty workout.
-fn require_decisions(
-    record: &WorkoutRecord,
-    exercises: &[String],
-    decisions: &[ExerciseDecision],
-) -> Result<(), CoreError> {
-    let decided = |ex: &str| {
-        decisions.iter().any(|d| d.exercise == ex)
-            || record
-                .exercise_logs
-                .iter()
-                .any(|log| log.decision.as_ref().is_some_and(|d| d.exercise == ex))
-    };
-    if exercises.iter().any(|ex| !ex.is_empty() && !decided(ex)) {
-        return Err(invalid("A lift has no recorded decision"));
-    }
-    Ok(())
 }
 
 #[derive(Clone, Copy, PartialEq)]

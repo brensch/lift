@@ -18,6 +18,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import workout.v1.Wearable
+import workout.v1.WorkoutOuterClass
 import java.util.UUID
 
 class HeartRateStreamer(
@@ -26,7 +27,7 @@ class HeartRateStreamer(
     private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
     private val heartRateSensor = sensorManager.getDefaultSensor(Sensor.TYPE_HEART_RATE)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val pendingSamples = mutableListOf<Wearable.HeartRateSample>()
+    private val pendingSamples = mutableListOf<WorkoutOuterClass.WorkoutHeartRatePoint>()
     private val pendingLock = Any()
     private var flushJob: Job? = null
 
@@ -71,14 +72,14 @@ class HeartRateStreamer(
         workoutId ?: return
         val bpm = event?.values?.firstOrNull() ?: return
         // Readings arrive in bursts, so each is stamped from its own sensor
-        // timestamp (elapsed-realtime nanoseconds), not the delivery time.
+        // timestamp (elapsed-realtime nanoseconds), not the delivery time,
+        // on the phone's clock like everything the watch sends.
         val ageMs = (SystemClock.elapsedRealtimeNanos() - event.timestamp) / 1_000_000
         val sample =
-            Wearable.HeartRateSample
+            WorkoutOuterClass.WorkoutHeartRatePoint
                 .newBuilder()
-                .setSampledAt(System.currentTimeMillis() - ageMs.coerceIn(0L, MAX_SAMPLE_AGE_MS))
+                .setSampledAtMs(PhoneClock.nowMs() - ageMs.coerceIn(0L, MAX_SAMPLE_AGE_MS))
                 .setBpm(bpm)
-                .setAvailability(Wearable.HeartRateAvailability.HEART_RATE_AVAILABILITY_AVAILABLE)
                 .build()
         synchronized(pendingLock) {
             pendingSamples.add(sample)
@@ -120,7 +121,7 @@ class HeartRateStreamer(
                 .newBuilder()
                 .setBatchId(UUID.randomUUID().toString())
                 .setWorkoutId(activeWorkoutId)
-                .addAllHeartRateSamples(samples)
+                .addAllHeartRate(samples)
                 .build()
 
         WearSensorBatchOutbox.enqueue(context, batch)

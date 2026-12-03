@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file workout/v1/snapshot.proto.
  */
 export const file_workout_v1_snapshot: GenFile = /*@__PURE__*/
-  fileDesc("Chl3b3Jrb3V0L3YxL3NuYXBzaG90LnByb3RvEgp3b3Jrb3V0LnYxIs0DCg9BY2NvdW50U25hcHNob3QSDAoEZm9sZBgBIAEoCRILCgNzZXEYAiABKAMSEAoIcHJvZ3JhbXMYAyADKAkSKQoIc2V0dGluZ3MYBCADKAsyFy53b3Jrb3V0LnYxLlVzZXJTZXR0aW5nEjQKCHZlcnNpb25zGAUgAygLMiIud29ya291dC52MS5TbmFwc2hvdFByb2dyYW1WZXJzaW9uEg8KB3Byb2dyYW0YBiABKA0SPAoQc3RhcnRpbmdfd2VpZ2h0cxgHIAMoCzIiLndvcmtvdXQudjEuU25hcHNob3RTdGFydGluZ1dlaWdodBIvCglvdmVycmlkZXMYCCADKAsyHC53b3Jrb3V0LnYxLlNuYXBzaG90T3ZlcnJpZGUSLQoId29ya291dHMYCSADKAsyGy53b3Jrb3V0LnYxLlNuYXBzaG90V29ya291dBIzCgtzdWdnZXN0aW9ucxgKIAMoCzIeLndvcmtvdXQudjEuU25hcHNob3RTdWdnZXN0aW9uEhkKEWFjdGl2ZV93b3Jrb3V0X2lkGAsgASgJEhEKCW9uYm9hcmRlZBgMIAEoCBIaChJ3aXRob3V0X2hlYXJ0X3JhdGUYDSABKAgiXwoWU25hcHNob3RQcm9ncmFtVmVyc2lvbhIKCgJpZBgBIAEoCRIKCgJhdBgCIAEoAxIOCgZhdXRob3IYAyABKAkSDAoEbm90ZRgEIAEoCRIPCgdwcm9ncmFtGAUgASgNIjYKFlNuYXBzaG90U3RhcnRpbmdXZWlnaHQSDAoEbGlmdBgBIAEoCRIOCgZ3ZWlnaHQYAiABKAIiagoQU25hcHNob3RPdmVycmlkZRIMCgRsaWZ0GAEgASgJEgoKAmF0GAIgASgDEg4KBndlaWdodBgDIAEoAhIMCgRyZXBzGAQgASgFEhAKCGhhc19zZXRzGAUgASgIEgwKBHNldHMYBiABKAUinQIKD1NuYXBzaG90V29ya291dBIkCgd3b3Jrb3V0GAEgASgLMhMud29ya291dC52MS5Xb3Jrb3V0Ei4KDXByb3Bvc2VkX3NldHMYAiADKAsyFy53b3Jrb3V0LnYxLlByb3Bvc2VkU2V0EjAKDmNvbXBsZXRlZF9zZXRzGAMgAygLMhgud29ya291dC52MS5Db21wbGV0ZWRTZXQSLgoNZXhlcmNpc2VfbG9ncxgEIAMoCzIXLndvcmtvdXQudjEuRXhlcmNpc2VMb2cSCgoCa2cYBSABKAgSDwoHcHJvZ3JhbRgGIAEoDRI1CgpoZWFydF9yYXRlGAcgAygLMiEud29ya291dC52MS5Xb3Jrb3V0SGVhcnRSYXRlUG9pbnQieAoSU25hcHNob3RTdWdnZXN0aW9uEgoKAmlkGAEgASgJEgoKAmF0GAIgASgDEhEKCXN1Z2dlc3RlZBgDIAEoCRIQCghhbnN3ZXJlZBgEIAEoCBIQCghhY2NlcHRlZBgFIAEoCBITCgthbnN3ZXJlZF9hdBgGIAEoA2IGcHJvdG8z", [file_workout_v1_settings, file_workout_v1_workout]);
+  fileDesc("Chl3b3Jrb3V0L3YxL3NuYXBzaG90LnByb3RvEgp3b3Jrb3V0LnYxIs0DCg9BY2NvdW50U25hcHNob3QSDAoEZm9sZBgBIAEoCRILCgNzZXEYAiABKAMSEAoIcHJvZ3JhbXMYAyADKAkSKQoIc2V0dGluZ3MYBCADKAsyFy53b3Jrb3V0LnYxLlVzZXJTZXR0aW5nEjQKCHZlcnNpb25zGAUgAygLMiIud29ya291dC52MS5TbmFwc2hvdFByb2dyYW1WZXJzaW9uEg8KB3Byb2dyYW0YBiABKA0SPAoQc3RhcnRpbmdfd2VpZ2h0cxgHIAMoCzIiLndvcmtvdXQudjEuU25hcHNob3RTdGFydGluZ1dlaWdodBIvCglvdmVycmlkZXMYCCADKAsyHC53b3Jrb3V0LnYxLlNuYXBzaG90T3ZlcnJpZGUSLQoId29ya291dHMYCSADKAsyGy53b3Jrb3V0LnYxLlNuYXBzaG90V29ya291dBIzCgtzdWdnZXN0aW9ucxgKIAMoCzIeLndvcmtvdXQudjEuU25hcHNob3RTdWdnZXN0aW9uEhkKEWFjdGl2ZV93b3Jrb3V0X2lkGAsgASgJEhEKCW9uYm9hcmRlZBgMIAEoCBIaChJ3aXRob3V0X2hlYXJ0X3JhdGUYDSABKAgiYgoWU25hcHNob3RQcm9ncmFtVmVyc2lvbhIKCgJpZBgBIAEoCRINCgVhdF9tcxgCIAEoAxIOCgZhdXRob3IYAyABKAkSDAoEbm90ZRgEIAEoCRIPCgdwcm9ncmFtGAUgASgNIjYKFlNuYXBzaG90U3RhcnRpbmdXZWlnaHQSDAoEbGlmdBgBIAEoCRIOCgZ3ZWlnaHQYAiABKAIibQoQU25hcHNob3RPdmVycmlkZRIMCgRsaWZ0GAEgASgJEg0KBWF0X21zGAIgASgDEg4KBndlaWdodBgDIAEoAhIMCgRyZXBzGAQgASgFEhAKCGhhc19zZXRzGAUgASgIEgwKBHNldHMYBiABKAUinQIKD1NuYXBzaG90V29ya291dBIkCgd3b3Jrb3V0GAEgASgLMhMud29ya291dC52MS5Xb3Jrb3V0Ei4KDXByb3Bvc2VkX3NldHMYAiADKAsyFy53b3Jrb3V0LnYxLlByb3Bvc2VkU2V0EjAKDmNvbXBsZXRlZF9zZXRzGAMgAygLMhgud29ya291dC52MS5Db21wbGV0ZWRTZXQSLgoNZXhlcmNpc2VfbG9ncxgEIAMoCzIXLndvcmtvdXQudjEuRXhlcmNpc2VMb2cSCgoCa2cYBSABKAgSDwoHcHJvZ3JhbRgGIAEoDRI1CgpoZWFydF9yYXRlGAcgAygLMiEud29ya291dC52MS5Xb3Jrb3V0SGVhcnRSYXRlUG9pbnQifgoSU25hcHNob3RTdWdnZXN0aW9uEgoKAmlkGAEgASgJEg0KBWF0X21zGAIgASgDEhEKCXN1Z2dlc3RlZBgDIAEoCRIQCghhbnN3ZXJlZBgEIAEoCBIQCghhY2NlcHRlZBgFIAEoCBIWCg5hbnN3ZXJlZF9hdF9tcxgGIAEoA2IGcHJvdG8z", [file_workout_v1_settings, file_workout_v1_workout]);
 
 /**
  * @generated from message workout.v1.AccountSnapshot
@@ -112,9 +112,9 @@ export type SnapshotProgramVersion = Message<"workout.v1.SnapshotProgramVersion"
   id: string;
 
   /**
-   * @generated from field: int64 at = 2;
+   * @generated from field: int64 at_ms = 2;
    */
-  at: bigint;
+  atMs: bigint;
 
   /**
    * @generated from field: string author = 3;
@@ -171,9 +171,9 @@ export type SnapshotOverride = Message<"workout.v1.SnapshotOverride"> & {
   lift: string;
 
   /**
-   * @generated from field: int64 at = 2;
+   * @generated from field: int64 at_ms = 2;
    */
-  at: bigint;
+  atMs: bigint;
 
   /**
    * @generated from field: float weight = 3;
@@ -260,9 +260,9 @@ export type SnapshotSuggestion = Message<"workout.v1.SnapshotSuggestion"> & {
   id: string;
 
   /**
-   * @generated from field: int64 at = 2;
+   * @generated from field: int64 at_ms = 2;
    */
-  at: bigint;
+  atMs: bigint;
 
   /**
    * The ProgramSuggested fact, as JSON.
@@ -282,9 +282,9 @@ export type SnapshotSuggestion = Message<"workout.v1.SnapshotSuggestion"> & {
   accepted: boolean;
 
   /**
-   * @generated from field: int64 answered_at = 6;
+   * @generated from field: int64 answered_at_ms = 6;
    */
-  answeredAt: bigint;
+  answeredAtMs: bigint;
 };
 
 /**

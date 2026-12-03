@@ -243,8 +243,8 @@ class _OtherAppImportScreenState extends State<OtherAppImportScreen> {
   List<Widget> _previewRows(PreviewImportResponse p) {
     final c = copy.appImport;
     final t = context.tokens;
-    String date(int seconds) {
-      final d = DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
+    String date(int ms) {
+      final d = DateTime.fromMillisecondsSinceEpoch(ms);
       return '${shortDate(d)} ${d.year}';
     }
 
@@ -259,8 +259,8 @@ class _OtherAppImportScreenState extends State<OtherAppImportScreen> {
                   )
                   .replaceAll('{workouts}', '${p.workouts}')
                   .replaceAll('{sets}', '${p.sets}')
-                  .replaceAll('{from}', date(p.firstAt.toInt()))
-                  .replaceAll('{to}', date(p.lastAt.toInt())),
+                  .replaceAll('{from}', date(p.firstAtMs.toInt()))
+                  .replaceAll('{to}', date(p.lastAtMs.toInt())),
       ),
       if (p.alreadyHere > 0)
         _Note(c.already.replaceAll('{n}', '${p.alreadyHere}')),

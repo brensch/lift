@@ -13,6 +13,36 @@ import '../gen/copy.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import '../gen/workout/v1/group.pb.dart';
 
+/// Whole seconds counted up over a span of [ms]: a second shows once it
+/// has passed.
+int secondsUp(int ms) => max(0, ms) ~/ 1000;
+
+/// Whole seconds counted down over [ms] still to go: the last second shows
+/// until it has run out.
+int secondsDown(int ms) => (max(0, ms) + 999) ~/ 1000;
+
+/// How long from [nowMs] until a clock counting up from, or down to, any of
+/// [origins] (unix ms) shows another second: each clock turns over on its
+/// own origin's second, not the time of day's. Null with no origin.
+int? msToNextSecond(int nowMs, Iterable<int> origins) {
+  int? soonest;
+  for (final origin in origins) {
+    final wait = 1000 - (nowMs - origin) % 1000;
+    if (soonest == null || wait < soonest) soonest = wait;
+  }
+  return soonest;
+}
+
+/// The moments a workout's stage clock counts from ([stageOf]): the set's
+/// start (lifting, and a timed set's end, whole seconds after it) and the
+/// rest end (resting down to it, yapping up from it).
+List<int> stageOrigins(WorkoutStateSnapshot? snapshot) => [
+  if (snapshot != null && snapshot.liftingStartedAtMs != Int64.ZERO)
+    snapshot.liftingStartedAtMs.toInt(),
+  if (snapshot != null && snapshot.restUntilMs != Int64.ZERO)
+    snapshot.restUntilMs.toInt(),
+];
+
 String formatRestClock(int seconds) {
   final m = seconds.abs() ~/ 60;
   final s = seconds.abs() % 60;
@@ -39,10 +69,10 @@ String formatDurationShort(int totalSeconds) {
 
 /// A snapshot's state on this clock. The snapshot is from the last change,
 /// so a rest it says is running may have run out since: that is yapping.
-WorkoutState stateAt(WorkoutStateSnapshot? snapshot, int nowUnix) {
+WorkoutState stateAt(WorkoutStateSnapshot? snapshot, int nowMs) {
   final state = snapshot?.state ?? WorkoutState.WORKOUT_STATE_UNSPECIFIED;
   if (state == WorkoutState.WORKOUT_STATE_RESTING &&
-      snapshot!.restUntil.toInt() <= nowUnix) {
+      snapshot!.restUntilMs.toInt() <= nowMs) {
     return WorkoutState.WORKOUT_STATE_YAPPING;
   }
   return state;
@@ -50,12 +80,12 @@ WorkoutState stateAt(WorkoutStateSnapshot? snapshot, int nowUnix) {
 
 /// How long after a rest's end the in-app cue still plays. Later than this
 /// (the app was suspended through it) the OS notification already rang.
-const restEndCueWindowSeconds = 2;
+const restEndCueWindowMs = 2000;
 
 /// Whether a rest that has run out ended just now, so the in-app sound and
 /// haptic are for it, not for one that ended while the app was away.
-bool restEndedJustNow(WorkoutStateSnapshot snapshot, int nowUnix) =>
-    nowUnix - snapshot.restUntil.toInt() <= restEndCueWindowSeconds;
+bool restEndedJustNow(WorkoutStateSnapshot snapshot, int nowMs) =>
+    nowMs - snapshot.restUntilMs.toInt() <= restEndCueWindowMs;
 
 /// A workout's stage as every status line says it (your bar, a partner's
 /// bar, the watch): its state on this clock ([stateAt]), the label, and the
@@ -64,28 +94,28 @@ bool restEndedJustNow(WorkoutStateSnapshot snapshot, int nowUnix) =>
 /// ready and all done have no clock.
 ({WorkoutState state, String label, String? timer}) stageOf(
   WorkoutStateSnapshot? snapshot,
-  int nowUnix,
+  int nowMs,
 ) {
-  final state = stateAt(snapshot, nowUnix);
-  final restEnd = snapshot?.restUntil.toInt() ?? 0;
+  final state = stateAt(snapshot, nowMs);
+  final restEnd = snapshot?.restUntilMs.toInt() ?? 0;
   return switch (state) {
     WorkoutState.WORKOUT_STATE_LIFTING => (
       state: state,
       label: copy.workout.lifting,
       timer: formatRestClock(
-        timedSetLeft(snapshot!, nowUnix) ??
-            max(0, nowUnix - snapshot.liftingStartedAt.toInt()),
+        timedSetLeft(snapshot!, nowMs) ??
+            secondsUp(nowMs - snapshot.liftingStartedAtMs.toInt()),
       ),
     ),
     WorkoutState.WORKOUT_STATE_RESTING => (
       state: state,
       label: copy.workout.resting,
-      timer: formatRestClock(max(0, restEnd - nowUnix)),
+      timer: formatRestClock(secondsDown(restEnd - nowMs)),
     ),
     WorkoutState.WORKOUT_STATE_YAPPING => (
       state: state,
       label: copy.workout.yapping,
-      timer: formatRestClock(max(0, nowUnix - restEnd)),
+      timer: formatRestClock(secondsUp(nowMs - restEnd)),
     ),
     WorkoutState.WORKOUT_STATE_ALL_DONE => (
       state: state,
@@ -100,16 +130,22 @@ bool restEndedJustNow(WorkoutStateSnapshot snapshot, int nowUnix) =>
   };
 }
 
-/// A timed set being lifted: the seconds it has left (at least 0). Null
-/// for any other set.
-int? timedSetLeft(WorkoutStateSnapshot snapshot, int nowUnix) {
+/// When a timed set being lifted runs out (unix ms). Null for any other
+/// set.
+int? timedSetEndMs(WorkoutStateSnapshot snapshot) {
   if (!snapshot.hasDisplaySet()) return null;
   final set = snapshot.displaySet;
   if (set.measure != Measure.MEASURE_SECONDS || set.targetReps <= 0) {
     return null;
   }
-  final elapsed = nowUnix - snapshot.liftingStartedAt.toInt();
-  return max(0, set.targetReps - elapsed);
+  return snapshot.liftingStartedAtMs.toInt() + set.targetReps * 1000;
+}
+
+/// A timed set being lifted: the whole seconds it has left (at least 0). Null
+/// for any other set.
+int? timedSetLeft(WorkoutStateSnapshot snapshot, int nowMs) {
+  final end = timedSetEndMs(snapshot);
+  return end == null ? null : secondsDown(end - nowMs);
 }
 
 /// The set a workout shows: the snapshot's, else the next one up.
@@ -119,37 +155,37 @@ ProposedSet? shownSet(WorkoutStateSnapshot? snapshot, ProposedSet? nextUp) =>
 /// When a lifter is due at the rack: their rest end, past or not, or now
 /// with no rest running. Null while lifting (on the rack, not waiting for
 /// it), when all done, or with no set left.
-int? scheduledStartUnix({
+int? scheduledStartMs({
   required WorkoutState state,
-  required int restUntil,
+  required int restUntilMs,
   required bool hasNextSet,
-  required int nowUnix,
+  required int nowMs,
 }) {
   if (!hasNextSet ||
       state == WorkoutState.WORKOUT_STATE_ALL_DONE ||
       state == WorkoutState.WORKOUT_STATE_LIFTING) {
     return null;
   }
-  return restUntil > 0 ? restUntil : nowUnix;
+  return restUntilMs > 0 ? restUntilMs : nowMs;
 }
 
-/// A partner's [scheduledStartUnix]; null once their workout has ended.
-int? participantScheduledStartUnix(
+/// A partner's [scheduledStartMs]; null once their workout has ended.
+int? participantScheduledStartMs(
   ParticipantStatus participant, {
-  required int nowUnix,
+  required int nowMs,
 }) {
   if (participant.hasActiveWorkout() &&
-      participant.activeWorkout.endTime != Int64.ZERO) {
+      participant.activeWorkout.endedAtMs != Int64.ZERO) {
     return null;
   }
   final snapshot = participant.hasStateSnapshot()
       ? participant.stateSnapshot
       : null;
-  return scheduledStartUnix(
-    state: stateAt(snapshot, nowUnix),
-    restUntil: snapshot?.restUntil.toInt() ?? 0,
+  return scheduledStartMs(
+    state: stateAt(snapshot, nowMs),
+    restUntilMs: snapshot?.restUntilMs.toInt() ?? 0,
     hasNextSet: participant.hasNextUpSet(),
-    nowUnix: nowUnix,
+    nowMs: nowMs,
   );
 }
 
@@ -162,26 +198,26 @@ String participantDisplayName(ParticipantStatus participant) {
 }
 
 /// How much of a rest is still to go, 0..1: from the last set's Done to
-/// [restUntil]. Null when there's no rest to measure.
+/// [restUntilMs]. Null when there's no rest to measure.
 double? restLeftFraction(
   Iterable<CompletedSet> completedSets,
-  int restUntil,
-  int nowUnix,
+  int restUntilMs,
+  int nowMs,
 ) {
-  if (completedSets.isEmpty || restUntil <= 0) return null;
-  final start = completedSets.map((c) => c.endedAt.toInt()).reduce(max);
-  final total = restUntil - start;
+  if (completedSets.isEmpty || restUntilMs <= 0) return null;
+  final start = completedSets.map((c) => c.endedAtMs.toInt()).reduce(max);
+  final total = restUntilMs - start;
   if (total <= 0) return null;
-  return ((restUntil - nowUnix) / total).clamp(0.0, 1.0);
+  return ((restUntilMs - nowMs) / total).clamp(0.0, 1.0);
 }
 
 int compareParticipantsByNextWorkout(
   ParticipantStatus a,
   ParticipantStatus b, {
-  required int nowUnix,
+  required int nowMs,
 }) {
-  final aScheduled = participantScheduledStartUnix(a, nowUnix: nowUnix);
-  final bScheduled = participantScheduledStartUnix(b, nowUnix: nowUnix);
+  final aScheduled = participantScheduledStartMs(a, nowMs: nowMs);
+  final bScheduled = participantScheduledStartMs(b, nowMs: nowMs);
   if (aScheduled != null && bScheduled != null && aScheduled != bScheduled) {
     return aScheduled.compareTo(bScheduled);
   }
@@ -201,9 +237,9 @@ int compareParticipantsByNextWorkout(
 String? computeNextToLiftUserId({
   required String? myUserId,
   required List<ParticipantStatus> participants,
-  required int nowUnix,
+  required int nowMs,
   required WorkoutState state,
-  required int restUntil,
+  required int restUntilMs,
   required ProposedSet? nextSet,
 }) {
   final others = participants.where(
@@ -223,7 +259,7 @@ String? computeNextToLiftUserId({
   }
 
   for (final p in others) {
-    final start = participantScheduledStartUnix(p, nowUnix: nowUnix);
+    final start = participantScheduledStartMs(p, nowMs: nowMs);
     if (start == null) continue;
     if (isCandidate(p.user.id, start)) {
       bestId = p.user.id;
@@ -232,11 +268,11 @@ String? computeNextToLiftUserId({
   }
 
   if (myUserId != null && myUserId.isNotEmpty) {
-    final myStart = scheduledStartUnix(
+    final myStart = scheduledStartMs(
       state: state,
-      restUntil: restUntil,
+      restUntilMs: restUntilMs,
       hasNextSet: nextSet != null,
-      nowUnix: nowUnix,
+      nowMs: nowMs,
     );
     if (myStart != null && isCandidate(myUserId, myStart)) {
       bestId = myUserId;

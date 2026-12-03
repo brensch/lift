@@ -88,7 +88,7 @@ fetch_artifacts() { # fetch_artifacts RUN_ID DEST NAME...
 	done
 }
 
-# Start a build on a spare port against a consistent copy of the live database:
+# Start a build on a spare port against a consistent copy of the live data:
 # its migrations must apply and its health check must pass before anything live changes.
 preflight() { # preflight BINARY INSTALL_ROOT PORT [USER]
 	local bin="$1" root="$2" port="$3" user="${4:-opc}" dir
@@ -106,6 +106,16 @@ src.backup(dst)  # consistent snapshot even while the live server writes
 dst.close(); src.close()
 PY
 	fi
+	# The event files the database indexes, after it: a build that moves
+	# stored events (a step in core/src/rewrite.rs) reads them all at start,
+	# and must do it here first. A file written since the copy of the
+	# database isn't indexed by it, so this order never misses one it needs.
+	local tree
+	for tree in events heart_rate; do
+		if [[ -d "${root}/shared/data/${tree}" ]]; then
+			cp -a "${root}/shared/data/${tree}" "${dir}/data/${tree}"
+		fi
+	done
 	# The build sits in a root-only download folder; the preflight runs it as
 	# the target environment's own service user, so an untrusted release
 	# candidate (dev's especially) can't touch another environment's files.

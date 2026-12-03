@@ -381,8 +381,12 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    /** A tap on a set circle: the phone does what a tap there does. */
+    /**
+     * A tap on a set circle: the phone does what a tap there does, at the
+     * moment of the tap (called from the tap's handler).
+     */
     private fun sendTap(setId: String) {
+        val atMs = PhoneClock.nowMs()
         val workoutId = WearDataRepository.snapshot.value?.workoutId ?: return
         send(
             Wearable.WearIntent
@@ -392,6 +396,7 @@ class MainActivity : ComponentActivity() {
                         .newBuilder()
                         .setWorkoutId(workoutId)
                         .setSetId(setId)
+                        .setAtMs(atMs)
                         .build(),
                 ).build(),
         )
@@ -417,7 +422,9 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    /** An action, at the moment of the tap (called from its handler). */
     private fun sendAction(action: Wearable.WearAction) {
+        val atMs = PhoneClock.nowMs()
         val workoutId = WearDataRepository.snapshot.value?.workoutId ?: return
 
         val intent =
@@ -430,7 +437,7 @@ class MainActivity : ComponentActivity() {
                                 .newBuilder()
                                 .setWorkoutId(workoutId)
                                 .setSetId(action.setId)
-                                .setStartedAt(System.currentTimeMillis() / 1000)
+                                .setStartedAtMs(atMs)
                                 .build(),
                         ).build()
                 }
@@ -445,7 +452,7 @@ class MainActivity : ComponentActivity() {
                                 .setSetId(action.setId)
                                 .setReps(action.reps)
                                 .setActualWeight(action.actualWeight)
-                                .setCompletedAt(System.currentTimeMillis() / 1000)
+                                .setCompletedAtMs(atMs)
                                 .build(),
                         ).build()
                 }
@@ -457,6 +464,7 @@ class MainActivity : ComponentActivity() {
                             Wearable.EndWorkoutIntent
                                 .newBuilder()
                                 .setWorkoutId(workoutId)
+                                .setEndedAtMs(atMs)
                                 .build(),
                         ).build()
                 }
@@ -537,16 +545,17 @@ private fun WearApp(
     ambientUpdates: Int,
 ) {
     val snapshot by WearDataRepository.snapshot.collectAsState()
-    // Every second; dimmed, once a minute, on the minute rest turns over.
+    // The face's clock, each minute; dimmed, also on the minute rest turns
+    // over. The lit face's timers tick on their own seconds (rememberSecond).
     val nowTick by produceState(
-        initialValue = System.currentTimeMillis() / 1000,
+        initialValue = System.currentTimeMillis(),
         isAmbientMode,
-        snapshot?.restUntil,
+        snapshot?.restUntilMs,
         ambientUpdates,
     ) {
         while (true) {
-            value = System.currentTimeMillis() / 1000
-            delay(if (isAmbientMode) ambientDelayMs(snapshot) else 1000L)
+            value = System.currentTimeMillis()
+            delay(ambientDelayMs(if (isAmbientMode) snapshot else null))
         }
     }
     // Live when lit; dimmed, read on the tick, so a reading does not redraw
@@ -623,15 +632,16 @@ private fun WorkoutScreens(
     onTapSet: (String) -> Unit,
     onAnswer: (String, Wearable.QuickAnswer) -> Unit,
 ) {
-    val restTimer =
-        remember(data.workoutId, data.restUntil, data.youCard.timerText, nowTick) {
-            deriveRestTimer(data)
-        }
-    val elapsedText =
-        remember(data.workoutId, data.workoutStartTime, data.elapsedText, nowTick) {
-            deriveElapsedText(data)
-        }
-    // Track which snapshot the action was sent on. When emittedAt changes, the phone has
+    // Each readout turns over on its own second: the workout's from its
+    // start, rest's from its end, lifting's from the set's start. Dimmed,
+    // none ticks: the face is redrawn on nowTick.
+    val lit = !isAmbientMode
+    val restNow = rememberSecond(data.restUntilMs, lit, nowTick)
+    val elapsedNow = rememberSecond(data.workoutStartedAtMs, lit, nowTick)
+    val liftingNow = rememberSecond(data.liftingStartedAtMs, lit, nowTick)
+    val restTimer = deriveRestTimer(data, restNow)
+    val elapsedText = deriveElapsedText(data, elapsedNow)
+    // Track which snapshot the action was sent on. When emittedAtMs changes, the phone has
     // acknowledged the action and we are in a new phase — clear pending immediately in the
     // same composition pass rather than via a LaunchedEffect (which fires after composition,
     // causing the button to remain greyed for one extra frame).
@@ -639,14 +649,18 @@ private fun WorkoutScreens(
     var pendingActionStartedAtMs by remember(data.workoutId) { mutableLongStateOf(0L) }
     // Safety timeout: the button re-enables 2s after a tap even if no fresh snapshot
     // arrives (phone dropped the intent, watch offline, etc.). Normal reply is <500ms,
-    // so 2s is ample. nowTick recomposes this screen once a second, so the timeout is seen.
+    // so 2s is ample.
+    LaunchedEffect(pendingActionStartedAtMs) {
+        if (pendingActionStartedAtMs <= 0L) return@LaunchedEffect
+        delay(PENDING_TIMEOUT_MS)
+        pendingActionEmittedAt = -1L
+    }
     val isActionPending =
-        pendingActionEmittedAt == data.emittedAt &&
-            pendingActionEmittedAt >= 0L &&
-            (System.currentTimeMillis() - pendingActionStartedAtMs) < 2000L
+        pendingActionEmittedAt == data.emittedAtMs &&
+            pendingActionEmittedAt >= 0L
     val fire: (Wearable.WearAction) -> Unit = { action ->
         if (!isActionPending) {
-            pendingActionEmittedAt = data.emittedAt
+            pendingActionEmittedAt = data.emittedAtMs
             pendingActionStartedAtMs = System.currentTimeMillis()
             onAction(action)
         }
@@ -654,7 +668,7 @@ private fun WorkoutScreens(
     // A first-time set waits on the phone: no tap on the face touches a set.
     val tapSet: (String) -> Unit = { setId ->
         if (!isActionPending && !data.youCard.firstTime) {
-            pendingActionEmittedAt = data.emittedAt
+            pendingActionEmittedAt = data.emittedAtMs
             pendingActionStartedAtMs = System.currentTimeMillis()
             onTapSet(setId)
         }
@@ -664,10 +678,10 @@ private fun WorkoutScreens(
     // rather than waiting up to 3 s for the next heartbeat, so the screen moves on
     // the moment the timer hits 0:00.
     val restRequestContext = LocalContext.current
-    LaunchedEffect(data.workoutId, data.restUntil) {
-        val restUntilMs = data.restUntil.toLong() * 1000L
+    LaunchedEffect(data.workoutId, data.restUntilMs) {
+        val restUntilMs = data.restUntilMs
         if (restUntilMs <= 0L) return@LaunchedEffect
-        val delayMs = restUntilMs - WearDataRepository.synchronizedNowUnixMillis()
+        val delayMs = restUntilMs - PhoneClock.nowMs()
         if (delayMs > 0L) delay(delayMs)
         runCatching {
             WearTransport.sendToPhone(
@@ -690,7 +704,7 @@ private fun WorkoutScreens(
     val question = if (data.hasQuestion() && !isAmbientMode) data.question else null
     val answer: (Wearable.QuickAnswer) -> Unit = { a ->
         question?.let {
-            pendingActionEmittedAt = data.emittedAt
+            pendingActionEmittedAt = data.emittedAtMs
             pendingActionStartedAtMs = System.currentTimeMillis()
             onAnswer(it.setId, a)
         }
@@ -702,7 +716,7 @@ private fun WorkoutScreens(
     // (a question's circle has no ring).
     var lifted by remember(data.workoutId) { mutableStateOf<Wearable.WearSetCircle?>(null) }
     var linger by remember(data.workoutId) { mutableStateOf<Linger?>(null) }
-    LaunchedEffect(data.emittedAt) {
+    LaunchedEffect(data.emittedAtMs) {
         val nowLifting = data.circlesList.firstOrNull { it.state == Wearable.WearCircleState.WEAR_CIRCLE_STATE_LIFTING }
         val before = lifted
         if (before != null && nowLifting?.setId != before.setId) {
@@ -769,14 +783,13 @@ private fun WorkoutScreens(
         action(Wearable.WearActionType.WEAR_ACTION_TYPE_COMPLETE_SET)
             ?: action(Wearable.WearActionType.WEAR_ACTION_TYPE_START_SET)
 
-    // The rest drains the band from the end of the last set to restUntil,
-    // updated each time the fill moves by a pixel of the screen, so it moves
-    // smoothly without a redraw every frame. Each step waits for a frame, so
-    // the loop parks while the face is off screen.
-    val restStartMs = data.lastSetEndedAt * 1000L
-    val restUntilMs = data.restUntil.toLong() * 1000L
+    // The rest drains the band from the end of the last set to restUntilMs,
+    // a step each second as the rest's clock turns, the same moment its
+    // figures change: one redraw a second, nothing between. Each step waits
+    // for a frame, so the loop parks while the face is off screen.
+    val restStartMs = data.lastSetEndedAtMs
+    val restUntilMs = data.restUntilMs
     val draining = resting && !yapping && restStartMs in 1 until restUntilMs
-    val screenPx = LocalContext.current.resources.displayMetrics.widthPixels
     val bandFill = remember(data.workoutId) { mutableFloatStateOf(1f) }
     val drainingFill = remember(bandFill) { { bandFill.floatValue } }
     // Dimmed, the band is never drawn draining: nothing to update.
@@ -787,12 +800,12 @@ private fun WorkoutScreens(
             return@LaunchedEffect
         }
         val spanMs = restUntilMs - restStartMs
-        val stepMs = (spanMs / screenPx.coerceAtLeast(1)).coerceAtLeast(16L)
         while (true) {
-            val leftMs = restUntilMs - WearDataRepository.synchronizedNowUnixMillis()
+            val leftMs = restUntilMs - PhoneClock.nowMs()
             bandFill.floatValue = (leftMs.toFloat() / spanMs).coerceIn(0f, 1f)
             if (leftMs <= 0L) break
-            delay(stepMs)
+            // A moment past the turn, as the clock's figures (rememberSecond).
+            delay(PhoneClock.msToNextSecond(restUntilMs) + TURN_SLACK_MS)
             withFrameMillis { }
         }
     }
@@ -826,7 +839,7 @@ private fun WorkoutScreens(
             timer =
                 when {
                     dim -> rest?.minutes ?: ""
-                    lifting -> deriveLiftingTimer(data)
+                    lifting -> deriveLiftingTimer(data, liftingNow)
                     resting -> restTimer.text
                     else -> ""
                 },
@@ -861,7 +874,7 @@ private fun WorkoutScreens(
             bpm = latestBpm,
             // Dimmed, when rest ends in place of a ticking length.
             elapsed = if (dim) rest?.until ?: "" else elapsedText,
-            clock = java.text.SimpleDateFormat("H:mm", java.util.Locale.getDefault()).format(java.util.Date(nowTick * 1000L)),
+            clock = java.text.SimpleDateFormat("H:mm", java.util.Locale.getDefault()).format(java.util.Date(nowTick)),
             hasPlates = card.platesText.isNotEmpty(),
             plates = card.platesList,
             firstTimeText = card.firstTimeText,
@@ -918,3 +931,30 @@ private data class Linger(
 
 /** How long a set just done lingers for a tap, as the phone's window. */
 private const val LINGER_MS = 1250L
+
+/** A tap with no snapshot after it lets the face be tapped again after this. */
+private const val PENDING_TIMEOUT_MS = 2000L
+
+/**
+ * Now on the phone's clock, updated each time a readout counted from
+ * [originMs] turns over a second (see [PhoneClock.msToNextSecond]); while
+ * not [ticking] (dimmed, or no origin), only when [redraw] changes.
+ */
+@Composable
+private fun rememberSecond(
+    originMs: Long,
+    ticking: Boolean,
+    redraw: Long,
+): Long {
+    val now by produceState(PhoneClock.nowMs(), originMs, ticking, redraw) {
+        value = PhoneClock.nowMs()
+        while (ticking && originMs > 0L) {
+            // A moment past the turn, so the count has already changed.
+            delay(PhoneClock.msToNextSecond(originMs) + TURN_SLACK_MS)
+            value = PhoneClock.nowMs()
+        }
+    }
+    return now
+}
+
+private const val TURN_SLACK_MS = 5L

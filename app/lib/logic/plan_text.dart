@@ -7,7 +7,6 @@ library;
 import '../gen/copy.dart';
 import '../gen/workout/v1/settings.pb.dart';
 import '../gen/workout/v1/workout.pb.dart';
-import 'exercises.dart';
 import 'utils.dart';
 import 'weight_units.dart';
 
@@ -150,16 +149,8 @@ String reasonText(PlanReason r, WeightUnit unit, {required bool bodyweight}) {
     case PlanReasonKind.PLAN_REASON_KIND_FIRST_TIME:
       return bodyweight ? c.firstTimeBodyweight : c.firstTime;
     case PlanReasonKind.PLAN_REASON_KIND_USER_SET:
-      final date = DateTime.fromMillisecondsSinceEpoch(r.at.toInt() * 1000);
+      final date = DateTime.fromMillisecondsSinceEpoch(r.atMs.toInt());
       return c.userSet.replaceAll('{date}', shortDate(date));
-    case PlanReasonKind.PLAN_REASON_KIND_SETS_FROM_TIME:
-      final sets = '${r.after.round()}';
-      if (r.after > r.before) {
-        return c.setsExtra
-            .replaceAll('{sets}', sets)
-            .replaceAll('{muscle}', muscleShort(builtinMuscleKey(r.muscle)));
-      }
-      return c.setsFloor.replaceAll('{sets}', sets);
     case PlanReasonKind.PLAN_REASON_KIND_RULE:
       return r.text.isEmpty ? '' : c.rule.replaceAll('{note}', r.text);
     case PlanReasonKind.PLAN_REASON_KIND_DELOAD:
@@ -202,23 +193,19 @@ List<String> reasonLines(ExerciseDecision d, WeightUnit unit) {
 
 /// The one line that says why the weight is what it is: the plan against
 /// last time when there is a last time; otherwise the last step that moved
-/// the max (time off comes after the session it follows); the sets step
-/// only when there is nothing else.
+/// the max (time off comes after the session it follows).
 String reasonShort(ExerciseDecision d, WeightUnit unit) {
   final bodyweight = isBodyweightDecision(d);
   PlanReason? versus;
   PlanReason? weight;
-  PlanReason? sets;
   for (final r in d.reasons) {
     if (_isVersus(r)) {
       versus ??= r;
-    } else if (r.kind == PlanReasonKind.PLAN_REASON_KIND_SETS_FROM_TIME) {
-      sets = r;
     } else {
       weight = r;
     }
   }
-  final pick = versus ?? weight ?? sets;
+  final pick = versus ?? weight;
   return pick == null ? '' : reasonText(pick, unit, bodyweight: bodyweight);
 }
 

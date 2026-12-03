@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1274896356;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1360568587;
 
 // Section: executor
 
@@ -449,7 +449,7 @@ fn wire__crate__api__keep_partners_impl(
         },
     )
 }
-fn wire__crate__api__oldest_pending_at_impl(
+fn wire__crate__api__oldest_pending_at_ms_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -457,7 +457,7 @@ fn wire__crate__api__oldest_pending_at_impl(
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "oldest_pending_at",
+            debug_name: "oldest_pending_at_ms",
             port: Some(port_),
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
@@ -475,7 +475,7 @@ fn wire__crate__api__oldest_pending_at_impl(
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, String>((move || {
-                    let output_ok = crate::api::oldest_pending_at(api_handle)?;
+                    let output_ok = crate::api::oldest_pending_at_ms(api_handle)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -641,16 +641,16 @@ fn wire__crate__api__partner_status_impl(
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_handle = <u32>::sse_decode(&mut deserializer);
             let api_partner = <String>::sse_decode(&mut deserializer);
-            let api_joined_at = <i64>::sse_decode(&mut deserializer);
-            let api_ended_at = <i64>::sse_decode(&mut deserializer);
+            let api_joined_at_ms = <i64>::sse_decode(&mut deserializer);
+            let api_ended_at_ms = <i64>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, String>((move || {
                     let output_ok = crate::api::partner_status(
                         api_handle,
                         api_partner,
-                        api_joined_at,
-                        api_ended_at,
+                        api_joined_at_ms,
+                        api_ended_at_ms,
                     )?;
                     std::result::Result::Ok(output_ok)
                 })())
@@ -791,11 +791,10 @@ fn wire__crate__api__receive_impl(
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_handle = <u32>::sse_decode(&mut deserializer);
             let api_packed = <Vec<u8>>::sse_decode(&mut deserializer);
-            let api_head = <i64>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, String>((move || {
-                    let output_ok = crate::api::receive(api_handle, api_packed, api_head)?;
+                    let output_ok = crate::api::receive(api_handle, api_packed)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -1082,7 +1081,7 @@ fn pde_ffi_dispatcher_primary_impl(
         10 => wire__crate__api__import_file_impl(port, ptr, rust_vec_len, data_len),
         11 => wire__crate__api__init_app_impl(port, ptr, rust_vec_len, data_len),
         12 => wire__crate__api__keep_partners_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__oldest_pending_at_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__oldest_pending_at_ms_impl(port, ptr, rust_vec_len, data_len),
         14 => wire__crate__api__open_account_impl(port, ptr, rust_vec_len, data_len),
         15 => wire__crate__api__logs__open_logs_impl(port, ptr, rust_vec_len, data_len),
         16 => wire__crate__api__opens_after_impl(port, ptr, rust_vec_len, data_len),

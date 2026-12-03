@@ -1,6 +1,6 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/scheduler.dart';
 
 import '../theme/theme_spec.dart';
 
@@ -63,12 +63,15 @@ class _WobblyLetter extends StatefulWidget {
   State<_WobblyLetter> createState() => _WobblyLetterState();
 }
 
-class _WobblyLetterState extends State<_WobblyLetter>
-    with SingleTickerProviderStateMixin {
+class _WobblyLetterState extends State<_WobblyLetter> {
   /// Seconds since the letter appeared. A clock, not a loop: nothing here
   /// repeats, so neither does the motion.
   final _seconds = ValueNotifier<double>(0);
-  late final Ticker _ticker;
+  final _clock = Stopwatch();
+
+  /// A step of the drift each 1/[_fps] s: the app wakes for those alone,
+  /// not at every refresh of the screen.
+  Timer? _step;
 
   /// Per axis (x, y, tilt): two phases and the speed of the first wave.
   late final List<double> _phases;
@@ -91,25 +94,33 @@ class _WobblyLetterState extends State<_WobblyLetter>
     super.initState();
     _phases = [for (var i = 0; i < 6; i++) widget.rng.nextDouble() * 2 * pi];
     _speeds = [for (var i = 0; i < 3; i++) 0.7 + widget.rng.nextDouble() * 0.6];
-    _ticker = createTicker((elapsed) {
-      final t = elapsed.inMicroseconds / 1e6;
-      if (t - _seconds.value >= 1 / _fps) _seconds.value = t;
-    });
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Still when nothing would move, or the phone asks for no animation.
+    // Still when nothing would move, the phone asks for no animation, or
+    // Home is out of sight (a page over it): the clock waits with it.
     final still =
-        widget.maxOffset == 0 || MediaQuery.disableAnimationsOf(context);
-    if (still && _ticker.isActive) _ticker.stop();
-    if (!still && !_ticker.isActive) _ticker.start();
+        widget.maxOffset == 0 ||
+        MediaQuery.disableAnimationsOf(context) ||
+        !TickerMode.valuesOf(context).enabled;
+    if (still) {
+      _step?.cancel();
+      _step = null;
+      _clock.stop();
+    } else if (_step == null) {
+      _clock.start();
+      _step = Timer.periodic(
+        const Duration(microseconds: 1000000 ~/ _fps),
+        (_) => _seconds.value = _clock.elapsedMicroseconds / 1e6,
+      );
+    }
   }
 
   @override
   void dispose() {
-    _ticker.dispose();
+    _step?.cancel();
     _seconds.dispose();
     super.dispose();
   }

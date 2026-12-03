@@ -125,14 +125,21 @@ class _MenuLifetimeState extends State<MenuLifetime> {
       final all = await context
           .read<WorkoutServiceWrapper>()
           .listWorkoutSummaries();
-      var seconds = 0, lifting = 0, resting = 0, yapping = 0;
+      // Summed in ms, kept in whole seconds.
+      var duration = 0, lifting = 0, resting = 0, yapping = 0;
       for (final w in all) {
-        seconds += w.summary.durationSeconds.toInt();
-        lifting += w.summary.liftingSeconds.toInt();
-        resting += w.summary.restingSeconds.toInt();
-        yapping += w.summary.yappingSeconds.toInt();
+        duration += w.summary.durationMs.toInt();
+        lifting += w.summary.liftingMs.toInt();
+        resting += w.summary.restingMs.toInt();
+        yapping += w.summary.yappingMs.toInt();
       }
-      final totals = _Totals(all.length, seconds, lifting, resting, yapping);
+      final totals = _Totals(
+        all.length,
+        duration ~/ 1000,
+        lifting ~/ 1000,
+        resting ~/ 1000,
+        yapping ~/ 1000,
+      );
       _cached = (userId, totals);
       if (mounted) setState(() => _totals = totals);
     } catch (e) {

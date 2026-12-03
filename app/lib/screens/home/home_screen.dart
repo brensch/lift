@@ -200,7 +200,11 @@ class _HomeScreenState extends State<HomeScreen> {
         behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
         child: ListView(
           physics: const ClampingScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 96),
+          // Clear of the system's gesture bar, and no more: the last
+          // section ends the page.
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.paddingOf(context).bottom,
+          ),
           children: [
             // Each part of the page is a section the full width, a line
             // under it: no boxes.
@@ -909,7 +913,7 @@ class TemplateChip extends StatelessWidget {
 class SelectedTemplateCard extends StatelessWidget {
   final WorkoutTemplate template;
 
-  /// The template planned in the budget; null before the first load.
+  /// The template planned now; null before the first load.
   final TemplatePlan? plan;
   final WeightUnit unit;
   final bool recommended;

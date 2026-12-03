@@ -260,7 +260,7 @@ async fn app(shared: Arc<Shared>, n: usize, mut reopen: mpsc::Receiver<bool>) {
                 }
                 _ = tokio::time::sleep_until(wake), if next_action.is_some() => {
                     let Some(phone) = phone.as_mut() else { break false };
-                    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
+                    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX));
                     match phone.act(&mut rng, now) {
                         Ok(done) => {
                             match done.what {

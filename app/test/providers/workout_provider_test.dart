@@ -39,7 +39,6 @@ void main() {
       decision.reasons.map((r) => r.kind),
       contains(PlanReasonKind.PLAN_REASON_KIND_MAX_UP),
     );
-    expect(decision.budgetMinutes, 60);
     expect(h.working(squat).length, decision.sets);
     expect(p.proposedSets.first.warmup, isTrue);
     expect(
@@ -114,18 +113,21 @@ void main() {
     },
   );
 
-  test('ending moves the plan on and the home shows it', () async {
+  test('ending moves the plan on, and home shows it once left', () async {
     await h.start([raise]);
-    final started = h.provider.planFor(raise)!.lastPerformedAt;
+    final started = h.provider.planFor(raise)!.lastPerformedAtMs;
     final maxBefore = h.provider.planFor(raise)!.decision.max;
     for (final set in h.working(raise)) {
       await h.provider.completeSet(set.id, 15, set.targetWeight);
     }
     await h.provider.endWorkout(fireEndedCallback: false);
     expect(h.provider.isWorkoutEnded, isTrue);
+    // The summary is up: home moves on when it is left, not under it.
+    expect(h.provider.planFor(raise)!.lastPerformedAtMs, started);
+    await h.provider.dismissEndedWorkout();
     expect(h.provider.home!.activeWorkoutId, isEmpty);
     final plan = h.provider.planFor(raise)!;
-    expect(plan.lastPerformedAt, greaterThan(started));
+    expect(plan.lastPerformedAtMs, greaterThan(started));
     expect(
       plan.decision.reasons.map((r) => r.kind),
       containsAllInOrder([

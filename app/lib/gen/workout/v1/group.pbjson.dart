@@ -217,15 +217,16 @@ const SessionMember$json = {
       '6': '.workout.v1.User',
       '10': 'user'
     },
-    {'1': 'joined_at', '3': 2, '4': 1, '5': 3, '10': 'joinedAt'},
-    {'1': 'ended_at', '3': 3, '4': 1, '5': 3, '10': 'endedAt'},
+    {'1': 'joined_at_ms', '3': 2, '4': 1, '5': 3, '10': 'joinedAtMs'},
+    {'1': 'ended_at_ms', '3': 3, '4': 1, '5': 3, '10': 'endedAtMs'},
   ],
 };
 
 /// Descriptor for `SessionMember`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List sessionMemberDescriptor = $convert.base64Decode(
-    'Cg1TZXNzaW9uTWVtYmVyEiQKBHVzZXIYASABKAsyEC53b3Jrb3V0LnYxLlVzZXJSBHVzZXISGw'
-    'oJam9pbmVkX2F0GAIgASgDUghqb2luZWRBdBIZCghlbmRlZF9hdBgDIAEoA1IHZW5kZWRBdA==');
+    'Cg1TZXNzaW9uTWVtYmVyEiQKBHVzZXIYASABKAsyEC53b3Jrb3V0LnYxLlVzZXJSBHVzZXISIA'
+    'oMam9pbmVkX2F0X21zGAIgASgDUgpqb2luZWRBdE1zEh4KC2VuZGVkX2F0X21zGAMgASgDUgll'
+    'bmRlZEF0TXM=');
 
 @$core.Deprecated('Use participantStatusDescriptor instead')
 const ParticipantStatus$json = {
@@ -303,12 +304,6 @@ const ParticipantStatus$json = {
       '10': 'exercises'
     },
   ],
-  '9': [
-    {'1': 4, '2': 5},
-    {'1': 8, '2': 9},
-    {'1': 9, '2': 10},
-  ],
-  '10': ['exercise_groups', 'rest_until', 'has_active_set'],
 };
 
 /// Descriptor for `ParticipantStatus`. Decode as a `google.protobuf.DescriptorProto`.
@@ -323,8 +318,7 @@ final $typed_data.Uint8List participantStatusDescriptor = $convert.base64Decode(
     'V0U3RhdGVTbmFwc2hvdFINc3RhdGVTbmFwc2hvdBIqChFwYXNzZWRfd2FybXVwX2lkcxgLIAMo'
     'CVIPcGFzc2VkV2FybXVwSWRzEisKEmZpcnN0X3RpbWVfc2V0X2lkcxgMIAMoCVIPZmlyc3RUaW'
     '1lU2V0SWRzEjYKCWV4ZXJjaXNlcxgNIAMoCzIYLndvcmtvdXQudjEuRXhlcmNpc2VJbmZvUgll'
-    'eGVyY2lzZXNKBAgEEAVKBAgIEAlKBAgJEApSD2V4ZXJjaXNlX2dyb3Vwc1IKcmVzdF91bnRpbF'
-    'IOaGFzX2FjdGl2ZV9zZXQ=');
+    'eGVyY2lzZXM=');
 
 @$core.Deprecated('Use trainingPartnerDescriptor instead')
 const TrainingPartner$json = {
@@ -345,7 +339,13 @@ const TrainingPartner$json = {
       '5': 5,
       '10': 'sessionsTogether'
     },
-    {'1': 'last_trained_at', '3': 3, '4': 1, '5': 3, '10': 'lastTrainedAt'},
+    {
+      '1': 'last_trained_at_ms',
+      '3': 3,
+      '4': 1,
+      '5': 3,
+      '10': 'lastTrainedAtMs'
+    },
     {'1': 'can_suggest_to_me', '3': 4, '4': 1, '5': 8, '10': 'canSuggestToMe'},
     {'1': 'lets_me_suggest', '3': 5, '4': 1, '5': 8, '10': 'letsMeSuggest'},
   ],
@@ -354,10 +354,10 @@ const TrainingPartner$json = {
 /// Descriptor for `TrainingPartner`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List trainingPartnerDescriptor = $convert.base64Decode(
     'Cg9UcmFpbmluZ1BhcnRuZXISJAoEdXNlchgBIAEoCzIQLndvcmtvdXQudjEuVXNlclIEdXNlch'
-    'IrChFzZXNzaW9uc190b2dldGhlchgCIAEoBVIQc2Vzc2lvbnNUb2dldGhlchImCg9sYXN0X3Ry'
-    'YWluZWRfYXQYAyABKANSDWxhc3RUcmFpbmVkQXQSKQoRY2FuX3N1Z2dlc3RfdG9fbWUYBCABKA'
-    'hSDmNhblN1Z2dlc3RUb01lEiYKD2xldHNfbWVfc3VnZ2VzdBgFIAEoCFINbGV0c01lU3VnZ2Vz'
-    'dA==');
+    'IrChFzZXNzaW9uc190b2dldGhlchgCIAEoBVIQc2Vzc2lvbnNUb2dldGhlchIrChJsYXN0X3Ry'
+    'YWluZWRfYXRfbXMYAyABKANSD2xhc3RUcmFpbmVkQXRNcxIpChFjYW5fc3VnZ2VzdF90b19tZR'
+    'gEIAEoCFIOY2FuU3VnZ2VzdFRvTWUSJgoPbGV0c19tZV9zdWdnZXN0GAUgASgIUg1sZXRzTWVT'
+    'dWdnZXN0');
 
 @$core.Deprecated('Use getTrainingPartnersRequestDescriptor instead')
 const GetTrainingPartnersRequest$json = {
@@ -430,15 +430,15 @@ const JoinRequest$json = {
       '6': '.workout.v1.User',
       '10': 'fromUser'
     },
-    {'1': 'created_at', '3': 3, '4': 1, '5': 3, '10': 'createdAt'},
+    {'1': 'created_at_ms', '3': 3, '4': 1, '5': 3, '10': 'createdAtMs'},
   ],
 };
 
 /// Descriptor for `JoinRequest`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List joinRequestDescriptor = $convert.base64Decode(
     'CgtKb2luUmVxdWVzdBIdCgpyZXF1ZXN0X2lkGAEgASgJUglyZXF1ZXN0SWQSLQoJZnJvbV91c2'
-    'VyGAIgASgLMhAud29ya291dC52MS5Vc2VyUghmcm9tVXNlchIdCgpjcmVhdGVkX2F0GAMgASgD'
-    'UgljcmVhdGVkQXQ=');
+    'VyGAIgASgLMhAud29ya291dC52MS5Vc2VyUghmcm9tVXNlchIiCg1jcmVhdGVkX2F0X21zGAMg'
+    'ASgDUgtjcmVhdGVkQXRNcw==');
 
 @$core.Deprecated('Use getJoinRequestsRequestDescriptor instead')
 const GetJoinRequestsRequest$json = {

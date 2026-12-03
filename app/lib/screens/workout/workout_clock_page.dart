@@ -23,6 +23,7 @@ import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/participant_ticker.dart';
+import '../../widgets/seconds_builder.dart';
 import '../../widgets/split_bar.dart';
 
 class WorkoutClockPage extends StatefulWidget {
@@ -66,15 +67,18 @@ class _WorkoutClockPageState extends State<WorkoutClockPage> {
             ),
             Expanded(
               child: ListenableBuilder(
-                listenable: Listenable.merge([wp.clock, timers]),
-                builder: (context, _) {
-                  final now = DateTime.now();
-                  return switch (_lastTab) {
-                    0 => _StageTab(wp: wp, now: now),
-                    1 => _StopwatchTab(timers: timers, now: now),
-                    _ => _CountdownTab(timers: timers, now: now),
-                  };
-                },
+                listenable: timers,
+                builder: (context, _) => SecondsBuilder(
+                  origins: _lastTab == 0 ? workoutOrigins(wp) : const [],
+                  builder: (context, nowMs) {
+                    final now = DateTime.fromMillisecondsSinceEpoch(nowMs);
+                    return switch (_lastTab) {
+                      0 => _StageTab(wp: wp, now: now),
+                      1 => _StopwatchTab(timers: timers, now: now),
+                      _ => _CountdownTab(timers: timers, now: now),
+                    };
+                  },
+                ),
               ),
             ),
           ],
@@ -159,7 +163,7 @@ String? setInHand(BuildContext context, DateTime now) {
     snapshot: wp.stateSnapshot,
     set: wp.doneTargetSet,
     completedSets: wp.completedSets,
-    nowUnix: now.millisecondsSinceEpoch ~/ 1000,
+    nowMs: now.millisecondsSinceEpoch,
     tokens: context.tokens,
   ).proposedSet;
   if (set == null) return null;
@@ -257,57 +261,60 @@ class _FullscreenTimerState extends State<FullscreenTimer>
           if (from != null && (_swipeTo - from).abs() > _swipeIn) _leave();
         },
         child: ListenableBuilder(
-          listenable: Listenable.merge([wp.clock, WorkoutTimers.instance]),
-          builder: (context, _) {
-            final now = DateTime.now();
-            final r = widget.read(context, now);
-            final below = widget.below;
-            final controls = widget.controls;
-            final set = setInHand(context, now);
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Text(r.label, style: t.label(color: r.color)),
-                      const SizedBox(width: 16),
-                      if (set != null)
-                        Expanded(
-                          child: Text(
-                            set,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.end,
-                            style: t.label(color: t.text),
-                          ),
-                        )
-                      else
-                        const Spacer(),
-                      IconButton(
-                        tooltip: copy.clockPage.exitFullscreen,
-                        onPressed: _leave,
-                        icon: Icon(AppIcons.exitFullscreen, color: t.muted),
-                      ),
+          listenable: Listenable.merge([wp, WorkoutTimers.instance]),
+          builder: (context, _) => SecondsBuilder(
+            origins: workoutOrigins(wp),
+            builder: (context, nowMs) {
+              final now = DateTime.fromMillisecondsSinceEpoch(nowMs);
+              final r = widget.read(context, now);
+              final below = widget.below;
+              final controls = widget.controls;
+              final set = setInHand(context, now);
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Text(r.label, style: t.label(color: r.color)),
+                        const SizedBox(width: 16),
+                        if (set != null)
+                          Expanded(
+                            child: Text(
+                              set,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.end,
+                              style: t.label(color: t.text),
+                            ),
+                          )
+                        else
+                          const Spacer(),
+                        IconButton(
+                          tooltip: copy.clockPage.exitFullscreen,
+                          onPressed: _leave,
+                          icon: Icon(AppIcons.exitFullscreen, color: t.muted),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Expanded(
+                      child: Center(child: _Huge(r.text, color: r.color)),
+                    ),
+                    if (below != null) ...[
+                      const SizedBox(height: 12),
+                      below(context, now),
                     ],
-                  ),
-                  const SizedBox(height: 12),
-                  Expanded(
-                    child: Center(child: _Huge(r.text, color: r.color)),
-                  ),
-                  if (below != null) ...[
-                    const SizedBox(height: 12),
-                    below(context, now),
+                    if (controls != null) ...[
+                      const SizedBox(height: 12),
+                      controls(context),
+                    ],
                   ],
-                  if (controls != null) ...[
-                    const SizedBox(height: 12),
-                    controls(context),
-                  ],
-                ],
-              ),
-            );
-          },
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -448,11 +455,11 @@ class _StageTab extends StatelessWidget {
           below: (context, now) => breakdownBar(
             context,
             context.read<WorkoutProvider>(),
-            now.millisecondsSinceEpoch ~/ 1000,
+            now.millisecondsSinceEpoch,
           ),
         ),
         _bigClock(_Huge(r.text, color: r.color)),
-        breakdownBar(context, wp, now.millisecondsSinceEpoch ~/ 1000),
+        breakdownBar(context, wp, now.millisecondsSinceEpoch),
       ],
     );
   }
@@ -461,54 +468,84 @@ class _StageTab extends StatelessWidget {
 /// The stage you're in and its clock (the workout's time when it has none).
 TimerReading _stageReading(BuildContext context, DateTime now) {
   final wp = context.read<WorkoutProvider>();
-  final nowUnix = now.millisecondsSinceEpoch ~/ 1000;
-  final stage = stageOf(wp.stateSnapshot, nowUnix);
+  final nowMs = now.millisecondsSinceEpoch;
+  final stage = stageOf(wp.stateSnapshot, nowMs);
   return (
     label: stage.label,
-    text: stage.timer ?? _clock(_elapsed(wp, nowUnix)),
+    text: stage.timer ?? _clock(_elapsed(wp, nowMs)),
     color: stageColor(stage.state, context.tokens),
   );
 }
 
-int _elapsed(WorkoutProvider wp, int nowUnix) {
+/// The workout's time in whole seconds: to its end once ended.
+int _elapsed(WorkoutProvider wp, int nowMs) {
   final w = wp.workout;
-  if (w == null || w.startTime.toInt() == 0) return 0;
-  final end = w.endTime.toInt() > 0 ? w.endTime.toInt() : nowUnix;
-  return max(0, end - w.startTime.toInt());
+  if (w == null || w.startedAtMs.toInt() == 0) return 0;
+  final end = w.endedAtMs.toInt() > 0 ? w.endedAtMs.toInt() : nowMs;
+  return secondsUp(end - w.startedAtMs.toInt());
 }
 
-/// Lifting, resting and yapping so far, as the split bar: the summary's
-/// sums between sets done, and the stretch running now added to its own.
-Widget breakdownBar(BuildContext context, WorkoutProvider wp, int nowUnix) {
-  final t = context.tokens;
+/// Every moment the workout's clocks count from: its own start, the
+/// stage's ([stageOrigins]) and the breakdown's running part. None once it
+/// has ended.
+List<int> workoutOrigins(WorkoutProvider wp) {
+  final w = wp.workout;
+  if (w == null || w.startedAtMs.toInt() == 0 || w.endedAtMs.toInt() > 0) {
+    return const [];
+  }
+  final running = _breakdown(wp, DateTime.now().millisecondsSinceEpoch).from;
+  return [w.startedAtMs.toInt(), ...stageOrigins(wp.stateSnapshot), ?running];
+}
+
+/// Lifting, resting and yapping so far in ms: the summary's sums between
+/// sets done, and the stretch running now added to its own. [from] is when
+/// the running one would have started had it run all along: its shown
+/// seconds turn over on that moment's.
+({int lifting, int resting, int yapping, int? from}) _breakdown(
+  WorkoutProvider wp,
+  int nowMs,
+) {
   final summary = wp.summary;
-  var lifting = summary?.liftingSeconds.toInt() ?? 0;
-  var resting = summary?.restingSeconds.toInt() ?? 0;
-  var yapping = summary?.yappingSeconds.toInt() ?? 0;
+  var lifting = summary?.liftingMs.toInt() ?? 0;
+  var resting = summary?.restingMs.toInt() ?? 0;
+  var yapping = summary?.yappingMs.toInt() ?? 0;
   final snapshot = wp.stateSnapshot;
   final mine = wp.completedSets.where((c) => c.workoutId == wp.workout?.id);
   final lastEnded = mine.isEmpty
       ? 0
-      : mine.map((c) => c.endedAt.toInt()).reduce(max);
-  final restEnd = snapshot?.restUntil.toInt() ?? 0;
-  switch (stateAt(snapshot, nowUnix)) {
+      : mine.map((c) => c.endedAtMs.toInt()).reduce(max);
+  final restEnd = snapshot?.restUntilMs.toInt() ?? 0;
+  int? from;
+  switch (stateAt(snapshot, nowMs)) {
     case WorkoutState.WORKOUT_STATE_LIFTING:
-      lifting += max(0, nowUnix - snapshot!.liftingStartedAt.toInt());
+      final start = snapshot!.liftingStartedAtMs.toInt();
+      from = start - lifting;
+      lifting += max(0, nowMs - start);
     case WorkoutState.WORKOUT_STATE_RESTING when lastEnded > 0:
-      resting += max(0, nowUnix - lastEnded);
+      from = lastEnded - resting;
+      resting += max(0, nowMs - lastEnded);
     case WorkoutState.WORKOUT_STATE_YAPPING when lastEnded > 0:
       resting += max(0, restEnd - lastEnded);
-      yapping += max(0, nowUnix - restEnd);
+      from = restEnd - yapping;
+      yapping += max(0, nowMs - restEnd);
     default:
   }
+  return (lifting: lifting, resting: resting, yapping: yapping, from: from);
+}
+
+/// Lifting, resting and yapping so far, as the split bar ([_breakdown]),
+/// shown in whole seconds.
+Widget breakdownBar(BuildContext context, WorkoutProvider wp, int nowMs) {
+  final t = context.tokens;
+  final (:lifting, :resting, :yapping, from: _) = _breakdown(wp, nowMs);
   return SplitBar(
     parts: [
-      (copy.workout.lifting, lifting, t.lifting),
-      (copy.workout.resting, resting, t.resting),
-      (copy.workout.yapping, yapping, t.yapping),
+      (copy.workout.lifting, secondsUp(lifting), t.lifting),
+      (copy.workout.resting, secondsUp(resting), t.resting),
+      (copy.workout.yapping, secondsUp(yapping), t.yapping),
     ],
     format: _clock,
-    total: (copy.clockPage.workout, formatElapsedClock(_elapsed(wp, nowUnix))),
+    total: (copy.clockPage.workout, formatElapsedClock(_elapsed(wp, nowMs))),
   );
 }
 

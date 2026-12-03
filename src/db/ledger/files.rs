@@ -12,7 +12,7 @@
 //! place, so one is either all there or not; once written it never changes
 //! (compaction writes new files and the old go). Rows are sorted by account.
 //!
-//! Events: `user_id`, `seq`, `id`, `at`, `kind` (the fact), `workout_id`,
+//! Events: `user_id`, `seq`, `id`, `at_ms`, `kind` (the fact), `workout_id`,
 //! `heart_rate` (a workout's heart rate, which a fold without it skips
 //! unread), `event` (the event as JSON, exactly as stored). Heart rate,
 //! typed for queries and fetched by workout: `user_id`, `workout_id`,
@@ -43,7 +43,7 @@ pub struct Row {
     pub user_id: String,
     pub seq: i64,
     pub id: String,
-    pub at: i64,
+    pub at_ms: i64,
     pub kind: String,
     pub workout_id: String,
     pub heart_rate: bool,
@@ -75,7 +75,7 @@ fn events_schema() -> Arc<Schema> {
         Field::new("user_id", DataType::Utf8, false),
         Field::new("seq", DataType::Int64, false),
         Field::new("id", DataType::Utf8, false),
-        Field::new("at", DataType::Int64, false),
+        Field::new("at_ms", DataType::Int64, false),
         Field::new("kind", DataType::Utf8, false),
         Field::new("workout_id", DataType::Utf8, false),
         Field::new("heart_rate", DataType::Boolean, false),
@@ -148,7 +148,7 @@ pub fn write_events(path: &Path, rows: &[Row], level: i32) -> io::Result<()> {
             Arc::new(StringArray::from_iter_values(
                 rows.iter().map(|r| r.id.as_str()),
             )),
-            Arc::new(Int64Array::from_iter_values(rows.iter().map(|r| r.at))),
+            Arc::new(Int64Array::from_iter_values(rows.iter().map(|r| r.at_ms))),
             Arc::new(StringArray::from_iter_values(
                 rows.iter().map(|r| r.kind.as_str()),
             )),
@@ -294,12 +294,11 @@ pub fn read_rows(path: &Path, user_id: Option<&str>) -> io::Result<Vec<Row>> {
         let users = strings(&batch, "user_id")?;
         let seqs = ints(&batch, "seq")?;
         let ids = strings(&batch, "id")?;
-        let ats = ints(&batch, "at")?;
+        let ats = ints(&batch, "at_ms")?;
         let hr = bools(&batch, "heart_rate")?;
         let events = strings(&batch, "event")?;
-        // Files from before these columns lack them.
-        let kinds = strings(&batch, "kind").ok();
-        let workouts = strings(&batch, "workout_id").ok();
+        let kinds = strings(&batch, "kind")?;
+        let workouts = strings(&batch, "workout_id")?;
         for i in 0..batch.num_rows() {
             if user_id.is_some_and(|u| users.value(i) != u) {
                 continue;
@@ -308,12 +307,32 @@ pub fn read_rows(path: &Path, user_id: Option<&str>) -> io::Result<Vec<Row>> {
                 user_id: users.value(i).to_string(),
                 seq: seqs.value(i),
                 id: ids.value(i).to_string(),
-                at: ats.value(i),
-                kind: kinds.as_ref().map_or("", |k| k.value(i)).to_string(),
-                workout_id: workouts.as_ref().map_or("", |w| w.value(i)).to_string(),
+                at_ms: ats.value(i),
+                kind: kinds.value(i).to_string(),
+                workout_id: workouts.value(i).to_string(),
                 heart_rate: hr.value(i),
                 event: events.value(i).to_string(),
             });
+        }
+    }
+    Ok(out)
+}
+
+/// Every event in a file from before 1.0, as stored: (account, seq, the
+/// event's JSON). Only for the move to 1.0 (`Ledger::rewrite`).
+pub fn read_stored(path: &Path) -> io::Result<Vec<(String, i64, String)>> {
+    let mut out = Vec::new();
+    for batch in reader_for(path, None)? {
+        let batch = batch.map_err(other)?;
+        let users = strings(&batch, "user_id")?;
+        let seqs = ints(&batch, "seq")?;
+        let events = strings(&batch, "event")?;
+        for i in 0..batch.num_rows() {
+            out.push((
+                users.value(i).to_string(),
+                seqs.value(i),
+                events.value(i).to_string(),
+            ));
         }
     }
     Ok(out)
@@ -522,7 +541,7 @@ impl EventsWriter {
                 Arc::new(StringArray::from_iter_values(
                     rows.iter().map(|r| r.id.as_str()),
                 )),
-                Arc::new(Int64Array::from_iter_values(rows.iter().map(|r| r.at))),
+                Arc::new(Int64Array::from_iter_values(rows.iter().map(|r| r.at_ms))),
                 Arc::new(StringArray::from_iter_values(
                     rows.iter().map(|r| r.kind.as_str()),
                 )),
@@ -590,7 +609,7 @@ impl RowCursor {
                 user_id: String::new(),
                 seq: 0,
                 id: String::new(),
-                at: 0,
+                at_ms: 0,
                 kind: String::new(),
                 workout_id: String::new(),
                 heart_rate: false,
@@ -606,19 +625,19 @@ fn rows_of(batch: &RecordBatch) -> io::Result<Vec<Row>> {
     let users = strings(batch, "user_id")?;
     let seqs = ints(batch, "seq")?;
     let ids = strings(batch, "id")?;
-    let ats = ints(batch, "at")?;
+    let ats = ints(batch, "at_ms")?;
     let hr = bools(batch, "heart_rate")?;
     let events = strings(batch, "event")?;
-    let kinds = strings(batch, "kind").ok();
-    let workouts = strings(batch, "workout_id").ok();
+    let kinds = strings(batch, "kind")?;
+    let workouts = strings(batch, "workout_id")?;
     Ok((0..batch.num_rows())
         .map(|i| Row {
             user_id: users.value(i).to_string(),
             seq: seqs.value(i),
             id: ids.value(i).to_string(),
-            at: ats.value(i),
-            kind: kinds.as_ref().map_or("", |k| k.value(i)).to_string(),
-            workout_id: workouts.as_ref().map_or("", |w| w.value(i)).to_string(),
+            at_ms: ats.value(i),
+            kind: kinds.value(i).to_string(),
+            workout_id: workouts.value(i).to_string(),
             heart_rate: hr.value(i),
             event: events.value(i).to_string(),
         })

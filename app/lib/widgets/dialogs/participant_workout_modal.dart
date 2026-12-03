@@ -10,13 +10,13 @@ import '../../gen/workout/v1/group.pb.dart';
 import '../../logic/exercise_blocks.dart';
 import '../../logic/session_state.dart';
 import '../../providers/multiplayer_provider.dart';
-import '../../providers/workout_provider.dart';
 import '../../screens/workout/exercise_section.dart';
 import '../../screens/workout/section_workout.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/theme_spec.dart';
 import '../common/flat.dart';
 import '../participant_ticker.dart';
+import '../seconds_builder.dart';
 
 Future<void> showParticipantWorkoutModal(
   BuildContext context,
@@ -45,20 +45,22 @@ class _ParticipantWorkoutSheet extends StatelessWidget {
       (p) => p.user.id == userId,
       orElse: () => participant,
     );
-    return ValueListenableBuilder<DateTime>(
-      valueListenable: context.read<WorkoutProvider>().clock,
-      builder: (context, now, _) => _sheet(context, latest, now),
+    return SecondsBuilder(
+      origins: stageOrigins(
+        latest.hasStateSnapshot() ? latest.stateSnapshot : null,
+      ),
+      builder: (context, nowMs) => _sheet(context, latest, nowMs),
     );
   }
 
-  Widget _sheet(BuildContext context, ParticipantStatus p, DateTime now) {
+  Widget _sheet(BuildContext context, ParticipantStatus p, int nowMs) {
     final t = context.tokens;
     final workout = SectionWorkout.of(p);
     final blocks = blocksFromSets(
       p.proposedSets.toList()
         ..sort((a, b) => a.workoutOrder.compareTo(b.workoutOrder)),
     );
-    final status = describeParticipantStatus(p, tokens: t, now: now);
+    final status = describeParticipantStatus(p, tokens: t, nowMs: nowMs);
     final nextExercise = workout.nextSetId == null
         ? null
         : p.proposedSets

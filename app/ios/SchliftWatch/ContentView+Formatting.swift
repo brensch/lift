@@ -40,26 +40,21 @@ extension Color {
     }
 }
 
-/// Unix milliseconds of the timeline tick being rendered. The watch's wall clock is
-/// what the phone's absolute timestamps (`restUntil`, `workoutStartTime`) are
-/// compared against; see `PhoneConnector.synchronizedNowMs`.
-func watchNowMs(_ now: Date) -> Int64 {
-    Int64(now.timeIntervalSince1970 * 1000)
-}
+// Every readout below is counted at `nowMs`, the moment drawn on the phone's clock
+// (`PhoneClock.phoneMs(of:)`), from the snapshot's times, which are the phone's.
 
-/// Elapsed workout time, counted live from the phone's start time so it ticks
-/// between snapshots; falls back to the phone's rendered text.
-func deriveElapsedText(_ snapshot: Workout_V1_WearWorkoutSnapshot, currentApiNowMs: Int64) -> String {
-    guard snapshot.workoutStartTime > 0 else { return snapshot.elapsedText }
-    let elapsedSeconds = Int(max(0, (currentApiNowMs - (snapshot.workoutStartTime * 1000)) / 1000))
+/// Elapsed workout time, counted up from the workout's start; empty with no start.
+func deriveElapsedText(_ snapshot: Workout_V1_WearWorkoutSnapshot, nowMs: Int64) -> String {
+    guard snapshot.workoutStartedAtMs > 0 else { return "" }
+    let elapsedSeconds = Int(max(0, (nowMs - snapshot.workoutStartedAtMs) / 1000))
     return formatElapsedDuration(elapsedSeconds)
 }
 
 /// The Lifting screen's timer: a count-up from Start; a timed set counts down from its
 /// seconds instead, as on the phone.
-func deriveLiftingTimer(_ snapshot: Workout_V1_WearWorkoutSnapshot, currentApiNowMs: Int64) -> String {
-    guard snapshot.liftingStartedAt > 0 else { return snapshot.youCard.timerText }
-    let seconds = Int(max(0, (currentApiNowMs - snapshot.liftingStartedAt * 1000) / 1000))
+func deriveLiftingTimer(_ snapshot: Workout_V1_WearWorkoutSnapshot, nowMs: Int64) -> String {
+    guard snapshot.liftingStartedAtMs > 0 else { return "" }
+    let seconds = Int(max(0, (nowMs - snapshot.liftingStartedAtMs) / 1000))
     let target = Int(snapshot.liftingTargetSeconds)
     if target > 0 {
         return formatDuration(max(0, target - seconds))
@@ -67,25 +62,25 @@ func deriveLiftingTimer(_ snapshot: Workout_V1_WearWorkoutSnapshot, currentApiNo
     return formatElapsedDuration(seconds)
 }
 
-/// The Rest screen's timer: a countdown to `restUntil` while it is ahead, then a
-/// count-up from it (yapping) until the next Start. `restUntil` stays the rest's
+/// The Rest screen's timer: a countdown to `restUntilMs` while it is ahead, then a
+/// count-up from it (yapping) until the next Start. `restUntilMs` stays the rest's
 /// end after the countdown runs out, which is what the count-up runs from.
 struct RestTimer {
     let text: String
     let restEnded: Bool
 }
 
-func deriveRestTimer(_ snapshot: Workout_V1_WearWorkoutSnapshot, currentApiNowMs: Int64) -> RestTimer {
-    guard snapshot.restUntil > 0 else {
-        return RestTimer(text: snapshot.youCard.timerText, restEnded: snapshot.state != .resting)
+func deriveRestTimer(_ snapshot: Workout_V1_WearWorkoutSnapshot, nowMs: Int64) -> RestTimer {
+    let restUntilMs = snapshot.restUntilMs
+    guard restUntilMs > 0 else {
+        return RestTimer(text: "", restEnded: snapshot.state != .resting)
     }
-    let restUntilMs = snapshot.restUntil * 1000
-    if currentApiNowMs < restUntilMs {
+    if nowMs < restUntilMs {
         // Round up so the countdown shows 0:01 for its last second, then flips.
-        let remainingSeconds = Int((restUntilMs - currentApiNowMs + 999) / 1000)
+        let remainingSeconds = Int((restUntilMs - nowMs + 999) / 1000)
         return RestTimer(text: formatDuration(remainingSeconds), restEnded: false)
     }
-    let overSeconds = Int((currentApiNowMs - restUntilMs) / 1000)
+    let overSeconds = Int((nowMs - restUntilMs) / 1000)
     return RestTimer(text: formatElapsedDuration(overSeconds), restEnded: true)
 }
 

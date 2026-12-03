@@ -23,6 +23,8 @@ function plural(n: number, one: string): string {
 
 const when = (unixSeconds: bigint | number) =>
   Number(unixSeconds) > 0 ? formatWhen(Number(unixSeconds) * 1000) : "never";
+const whenMs = (unixMs: bigint | number) =>
+  Number(unixMs) > 0 ? formatWhen(Number(unixMs)) : "never";
 
 /** Where a request stands, and what the admin should know before approving. */
 function standing(r: RecoveryRequest): string {
@@ -90,7 +92,7 @@ function Dossier({ request, account }: { request: RecoveryRequest; account: Reco
           {formatNumber(user.workouts, 0)}
           {user.liftingNow && " · one open right now"}
         </Fact>
-        <Fact label="Last workout">{when(user.lastWorkoutAt)}</Fact>
+        <Fact label="Last workout">{whenMs(user.lastWorkoutAtMs)}</Fact>
         <Fact label="Lifted, all time">{formatCompact(user.volumeLb)} lb</Fact>
         <Fact label="Bodyweight">
           {account.bodyWeightKg > 0
@@ -147,9 +149,9 @@ function Dossier({ request, account }: { request: RecoveryRequest; account: Reco
             head={["Started", "Workout", "Time", "Sets", "With others"]}
             numeric={[2, 3]}
             rows={account.recentWorkouts.map((w) => [
-              when(w.startTime),
+              whenMs(w.startedAtMs),
               w.name || "–",
-              formatDuration(Number(w.durationSeconds)),
+              formatDuration(Number(w.durationMs) / 1000),
               w.sets,
               w.together ? "yes" : "",
             ])}

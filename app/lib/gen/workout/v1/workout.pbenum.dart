@@ -106,13 +106,6 @@ class PlanReasonKind extends $pb.ProtobufEnum {
   static const PlanReasonKind PLAN_REASON_KIND_USER_SET =
       PlanReasonKind._(6, _omitEnumNames ? '' : 'PLAN_REASON_KIND_USER_SET');
 
-  /// This many sets: what the time budget fits, given to the lifts whose
-  /// muscles are furthest behind this week.
-  /// No longer given: sets were the time budget's until it went.
-  static const PlanReasonKind PLAN_REASON_KIND_SETS_FROM_TIME =
-      PlanReasonKind._(
-          7, _omitEnumNames ? '' : 'PLAN_REASON_KIND_SETS_FROM_TIME');
-
   /// The plan against the lift's last session, what the user sees move:
   /// before/after are the weights (lb), reps_*/sets_* the reps and sets,
   /// and `cause` why. One of these comes first whenever the lift has a
@@ -164,7 +157,6 @@ class PlanReasonKind extends $pb.ProtobufEnum {
     PLAN_REASON_KIND_TIME_OFF,
     PLAN_REASON_KIND_FIRST_TIME,
     PLAN_REASON_KIND_USER_SET,
-    PLAN_REASON_KIND_SETS_FROM_TIME,
     PLAN_REASON_KIND_WEIGHT_UP,
     PLAN_REASON_KIND_WEIGHT_DOWN,
     PLAN_REASON_KIND_REPS_UP,

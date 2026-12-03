@@ -22,13 +22,13 @@ void main() {
 
   test('a request goes from the banner once it can no longer be answered, '
       'with nothing more from the stream', () async {
-    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final now = DateTime.now().millisecondsSinceEpoch;
     final feed = _Feed([
       // Answerable for about another second; then for a minute more.
-      JoinRequest(requestId: 'old', createdAt: Int64(now - 119)),
-      JoinRequest(requestId: 'new', createdAt: Int64(now - 60)),
+      JoinRequest(requestId: 'old', createdAtMs: Int64(now - 119000)),
+      JoinRequest(requestId: 'new', createdAtMs: Int64(now - 60000)),
       // Already past it.
-      JoinRequest(requestId: 'gone', createdAt: Int64(now - 300)),
+      JoinRequest(requestId: 'gone', createdAtMs: Int64(now - 300000)),
     ]);
     final mp = MultiplayerProvider(
       MultiplayerServiceWrapper(GrpcClient(host: '127.0.0.1', port: 1)),

@@ -69,22 +69,25 @@ void main() {
   /// so the rest runs out that many seconds from now.
   Future<int> rest({int? endsIn}) async {
     final set = p.proposedSets.firstWhere((s) => !s.warmup);
-    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-    final doneAt = endsIn == null ? null : now - set.restSeconds + endsIn;
-    await p.startSet(set.id, startedAt: doneAt == null ? null : doneAt - 30);
-    await p.completeSet(set.id, 10, set.targetWeight, completedAt: doneAt);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final doneAt = endsIn == null
+        ? null
+        : now - set.restSeconds * 1000 + endsIn * 1000;
+    await p.startSet(
+      set.id,
+      startedAtMs: doneAt == null ? null : doneAt - 30000,
+    );
+    await p.completeSet(set.id, 10, set.targetWeight, completedAtMs: doneAt);
     expect(p.stateSnapshot!.state, WorkoutState.WORKOUT_STATE_RESTING);
-    final restUntil = p.stateSnapshot!.restUntil.toInt();
-    if (endsIn != null) expect(restUntil, now + endsIn);
+    final restUntil = p.stateSnapshot!.restUntilMs.toInt();
+    if (endsIn != null) expect(restUntil, now + endsIn * 1000);
     return restUntil;
   }
 
   /// Past [restUntil], and a tick or two for the provider to see it.
   Future<void> waitPast(int restUntil) async {
     final now = DateTime.now().millisecondsSinceEpoch;
-    await Future<void>.delayed(
-      Duration(milliseconds: restUntil * 1000 - now + 2200),
-    );
+    await Future<void>.delayed(Duration(milliseconds: restUntil - now + 2200));
     await pumpEventQueue();
   }
 

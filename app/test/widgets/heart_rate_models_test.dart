@@ -4,7 +4,6 @@ library;
 
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:schlift/gen/workout/v1/wearable.pb.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/widgets/heart_rate/models.dart';
 
@@ -13,9 +12,9 @@ void main() {
   const startMs = start * 1000;
 
   CompletedSet set(int startedAt, int endedAt, int restUntil) => CompletedSet(
-    startedAt: Int64(start + startedAt),
-    endedAt: Int64(start + endedAt),
-    restUntil: Int64(start + restUntil),
+    startedAtMs: Int64(startMs + startedAt * 1000),
+    endedAtMs: Int64(startMs + endedAt * 1000),
+    restUntilMs: Int64(startMs + restUntil * 1000),
   );
 
   group('phaseBands', () {
@@ -169,8 +168,10 @@ void main() {
   });
 
   group('samplesInRange', () {
-    HeartRateSample at(int sec, double bpm) =>
-        HeartRateSample(sampledAt: Int64(startMs + sec * 1000), bpm: bpm);
+    WorkoutHeartRatePoint at(int sec, double bpm) => WorkoutHeartRatePoint(
+      sampledAtMs: Int64(startMs + sec * 1000),
+      bpm: bpm,
+    );
     final samples = [at(0, 72), at(10, 80), at(100, 150), at(1000, 120)];
 
     test('the samples in the window and its margin', () {

@@ -80,6 +80,12 @@ class MainLayout extends StatelessWidget {
                 label: copy.menu.connectAi,
                 onTap: () => open('/connect-ai'),
               ),
+              FlatRow(
+                icon: AppIcons.debug,
+                large: true,
+                label: copy.menu.reportBug,
+                onTap: () => open('/report-bug'),
+              ),
               const Spacer(),
               // Settings as one more row along the bottom, and logging out
               // in the corner beside it: red, and it asks before it does it.

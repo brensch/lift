@@ -81,7 +81,7 @@ class _ProgressScreenState extends State<ProgressScreen>
             points: ep.points
                 .map(
                   (p) => _Point(
-                    DateTime.fromMillisecondsSinceEpoch(p.date.toInt() * 1000),
+                    DateTime.fromMillisecondsSinceEpoch(p.dateMs.toInt()),
                     p.topWeight,
                     p.estimatedMax,
                   ),
@@ -96,7 +96,7 @@ class _ProgressScreenState extends State<ProgressScreen>
         _series = series;
         _workoutCount = resp.workoutCount;
         _totalVolume = resp.totalVolume;
-        _since = DateTime.fromMillisecondsSinceEpoch(resp.since.toInt() * 1000);
+        _since = DateTime.fromMillisecondsSinceEpoch(resp.sinceMs.toInt());
         _isLoading = false;
       });
     } catch (e) {

@@ -4,7 +4,7 @@
 
 use schlift_core::account::{Account, CoreError};
 use schlift_core::api::{Call, View};
-use schlift_core::events::{Event, ExercisesAdded, Fact, WorkoutStarted};
+use schlift_core::events::{Event, Fact, WorkoutStarted};
 use schlift_core::pb::workout_mutation::Mutation;
 use schlift_core::pb::*;
 use uuid::Uuid;
@@ -15,13 +15,13 @@ fn mutation(m: Mutation) -> WorkoutMutation {
 }
 
 /// A plausible "now" for tests that read the clock.
-const NOW: i64 = 1_800_000_000;
-const DAY: i64 = 24 * 3600;
+const NOW: i64 = 1_800_000_000_000;
+const DAY: i64 = 24 * 3_600_000;
 
 /// The phone, minus storage: an account, a clock and the event log.
 struct App {
     account: Account,
-    now: i64,
+    now_ms: i64,
     log: Vec<Event>,
 }
 
@@ -29,19 +29,19 @@ impl App {
     fn new() -> Self {
         Self {
             account: Account::default(),
-            now: NOW,
+            now_ms: NOW,
             log: Vec::new(),
         }
     }
 
     fn view(&self) -> View<'_> {
-        View::new(&self.account, self.now)
+        View::new(&self.account, self.now_ms)
     }
 
     fn call(&mut self) -> Recording<'_> {
         let id = Uuid::new_v4().to_string();
         Recording {
-            call: Call::new(&mut self.account, self.now, id),
+            call: Call::new(&mut self.account, self.now_ms, id),
             log: &mut self.log,
         }
     }
@@ -106,7 +106,7 @@ fn onboard(app: &mut App, unit: WeightUnit) -> GetHomeResponse {
     app.call()
         .reset_program(ResetProgramRequest::default())
         .unwrap();
-    app.view().home(0)
+    app.view().home()
 }
 
 fn home(app: &mut App) -> GetHomeResponse {
@@ -116,7 +116,7 @@ fn home(app: &mut App) -> GetHomeResponse {
 /// The lift's plan on its own at the app's now.
 fn plan(app: &App, exercise: &str) -> ExerciseDecision {
     app.view()
-        .exercise_plan(exercise, 0)
+        .exercise_plan(exercise)
         .decision
         .expect("every plan has a decision")
 }
@@ -136,8 +136,8 @@ fn import_session(app: &mut App, exercise: &str, weight: f32, target: i32, reps:
         workout: Some(Workout {
             id: id.clone(),
             name: "Imported".into(),
-            start_time: end - 3600,
-            end_time: end,
+            started_at_ms: end - 3_600_000,
+            ended_at_ms: end,
             ..Default::default()
         }),
         ..Default::default()
@@ -160,7 +160,7 @@ fn import_session(app: &mut App, exercise: &str, weight: f32, target: i32, reps:
             proposed_set_id: set_id,
             actual_reps: *done,
             actual_weight: weight,
-            ended_at: end - 600 + n as i64 * 100,
+            ended_at_ms: end - 600_000 + n as i64 * 100_000,
             ..Default::default()
         });
     }
@@ -209,16 +209,16 @@ fn finish(
                     proposed_set_id: set.id.clone(),
                     actual_reps: reps_for(set),
                     actual_weight: set.target_weight,
-                    completed_at: ts,
+                    completed_at_ms: ts,
                 }))],
             })
             .unwrap();
-        ts += 60;
+        ts += 60_000;
     }
     app.call()
         .end_workout(EndWorkoutRequest {
             workout_id: started.id.clone(),
-            ended_at: ts,
+            ended_at_ms: ts,
         })
         .unwrap();
     ts
@@ -239,7 +239,7 @@ mod home_and_onboarding {
     use super::*;
 
     /// A brand-new user gets a complete home: a plan for every exercise,
-    /// ten volume rows, ten recovery rows, the default budget, and
+    /// ten volume rows, ten recovery rows, and
     /// onboarded = false so the app can route to setup.
     #[test]
     fn a_fresh_user_gets_a_full_home() {
@@ -251,7 +251,6 @@ mod home_and_onboarding {
         // A row for every tracked muscle; recovery for every one.
         assert_eq!(response.volume.len(), 13);
         assert_eq!(response.recovery.len(), 14);
-        assert_eq!(response.budget_minutes, 0, "there's no time budget");
         assert_eq!(
             response.plans.len(),
             schlift_core::program::Program::builtin().exercises.len()
@@ -275,8 +274,7 @@ mod home_and_onboarding {
             EquipmentKind::Dumbbell as i32,
             "the picker's filter runs off this"
         );
-        assert_eq!(raise.primary_muscle, MuscleGroup::Shoulders as i32);
-        assert_eq!(raise.last_performed_at, 0);
+        assert_eq!(raise.last_performed_at_ms, 0);
     }
 
     /// A lift's first StrongLifts session: the ramp answered Hard settles
@@ -309,7 +307,7 @@ mod home_and_onboarding {
                 break;
             };
             done.push(set.id.clone());
-            at += 120;
+            at += 120_000;
             let state = app
                 .call()
                 .append_workout_mutations(AppendWorkoutMutationsRequest {
@@ -318,7 +316,7 @@ mod home_and_onboarding {
                         proposed_set_id: set.id.clone(),
                         actual_reps: set.target_reps,
                         actual_weight: set.target_weight,
-                        completed_at: at,
+                        completed_at_ms: at,
                     }))],
                 })
                 .unwrap()
@@ -349,7 +347,7 @@ mod home_and_onboarding {
             .append_workout_mutations(AppendWorkoutMutationsRequest {
                 mutations: vec![mutation(Mutation::EndWorkout(EndWorkoutRequest {
                     workout_id: wid.clone(),
-                    ended_at: at + 60,
+                    ended_at_ms: at + 60_000,
                 }))],
             })
             .unwrap();
@@ -401,7 +399,7 @@ mod home_and_onboarding {
                 ..Default::default()
             })
             .unwrap();
-        let home = app.view().home(0);
+        let home = app.view().home();
         assert!(home.onboarded);
         let ids: Vec<&str> = home
             .templates
@@ -451,7 +449,7 @@ mod home_and_onboarding {
                 ..Default::default()
             })
             .unwrap();
-        let home = app.view().home(0);
+        let home = app.view().home();
         assert_eq!(home.templates.len(), before + 1);
         let added = home.templates.last().unwrap();
         assert_eq!(added.origin_library_id, "butt_stuff");
@@ -485,7 +483,7 @@ mod home_and_onboarding {
                 ..Default::default()
             })
             .unwrap();
-        let home = app.view().home(0);
+        let home = app.view().home();
         assert_eq!(home.templates.len(), before + 1, "no duplicate");
         assert_eq!(app.log.len(), events, "nothing to record");
 
@@ -561,7 +559,7 @@ mod home_and_onboarding {
                 library_ids: vec!["stronglifts_a".into()],
             })
             .unwrap();
-        let home = app.view().home(0);
+        let home = app.view().home();
         assert!(home.onboarded);
         let names: Vec<&str> = home.templates.iter().map(|t| t.name.as_str()).collect();
         assert_eq!(names, vec!["Upper A"], "the library pick is not added");
@@ -687,7 +685,7 @@ mod templates {
                     ..Default::default()
                 })
                 .unwrap();
-            let now = app.now;
+            let now = app.now_ms;
             for exercise in done {
                 let set = started
                     .proposed_sets
@@ -702,7 +700,7 @@ mod templates {
                             proposed_set_id: set.id,
                             actual_reps: set.target_reps,
                             actual_weight: set.target_weight,
-                            completed_at: now,
+                            completed_at_ms: now,
                         }))],
                     })
                     .unwrap();
@@ -710,7 +708,7 @@ mod templates {
             app.call()
                 .end_workout(EndWorkoutRequest {
                     workout_id: started.id,
-                    ended_at: now + 60,
+                    ended_at_ms: now + 60_000,
                 })
                 .unwrap()
                 .template_offer
@@ -776,11 +774,11 @@ mod the_walk {
                 d.sets as usize
             );
             reps.push((d.weight, d.reps));
-            app.now += 3600;
-            let from = app.now - 1800;
+            app.now_ms += 3_600_000;
+            let from = app.now_ms - 1_800_000;
             let ended = finish(&mut app, &started, |s| s.target_reps, from);
             assert!(plan(&app, "squat").max > d.max, "session {n}");
-            app.now = ended + 2 * DAY;
+            app.now_ms = ended + 2 * DAY;
         }
         assert!(
             reps.windows(2)
@@ -809,7 +807,7 @@ mod the_walk {
     fn a_plan_carries_its_lifts_step() {
         let mut app = App::new();
         onboard(&mut app, WeightUnit::Kg);
-        let step = |exercise| app.view().exercise_plan(exercise, 0).step;
+        let step = |exercise| app.view().exercise_plan(exercise).step;
         let kg = |lb: f32| (schlift_core::weight_units::pounds_to_kg(lb) * 100.0).round() / 100.0;
         assert_eq!(kg(step("squat")), 2.5);
         assert_eq!(kg(step("dumbbell_row")), 2.0);
@@ -824,7 +822,7 @@ mod the_walk {
         onboard(&mut app, WeightUnit::Lb);
         import_session(&mut app, "squat", 200.0, 6, &[6, 6, 6], NOW - DAY);
         let started = start(&mut app, &["squat"]);
-        finish(&mut app, &started, |s| s.target_reps, NOW + 60);
+        finish(&mut app, &started, |s| s.target_reps, NOW + 60_000);
         let point = app.view().get_exercise_progress().exercises[0]
             .points
             .iter()
@@ -850,12 +848,12 @@ mod the_walk {
         onboard(&mut app, WeightUnit::Lb);
         import_session(&mut app, "squat", 200.0, 6, &[6, 6, 6], NOW - DAY);
         let started = start(&mut app, &["squat"]);
-        let ended = finish(&mut app, &started, |s| s.target_reps, NOW + 60);
+        let ended = finish(&mut app, &started, |s| s.target_reps, NOW + 60_000);
         let once = home(&mut app).plans;
         app.call()
             .end_workout(EndWorkoutRequest {
                 workout_id: started.id.clone(),
-                ended_at: ended + 500,
+                ended_at_ms: ended + 500_000,
             })
             .unwrap();
         assert_eq!(home(&mut app).plans, once);
@@ -864,7 +862,7 @@ mod the_walk {
                 .workout
                 .as_ref()
                 .unwrap()
-                .end_time,
+                .ended_at_ms,
             ended,
             "the first end stands"
         );
@@ -892,9 +890,9 @@ mod the_walk {
         let d = shown.decision.unwrap();
         assert_eq!((d.weight, d.reps, d.sets), (225.0, 5, 4));
         assert_eq!(kinds(&d), vec![PlanReasonKind::UserSet]);
-        assert_eq!(d.reasons[0].at, NOW);
+        assert_eq!(d.reasons[0].at_ms, NOW);
 
-        app.now += 60;
+        app.now_ms += 60_000;
         let started = start(&mut app, &["squat", "bench_press"]);
         let squat = working(&started.proposed_sets, "squat");
         assert_eq!(squat.len(), 4, "the override's sets");
@@ -905,8 +903,8 @@ mod the_walk {
             .proposed_sets
             .iter()
             .any(|s| s.exercise == "squat" && s.warmup));
-        let ended = finish(&mut app, &started, |s| s.target_reps, NOW + 600);
-        app.now = ended + DAY;
+        let ended = finish(&mut app, &started, |s| s.target_reps, NOW + 600_000);
+        app.now_ms = ended + DAY;
         let next = plan(&app, "squat");
         assert_eq!((next.weight, next.reps), (225.0, 6), "a rep up from it");
         assert_eq!(kinds(&next)[0], PlanReasonKind::RepsUp);
@@ -998,7 +996,7 @@ mod the_walk {
             .iter()
             .find(|t| t.name == "StrongLifts A")
             .unwrap();
-        app.now = NOW - 3600;
+        app.now_ms = NOW - 3_600_000;
         let started = app
             .call()
             .start_workout(StartWorkoutRequest {
@@ -1006,8 +1004,8 @@ mod the_walk {
                 ..Default::default()
             })
             .unwrap();
-        finish(&mut app, &started, |s| s.target_reps, NOW - 3000);
-        app.now = NOW;
+        finish(&mut app, &started, |s| s.target_reps, NOW - 3_000_000);
+        app.now_ms = NOW;
 
         let after = home(&mut app);
         let suggested = after
@@ -1022,14 +1020,10 @@ mod the_walk {
             reason
                 .recovering
                 .iter()
-                .any(|r| r.muscle == MuscleGroup::Quads as i32 && r.hours_remaining > 0),
+                .any(|r| r.key == "quads" && r.hours_remaining > 0),
             "{reason:?}"
         );
-        let quads = after
-            .volume
-            .iter()
-            .find(|v| v.muscle == MuscleGroup::Quads as i32)
-            .unwrap();
+        let quads = after.volume.iter().find(|v| v.key == "quads").unwrap();
         assert!(quads.completed_sets_7d > 0.0);
     }
 }
@@ -1037,23 +1031,21 @@ mod the_walk {
 mod sets {
     use super::*;
 
-    /// A lift whose rule names no sets does the program's `per_lift`,
-    /// whatever time the person asks for; an override keeps its own.
+    /// A lift whose rule names no sets does the program's `per_lift`.
     #[test]
-    fn sets_are_the_programs_not_the_clocks() {
+    fn sets_are_the_programs() {
         let mut app = App::new();
         onboard(&mut app, WeightUnit::Lb);
-        let view = app.view();
-        for budget in [0, 20, 90] {
-            let d = view.template_plan(&["squat".to_string(), "bench_press".to_string()], budget);
-            let sets: Vec<i32> = d
-                .plans
-                .iter()
-                .filter_map(|p| p.decision.as_ref())
-                .map(|d| d.sets)
-                .collect();
-            assert_eq!(sets, vec![3, 3], "at {budget} min");
-        }
+        let d = app
+            .view()
+            .template_plan(&["squat".to_string(), "bench_press".to_string()]);
+        let sets: Vec<i32> = d
+            .plans
+            .iter()
+            .filter_map(|p| p.decision.as_ref())
+            .map(|d| d.sets)
+            .collect();
+        assert_eq!(sets, vec![3, 3]);
     }
 }
 
@@ -1077,17 +1069,15 @@ mod recorded {
             rep_low: 5,
             rep_high: 8,
             max: 170.0,
-            budget_minutes: 30,
             ..Default::default()
         };
         assert_ne!(plan(&app, "squat"), recorded);
         let event = Event {
             seq: 0,
             id: Uuid::new_v4().to_string(),
-            at: NOW,
+            at_ms: NOW,
             fact: Fact::WorkoutStarted(WorkoutStarted {
-                started_at: NOW,
-                exercises: vec!["squat".to_string()],
+                started_at_ms: NOW,
                 decisions: vec![recorded.clone()],
                 ..Default::default()
             }),
@@ -1108,50 +1098,6 @@ mod recorded {
             .collect();
         assert_eq!(sets, vec![(123.0, 7, 100); 2]);
         assert_eq!(state.exercise_logs[0].decision, Some(recorded));
-    }
-
-    /// A start or an add that names lifts without their decisions is
-    /// refused, not folded into an empty workout.
-    #[test]
-    fn a_lift_without_its_decision_is_refused() {
-        let mut app = App::new();
-        onboard(&mut app, WeightUnit::Lb);
-        let event = |fact| Event {
-            seq: 0,
-            id: Uuid::new_v4().to_string(),
-            at: NOW,
-            fact,
-        };
-        let start = event(Fact::WorkoutStarted(WorkoutStarted {
-            started_at: NOW,
-            exercises: vec!["squat".to_string()],
-            ..Default::default()
-        }));
-        assert!(matches!(
-            app.account.clone().apply(&start),
-            Err(CoreError::InvalidArgument(_))
-        ));
-
-        let started = app
-            .call()
-            .start_workout(StartWorkoutRequest {
-                exercises: vec!["squat".to_string()],
-                ..Default::default()
-            })
-            .unwrap();
-        let add = |exercises: Vec<&str>| {
-            event(Fact::ExercisesAdded(ExercisesAdded {
-                workout_id: started.id.clone(),
-                exercises: exercises.into_iter().map(|e| e.to_string()).collect(),
-                ..Default::default()
-            }))
-        };
-        assert!(matches!(
-            app.account.clone().apply(&add(vec!["bench_press"])),
-            Err(CoreError::InvalidArgument(_))
-        ));
-        // A lift already in the workout keeps its decision: nothing to add.
-        assert!(app.account.clone().apply(&add(vec!["squat"])).is_ok());
     }
 }
 
@@ -1211,7 +1157,7 @@ mod weight_log {
             proposed_set_id: set.id.clone(),
             actual_reps: reps,
             actual_weight: set.target_weight,
-            completed_at: t,
+            completed_at_ms: t,
         })
     }
 
@@ -1231,7 +1177,7 @@ mod weight_log {
             onboard(&mut app, WeightUnit::Lb);
             let started = start(&mut app, &["squat"]);
             let rung1 = started.proposed_sets[0].clone();
-            let state = apply(&mut app, complete(&rung1, 5, NOW + 100));
+            let state = apply(&mut app, complete(&rung1, 5, NOW + 100_000));
             if reps_left != RepsLeft::Unspecified || jump_lb > 0.0 {
                 apply(
                     &mut app,
@@ -1250,7 +1196,7 @@ mod weight_log {
                 .find(|s| s.calibration && s.id != rung1.id)
                 .unwrap()
                 .clone();
-            let state = apply(&mut app, complete(&rung2, 5, NOW + 300));
+            let state = apply(&mut app, complete(&rung2, 5, NOW + 300_000));
             let done = state
                 .completed_sets
                 .iter()
@@ -1307,7 +1253,7 @@ mod weight_log {
         let started = start(&mut app, &["squat"]);
         let rung1 = started.proposed_sets[0].clone();
         assert!(rung1.calibration);
-        apply(&mut app, complete(&rung1, 5, NOW + 100));
+        apply(&mut app, complete(&rung1, 5, NOW + 100_000));
         let state = apply(
             &mut app,
             Mutation::AnswerRung(AnswerRungRequest {
@@ -1319,7 +1265,7 @@ mod weight_log {
         );
         assert_eq!(causes(&state), vec![WeightChangeCause::CalibrationStep]);
         let rung2 = state.proposed_sets[1].clone();
-        let state = apply(&mut app, complete(&rung2, 3, NOW + 300));
+        let state = apply(&mut app, complete(&rung2, 3, NOW + 300_000));
         assert_eq!(
             causes(&state),
             vec![
@@ -1328,7 +1274,7 @@ mod weight_log {
             ]
         );
         let first = working(&state.proposed_sets, "squat")[0].clone();
-        apply(&mut app, complete(&first, first.target_reps, NOW + 500));
+        apply(&mut app, complete(&first, first.target_reps, NOW + 500_000));
         let state = apply(
             &mut app,
             Mutation::AdjustExerciseWeight(AdjustExerciseWeightRequest {
@@ -1365,7 +1311,7 @@ mod weight_log {
         );
         let changes = &state.exercise_logs[0].changes;
         assert_eq!(changes[2].after, 40.0);
-        assert_eq!(changes[2].at, NOW, "the event's time");
+        assert_eq!(changes[2].at_ms, NOW, "the event's time");
         assert_eq!(changes[3].from_set_id, first.id);
     }
 
@@ -1459,7 +1405,7 @@ mod calibration {
             Mutation::StartSet(StartSetRequest {
                 workout_id: started.id.clone(),
                 proposed_set_id: rung1.id.clone(),
-                started_at: NOW + 10,
+                started_at_ms: NOW + 10_000,
             }),
         );
         assert!(state.first_time_set_ids.is_empty(), "started: tested");
@@ -1470,7 +1416,7 @@ mod calibration {
                 proposed_set_id: rung1.id.clone(),
                 actual_reps: 5,
                 actual_weight: rung1.target_weight,
-                completed_at: NOW + 60,
+                completed_at_ms: NOW + 60_000,
             }),
         );
         assert!(state.first_time_set_ids.is_empty(), "a rung done");
@@ -1503,14 +1449,14 @@ mod calibration {
                 proposed_set_id: set.id.clone(),
                 actual_reps: reps,
                 actual_weight: set.target_weight,
-                completed_at: at,
+                completed_at_ms: at,
             }))
         };
         let state = app
             .call()
             .append_workout_mutations(AppendWorkoutMutationsRequest {
                 mutations: vec![
-                    complete(&rung1, NOW + 100, 5),
+                    complete(&rung1, NOW + 100_000, 5),
                     mutation(Mutation::AnswerRung(AnswerRungRequest {
                         workout_id: rung1.workout_id.clone(),
                         proposed_set_id: rung1.id.clone(),
@@ -1523,8 +1469,8 @@ mod calibration {
             .workout_state
             .unwrap();
         assert_eq!(
-            state.completed_sets[0].rest_until,
-            NOW + 130,
+            state.completed_sets[0].rest_until_ms,
+            NOW + 130_000,
             "easy rests 30 s"
         );
         let rung2 = state.proposed_sets[1].clone();
@@ -1535,7 +1481,7 @@ mod calibration {
         let state = app
             .call()
             .append_workout_mutations(AppendWorkoutMutationsRequest {
-                mutations: vec![complete(&rung2, NOW + 300, 3)],
+                mutations: vec![complete(&rung2, NOW + 300_000, 3)],
             })
             .unwrap()
             .workout_state
@@ -1545,17 +1491,17 @@ mod calibration {
         let mut done: Vec<WorkoutMutation> = squat
             .iter()
             .enumerate()
-            .map(|(n, s)| complete(s, NOW + 600 + 200 * n as i64, s.target_reps))
+            .map(|(n, s)| complete(s, NOW + 600_000 + 200_000 * n as i64, s.target_reps))
             .collect();
         done.push(mutation(Mutation::EndWorkout(EndWorkoutRequest {
             workout_id: started.id.clone(),
-            ended_at: NOW + 2_500,
+            ended_at_ms: NOW + 2_500_000,
         })));
         app.call()
             .append_workout_mutations(AppendWorkoutMutationsRequest { mutations: done })
             .unwrap();
 
-        app.now = NOW + DAY;
+        app.now_ms = NOW + DAY;
         let next = plan(&app, "squat");
         assert!(!next.calibration, "found: no more ramps");
         assert!(kinds(&next).contains(&PlanReasonKind::MaxUp));
@@ -1563,8 +1509,8 @@ mod calibration {
             next.max > 50.0 * (1.0 + 3.0 / 30.0),
             "above what the rung showed"
         );
-        let shown = app.view().exercise_plan("squat", 0);
-        assert_eq!(shown.last_performed_at, NOW + 2_500);
+        let shown = app.view().exercise_plan("squat");
+        assert_eq!(shown.last_performed_at_ms, NOW + 2_500_000);
     }
 
     /// The ramp's question through the batch, as the phone and the watch
@@ -1593,7 +1539,7 @@ mod calibration {
                 proposed_set_id: set.id.clone(),
                 actual_reps: reps,
                 actual_weight: set.target_weight,
-                completed_at: 0,
+                completed_at_ms: 0,
             })
         };
         let answer = |set: &ProposedSet, reps_left: RepsLeft| {
@@ -1634,14 +1580,14 @@ mod calibration {
             &mut app,
             Mutation::EndWorkout(EndWorkoutRequest {
                 workout_id: started.id.clone(),
-                ended_at: NOW + 400,
+                ended_at_ms: NOW + 400_000,
             }),
         );
 
         // Ended before the working sets: the max holds at what the ramp
         // found, rung 2 with half a rep in reserve.
         let ramp_max = rung2.target_weight * (1.0 + 5.5 / 30.0);
-        app.now = NOW + DAY;
+        app.now_ms = NOW + DAY;
         let next = plan(&app, "squat");
         assert!(!next.calibration);
         assert!(
@@ -1676,7 +1622,7 @@ mod calibration {
                 proposed_set_id: set.id.clone(),
                 actual_reps: reps,
                 actual_weight: set.target_weight,
-                completed_at: 0,
+                completed_at_ms: 0,
             })
         };
         let state = batch(
@@ -1714,11 +1660,11 @@ mod calibration {
             &mut app,
             Mutation::EndWorkout(EndWorkoutRequest {
                 workout_id: started.id.clone(),
-                ended_at: NOW + 400,
+                ended_at_ms: NOW + 400_000,
             }),
         );
         let ramp_max = 160.0 * (1.0 + 3.0 / 30.0);
-        app.now = NOW + DAY;
+        app.now_ms = NOW + DAY;
         let next = plan(&app, "squat");
         assert!(!next.calibration);
         assert!(
@@ -1762,7 +1708,7 @@ mod calibration {
                 proposed_set_id: rung1.id.clone(),
                 actual_reps: rung1.target_reps,
                 actual_weight: rung1.target_weight,
-                completed_at: 0,
+                completed_at_ms: 0,
             }),
         );
         assert_eq!(state.rung_question_set_id, rung1.id);
@@ -1782,13 +1728,13 @@ mod calibration {
             &mut app,
             Mutation::EndWorkout(EndWorkoutRequest {
                 workout_id: started.id.clone(),
-                ended_at: NOW + 400,
+                ended_at_ms: NOW + 400_000,
             }),
         );
 
         // Ended after the jumped rung: its max, one rep in reserve.
         let ramp_max = rung1.target_weight * (1.0 + 6.0 / 30.0);
-        app.now = NOW + DAY;
+        app.now_ms = NOW + DAY;
         let next = plan(&app, "squat");
         assert!(
             (next.max - ramp_max).abs() < 1e-3,
@@ -1825,7 +1771,7 @@ mod batches {
                         proposed_set_id: first.id.clone(),
                         actual_reps: first.target_reps,
                         actual_weight: first.target_weight,
-                        completed_at: NOW + 100,
+                        completed_at_ms: NOW + 100_000,
                     })),
                     mutation(Mutation::RemoveExercise(RemoveExerciseRequest {
                         workout_id: started.id.clone(),
@@ -1838,7 +1784,7 @@ mod batches {
             .append_workout_mutations(AppendWorkoutMutationsRequest {
                 mutations: vec![mutation(Mutation::EndWorkout(EndWorkoutRequest {
                     workout_id: started.id.clone(),
-                    ended_at: NOW + 200,
+                    ended_at_ms: NOW + 200_000,
                 }))],
             })
             .unwrap();
@@ -1877,7 +1823,7 @@ mod batches {
                         proposed_set_id: first_set.clone(),
                         actual_reps: 10,
                         actual_weight: 20.0,
-                        completed_at: 1_100,
+                        completed_at_ms: 1_100,
                     })),
                 ],
             })
@@ -1910,7 +1856,7 @@ mod lifting {
             .call()
             .start_workout(StartWorkoutRequest {
                 name: "Lift".to_string(),
-                started_at: 1_000,
+                started_at_ms: 1_000,
                 exercises: vec!["squat".to_string()],
                 ..Default::default()
             })
@@ -1930,7 +1876,7 @@ mod lifting {
                     StartSetRequest {
                         workout_id: workout_id.clone(),
                         proposed_set_id: set.id.clone(),
-                        started_at: 1_100,
+                        started_at_ms: 1_100,
                     },
                 ))],
             })
@@ -1944,7 +1890,7 @@ mod lifting {
             "persisted and reloaded"
         );
         assert_eq!(snap.display_set.unwrap().id, set.id);
-        assert_eq!(snap.lifting_started_at, 1_100);
+        assert_eq!(snap.lifting_started_at_ms, 1_100);
 
         app.call()
             .append_workout_mutations(AppendWorkoutMutationsRequest {
@@ -1954,7 +1900,7 @@ mod lifting {
                         proposed_set_id: set.id.clone(),
                         actual_reps: set.target_reps,
                         actual_weight: set.target_weight,
-                        completed_at: 1_140,
+                        completed_at_ms: 1_140,
                     },
                 ))],
             })
@@ -1966,7 +1912,10 @@ mod lifting {
             .iter()
             .find(|c| c.proposed_set_id == set.id)
             .expect("done");
-        assert_eq!(row.started_at, 1_100, "the start is kept on the done set");
+        assert_eq!(
+            row.started_at_ms, 1_100,
+            "the start is kept on the done set"
+        );
         assert_ne!(
             done.state_snapshot.unwrap().state,
             WorkoutState::Lifting as i32,
@@ -1981,10 +1930,10 @@ mod lifting {
     fn heart_rate_stays_through_set_changes() {
         let mut app = App::new();
         let started = start(&mut app, &["squat"]);
-        let start_ms = started.workout.as_ref().unwrap().start_time * 1000;
+        let start_ms = started.workout.as_ref().unwrap().started_at_ms;
         let samples: Vec<WorkoutHeartRatePoint> = (0..3)
             .map(|i| WorkoutHeartRatePoint {
-                sampled_at: start_ms + 1_000 + i,
+                sampled_at_ms: start_ms + 1_000 + i,
                 bpm: 120.0,
             })
             .collect();
@@ -2097,14 +2046,14 @@ mod the_log {
         app.call()
             .end_workout(EndWorkoutRequest {
                 workout_id: started.id.clone(),
-                ended_at: 0,
+                ended_at_ms: 0,
             })
             .unwrap();
         assert!(app.view().get_active_workout().workout.is_none());
         let finished = app.view().list_workout_summaries().workouts;
         assert_eq!(finished.len(), 1);
         assert_eq!(
-            finished[0].workout.as_ref().unwrap().end_time,
+            finished[0].workout.as_ref().unwrap().ended_at_ms,
             NOW,
             "ended at the event's time"
         );
@@ -2211,7 +2160,7 @@ mod rotation {
                 plan_id: plan_id.into(),
             })
             .unwrap();
-        app.view().home(0)
+        app.view().home()
     }
 
     /// The library lists the ready-made plans built in.
@@ -2406,7 +2355,7 @@ mod rotation {
                 in_rotation: true,
             })
             .unwrap();
-        let after = app.view().home(0);
+        let after = app.view().home();
         assert_eq!(after.templates.len(), onboarded.templates.len());
         assert_eq!(app.log.len(), events);
     }
@@ -2426,13 +2375,16 @@ mod rotation {
                 .additions
                 .iter()
                 .find(|a| a.template_id == template_id && a.library_id == library_id)
-                .map(|a| a.muscles.clone())
+                .map(|a| a.muscle_keys.clone())
         };
-        let calves = MuscleGroup::Calves as i32;
-        let core = MuscleGroup::Core as i32;
+        let calves = "calves".to_string();
+        let core = "core".to_string();
         // StrongLifts A and B train neither calves nor core.
-        assert_eq!(adds(&onboarded, "", "lower"), Some(vec![calves, core]));
-        assert_eq!(adds(&onboarded, "", "core"), Some(vec![core]));
+        assert_eq!(
+            adds(&onboarded, "", "lower"),
+            Some(vec![calves.clone(), core.clone()])
+        );
+        assert_eq!(adds(&onboarded, "", "core"), Some(vec![core.clone()]));
         assert_eq!(adds(&onboarded, "", "big_three"), None, "adds nothing");
 
         // Core into the rotation, Legs as a reserve.
@@ -2450,7 +2402,7 @@ mod rotation {
             .unwrap();
         let after = home(&mut app);
         let legs = by_library(&after, "legs").id;
-        assert_eq!(adds(&after, "", "lower"), Some(vec![calves]));
+        assert_eq!(adds(&after, "", "lower"), Some(vec![calves.clone()]));
         assert_eq!(adds(&after, &legs, ""), Some(vec![calves]));
         assert_eq!(adds(&after, "", "core"), None, "the user has it");
         assert_eq!(adds(&after, "", "legs"), None, "the user has it");
@@ -2560,7 +2512,7 @@ fn a_discarded_workout_is_gone() {
     app.call()
         .end_workout(EndWorkoutRequest {
             workout_id: kept.id.clone(),
-            ended_at: end,
+            ended_at_ms: end,
         })
         .unwrap();
     let tested = start(&mut app, &["bench_press"]);
@@ -2598,7 +2550,7 @@ fn one_set(app: &mut App, started: &StartWorkoutResponse, at: i64) -> CompletedS
                 proposed_set_id: set.id.clone(),
                 actual_reps: set.target_reps,
                 actual_weight: set.target_weight,
-                completed_at: at,
+                completed_at_ms: at,
             }))],
         })
         .unwrap();
@@ -2628,12 +2580,12 @@ fn end(app: &mut App, id: &str, at: i64) -> i64 {
     app.call()
         .end_workout(EndWorkoutRequest {
             workout_id: id.to_string(),
-            ended_at: at,
+            ended_at_ms: at,
         })
         .unwrap()
         .workout
         .unwrap()
-        .end_time
+        .ended_at_ms
 }
 
 /// A workout left running ends where the training did: its last set's end
@@ -2643,11 +2595,11 @@ fn end(app: &mut App, id: &str, at: i64) -> i64 {
 fn a_workout_left_running_ends_after_its_last_set() {
     let mut app = App::new();
     let started = start(&mut app, &["squat"]);
-    let done = one_set(&mut app, &started, NOW + 120);
-    let rest = (done.rest_until - done.ended_at).min(300);
+    let done = one_set(&mut app, &started, NOW + 120_000);
+    let rest = (done.rest_until_ms - done.ended_at_ms).min(300_000);
     assert!(rest > 0);
-    let ended = end(&mut app, &started.id, NOW + 3 * 3600);
-    assert_eq!(ended, done.ended_at + rest);
+    let ended = end(&mut app, &started.id, NOW + 3 * 3_600_000);
+    assert_eq!(ended, done.ended_at_ms + rest);
     let workout = app
         .view()
         .list_workout_summaries()
@@ -2655,19 +2607,25 @@ fn a_workout_left_running_ends_after_its_last_set() {
         .remove(0)
         .workout
         .unwrap();
-    assert_eq!(workout.start_time, started.workout.unwrap().start_time);
-
-    let mut app = App::new();
-    let started = start(&mut app, &["squat"]);
-    let done = one_set(&mut app, &started, NOW + 120);
     assert_eq!(
-        end(&mut app, &started.id, done.ended_at + 30),
-        done.ended_at + 30
+        workout.started_at_ms,
+        started.workout.unwrap().started_at_ms
     );
 
     let mut app = App::new();
     let started = start(&mut app, &["squat"]);
-    assert_eq!(end(&mut app, &started.id, NOW + 3 * 3600), NOW + 3 * 3600);
+    let done = one_set(&mut app, &started, NOW + 120_000);
+    assert_eq!(
+        end(&mut app, &started.id, done.ended_at_ms + 30_000),
+        done.ended_at_ms + 30_000
+    );
+
+    let mut app = App::new();
+    let started = start(&mut app, &["squat"]);
+    assert_eq!(
+        end(&mut app, &started.id, NOW + 3 * 3_600_000),
+        NOW + 3 * 3_600_000
+    );
 }
 
 /// Heart rate past the end is left out, and moving the end earlier takes
@@ -2676,12 +2634,12 @@ fn a_workout_left_running_ends_after_its_last_set() {
 fn heart_rate_stays_within_the_workout() {
     let mut app = App::new();
     let started = start(&mut app, &["squat"]);
-    let start_ms = started.workout.as_ref().unwrap().start_time * 1000;
+    let start_ms = started.workout.as_ref().unwrap().started_at_ms;
     assert!(app.call().move_workout_end(&started.id, NOW).is_err());
-    let done = one_set(&mut app, &started, NOW + 120);
-    let ended = end(&mut app, &started.id, NOW + 3 * 3600);
+    let done = one_set(&mut app, &started, NOW + 120_000);
+    let ended = end(&mut app, &started.id, NOW + 3 * 3_600_000);
     let at = |ms: i64| WorkoutHeartRatePoint {
-        sampled_at: ms,
+        sampled_at_ms: ms,
         bpm: 120.0,
     };
     app.call()
@@ -2690,8 +2648,8 @@ fn heart_rate_stays_within_the_workout() {
             &[
                 at(start_ms - 5_000),
                 at(start_ms + 1_000),
-                at(done.ended_at * 1000),
-                at(ended * 1000 + 60_000),
+                at(done.ended_at_ms),
+                at(ended + 60_000),
             ],
         )
         .unwrap();
@@ -2705,7 +2663,9 @@ fn heart_rate_stays_within_the_workout() {
             .len()
     };
     assert_eq!(samples(&mut app), 2, "only those within the workout");
-    app.call().move_workout_end(&started.id, NOW + 60).unwrap();
+    app.call()
+        .move_workout_end(&started.id, NOW + 60_000)
+        .unwrap();
     assert_eq!(
         samples(&mut app),
         1,
@@ -2726,7 +2686,7 @@ fn complete_set(set: &ProposedSet, reps: i32, weight: f32, at: i64) -> WorkoutMu
         proposed_set_id: set.id.clone(),
         actual_reps: reps,
         actual_weight: weight,
-        completed_at: at,
+        completed_at_ms: at,
     }))
 }
 
@@ -2744,7 +2704,7 @@ mod refused_writes {
         let state = batch(
             &mut app,
             vec![
-                complete_set(&set, 10, 20.0, NOW + 100),
+                complete_set(&set, 10, 20.0, NOW + 100_000),
                 WorkoutMutation { mutation: None },
             ],
         )
@@ -2773,7 +2733,7 @@ mod refused_writes {
             let refused = app
                 .call()
                 .append_workout_mutations(AppendWorkoutMutationsRequest {
-                    mutations: vec![complete_set(&set, reps, weight, NOW + 100)],
+                    mutations: vec![complete_set(&set, reps, weight, NOW + 100_000)],
                 });
             assert!(refused.is_err(), "{reps} x {weight}");
         }
@@ -2781,7 +2741,7 @@ mod refused_writes {
         // The bounds themselves are fine, and so is a weight past 2000.
         for (n, weight) in [0.0, 3000.0].into_iter().enumerate() {
             let set = working(&started.proposed_sets, "lateral_raise")[n].clone();
-            batch(&mut app, vec![complete_set(&set, 0, weight, NOW + 200)]);
+            batch(&mut app, vec![complete_set(&set, 0, weight, NOW + 200_000)]);
         }
         assert_eq!(app.log.len(), logged + 2);
     }
@@ -2797,7 +2757,7 @@ mod refused_writes {
         let state = batch(
             &mut app,
             vec![
-                complete_set(&rung1, 5, rung1.target_weight, NOW + 100),
+                complete_set(&rung1, 5, rung1.target_weight, NOW + 100_000),
                 mutation(Mutation::AnswerRung(AnswerRungRequest {
                     workout_id: started.id.clone(),
                     proposed_set_id: rung1.id.clone(),
@@ -2812,7 +2772,7 @@ mod refused_writes {
         assert!(rung2.calibration);
         let state = batch(
             &mut app,
-            vec![complete_set(&rung2, 3, rung2.target_weight, NOW + 300)],
+            vec![complete_set(&rung2, 3, rung2.target_weight, NOW + 300_000)],
         )
         .workout_state
         .unwrap();
@@ -2841,7 +2801,7 @@ mod refused_writes {
         assert!(working(&undone.proposed_sets, "squat").is_empty());
         let state = batch(
             &mut app,
-            vec![complete_set(&rung2, 3, rung2.target_weight, NOW + 400)],
+            vec![complete_set(&rung2, 3, rung2.target_weight, NOW + 400_000)],
         )
         .workout_state
         .unwrap();
@@ -2851,7 +2811,12 @@ mod refused_writes {
 
         let lifted = batch(
             &mut app,
-            vec![complete_set(&sets[0], 5, sets[0].target_weight, NOW + 600)],
+            vec![complete_set(
+                &sets[0],
+                5,
+                sets[0].target_weight,
+                NOW + 600_000,
+            )],
         )
         .workout_state
         .unwrap();
@@ -2879,7 +2844,7 @@ mod refused_writes {
     /// A lift removed before any set and added again is planned around
     /// once, by its latest decision: its first log is not counted again.
     #[test]
-    fn a_lift_added_back_counts_once_in_the_budget() {
+    fn a_lift_added_back_is_planned_around_once() {
         let mut app = App::new();
         onboard(&mut app, WeightUnit::Lb);
         for exercise in ["squat", "barbell_row", "bench_press"] {
@@ -2889,7 +2854,6 @@ mod refused_writes {
             .call()
             .start_workout(StartWorkoutRequest {
                 exercises: vec!["squat".to_string(), "barbell_row".to_string()],
-                budget_minutes: 75,
                 ..Default::default()
             })
             .unwrap();
@@ -2915,8 +2879,8 @@ mod refused_writes {
             .iter()
             .map(|ex| record.decision(ex).cloned().unwrap())
             .collect();
-        let expected = schlift_core::plan::Planner::new(&app.account, app.now)
-            .workout(&["bench_press".to_string()], &planned, 75)
+        let expected = schlift_core::plan::Planner::new(&app.account, app.now_ms)
+            .workout(&["bench_press".to_string()], &planned)
             .pop()
             .unwrap();
         batch(&mut app, vec![add("bench_press")]);
@@ -3079,11 +3043,11 @@ mod settings {
         app.call()
             .end_workout(EndWorkoutRequest {
                 workout_id: started.id.clone(),
-                ended_at: NOW + 200,
+                ended_at_ms: NOW + 200_000,
             })
             .unwrap();
 
-        app.now = NOW + DAY;
+        app.now_ms = NOW + DAY;
         let next = start(&mut app, &["squat"]);
         assert_eq!(
             app.account.workout(&next.id).unwrap().unit,
@@ -3098,7 +3062,7 @@ mod settings {
             .account
             .workouts
             .iter()
-            .find(|r| r.workout.end_time == NOW - 2 * DAY)
+            .find(|r| r.workout.ended_at_ms == NOW - 2 * DAY)
             .unwrap();
         assert_eq!(imported.unit, AppWeightUnit::Kg);
         assert_eq!(
@@ -3120,7 +3084,7 @@ mod settings {
             let rung = started.proposed_sets[0].clone();
             batch(
                 &mut app,
-                vec![complete_set(&rung, 5, rung.target_weight, NOW + 60)],
+                vec![complete_set(&rung, 5, rung.target_weight, NOW + 60_000)],
             );
             set(&mut app, unit(now_in));
             let state = batch(
@@ -3177,8 +3141,8 @@ mod imports {
             workout: Some(Workout {
                 id: id.to_string(),
                 name: "Imported".into(),
-                start_time: end - 3600,
-                end_time: end,
+                started_at_ms: end - 3_600_000,
+                ended_at_ms: end,
                 ..Default::default()
             }),
             proposed_sets: vec![ProposedSet {
@@ -3195,7 +3159,7 @@ mod imports {
                 proposed_set_id: set_id,
                 actual_reps: 5,
                 actual_weight: weight,
-                ended_at: end - 600,
+                ended_at_ms: end - 600_000,
                 ..Default::default()
             }],
             ..Default::default()
@@ -3219,12 +3183,12 @@ mod imports {
         let mut app = App::new();
         onboard(&mut app, WeightUnit::Lb);
         let first = start(&mut app, &["lateral_raise"]);
-        finish(&mut app, &first, |s| s.target_reps, NOW + 60);
+        finish(&mut app, &first, |s| s.target_reps, NOW + 60_000);
         let running = start(&mut app, &["lateral_raise"]);
 
         let mut w1 = imported("W1", NOW - 10 * DAY, "squat", 135.0);
         w1.heart_rate = vec![WorkoutHeartRatePoint {
-            sampled_at: (NOW - 10 * DAY - 1800) * 1000,
+            sampled_at_ms: NOW - 10 * DAY - 1_800_000,
             bpm: 120.0,
         }];
         let w0 = imported("W0", NOW - 20 * DAY, "squat", 125.0);
@@ -3240,7 +3204,7 @@ mod imports {
             .account
             .workouts
             .iter()
-            .map(|r| r.workout.start_time)
+            .map(|r| r.workout.started_at_ms)
             .collect();
         assert!(starts.windows(2).all(|w| w[0] <= w[1]), "{starts:?}");
         assert_eq!(
@@ -3342,7 +3306,7 @@ mod heart_rate_fold {
         Event {
             seq: 0,
             id: id.to_string(),
-            at: NOW,
+            at_ms: NOW,
             fact,
         }
     }
@@ -3355,9 +3319,14 @@ mod heart_rate_fold {
         let mut app = App::new();
         onboard(&mut app, WeightUnit::Lb);
         let started = start(&mut app, &["lateral_raise"]);
-        let start_ms = app.account.workout(&started.id).unwrap().workout.start_time * 1000;
+        let start_ms = app
+            .account
+            .workout(&started.id)
+            .unwrap()
+            .workout
+            .started_at_ms;
         let at = |ms: i64, bpm: f32| WorkoutHeartRatePoint {
-            sampled_at: start_ms + ms,
+            sampled_at_ms: start_ms + ms,
             bpm,
         };
         app.call()
@@ -3433,13 +3402,13 @@ mod merges {
         onboard(&mut app, WeightUnit::Lb);
         let arms = own_template(&mut app, "Arms");
         let synced = app.log.clone();
-        let deleted = on_device(&synced, NOW + 10, |call| {
+        let deleted = on_device(&synced, NOW + 10_000, |call| {
             call.delete_template(DeleteTemplateRequest {
                 template_id: arms.id.clone(),
             })
             .map(|_| ())
         });
-        let saved = on_device(&synced, NOW + 20, |call| {
+        let saved = on_device(&synced, NOW + 20_000, |call| {
             let mut edited = arms.clone();
             edited.name = "Big arms".into();
             call.save_template(SaveTemplateRequest {
@@ -3487,7 +3456,7 @@ mod merges {
             .map(|t| t.id.clone())
             .collect();
         let synced = app.log.clone();
-        let deleted = on_device(&synced, NOW + 10, |call| {
+        let deleted = on_device(&synced, NOW + 10_000, |call| {
             call.delete_template(DeleteTemplateRequest {
                 template_id: gone.id.clone(),
             })
@@ -3495,7 +3464,7 @@ mod merges {
         });
         let mut order: Vec<String> = vec![gone.id.clone()];
         order.extend(ids.iter().rev().filter(|id| **id != gone.id).cloned());
-        let reordered = on_device(&synced, NOW + 20, |call| {
+        let reordered = on_device(&synced, NOW + 20_000, |call| {
             call.reorder_templates(ReorderTemplatesRequest {
                 template_ids: order.clone(),
                 rotation_count: Some(2),
@@ -3560,23 +3529,16 @@ mod sessions {
         assert_eq!(app.log.len(), logged, "no such workout: nothing logged");
     }
 
-    fn note(workout_id: &str, note_id: &str, text: &str, at: i64) -> WorkoutMutation {
-        set_note(workout_id, "", note_id, text, at)
+    fn note(workout_id: &str, note_id: &str, text: &str) -> WorkoutMutation {
+        set_note(workout_id, "", note_id, text)
     }
 
-    fn set_note(
-        workout_id: &str,
-        set_id: &str,
-        note_id: &str,
-        text: &str,
-        at: i64,
-    ) -> WorkoutMutation {
+    fn set_note(workout_id: &str, set_id: &str, note_id: &str, text: &str) -> WorkoutMutation {
         WorkoutMutation {
             mutation: Some(Mutation::WriteNote(WriteWorkoutNoteRequest {
                 workout_id: workout_id.into(),
                 note_id: note_id.into(),
                 text: text.into(),
-                written_at: at,
                 set_id: set_id.into(),
             })),
         }
@@ -3592,15 +3554,15 @@ mod sessions {
         let first = start(&mut app, &["lateral_raise"]);
         let set = first.proposed_sets[0].clone();
         let logged = app.log.len();
-        batch(&mut app, vec![set_note(&first.id, "nope", "", "x", 0)]);
+        batch(&mut app, vec![set_note(&first.id, "nope", "", "x")]);
         assert_eq!(app.log.len(), logged, "no such set");
         batch(
             &mut app,
-            vec![set_note(&first.id, &set.id, "", "Shoulder pinched", 0)],
+            vec![set_note(&first.id, &set.id, "", "Shoulder pinched")],
         );
-        let from = app.now;
+        let from = app.now_ms;
         let ended = finish(&mut app, &first, |s| s.target_reps, from);
-        app.now = ended + DAY;
+        app.now_ms = ended + DAY;
         let second = start(&mut app, &["lateral_raise", "squat"]);
         let read = app
             .view()
@@ -3637,7 +3599,7 @@ mod sessions {
         assert_eq!(raise.exercise, "lateral_raise");
         batch(
             &mut app,
-            vec![set_note(&second.id, &raise.id, "", "Better today", 0)],
+            vec![set_note(&second.id, &raise.id, "", "Better today")],
         );
         let notes_on = |app: &App, lift: &str| {
             app.view()
@@ -3674,36 +3636,39 @@ mod sessions {
                 .unwrap()
                 .notes
         };
-        batch(
-            &mut app,
-            vec![note(&started.id, "", "  Left knee ok  ", NOW + 5)],
-        );
+        app.now_ms = NOW + 5_000;
+        batch(&mut app, vec![note(&started.id, "", "  Left knee ok  ")]);
         let written = notes(&app);
         assert_eq!(written.len(), 1);
         assert_eq!(
-            (written[0].text.as_str(), written[0].at),
-            ("Left knee ok", NOW + 5)
+            (written[0].text.as_str(), written[0].at_ms),
+            ("Left knee ok", NOW + 5_000)
         );
         let recorded = &app.log.last().unwrap().fact;
         assert!(!schlift_core::session::shared_with_partners(recorded));
 
         let id = written[0].id.clone();
-        batch(&mut app, vec![note(&started.id, &id, "Left knee sore", 0)]);
+        app.now_ms = NOW + 9_000;
+        batch(&mut app, vec![note(&started.id, &id, "Left knee sore")]);
         let changed = notes(&app);
         assert_eq!(changed[0].text, "Left knee sore");
-        assert_eq!(changed[0].at, NOW + 5, "a change keeps when it was written");
+        assert_eq!(
+            changed[0].at_ms,
+            NOW + 5_000,
+            "a change keeps when it was written"
+        );
 
         let logged = app.log.len();
         batch(
             &mut app,
             vec![
-                note(&started.id, "", "   ", 0),
-                note(&started.id, "", &"x".repeat(2001), 0),
+                note(&started.id, "", "   "),
+                note(&started.id, "", &"x".repeat(2001)),
             ],
         );
         assert_eq!(app.log.len(), logged, "empty and overlong: nothing logged");
 
-        batch(&mut app, vec![note(&started.id, &id, "", 0)]);
+        batch(&mut app, vec![note(&started.id, &id, "")]);
         assert!(notes(&app).is_empty());
     }
 }
@@ -3741,11 +3706,7 @@ mod programs {
             name: "Zercher Squat".into(),
             short_name: "Zercher".into(),
             equipment: schlift_core::program::EquipmentStyle::Barbell,
-            muscles: vec![
-                schlift_core::program::MuscleKind::Quads,
-                schlift_core::program::MuscleKind::Glutes,
-            ],
-            weights: Default::default(),
+            weights: [("quads".to_string(), 1.0), ("glutes".to_string(), 0.5)].into(),
             class: "heavy".into(),
             progression: Some("lp".into()),
             description: "The bar in the crooks of the elbows.".into(),
@@ -3936,7 +3897,7 @@ mod programs {
         let workout = app.account.program.workouts[0].clone();
         // The phone, offline: renames a workout.
         let mut phone = Account::fold(&synced);
-        let mut call = Call::new(&mut phone, NOW + 10, "phone");
+        let mut call = Call::new(&mut phone, NOW + 10_000, "phone");
         let mut renamed = schlift_core::api::template_of(&workout);
         renamed.name = "Mine".into();
         call.save_template(SaveTemplateRequest {
@@ -3948,7 +3909,7 @@ mod programs {
         let mut p = with_linear(current(&app));
         p.name = "Assistant".into();
         let mut server = Account::fold(&synced);
-        let mut call = Call::new(&mut server, NOW + 5, "assistant");
+        let mut call = Call::new(&mut server, NOW + 5_000, "assistant");
         call.set_program(SetProgramRequest {
             program_json: p.to_json(),
             author: "mcp:test".into(),
@@ -4009,7 +3970,7 @@ mod programs {
             .filter(|e| e.workout_id() == Some(started.id.as_str()))
             .cloned()
             .collect();
-        let seen = schlift_core::session::partner_status(&shared, NOW - 60, 0, NOW).unwrap();
+        let seen = schlift_core::session::partner_status(&shared, NOW - 60_000, 0, NOW).unwrap();
         assert_eq!(seen.proposed_sets, after.proposed_sets);
     }
 
@@ -4277,7 +4238,7 @@ mod set_types {
         let sets = working(&started.proposed_sets, "squat");
         assert!(sets.len() >= 3);
         let planned = sets[1].target_weight;
-        let at = NOW + 60;
+        let at = NOW + 60_000;
         let state = batch(
             &mut app,
             vec![complete_set(&sets[0], 3, sets[0].target_weight, at)],
@@ -4285,7 +4246,7 @@ mod set_types {
         .workout_state
         .unwrap();
         let done = state.completed_sets[0].clone();
-        assert_eq!(done.rest_until, at + 240, "the miss's rest");
+        assert_eq!(done.rest_until_ms, at + 240_000, "the miss's rest");
         let later = working(&state.proposed_sets, "squat");
         assert!(later[1].target_weight < planned, "lighter: {later:?}");
         assert!(later[1].target_weight >= planned * 0.85);
@@ -4297,7 +4258,7 @@ mod set_types {
         let back = working(&state.proposed_sets, "squat");
         assert_eq!(back[1].target_weight, planned, "put back: as planned");
         assert!(back.iter().all(|s| s.miss_from.is_empty()));
-        assert_ne!(state.completed_sets[0].rest_until, at + 240);
+        assert_ne!(state.completed_sets[0].rest_until_ms, at + 240_000);
     }
 
     /// Marked a miss a minute after it was done, the rest still runs from
@@ -4307,7 +4268,7 @@ mod set_types {
         let mut app = on_miss(serde_json::json!({ "rest_seconds": 300 }));
         let started = start(&mut app, &["squat"]);
         let sets = working(&started.proposed_sets, "squat");
-        let ended = app.now + 60;
+        let ended = app.now_ms + 60_000;
         let state = batch(
             &mut app,
             vec![complete_set(
@@ -4320,13 +4281,13 @@ mod set_types {
         .workout_state
         .unwrap();
         let done = state.completed_sets[0].clone();
-        app.now = ended + 60;
+        app.now_ms = ended + 60_000;
         let state = batch(&mut app, vec![edit(&done, sets[0].target_reps - 1)])
             .workout_state
             .unwrap();
-        assert_eq!(state.completed_sets[0].rest_until, ended + 300);
+        assert_eq!(state.completed_sets[0].rest_until_ms, ended + 300_000);
         let snap = state.state_snapshot.unwrap();
-        assert_eq!(snap.rest_until, ended + 300, "4:00 left, not 5:00");
+        assert_eq!(snap.rest_until_ms, ended + 300_000, "4:00 left, not 5:00");
     }
 
     /// A miss rest under the set's usual one never shortens it.
@@ -4335,7 +4296,7 @@ mod set_types {
         let mut app = on_miss(serde_json::json!({ "rest_seconds": 30 }));
         let started = start(&mut app, &["squat"]);
         let sets = working(&started.proposed_sets, "squat");
-        let at = NOW + 60;
+        let at = NOW + 60_000;
         let state = batch(
             &mut app,
             vec![complete_set(&sets[0], 3, sets[0].target_weight, at)],
@@ -4343,8 +4304,8 @@ mod set_types {
         .workout_state
         .unwrap();
         assert_eq!(
-            state.completed_sets[0].rest_until,
-            at + sets[0].rest_seconds as i64,
+            state.completed_sets[0].rest_until_ms,
+            at + sets[0].rest_seconds as i64 * 1000,
             "the usual rest, not 30 s"
         );
     }
@@ -4358,7 +4319,12 @@ mod set_types {
         let sets = working(&started.proposed_sets, "squat");
         let state = batch(
             &mut app,
-            vec![complete_set(&sets[0], 2, sets[0].target_weight, NOW + 60)],
+            vec![complete_set(
+                &sets[0],
+                2,
+                sets[0].target_weight,
+                NOW + 60_000,
+            )],
         )
         .workout_state
         .unwrap();
@@ -4509,7 +4475,7 @@ mod set_types {
         let mut done = Vec::new();
         for set in &order[..n - 2] {
             done.push(complete_set(set, set.target_reps, set.target_weight, t));
-            t += 60;
+            t += 60_000;
         }
         let bench_last = order[n - 2];
         done.push(complete_set(
@@ -4525,7 +4491,7 @@ mod set_types {
             .iter()
             .find(|c| c.proposed_set_id == bench_last.id)
             .unwrap();
-        assert_eq!(last.rest_until, t + 15);
+        assert_eq!(last.rest_until_ms, t + 15_000);
     }
 
     /// EMOM: each set starts its interval after the last one started.
@@ -4541,7 +4507,7 @@ mod set_types {
             vec![mutation(Mutation::StartSet(StartSetRequest {
                 workout_id: started.id.clone(),
                 proposed_set_id: sets[0].id.clone(),
-                started_at: NOW,
+                started_at_ms: NOW,
             }))],
         );
         batch(
@@ -4550,11 +4516,11 @@ mod set_types {
                 &sets[0],
                 sets[0].target_reps,
                 sets[0].target_weight,
-                NOW + 20,
+                NOW + 20_000,
             )],
         );
         let record = app.account.workout(&started.id).unwrap();
-        assert_eq!(record.completed_sets[0].rest_until, NOW + 60);
+        assert_eq!(record.completed_sets[0].rest_until_ms, NOW + 60_000);
     }
 
     /// A lift with effort targets asks once, after its last set with one;
@@ -4582,7 +4548,7 @@ mod set_types {
             .map(|w| w.effort_question_set_id.clone());
         assert_eq!(open.as_deref(), Some(""), "the top set has no target");
         // Back-offs before the last don't ask.
-        let mut t = NOW + 200;
+        let mut t = NOW + 200_000;
         for set in &sets[1..sets.len() - 1] {
             let response = batch(&mut app, vec![complete_set(set, 8, set.target_weight, t)]);
             assert_eq!(
@@ -4593,7 +4559,7 @@ mod set_types {
                 Some(""),
                 "only the lift's last set with a target asks"
             );
-            t += 200;
+            t += 200_000;
         }
         let last = sets.last().unwrap().clone();
         let response = batch(
@@ -4698,7 +4664,7 @@ mod set_types {
         let before = home(&mut app)
             .volume
             .iter()
-            .find(|v| v.muscle == MuscleGroup::Chest as i32)
+            .find(|v| v.key == "chest")
             .map_or(0.0, |v| v.completed_sets_7d);
         let started = start(&mut app, &["bench_press"]);
         let mains = working(&started.proposed_sets, "bench_press")
@@ -4720,7 +4686,7 @@ mod set_types {
         let after = home(&mut app)
             .volume
             .iter()
-            .find(|v| v.muscle == MuscleGroup::Chest as i32)
+            .find(|v| v.key == "chest")
             .map_or(0.0, |v| v.completed_sets_7d);
         assert!(
             (after - before - (mains + 2.0 * 0.5)).abs() < 1e-3,

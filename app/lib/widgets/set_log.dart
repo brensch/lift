@@ -22,19 +22,20 @@ import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import 'common/flat.dart';
 
-/// The gap between a set that ended at [ended] (unix seconds) with its rest
-/// running to [restUntil] and the next set, begun at [began]: resting until
-/// the rest ran out (or the next set began, if sooner), yapping after. A set
-/// with no rest after it ([restUntil] at or before [ended]) is all yapping.
-/// The same split as the core's workout summary and the heart chart's bands.
+/// The gap, in ms, between a set that ended at [endedMs] (unix ms) with its
+/// rest running to [restUntilMs] and the next set, begun at [beganMs]:
+/// resting until the rest ran out (or the next set began, if sooner),
+/// yapping after. A set with no rest after it ([restUntilMs] at or before
+/// [endedMs]) is all yapping. The same split as the core's workout summary
+/// and the heart chart's bands.
 ({int rest, int yap}) splitGap({
-  required int ended,
-  required int restUntil,
-  required int began,
+  required int endedMs,
+  required int restUntilMs,
+  required int beganMs,
 }) {
-  final restEnd = min(max(restUntil, ended), began);
-  final rest = restEnd - ended;
-  return (rest: rest > 0 ? rest : 0, yap: began - restEnd);
+  final restEnd = min(max(restUntilMs, endedMs), beganMs);
+  final rest = restEnd - endedMs;
+  return (rest: rest > 0 ? rest : 0, yap: beganMs - restEnd);
 }
 
 class SetLog extends StatelessWidget {
@@ -73,12 +74,12 @@ class SetLog extends StatelessWidget {
     final proposedById = <String, ProposedSet>{
       for (final p in proposedSets) p.id: p,
     };
-    final done = completedSets.where((c) => c.endedAt.toInt() > 0).toList()
-      ..sort((a, b) => b.endedAt.compareTo(a.endedAt));
+    final done = completedSets.where((c) => c.endedAtMs.toInt() > 0).toList()
+      ..sort((a, b) => b.endedAtMs.compareTo(a.endedAtMs));
 
     // Newest first, as the sets are: each goes over the sets done before
     // it was written.
-    final byTime = [...notes]..sort((a, b) => b.at.compareTo(a.at));
+    final byTime = [...notes]..sort((a, b) => b.atMs.compareTo(a.atMs));
     Widget noteRow(WorkoutNote n) {
       final set = n.setId.isEmpty ? null : proposedById[n.setId];
       return _NoteRow(
@@ -93,29 +94,17 @@ class SetLog extends StatelessWidget {
       );
     }
 
-    // A row to write a note about the whole workout.
-    final aboutWorkout = <Widget>[
-      if (onWriteNote != null) ...[
-        FlatHeading(copy.workoutNotes.workoutHeading),
-        FlatRow(
-          icon: AppIcons.note,
-          label: copy.workoutNotes.addWorkout,
-          onTap: () => onWriteNote!(null, ''),
-        ),
-      ],
-    ];
     if (done.isEmpty) {
       final noteRows = [for (final n in byTime) noteRow(n)];
       if (!stickyHeader) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [...aboutWorkout, ...noteRows],
+          children: [...noteRows],
         );
       }
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ...aboutWorkout,
           ...noteRows,
           Expanded(child: _emptyState(context)),
         ],
@@ -134,16 +123,19 @@ class SetLog extends StatelessWidget {
     for (final c in done.reversed) {
       final prev = previous[c.workoutId];
       if (prev != null) {
-        final ended = prev.endedAt.toInt();
-        final began = c.startedAt.toInt() > 0
-            ? c.startedAt.toInt()
-            : c.endedAt.toInt();
+        final ended = prev.endedAtMs.toInt();
+        final began = c.startedAtMs.toInt() > 0
+            ? c.startedAtMs.toInt()
+            : c.endedAtMs.toInt();
         final gap = splitGap(
-          ended: ended,
-          restUntil: prev.restUntil.toInt(),
-          began: began,
+          endedMs: ended,
+          restUntilMs: prev.restUntilMs.toInt(),
+          beganMs: began,
         );
-        if (gap.rest > 0 || gap.yap > 0) gapBefore[c.id] = gap;
+        // Shown in whole seconds.
+        final rest = gap.rest ~/ 1000;
+        final yap = gap.yap ~/ 1000;
+        if (rest > 0 || yap > 0) gapBefore[c.id] = (rest: rest, yap: yap);
       }
       previous[c.workoutId] = c;
     }
@@ -162,7 +154,7 @@ class SetLog extends StatelessWidget {
         // The notes written since this set was done, newest first.
         for (
           ;
-          nextNote < byTime.length && byTime[nextNote].at >= c.endedAt;
+          nextNote < byTime.length && byTime[nextNote].atMs >= c.endedAtMs;
           nextNote++
         )
           noteRow(byTime[nextNote]),
@@ -191,7 +183,7 @@ class SetLog extends StatelessWidget {
     if (!stickyHeader) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [...aboutWorkout, heading, ...rows],
+        children: [heading, ...rows],
       );
     }
     return Column(
@@ -202,7 +194,7 @@ class SetLog extends StatelessWidget {
           child: ListView(
             physics: const ClampingScrollPhysics(),
             padding: const EdgeInsets.only(bottom: 16),
-            children: [...aboutWorkout, ...rows],
+            children: [...rows],
           ),
         ),
       ],
@@ -303,7 +295,7 @@ class _LogRow extends StatelessWidget {
     final target = proposed?.targetReps ?? completed.actualReps;
     final reps = completed.actualReps;
     final finished = DateTime.fromMillisecondsSinceEpoch(
-      completed.endedAt.toInt() * 1000,
+      completed.endedAtMs.toInt(),
     );
     String two(int n) => n.toString().padLeft(2, '0');
 
@@ -434,7 +426,7 @@ class _NoteRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final at = DateTime.fromMillisecondsSinceEpoch(note.at.toInt() * 1000);
+    final at = DateTime.fromMillisecondsSinceEpoch(note.atMs.toInt());
     String two(int n) => n.toString().padLeft(2, '0');
     return Material(
       color: Colors.transparent,

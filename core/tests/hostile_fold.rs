@@ -25,12 +25,11 @@ fn started(weight: f32) -> Event {
     Event {
         seq: 1,
         id: "w".into(),
-        at: 1_700_000_000,
+        at_ms: 1_700_000_000_000,
         fact: Fact::WorkoutStarted(WorkoutStarted {
             name: "Workout".into(),
             unit: 1,
-            started_at: 1_700_000_000,
-            exercises: vec!["squat".to_string()],
+            started_at_ms: 1_700_000_000_000,
             decisions: vec![ExerciseDecision {
                 exercise: "squat".to_string(),
                 sets: 3,
@@ -52,8 +51,8 @@ fn a_workout_started_at_an_absurd_weight_folds() {
     within_seconds("WorkoutStarted weight 1e12", || {
         let events = [started(1e12)];
         let account = Account::fold(&events);
-        let _ = schlift_core::session::partner_status(&events, 0, 0, 1_700_000_100);
-        let _ = View::new(&account, 1_700_000_100).list_workout_summaries();
+        let _ = schlift_core::session::partner_status(&events, 0, 0, 1_700_000_100_000);
+        let _ = View::new(&account, 1_700_000_100_000).list_workout_summaries();
     });
 }
 
@@ -65,7 +64,7 @@ fn an_exercise_adjusted_to_an_absurd_weight_folds() {
             Event {
                 seq: 2,
                 id: "a".into(),
-                at: 1_700_000_010,
+                at_ms: 1_700_000_010_000,
                 fact: Fact::ExerciseAdjusted(ExerciseAdjusted {
                     workout_id: "w".into(),
                     exercise: "squat".to_string(),
@@ -90,30 +89,16 @@ fn a_workout_started_with_absurdly_many_sets_folds() {
     });
 }
 
-/// Every time in the stored events (one of each fact) pushed to the ends of
-/// i64, in turn: differences between them saturate rather than overflow, so
+/// Every time in the stored events (one of each fact: every field named
+/// `*_ms`) pushed to the ends of i64, in turn: differences between them saturate rather than overflow, so
 /// a debug build doesn't panic and a release one doesn't wrap.
 #[test]
 fn times_at_the_ends_of_i64_fold() {
-    const TIMES: [&str; 12] = [
-        "at",
-        "completed_at",
-        "created_at",
-        "end_time",
-        "ended_at",
-        "lifting_started_at",
-        "rest_until",
-        "sampled_at",
-        "start_ms",
-        "start_time",
-        "started_at",
-        "updated_at",
-    ];
     fn push_out(value: &mut serde_json::Value, flip: &mut bool) {
         match value {
             serde_json::Value::Object(fields) => {
                 for (name, field) in fields.iter_mut() {
-                    if TIMES.contains(&name.as_str()) && field.is_i64() {
+                    if name.ends_with("_ms") && field.is_i64() {
                         *flip = !*flip;
                         *field = serde_json::json!(if *flip { i64::MIN } else { i64::MAX });
                     } else {
@@ -133,16 +118,16 @@ fn times_at_the_ends_of_i64_fold() {
         let events: Vec<Event> = serde_json::from_value(corpus).unwrap();
         let account = Account::fold(&events);
         // The clock is the phone's or the server's own, not the events'.
-        for now in [0, 1_700_000_000, 4_000_000_000] {
-            let view = View::new(&account, now);
-            let _ = view.home(45);
+        for now_ms in [0, 1_700_000_000_000, 4_000_000_000_000] {
+            let view = View::new(&account, now_ms);
+            let _ = view.home();
             let _ = view.list_workout_summaries();
             let _ = view.get_exercise_progress();
             let _ = view.get_active_workout();
             for workout in &account.workouts {
                 let _ = view.workout_response(&workout.workout.id);
             }
-            let _ = schlift_core::session::partner_status(&events, 0, 0, now);
+            let _ = schlift_core::session::partner_status(&events, 0, 0, now_ms);
         }
     }
 }

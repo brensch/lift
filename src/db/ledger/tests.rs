@@ -77,7 +77,7 @@ impl Phone {
                 .get(n)
                 .cloned();
             let Some(set) = set else { break };
-            let at = now + 60 * (n as i64 + 1);
+            let at = now + 60_000 * (n as i64 + 1);
             events.extend(self.write(at, |call| {
                 call.append_workout_mutations(AppendWorkoutMutationsRequest {
                     mutations: vec![WorkoutMutation {
@@ -87,7 +87,7 @@ impl Phone {
                                 proposed_set_id: set.id.clone(),
                                 actual_reps: 8,
                                 actual_weight: 0.0,
-                                completed_at: at,
+                                completed_at_ms: at,
                             },
                         )),
                     }],
@@ -98,18 +98,18 @@ impl Phone {
         if end {
             let samples: Vec<WorkoutHeartRatePoint> = (0..300)
                 .map(|n| WorkoutHeartRatePoint {
-                    sampled_at: now * 1000 + n * 2000,
+                    sampled_at_ms: now + n * 2000,
                     bpm: 110.0 + (n % 30) as f32,
                 })
                 .collect();
             let id = workout_id.clone();
-            events.extend(self.write(now + 900, |call| {
+            events.extend(self.write(now + 900_000, |call| {
                 call.record_heart_rate(&id, &samples).unwrap();
             }));
-            events.extend(self.write(now + 900, |call| {
+            events.extend(self.write(now + 900_000, |call| {
                 call.end_workout(EndWorkoutRequest {
                     workout_id: workout_id.clone(),
-                    ended_at: now + 900,
+                    ended_at_ms: now + 900_000,
                 })
                 .unwrap();
             }));
@@ -143,7 +143,7 @@ async fn a_workout_is_held_until_it_ends_then_written_once_with_its_snapshot() {
     let dir = dir();
     let db = open(&dir, holding()).await;
     let mut phone = Phone::new();
-    let now = now_unix() - 3600;
+    let now = now_ms() - 3_600_000;
     let events = phone.workout(now, 3, true);
     let (during, end) = events.split_at(events.len() - 2);
     db.buffer_events("u", during.to_vec(), true).await.unwrap();
@@ -180,11 +180,11 @@ async fn after_a_restart_the_phones_resend_and_each_event_is_placed_once() {
     let dir = dir();
     let db = open(&dir, holding()).await;
     let mut phone = Phone::new();
-    let now = now_unix() - 7200;
+    let now = now_ms() - 7_200_000;
     let first = phone.workout(now, 2, true);
     db.buffer_events("u", first.clone(), true).await.unwrap();
     written(&db, first.len() as i64).await;
-    let second = phone.workout(now + 3600, 2, false);
+    let second = phone.workout(now + 3_600_000, 2, false);
     db.buffer_events("u", second.clone(), false).await.unwrap();
     db.ledger.stop_writing();
     drop(db);
@@ -225,7 +225,7 @@ async fn normal_running_never_reads_the_event_files() {
     let dir = dir();
     let db = open(&dir, holding()).await;
     let mut phone = Phone::new();
-    let now = now_unix() - 7200;
+    let now = now_ms() - 7_200_000;
     let first = phone.workout(now, 2, true);
     db.buffer_events("u", first.clone(), true).await.unwrap();
     written(&db, first.len() as i64).await;
@@ -233,7 +233,7 @@ async fn normal_running_never_reads_the_event_files() {
     std::fs::rename(dir.join("events"), dir.join("events-away")).unwrap();
     std::fs::create_dir_all(dir.join("events")).unwrap();
     let db = open(&dir, holding()).await;
-    let second = phone.workout(now + 3600, 2, true);
+    let second = phone.workout(now + 3_600_000, 2, true);
     db.buffer_events("u", second.clone(), true).await.unwrap();
     let all = first.len() + second.len();
     written(&db, all as i64).await;
@@ -256,7 +256,7 @@ async fn past_the_memory_budget_workouts_are_written_early() {
     )
     .await;
     let mut phone = Phone::new();
-    let events = phone.workout(now_unix() - 600, 4, false);
+    let events = phone.workout(now_ms() - 600_000, 4, false);
     db.buffer_events("u", events.clone(), true).await.unwrap();
     // The workout runs on, but memory is short: written (and acked) now.
     written(&db, events.len() as i64).await;
@@ -268,7 +268,7 @@ async fn heart_rate_is_stored_typed_and_fetched_by_workout() {
     let dir = dir();
     let db = open(&dir, holding()).await;
     let mut phone = Phone::new();
-    let events = phone.workout(now_unix() - 3600, 1, true);
+    let events = phone.workout(now_ms() - 3_600_000, 1, true);
     let workout = events[0].id.clone();
     db.buffer_events("u", events.clone(), true).await.unwrap();
     written(&db, events.len() as i64).await;
@@ -277,7 +277,7 @@ async fn heart_rate_is_stored_typed_and_fetched_by_workout() {
     assert!(!recorded.is_empty());
     assert_eq!(
         beats.t_ms,
-        recorded.iter().map(|s| s.sampled_at).collect::<Vec<_>>()
+        recorded.iter().map(|s| s.sampled_at_ms).collect::<Vec<_>>()
     );
     assert_eq!(
         beats.bpm,
@@ -297,7 +297,7 @@ async fn a_snapshot_by_other_rules_is_folded_again_from_the_files() {
     let dir = dir();
     let db = open(&dir, holding()).await;
     let mut phone = Phone::new();
-    let events = phone.workout(now_unix() - 3600, 2, true);
+    let events = phone.workout(now_ms() - 3_600_000, 2, true);
     db.buffer_events("u", events.clone(), true).await.unwrap();
     written(&db, events.len() as i64).await;
     drop(db);
@@ -313,7 +313,7 @@ async fn a_snapshot_by_other_rules_is_folded_again_from_the_files() {
     let read = db.read_account("u", Clone::clone).await.unwrap();
     assert_eq!(read, Account::fold_without_heart_rate(&events));
     // The next write folds onto it and stamps it by these rules.
-    let more = phone.workout(now_unix() - 600, 1, true);
+    let more = phone.workout(now_ms() - 600_000, 1, true);
     db.buffer_events("u", more.clone(), true).await.unwrap();
     written(&db, (events.len() + more.len()) as i64).await;
     let (snapshot, _, _) = db.snapshot_now("u").await.unwrap();
@@ -324,7 +324,7 @@ async fn a_snapshot_by_other_rules_is_folded_again_from_the_files() {
 async fn a_push_to_an_account_that_isnt_there_fails() {
     let db = open(&dir(), holding()).await;
     let mut phone = Phone::new();
-    let events = phone.workout(now_unix() - 600, 1, true);
+    let events = phone.workout(now_ms() - 600_000, 1, true);
     assert!(db.push_events("nobody", events.clone()).await.is_err());
     db.push_events("u", events[..2].to_vec()).await.unwrap();
     db.delete_user_account_and_data("u").await.unwrap();
@@ -334,70 +334,133 @@ async fn a_push_to_an_account_that_isnt_there_fails() {
         .is_err());
 }
 
-/// An old database's events move into the files, each account with its
-/// snapshot, and the table goes.
+/// An event as stored before 1.0: times in unix seconds, `at` for the
+/// event's own, and a start's `exercises`.
+fn before_1_0(event: &Event) -> serde_json::Value {
+    fn walk(value: &mut serde_json::Value) {
+        match value {
+            serde_json::Value::Object(map) => {
+                for (from, to) in [
+                    ("at_ms", "at"),
+                    ("started_at_ms", "started_at"),
+                    ("completed_at_ms", "completed_at"),
+                    ("ended_at_ms", "ended_at"),
+                ] {
+                    if let Some(ms) = map.remove(from) {
+                        map.insert(to.into(), (ms.as_i64().unwrap() / 1000).into());
+                    }
+                }
+                map.values_mut().for_each(walk);
+            }
+            serde_json::Value::Array(items) => items.iter_mut().for_each(walk),
+            _ => {}
+        }
+    }
+    let mut value = serde_json::to_value(event).unwrap();
+    walk(&mut value);
+    if let Some(started) = value.get_mut("WorkoutStarted") {
+        started["exercises"] = serde_json::json!(["pull_up"]);
+    }
+    value
+}
+
+/// The move to 1.0: the files' events, as stored before it, are written
+/// again in ms, numbered from 1, with a snapshot by these rules; the old
+/// files are set aside, and it runs once.
 #[tokio::test]
-async fn events_move_in_from_sqlite_with_their_snapshots() {
+async fn events_move_to_1_0_once() {
     let dir = dir();
-    std::fs::create_dir_all(&dir).unwrap();
-    let pool = sqlx::SqlitePool::connect(&format!(
-        "sqlite://{}/server.sqlite?mode=rwc",
-        dir.display()
-    ))
-    .await
-    .unwrap();
-    crate::db::migrate::migrate(&pool).await.unwrap();
-    sqlx::query(
-        "INSERT INTO users (id, username, invite_token, created_at, emoji, color_hex)
-         VALUES ('u', 'u', 'i', 0, '', '')",
-    )
-    .execute(&pool)
-    .await
-    .unwrap();
+    drop(open(&dir, holding()).await);
     let mut phone = Phone::new();
-    let events = phone.workout(now_unix() - 3600, 3, true);
-    for (n, event) in events.iter().enumerate() {
-        let mut event = event.clone();
-        event.seq = n as i64 + 1;
-        sqlx::query("INSERT INTO account_events (user_id, seq, id, event) VALUES ('u', ?, ?, ?)")
-            .bind(event.seq)
-            .bind(&event.id)
-            .bind(serde_json::to_string(&event).unwrap())
+    // Whole seconds, as times before 1.0 were.
+    let now = (now_ms() - 3_600_000) / 1000 * 1000;
+    let mut events = phone.workout(now, 2, true);
+    let rows: Vec<files::Row> = events
+        .iter()
+        .enumerate()
+        .map(|(n, event)| files::Row {
+            user_id: "u".into(),
+            // Seqs as an old account had them, not from 1.
+            seq: n as i64 + 10,
+            id: event.id.clone(),
+            at_ms: event.at_ms / 1000,
+            kind: event.fact.name().to_string(),
+            workout_id: event.workout_id().unwrap_or_default().to_string(),
+            heart_rate: is_heart_rate(event),
+            event: before_1_0(event).to_string(),
+        })
+        .collect();
+    let old = "old/o-000000.parquet";
+    files::write_events(&dir.join("events").join(old), &rows, 3).unwrap();
+    let pool = sqlx::SqlitePool::connect(&format!("sqlite://{}/server.sqlite", dir.display()))
+        .await
+        .unwrap();
+    for span in files::spans(&rows) {
+        sqlx::query("INSERT INTO event_files (file, user_id, min_seq, max_seq, events) VALUES (?, ?, ?, ?, ?)")
+            .bind(old)
+            .bind(&span.user_id)
+            .bind(span.min_seq)
+            .bind(span.max_seq)
+            .bind(span.events)
             .execute(&pool)
             .await
             .unwrap();
     }
+    sqlx::query(
+        "INSERT INTO account_snapshots (user_id, seq, fold, state, updated_at)
+         VALUES ('u', ?, 'before 1.0', x'', 0)",
+    )
+    .bind(rows.len() as i64 + 9)
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query("INSERT INTO ledger_rewrites (name) VALUES ('1.0')")
+        .execute(&pool)
+        .await
+        .unwrap();
     pool.close().await;
+
     let db = open(&dir, holding()).await;
-    assert_eq!(db.head("u").await.unwrap(), events.len() as i64);
+    for (n, event) in events.iter_mut().enumerate() {
+        event.seq = n as i64 + 1;
+    }
+    let stored = db.events_after("u", 0, i64::MAX).await.unwrap();
     assert_eq!(
-        db.read_account("u", Clone::clone).await.unwrap(),
-        Account::fold_without_heart_rate(&events)
+        stored.iter().map(|e| (e.seq, e.at_ms)).collect::<Vec<_>>(),
+        events.iter().map(|e| (e.seq, e.at_ms)).collect::<Vec<_>>(),
+        "seqs from 1, times in ms"
     );
+    let read = db.read_account("u", Clone::clone).await.unwrap();
+    assert_eq!(read, Account::fold_without_heart_rate(&events));
+    assert_eq!(read, without_heart_rate(&phone.account));
+    let (snapshot, seq, last_id) = db.snapshot_now("u").await.unwrap();
     assert_eq!(
-        db.events_after("u", 0, i64::MAX).await.unwrap().len(),
-        events.len()
+        (seq, last_id),
+        (events.len() as i64, events.last().unwrap().id.clone())
     );
-    // Its heart rate, by workout, as written since.
-    let workout = events[0].id.clone();
-    let beats = db.workout_heart_rate("u", &workout).await.unwrap().unwrap();
-    assert_eq!(
-        beats.t_ms,
-        phone
-            .account
-            .workout(&workout)
-            .unwrap()
-            .heart_rate
-            .iter()
-            .map(|s| s.sampled_at)
-            .collect::<Vec<_>>()
+    assert_eq!(schlift_core::snapshot::restore(&snapshot).unwrap().0, read);
+    let fold: String = sqlx::query_scalar("SELECT fold FROM account_snapshots WHERE user_id = 'u'")
+        .fetch_one(&db.read_pool)
+        .await
+        .unwrap();
+    assert_eq!(fold, schlift_core::FOLD);
+    let done: i64 = sqlx::query_scalar("SELECT done_at FROM ledger_rewrites WHERE name = '1.0'")
+        .fetch_one(&db.read_pool)
+        .await
+        .unwrap();
+    assert!(done > 0);
+    let events_dir = dir.join("events");
+    assert!(
+        events_dir.join(files::ORPHANED).join(old).exists(),
+        "the old file is set aside"
     );
-    let table: i64 =
-        sqlx::query_scalar("SELECT COUNT(*) FROM sqlite_master WHERE name = 'account_events'")
-            .fetch_one(&db.read_pool)
-            .await
-            .unwrap();
-    assert_eq!(table, 0);
+    let written = files::list(&events_dir).unwrap();
+    drop(db);
+
+    // Opened again, nothing moves.
+    let db = open(&dir, holding()).await;
+    assert_eq!(files::list(&events_dir).unwrap(), written);
+    assert_eq!(db.read_account("u", Clone::clone).await.unwrap(), read);
 }
 
 /// Compaction merges closed hours' and days' batch files into one: the
@@ -411,7 +474,7 @@ async fn compaction_changes_the_files_and_nothing_else() {
     let mut all = Vec::new();
     let mut workouts = Vec::new();
     for n in 0..4 {
-        let events = phone.workout(now_unix() - 4 * 3600 + n * 1000, 1, true);
+        let events = phone.workout(now_ms() - 4 * 3_600_000 + n * 1_000_000, 1, true);
         workouts.push(events[0].id.clone());
         all.extend(events.clone());
         db.buffer_events("u", events, true).await.unwrap();
@@ -461,10 +524,10 @@ async fn a_deleted_accounts_rows_leave_the_files_on_compaction() {
     let mut u_all = Vec::new();
     let mut v_all = Vec::new();
     for n in 0..3 {
-        let ue = up.workout(now_unix() - 4 * 3600 + n * 1000, 1, true);
+        let ue = up.workout(now_ms() - 4 * 3_600_000 + n * 1_000_000, 1, true);
         u_all.extend(ue.clone());
         db.buffer_events("u", ue, true).await.unwrap();
-        let ve = vp.workout(now_unix() - 4 * 3600 + n * 1000, 1, true);
+        let ve = vp.workout(now_ms() - 4 * 3_600_000 + n * 1_000_000, 1, true);
         v_all.extend(ve.clone());
         db.buffer_events("v", ve, true).await.unwrap();
     }
@@ -537,7 +600,7 @@ async fn a_workout_started_before_a_restart_is_still_held_until_it_ends() {
     let dir = dir();
     let db = open(&dir, holding()).await;
     let mut phone = Phone::new();
-    let events = phone.workout(now_unix() - 3600, 3, true);
+    let events = phone.workout(now_ms() - 3_600_000, 3, true);
     let (start, rest) = events.split_at(3);
     db.buffer_events("u", start.to_vec(), true).await.unwrap();
     db.flush().await.unwrap();
@@ -562,7 +625,7 @@ async fn a_file_no_index_names_is_set_aside_at_start() {
     let dir = dir();
     let db = open(&dir, holding()).await;
     let mut phone = Phone::new();
-    let events = phone.workout(now_unix() - 3600, 2, true);
+    let events = phone.workout(now_ms() - 3_600_000, 2, true);
     db.buffer_events("u", events.clone(), true).await.unwrap();
     written(&db, events.len() as i64).await;
     let written_files = files::list(&db.ledger.events_dir()).unwrap();
@@ -589,7 +652,7 @@ async fn an_account_without_its_snapshot_is_folded_from_the_files() {
     let dir = dir();
     let db = open(&dir, holding()).await;
     let mut phone = Phone::new();
-    let events = phone.workout(now_unix() - 3600, 2, true);
+    let events = phone.workout(now_ms() - 3_600_000, 2, true);
     db.buffer_events("u", events.clone(), true).await.unwrap();
     written(&db, events.len() as i64).await;
     drop(db);
@@ -615,7 +678,7 @@ async fn an_account_that_cant_be_written_doesnt_stop_the_others() {
     let db = open(&dir, holding()).await;
     db.create_user_with_id("v", "v").await.unwrap();
     let (mut mine, mut theirs) = (Phone::new(), Phone::new());
-    let first = mine.workout(now_unix() - 7200, 1, true);
+    let first = mine.workout(now_ms() - 7_200_000, 1, true);
     db.buffer_events("u", first.clone(), true).await.unwrap();
     written(&db, first.len() as i64).await;
     drop(db);
@@ -630,8 +693,8 @@ async fn an_account_that_cant_be_written_doesnt_stop_the_others() {
     pool.close().await;
     let db = open(&dir, holding()).await;
     // Both end a workout in the same batch: v's is written, u's is held.
-    let more = mine.workout(now_unix() - 3600, 1, true);
-    let other = theirs.workout(now_unix() - 3600, 1, true);
+    let more = mine.workout(now_ms() - 3_600_000, 1, true);
+    let other = theirs.workout(now_ms() - 3_600_000, 1, true);
     db.buffer_events("u", more, true).await.unwrap();
     db.buffer_events("v", other.clone(), true).await.unwrap();
     for _ in 0..200 {
@@ -649,7 +712,7 @@ async fn a_push_planning_more_sets_than_any_workout_holds_is_refused() {
     let dir = dir();
     let db = open(&dir, holding()).await;
     let mut phone = Phone::new();
-    let mut events = phone.workout(now_unix() - 600, 0, false);
+    let mut events = phone.workout(now_ms() - 600_000, 0, false);
     let workout_id = events[0].id.clone();
     // Fifty-one adjusts of a hundred sets: past what's held at once.
     for n in 0..51 {

@@ -91,6 +91,7 @@ impl ServerDb {
             return Ok(0);
         }
         let live: Vec<Event> = taken.iter().map(|e| (**e).clone()).collect();
+        crate::discord::events_taken(self, user_id, &live);
         self.notify(
             Topic::User(user_id.to_string()),
             Change::Live(live.as_slice().into()),
@@ -104,6 +105,7 @@ impl ServerDb {
     pub async fn push_events(&self, user_id: &str, events: Vec<Event>) -> DbResult<Vec<Event>> {
         let placed = self.ledger.push_now(user_id, events).await?;
         if !placed.is_empty() {
+            crate::discord::events_taken(self, user_id, &placed);
             let live: Vec<Event> = placed
                 .iter()
                 .map(|e| Event {

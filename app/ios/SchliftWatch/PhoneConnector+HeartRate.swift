@@ -3,7 +3,7 @@ import WatchConnectivity
 import WatchKit
 
 extension PhoneConnector {
-    func bufferAndFlushHRSample(_ sample: Workout_V1_HeartRateSample) {
+    func bufferAndFlushHRSample(_ sample: Workout_V1_WorkoutHeartRatePoint) {
         hrLock.lock()
         let workoutID = pendingHRWorkoutID
         pendingHRSamples.append(sample)
@@ -16,7 +16,7 @@ extension PhoneConnector {
         var batch = Workout_V1_WearSensorBatch()
         batch.batchID = UUID().uuidString
         batch.workoutID = workoutID
-        batch.heartRateSamples = samples
+        batch.heartRate = samples
 
         enqueueSensorBatch(batch)
     }

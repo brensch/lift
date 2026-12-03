@@ -14,7 +14,7 @@ use schlift_core::api::{self, Call};
 use schlift_core::events::Event;
 use schlift_core::pb::{GetHomeRequest, GetWorkoutRequest};
 use schlift_native::store::{Store, PUSH_EVENTS};
-use schlift_testkit::{onboard, workout, Lifter, BUDGET_MINUTES};
+use schlift_testkit::{onboard, workout, Lifter};
 use std::collections::HashSet;
 use std::path::Path;
 
@@ -97,7 +97,7 @@ impl Device {
             .log
             .get(after..upto.clamp((after + 1).min(head), head))
             .map_or(Vec::new(), <[Event]>::to_vec);
-        self.connected = self.store.receive(events, head as i64).is_ok() && after <= head;
+        self.connected = self.store.receive(events).is_ok() && after <= head;
         self.connected
     }
 }
@@ -113,14 +113,7 @@ fn reads(account: &Account, now: i64) -> Vec<Vec<u8>> {
         .map(|w| w.id)
         .unwrap_or_default();
     let mut out: Vec<Vec<u8>> = [
-        (
-            "GetHome",
-            GetHomeRequest {
-                budget_minutes: BUDGET_MINUTES,
-                ..Default::default()
-            }
-            .encode_to_vec(),
-        ),
+        ("GetHome", GetHomeRequest::default().encode_to_vec()),
         ("ListWorkoutSummaries", Vec::new()),
         ("GetExerciseProgress", Vec::new()),
         ("GetSettings", Vec::new()),
@@ -137,14 +130,7 @@ fn reads(account: &Account, now: i64) -> Vec<Vec<u8>> {
 
 fn store_reads(store: &mut Store, now: i64) -> Vec<Vec<u8>> {
     let mut out: Vec<Vec<u8>> = [
-        (
-            "GetHome",
-            GetHomeRequest {
-                budget_minutes: BUDGET_MINUTES,
-                ..Default::default()
-            }
-            .encode_to_vec(),
-        ),
+        ("GetHome", GetHomeRequest::default().encode_to_vec()),
         ("ListWorkoutSummaries", Vec::new()),
         ("GetExerciseProgress", Vec::new()),
         ("GetSettings", Vec::new()),
@@ -187,7 +173,7 @@ fn check(device: &mut Device, n: usize, now: i64, step: &str) {
 fn run(seed: u64) {
     let mut rng = StdRng::seed_from_u64(seed);
     let mut server = Server::default();
-    let mut now = 1_780_000_000;
+    let mut now = 1_780_000_000_000;
     let mut devices: Vec<Device> = (0..DEVICES)
         .map(|n| Device {
             store: Store::open(Path::new(":memory:"), USER, "").unwrap(),
@@ -208,7 +194,7 @@ fn run(seed: u64) {
     let mut lost: HashSet<String> = HashSet::new();
     for step in 0..STEPS {
         let n = rng.gen_range(0..DEVICES);
-        now += rng.gen_range(60..20_000);
+        now += rng.gen_range(60..20_000) * 1000;
         let roll = rng.gen_range(0..20);
         if roll == 0 {
             // The server restored from an older backup: every stream ends.
@@ -264,10 +250,7 @@ fn run(seed: u64) {
                 let confirmed = device.store.confirmed().unwrap() as usize;
                 let upto = rng.gen_range(confirmed..=server.log.len());
                 let events = server.log[confirmed..upto].to_vec();
-                device
-                    .store
-                    .receive(events, server.log.len() as i64)
-                    .unwrap();
+                device.store.receive(events).unwrap();
                 "a receive"
             }
             // A new stream: its first message, a piece or all of it.
@@ -301,7 +284,7 @@ fn run(seed: u64) {
             let confirmed = device.store.confirmed().unwrap() as usize;
             device
                 .store
-                .receive(server.log[confirmed..].to_vec(), server.log.len() as i64)
+                .receive(server.log[confirmed..].to_vec())
                 .unwrap();
         }
         if server.log.len() == before {
