@@ -20,13 +20,15 @@ pub fn compute_workout_summary(
 
     // Chronological done sets, so rest can be capped at when the next set was
     // done.
-    let mut ordered: Vec<&CompletedSet> =
-        completed_sets.iter().filter(|c| c.ended_at != 0).collect();
-    ordered.sort_by_key(|c| c.ended_at);
+    let mut ordered: Vec<&CompletedSet> = completed_sets
+        .iter()
+        .filter(|c| c.ended_at_ms != 0)
+        .collect();
+    ordered.sort_by_key(|c| c.ended_at_ms);
 
-    let mut resting_seconds: i64 = 0;
-    let mut yapping_seconds: i64 = 0;
-    let mut lifting_seconds: i64 = 0;
+    let mut resting_ms: i64 = 0;
+    let mut yapping_ms: i64 = 0;
+    let mut lifting_ms: i64 = 0;
     let mut total_volume: f32 = 0.0;
     let mut ex_index: HashMap<String, usize> = HashMap::new();
     let mut exercises: Vec<ExerciseSummary> = Vec::new();
@@ -41,37 +43,37 @@ pub fn compute_workout_summary(
         // When the next set began: its Start, or its Done if it was never
         // started. Rest and yapping both stop there, and at workout end.
         let cap = |t: i64| {
-            if workout.end_time != 0 {
-                t.min(workout.end_time)
+            if workout.ended_at_ms != 0 {
+                t.min(workout.ended_at_ms)
             } else {
                 t
             }
         };
         let next_start = ordered.get(i + 1).map(|next| {
-            cap(if next.started_at > 0 {
-                next.started_at
+            cap(if next.started_at_ms > 0 {
+                next.started_at_ms
             } else {
-                next.ended_at
+                next.ended_at_ms
             })
         });
 
         // Lifting — Start to Done, for a set that was started.
-        if c.started_at > 0 && c.ended_at > c.started_at {
-            lifting_seconds += c.ended_at - c.started_at;
+        if c.started_at_ms > 0 && c.ended_at_ms > c.started_at_ms {
+            lifting_ms += c.ended_at_ms - c.started_at_ms;
         }
 
         // Resting — Done to the rest's end, cut short by the next set.
-        let rest_end = cap(next_start.map_or(c.rest_until, |n| n.min(c.rest_until)));
-        if rest_end > c.ended_at {
-            resting_seconds = resting_seconds.saturating_add(rest_end.saturating_sub(c.ended_at));
+        let rest_end = cap(next_start.map_or(c.rest_until_ms, |n| n.min(c.rest_until_ms)));
+        if rest_end > c.ended_at_ms {
+            resting_ms = resting_ms.saturating_add(rest_end.saturating_sub(c.ended_at_ms));
         }
 
         // Yapping — once the rest has run out, until the next set began.
         // The last set has none.
         if let Some(next_start) = next_start {
-            let yap_start = c.rest_until.max(c.ended_at);
+            let yap_start = c.rest_until_ms.max(c.ended_at_ms);
             if next_start > yap_start {
-                yapping_seconds += next_start - yap_start;
+                yapping_ms += next_start - yap_start;
             }
         }
 
@@ -104,8 +106,8 @@ pub fn compute_workout_summary(
         }
     }
 
-    let duration_seconds = if workout.end_time != 0 && workout.start_time != 0 {
-        workout.end_time.saturating_sub(workout.start_time)
+    let duration_ms = if workout.ended_at_ms != 0 && workout.started_at_ms != 0 {
+        workout.ended_at_ms.saturating_sub(workout.started_at_ms)
     } else {
         0
     };
@@ -118,10 +120,10 @@ pub fn compute_workout_summary(
 
     WorkoutSummary {
         total_volume,
-        duration_seconds,
-        resting_seconds,
-        yapping_seconds,
-        lifting_seconds,
+        duration_ms,
+        resting_ms,
+        yapping_ms,
+        lifting_ms,
         exercises,
     }
 }
@@ -156,7 +158,7 @@ pub fn compute_exercise_progress(
     let mut series: Vec<ExerciseProgress> = Vec::new();
 
     let mut ordered: Vec<&WorkoutRecord> = workouts.to_vec();
-    ordered.sort_by_key(|r| r.workout.start_time);
+    ordered.sort_by_key(|r| r.workout.started_at_ms);
 
     for record in ordered {
         let (workout, proposed, completed) = (
@@ -169,7 +171,7 @@ pub fn compute_exercise_progress(
 
         let mut per_ex: BTreeMap<&str, Acc> = BTreeMap::new();
         for c in completed {
-            if c.ended_at == 0 {
+            if c.ended_at_ms == 0 {
                 continue;
             }
             let p = match proposed_by_id.get(c.proposed_set_id.as_str()) {
@@ -206,7 +208,7 @@ pub fn compute_exercise_progress(
                 series.len() - 1
             });
             series[idx].points.push(ExerciseProgressPoint {
-                date: workout.start_time,
+                date_ms: workout.started_at_ms,
                 workout_id: workout.id.clone(),
                 top_weight: a.top_weight,
                 top_reps: a.top_reps,
@@ -250,7 +252,7 @@ pub fn is_passed_warmup(
 pub fn is_done(proposed_set_id: &str, completed_sets: &[CompletedSet]) -> bool {
     completed_sets
         .iter()
-        .any(|c| c.proposed_set_id == proposed_set_id && c.ended_at > 0)
+        .any(|c| c.proposed_set_id == proposed_set_id && c.ended_at_ms > 0)
 }
 
 /// A calibration set of an exercise never done before, not being lifted:
@@ -293,13 +295,19 @@ mod summary_tests {
             ..Default::default()
         }
     }
-    fn completed(pid: &str, reps: i32, weight: f32, ended: i64, rest_until: i64) -> CompletedSet {
+    fn completed(
+        pid: &str,
+        reps: i32,
+        weight: f32,
+        ended: i64,
+        rest_until_ms: i64,
+    ) -> CompletedSet {
         CompletedSet {
             proposed_set_id: pid.to_string(),
             actual_reps: reps,
             actual_weight: weight,
-            ended_at: ended,
-            rest_until,
+            ended_at_ms: ended,
+            rest_until_ms,
             ..Default::default()
         }
     }
@@ -308,8 +316,8 @@ mod summary_tests {
     fn summary_excludes_warmups_from_volume_but_counts_their_time() {
         // Real timestamps (never 0 in practice). Base at t=1000.
         let workout = Workout {
-            start_time: 1000,
-            end_time: 1300,
+            started_at_ms: 1000,
+            ended_at_ms: 1300,
             ..Default::default()
         };
         let proposed_sets = vec![
@@ -337,12 +345,12 @@ mod summary_tests {
         // Rest counts every set, warmup included: warmup 1030..1060 = 30; set a
         // 1090..1150 but set b was done at 1130, so 40; set b 1130..1190 = 60.
         // Total 130.
-        assert_eq!(s.resting_seconds, 130);
+        assert_eq!(s.resting_ms, 130);
         // Yapping is what's left between sets once the rest has run out: the
         // warmup's rest ended at 1060 and set a was done at 1090, so 30; set
         // a was done before its rest ended; set b is the last set. Total 30.
-        assert_eq!(s.yapping_seconds, 30);
-        assert_eq!(s.duration_seconds, 300);
+        assert_eq!(s.yapping_ms, 30);
+        assert_eq!(s.duration_ms, 300);
     }
 
     #[test]
@@ -350,28 +358,28 @@ mod summary_tests {
         // a: started 1000, done 1030, rest to 1090. b: started 1100, done
         // 1130, rest to 1190.
         let workout = Workout {
-            start_time: 1000,
-            end_time: 1300,
+            started_at_ms: 1000,
+            ended_at_ms: 1300,
             ..Default::default()
         };
         let proposed_sets = vec![proposed("a", "squat", false), proposed("b", "squat", false)];
         let completed_sets = vec![
             CompletedSet {
-                started_at: 1000,
+                started_at_ms: 1000,
                 ..completed("a", 5, 100.0, 1030, 1090)
             },
             CompletedSet {
-                started_at: 1100,
+                started_at_ms: 1100,
                 ..completed("b", 5, 100.0, 1130, 1190)
             },
         ];
         let s = compute_workout_summary(&workout, &proposed_sets, &completed_sets);
         // Lifting: Start to Done, 30 + 30.
-        assert_eq!(s.lifting_seconds, 60);
+        assert_eq!(s.lifting_ms, 60);
         // Resting: a 1030..1090, b 1130..1190.
-        assert_eq!(s.resting_seconds, 120);
+        assert_eq!(s.resting_ms, 120);
         // Yapping: a's rest ended at 1090 and b was *started* at 1100.
-        assert_eq!(s.yapping_seconds, 10);
+        assert_eq!(s.yapping_ms, 10);
     }
 
     #[test]
@@ -379,8 +387,8 @@ mod summary_tests {
         // Rest ends at 1060; the next set's done time (1500) is after the
         // workout ended (1200), so yapping is 1060..1200 = 140.
         let workout = Workout {
-            start_time: 1000,
-            end_time: 1200,
+            started_at_ms: 1000,
+            ended_at_ms: 1200,
             ..Default::default()
         };
         let proposed_sets = vec![proposed("a", "squat", false), proposed("b", "squat", false)];
@@ -389,7 +397,7 @@ mod summary_tests {
             completed("b", 5, 100.0, 1500, 1560),
         ];
         let s = compute_workout_summary(&workout, &proposed_sets, &completed_sets);
-        assert_eq!(s.yapping_seconds, 140);
+        assert_eq!(s.yapping_ms, 140);
     }
 
     #[test]
@@ -397,23 +405,23 @@ mod summary_tests {
         let s = compute_workout_summary(&Workout::default(), &[], &[]);
         assert_eq!(s.total_volume, 0.0);
         assert!(s.exercises.is_empty());
-        assert_eq!(s.resting_seconds, 0);
-        assert_eq!(s.duration_seconds, 0);
+        assert_eq!(s.resting_ms, 0);
+        assert_eq!(s.duration_ms, 0);
     }
 
     #[test]
     fn rest_is_capped_at_workout_end() {
-        // The final set's rest runs past end_time: only the part inside the
+        // The final set's rest runs past ended_at_ms: only the part inside the
         // workout counts.
         let workout = Workout {
-            start_time: 1000,
-            end_time: 1200,
+            started_at_ms: 1000,
+            ended_at_ms: 1200,
             ..Default::default()
         };
         let proposed_sets = vec![proposed("a", "squat", false)];
         let completed_sets = vec![completed("a", 5, 100.0, 1180, 1300)];
         let s = compute_workout_summary(&workout, &proposed_sets, &completed_sets);
-        assert_eq!(s.resting_seconds, 20);
+        assert_eq!(s.resting_ms, 20);
     }
 
     fn record(id: &str, start: i64, sets: &[(ProposedSet, CompletedSet)]) -> WorkoutRecord {
@@ -421,8 +429,8 @@ mod summary_tests {
         WorkoutRecord::new(
             Workout {
                 id: id.to_string(),
-                start_time: start,
-                end_time: start + 600,
+                started_at_ms: start,
+                ended_at_ms: start + 600,
                 ..Default::default()
             },
             proposed_sets,

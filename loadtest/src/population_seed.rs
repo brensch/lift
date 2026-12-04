@@ -88,10 +88,20 @@ fn token_hash(token: &str) -> String {
         .collect()
 }
 
-fn now() -> i64 {
+fn now_since_epoch() -> std::time::Duration {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs() as i64)
+        .unwrap_or_default()
+}
+
+/// Now, in unix seconds: what the server's own rows keep.
+fn now() -> i64 {
+    i64::try_from(now_since_epoch().as_secs()).unwrap_or(i64::MAX)
+}
+
+/// Now, in unix ms: what accounts keep.
+fn now_ms() -> i64 {
+    i64::try_from(now_since_epoch().as_millis()).unwrap_or(i64::MAX)
 }
 
 /// The history every account holds, placed: 1, 2, … in order.
@@ -104,8 +114,9 @@ fn template(weeks: u32) -> Vec<Event> {
         "",
     )
     .expect("store");
-    let until = now() - 86_400;
-    let begin = until - i64::from(weeks) * 7 * 86_400 - 86_400;
+    const DAY_MS: i64 = 86_400_000;
+    let until = now_ms() - DAY_MS;
+    let begin = until - i64::from(weeks) * 7 * DAY_MS - DAY_MS;
     onboard(&mut store, begin).expect("onboard");
     let mut lifter = Lifter::new(7);
     history(&mut store, &mut lifter, weeks, 3, until).expect("history");
@@ -164,7 +175,9 @@ fn schema() -> Arc<Schema> {
         Field::new("user_id", DataType::Utf8, false),
         Field::new("seq", DataType::Int64, false),
         Field::new("id", DataType::Utf8, false),
-        Field::new("at", DataType::Int64, false),
+        Field::new("at_ms", DataType::Int64, false),
+        Field::new("kind", DataType::Utf8, false),
+        Field::new("workout_id", DataType::Utf8, false),
         Field::new("heart_rate", DataType::Boolean, false),
         Field::new("event", DataType::Utf8, false),
     ]))
@@ -178,7 +191,11 @@ fn write_file(path: &Path, users: &[String], events: &[Event], json: &[String]) 
     let user_col = StringArray::from_iter_values((0..rows).map(|i| users[i / per].as_str()));
     let seq_col = Int64Array::from_iter_values((0..rows).map(|i| events[i % per].seq));
     let id_col = StringArray::from_iter_values((0..rows).map(|i| events[i % per].id.as_str()));
-    let at_col = Int64Array::from_iter_values((0..rows).map(|i| events[i % per].at));
+    let at_col = Int64Array::from_iter_values((0..rows).map(|i| events[i % per].at_ms));
+    let kind_col = StringArray::from_iter_values((0..rows).map(|i| events[i % per].fact.name()));
+    let workout_col = StringArray::from_iter_values(
+        (0..rows).map(|i| events[i % per].workout_id().unwrap_or_default()),
+    );
     let hr_col = BooleanArray::from(
         (0..rows)
             .map(|i| matches!(events[i % per].fact, Fact::HeartRateRecorded(_)))
@@ -192,6 +209,8 @@ fn write_file(path: &Path, users: &[String], events: &[Event], json: &[String]) 
             Arc::new(seq_col),
             Arc::new(id_col),
             Arc::new(at_col),
+            Arc::new(kind_col),
+            Arc::new(workout_col),
             Arc::new(hr_col),
             Arc::new(event_col),
         ],

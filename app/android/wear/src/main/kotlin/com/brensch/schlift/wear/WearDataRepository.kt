@@ -2,7 +2,6 @@ package com.brensch.schlift.wear
 
 import android.content.Context
 import android.os.Build
-import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -27,16 +26,10 @@ object WearDataRepository {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     @Volatile
-    private var lastSnapshotReceivedElapsedRealtimeMs: Long = 0L
+    private var scheduledRestCompletionForRestUntilMs: Long = 0L
 
     @Volatile
-    private var lastSnapshotEmittedAtUnixMs: Long = 0L
-
-    @Volatile
-    private var scheduledRestCompletionForRestUntilUnix: Long = 0L
-
-    @Volatile
-    private var lastHapticForRestUntilUnix: Long = 0L
+    private var lastHapticForRestUntilMs: Long = 0L
     private var restCompletionJob: kotlinx.coroutines.Job? = null
 
     fun updateSnapshot(
@@ -46,12 +39,12 @@ object WearDataRepository {
         val previous = _snapshot.value
         // Drop-stale guard: out-of-order sends from the phone (unawaited
         // publishSnapshot + last-writer-wins native cache) could clobber newer
-        // state with an older snapshot. `emittedAt` is monotonic per workout.
-        val incomingEmittedAt = snapshot.emittedAt.toLong()
+        // state with an older snapshot. `emittedAtMs` is monotonic per workout.
+        val incomingEmittedAt = snapshot.emittedAtMs
         if (previous != null &&
             previous.workoutId == snapshot.workoutId &&
             incomingEmittedAt > 0L &&
-            incomingEmittedAt < previous.emittedAt.toLong()
+            incomingEmittedAt < previous.emittedAtMs
         ) {
             return
         }
@@ -59,23 +52,17 @@ object WearDataRepository {
             previous.workoutId != snapshot.workoutId ||
             previous.state != snapshot.state ||
             previous.actionsList.size != snapshot.actionsList.size ||
-            previous.youCard.stateLabel != snapshot.youCard.stateLabel ||
-            previous.youCard.timerText != snapshot.youCard.timerText
+            previous.youCard.stateLabel != snapshot.youCard.stateLabel
         ) {
             Log.d(
                 "SchliftWear",
                 "Snapshot update workoutId=${snapshot.workoutId} state=${snapshot.state} " +
-                    "actions=${snapshot.actionsList.size} stateLabel=${snapshot.youCard.stateLabel} " +
-                    "timer=${snapshot.youCard.timerText}",
+                    "actions=${snapshot.actionsList.size} stateLabel=${snapshot.youCard.stateLabel}",
             )
         }
-        // Re-anchor the clock only on a newer snapshot: the phone answers a
-        // snapshot request with the one it last sent, whose emittedAt can be
-        // long past (mid-rest, the rest's start).
-        if (incomingEmittedAt > lastSnapshotEmittedAtUnixMs) {
-            lastSnapshotReceivedElapsedRealtimeMs = SystemClock.elapsedRealtime()
-            lastSnapshotEmittedAtUnixMs = incomingEmittedAt
-        }
+        // One held since long before (the data layer's, read at start) is
+        // passed over: see PhoneClock.
+        PhoneClock.heard(incomingEmittedAt)
         _snapshot.value = snapshot
         reconcileRestCompletionAlert(context, snapshot)
     }
@@ -85,18 +72,18 @@ object WearDataRepository {
         snapshot: Wearable.WearWorkoutSnapshot,
     ) {
         if (snapshot.state == workout.v1.WorkoutOuterClass.WorkoutState.WORKOUT_STATE_RESTING &&
-            snapshot.restUntil.toLong() > 0L
+            snapshot.restUntilMs > 0L
         ) {
-            scheduleRestCompletionAlert(context.applicationContext, snapshot.restUntil.toLong())
+            scheduleRestCompletionAlert(context.applicationContext, snapshot.restUntilMs)
             return
         }
 
         // Not resting any more: if the rest that just ended was missed (watch asleep,
         // snapshot delayed), fire the haptic late within the catch-up window.
-        if (snapshot.restUntil.toLong() > 0L) {
+        if (snapshot.restUntilMs > 0L) {
             maybeCatchUpRestCompletionAlert(
                 context = context.applicationContext,
-                restUntilUnix = snapshot.restUntil.toLong(),
+                restUntilMs = snapshot.restUntilMs,
             )
         }
         cancelRestCompletionAlert()
@@ -104,69 +91,67 @@ object WearDataRepository {
 
     private fun scheduleRestCompletionAlert(
         context: Context,
-        restUntilUnix: Long,
+        restUntilMs: Long,
     ) {
-        if (restUntilUnix <= 0L) {
+        if (restUntilMs <= 0L) {
             cancelRestCompletionAlert()
             return
         }
-        if (restUntilUnix == lastHapticForRestUntilUnix) {
+        if (restUntilMs == lastHapticForRestUntilMs) {
             cancelRestCompletionAlert()
             return
         }
 
-        val nowMs = synchronizedNowUnixMillis()
-        val restUntilMs = restUntilUnix * 1000L
+        val nowMs = PhoneClock.nowMs()
         if (nowMs >= restUntilMs) {
-            maybeCatchUpRestCompletionAlert(context, restUntilUnix)
+            maybeCatchUpRestCompletionAlert(context, restUntilMs)
             cancelRestCompletionAlert()
             return
         }
 
-        if (restUntilUnix == scheduledRestCompletionForRestUntilUnix && restCompletionJob?.isActive == true) {
+        if (restUntilMs == scheduledRestCompletionForRestUntilMs && restCompletionJob?.isActive == true) {
             return
         }
 
         restCompletionJob?.cancel()
-        scheduledRestCompletionForRestUntilUnix = restUntilUnix
+        scheduledRestCompletionForRestUntilMs = restUntilMs
         restCompletionJob =
             scope.launch {
-                val delayMs = (restUntilMs - synchronizedNowUnixMillis()).coerceAtLeast(0L)
+                val delayMs = (restUntilMs - PhoneClock.nowMs()).coerceAtLeast(0L)
                 if (delayMs > 0L) {
                     delay(delayMs)
                 }
-                fireRestCompletionAlert(context, restUntilUnix)
+                fireRestCompletionAlert(context, restUntilMs)
             }
     }
 
     private fun maybeCatchUpRestCompletionAlert(
         context: Context,
-        restUntilUnix: Long,
+        restUntilMs: Long,
     ) {
-        if (restUntilUnix <= 0L || restUntilUnix == lastHapticForRestUntilUnix) return
-        val nowMs = synchronizedNowUnixMillis()
-        val restUntilMs = restUntilUnix * 1000L
+        if (restUntilMs <= 0L || restUntilMs == lastHapticForRestUntilMs) return
+        val nowMs = PhoneClock.nowMs()
         if (nowMs < restUntilMs) return
         if (nowMs - restUntilMs > REST_COMPLETION_CATCH_UP_WINDOW_MS) return
-        fireRestCompletionAlert(context, restUntilUnix)
+        fireRestCompletionAlert(context, restUntilMs)
     }
 
     private fun fireRestCompletionAlert(
         context: Context,
-        restUntilUnix: Long,
+        restUntilMs: Long,
     ) {
-        if (restUntilUnix <= 0L || restUntilUnix == lastHapticForRestUntilUnix) return
+        if (restUntilMs <= 0L || restUntilMs == lastHapticForRestUntilMs) return
         restCompletionJob?.cancel()
         restCompletionJob = null
-        scheduledRestCompletionForRestUntilUnix = 0L
-        lastHapticForRestUntilUnix = restUntilUnix
+        scheduledRestCompletionForRestUntilMs = 0L
+        lastHapticForRestUntilMs = restUntilMs
         playRestFinishedHaptic(context)
     }
 
     private fun cancelRestCompletionAlert() {
         restCompletionJob?.cancel()
         restCompletionJob = null
-        scheduledRestCompletionForRestUntilUnix = 0L
+        scheduledRestCompletionForRestUntilMs = 0L
     }
 
     private fun playRestFinishedHaptic(context: Context) {
@@ -187,15 +172,5 @@ object WearDataRepository {
 
     fun updateLatestBpm(bpm: Float?) {
         _latestBpm.value = bpm
-    }
-
-    fun synchronizedNowUnixMillis(): Long {
-        val emittedAt = lastSnapshotEmittedAtUnixMs
-        val receivedAt = lastSnapshotReceivedElapsedRealtimeMs
-        if (emittedAt <= 0L || receivedAt <= 0L) {
-            return System.currentTimeMillis()
-        }
-        val deltaMs = SystemClock.elapsedRealtime() - receivedAt
-        return emittedAt + deltaMs
     }
 }

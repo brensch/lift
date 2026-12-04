@@ -32,6 +32,9 @@ class FlatSection extends StatelessWidget {
   final String? label;
   final Widget child;
 
+  /// A pencil on the [label]'s band, to change what the section shows.
+  final VoidCallback? onEdit;
+
   /// The child runs edge to edge, from right under the [label]'s band to
   /// the divider (a chart, a grid whose vertical lines must meet both),
   /// instead of sitting in the margins.
@@ -42,6 +45,7 @@ class FlatSection extends StatelessWidget {
     this.label,
     required this.child,
     this.flush = false,
+    this.onEdit,
   });
 
   static const double margin = 16;
@@ -56,7 +60,7 @@ class FlatSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (label != null) FlatHeading(label!),
+          if (label != null) FlatHeading(label!, onEdit: onEdit),
           Padding(
             padding: flush
                 ? EdgeInsets.zero
@@ -283,7 +287,10 @@ class FlatRow extends StatelessWidget {
 class FlatHeading extends StatelessWidget {
   final String text;
 
-  const FlatHeading(this.text, {super.key});
+  /// A pencil at the band's right, to change what's under it.
+  final VoidCallback? onEdit;
+
+  const FlatHeading(this.text, {super.key, this.onEdit});
 
   @override
   Widget build(BuildContext context) {
@@ -298,7 +305,26 @@ class FlatHeading extends StatelessWidget {
             color: t.headingBand,
             border: Border(bottom: BorderSide(color: t.hairline)),
           ),
-          child: SectionLabel(text),
+          child: onEdit == null
+              ? SectionLabel(text)
+              : Row(
+                  children: [
+                    Expanded(child: SectionLabel(text)),
+                    // The whole band's height to tap, not just the icon.
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: onEdit,
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 24),
+                        child: Icon(
+                          AppIcons.edit,
+                          size: t.size.title,
+                          color: t.muted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
         ),
         // The top line a pixel up, over the hairline that ends the row
         // above, so the two read as one line rather than a doubled one.

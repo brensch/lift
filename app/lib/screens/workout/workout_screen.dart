@@ -10,7 +10,7 @@ import '../../logic/exercises.dart';
 import '../../providers/workout_provider.dart';
 import '../../widgets/common/quiet_link.dart';
 import '../../widgets/dialogs/discard_workout_dialog.dart';
-import '../../widgets/dialogs/end_workout_dialog.dart';
+import '../../widgets/dialogs/end_workout_sheet.dart';
 import '../../widgets/dialogs/weight_adjust_sheet.dart';
 import '../../widgets/exercise_picker.dart';
 import '../../widgets/workout_bar/workout_focus.dart';
@@ -325,7 +325,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
   void _showAddExercise(BuildContext context, WorkoutProvider wp) {
     // Pick movements only — the core plans weight, sets, reps, rest and
-    // warmups for each one in the workout's budget, same as a start.
+    // warmups for each one, same as a start.
     // Nothing lands until SAVE; adjusting numbers is a separate flow.
     showExercisePicker(
       context: context,

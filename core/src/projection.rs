@@ -14,15 +14,15 @@ CREATE TABLE IF NOT EXISTS workouts (
     id TEXT NOT NULL,
     user_id TEXT NOT NULL,
     name TEXT NOT NULL DEFAULT '',
-    start_time INTEGER NOT NULL,
-    end_time INTEGER NOT NULL DEFAULT 0,
+    started_at_ms INTEGER NOT NULL,
+    ended_at_ms INTEGER NOT NULL DEFAULT 0,
     session_id TEXT NOT NULL DEFAULT '',
     template_id TEXT NOT NULL DEFAULT '',
     lifting_set_id TEXT NOT NULL DEFAULT '',
-    lifting_started_at INTEGER NOT NULL DEFAULT 0,
+    lifting_started_at_ms INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (user_id, id)
 );
-CREATE INDEX IF NOT EXISTS idx_workouts_user_time ON workouts(user_id, start_time DESC);
+CREATE INDEX IF NOT EXISTS idx_workouts_user_time ON workouts(user_id, started_at_ms DESC);
 
 CREATE TABLE IF NOT EXISTS proposed_sets (
     id TEXT NOT NULL,
@@ -48,9 +48,9 @@ CREATE TABLE IF NOT EXISTS completed_sets (
     proposed_set_id TEXT NOT NULL,
     actual_reps INTEGER NOT NULL,
     actual_weight REAL NOT NULL,
-    ended_at INTEGER NOT NULL DEFAULT 0,
-    rest_until INTEGER NOT NULL DEFAULT 0,
-    started_at INTEGER NOT NULL DEFAULT 0,
+    ended_at_ms INTEGER NOT NULL DEFAULT 0,
+    rest_until_ms INTEGER NOT NULL DEFAULT 0,
+    started_at_ms INTEGER NOT NULL DEFAULT 0,
     reps_left INTEGER NOT NULL DEFAULT 0,
     jump_lb REAL NOT NULL DEFAULT 0,
     PRIMARY KEY (user_id, id)
@@ -62,9 +62,9 @@ CREATE INDEX IF NOT EXISTS idx_completed_sets_workout ON completed_sets(workout_
 -- more than that.
 CREATE TABLE IF NOT EXISTS workout_heart_rate_samples (
     workout_id TEXT NOT NULL,
-    sampled_at INTEGER NOT NULL,
+    sampled_at_ms INTEGER NOT NULL,
     bpm REAL NOT NULL,
-    PRIMARY KEY (workout_id, sampled_at)
+    PRIMARY KEY (workout_id, sampled_at_ms)
 ) WITHOUT ROWID;
 
 -- Per lift in a workout, in the order planned: the decision it started
@@ -80,7 +80,6 @@ CREATE TABLE IF NOT EXISTS exercise_decisions (
     reps INTEGER NOT NULL,
     weight REAL NOT NULL,
     estimated_max REAL NOT NULL,
-    budget_minutes INTEGER NOT NULL,
     log BLOB NOT NULL,
     PRIMARY KEY (user_id, id)
 );
@@ -94,7 +93,7 @@ pub const ACCOUNT_SCHEMA: &str = r#"
 CREATE TABLE IF NOT EXISTS programs (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL,
-    set_at INTEGER NOT NULL,
+    set_at_ms INTEGER NOT NULL,
     author TEXT NOT NULL,
     note TEXT NOT NULL DEFAULT '',
     current INTEGER NOT NULL DEFAULT 0,
@@ -200,19 +199,19 @@ fn statement(sql: &'static str, params: Vec<Value>) -> Statement {
 fn workout_rows(user_id: &str, record: &WorkoutRecord) -> Vec<Statement> {
     let w = &record.workout;
     let mut out = vec![statement(
-        "INSERT INTO workouts (id, user_id, name, start_time, end_time, session_id,
-         template_id, lifting_set_id, lifting_started_at)
+        "INSERT INTO workouts (id, user_id, name, started_at_ms, ended_at_ms, session_id,
+         template_id, lifting_set_id, lifting_started_at_ms)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         vec![
             w.id.as_str().into(),
             user_id.into(),
             w.name.as_str().into(),
-            w.start_time.into(),
-            w.end_time.into(),
+            w.started_at_ms.into(),
+            w.ended_at_ms.into(),
             w.session_id.as_str().into(),
             w.template_id.as_str().into(),
             w.lifting_set_id.as_str().into(),
-            w.lifting_started_at.into(),
+            w.lifting_started_at_ms.into(),
         ],
     )];
     for set in &record.proposed_sets {
@@ -240,7 +239,7 @@ fn workout_rows(user_id: &str, record: &WorkoutRecord) -> Vec<Statement> {
     for set in &record.completed_sets {
         out.push(statement(
             "INSERT INTO completed_sets (id, user_id, workout_id, proposed_set_id,
-             actual_reps, actual_weight, ended_at, rest_until, started_at, reps_left, jump_lb)
+             actual_reps, actual_weight, ended_at_ms, rest_until_ms, started_at_ms, reps_left, jump_lb)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             vec![
                 set.id.as_str().into(),
@@ -249,9 +248,9 @@ fn workout_rows(user_id: &str, record: &WorkoutRecord) -> Vec<Statement> {
                 set.proposed_set_id.as_str().into(),
                 set.actual_reps.into(),
                 set.actual_weight.into(),
-                set.ended_at.into(),
-                set.rest_until.into(),
-                set.started_at.into(),
+                set.ended_at_ms.into(),
+                set.rest_until_ms.into(),
+                set.started_at_ms.into(),
                 set.reps_left.into(),
                 set.jump_lb.into(),
             ],
@@ -262,8 +261,8 @@ fn workout_rows(user_id: &str, record: &WorkoutRecord) -> Vec<Statement> {
         out.push(statement(
             "INSERT INTO exercise_decisions
              (id, user_id, workout_id, position, exercise, sets, reps, weight,
-              estimated_max, budget_minutes, log)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+              estimated_max, log)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             vec![
                 format!("{}:{n}", w.id).into(),
                 user_id.into(),
@@ -274,7 +273,6 @@ fn workout_rows(user_id: &str, record: &WorkoutRecord) -> Vec<Statement> {
                 d.reps.into(),
                 d.weight.into(),
                 d.max.into(),
-                d.budget_minutes.into(),
                 Value::Blob(log.encode_to_vec()),
             ],
         ));
@@ -282,11 +280,11 @@ fn workout_rows(user_id: &str, record: &WorkoutRecord) -> Vec<Statement> {
     // Two readings at one millisecond are one.
     for sample in &record.heart_rate {
         out.push(statement(
-            "INSERT OR REPLACE INTO workout_heart_rate_samples (workout_id, sampled_at, bpm)
+            "INSERT OR REPLACE INTO workout_heart_rate_samples (workout_id, sampled_at_ms, bpm)
              VALUES (?, ?, ?)",
             vec![
                 w.id.as_str().into(),
-                sample.sampled_at.into(),
+                sample.sampled_at_ms.into(),
                 sample.bpm.into(),
             ],
         ));
@@ -300,12 +298,12 @@ pub fn account_export_statements(user_id: &str, account: &Account) -> Vec<Statem
     let current = account.program_id().to_string();
     for version in &account.programs {
         out.push(statement(
-            "INSERT INTO programs (id, user_id, set_at, author, note, current, document)
+            "INSERT INTO programs (id, user_id, set_at_ms, author, note, current, document)
              VALUES (?, ?, ?, ?, ?, ?, ?)",
             vec![
                 version.id.as_str().into(),
                 user_id.into(),
-                version.at.into(),
+                version.at_ms.into(),
                 version.author.as_str().into(),
                 version.note.as_str().into(),
                 (version.id == current).into(),
@@ -333,10 +331,10 @@ pub fn account_export_statements(user_id: &str, account: &Account) -> Vec<Statem
     }
     for (n, e) in program.exercises.iter().enumerate() {
         let text = |v: serde_json::Value| v.as_str().unwrap_or_default().to_string();
-        let muscles: Vec<String> = e
-            .muscles
-            .iter()
-            .map(|m| text(serde_json::to_value(m).unwrap_or_default()))
+        let muscles: Vec<String> = program
+            .weights(&e.key)
+            .into_iter()
+            .map(|(muscle, _)| muscle)
             .collect();
         out.push(statement(
             "INSERT INTO exercises (key, user_id, position, name, short_name, equipment,

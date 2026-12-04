@@ -70,7 +70,7 @@ class NotificationService {
   /// Schedules a rest-complete notification for the future.
   /// Used when the app might go into the background.
   static Future<void> scheduleRest({
-    required int restUntilUnix,
+    required int restUntilMs,
     required String soundPresetId,
     required String body,
   }) => _bestEffort('scheduleRest', () async {
@@ -79,7 +79,7 @@ class NotificationService {
 
     final scheduledTime = tz.TZDateTime.fromMillisecondsSinceEpoch(
       tz.local,
-      restUntilUnix * 1000,
+      restUntilMs,
     );
 
     // Don't schedule if already in the past
@@ -127,7 +127,7 @@ class NotificationService {
       notificationDetails: details,
       androidScheduleMode: mode,
       matchDateTimeComponents: null,
-      payload: '$restUntilUnix',
+      payload: '$restUntilMs',
     );
     // Exact alarms need a permission the user may not have granted
     // (common on Android 14+); fall back to inexact. Any other failure —

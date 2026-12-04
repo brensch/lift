@@ -104,7 +104,7 @@ run-android:
 		mkdir -p "$(dir $(FLUTTER_PID_FILE))"; \
 		rm -f "$(FLUTTER_PID_FILE)"; \
 		if [ ! -f "$(DEBUG_APK)" ]; then echo "No debug APK yet; building one first."; (cd app && $(FLUTTER) build apk --debug); fi; \
-		cd app && $(FLUTTER) run -d "$$SERIAL" --pid-file "$(FLUTTER_PID_FILE)" $(FLUTTER_RUN_ARGS); \
+		cd app && $(FLUTTER) run -d "$$SERIAL" --pid-file "$(FLUTTER_PID_FILE)" --dart-define=GIT_HASH=$$(git rev-parse --short HEAD) $(FLUTTER_RUN_ARGS); \
 	'
 
 run-android-prod:

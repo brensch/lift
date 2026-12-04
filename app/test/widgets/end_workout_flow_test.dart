@@ -1,7 +1,10 @@
 /// Ending on the phone goes the watch's way: the end is recorded, then the
-/// app shell's onWorkoutEnded opens the summary and any template offer.
+/// app shell's onWorkoutEnded opens the summary, which carries any template
+/// offer.
 /// Accepting an offer for an existing template changes only its lifts.
 library;
+
+import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,8 +13,8 @@ import 'package:schlift/gen/copy.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/providers/workout_provider.dart';
 import 'package:schlift/theme/app_theme.dart';
-import 'package:schlift/widgets/dialogs/end_workout_dialog.dart';
-import 'package:schlift/widgets/dialogs/template_update_dialog.dart';
+import 'package:schlift/widgets/dialogs/end_workout_sheet.dart';
+import 'package:schlift/widgets/template_offer_section.dart';
 
 import '../support/provider_harness.dart';
 
@@ -56,24 +59,44 @@ void main() {
 
   tearDown(() => h.dispose());
 
-  testWidgets('End on the phone opens the summary once the end is recorded', (
-    tester,
-  ) async {
-    await boot(tester);
-    await tester.runAsync(() => h.start([raise]));
-    final workoutId = h.provider.workout!.id;
-    final opened = <(String, bool)>[];
-    h.provider.onWorkoutEnded = (id) =>
+  testWidgets(
+    'End opens the summary, and the workout under it moves on once it is in',
+    (tester) async {
+      await boot(tester);
+      await tester.runAsync(() => h.start([raise]));
+      final workoutId = h.provider.workout!.id;
+      final opened = <(String, bool)>[];
+      final summaryIn = Completer<void>();
+      h.provider.onWorkoutEnded = (id) {
         opened.add((id, h.provider.isWorkoutEnded));
+        return summaryIn.future;
+      };
+      var told = 0;
+      h.provider.addListener(() => told++);
 
-    var ended = false;
-    endWorkout(navigator.currentContext!).then((_) => ended = true);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(copy.endWorkoutDialog.confirm));
-    await until(tester, () => ended);
+      var ended = false;
+      endWorkout(navigator.currentContext!).then((_) => ended = true);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(copy.endWorkoutSheet.confirm));
+      await until(tester, () => opened.isNotEmpty);
 
-    expect(opened, [(workoutId, true)]);
-  });
+      // Pushed over the workout as it was: nothing under it changes while
+      // it slides in.
+      expect(opened, [(workoutId, false)]);
+      // Sliding in: the pages under the summary have not been told yet, so
+      // none of them rebuilds in its transition.
+      told = 0;
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      expect(told, 0);
+      expect(ended, isFalse);
+      summaryIn.complete();
+      await until(tester, () => ended);
+      expect(told, greaterThan(0));
+      expect(h.provider.isWorkoutEnded, isTrue);
+    },
+  );
 
   testWidgets('updating a template in rotation keeps it in rotation', (
     tester,
@@ -93,14 +116,23 @@ void main() {
       templateName: template.name,
       exercises: [squat, raise],
     );
-    showTemplateUpdateDialog(
-      navigator.currentContext!,
-      offer: offer,
-      provider: h.provider,
+    var done = false;
+    unawaited(
+      navigator.currentState!.push(
+        MaterialPageRoute<void>(
+          builder: (_) => Scaffold(
+            body: TemplateOfferSection(
+              offer: offer,
+              provider: h.provider,
+              onDone: () => done = true,
+            ),
+          ),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text(copy.templateUpdate.updateConfirm));
-    await until(tester, () => find.byType(AlertDialog).evaluate().isEmpty);
+    await until(tester, () => done);
 
     final saved = h.provider.templates.singleWhere((t) => t.id == template.id);
     expect(saved.exercises, [squat, raise]);

@@ -319,13 +319,6 @@ abstract final class AppIcons {
     fontPackage: _package,
   );
 
-  /// Phosphor `brain`.
-  static const science = IconData(
-    0xe74e,
-    fontFamily: _family,
-    fontPackage: _package,
-  );
-
   /// Phosphor `magnifyingGlass`.
   static const search = IconData(
     0xe30c,

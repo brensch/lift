@@ -16,7 +16,7 @@ enum SetCircleState {
   /// The set to do next: a ring in the workout's state colour.
   next,
 
-  /// Started and not done: filled orange, pulsing.
+  /// Started and not done: filled.
   lifting,
 
   /// Done, every rep.
@@ -32,7 +32,7 @@ enum SetCircleState {
   skipped,
 }
 
-class SetCircle extends StatefulWidget {
+class SetCircle extends StatelessWidget {
   final int number;
   final SetCircleState state;
 
@@ -72,53 +72,15 @@ class SetCircle extends StatefulWidget {
   static const double outlineNext = 2;
 
   @override
-  State<SetCircle> createState() => _SetCircleState();
-}
-
-class _SetCircleState extends State<SetCircle>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1100),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    _syncPulse();
-  }
-
-  @override
-  void didUpdateWidget(SetCircle oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _syncPulse();
-  }
-
-  void _syncPulse() {
-    if (widget.state == SetCircleState.lifting) {
-      if (!_pulse.isAnimating) _pulse.repeat(reverse: true);
-    } else if (_pulse.isAnimating) {
-      _pulse.stop();
-      _pulse.value = 0;
-    }
-  }
-
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     const size = SetCircle.diameter;
-    final (fill, ring, ink) = switch (widget.state) {
+    final (fill, ring, ink) = switch (state) {
       SetCircleState.pending => (Colors.transparent, t.outline, t.muted),
       SetCircleState.next => (
         Colors.transparent,
-        widget.nextColor ?? t.primary,
-        widget.nextColor ?? t.primary,
+        nextColor ?? t.primary,
+        nextColor ?? t.primary,
       ),
       SetCircleState.lifting => (t.lifting, t.lifting, t.onPrimary),
       SetCircleState.full => (t.text, t.text, t.background),
@@ -126,66 +88,46 @@ class _SetCircleState extends State<SetCircle>
       SetCircleState.zero => (Colors.transparent, t.short, t.short),
       SetCircleState.skipped => (Colors.transparent, t.hairline, t.muted),
     };
-    final quiet = widget.small && widget.state == SetCircleState.pending;
+    final quiet = small && state == SetCircleState.pending;
     const shape = CircleBorder();
 
     return Semantics(
-      button: widget.onTap != null,
-      label: '${widget.number}',
+      button: onTap != null,
+      label: '$number',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
-        onLongPress: widget.onLongPress,
-        child: AnimatedBuilder(
-          animation: _pulse,
-          builder: (context, child) => DecoratedBox(
-            decoration: ShapeDecoration(
-              shape: shape,
-              shadows: widget.state == SetCircleState.lifting
-                  ? [
-                      BoxShadow(
-                        color: t.lifting.withValues(alpha: 0.28),
-                        spreadRadius: 6 * _pulse.value,
-                      ),
-                    ]
-                  : null,
-            ),
-            child: child,
-          ),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 140),
-            width: size,
-            height: size,
-            alignment: Alignment.center,
-            decoration: ShapeDecoration(
-              color: fill,
-              shape: shape.copyWith(
-                side: BorderSide(
-                  color: quiet ? ring.withValues(alpha: 0.6) : ring,
-                  width: widget.state == SetCircleState.next
-                      ? SetCircle.outlineNext
-                      : SetCircle.outline,
-                ),
+        onTap: onTap,
+        onLongPress: onLongPress,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          width: size,
+          height: size,
+          alignment: Alignment.center,
+          decoration: ShapeDecoration(
+            color: fill,
+            shape: shape.copyWith(
+              side: BorderSide(
+                color: quiet ? ring.withValues(alpha: 0.6) : ring,
+                width: state == SetCircleState.next
+                    ? SetCircle.outlineNext
+                    : SetCircle.outline,
               ),
             ),
-            // "120s" in a circle sized for "12": the longer ones shrink.
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 7),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  widget.text ??
-                      (widget.state == SetCircleState.skipped
-                          ? '–'
-                          : '${widget.number}'),
-                  maxLines: 1,
-                  style: t.mono(
-                    TextStyle(
-                      fontSize: t.size.titleLg,
-                      fontWeight: t.weight.bold,
-                      color: ink,
-                      height: 1,
-                    ),
+          ),
+          // "120s" in a circle sized for "12": the longer ones shrink.
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 7),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                text ?? (state == SetCircleState.skipped ? '–' : '$number'),
+                maxLines: 1,
+                style: t.mono(
+                  TextStyle(
+                    fontSize: t.size.titleLg,
+                    fontWeight: t.weight.bold,
+                    color: ink,
+                    height: 1,
                   ),
                 ),
               ),

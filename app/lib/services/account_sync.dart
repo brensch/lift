@@ -412,7 +412,7 @@ class AccountSync extends ChangeNotifier
     if (core == null) return;
     final head = events.head.toInt();
     try {
-      if (await core.receive(events.packed, head)) _changed();
+      if (await core.receive(events.packed)) _changed();
     } catch (e) {
       AppLogger.instance.warn(_tag, 'events refused', {'error': e.toString()});
       _lost(e);
@@ -506,11 +506,11 @@ class AccountSync extends ChangeNotifier
   Future<void> _refreshUnsynced() async {
     final core = _core;
     if (core == null) return;
-    final oldest = await core.oldestPendingAt();
+    final oldest = await core.oldestPendingAtMs();
     final waitedLong =
         oldest > 0 &&
-        DateTime.now().millisecondsSinceEpoch ~/ 1000 - oldest >
-            _unsyncedAfter.inSeconds;
+        DateTime.now().millisecondsSinceEpoch - oldest >
+            _unsyncedAfter.inMilliseconds;
     final unsynced = waitedLong ? await core.pendingCount() : 0;
     if (unsynced != _unsynced) {
       _unsynced = unsynced;

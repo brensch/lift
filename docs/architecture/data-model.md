@@ -21,14 +21,15 @@ graph LR
 | Phone | `placed(seq PK, id UNIQUE, event)` | Events the server placed after the base, in its order; folded into it every `FOLD_PLACED_AT` |
 | Phone | `pending(n PK, id UNIQUE, event)` | Events recorded here that the server hasn't placed yet, oldest first |
 | Phone | `meta(key PK, value)` | Whose account (user id, name), the last placed event's id |
-| Phone | `heart_rate(workout_id, sampled_at, bpm)` | Heart rate of a workout under way, never synced: recorded as one `HeartRateRecorded` when it ends |
-| Server | `events/date=…/hour=…/*.parquet`: `user_id, seq, id, at, kind, workout_id, heart_rate, event` | Every account's history, as placed, in the ledger's batch files (merged by hour and day) |
+| Phone | `heart_rate(workout_id, sampled_at_ms, bpm)` | Heart rate of a workout under way, never synced: recorded as one `HeartRateRecorded` when it ends |
+| Server | `events/date=…/hour=…/*.parquet`: `user_id, seq, id, at_ms, kind, workout_id, heart_rate, event` | Every account's history, as placed, in the ledger's batch files (merged by hour and day) |
 | Server | `event_files(file, user_id, min_seq, max_seq, events)` | Which files hold each account's events |
 | Server | `account_snapshots(user_id PK, seq, fold, state, recent_ids, active_workout)` | Each account folded as of its last written event: its head |
 | Server | `heart_rate/…/*.parquet` and `heart_rate_files(user_id, workout_id, file)` | Each finished workout's heart rate, typed, found by workout |
 
-`event` is an `Event` as JSON (`core/src/events.rs`): `seq`, `id`, `at` and
-one fact — `WorkoutStarted` (with each lift's decision), `SetStarted`,
+`event` is an `Event` as JSON (`core/src/events.rs`): `seq`, `id`, `at_ms`
+(unix ms, as every time in an account is) and one fact — `WorkoutStarted`
+(with each lift's decision), `SetStarted`,
 `SetCompleted`, `SetEdited`, `SetUndone`, `RungAnswered`, `WarmupsSkipped`,
 `ExercisesAdded`, `ExerciseAdjusted`, `ExerciseRemoved`,
 `ExercisesReordered`, `SessionSet`, `WorkoutEnded`, `HeartRateRecorded`,
@@ -44,7 +45,8 @@ facts.
 `seq` runs 1, 2, 3… with no gaps, given by the server; a pending event has
 none yet. Ids the event creates (the workout, its sets, a copied workout) derive
 from the event's `id` (`core/src/ids.rs`), so a replay rebuilds them
-exactly. Facts are only added to, never renamed: see
+exactly. A fact's shape changes only through a rewrite (`core/src/rewrite.rs`)
+and a `MIN_APP_VERSION` bump: see
 [local-first.md](local-first.md#the-account-is-a-fold-of-events).
 
 ## The account
@@ -88,12 +90,12 @@ erDiagram
         TEXT id PK
         TEXT user_id
         TEXT name
-        INTEGER start_time
-        INTEGER end_time "0 = in progress"
+        INTEGER started_at_ms
+        INTEGER ended_at_ms "0 = in progress"
         TEXT session_id "'' = solo"
         TEXT template_id "'' = started empty"
         TEXT lifting_set_id
-        INTEGER lifting_started_at
+        INTEGER lifting_started_at_ms
     }
     proposed_sets {
         TEXT id PK
@@ -114,13 +116,15 @@ erDiagram
         TEXT proposed_set_id
         INTEGER actual_reps
         REAL actual_weight
-        INTEGER started_at
-        INTEGER ended_at
-        INTEGER rest_until
+        INTEGER started_at_ms
+        INTEGER ended_at_ms
+        INTEGER rest_until_ms
+        INTEGER reps_left
+        REAL jump_lb
     }
     workout_heart_rate_samples {
         TEXT workout_id PK
-        INTEGER sampled_at PK
+        INTEGER sampled_at_ms PK
         REAL bpm
     }
     exercise_decisions {
@@ -132,22 +136,21 @@ erDiagram
         INTEGER reps
         REAL weight
         REAL estimated_max "the max it was planned from"
-        INTEGER budget_minutes
         BLOB log "ExerciseLog: decision, reasons, weight changes"
     }
 ```
 
 `WORKOUT_SCHEMA` (above) and `ACCOUNT_SCHEMA` are what an export
 contains. `ACCOUNT_SCHEMA` is `programs` (every program the account has
-had: id, when, author, note, `current`, and the document as JSON),
+had: id, `set_at_ms`, author, note, `current`, and the document as JSON),
 `workout_templates` (the current program's workouts in order, with
 `in_rotation` and `from_library`) and `exercises` (the current program's
-exercises: key, names, equipment, muscles, class, progression). The
+exercises: key, names, equipment, the muscles it trains, class, progression). The
 phone's live file holds only `meta`, `base`, `placed`, `pending` and
 `heart_rate`; the server holds the account's events in its files, their
 index, and its snapshot.
 
-- **`end_time = 0` means in progress.** There is no status column;
+- **`ended_at_ms = 0` means in progress.** There is no status column;
   zero-as-null is the convention.
 - **`completed_sets` has a row once a set is done.** A started set is the
   workout's lifting marker (`lifting_set_id`), not a row.
@@ -210,32 +213,23 @@ of it.
   time (`web/scripts/sync-content.mjs`, which names the lifts from
   `core/programs/default.json`), not from an RPC.
 
-## Migration to programs
+## Rewrites
 
-Accounts recorded before programs were moved once, by the server's
-schema step 6 (`src/db/migrate.rs`), which runs `core/src/migrate.rs` over
-each account's stored JSON:
-
-- exercise enum numbers become the built-in program's keys, everywhere;
-- the template facts (`TemplateSaved`, `TemplateDeleted`,
-  `TemplatesReordered`, `LibraryTemplatesAdded`, and `Onboarded`'s
-  `library_entries`) are folded the old way, coupled templates resolved
-  against the library built in, and become one `ProgramSet` (the built-in
-  rules with those workouts, author `migration`) where the first of them
-  was;
-- an event that would not read even moved is dropped, as the old fold
-  dropped it, and seqs are renumbered from 1.
-
-There is no compatibility layer. The phone's store `FORMAT` went to 2, so
-every phone drops its local log and pulls the moved one; `MIN_APP_VERSION`
-refuses older apps. `core/tests/testdata/stored_events_before_programs.json`
-is the old corpus the migration is tested on.
+A change to a stored shape moves every account's events once
+(`core/src/rewrite.rs`: an event as stored, as JSON, to the event it is
+now; ids kept, seqs from 1; one that no longer reads is dropped). The
+server runs it at startup over its event files (see
+[local-first.md](local-first.md#on-the-server)), the phone over its
+pending events on opening a file of an older `FORMAT`.
+`core/tests/testdata/stored_events_before_1_0.json` is the corpus it is
+tested on.
 
 ## Server tables
 
 What the server owns, as plain columns: who people are, how they sign in,
-who trained together, and telemetry. The schema is `src/db/migrate.rs`, one
-version at a time (see [backend.md](backend.md#schema-changes)).
+who trained together, and telemetry. A time is unix ms in a column named
+`*_ms` (`session_members`' are, as accounts' are), unix seconds otherwise.
+The schema is `src/db/migrate.rs`: one baseline, then a step a version (see [backend.md](backend.md#schema-changes)).
 
 ```mermaid
 erDiagram
@@ -309,9 +303,10 @@ erDiagram
     session_members {
         TEXT session_id PK
         TEXT user_id PK, FK
-        INTEGER joined_at
-        INTEGER left_at "0 = in it now"
-        INTEGER ended_at "left by ending a workout; 0 = not"
+        INTEGER joined_at_ms
+        INTEGER left_at_ms "0 = in it now"
+        INTEGER ended_at_ms "left by ending a workout; 0 = not"
+        TEXT workout_id
     }
     page_views {
         TEXT user_id PK, FK
@@ -357,9 +352,9 @@ erDiagram
 | `passkeys`, `logins` | See [auth.md](auth.md). A login is stored as its token's SHA-256, never the token |
 | `passkey_recoveries` | Passkeys made for accounts whose owner lost theirs, held until an admin approves the code. Waiting ones lapse after 7 days; decided ones are kept 30. See [auth.md](auth.md#getting-back-in-without-a-passkey) |
 | `event_files`, `account_snapshots`, `heart_rate_files` | Where each account's events and heart rate are, and the account folded as of its last. See [above](#the-event-log) and [local-first.md](local-first.md#on-the-server) |
-| `session_members` | Every `(session, user)` that joined. The current session is the row with `left_at = 0`, at most one per user (a partial unique index). See [multiplayer.md](multiplayer.md) |
+| `session_members` | Every `(session, user)` that joined. The current session is the row with `left_at_ms = 0`, at most one per user (a partial unique index). See [multiplayer.md](multiplayer.md) |
 | `page_views` | One row per screen visit, keyed `(user_id, app_session_id, seq)` so a retried upload is ignored. See [analytics.md](analytics.md) |
-| `assistant_clients`, `assistant_codes`, `assistant_grants`, `assistant_tokens` | Assistants connected over MCP (`src/db/assistants.rs`, schema step 7): the OAuth clients that registered (or, keyed by its URL, one that connected by its client ID metadata document, as that document last said), the one-use codes a consent issued (bound to the PKCE challenge, 10 minutes), the grants a person made, and each grant's access (1 hour) and refresh (60 days, replaced on each use) tokens. Codes and tokens are stored as their SHA-256. See [backend.md](backend.md#mcp-assistants) |
+| `assistant_clients`, `assistant_codes`, `assistant_grants`, `assistant_tokens` | Assistants connected over MCP (`src/db/assistants.rs`): the OAuth clients that registered (or, keyed by its URL, one that connected by its client ID metadata document, as that document last said), the one-use codes a consent issued (bound to the PKCE challenge, 10 minutes), the grants a person made, and each grant's access (1 hour) and refresh (60 days, replaced on each use) tokens. Codes and tokens are stored as their SHA-256. See [backend.md](backend.md#mcp-assistants) |
 | `auth_attempts` | One row per passkey ceremony the server started (`kind`: `register` / `login` / `recovery`); `outcome` is `started` / `ok` / `rejected` / `client_error`. No username, no `user_id` |
 
 Not stored, only in memory:

@@ -76,10 +76,10 @@ func watchStage(_ snapshot: Workout_V1_WearWorkoutSnapshot, nowMs: Int64) -> Wat
     case .lifting:
         return WatchStage(
             label: card.stateLabel, color: WatchPalette.lifting, ink: onDark,
-            timer: deriveLiftingTimer(snapshot, currentApiNowMs: nowMs)
+            timer: deriveLiftingTimer(snapshot, nowMs: nowMs)
         )
     case .resting, .yapping:
-        let rest = deriveRestTimer(snapshot, currentApiNowMs: nowMs)
+        let rest = deriveRestTimer(snapshot, nowMs: nowMs)
         if rest.restEnded {
             let label = card.yappingLabel.isEmpty ? card.stateLabel : card.yappingLabel
             return WatchStage(label: label, color: WatchPalette.yapping, ink: onDark, timer: rest.text)
@@ -99,10 +99,10 @@ struct AmbientRest {
 }
 
 func ambientRestFor(_ snapshot: Workout_V1_WearWorkoutSnapshot, nowMs: Int64, now: Date) -> AmbientRest? {
-    guard snapshot.state == .resting || snapshot.state == .yapping, snapshot.restUntil > 0 else { return nil }
+    guard snapshot.state == .resting || snapshot.state == .yapping, snapshot.restUntilMs > 0 else { return nil }
     let words = snapshot.ambientCopy
     let minuteMs: Int64 = 60000
-    let leftMs = snapshot.restUntil * 1000 - nowMs
+    let leftMs = snapshot.restUntilMs - nowMs
     let minutes: String
     if leftMs > minuteMs {
         minutes = words.minLeft.replacingOccurrences(of: "{n}", with: "\((leftMs + minuteMs - 1) / minuteMs)")
@@ -112,7 +112,7 @@ func ambientRestFor(_ snapshot: Workout_V1_WearWorkoutSnapshot, nowMs: Int64, no
         let over = max(1, (-leftMs + minuteMs - 1) / minuteMs)
         minutes = words.minOver.replacingOccurrences(of: "{n}", with: "\(over)")
     }
-    // restUntil is the phone's clock; the end as this watch's clock reads it.
+    // `nowMs` is `now` on the phone's clock, so the end on this watch's is `now` + what is left.
     let endsAt = now.addingTimeInterval(TimeInterval(leftMs) / 1000)
     let time = endsAt.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute())
     // Once rest is over its end is past: no "till".

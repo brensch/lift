@@ -31,6 +31,11 @@ struct FaceScreen: View {
             ?? snapshot.circles.first { $0.state == .next }
     }
 
+    /// The moment drawn, on the phone's clock: what the snapshot's times are counted against.
+    private var nowMs: Int64 {
+        connector.clock.phoneMs(of: now)
+    }
+
     /// Dimmed (always-on), the same face in grey on black. It is redrawn about once a
     /// minute, so rest is counted in minutes and nothing ticks seconds.
     private var colors: FaceColors {
@@ -47,12 +52,13 @@ struct FaceScreen: View {
 
     // MARK: - The stage
 
-    /// The rest being drained, in ms: from the end of the last set to restUntil.
+    /// The rest being drained, in ms on the phone's clock: from the end of the last set to
+    /// the rest's end.
     private var restSpan: ClosedRange<Int64>? {
         guard snapshot.state == .resting || snapshot.state == .yapping else { return nil }
-        let start = snapshot.lastSetEndedAt * 1000
-        let end = Int64(snapshot.restUntil) * 1000
-        guard start > 0, end > start, watchNowMs(now) < end else { return nil }
+        let start = snapshot.lastSetEndedAtMs
+        let end = snapshot.restUntilMs
+        guard start > 0, end > start, nowMs < end else { return nil }
         return start ... end
     }
 
@@ -63,13 +69,13 @@ struct FaceScreen: View {
     }
 
     private var stage: WatchStage {
-        let stage = watchStage(snapshot, nowMs: watchNowMs(now))
+        let stage = watchStage(snapshot, nowMs: nowMs)
         guard colors.dim else { return stage }
         return WatchStage(label: stage.label, color: .black, ink: colors.text, timer: ambientRest?.minutes ?? "")
     }
 
     private var ambientRest: AmbientRest? {
-        ambientRestFor(snapshot, nowMs: connector.synchronizedNowMs(), now: now)
+        ambientRestFor(snapshot, nowMs: nowMs, now: now)
     }
 
     /// A first-time set waits on the phone: no tap on the face touches a set.
@@ -178,24 +184,17 @@ struct FaceScreen: View {
         }
         .frame(height: height)
         .background(
+            // The rest drains the band a step each second, on the screen's own
+            // tick as the rest's clock turns: nothing redraws between.
             GeometryReader { geo in
-                // While the rest drains the band, redrawn each time the fill moves
-                // by a point, so it moves smoothly; otherwise the screen's own tick
-                // is enough. Only the fill is redrawn.
-                if let span = restSpan, !colors.dim, geo.size.width > 0 {
-                    let spanSeconds = Double(span.upperBound - span.lowerBound) / 1000
-                    TimelineView(.animation(minimumInterval: spanSeconds / Double(geo.size.width))) { _ in
-                        bandLayers(stage: stage, width: geo.size.width)
-                    }
-                } else {
-                    bandLayers(stage: stage, width: geo.size.width)
-                }
+                bandLayers(stage: stage, width: geo.size.width)
             }
         )
     }
 
     private func bandLayers(stage: WatchStage, width: CGFloat) -> some View {
-        let fill = bandFill(nowMs: connector.synchronizedNowMs())
+        // Drawn on the screen's tick, a moment past the rest's second: now.
+        let fill = bandFill(nowMs: connector.phoneNowMs())
         return ZStack(alignment: .leading) {
             Rectangle().fill(colors.panel)
             Rectangle().fill(stage.color.opacity(fill < 1 ? 0.4 : 1))
@@ -335,7 +334,7 @@ extension FaceScreen {
         if colors.dim {
             return ambientRest?.until ?? ""
         }
-        return deriveElapsedText(snapshot, currentApiNowMs: watchNowMs(now))
+        return deriveElapsedText(snapshot, nowMs: nowMs)
     }
 
     private func statText(_ text: String, size: CGFloat, color: Color? = nil) -> some View {

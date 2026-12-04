@@ -18,9 +18,9 @@ Color participantProfileColor(ParticipantStatus participant) {
 ParticipantVisualStatus describeParticipantStatus(
   ParticipantStatus participant, {
   required ThemeSpec tokens,
-  DateTime? now,
+  int? nowMs,
 }) {
-  final nowUnix = (now ?? DateTime.now()).millisecondsSinceEpoch ~/ 1000;
+  nowMs ??= DateTime.now().millisecondsSinceEpoch;
   final nextSet = participant.hasNextUpSet() ? participant.nextUpSet : null;
   // Their state is the server's snapshot of their workout, the same one
   // their own phone draws.
@@ -37,9 +37,9 @@ ParticipantVisualStatus describeParticipantStatus(
 
   final ended =
       participant.hasActiveWorkout() &&
-      participant.activeWorkout.endTime != Int64.ZERO;
+      participant.activeWorkout.endedAtMs != Int64.ZERO;
   // On this clock, as it would be on their phone.
-  final stage = stageOf(snapshot, nowUnix);
+  final stage = stageOf(snapshot, nowMs);
   final set = stage.state == WorkoutState.WORKOUT_STATE_LIFTING
       ? shownSet(snapshot, nextSet)
       : nextSet;
@@ -47,7 +47,7 @@ ParticipantVisualStatus describeParticipantStatus(
     snapshot: snapshot,
     set: ended ? null : set,
     completedSets: participant.completedSets,
-    nowUnix: nowUnix,
+    nowMs: nowMs,
     tokens: tokens,
   );
 }
@@ -58,10 +58,10 @@ ParticipantVisualStatus workoutVisualStatus({
   required WorkoutStateSnapshot? snapshot,
   required ProposedSet? set,
   required Iterable<CompletedSet> completedSets,
-  required int nowUnix,
+  required int nowMs,
   required ThemeSpec tokens,
 }) {
-  final stage = stageOf(snapshot, nowUnix);
+  final stage = stageOf(snapshot, nowMs);
   if (set == null || stage.state == WorkoutState.WORKOUT_STATE_ALL_DONE) {
     return ParticipantVisualStatus(
       stateLabel: copy.workout.allDone,
@@ -74,7 +74,7 @@ ParticipantVisualStatus workoutVisualStatus({
     proposedSet: set,
     timerText: stage.timer,
     restLeft: stage.state == WorkoutState.WORKOUT_STATE_RESTING
-        ? restLeftFraction(completedSets, snapshot!.restUntil.toInt(), nowUnix)
+        ? restLeftFraction(completedSets, snapshot!.restUntilMs.toInt(), nowMs)
         : null,
   );
 }

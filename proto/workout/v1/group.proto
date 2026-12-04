@@ -110,10 +110,10 @@ message Session {
 
 message SessionMember {
   User user = 1;
-  int64 joined_at = 2; // unix seconds
+  int64 joined_at_ms = 2; // unix ms
   // When they ended their workout, which took them out of the session; 0
   // while they're in it. A finished workout stays on show a while.
-  int64 ended_at = 3;
+  int64 ended_at_ms = 3;
 }
 
 // A session partner's workout as the caller's own core folds it from their
@@ -124,10 +124,6 @@ message ParticipantStatus {
   string active_workout_id = 2;
 
   Workout active_workout = 3;
-
-  reserved 4;
-
-  reserved "exercise_groups";
 
   repeated ProposedSet proposed_sets = 5;
 
@@ -149,9 +145,6 @@ message ParticipantStatus {
   // As GetWorkoutResponse.exercises: their lifts as their program defines
   // them, so a lift of their own has its name here too.
   repeated ExerciseInfo exercises = 13;
-
-  reserved 8, 9;
-  reserved "rest_until", "has_active_set";
 }
 
 // ── Training-together history ──
@@ -160,7 +153,7 @@ message ParticipantStatus {
 message TrainingPartner {
   User user = 1;
   int32 sessions_together = 2; // how many distinct sessions they shared
-  int64 last_trained_at = 3; // unix seconds of the most recent shared session
+  int64 last_trained_at_ms = 3; // unix ms of the most recent shared session
   // The caller lets them suggest changes to the caller's workouts.
   bool can_suggest_to_me = 4;
   // They let the caller suggest changes to theirs.
@@ -183,7 +176,7 @@ message RequestJoinPartnerResponse {
 message JoinRequest {
   string request_id = 1;
   User from_user = 2; // who wants to train
-  int64 created_at = 3;
+  int64 created_at_ms = 3;
 }
 
 message GetJoinRequestsRequest {}

@@ -52,7 +52,7 @@ class PastNotes extends StatelessWidget {
               children: [
                 TextSpan(
                   text:
-                      '${relativeDay(DateTime.fromMillisecondsSinceEpoch(n.at.toInt() * 1000))}'
+                      '${relativeDay(DateTime.fromMillisecondsSinceEpoch(n.atMs.toInt()))}'
                       ' · ${formatWeight(n.weight, unit, includeUnit: true)}'
                       ' × ${n.reps}  ',
                   style: TextStyle(color: t.muted),

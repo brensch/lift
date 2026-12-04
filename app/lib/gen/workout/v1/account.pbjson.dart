@@ -36,17 +36,13 @@ const ImportHistory$json = {
       '10': 'startingWeights'
     },
   ],
-  '9': [
-    {'1': 2, '2': 3},
-  ],
-  '10': ['trackers'],
 };
 
 /// Descriptor for `ImportHistory`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List importHistoryDescriptor = $convert.base64Decode(
     'Cg1JbXBvcnRIaXN0b3J5EjcKCHdvcmtvdXRzGAEgAygLMhsud29ya291dC52MS5JbXBvcnRlZF'
     'dvcmtvdXRSCHdvcmtvdXRzEkUKEHN0YXJ0aW5nX3dlaWdodHMYAyADKAsyGi53b3Jrb3V0LnYx'
-    'LkV4ZXJjaXNlV2VpZ2h0Ug9zdGFydGluZ1dlaWdodHNKBAgCEANSCHRyYWNrZXJz');
+    'LkV4ZXJjaXNlV2VpZ2h0Ug9zdGFydGluZ1dlaWdodHM=');
 
 @$core.Deprecated('Use importHistoryResponseDescriptor instead')
 const ImportHistoryResponse$json = {
@@ -93,8 +89,8 @@ const PreviewImportResponse$json = {
     {'1': 'source', '3': 1, '4': 1, '5': 9, '10': 'source'},
     {'1': 'workouts', '3': 2, '4': 1, '5': 5, '10': 'workouts'},
     {'1': 'sets', '3': 3, '4': 1, '5': 5, '10': 'sets'},
-    {'1': 'first_at', '3': 4, '4': 1, '5': 3, '10': 'firstAt'},
-    {'1': 'last_at', '3': 5, '4': 1, '5': 3, '10': 'lastAt'},
+    {'1': 'first_at_ms', '3': 4, '4': 1, '5': 3, '10': 'firstAtMs'},
+    {'1': 'last_at_ms', '3': 5, '4': 1, '5': 3, '10': 'lastAtMs'},
     {'1': 'already_here', '3': 6, '4': 1, '5': 5, '10': 'alreadyHere'},
     {
       '1': 'exercises',
@@ -112,11 +108,11 @@ const PreviewImportResponse$json = {
 /// Descriptor for `PreviewImportResponse`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List previewImportResponseDescriptor = $convert.base64Decode(
     'ChVQcmV2aWV3SW1wb3J0UmVzcG9uc2USFgoGc291cmNlGAEgASgJUgZzb3VyY2USGgoId29ya2'
-    '91dHMYAiABKAVSCHdvcmtvdXRzEhIKBHNldHMYAyABKAVSBHNldHMSGQoIZmlyc3RfYXQYBCAB'
-    'KANSB2ZpcnN0QXQSFwoHbGFzdF9hdBgFIAEoA1IGbGFzdEF0EiEKDGFscmVhZHlfaGVyZRgGIA'
-    'EoBVILYWxyZWFkeUhlcmUSOgoJZXhlcmNpc2VzGAcgAygLMhwud29ya291dC52MS5JbXBvcnRl'
-    'ZEV4ZXJjaXNlUglleGVyY2lzZXMSGgoIcHJvYmxlbXMYCCADKAlSCHByb2JsZW1zEh0KCnVuaX'
-    'RfZ2l2ZW4YCSABKAhSCXVuaXRHaXZlbg==');
+    '91dHMYAiABKAVSCHdvcmtvdXRzEhIKBHNldHMYAyABKAVSBHNldHMSHgoLZmlyc3RfYXRfbXMY'
+    'BCABKANSCWZpcnN0QXRNcxIcCgpsYXN0X2F0X21zGAUgASgDUghsYXN0QXRNcxIhCgxhbHJlYW'
+    'R5X2hlcmUYBiABKAVSC2FscmVhZHlIZXJlEjoKCWV4ZXJjaXNlcxgHIAMoCzIcLndvcmtvdXQu'
+    'djEuSW1wb3J0ZWRFeGVyY2lzZVIJZXhlcmNpc2VzEhoKCHByb2JsZW1zGAggAygJUghwcm9ibG'
+    'VtcxIdCgp1bml0X2dpdmVuGAkgASgIUgl1bml0R2l2ZW4=');
 
 @$core.Deprecated('Use importedExerciseDescriptor instead')
 const ImportedExercise$json = {
@@ -323,7 +319,6 @@ final $typed_data.Uint8List importedWorkoutDescriptor = $convert.base64Decode(
 const SyncRequest$json = {
   '1': 'SyncRequest',
   '2': [
-    {'1': 'after_seq', '3': 3, '4': 1, '5': 3, '9': 0, '10': 'afterSeq'},
     {
       '1': 'open',
       '3': 5,
@@ -347,17 +342,13 @@ const SyncRequest$json = {
   '8': [
     {'1': 'kind'},
   ],
-  '9': [
-    {'1': 1, '2': 2},
-  ],
 };
 
 /// Descriptor for `SyncRequest`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List syncRequestDescriptor = $convert.base64Decode(
-    'CgtTeW5jUmVxdWVzdBIdCglhZnRlcl9zZXEYAyABKANIAFIIYWZ0ZXJTZXESKgoEb3BlbhgFIA'
-    'EoCzIULndvcmtvdXQudjEuU3luY09wZW5IAFIEb3BlbhIYCgZldmVudHMYBCABKAxIAFIGZXZl'
-    'bnRzEjUKCWhlYXJ0YmVhdBgCIAEoCzIVLndvcmtvdXQudjEuSGVhcnRiZWF0SABSCWhlYXJ0Ym'
-    'VhdEIGCgRraW5kSgQIARAC');
+    'CgtTeW5jUmVxdWVzdBIqCgRvcGVuGAUgASgLMhQud29ya291dC52MS5TeW5jT3BlbkgAUgRvcG'
+    'VuEhgKBmV2ZW50cxgEIAEoDEgAUgZldmVudHMSNQoJaGVhcnRiZWF0GAIgASgLMhUud29ya291'
+    'dC52MS5IZWFydGJlYXRIAFIJaGVhcnRiZWF0QgYKBGtpbmQ=');
 
 @$core.Deprecated('Use heartbeatDescriptor instead')
 const Heartbeat$json = {
@@ -439,11 +430,6 @@ const SyncResponse$json = {
   '8': [
     {'1': 'kind'},
   ],
-  '9': [
-    {'1': 2, '2': 3},
-    {'1': 4, '2': 5},
-  ],
-  '10': ['library'],
 };
 
 /// Descriptor for `SyncResponse`. Decode as a `google.protobuf.DescriptorProto`.
@@ -454,7 +440,7 @@ final $typed_data.Uint8List syncResponseDescriptor = $convert.base64Decode(
     'YxLlBhcnRuZXJFdmVudHNIAFINcGFydG5lckV2ZW50cxJKCg1qb2luX3JlcXVlc3RzGAMgASgL'
     'MiMud29ya291dC52MS5HZXRKb2luUmVxdWVzdHNSZXNwb25zZUgAUgxqb2luUmVxdWVzdHMSNA'
     'oHYWNjb3VudBgIIAEoCzIYLndvcmtvdXQudjEuQWNjb3VudFN0YXRlSABSB2FjY291bnRCBgoE'
-    'a2luZEoECAIQA0oECAQQBVIHbGlicmFyeQ==');
+    'a2luZA==');
 
 @$core.Deprecated('Use partnerEventsDescriptor instead')
 const PartnerEvents$json = {

@@ -6,12 +6,13 @@ use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use uuid::Uuid;
 
-use crate::time::now_unix;
+use crate::time::{now_ms, now_unix};
 
 mod accounts;
 mod analytics;
 mod assistants;
 mod auth;
+pub mod bug_reports;
 mod changes;
 pub mod ledger;
 mod migrate;
@@ -19,7 +20,7 @@ mod recovery;
 mod training;
 pub use changes::{Change, Topic};
 mod session;
-pub use session::JOIN_REQUEST_TTL_SECONDS;
+pub use session::JOIN_REQUEST_TTL_MS;
 
 pub use analytics::MAX_STATS_WINDOW_DAYS;
 pub use assistants::{Client, Consent, MAX_FEEDBACK_CHARS};

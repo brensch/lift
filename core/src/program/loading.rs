@@ -17,21 +17,9 @@ impl Program {
     }
 
     /// What one working set of it counts for each muscle it trains, most
-    /// first: its `weights`, or (a lift from before them) 1.0 for its first
-    /// built-in muscle and `volume.secondary_credit` for each after it.
-    /// An exercise the program doesn't know trains nothing.
+    /// first. An exercise the program doesn't know trains nothing.
     pub fn weights(&self, key: &str) -> Vec<(String, f32)> {
-        let e = self.exercise_or_unknown(key);
-        if !e.weights.is_empty() {
-            return ordered_weights(&e.weights, &self.muscle_list());
-        }
-        let secondary = self.volume.secondary_credit;
-        e.muscles
-            .iter()
-            .enumerate()
-            .map(|(i, m)| (m.key().to_string(), if i == 0 { 1.0 } else { secondary }))
-            .filter(|(_, w)| *w > 0.0)
-            .collect()
+        ordered_weights(&self.exercise_or_unknown(key).weights, &self.muscles)
     }
 
     /// The muscle it trains most.

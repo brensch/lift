@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import 'package:fixnum/fixnum.dart';
 import '../gen/workout/v1/settings.pb.dart';
 import '../gen/workout/v1/workout.pb.dart';
-import '../gen/workout/v1/wearable.pb.dart';
 import '../logic/exercise_blocks.dart';
 import '../logic/exercises.dart';
 import '../logic/plan_text.dart';
@@ -19,21 +18,69 @@ import '../services/workout_service.dart';
 import '../widgets/common/flat.dart';
 import '../services/error_modal_service.dart';
 import '../widgets/common/quiet_link.dart';
+import '../widgets/common/transition_done.dart';
 import '../widgets/dialogs/discard_workout_dialog.dart';
 import '../widgets/heart_rate/heart_rate_chart.dart';
 import '../widgets/set_log.dart';
+import '../widgets/template_offer_section.dart';
 import '../theme/theme_spec.dart';
 import '../theme/app_icons.dart';
 import '../gen/copy.dart';
+
+/// What a workout's summary shows: the workout and its heart rate.
+typedef CompletedWorkoutData = ({
+  GetWorkoutResponse response,
+  List<WorkoutHeartRatePoint> heartRate,
+});
+
+/// [workoutId]'s summary, from the account. A phone given its account
+/// whole (a new install) holds no heart rate from before: the server keeps
+/// it, by workout. Loaded before the page opens after a workout, so it
+/// slides in whole, with nothing to swap in mid-way.
+Future<CompletedWorkoutData> loadCompletedWorkout(
+  WorkoutServiceWrapper service,
+  GrpcClient grpc,
+  String workoutId,
+) async {
+  final response = await service.getWorkout(workoutId);
+  var heartRate = await service.getWorkoutHeartRate(workoutId);
+  if (heartRate.isEmpty && response.workout.endedAtMs != Int64.ZERO) {
+    try {
+      heartRate = (await grpc.workoutService.getWorkoutHeartRate(
+        GetWorkoutHeartRateRequest()..workoutId = workoutId,
+      )).samples;
+    } catch (_) {
+      // Offline: no chart, as before.
+    }
+  }
+  return (
+    response: response,
+    heartRate: [
+      for (final point in heartRate)
+        WorkoutHeartRatePoint()
+          ..sampledAtMs = point.sampledAtMs
+          ..bpm = point.bpm,
+    ],
+  );
+}
 
 class CompletedWorkoutScreen extends StatefulWidget {
   final String workoutId;
   final bool isHistory;
 
+  /// Just ended and not as its template had it (or started empty): the
+  /// page offers to make the template match.
+  final TemplateOffer? templateOffer;
+
+  /// Already loaded ([loadCompletedWorkout]): shown from the first frame.
+  final CompletedWorkoutData? loaded;
+
   const CompletedWorkoutScreen({
     super.key,
     required this.workoutId,
     this.isHistory = false,
+    this.templateOffer,
+    this.loaded,
   });
 
   @override
@@ -52,58 +99,61 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
   String? _loadError;
   List<User> _sessionFriends = [];
   bool _sessionFriendsLoaded = false;
-  List<HeartRateSample> _heartRateSamples = [];
+  List<WorkoutHeartRatePoint> _heartRateSamples = [];
+  late TemplateOffer? _templateOffer = widget.templateOffer;
+
+  /// On the way out: home is being made ready under the page.
+  bool _leaving = false;
 
   @override
   void initState() {
     super.initState();
-    _loadWorkout();
+    final loaded = widget.loaded;
+    if (loaded == null) {
+      _loadWorkout();
+    } else {
+      _show(loaded);
+      _loadFriends();
+    }
+  }
+
+  /// [data] on the page (in initState, or with setState around it).
+  void _show(CompletedWorkoutData data) {
+    final response = data.response;
+    _workout = response.workout;
+    _summary = response.summary;
+    _proposedSets = List.from(response.proposedSets);
+    _completedSets = List.from(response.completedSets);
+    _logs = List.from(response.exerciseLogs);
+    _heartRateSamples = data.heartRate;
+    _isLoading = false;
+    _loadError = null;
+    _sessionFriends = [];
+    _sessionFriendsLoaded = response.workout.sessionId.isEmpty;
+  }
+
+  Future<void> _loadFriends() async {
+    final sessionId = _workout?.sessionId ?? '';
+    if (sessionId.isEmpty) return;
+    await _loadSessionFriends(
+      sessionId,
+      MultiplayerServiceWrapper(context.read<GrpcClient>()),
+    );
   }
 
   Future<void> _loadWorkout() async {
     final grpc = context.read<GrpcClient>();
     final service = context.read<WorkoutServiceWrapper>();
-    final multiplayer = MultiplayerServiceWrapper(grpc);
     try {
       _loadError = null;
-      final response = await service.getWorkout(widget.workoutId);
-      // From the account, so a workout opened from History shows it too.
-      // A phone given its account whole (a new install) holds no heart
-      // rate from before: the server keeps it, by workout.
-      var heartRate = await service.getWorkoutHeartRate(widget.workoutId);
-      if (heartRate.isEmpty && response.workout.endTime != Int64.ZERO) {
-        try {
-          heartRate = (await grpc.workoutService.getWorkoutHeartRate(
-            GetWorkoutHeartRateRequest()..workoutId = widget.workoutId,
-          )).samples;
-        } catch (_) {
-          // Offline: no chart, as before.
-        }
-      }
-      final sessionId = response.workout.sessionId;
-      if (mounted) {
-        setState(() {
-          _workout = response.workout;
-          _summary = response.summary;
-          _proposedSets = List.from(response.proposedSets);
-          _completedSets = List.from(response.completedSets);
-          _logs = List.from(response.exerciseLogs);
-          _heartRateSamples = [
-            for (final point in heartRate)
-              HeartRateSample()
-                ..sampledAt = point.sampledAt
-                ..bpm = point.bpm,
-          ];
-          _isLoading = false;
-          _loadError = null;
-          _sessionFriends = [];
-          _sessionFriendsLoaded = sessionId.isEmpty;
-        });
-      }
-
-      if (sessionId.isNotEmpty) {
-        await _loadSessionFriends(sessionId, multiplayer);
-      }
+      final data = await loadCompletedWorkout(service, grpc, widget.workoutId);
+      // The page fills in once it has slid in: building it all mid-slide
+      // drops the transition's frames.
+      final route = mounted ? ModalRoute.of(context) : null;
+      if (route != null) await transitionDone(route);
+      if (!mounted) return;
+      setState(() => _show(data));
+      await _loadFriends();
     } catch (e, st) {
       debugPrint(
         'CompletedWorkoutScreen: failed to load workout ${widget.workoutId}: $e\n$st',
@@ -179,9 +229,9 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
     final unit = context.watch<SettingsProvider>().weightUnit;
     final summary = WorkoutSummaryData(_summary ?? WorkoutSummary(), unit);
     final hasHeartRateChart =
-        workout.startTime != Int64.ZERO && _heartRateSamples.isNotEmpty;
-    final chartNow = workout.endTime != Int64.ZERO
-        ? DateTime.fromMillisecondsSinceEpoch(workout.endTime.toInt() * 1000)
+        workout.startedAtMs != Int64.ZERO && _heartRateSamples.isNotEmpty;
+    final chartNow = workout.endedAtMs != Int64.ZERO
+        ? DateTime.fromMillisecondsSinceEpoch(workout.endedAtMs.toInt())
         : DateTime.now();
     return PopScope(
       canPop: false,
@@ -200,6 +250,8 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
             workout.name.isNotEmpty ? workout.name : copy.summary.title,
           ),
         ),
+        // Just finished: Done (or back) is the way on to home, which is
+        // put together under this page before it goes.
         body: ListView(
           // A pixel on top: room for the Session band's top line.
           padding: const EdgeInsets.only(top: 1, bottom: 24),
@@ -230,6 +282,12 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
                 ],
               ),
             ),
+            if (_templateOffer case final offer?)
+              TemplateOfferSection(
+                offer: offer,
+                provider: context.read<WorkoutProvider>(),
+                onDone: () => setState(() => _templateOffer = null),
+              ),
             if (hasHeartRateChart)
               FlatSection(
                 label: copy.summary.heart,
@@ -239,9 +297,10 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
                 child: HeartRateChart(
                   heartRateSamples: _heartRateSamples,
                   completedSets: ownCompletedSets,
-                  workoutStartTime: workout.startTime,
+                  workoutStartedAtMs: workout.startedAtMs,
                   now: chartNow,
                   followLiveClock: false,
+                  plotHeight: 150,
                   inset: 8,
                   closeGrid: false,
                 ),
@@ -373,11 +432,17 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
     );
   }
 
-  void _handleBackNavigation() {
+  /// Done, or back: home is made ready under this page (the workout put
+  /// away, the next plans in), and only then does the page go, so home is
+  /// never built while it slides away.
+  Future<void> _handleBackNavigation() async {
+    if (_leaving) return;
     if (!widget.isHistory) {
       final wp = context.read<WorkoutProvider>();
       if (wp.workout?.id == widget.workoutId && !wp.hasActiveWorkout) {
-        wp.dismissEndedWorkout();
+        _leaving = true;
+        await wp.dismissEndedWorkout();
+        if (!mounted) return;
       }
     }
     final navigator = Navigator.of(context);
@@ -521,12 +586,16 @@ class WorkoutSummaryData {
   final WeightUnit unit;
   WorkoutSummaryData(this._s, this.unit);
 
-  String get durationLabel => formatDurationShort(_s.durationSeconds.toInt());
+  String get durationLabel =>
+      formatDurationShort(_s.durationMs.toInt() ~/ 1000);
   String get volumeLabel =>
       '${compactVolume(_s.totalVolume, unit)} ${weightUnitSuffix(unit)}';
-  String get liftingTimeLabel => formatDurationShort(_s.liftingSeconds.toInt());
-  String get restingTimeLabel => formatDurationShort(_s.restingSeconds.toInt());
-  String get yappingTimeLabel => formatDurationShort(_s.yappingSeconds.toInt());
+  String get liftingTimeLabel =>
+      formatDurationShort(_s.liftingMs.toInt() ~/ 1000);
+  String get restingTimeLabel =>
+      formatDurationShort(_s.restingMs.toInt() ~/ 1000);
+  String get yappingTimeLabel =>
+      formatDurationShort(_s.yappingMs.toInt() ~/ 1000);
   int get workingSets => _s.workingSets;
   List<ExerciseSummaryView> get exerciseSummaries =>
       _s.exercises.map((e) => ExerciseSummaryView(e, unit)).toList();

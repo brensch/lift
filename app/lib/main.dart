@@ -14,7 +14,6 @@ import 'services/permissions_service.dart';
 import 'services/toast.dart';
 import 'services/page_tracker.dart';
 import 'services/grpc_client.dart';
-import 'widgets/dialogs/template_update_dialog.dart';
 import 'services/auth_service.dart';
 import 'services/account_sync.dart';
 import 'services/workout_service.dart';
@@ -24,6 +23,7 @@ import 'services/platform_wearable_bridge_service.dart';
 import 'services/wearable_bridge_service.dart';
 import 'services/wearable_sync_coordinator.dart';
 import 'providers/auth_provider.dart';
+import 'widgets/common/transition_done.dart';
 import 'widgets/update_required_banner.dart';
 import 'providers/workout_provider.dart';
 import 'providers/multiplayer_provider.dart';
@@ -54,7 +54,9 @@ import 'screens/plate_colors_screen.dart';
 import 'screens/profile_marker_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
 import 'screens/build_info_screen.dart';
+import 'screens/report_bug_screen.dart';
 import 'screens/connect_ai_screen.dart';
+import 'widgets/exit_guard.dart';
 import 'widgets/main_layout.dart';
 import 'widgets/recovery_alert_banner.dart';
 import 'widgets/session_expired_banner.dart';
@@ -223,28 +225,30 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
       myEmoji: () => _authProvider.profileEmoji,
     );
     unawaited(_wearableSyncCoordinator.init());
-    _workoutProvider.onWorkoutEnded = (workoutId) {
+    _workoutProvider.onWorkoutEnded = (workoutId) async {
+      // Its summary loaded first, so the page slides in whole: no spinner
+      // swapped for it mid-way.
+      CompletedWorkoutData? loaded;
+      try {
+        loaded = await loadCompletedWorkout(_account, _grpcClient, workoutId);
+      } catch (_) {
+        // The page loads it itself, and says if it can't.
+      }
       final navigator = ErrorModalService.rootNavigatorKey.currentState;
-      navigator?.push(
-        MaterialPageRoute<void>(
-          settings: const RouteSettings(name: '/workout/:id/completed'),
-          fullscreenDialog: true,
-          builder: (_) => CompletedWorkoutScreen(workoutId: workoutId),
+      if (navigator == null) return;
+      final route = MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/workout/:id/completed'),
+        fullscreenDialog: true,
+        // If the session diverged from its template (or started empty),
+        // the summary offers to fold it back.
+        builder: (_) => CompletedWorkoutScreen(
+          workoutId: workoutId,
+          templateOffer: _workoutProvider.takePendingTemplateOffer(),
+          loaded: loaded,
         ),
       );
-      // If the session diverged from its template (or started empty),
-      // offer to fold it back — layered over the summary screen.
-      final offer = _workoutProvider.takePendingTemplateOffer();
-      final dialogContext = navigator?.context;
-      if (offer != null && dialogContext != null) {
-        unawaited(
-          showTemplateUpdateDialog(
-            dialogContext,
-            offer: offer,
-            provider: _workoutProvider,
-          ),
-        );
-      }
+      unawaited(navigator.push(route));
+      await transitionDone(route);
     };
 
     // Listen to auth changes: clear state on logout, load settings on login.
@@ -361,8 +365,10 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
           // layout has no session to lose.
           pageBuilder: (context, state, child) => _page(
             state,
-            SessionExpiredBanner(
-              child: RecoveryAlertBanner(child: MainLayout(child: child)),
+            ExitGuard(
+              child: SessionExpiredBanner(
+                child: RecoveryAlertBanner(child: MainLayout(child: child)),
+              ),
             ),
           ),
           // One stack: home (or the live workout) at '/', and every other
@@ -434,6 +440,10 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
             _route(
               path: '/debug-logs',
               builder: (_, __) => const DebugLogsScreen(),
+            ),
+            _route(
+              path: '/report-bug',
+              builder: (_, __) => const ReportBugScreen(),
             ),
             _route(
               path: '/build-info',

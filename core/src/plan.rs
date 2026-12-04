@@ -1,8 +1,7 @@
 //! The planner: what every lift is given — its sets, reps, weight and rest
-//! — read off the account's program (`crate::program`), the lift's history
-//! and the time the user has. It is an interpreter: every rule and number
-//! is the program's, and the same program, history, time and budget always
-//! give the same decisions.
+//! — read off the account's program (`crate::program`) and the lift's
+//! history. It is an interpreter: every rule and number is the program's,
+//! and the same program, history and time always give the same decisions.
 //!
 //! **The walk.** Every lift has an estimated max (a rep max for bodyweight
 //! lifts), worked out by walking its finished sessions in order. A set
@@ -54,12 +53,12 @@ use crate::program::{
 };
 use crate::weight_units::AppWeightUnit;
 
-pub const DAY: i64 = 24 * 3600;
+pub const DAY_MS: i64 = 24 * 3_600_000;
 
 /// The weight and reps (and maybe sets) the user set by hand for a lift.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Override {
-    pub at: i64,
+    pub at_ms: i64,
     pub weight: f32, // lb
     pub reps: i32,
     pub sets: Option<i32>,
@@ -238,7 +237,7 @@ pub struct Walk {
     /// ramp alone.
     pub last_weight: Option<f32>,
     /// When the max was last set: the last session's end, or the override.
-    pub last_at: i64,
+    pub last_at_ms: i64,
     /// The override is the latest word: no session since it.
     pub from_override: bool,
     /// The step that set the max.
@@ -291,12 +290,12 @@ pub fn walk(
     let mut walk = Walk::default();
     let mut pending = over;
     for session in sessions {
-        if let Some(o) = pending.filter(|o| o.at < session.at) {
+        if let Some(o) = pending.filter(|o| o.at_ms < session.at_ms) {
             walker.apply_override(&mut walk, o);
             pending = None;
         }
         if let Some(max) = walk.max {
-            let days = session.started_at.saturating_sub(walk.last_at) / DAY;
+            let days = session.started_at_ms.saturating_sub(walk.last_at_ms) / DAY_MS;
             walk.max = Some(max * program.time_off_factor(days));
         }
         walker.step(&mut walk, session);
@@ -328,12 +327,12 @@ impl Walker<'_> {
             kind: PlanReasonKind::UserSet as i32,
             before: walk.max.unwrap_or(0.0),
             after,
-            at: o.at,
+            at_ms: o.at_ms,
             ..Default::default()
         });
         walk.max = Some(after);
         walk.last_weight = Some(o.weight);
-        walk.last_at = o.at;
+        walk.last_at_ms = o.at_ms;
         walk.from_override = true;
         walk.last = None;
     }
@@ -446,13 +445,13 @@ impl Walker<'_> {
             after,
             workout_id: session.workout_id.clone(),
             set_id: set_id.to_string(),
-            at: session.at,
+            at_ms: session.at_ms,
             cause: cause as i32,
             ..Default::default()
         });
         walk.max = Some(after);
         walk.last_weight = session.sets.iter().map(|s| s.weight).reduce(f32::max);
-        walk.last_at = session.at;
+        walk.last_at_ms = session.at_ms;
         walk.from_override = false;
         walk.points.push((session.workout_id.clone(), after));
         walk.last = session
@@ -575,7 +574,7 @@ pub struct LiftInputs<'a> {
     /// The weight a lift never done calibrates from.
     pub start: Option<f32>,
     pub over: Option<&'a Override>,
-    pub now: i64,
+    pub now_ms: i64,
     pub unit: AppWeightUnit,
 }
 
@@ -618,8 +617,8 @@ impl<'a> LiftScope<'a> {
         let (hits, fails) = runs(inputs.sessions);
         let last = walk.last.as_ref();
         let flag = |b: bool| if b { 1.0 } else { 0.0 };
-        let days_off = if walk.last_at > 0 {
-            inputs.now.saturating_sub(walk.last_at) / DAY
+        let days_off = if walk.last_at_ms > 0 {
+            inputs.now_ms.saturating_sub(walk.last_at_ms) / DAY_MS
         } else {
             0
         };
@@ -679,8 +678,7 @@ impl Scope for LiftScope<'_> {
 }
 
 /// What a formula gives, evaluated: weight (lb), reps, and the rest it
-/// names. Its sets are counted before the budget hands out the rest
-/// (`rule_sets`).
+/// names. Its sets, when it names them, are `rule_sets`.
 struct FormulaPlan {
     weight: f32,
     reps: i32,
@@ -717,14 +715,14 @@ fn evaluate_formula(f: &Formula, inputs: &LiftInputs) -> Result<FormulaPlan, Str
     })
 }
 
-/// The working sets a lift's rule (or override) fixes, before the budget
-/// hands out the rest: None leaves them to the budget.
+/// The working sets a lift's rule (or override) fixes: None leaves them to
+/// the program's `sets.per_lift`.
 pub fn rule_sets(inputs: &LiftInputs) -> Option<i32> {
     if let Some(sets) = inputs.over.and_then(|o| o.sets) {
         return Some(sets);
     }
     // A scheme of numbered sets only fixes them; one with a `rest` step
-    // takes the rule's or the budget's, at least its numbered ones.
+    // takes the rule's or `sets.per_lift`, at least its numbered ones.
     if inputs.over.is_none() {
         if let Some(scheme) = inputs.program.scheme_of(inputs.exercise) {
             let (numbered, rest) = main_sets(scheme);
@@ -774,7 +772,7 @@ pub fn plan_lift(inputs: &LiftInputs, sets: i32) -> ExerciseDecision {
         walk,
         start,
         over,
-        now,
+        now_ms,
         unit,
         ..
     } = *inputs;
@@ -857,7 +855,7 @@ pub fn plan_lift(inputs: &LiftInputs, sets: i32) -> ExerciseDecision {
         return d;
     };
 
-    let days = now.saturating_sub(walk.last_at) / DAY;
+    let days = now_ms.saturating_sub(walk.last_at_ms) / DAY_MS;
     let factor = p.time_off_factor(days);
     let off = (factor < 1.0).then_some(days);
     let walked = max;
@@ -868,7 +866,7 @@ pub fn plan_lift(inputs: &LiftInputs, sets: i32) -> ExerciseDecision {
         before,
         after,
         days_off: days as i32,
-        at: walk.last_at,
+        at_ms: walk.last_at_ms,
         ..Default::default()
     };
 
@@ -1085,7 +1083,7 @@ fn estimated_max(
             before: walked,
             after: max,
             days_off: off.unwrap_or(0) as i32,
-            at: walk.last_at,
+            at_ms: walk.last_at_ms,
             ..Default::default()
         });
         last = None;
@@ -1106,7 +1104,7 @@ fn estimated_max(
     }
 }
 
-// ── Sets: from the time budget ──
+// ── Costs: what a workout's parts take ──
 
 /// What a workout's parts take, in seconds: the user's own medians over the
 /// program's learning window once there are enough of a kind, the
@@ -1155,18 +1153,18 @@ impl Costs {
 
     /// Learned from the set timestamps of the workouts started in the
     /// program's learning window before `now`.
-    pub fn learned(program: &Program, workouts: &[impl AsRef<WorkoutRecord>], now: i64) -> Self {
+    pub fn learned(program: &Program, workouts: &[impl AsRef<WorkoutRecord>], now_ms: i64) -> Self {
         let c = &program.costs;
-        let window = c.learn_window_days * DAY;
+        let window = c.learn_window_days * DAY_MS;
+        // Costs are seconds; a span between two moments is ms.
+        let secs = |ms: i64| ms as f32 / 1000.0;
         let mut lifting = Vec::new();
         let mut rests: BTreeMap<String, Vec<f32>> = BTreeMap::new();
         let mut warmups = Vec::new();
         let mut between = Vec::new();
-        for record in workouts
-            .iter()
-            .map(AsRef::as_ref)
-            .filter(|r| r.workout.start_time >= now - window && r.workout.start_time <= now)
-        {
+        for record in workouts.iter().map(AsRef::as_ref).filter(|r| {
+            r.workout.started_at_ms >= now_ms - window && r.workout.started_at_ms <= now_ms
+        }) {
             let by_id: HashMap<&str, &ProposedSet> = record
                 .proposed_sets
                 .iter()
@@ -1175,45 +1173,45 @@ impl Costs {
             let mut done: Vec<(&CompletedSet, &ProposedSet)> = record
                 .completed_sets
                 .iter()
-                .filter(|c| c.ended_at > 0)
+                .filter(|c| c.ended_at_ms > 0)
                 .filter_map(|c| by_id.get(c.proposed_set_id.as_str()).map(|p| (c, *p)))
                 .collect();
-            done.sort_by_key(|(c, _)| c.ended_at);
+            done.sort_by_key(|(c, _)| c.ended_at_ms);
             let mut spans: Vec<(&str, i64, i64)> = Vec::new();
             let mut seen: HashSet<&str> = HashSet::new();
             let mut prev: Option<(&CompletedSet, &ProposedSet)> = None;
             for (c, p) in done {
                 let working = p.is_working();
                 if p.warmup {
-                    let from = if c.started_at > 0 {
-                        c.started_at
+                    let from = if c.started_at_ms > 0 {
+                        c.started_at_ms
                     } else {
-                        c.ended_at
+                        c.ended_at_ms
                     };
                     match spans.iter_mut().find(|(ex, _, _)| *ex == p.exercise) {
-                        Some(span) => span.2 = c.ended_at,
-                        None => spans.push((&p.exercise, from, c.ended_at)),
+                        Some(span) => span.2 = c.ended_at_ms,
+                        None => spans.push((&p.exercise, from, c.ended_at_ms)),
                     }
                 }
-                if working && c.started_at > 0 {
-                    lifting.push((c.ended_at - c.started_at) as f32);
+                if working && c.started_at_ms > 0 {
+                    lifting.push(secs(c.ended_at_ms - c.started_at_ms));
                 }
                 if let Some((pc, pp)) = prev {
-                    let gap = c.started_at - pc.ended_at;
-                    if c.started_at > 0 && gap >= 0 {
+                    let gap = c.started_at_ms - pc.ended_at_ms;
+                    if c.started_at_ms > 0 && gap >= 0 {
                         if pp.exercise == p.exercise && working && pp.is_working() {
                             if let Some(e) = program.exercise(&p.exercise) {
-                                rests.entry(e.class.clone()).or_default().push(gap as f32);
+                                rests.entry(e.class.clone()).or_default().push(secs(gap));
                             }
                         } else if pp.exercise != p.exercise && !seen.contains(p.exercise.as_str()) {
-                            between.push(gap as f32);
+                            between.push(secs(gap));
                         }
                     }
                 }
                 seen.insert(&p.exercise);
                 prev = Some((c, p));
             }
-            warmups.extend(spans.into_iter().map(|(_, from, to)| (to - from) as f32));
+            warmups.extend(spans.into_iter().map(|(_, from, to)| secs(to - from)));
         }
         // Only what was really timed counts: a set shorter than
         // `learn_min_set_seconds`, or a gap shorter than
@@ -1257,8 +1255,8 @@ pub struct Lift {
     pub exercise: String,
     /// Its class's name: what its rest costs.
     pub class: String,
-    /// Sets that are not the budget's to give: an override's, a rule's, or
-    /// a lift already planned in the workout.
+    /// Its sets when they aren't `sets.per_lift`: an override's, a rule's,
+    /// or a lift already planned in the workout.
     pub fixed_sets: Option<i32>,
     /// Warmups, or a calibration ramp, before its working sets.
     pub lead_in: bool,
@@ -1267,7 +1265,7 @@ pub struct Lift {
 }
 
 /// A scheme's numbered main sets (working, top, back-off), and whether it
-/// has a `rest` step for the rule's or the budget's others.
+/// has a `rest` step for the rule's (or `sets.per_lift`) others.
 pub fn main_sets(scheme: &Scheme) -> (i32, bool) {
     let mut numbered = 0;
     let mut rest = false;
@@ -1280,7 +1278,7 @@ pub fn main_sets(scheme: &Scheme) -> (i32, bool) {
     (numbered, rest)
 }
 
-/// What a scheme's drops and minis add to a lift's time, as the budget
+/// What a scheme's drops and minis add to a lift's time, as the estimate
 /// counts it: a drop a whole set, a mini half, each with its own rest.
 fn scheme_extra_seconds(costs: &Costs, scheme: &Scheme) -> f32 {
     scheme
@@ -1481,24 +1479,24 @@ pub struct Planner<'a> {
     program: &'a Program,
     sessions: HashMap<String, Vec<SessionOutcome>>,
     costs: Costs,
-    now: i64,
+    now_ms: i64,
 }
 
 impl<'a> Planner<'a> {
     /// Under the account's program.
-    pub fn new(account: &'a Account, now: i64) -> Self {
-        Self::with_program(account, &account.program, now)
+    pub fn new(account: &'a Account, now_ms: i64) -> Self {
+        Self::with_program(account, &account.program, now_ms)
     }
 
     /// Under `program`, whatever the account's is.
-    pub fn with_program(account: &'a Account, program: &'a Program, now: i64) -> Self {
+    pub fn with_program(account: &'a Account, program: &'a Program, now_ms: i64) -> Self {
         let mut finished: Vec<&WorkoutRecord> = account
             .workouts
             .iter()
             .map(|r| &**r)
-            .filter(|r| r.workout.end_time > 0)
+            .filter(|r| r.workout.ended_at_ms > 0)
             .collect();
-        finished.sort_by_key(|r| (workout_time(r), r.workout.start_time));
+        finished.sort_by_key(|r| (workout_time(r), r.workout.started_at_ms));
         let mut sessions: HashMap<String, Vec<SessionOutcome>> = HashMap::new();
         for record in finished {
             let mut outcomes: Vec<_> = session_outcomes(record).into_iter().collect();
@@ -1511,8 +1509,8 @@ impl<'a> Planner<'a> {
             account,
             program,
             sessions,
-            costs: Costs::learned(program, &account.workouts, now),
-            now,
+            costs: Costs::learned(program, &account.workouts, now_ms),
+            now_ms,
         }
     }
 
@@ -1545,20 +1543,18 @@ impl<'a> Planner<'a> {
             sessions: self.sessions(ex),
             start: self.account.starting_weights.get(ex).copied(),
             over: self.account.overrides.get(ex),
-            now: self.now,
+            now_ms: self.now_ms,
             unit: self.account.unit(),
         }
     }
 
     /// The decisions for `exercises` joining a workout whose lifts already
-    /// planned are `planned` (they keep theirs), in `budget_minutes` (0 =
-    /// the program's default). Exercises the program doesn't know are left
-    /// out.
+    /// planned are `planned` (they keep theirs). Exercises the program
+    /// doesn't know are left out.
     pub fn workout(
         &self,
         exercises: &[String],
         planned: &[ExerciseDecision],
-        budget_minutes: i32,
     ) -> Vec<ExerciseDecision> {
         let exercises: Vec<&String> = exercises
             .iter()
@@ -1577,7 +1573,6 @@ impl<'a> Planner<'a> {
                 let inputs = self.inputs(ex, walk);
                 let mut d = plan_lift(&inputs, sets[i]);
                 shape_lift(&inputs, &mut d);
-                d.budget_minutes = budget_minutes;
                 d.estimated_seconds = lift_seconds(&self.costs, &lifts[i], sets[i], i == 0) as i32;
                 d
             })
@@ -1625,43 +1620,14 @@ impl<'a> Planner<'a> {
         lifts
     }
 
-    /// The longest `exercises` get as one workout: every lift whose sets
-    /// are the budget's to give at the program's most, fixed sets as they
-    /// are, costed as the estimate is. A budget at or past it buys nothing
-    /// more.
-    pub fn max_seconds(&self, exercises: &[String]) -> i32 {
-        let exercises: Vec<&String> = exercises
-            .iter()
-            .filter(|ex| self.program.knows(ex))
-            .collect();
-        let walks: Vec<Walk> = exercises.iter().map(|ex| self.walk(ex)).collect();
-        self.lifts(&exercises, &walks, &[])
-            .iter()
-            .enumerate()
-            .map(|(i, lift)| {
-                lift_seconds(
-                    &self.costs,
-                    lift,
-                    lift.fixed_sets.unwrap_or(self.program.sets.per_lift),
-                    i == 0,
-                ) as i32
-            })
-            .sum()
-    }
-
     /// A decision as the screens show it.
     pub fn view(&self, decision: ExerciseDecision) -> ExercisePlan {
         let ex = decision.exercise.as_str();
         ExercisePlan {
             overridden: self.account.overrides.contains_key(ex),
-            primary_muscle: self
-                .program
-                .primary_muscle(ex)
-                .map_or(0, |m| crate::volume::muscle_number(&m)),
-            primary_muscle_key: self.program.primary_muscle(ex).unwrap_or_default(),
             equipment: self.program.equipment_of(ex).to_proto() as i32,
             step: self.program.step_lb(ex, self.account.unit()),
-            last_performed_at: self.sessions(ex).last().map(|s| s.at).unwrap_or(0),
+            last_performed_at_ms: self.sessions(ex).last().map(|s| s.at_ms).unwrap_or(0),
             decision: Some(decision),
         }
     }

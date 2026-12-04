@@ -18,6 +18,7 @@ const schliftSpec = ThemeSpec(
   secondary: Color(0xFFCAC9C0),
   hairline: Color(0xFFB7B6AC),
   outline: Color(0xFF74746E),
+  hint: Color(0xFFA09F96),
   switchThumbOff: Color(0xFFADACA2),
   error: Color(0xFFE0301E),
   onError: Colors.white,

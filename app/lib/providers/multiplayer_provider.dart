@@ -53,7 +53,7 @@ class MultiplayerProvider extends ChangeNotifier {
   List<JoinRequest> get incomingRequests => _incomingRequests;
 
   /// How long a request to join can be answered (the server's
-  /// JOIN_REQUEST_TTL_SECONDS): an older one is not shown.
+  /// JOIN_REQUEST_TTL_MS): an older one is not shown.
   static const _requestsLast = Duration(seconds: 120);
 
   /// Set for when the first request on show can no longer be answered.
@@ -71,8 +71,8 @@ class MultiplayerProvider extends ChangeNotifier {
   /// of them can't.
   void _showRequests(List<JoinRequest> requests) {
     final now = DateTime.now().millisecondsSinceEpoch;
-    final since = (now - _requestsLast.inMilliseconds) ~/ 1000;
-    requests = requests.where((r) => r.createdAt.toInt() >= since).toList();
+    final since = now - _requestsLast.inMilliseconds;
+    requests = requests.where((r) => r.createdAtMs.toInt() >= since).toList();
     final changed =
         requests.map((r) => r.requestId).join(',') !=
         _incomingRequests.map((r) => r.requestId).join(',');
@@ -81,10 +81,10 @@ class MultiplayerProvider extends ChangeNotifier {
     _expiry = null;
     if (requests.isNotEmpty && !_disposed) {
       final first = requests
-          .map((r) => r.createdAt.toInt())
+          .map((r) => r.createdAtMs.toInt())
           .reduce((a, b) => a < b ? a : b);
-      // The second after the last one the server still answers it in.
-      final gone = (first + _requestsLast.inSeconds + 1) * 1000;
+      // The moment after the last one the server still answers it in.
+      final gone = first + _requestsLast.inMilliseconds + 1;
       _expiry = Timer(
         Duration(milliseconds: gone - now),
         () => _showRequests(_incomingRequests),
@@ -141,7 +141,7 @@ class MultiplayerProvider extends ChangeNotifier {
   /// human-readable message on failure. They must approve before you're paired.
   /// The friends asked to train and not yet heard from: each until its
   /// request runs out on the server ([_requestLifetime], as
-  /// JOIN_REQUEST_TTL_SECONDS there). A friend who accepts is in the session
+  /// JOIN_REQUEST_TTL_MS there). A friend who accepts is in the session
   /// and no longer listed; one who declines isn't told to us, so their ask
   /// shows as pending until it runs out.
   final Map<String, DateTime> _askedUntil = {};

@@ -102,7 +102,7 @@ mod tests {
         Event {
             seq: 0,
             id: format!("e{n}"),
-            at: 1,
+            at_ms: 1,
             fact: Fact::WorkoutDiscarded(WorkoutDiscarded {
                 workout_id: "w".into(),
             }),

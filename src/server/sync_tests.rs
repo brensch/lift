@@ -172,7 +172,7 @@ mod store {
             .map(|n| Event {
                 seq: 0,
                 id: format!("{:036}", n),
-                at: 1_000,
+                at_ms: 1_000,
                 fact: schlift_core::events::Fact::WorkoutDiscarded(
                     schlift_core::events::WorkoutDiscarded {
                         workout_id: "w".into(),
@@ -243,24 +243,19 @@ mod stream {
     }
 
     impl Link {
-        /// A device holding the account up to `after_seq`.
+        /// A device holding the account up to `after_seq` that takes it as
+        /// events (one folding by other rules than the server's).
         async fn open_after(channel: Channel, token: &str, after_seq: i64) -> Self {
-            let (up, rx) = mpsc::channel(8);
-            up.send(SyncRequest {
-                kind: Some(sync_request::Kind::AfterSeq(after_seq)),
-            })
+            Self::open_with(
+                channel,
+                token,
+                SyncOpen {
+                    after_seq,
+                    fold: "other rules".into(),
+                    ..Default::default()
+                },
+            )
             .await
-            .unwrap();
-            let down = SyncServiceClient::new(channel)
-                .sync(authed(token, ReceiverStream::new(rx)))
-                .await
-                .unwrap()
-                .into_inner();
-            Self {
-                up,
-                down,
-                skipped: Default::default(),
-            }
         }
 
         /// A device opening as the app does: where it is, its rules, and the
@@ -370,7 +365,7 @@ mod stream {
             mut want: impl FnMut(&ParticipantStatus) -> bool,
         ) -> ParticipantStatus {
             loop {
-                let status = schlift_core::session::partner_status(held, 0, 0, now_unix());
+                let status = schlift_core::session::partner_status(held, 0, 0, now_ms());
                 if let Some(status) = status.filter(|s| want(s)) {
                     return status;
                 }
@@ -431,7 +426,7 @@ mod stream {
         assert!(idle.active_workout.is_none());
 
         let mut phone = Phone::new();
-        let (started, events) = phone.start_squats(now_unix());
+        let (started, events) = phone.start_squats(now_ms());
         alice_link.push(events).await;
         assert_eq!(
             alice_link.events_through(1).await.len(),
@@ -447,7 +442,7 @@ mod stream {
         );
 
         let set = started.proposed_sets[0].clone();
-        let (_, events) = phone.write(now_unix(), |call| {
+        let (_, events) = phone.write(now_ms(), |call| {
             call.append_workout_mutations(AppendWorkoutMutationsRequest {
                 mutations: vec![WorkoutMutation {
                     mutation: Some(workout_mutation::Mutation::CompleteSet(
@@ -456,7 +451,7 @@ mod stream {
                             proposed_set_id: set.id.clone(),
                             actual_reps: 8,
                             actual_weight: 0.0,
-                            completed_at: now_unix(),
+                            completed_at_ms: now_ms(),
                         },
                     )),
                 }],
@@ -469,13 +464,13 @@ mod stream {
             .await;
         assert_eq!(
             seen,
-            schlift_core::session::partner_status(&alices, 0, 0, now_unix()).unwrap()
+            schlift_core::session::partner_status(&alices, 0, 0, now_ms()).unwrap()
         );
 
-        let (_, events) = phone.write(now_unix(), |call| {
+        let (_, events) = phone.write(now_ms(), |call| {
             call.end_workout(EndWorkoutRequest {
                 workout_id: started.id.clone(),
-                ended_at: 0,
+                ended_at_ms: 0,
             })
             .unwrap()
         });
@@ -491,11 +486,13 @@ mod stream {
         // Bob still has her finished workout, and her, ended.
         bob_link
             .partner(&alice.id, &mut alices, |p| {
-                p.active_workout.as_ref().is_some_and(|w| w.end_time != 0)
+                p.active_workout
+                    .as_ref()
+                    .is_some_and(|w| w.ended_at_ms != 0)
             })
             .await;
         let roster = bob_link
-            .session(|s| s.members.first().is_some_and(|m| m.ended_at > 0))
+            .session(|s| s.members.first().is_some_and(|m| m.ended_at_ms > 0))
             .await;
         assert_eq!(roster.members.len(), 1);
     }
@@ -527,9 +524,9 @@ mod stream {
             .unwrap();
 
         let mut phone = Phone::new();
-        let (started, mut events) = phone.start_squats(now_unix());
+        let (started, mut events) = phone.start_squats(now_ms());
         let set = started.proposed_sets[0].clone();
-        let (_, done) = phone.write(now_unix(), |call| {
+        let (_, done) = phone.write(now_ms(), |call| {
             call.append_workout_mutations(AppendWorkoutMutationsRequest {
                 mutations: vec![WorkoutMutation {
                     mutation: Some(workout_mutation::Mutation::CompleteSet(
@@ -538,7 +535,7 @@ mod stream {
                             proposed_set_id: set.id.clone(),
                             actual_reps: 8,
                             actual_weight: 0.0,
-                            completed_at: now_unix(),
+                            completed_at_ms: now_ms(),
                         },
                     )),
                 }],
@@ -556,20 +553,20 @@ mod stream {
         assert_eq!(seen.active_workout_id, started.id);
 
         // Her heart rate is hers: it never reaches Bob.
-        let (_, beats) = phone.write(now_unix(), |call| {
+        let (_, beats) = phone.write(now_ms(), |call| {
             call.record_heart_rate(
                 &started.id,
                 &[WorkoutHeartRatePoint {
-                    sampled_at: now_unix() * 1000,
+                    sampled_at_ms: now_ms(),
                     bpm: 120.0,
                 }],
             )
             .unwrap()
         });
-        let (_, ended) = phone.write(now_unix(), |call| {
+        let (_, ended) = phone.write(now_ms(), |call| {
             call.end_workout(EndWorkoutRequest {
                 workout_id: started.id.clone(),
-                ended_at: 0,
+                ended_at_ms: 0,
             })
             .unwrap()
         });
@@ -578,7 +575,9 @@ mod stream {
             .unwrap();
         bob_link
             .partner(&alice.id, &mut alices, |p| {
-                p.active_workout.as_ref().is_some_and(|w| w.end_time != 0)
+                p.active_workout
+                    .as_ref()
+                    .is_some_and(|w| w.ended_at_ms != 0)
             })
             .await;
         assert!(
@@ -609,10 +608,10 @@ mod stream {
         let token = db.create_auth_session(&alice.id).await.unwrap();
         let mut link = Link::open(channel, &token).await;
         let mut phone = Phone::new();
-        let (started, events) = phone.start_squats(now_unix());
+        let (started, events) = phone.start_squats(now_ms());
         link.push(events).await;
         link.events_through(1).await;
-        let (_, gone) = phone.write(now_unix(), |call| {
+        let (_, gone) = phone.write(now_ms(), |call| {
             call.discard_workout(DiscardWorkoutRequest {
                 workout_id: started.id.clone(),
             })
@@ -649,17 +648,17 @@ mod stream {
         let mut alice_link = Link::open(channel.clone(), &alice_token).await;
         let mut bob_link = Link::open(channel, &bob_token).await;
         let mut phone = Phone::new();
-        let (first, events) = phone.start_squats(now_unix());
+        let (first, events) = phone.start_squats(now_ms());
         alice_link.push(events).await;
         alice_link.events_through(1).await;
         let mut alices = Vec::new();
         bob_link
             .partner(&alice.id, &mut alices, |p| p.active_workout_id == first.id)
             .await;
-        let (_, ended) = phone.write(now_unix(), |call| {
+        let (_, ended) = phone.write(now_ms(), |call| {
             call.end_workout(EndWorkoutRequest {
                 workout_id: first.id.clone(),
-                ended_at: 0,
+                ended_at_ms: 0,
             })
             .unwrap()
         });
@@ -667,13 +666,13 @@ mod stream {
         alice_link.session(|s| s.session_id.is_empty()).await;
 
         // She trains again, on her own.
-        let (_, events) = phone.start_squats(now_unix());
+        let (_, events) = phone.start_squats(now_ms());
         alice_link.push(events).await;
         alice_link.events_through(3).await;
         // And corrects the first one's end: Alice's events reach Bob in
         // order, so anything of the second would have come before it.
-        let (_, moved) = phone.write(now_unix(), |call| {
-            call.move_workout_end(&first.id, now_unix()).unwrap()
+        let (_, moved) = phone.write(now_ms(), |call| {
+            call.move_workout_end(&first.id, now_ms()).unwrap()
         });
         alice_link.push(moved).await;
         loop {
@@ -723,23 +722,23 @@ mod stream {
         db.join_session("s", &alice.id).await.unwrap();
         db.join_session("s", &bob.id).await.unwrap();
         let mut phone = Phone::new();
-        let (first, mut events) = phone.start_squats(now_unix());
-        let (_, ended) = phone.write(now_unix(), |call| {
+        let (first, mut events) = phone.start_squats(now_ms());
+        let (_, ended) = phone.write(now_ms(), |call| {
             call.end_workout(EndWorkoutRequest {
                 workout_id: first.id.clone(),
-                ended_at: 0,
+                ended_at_ms: 0,
             })
             .unwrap()
         });
         events.extend(ended);
         db.push_events(&alice.id, events).await.unwrap();
-        let (_, next) = phone.start_squats(now_unix());
+        let (_, next) = phone.start_squats(now_ms());
         db.push_events(&alice.id, next).await.unwrap();
 
         let channel = serve(db.clone()).await;
         let mut bob_link = Link::open(channel, &bob_token).await;
         let roster = bob_link.session(|s| !s.members.is_empty()).await;
-        assert!(roster.members[0].ended_at > 0, "alice, ended");
+        assert!(roster.members[0].ended_at_ms > 0, "alice, ended");
         let whole = bob_link
             .next(|kind| match kind {
                 sync_response::Kind::PartnerEvents(p) if p.user_id == alice.id => Some(p),
@@ -754,13 +753,13 @@ mod stream {
             .all(|e| e.workout_id() == Some(first.id.as_str())));
         let seen = schlift_core::session::partner_status(
             &events,
-            roster.members[0].joined_at,
-            roster.members[0].ended_at,
-            now_unix(),
+            roster.members[0].joined_at_ms,
+            roster.members[0].ended_at_ms,
+            now_ms(),
         )
         .unwrap();
         assert_eq!(seen.active_workout_id, first.id);
-        assert_ne!(seen.active_workout.unwrap().end_time, 0);
+        assert_ne!(seen.active_workout.unwrap().ended_at_ms, 0);
     }
 
     /// A heartbeat is answered with the head, so the phone knows the link
@@ -796,7 +795,7 @@ mod stream {
             .unwrap();
         let mut link = Link::open(channel, &token).await;
         let mut phone = Phone::new();
-        let (_, events) = phone.start_squats(now_unix());
+        let (_, events) = phone.start_squats(now_ms());
         link.push(events).await;
         link.events_through(1).await;
 
@@ -860,7 +859,7 @@ mod stream {
                 .await;
 
             db.delete_auth_session(&token).await.unwrap();
-            let (_, events) = Phone::new().start_squats(now_unix());
+            let (_, events) = Phone::new().start_squats(now_ms());
             match wake {
                 "join request" => db
                     .create_join_request("r1", &frank.id, &erin.id)
@@ -1051,13 +1050,13 @@ mod stream {
             .await
             .unwrap();
         let mut phone = Phone::new();
-        let (started, first) = phone.start_squats(now_unix());
-        let (_, beats) = phone.write(now_unix(), |call| {
+        let (started, first) = phone.start_squats(now_ms());
+        let (_, beats) = phone.write(now_ms(), |call| {
             for n in 0..1_200 {
                 call.record_heart_rate(
                     &started.id,
                     &[WorkoutHeartRatePoint {
-                        sampled_at: n,
+                        sampled_at_ms: n,
                         bpm: 100.0,
                     }],
                 )
@@ -1081,10 +1080,10 @@ mod stream {
         assert_eq!(laptop.events_through(1_201).await.len(), 2);
 
         // The phone writes; both other devices hear it.
-        let (_, end) = phone.write(now_unix(), |call| {
+        let (_, end) = phone.write(now_ms(), |call| {
             call.end_workout(EndWorkoutRequest {
                 workout_id: started.id.clone(),
-                ended_at: 0,
+                ended_at_ms: 0,
             })
             .unwrap()
         });
@@ -1109,23 +1108,23 @@ mod stream {
             .await
             .unwrap();
         let mut phone = Phone::new();
-        let (started, held) = phone.start_squats(now_unix());
-        let (_, lost) = phone.write(now_unix(), |call| {
+        let (started, held) = phone.start_squats(now_ms());
+        let (_, lost) = phone.write(now_ms(), |call| {
             for n in 0..2 {
                 call.record_heart_rate(
                     &started.id,
                     &[WorkoutHeartRatePoint {
-                        sampled_at: n,
+                        sampled_at_ms: n,
                         bpm: 100.0,
                     }],
                 )
                 .unwrap();
             }
         });
-        let (_, waiting) = phone.write(now_unix(), |call| {
+        let (_, waiting) = phone.write(now_ms(), |call| {
             call.end_workout(EndWorkoutRequest {
                 workout_id: started.id.clone(),
-                ended_at: 0,
+                ended_at_ms: 0,
             })
             .unwrap()
         });
@@ -1175,13 +1174,13 @@ mod stream {
             let mut phone = Phone::new();
             let mut all = Vec::new();
             for n in 0..workouts {
-                let at = 1_700_000_000 + n as i64 * 86_400;
+                let at = 1_700_000_000_000 + n as i64 * 86_400_000;
                 let (started, events) = phone.start_squats(at);
                 all.extend(events);
-                let (_, ended) = phone.write(at + 600, |call| {
+                let (_, ended) = phone.write(at + 600_000, |call| {
                     call.end_workout(EndWorkoutRequest {
                         workout_id: started.id.clone(),
-                        ended_at: at + 600,
+                        ended_at_ms: at + 600_000,
                     })
                     .unwrap()
                 });

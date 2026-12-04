@@ -58,9 +58,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rustc-env=SCHLIFT_FOLD={}", fold_stamp()?);
     println!("cargo:rerun-if-changed=../proto");
     prost_build::Config::new()
-        // The shared domain types (a decision, a template, a set) are carried
-        // inside stored events, which are JSON (src/events.rs). Missing
-        // fields take their defaults, so an older event still reads.
+        // The shared domain types (a decision, a workout, a set) are carried
+        // inside stored events, which are JSON (src/events.rs): a field at
+        // its default is not written, and reads back as it.
         .message_attribute(
             ".",
             "#[derive(serde::Serialize, serde::Deserialize)] #[serde(default)]",
@@ -79,5 +79,29 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ],
             &["../proto"],
         )?;
+    skip_defaults(&Path::new(&std::env::var("OUT_DIR")?).join("workout.v1.rs"))?;
     Ok(())
+}
+
+/// Every message field (not a oneof's or an enum's variants, which prost's
+/// `field_attribute` would reach too) is left out of JSON at its default.
+fn skip_defaults(path: &Path) -> std::io::Result<()> {
+    let source = std::fs::read_to_string(path)?;
+    let lines: Vec<&str> = source.lines().collect();
+    let mut out = String::with_capacity(source.len() * 11 / 10);
+    for (i, line) in lines.iter().enumerate() {
+        let field = line.trim_start().starts_with("#[prost(")
+            && lines[i + 1..]
+                .iter()
+                .find(|l| !l.trim_start().starts_with("#["))
+                .is_some_and(|l| l.trim_start().starts_with("pub ") && l.contains(':'));
+        if field {
+            let indent = &line[..line.len() - line.trim_start().len()];
+            out.push_str(indent);
+            out.push_str("#[serde(skip_serializing_if = \"crate::is_default\")]\n");
+        }
+        out.push_str(line);
+        out.push('\n');
+    }
+    std::fs::write(path, out)
 }

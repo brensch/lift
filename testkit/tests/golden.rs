@@ -7,9 +7,9 @@
 //! that is intended, `GOLDEN=views` rewrites the views to review in the diff.
 //! `GOLDEN=history` records a new history, for a new kind of fact.
 //!
-//! Once, for programs, the history was moved by `schlift_core::migrate`
-//! rather than recorded again: the moved history's views were checked to be
-//! the earlier core's, exercise numbers read as keys.
+//! For 1.0, both histories were moved by `schlift_core::rewrite` rather
+//! than recorded again, and their views checked to be the earlier core's
+//! with every time in ms.
 //!
 //! A second history, `golden_every_fact_*`, holds every kind of fact and is
 //! read in full (see the end of this file).
@@ -21,11 +21,12 @@ use schlift_core::api::{Call, View};
 use schlift_core::events::{Event, Fact};
 use schlift_core::pb::{GetHomeRequest, GetWorkoutHeartRateRequest, GetWorkoutRequest};
 use schlift_native::store::Store;
-use schlift_testkit::{edits, history, onboard, Lifter, BUDGET_MINUTES};
+use schlift_testkit::{edits, history, onboard, Lifter};
 use serde_json::{json, Value};
 
 /// When the views are read: the day after the last workout.
-const NOW: i64 = 1_790_000_000;
+const NOW: i64 = 1_790_000_000_000;
+const DAY: i64 = 86_400_000;
 const SEED: u64 = 7;
 const WEEKS: u32 = 12;
 const PER_WEEK: u32 = 3;
@@ -40,10 +41,10 @@ fn testdata(name: &str) -> PathBuf {
 /// The history a phone would record, placed by a server in its order.
 fn record() -> Vec<Event> {
     let mut store = Store::open(Path::new(":memory:"), USER, "").unwrap();
-    let begin = NOW - i64::from(WEEKS) * 7 * 86_400 - 86_400;
+    let begin = NOW - i64::from(WEEKS) * 7 * DAY - DAY;
     onboard(&mut store, begin).unwrap();
     let mut lifter = Lifter::new(SEED);
-    history(&mut store, &mut lifter, WEEKS, PER_WEEK, NOW - 86_400).unwrap();
+    history(&mut store, &mut lifter, WEEKS, PER_WEEK, NOW - DAY).unwrap();
     let mut events = store.pending().unwrap();
     for (n, event) in events.iter_mut().enumerate() {
         event.seq = n as i64 + 1;
@@ -56,7 +57,7 @@ fn record() -> Vec<Event> {
 fn views(account: &Account) -> Value {
     let view = View::new(account, NOW);
     json!({
-        "home": view.get_home(GetHomeRequest { budget_minutes: BUDGET_MINUTES, ..Default::default() }).unwrap(),
+        "home": view.get_home(GetHomeRequest::default()).unwrap(),
         "workouts": view.list_workout_summaries(),
         "progress": view.get_exercise_progress(),
         "settings": view.get_settings(),
@@ -113,7 +114,7 @@ fn a_seed_trains_the_same_way() {
                 let fact = serde_json::to_value(&e.fact).unwrap();
                 format!(
                     "{} {}",
-                    e.at,
+                    e.at_ms,
                     fact.as_object().unwrap().keys().next().unwrap()
                 )
             })
@@ -131,20 +132,21 @@ const EVERY_FACT_SEED: u64 = 11;
 
 fn record_every_fact() -> Vec<Event> {
     let mut store = Store::open(Path::new(":memory:"), USER, "").unwrap();
-    let begin = NOW - 30 * 86_400;
+    let begin = NOW - 30 * DAY;
     onboard(&mut store, begin).unwrap();
     let mut lifter = Lifter::new(EVERY_FACT_SEED);
-    let ended = edits(&mut store, &mut lifter, begin + 86_400).unwrap();
+    let ended = edits(&mut store, &mut lifter, begin + DAY).unwrap();
     let mut events = store.pending().unwrap();
     // A workout left running after its last set: its end moved earlier
     // (not an RPC, so made here as the core makes it).
     let mut account = Account::fold(&events);
     let last = account.workouts.last().unwrap().workout.clone();
-    let mut call = Call::new(&mut account, ended + 3_600, "golden-end-moved");
-    call.move_workout_end(&last.id, last.end_time - 60).unwrap();
+    let mut call = Call::new(&mut account, ended + 3_600_000, "golden-end-moved");
+    call.move_workout_end(&last.id, last.ended_at_ms - 60_000)
+        .unwrap();
     events.append(&mut call.events);
     // A note written on it afterwards.
-    let mut call = Call::new(&mut account, ended + 3_700, "golden-note");
+    let mut call = Call::new(&mut account, ended + 3_700_000, "golden-note");
     call.write_workout_note(schlift_core::pb::WriteWorkoutNoteRequest {
         workout_id: last.id.clone(),
         text: "Grip gave out before the back did".into(),
@@ -154,7 +156,7 @@ fn record_every_fact() -> Vec<Event> {
     events.append(&mut call.events);
     // A friend's suggested workout (placed by the server, so made here as
     // the core makes it), then accepted.
-    let mut call = Call::new(&mut account, ended + 7_200, "golden-suggested");
+    let mut call = Call::new(&mut account, ended + 7_200_000, "golden-suggested");
     let suggestion = call
         .suggest_program(schlift_core::events::ProgramSuggested {
             edits: vec![serde_json::json!({ "set": "workouts[sam_arms]", "value": {
@@ -167,7 +169,7 @@ fn record_every_fact() -> Vec<Event> {
         })
         .unwrap();
     events.append(&mut call.events);
-    let mut call = Call::new(&mut account, ended + 7_300, "golden-answered");
+    let mut call = Call::new(&mut account, ended + 7_300_000, "golden-answered");
     call.answer_suggestion(schlift_core::pb::AnswerSuggestionRequest {
         suggestion_id: suggestion,
         accept: true,

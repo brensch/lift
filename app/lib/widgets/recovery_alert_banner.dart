@@ -77,7 +77,7 @@ class _RecoveryAlertBannerState extends State<RecoveryAlertBanner>
       final waiting = await context.read<AuthService>().listMyRecoveries();
       if (mounted && _signedIn) setState(() => _waiting = waiting);
     } catch (error) {
-      // Offline, or a server from before recoveries: nothing to show, and
+      // Offline: nothing to show, and
       // the next resume asks again.
       _askedAt = null;
       AppLogger.instance.info('Auth', 'listMyRecoveries', {

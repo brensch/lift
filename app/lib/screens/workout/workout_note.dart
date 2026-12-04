@@ -15,16 +15,17 @@ import '../../logic/session_state.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/theme_spec.dart';
+import '../../widgets/seconds_builder.dart';
 
 /// The first workout's coaching: what the stage on show wants of you.
-String _hint(WorkoutProvider wp, int nowUnix) {
+String _hint(WorkoutProvider wp, int nowMs) {
   // A set is waiting on its Easy/Hard answer: ask for that, not for the next
   // set — there isn't one until it's answered.
   if (wp.questionSetId.isNotEmpty) return copy.workout.hints.answer;
   // A just-done set still held in its orange countdown: you can tap reps off
   // it, and the workout hasn't moved on, so it isn't "all done" yet either.
   if (wp.askingSetId.isNotEmpty) return copy.workout.hints.resting;
-  final state = stateAt(wp.stateSnapshot, nowUnix);
+  final state = stateAt(wp.stateSnapshot, nowMs);
   if (state == WorkoutState.WORKOUT_STATE_ALL_DONE ||
       wp.doneTargetSet == null) {
     return copy.workout.hints.allDone;
@@ -64,13 +65,13 @@ String _afterMiss(WorkoutProvider wp, ProposedSet set, WeightUnit unit) {
 
 /// The line for the workout as it stands now; '' when there is nothing to
 /// say.
-String workoutNote(WorkoutProvider wp, int nowUnix, WeightUnit unit) =>
+String workoutNote(WorkoutProvider wp, int nowMs, WeightUnit unit) =>
     wp.isFirstWorkout
-    ? _hint(wp, nowUnix)
+    ? _hint(wp, nowMs)
     : _liftReason(wp, wp.doneTargetSet, unit);
 
-/// [workoutNote] as a line of text, kept up with the clock (the stages
-/// change by time alone); nothing at all when there is nothing to say.
+/// [workoutNote] as a line of text, kept up with the stage (a rest runs
+/// out by time alone); nothing at all when there is nothing to say.
 class WorkoutNote extends StatelessWidget {
   const WorkoutNote({super.key});
 
@@ -79,10 +80,10 @@ class WorkoutNote extends StatelessWidget {
     final wp = context.watch<WorkoutProvider>();
     final unit = context.watch<SettingsProvider>().weightUnit;
     final t = context.tokens;
-    return ValueListenableBuilder<DateTime>(
-      valueListenable: wp.clock,
-      builder: (context, now, _) {
-        final note = workoutNote(wp, now.millisecondsSinceEpoch ~/ 1000, unit);
+    return MomentsBuilder(
+      moments: [wp.stateSnapshot?.restUntilMs.toInt() ?? 0],
+      builder: (context, nowMs) {
+        final note = workoutNote(wp, nowMs, unit);
         if (note.isEmpty) return const SizedBox.shrink();
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),

@@ -311,10 +311,21 @@ impl Https {
         }
     }
 
-    async fn fetch(&self, url: &Url) -> Result<Vec<u8>, String> {
-        use http_body_util::BodyExt;
-        use hyper::body::Bytes;
-
+    /// A connection to the URL's host, its addresses vetted, ready for one
+    /// request; the task driving it, to stop once done; and the URL's host
+    /// and path.
+    async fn connect(
+        &self,
+        url: &Url,
+    ) -> Result<
+        (
+            hyper::client::conn::http1::SendRequest<http_body_util::Full<hyper::body::Bytes>>,
+            tokio::task::JoinHandle<Result<(), hyper::Error>>,
+            String,
+            String,
+        ),
+        String,
+    > {
         let host = url.host_str().ok_or("no host")?.to_string();
         let addresses: Vec<SocketAddr> = tokio::net::lookup_host((host.as_str(), 443))
             .await
@@ -331,7 +342,7 @@ impl Https {
             .connect(name, tcp)
             .await
             .map_err(|e| format!("tls: {e}"))?;
-        let (mut sender, connection) =
+        let (sender, connection) =
             hyper::client::conn::http1::handshake(hyper_util::rt::TokioIo::new(tls))
                 .await
                 .map_err(|e| format!("http: {e}"))?;
@@ -340,11 +351,36 @@ impl Https {
             Some(q) => format!("{}?{q}", url.path()),
             None => url.path().to_string(),
         };
+        Ok((sender, driver, host, path))
+    }
+
+    /// One POST of `body` to `url`, as `content_type`: Ok on a 2xx answer.
+    pub async fn post(&self, url: &Url, content_type: &str, body: Vec<u8>) -> Result<(), String> {
+        let (mut sender, driver, host, path) = self.connect(url).await?;
+        let request = http::Request::post(path)
+            .header(http::header::HOST, host)
+            .header(http::header::CONTENT_TYPE, content_type)
+            .header(http::header::USER_AGENT, "schlift")
+            .body(http_body_util::Full::new(hyper::body::Bytes::from(body)))
+            .map_err(|e| format!("request: {e}"))?;
+        let response = sender.send_request(request).await;
+        driver.abort();
+        let response = response.map_err(|e| format!("sending: {e}"))?;
+        if !response.status().is_success() {
+            return Err(format!("status {}", response.status()));
+        }
+        Ok(())
+    }
+
+    async fn fetch(&self, url: &Url) -> Result<Vec<u8>, String> {
+        use http_body_util::BodyExt;
+
+        let (mut sender, driver, host, path) = self.connect(url).await?;
         let request = http::Request::get(path)
             .header(http::header::HOST, host)
             .header(http::header::ACCEPT, "application/json")
             .header(http::header::USER_AGENT, "schlift-oauth")
-            .body(http_body_util::Empty::<Bytes>::new())
+            .body(http_body_util::Full::default())
             .map_err(|e| format!("request: {e}"))?;
         let response = sender
             .send_request(request)

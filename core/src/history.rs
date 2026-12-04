@@ -150,17 +150,17 @@ impl ProposedSet {
 pub fn done_set_ids(completed_sets: &[CompletedSet]) -> HashSet<String> {
     completed_sets
         .iter()
-        .filter(|c| c.ended_at > 0)
+        .filter(|c| c.ended_at_ms > 0)
         .map(|c| c.proposed_set_id.clone())
         .collect()
 }
 
 /// The moment a workout "happened": its end, or its start while open.
 pub fn workout_time(record: &WorkoutRecord) -> i64 {
-    if record.workout.end_time > 0 {
-        record.workout.end_time
+    if record.workout.ended_at_ms > 0 {
+        record.workout.ended_at_ms
     } else {
-        record.workout.start_time
+        record.workout.started_at_ms
     }
 }
 

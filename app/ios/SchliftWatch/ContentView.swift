@@ -26,17 +26,37 @@ struct ContentView: View {
     private var restBoundaryDate: Date? {
         guard let snapshot = connector.snapshot,
               snapshot.state == .resting || snapshot.state == .yapping,
-              snapshot.restUntil > 0
+              snapshot.restUntilMs > 0
         else {
             return nil
         }
-        let restUntilMs = snapshot.restUntil * 1000
-        let deltaMs = restUntilMs - connector.synchronizedNowMs()
-        return Date().addingTimeInterval(TimeInterval(deltaMs) / 1000.0)
+        return connector.clock.watchDate(ofPhoneMs: snapshot.restUntilMs)
+    }
+
+    /// What the face's ticking readouts count from or to, on this watch's clock: the
+    /// workout's start (its length) and the stage's (rest's end, or the set's start).
+    /// Each readout turns over on a whole second from its own.
+    private var readoutOrigins: [Date] {
+        guard let snapshot = connector.snapshot else { return [] }
+        var originsMs = [snapshot.workoutStartedAtMs]
+        switch snapshot.state {
+        case .resting, .yapping:
+            originsMs.append(snapshot.restUntilMs)
+        case .lifting:
+            originsMs.append(snapshot.liftingStartedAtMs)
+        default:
+            break
+        }
+        return originsMs.filter { $0 > 0 }.map { connector.clock.watchDate(ofPhoneMs: $0) }
     }
 
     var body: some View {
-        TimelineView(WatchSchedule(restBoundary: restBoundaryDate, ambient: isLuminanceReduced)) { context in
+        let schedule = WatchSchedule(
+            origins: readoutOrigins,
+            restBoundary: restBoundaryDate,
+            ambient: isLuminanceReduced
+        )
+        return TimelineView(schedule) { context in
             Group {
                 if let snapshot = connector.snapshot, !endedLocally(snapshot) {
                     workoutView(snapshot, now: context.date)
@@ -113,37 +133,45 @@ extension View {
     }
 }
 
-/// Periodic schedule that also injects an explicit refresh tick at the rest-end
-/// boundary so the color/state transition is visible even in ambient mode where
-/// the periodic cadence drops to 60s.
+/// When the face is redrawn. Lit, each time one of its readouts turns over: a moment
+/// past each whole second from each readout's origin (`origins`, this watch's clock),
+/// so a count changes on its own second rather than up to a second late, and rest's
+/// end (an origin while resting) is drawn the moment it comes. Dimmed, about once a
+/// minute.
 struct WatchSchedule: TimelineSchedule {
+    let origins: [Date]
     let restBoundary: Date?
     let ambient: Bool
+
+    /// How far past a turn the face is drawn, so the count drawn has turned.
+    private static let past: TimeInterval = 0.02
 
     func entries(from startDate: Date, mode _: TimelineScheduleMode) -> AnyIterator<Date> {
         if ambient {
             return ambientEntries(from: startDate)
         }
-        let interval: TimeInterval = 1
-        var cursor = startDate
-        var boundaryEmitted = false
-        let boundary = restBoundary
+        // With nothing counting, plain seconds from now.
+        var ticks = (origins.isEmpty ? [startDate] : origins).map { Self.nextSecond(of: $0, after: startDate) }
+        var first = true
         return AnyIterator {
-            // If a future boundary falls before the next periodic tick, emit it once.
-            if let boundary = boundary,
-               !boundaryEmitted,
-               boundary > cursor,
-               boundary <= cursor.addingTimeInterval(interval)
-            {
-                boundaryEmitted = true
-                let entry = boundary
-                cursor = boundary.addingTimeInterval(interval)
-                return entry
+            if first {
+                first = false
+                return startDate
             }
-            let entry = cursor
-            cursor = cursor.addingTimeInterval(interval)
+            guard let entry = ticks.min() else { return nil }
+            // Every origin turning over at this moment (two on the same phase) is
+            // drawn by this one entry.
+            for index in ticks.indices where ticks[index].timeIntervalSince(entry) < 0.005 {
+                ticks[index] = ticks[index].addingTimeInterval(1)
+            }
             return entry
         }
+    }
+
+    /// The first whole second from [anchor] after [date], plus a moment.
+    private static func nextSecond(of anchor: Date, after date: Date) -> Date {
+        let phase = anchor.timeIntervalSince(date).truncatingRemainder(dividingBy: 1)
+        return date.addingTimeInterval((phase <= 0 ? phase + 1 : phase) + past)
     }
 
     /// Dimmed, the face is redrawn about once a minute: on each whole minute of rest (so

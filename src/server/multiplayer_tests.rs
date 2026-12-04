@@ -119,7 +119,7 @@ mod session_history_tests {
         assert_eq!(partners.len(), 1, "alice should have one training partner");
         assert_eq!(partners[0].user.as_ref().unwrap().id, bob_id);
         assert_eq!(partners[0].sessions_together, 1);
-        assert!(partners[0].last_trained_at > 0);
+        assert!(partners[0].last_trained_at_ms > 0);
 
         // And it's symmetric.
         let bob_partners = svc
@@ -132,7 +132,7 @@ mod session_history_tests {
         assert_eq!(bob_partners[0].user.as_ref().unwrap().id, alice_id);
     }
 
-    /// A member who does nothing for SHOWN_FOR_SECONDS is out on their own:
+    /// A member who does nothing for SHOWN_FOR_MS is out on their own:
     /// they're no longer in a group. (The others' phones stop showing them,
     /// from what they last recorded: schlift_core::session.)
     #[tokio::test]
@@ -151,7 +151,7 @@ mod session_history_tests {
         .unwrap();
 
         svc.db
-            .age_session_member(&bob_id, schlift_core::session::SHOWN_FOR_SECONDS + 1)
+            .age_session_member(&bob_id, schlift_core::session::SHOWN_FOR_MS + 1)
             .await
             .unwrap();
 
@@ -207,11 +207,11 @@ mod session_history_tests {
             .into_inner()
             .session_id;
         svc.db
-            .age_session_member(&bob_id, 3 * schlift_core::session::SHOWN_FOR_SECONDS)
+            .age_session_member(&bob_id, 3 * schlift_core::session::SHOWN_FOR_MS)
             .await
             .unwrap();
 
-        let (_, events) = workout_started(now_unix());
+        let (_, events) = workout_started(now_ms());
         svc.db.push_events(&bob_id, events).await.unwrap();
         assert!(
             svc.db
@@ -252,8 +252,8 @@ mod session_history_tests {
             .unwrap()
             .into_inner()
             .session_id;
-        let days = 3 * schlift_core::session::SHOWN_FOR_SECONDS;
-        let (first, events) = workout_started(now_unix() - days);
+        let days = 3 * schlift_core::session::SHOWN_FOR_MS;
+        let (first, events) = workout_started(now_ms() - days);
         svc.db.push_events(&bob_id, events).await.unwrap();
         assert_eq!(
             svc.db.session_workouts(&session_id).await.unwrap()[&bob_id],
@@ -276,7 +276,7 @@ mod session_history_tests {
         assert!(!has_member(&alice_view, &bob_id));
 
         // The next one he starts stays his: the session keeps the old.
-        let (_, events) = workout_started(now_unix());
+        let (_, events) = workout_started(now_ms());
         svc.db.push_events(&bob_id, events).await.unwrap();
         assert_eq!(
             svc.db.session_workouts(&session_id).await.unwrap()[&bob_id],
@@ -308,9 +308,9 @@ mod session_history_tests {
             .unwrap()
             .into_inner()
             .session_id;
-        let (first, events) = workout_started(now_unix());
+        let (first, events) = workout_started(now_ms());
         svc.db.push_events(&bob_id, events).await.unwrap();
-        let (_, events) = workout_started(now_unix());
+        let (_, events) = workout_started(now_ms());
         svc.db.push_events(&bob_id, events).await.unwrap();
         assert!(
             svc.db
@@ -348,7 +348,7 @@ mod session_history_tests {
             .unwrap()
             .unwrap();
         svc.db
-            .age_session_member(&bob_id, schlift_core::session::SHOWN_FOR_SECONDS + 1)
+            .age_session_member(&bob_id, schlift_core::session::SHOWN_FOR_MS + 1)
             .await
             .unwrap();
 
@@ -578,7 +578,7 @@ mod session_history_tests {
             .into_inner()
             .request_id;
         svc.db
-            .age_join_request(&request_id, crate::db::JOIN_REQUEST_TTL_SECONDS + 1)
+            .age_join_request(&request_id, crate::db::JOIN_REQUEST_TTL_MS + 1)
             .await
             .unwrap();
         assert_eq!(
@@ -798,7 +798,7 @@ mod session_history_tests {
             .unwrap();
         svc.db.end_session(&session_id, &bob_id).await.unwrap();
         svc.db
-            .age_session_member(&bob_id, schlift_core::session::SHOWN_FOR_SECONDS + 1)
+            .age_session_member(&bob_id, schlift_core::session::SHOWN_FOR_MS + 1)
             .await
             .unwrap();
 
@@ -813,8 +813,8 @@ mod session_history_tests {
             .iter()
             .find(|m| m.user.as_ref().is_some_and(|u| u.id == bob_id))
             .expect("alice sees bob");
-        assert_eq!(bob.ended_at, 0, "his old workout is not his status");
-        assert!(bob.joined_at > now_unix() - 60, "joined now");
+        assert_eq!(bob.ended_at_ms, 0, "his old workout is not his status");
+        assert!(bob.joined_at_ms > now_ms() - 60_000, "joined now");
     }
 
     /// Bob left a workout open yesterday and scans Alice's code today. His
@@ -827,7 +827,7 @@ mod session_history_tests {
         let svc = setup().await;
         let (alice_id, _) = user(&svc, "alice").await;
         let (bob_id, bob_tok) = user(&svc, "bob").await;
-        let yesterday = now_unix() - 3 * schlift_core::session::SHOWN_FOR_SECONDS;
+        let yesterday = now_ms() - 3 * schlift_core::session::SHOWN_FOR_MS;
         let (stale, events) = workout_started(yesterday);
         svc.db.push_events(&bob_id, events).await.unwrap();
 
@@ -846,7 +846,7 @@ mod session_history_tests {
         let event = |fact| Event {
             seq: 0,
             id: Uuid::new_v4().to_string(),
-            at: now_unix(),
+            at_ms: now_ms(),
             fact,
         };
         svc.db
@@ -883,7 +883,7 @@ mod session_history_tests {
             "throwing it away leaves him in"
         );
 
-        let (fresh, events) = workout_started(now_unix());
+        let (fresh, events) = workout_started(now_ms());
         svc.db.push_events(&bob_id, events).await.unwrap();
         assert_eq!(
             svc.db.session_workouts(&session_id).await.unwrap()[&bob_id],
@@ -913,7 +913,7 @@ mod session_history_tests {
         };
         let first = join().await.unwrap().into_inner().session_id;
         svc.db
-            .age_session_member(&bob_id, schlift_core::session::SHOWN_FOR_SECONDS + 1)
+            .age_session_member(&bob_id, schlift_core::session::SHOWN_FOR_MS + 1)
             .await
             .unwrap();
 
@@ -930,7 +930,7 @@ mod session_history_tests {
             .iter()
             .find(|m| m.user.as_ref().is_some_and(|u| u.id == bob_id))
             .expect("alice sees bob");
-        assert!(bob.joined_at > now_unix() - 60, "joined now");
+        assert!(bob.joined_at_ms > now_ms() - 60_000, "joined now");
     }
 
     /// Who may suggest workouts: only a training partner is let in, a
@@ -956,7 +956,7 @@ mod session_history_tests {
         let mut account = svc.db.read_account(&alice_id, Clone::clone).await.unwrap();
         let mut call = schlift_core::api::Call::new(
             &mut account,
-            crate::time::now_unix(),
+            crate::time::now_ms(),
             Uuid::new_v4().to_string(),
         );
         call.complete_onboarding(CompleteOnboardingRequest {

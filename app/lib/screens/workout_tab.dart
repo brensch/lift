@@ -2,10 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import '../gen/copy.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../tutorial/tutorial_target.dart';
 import '../providers/auth_provider.dart';
 import '../providers/workout_provider.dart';
 import 'home/home_screen.dart';
@@ -30,30 +28,6 @@ class _WorkoutTabState extends State<WorkoutTab> {
     }
     final userId = context.read<AuthProvider>().userId;
     if (userId != null) wp.loadActiveWorkout(userId);
-  }
-
-  Future<bool> _confirmExit() async {
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(copy.startup.exitTitle),
-        content: Text(copy.startup.exitBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(copy.startup.exitCancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(copy.startup.exitConfirm),
-          ),
-        ],
-      ),
-    );
-    if (result == true) {
-      SystemNavigator.pop();
-    }
-    return false;
   }
 
   @override
@@ -101,7 +75,7 @@ class _WorkoutTabState extends State<WorkoutTab> {
 
     // The shell has no bar: this page runs to the top of the screen and
     // keeps clear of the system's status bar itself.
-    final child = SafeArea(
+    return SafeArea(
       bottom: false,
       child: wp.hasActiveWorkout
           ? const WorkoutScreen()
@@ -111,17 +85,6 @@ class _WorkoutTabState extends State<WorkoutTab> {
                 Expanded(child: HomeScreen()),
               ],
             ),
-    );
-
-    // Inside the tutorial's sandbox the tutorial owns the back button.
-    if (TutorialScope.maybeOf(context) != null) return child;
-
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _confirmExit();
-      },
-      child: child,
     );
   }
 }

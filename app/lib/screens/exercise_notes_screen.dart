@@ -104,7 +104,7 @@ class _ExerciseNotesScreenState extends State<ExerciseNotesScreen>
 }
 
 DateTime _when(PastNote n) =>
-    DateTime.fromMillisecondsSinceEpoch(n.at.toInt() * 1000);
+    DateTime.fromMillisecondsSinceEpoch(n.atMs.toInt());
 
 /// One note: the day and the set as it was done on a line over it, the note
 /// on as many lines as it takes. A finished workout's opens it.

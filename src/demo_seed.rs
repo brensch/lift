@@ -21,7 +21,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use crate::db::{DbResult, ServerDb};
-use crate::time::now_unix;
+use crate::time::now_ms;
 use schlift::workout::v1::{
     workout_mutation, AddLibraryTemplatesRequest, AppendWorkoutMutationsRequest,
     CompleteSetRequest, CompletedSet, ExerciseDecision, ExerciseLog, ExerciseWeight, ImportHistory,
@@ -35,7 +35,7 @@ use schlift_core::program::Program;
 use schlift_core::weight_units::AppWeightUnit;
 use uuid::Uuid;
 
-const DAY: i64 = 86_400;
+const DAY_MS: i64 = 86_400_000;
 /// How many weeks of history to write. Enough for sparklines and the weekly
 /// volume to look lived-in, cheap enough to seed on every dev boot.
 const WEEKS: i64 = 16;
@@ -80,7 +80,7 @@ fn session(
     let mut proposed = Vec::new();
     let mut completed = Vec::new();
     let mut logs = Vec::new();
-    let mut clock = start + 120;
+    let mut clock = start + 120_000;
     for ex in exercises {
         let ex = ex.as_str();
         let r = p.class_of(ex).clone();
@@ -121,12 +121,12 @@ fn session(
                 proposed_set_id: id,
                 actual_reps: actual,
                 actual_weight: w,
-                started_at: clock,
-                ended_at: clock + 35,
-                rest_until: clock + 35 + rest as i64,
+                started_at_ms: clock,
+                ended_at_ms: clock + 35_000,
+                rest_until_ms: clock + 35_000 + i64::from(rest) * 1000,
                 ..Default::default()
             });
-            clock += 35 + rest as i64;
+            clock += 35_000 + i64::from(rest) * 1000;
         }
         logs.push(ExerciseLog {
             decision: Some(ExerciseDecision {
@@ -143,7 +143,6 @@ fn session(
                     .max_needed(weight, reps, SETS, p.is_bodyweight(ex)),
                 progression: p.progression_name(ex).to_string(),
                 progression_kind: p.progression_of(ex).kind().to_string(),
-                budget_minutes: 60,
                 ..Default::default()
             }),
             changes: Vec::new(),
@@ -153,8 +152,8 @@ fn session(
         workout: Some(Workout {
             id: workout_id,
             name: name.to_string(),
-            start_time: start,
-            end_time: clock + 60,
+            started_at_ms: start,
+            ended_at_ms: clock + 60_000,
             template_id: template_id.to_string(),
             ..Default::default()
         }),
@@ -175,7 +174,7 @@ fn live_session(account: &mut Account, template_id: &str, now: i64) -> Vec<Event
         let started = call
             .start_workout(StartWorkoutRequest {
                 template_id: template_id.to_string(),
-                started_at: start,
+                started_at_ms: start,
                 ..Default::default()
             })
             .expect("the demo template starts");
@@ -186,7 +185,7 @@ fn live_session(account: &mut Account, template_id: &str, now: i64) -> Vec<Event
             }
         }
         let done: Vec<String> = exercises.into_iter().take(LIVE_DONE_EXERCISES).collect();
-        let mut clock = start + 120;
+        let mut clock = start + 120_000;
         let mut last_done = start;
         for set in started
             .proposed_sets
@@ -200,12 +199,12 @@ fn live_session(account: &mut Account, template_id: &str, now: i64) -> Vec<Event
                     mutation: Some(workout_mutation::Mutation::StartSet(StartSetRequest {
                         workout_id: started.id.clone(),
                         proposed_set_id: set.id.clone(),
-                        started_at: clock,
+                        started_at_ms: clock,
                     })),
                 }],
             })
             .expect("a planned set starts");
-            clock += if set.warmup { 30 } else { 40 };
+            clock += if set.warmup { 30_000 } else { 40_000 };
             let response = call
                 .append_workout_mutations(AppendWorkoutMutationsRequest {
                     mutations: vec![WorkoutMutation {
@@ -215,7 +214,7 @@ fn live_session(account: &mut Account, template_id: &str, now: i64) -> Vec<Event
                                 proposed_set_id: set.id.clone(),
                                 actual_reps: set.target_reps,
                                 actual_weight: set.target_weight,
-                                completed_at: clock,
+                                completed_at_ms: clock,
                             },
                         )),
                     }],
@@ -229,7 +228,7 @@ fn live_session(account: &mut Account, template_id: &str, now: i64) -> Vec<Event
                         .into_iter()
                         .find(|c| c.proposed_set_id == set.id)
                 })
-                .map(|c| c.rest_until)
+                .map(|c| c.rest_until_ms)
                 .unwrap_or(clock);
         }
         (std::mem::take(&mut call.events), last_done)
@@ -248,7 +247,7 @@ async fn seed_one(db: &ServerDb, username: &str, live: bool) -> DbResult<()> {
     db.create_user_with_id(&user_id, username).await?;
     tracing::info!(username, %user_id, live, "seeding demo account");
 
-    let now = now_unix();
+    let now = now_ms();
     let mut account = Account::default();
     let mut events = Vec::new();
     {
@@ -281,7 +280,7 @@ async fn seed_one(db: &ServerDb, username: &str, live: bool) -> DbResult<()> {
         .map(|(i, days_ago)| {
             let template = &templates[i % templates.len()];
             // 07:10 local-ish start, ~55 minutes long.
-            let start = now - days_ago * DAY - 9 * 3600 + (i as i64 % 3) * 600;
+            let start = now - days_ago * DAY_MS - 9 * 3_600_000 + (i as i64 % 3) * 600_000;
             session(
                 &template.name,
                 &template.id,
@@ -337,7 +336,7 @@ mod tests {
         let account = db.read_account("demo-demo", Clone::clone).await.unwrap();
         assert_eq!(account.workouts.len() as i64, WEEKS * 3);
         assert!(account.active_workout_id.is_empty());
-        let walk = Planner::new(&account, now_unix()).walk("squat");
+        let walk = Planner::new(&account, now_ms()).walk("squat");
         let (first, last) = (walk.points.first().unwrap().1, walk.max.unwrap());
         assert!(last > first, "the squat's max rises: {first} -> {last}");
 

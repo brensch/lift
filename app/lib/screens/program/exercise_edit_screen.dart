@@ -145,8 +145,7 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
       ..['name'] = name
       ..['short_name'] = short
       ..['description'] = _description.text.trim()
-      ..['weights'] = weights
-      ..remove('muscles');
+      ..['weights'] = weights;
     doc.saveExercise(_e);
     setState(() => _busy = true);
     final ok = await saveDocument(context, doc.doc);

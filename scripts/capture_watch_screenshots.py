@@ -68,17 +68,16 @@ def bench(
     state: str, label: str, set_no: int, circle_states: list[str], now: int, **times: int
 ) -> str:
     """Bench Press, set `set_no` of 4: 135 lb for 8, 27 minutes in."""
-    fields = "\n".join(f"{k}: {v}" for k, v in times.items())
+    fields = "\n".join(f"{k}: {v}" for k, v in times.items())  # unix ms
     return f"""workout_id: "store"
-emitted_at: {now * 1000}
+emitted_at_ms: {now * 1000}
 state: WORKOUT_STATE_{state}
-workout_start_time: {now - 27 * 60}
+workout_started_at_ms: {(now - 27 * 60) * 1000}
 {fields}
 {circles(circle_states, 8)}
 you_card {{
   state_label: "{label}"
   yapping_label: "Yapping"
-  display_set {{ id: "s{set_no}" exercise: EXERCISE_BENCH_PRESS target_reps: 8 target_weight: 135 }}
   exercise_name: "Bench Press"
   set_line: "Set {set_no} of 4"
   set_text: "135 lb {TIMES} 8"
@@ -87,7 +86,6 @@ you_card {{
   reps_text: "8"
 {plates([45])}
   plates_text: "45 each side"
-  bar_text: "Bar 45 lb"
 }}
 actions {{ type: WEAR_ACTION_TYPE_END_WORKOUT label: "End workout" }}
 {AMBIENT}"""
@@ -96,15 +94,14 @@ actions {{ type: WEAR_ACTION_TYPE_END_WORKOUT label: "End workout" }}
 def squat_plates(now: int) -> str:
     """Squat at 205 lb, the plates open: 45, 25 and 10 a side."""
     return f"""workout_id: "store"
-emitted_at: {now * 1000}
+emitted_at_ms: {now * 1000}
 state: WORKOUT_STATE_LIFTING
-workout_start_time: {now - 12 * 60}
-lifting_started_at: {now - 9}
+workout_started_at_ms: {(now - 12 * 60) * 1000}
+lifting_started_at_ms: {(now - 9) * 1000}
 {circles(["FULL", "LIFTING", "PENDING", "PENDING", "PENDING"], 5)}
 you_card {{
   state_label: "Lifting"
   yapping_label: "Yapping"
-  display_set {{ id: "s2" exercise: EXERCISE_SQUAT target_reps: 5 target_weight: 205 }}
   exercise_name: "Squat"
   set_line: "Set 2 of 5"
   set_text: "205 lb {TIMES} 5"
@@ -113,7 +110,6 @@ you_card {{
   reps_text: "5"
 {plates([45, 25, 10])}
   plates_text: "45 · 25 · 10 each side"
-  bar_text: "Bar 45 lb"
 }}
 actions {{ type: WEAR_ACTION_TYPE_END_WORKOUT label: "End workout" }}
 {AMBIENT}"""
@@ -131,7 +127,7 @@ def scenes() -> list[tuple[str, Callable[[int], str], bool]]:
                 2,
                 ["FULL", "LIFTING", "PENDING", "PENDING"],
                 now,
-                lifting_started_at=now - 21,
+                lifting_started_at_ms=(now - 21) * 1000,
             ),
             False,
         ),
@@ -143,8 +139,8 @@ def scenes() -> list[tuple[str, Callable[[int], str], bool]]:
                 3,
                 ["FULL", "FULL", "NEXT", "PENDING"],
                 now,
-                rest_until=now + 102,
-                last_set_ended_at=now - 78,
+                rest_until_ms=(now + 102) * 1000,
+                last_set_ended_at_ms=(now - 78) * 1000,
             ),
             False,
         ),

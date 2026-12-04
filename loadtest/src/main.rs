@@ -10,7 +10,7 @@ mod server;
 use clap::Parser;
 use client::{Client, Outcome, Role};
 use schlift::workout::v1::sync_service_client::SyncServiceClient;
-use schlift::workout::v1::{sync_request, sync_response, SyncRequest};
+use schlift::workout::v1::{sync_request, sync_response, SyncOpen, SyncRequest};
 use schlift_core::events::Event;
 use schlift_load::metrics::{Metrics, OpSummary};
 use serde::{Deserialize, Serialize};
@@ -401,8 +401,9 @@ async fn verify(channel: &Channel, outcomes: &[Outcome]) -> (usize, Vec<String>)
 /// gets it: a Sync stream that holds nothing, read until it has the head.
 async fn server_log(channel: &Channel, token: &str) -> Result<Vec<Event>, String> {
     let (up, rx) = tokio::sync::mpsc::channel(1);
+    // No fold rules named: the server sends events, not a snapshot.
     up.send(SyncRequest {
-        kind: Some(sync_request::Kind::AfterSeq(0)),
+        kind: Some(sync_request::Kind::Open(SyncOpen::default())),
     })
     .await
     .map_err(|e| e.to_string())?;

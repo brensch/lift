@@ -61,6 +61,6 @@ struct WorkoutDoneScreen: View {
     /// The phone renders the volume in the user's unit; the lb figure is the fallback
     /// for a phone that has not sent `volumeText` yet.
     private func volumeText(_ summary: Workout_V1_WearCompletionSummary) -> String {
-        summary.volumeText.isEmpty ? "\(summary.totalVolumeLb) lb" : summary.volumeText
+        summary.volumeText
     }
 }

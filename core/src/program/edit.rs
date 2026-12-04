@@ -401,8 +401,8 @@ pub fn apply(current: &Program, edits: &[Value]) -> Result<Value, EditError> {
         });
     }
     let builtin = builtin_keys();
-    // Its muscles listed, so an edit can name one (`muscles[forearms]`).
-    let mut doc = serde_json::to_value(current.normalized()).expect("a program serialises");
+    let mut doc =
+        crate::with_defaults(|| serde_json::to_value(current)).expect("a program serialises");
     for (index, edit) in edits.iter().enumerate() {
         apply_one(&mut doc, edit, &builtin).map_err(|(path, message)| EditError {
             index,
@@ -423,13 +423,11 @@ pub fn builtin_keys() -> BTreeSet<String> {
 }
 
 /// `program` as an assistant is shown it: without the built-in exercises
-/// it leaves as they are, and without the fields written for older apps
-/// (`recovery.hours`, `volume.targets`, a weighted lift's `muscles`: see
-/// [`Program::normalize`]). Returns the document and how many exercises it
+/// it leaves as they are. Returns the document and how many exercises it
 /// left out.
 pub fn compact(program: &Program) -> (Value, usize) {
     let builtin = builtin_exercises();
-    let mut doc = serde_json::to_value(program.normalized()).expect("a program serialises");
+    let mut doc = serde_json::to_value(program).expect("a program serialises");
     let mut left_out = 0;
     if let Some(Value::Array(list)) = doc.get_mut("exercises") {
         list.retain(|v| {
@@ -439,18 +437,6 @@ pub fn compact(program: &Program) -> (Value, usize) {
             left_out += usize::from(same);
             !same
         });
-        for v in list.iter_mut() {
-            if v.get("weights").is_some() {
-                if let Value::Object(e) = v {
-                    e.remove("muscles");
-                }
-            }
-        }
-    }
-    for (section, field) in [("recovery", "hours"), ("volume", "targets")] {
-        if let Some(Value::Object(map)) = doc.get_mut(section) {
-            map.remove(field);
-        }
     }
     (doc, left_out)
 }
@@ -502,7 +488,8 @@ pub fn complete(mut doc: Value) -> Value {
 
 /// One part of a program by path (`classes`, `workouts[upper_a]`).
 pub fn part(program: &Program, path: &str) -> Result<Value, String> {
-    let mut doc = serde_json::to_value(program).expect("a program serialises");
+    let mut doc =
+        crate::with_defaults(|| serde_json::to_value(program)).expect("a program serialises");
     let segs = parse_path(path)?;
     walk(&mut doc, &segs).map(|v| v.clone())
 }

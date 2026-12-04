@@ -72,11 +72,11 @@ void main() {
         detail:
             '${after.decision.weight} lb × ${after.decision.reps}, '
             'max ${after.decision.max}, '
-            'performed=${after.lastPerformedAt > Int64.ZERO}',
+            'performed=${after.lastPerformedAtMs > Int64.ZERO}',
         kind: 'api',
       );
       expect(
-        after.lastPerformedAt > Int64.ZERO,
+        after.lastPerformedAtMs > Int64.ZERO,
         isTrue,
         reason:
             'finishing should mark the lift performed (no more calibration)',

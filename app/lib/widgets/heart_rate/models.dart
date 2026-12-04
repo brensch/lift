@@ -7,7 +7,6 @@ import 'dart:math';
 import 'package:fixnum/fixnum.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../gen/workout/v1/wearable.pb.dart';
 import '../../gen/workout/v1/workout.pb.dart';
 
 /// The max heart rate used when no personalised one is available.
@@ -124,8 +123,8 @@ ChartViewport clampViewport({
 /// A window with no sample in it (the watch dropped out, or a pan into a
 /// gap) gets the nearest sample on each side, so the line carries on from
 /// the last known reading.
-List<HeartRateSample> samplesInRange(
-  List<HeartRateSample> samples, {
+List<WorkoutHeartRatePoint> samplesInRange(
+  List<WorkoutHeartRatePoint> samples, {
   required int startMs,
   required double minX,
   required double maxX,
@@ -133,14 +132,15 @@ List<HeartRateSample> samplesInRange(
 }) {
   final minRange = minX - marginSec;
   final maxRange = maxX + marginSec;
-  double at(HeartRateSample s) => (s.sampledAt.toInt() - startMs) / 1000.0;
+  double at(WorkoutHeartRatePoint s) =>
+      (s.sampledAtMs.toInt() - startMs) / 1000.0;
   final filtered = samples.where((s) {
     final x = at(s);
     return x >= minRange && x <= maxRange;
   }).toList();
   if (filtered.isNotEmpty) return filtered;
-  HeartRateSample? before;
-  HeartRateSample? after;
+  WorkoutHeartRatePoint? before;
+  WorkoutHeartRatePoint? after;
   for (final s in samples) {
     final x = at(s);
     if (x < minRange && (before == null || x > at(before))) before = s;
@@ -185,15 +185,16 @@ List<PhaseBand> phaseBands(
   double? liveNowSec,
   double? liveLiftStartSec,
 }) {
-  final sorted = sets.toList()..sort((a, b) => a.endedAt.compareTo(b.endedAt));
+  final sorted = sets.toList()
+    ..sort((a, b) => a.endedAtMs.compareTo(b.endedAtMs));
   final deduped = <CompletedSet>[];
   final seenKeys = <String>{};
   for (final c in sorted) {
-    if (seenKeys.add('${c.endedAt.toInt()}:${c.restUntil.toInt()}')) {
+    if (seenKeys.add('${c.endedAtMs.toInt()}:${c.restUntilMs.toInt()}')) {
       deduped.add(c);
     }
   }
-  double at(Int64 unixSec) => (unixSec.toInt() * 1000 - startMs) / 1000.0;
+  double at(Int64 ms) => (ms.toInt() - startMs) / 1000.0;
 
   final bands = <PhaseBand>[];
   void band(double x1, double x2, WorkoutPhase phase) {
@@ -202,20 +203,20 @@ List<PhaseBand> phaseBands(
 
   for (var i = 0; i < deduped.length; i++) {
     final c = deduped[i];
-    final ended = at(c.endedAt);
-    if (c.startedAt > Int64.ZERO) {
-      band(at(c.startedAt), ended, WorkoutPhase.lifting);
+    final ended = at(c.endedAtMs);
+    if (c.startedAtMs > Int64.ZERO) {
+      band(at(c.startedAtMs), ended, WorkoutPhase.lifting);
     }
     // Where this set's rest-and-chat stops: the next set's start (its end
     // when its start wasn't recorded), or, live, the set now being lifted
     // or now itself. A finished workout stops at the rest's end.
     final next = i + 1 < deduped.length ? deduped[i + 1] : null;
     final double? stop = next != null
-        ? at(next.startedAt > Int64.ZERO ? next.startedAt : next.endedAt)
+        ? at(next.startedAtMs > Int64.ZERO ? next.startedAtMs : next.endedAtMs)
         : liveNowSec != null
         ? (liveLiftStartSec ?? liveNowSec)
         : null;
-    final restEnd = c.restUntil == Int64.ZERO ? ended : at(c.restUntil);
+    final restEnd = c.restUntilMs == Int64.ZERO ? ended : at(c.restUntilMs);
     band(
       ended,
       stop == null ? restEnd : min(restEnd, stop),

@@ -52,7 +52,6 @@ void main() {
           ),
         ],
         estimatedSeconds: 1800,
-        maxSeconds: 2400,
       ),
     );
     expect(find.text(copy.plan.calibration), findsOneWidget);
@@ -60,10 +59,7 @@ void main() {
   });
 
   testWidgets('the estimate, and no time control', (tester) async {
-    await pump(
-      tester,
-      plan: TemplatePlan(estimatedSeconds: 44 * 60, maxSeconds: 44 * 60),
-    );
+    await pump(tester, plan: TemplatePlan(estimatedSeconds: 44 * 60));
     expect(
       find.text(copy.plan.estimate.replaceAll('{min}', '44')),
       findsOneWidget,

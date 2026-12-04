@@ -84,6 +84,7 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
     required this.secondary,
     required this.hairline,
     required this.outline,
+    required this.hint,
     required this.switchThumbOff,
     required this.error,
     required this.onError,
@@ -154,6 +155,10 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
 
   /// Input borders and the scheme's outline.
   final Color outline;
+
+  /// A text field's example words, before anything is typed: lighter than
+  /// [muted], so they never read as typed.
+  final Color hint;
   final Color switchThumbOff;
   final Color error;
   final Color onError;

@@ -108,7 +108,7 @@ const SnapshotProgramVersion$json = {
   '1': 'SnapshotProgramVersion',
   '2': [
     {'1': 'id', '3': 1, '4': 1, '5': 9, '10': 'id'},
-    {'1': 'at', '3': 2, '4': 1, '5': 3, '10': 'at'},
+    {'1': 'at_ms', '3': 2, '4': 1, '5': 3, '10': 'atMs'},
     {'1': 'author', '3': 3, '4': 1, '5': 9, '10': 'author'},
     {'1': 'note', '3': 4, '4': 1, '5': 9, '10': 'note'},
     {'1': 'program', '3': 5, '4': 1, '5': 13, '10': 'program'},
@@ -117,9 +117,9 @@ const SnapshotProgramVersion$json = {
 
 /// Descriptor for `SnapshotProgramVersion`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List snapshotProgramVersionDescriptor = $convert.base64Decode(
-    'ChZTbmFwc2hvdFByb2dyYW1WZXJzaW9uEg4KAmlkGAEgASgJUgJpZBIOCgJhdBgCIAEoA1ICYX'
-    'QSFgoGYXV0aG9yGAMgASgJUgZhdXRob3ISEgoEbm90ZRgEIAEoCVIEbm90ZRIYCgdwcm9ncmFt'
-    'GAUgASgNUgdwcm9ncmFt');
+    'ChZTbmFwc2hvdFByb2dyYW1WZXJzaW9uEg4KAmlkGAEgASgJUgJpZBITCgVhdF9tcxgCIAEoA1'
+    'IEYXRNcxIWCgZhdXRob3IYAyABKAlSBmF1dGhvchISCgRub3RlGAQgASgJUgRub3RlEhgKB3By'
+    'b2dyYW0YBSABKA1SB3Byb2dyYW0=');
 
 @$core.Deprecated('Use snapshotStartingWeightDescriptor instead')
 const SnapshotStartingWeight$json = {
@@ -141,7 +141,7 @@ const SnapshotOverride$json = {
   '1': 'SnapshotOverride',
   '2': [
     {'1': 'lift', '3': 1, '4': 1, '5': 9, '10': 'lift'},
-    {'1': 'at', '3': 2, '4': 1, '5': 3, '10': 'at'},
+    {'1': 'at_ms', '3': 2, '4': 1, '5': 3, '10': 'atMs'},
     {'1': 'weight', '3': 3, '4': 1, '5': 2, '10': 'weight'},
     {'1': 'reps', '3': 4, '4': 1, '5': 5, '10': 'reps'},
     {'1': 'has_sets', '3': 5, '4': 1, '5': 8, '10': 'hasSets'},
@@ -151,9 +151,9 @@ const SnapshotOverride$json = {
 
 /// Descriptor for `SnapshotOverride`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List snapshotOverrideDescriptor = $convert.base64Decode(
-    'ChBTbmFwc2hvdE92ZXJyaWRlEhIKBGxpZnQYASABKAlSBGxpZnQSDgoCYXQYAiABKANSAmF0Eh'
-    'YKBndlaWdodBgDIAEoAlIGd2VpZ2h0EhIKBHJlcHMYBCABKAVSBHJlcHMSGQoIaGFzX3NldHMY'
-    'BSABKAhSB2hhc1NldHMSEgoEc2V0cxgGIAEoBVIEc2V0cw==');
+    'ChBTbmFwc2hvdE92ZXJyaWRlEhIKBGxpZnQYASABKAlSBGxpZnQSEwoFYXRfbXMYAiABKANSBG'
+    'F0TXMSFgoGd2VpZ2h0GAMgASgCUgZ3ZWlnaHQSEgoEcmVwcxgEIAEoBVIEcmVwcxIZCghoYXNf'
+    'c2V0cxgFIAEoCFIHaGFzU2V0cxISCgRzZXRzGAYgASgFUgRzZXRz');
 
 @$core.Deprecated('Use snapshotWorkoutDescriptor instead')
 const SnapshotWorkout$json = {
@@ -219,17 +219,17 @@ const SnapshotSuggestion$json = {
   '1': 'SnapshotSuggestion',
   '2': [
     {'1': 'id', '3': 1, '4': 1, '5': 9, '10': 'id'},
-    {'1': 'at', '3': 2, '4': 1, '5': 3, '10': 'at'},
+    {'1': 'at_ms', '3': 2, '4': 1, '5': 3, '10': 'atMs'},
     {'1': 'suggested', '3': 3, '4': 1, '5': 9, '10': 'suggested'},
     {'1': 'answered', '3': 4, '4': 1, '5': 8, '10': 'answered'},
     {'1': 'accepted', '3': 5, '4': 1, '5': 8, '10': 'accepted'},
-    {'1': 'answered_at', '3': 6, '4': 1, '5': 3, '10': 'answeredAt'},
+    {'1': 'answered_at_ms', '3': 6, '4': 1, '5': 3, '10': 'answeredAtMs'},
   ],
 };
 
 /// Descriptor for `SnapshotSuggestion`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List snapshotSuggestionDescriptor = $convert.base64Decode(
-    'ChJTbmFwc2hvdFN1Z2dlc3Rpb24SDgoCaWQYASABKAlSAmlkEg4KAmF0GAIgASgDUgJhdBIcCg'
-    'lzdWdnZXN0ZWQYAyABKAlSCXN1Z2dlc3RlZBIaCghhbnN3ZXJlZBgEIAEoCFIIYW5zd2VyZWQS'
-    'GgoIYWNjZXB0ZWQYBSABKAhSCGFjY2VwdGVkEh8KC2Fuc3dlcmVkX2F0GAYgASgDUgphbnN3ZX'
-    'JlZEF0');
+    'ChJTbmFwc2hvdFN1Z2dlc3Rpb24SDgoCaWQYASABKAlSAmlkEhMKBWF0X21zGAIgASgDUgRhdE'
+    '1zEhwKCXN1Z2dlc3RlZBgDIAEoCVIJc3VnZ2VzdGVkEhoKCGFuc3dlcmVkGAQgASgIUghhbnN3'
+    'ZXJlZBIaCghhY2NlcHRlZBgFIAEoCFIIYWNjZXB0ZWQSJAoOYW5zd2VyZWRfYXRfbXMYBiABKA'
+    'NSDGFuc3dlcmVkQXRNcw==');

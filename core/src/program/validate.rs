@@ -59,39 +59,18 @@ pub fn validate(json: &str) -> (Option<Program>, Vec<Problem>) {
         Ok(v) => v,
         Err(e) => return (None, vec![Problem::error("", format!("not JSON: {e}"))]),
     };
-    let given: Program = match serde_json::from_value(value.clone()) {
+    // Keys the program doesn't have: a typo, or a field from another
+    // schema, which would otherwise be dropped silently.
+    let mut problems = Vec::new();
+    let program: Program = match serde_ignored::deserialize(value, |at| {
+        problems.push(Problem::error(path_of(&at), "not a field of a program"));
+    }) {
         Ok(p) => p,
         Err(e) => return (None, vec![Problem::error("", e.to_string())]),
     };
-    let mut problems = Vec::new();
-    let written = serde_json::to_value(&given).expect("a program serialises");
-    unknown_fields(&value, &written, "", &mut problems);
-    let program = given.normalized();
-    legacy_overwritten(&given, &program, &mut problems);
     problems.extend(check(&program));
     name_paths(&program, &mut problems);
     (Some(program), problems)
-}
-
-/// The legacy fields a program with its own muscles has written for it
-/// ([`Program::normalize`]): what was given there that it overwrote, said
-/// so the writer sets the field that counts.
-fn legacy_overwritten(given: &Program, program: &Program, out: &mut Vec<Problem>) {
-    if given.muscles.is_empty() {
-        return;
-    }
-    if !given.recovery.hours.is_empty() && given.recovery.hours != program.recovery.hours {
-        out.push(Problem::warning(
-            "recovery.hours",
-            "written from each muscle's recovery_hours for older apps, so this was replaced: set muscles[<key>].recovery_hours",
-        ));
-    }
-    if !given.volume.targets.is_empty() && given.volume.targets != program.volume.targets {
-        out.push(Problem::warning(
-            "volume.targets",
-            "written from each muscle's target for older apps, so this was replaced: set muscles[<key>].target",
-        ));
-    }
 }
 
 /// Exercises and workouts named in a path by key and id, not position:
@@ -154,25 +133,17 @@ pub fn is_path_name(name: &str) -> bool {
             .any(|c| matches!(c, '[' | ']' | '.') || c.is_whitespace())
 }
 
-/// Keys in what was given that the program doesn't have: a typo, or a
-/// field from another schema, which would otherwise be dropped silently.
-fn unknown_fields(given: &Value, read: &Value, path: &str, out: &mut Vec<Problem>) {
-    match (given, read) {
-        (Value::Object(g), Value::Object(r)) => {
-            for (key, value) in g {
-                let at = join(path, key);
-                match r.get(key) {
-                    Some(inner) => unknown_fields(value, inner, &at, out),
-                    None => out.push(Problem::error(at, "not a field of a program")),
-                }
-            }
-        }
-        (Value::Array(g), Value::Array(r)) => {
-            for (i, (a, b)) in g.iter().zip(r).enumerate() {
-                unknown_fields(a, b, &format!("{path}[{i}]"), out);
-            }
-        }
-        _ => {}
+/// A path as serde_ignored gives it, as the problems write one:
+/// `classes.heavy.reps`, `exercises[3].name`.
+fn path_of(at: &serde_ignored::Path) -> String {
+    use serde_ignored::Path;
+    match at {
+        Path::Root => String::new(),
+        Path::Seq { parent, index } => format!("{}[{index}]", path_of(parent)),
+        Path::Map { parent, key } => join(&path_of(parent), key),
+        Path::Some { parent }
+        | Path::NewtypeStruct { parent }
+        | Path::NewtypeVariant { parent } => path_of(parent),
     }
 }
 
@@ -374,47 +345,27 @@ fn check_exercises(p: &Program, c: &mut Checker) {
 }
 
 /// What a lift trains: `weights` naming the program's muscles, each at
-/// most a whole set, at least one over nothing; or, without them,
-/// `muscles` (built-in muscles the program counts). `muscles` must say
-/// something either way: apps from before weights count by it.
+/// most a whole set, at least one over nothing.
 fn check_weights(p: &Program, e: &ExerciseDef, at: &str, c: &mut Checker) {
-    let list = p.muscle_list();
-    let known = |key: &str| list.iter().any(|m| m.key == key);
+    let known = |key: &str| p.muscles.iter().any(|m| m.key == key);
     if e.weights.is_empty() {
-        if e.muscles.is_empty() {
+        c.err(
+            format!("{at}.weights"),
+            "it trains at least one muscle: give weights, like {\"quads\": 1, \"glutes\": 0.5}",
+        );
+        return;
+    }
+    for (key, weight) in &e.weights {
+        if !known(key) {
             c.err(
-                format!("{at}.weights"),
-                "it trains at least one muscle: give weights, like {\"quads\": 1, \"glutes\": 0.5}",
+                format!("{at}.weights.{key}"),
+                format!("no muscle {key:?} in `muscles`"),
             );
         }
-        for m in &e.muscles {
-            if !known(m.key()) {
-                c.err(
-                    format!("{at}.muscles"),
-                    format!(
-                        "no muscle {:?} in `muscles`: give the lift weights, or keep the muscle",
-                        m.key()
-                    ),
-                );
-            }
-        }
-    } else {
-        for (key, weight) in &e.weights {
-            if !known(key) {
-                c.err(
-                    format!("{at}.weights.{key}"),
-                    format!("no muscle {key:?} in `muscles`"),
-                );
-            }
-            c.num(&format!("{at}.weights.{key}"), *weight, 0.0, 1.0);
-        }
-        if !e.weights.values().any(|w| *w > 0.0) {
-            c.err(format!("{at}.weights"), "at least one muscle over 0");
-        }
+        c.num(&format!("{at}.weights.{key}"), *weight, 0.0, 1.0);
     }
-    let distinct: BTreeSet<_> = e.muscles.iter().collect();
-    if distinct.len() != e.muscles.len() {
-        c.err(format!("{at}.muscles"), "a muscle is named twice");
+    if !e.weights.values().any(|w| *w > 0.0) {
+        c.err(format!("{at}.weights"), "at least one muscle over 0");
     }
 }
 
@@ -1021,16 +972,7 @@ fn check_numbers(p: &Program, c: &mut Checker) {
     if v.target_high < v.target_low {
         c.err("volume.target_high", "under target_low");
     }
-    c.num("volume.secondary_credit", v.secondary_credit, 0.0, 1.0);
     c.above("volume.tie_fraction", v.tie_fraction, 0.0, 1.0);
-    for (muscle, band) in &v.targets {
-        let at = format!("volume.targets.{}", muscle.key());
-        c.int(&format!("{at}.low"), band.low.into(), 0, 100);
-        c.int(&format!("{at}.high"), band.high.into(), 0, 100);
-        if band.high < band.low {
-            c.err(format!("{at}.high"), "under low");
-        }
-    }
     for (day, id) in &p.schedule {
         let at = format!("schedule.{}", weekday_name(*day));
         if p.workout(id).is_none() {
@@ -1047,9 +989,6 @@ fn check_numbers(p: &Program, c: &mut Checker) {
             "only `next: schedule` reads it; Home ignores it otherwise",
         ),
         _ => {}
-    }
-    for (muscle, hours) in &p.recovery.hours {
-        c.int(&format!("recovery.hours.{}", muscle.key()), *hours, 0, 240);
     }
     c.int("recovery.default_hours", p.recovery.default_hours, 0, 240);
     c.num("recovery.min_credit", p.recovery.min_credit, 0.0, 1.0);

@@ -18,6 +18,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:provider/provider.dart';
 import 'package:schlift/gen/workout/v1/wearable.pb.dart';
+import 'package:schlift/gen/workout/v1/workout.pb.dart'
+    show WorkoutHeartRatePoint;
 import 'package:schlift/providers/workout_provider.dart';
 
 import 'support/api.dart';
@@ -35,8 +37,8 @@ Future<void> feedHeartRate(WidgetTester tester, {required int sinceMs}) async {
   final workout = wp.workout;
   if (workout == null) return;
   final nowMs = DateTime.now().millisecondsSinceEpoch;
-  final startMs = workout.startTime.toInt() * 1000;
-  final samples = <HeartRateSample>[];
+  final startMs = workout.startedAtMs.toInt();
+  final samples = <WorkoutHeartRatePoint>[];
   for (var t = math.max(sinceMs, startMs); t <= nowMs; t += 2000) {
     final secs = (t - startMs) / 1000;
     // ~3-minute set/rest cycle: up to ~145 while lifting, down to ~105 resting.
@@ -45,18 +47,16 @@ Future<void> feedHeartRate(WidgetTester tester, {required int sinceMs}) async {
         ? 105 + 40 * (phase / 0.3)
         : 145 - 40 * ((phase - 0.3) / 0.7);
     samples.add(
-      HeartRateSample()
-        ..sampledAt = Int64(t)
-        ..bpm = bpm + math.sin(secs / 7) * 2
-        ..availability =
-            HeartRateAvailability.HEART_RATE_AVAILABILITY_AVAILABLE,
+      WorkoutHeartRatePoint()
+        ..sampledAtMs = Int64(t)
+        ..bpm = bpm + math.sin(secs / 7) * 2,
     );
   }
   wp.ingestWearHeartRateBatch(
     WearSensorBatch()
       ..batchId = 'store-$sinceMs-$nowMs'
       ..workoutId = workout.id
-      ..heartRateSamples.addAll(samples),
+      ..heartRate.addAll(samples),
   );
   await tester.pump(const Duration(milliseconds: 300));
 }

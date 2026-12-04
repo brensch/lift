@@ -6,13 +6,13 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../gen/workout/v1/wearable.pb.dart';
+import '../../gen/workout/v1/workout.pb.dart';
 import 'models.dart';
 import '../../theme/theme_spec.dart';
 import '../common/flat.dart';
 
 class ZoneSummary extends StatelessWidget {
-  final List<HeartRateSample> samples;
+  final List<WorkoutHeartRatePoint> samples;
   final List<HeartRateZone> zones;
 
   /// The side margins of the zones; the figures' grid runs edge to edge.
@@ -41,7 +41,8 @@ class ZoneSummary extends StatelessWidget {
     final zoneSeconds = {for (final z in zones) z.name: 0.0};
     for (var i = 1; i < available.length; i++) {
       final dt =
-          (available[i].sampledAt.toInt() - available[i - 1].sampledAt.toInt())
+          (available[i].sampledAtMs.toInt() -
+                  available[i - 1].sampledAtMs.toInt())
               .toDouble();
       // Ignore long gaps (watch dropped out) so they don't inflate a zone.
       if (dt <= 0 || dt > 60) continue;

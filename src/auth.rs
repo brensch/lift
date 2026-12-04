@@ -297,6 +297,7 @@ impl AuthState {
                 _ => internal("creating the account", error),
             });
         }
+        crate::discord::new_user(&self.db, &username);
 
         Ok(username)
     }

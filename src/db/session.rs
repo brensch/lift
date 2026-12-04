@@ -3,18 +3,18 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 
 use schlift_core::events::{Event, Fact};
-use schlift_core::session::SHOWN_FOR_SECONDS;
+use schlift_core::session::SHOWN_FOR_MS;
 
 /// A user's row in the session they're in.
 struct Membership {
     session_id: String,
-    joined_at: i64,
+    joined_at_ms: i64,
     /// Their workout in it; empty until they train.
     workout_id: String,
 }
 
 /// How long a request to join stays answerable.
-pub const JOIN_REQUEST_TTL_SECONDS: i64 = 120;
+pub const JOIN_REQUEST_TTL_MS: i64 = 120_000;
 
 /// Requests to join someone. They are answerable for two minutes, so they
 /// live in memory: a restart drops at most a question someone asks again.
@@ -24,7 +24,7 @@ pub(super) struct JoinRequests(Mutex<HashMap<String, JoinRequest>>);
 struct JoinRequest {
     from: String,
     to: String,
-    created_at: i64,
+    created_at_ms: i64,
 }
 
 impl JoinRequests {
@@ -63,11 +63,11 @@ impl ServerDb {
     /// counts as joining it now, with no workout in it yet; one they're
     /// still in is left as it was.
     pub async fn join_session(&self, session_id: &str, user_id: &str) -> DbResult<()> {
-        let now = now_unix();
+        let now = now_ms();
         let mut tx = self.write_pool.begin().await?;
         let left: Option<String> = sqlx::query_scalar(
-            "UPDATE session_members SET left_at = ?, ended_at = 0
-             WHERE user_id = ? AND left_at = 0 AND session_id != ?
+            "UPDATE session_members SET left_at_ms = ?, ended_at_ms = 0
+             WHERE user_id = ? AND left_at_ms = 0 AND session_id != ?
              RETURNING session_id",
         )
         .bind(now)
@@ -76,12 +76,12 @@ impl ServerDb {
         .fetch_optional(&mut *tx)
         .await?;
         sqlx::query(
-            "INSERT INTO session_members (session_id, user_id, joined_at, left_at)
+            "INSERT INTO session_members (session_id, user_id, joined_at_ms, left_at_ms)
              VALUES (?, ?, ?, 0)
              ON CONFLICT (session_id, user_id) DO UPDATE SET
-               joined_at = CASE WHEN left_at = 0 THEN joined_at ELSE excluded.joined_at END,
-               workout_id = CASE WHEN left_at = 0 THEN workout_id ELSE '' END,
-               left_at = 0, ended_at = 0",
+               joined_at_ms = CASE WHEN left_at_ms = 0 THEN joined_at_ms ELSE excluded.joined_at_ms END,
+               workout_id = CASE WHEN left_at_ms = 0 THEN workout_id ELSE '' END,
+               left_at_ms = 0, ended_at_ms = 0",
         )
         .bind(session_id)
         .bind(user_id)
@@ -98,23 +98,24 @@ impl ServerDb {
     }
 
     /// The user's workout ended: they're out of the session, their final
-    /// state on show to the others a while (`SHOWN_FOR_SECONDS`).
+    /// state on show to the others a while (`SHOWN_FOR_MS`).
     pub async fn end_session(&self, session_id: &str, user_id: &str) -> DbResult<()> {
-        self.stamp_left(session_id, user_id, "left_at = ?1, ended_at = ?1")
+        self.stamp_left(session_id, user_id, "left_at_ms = ?1, ended_at_ms = ?1")
             .await
     }
 
     /// The user left the session: out of it and off show at once.
     pub async fn leave_session(&self, session_id: &str, user_id: &str) -> DbResult<()> {
-        self.stamp_left(session_id, user_id, "left_at = ?1").await
+        self.stamp_left(session_id, user_id, "left_at_ms = ?1")
+            .await
     }
 
     async fn stamp_left(&self, session_id: &str, user_id: &str, set: &str) -> DbResult<()> {
         sqlx::query(sqlx::AssertSqlSafe(format!(
             "UPDATE session_members SET {set}
-             WHERE session_id = ?2 AND user_id = ?3 AND left_at = 0"
+             WHERE session_id = ?2 AND user_id = ?3 AND left_at_ms = 0"
         )))
-        .bind(now_unix())
+        .bind(now_ms())
         .bind(session_id)
         .bind(user_id)
         .execute(&self.write_pool)
@@ -126,19 +127,19 @@ impl ServerDb {
 
     /// The session the user is in, while they still are: their workout in
     /// it, or before they have one their joining, is within
-    /// `SHOWN_FOR_SECONDS`. One they walked off from without ending, or
+    /// `SHOWN_FOR_MS`. One they walked off from without ending, or
     /// joined and never trained in, they leave here, when it is first
     /// noticed, so nothing they do later is put in it.
     pub async fn get_user_current_session(&self, user_id: &str) -> DbResult<Option<String>> {
         let Some(member) = self.membership(user_id).await? else {
             return Ok(None);
         };
-        let mut last = member.joined_at;
+        let mut last = member.joined_at_ms;
         if !member.workout_id.is_empty() {
             let workout = self.workout_events(user_id, &member.workout_id).await?;
-            last = last.max(workout.last().map_or(0, |e| e.at));
+            last = last.max(workout.last().map_or(0, |e| e.at_ms));
         }
-        if last > now_unix() - SHOWN_FOR_SECONDS {
+        if last > now_ms() - SHOWN_FOR_MS {
             return Ok(Some(member.session_id));
         }
         self.leave_session(&member.session_id, user_id).await?;
@@ -153,27 +154,27 @@ impl ServerDb {
     /// The user's row in the session they're in, idle or not.
     async fn membership(&self, user_id: &str) -> DbResult<Option<Membership>> {
         let row = sqlx::query(
-            "SELECT session_id, joined_at, workout_id FROM session_members
-             WHERE user_id = ? AND left_at = 0",
+            "SELECT session_id, joined_at_ms, workout_id FROM session_members
+             WHERE user_id = ? AND left_at_ms = 0",
         )
         .bind(user_id)
         .fetch_optional(&self.read_pool)
         .await?;
         Ok(row.map(|r| Membership {
             session_id: r.get("session_id"),
-            joined_at: r.get("joined_at"),
+            joined_at_ms: r.get("joined_at_ms"),
             workout_id: r.get("workout_id"),
         }))
     }
 
     /// What a member's stored events say of their part in their session,
     /// which is one workout: the first they train in (start, put in the
-    /// session, or do a set of) within `SHOWN_FOR_SECONDS` of joining. Only
+    /// session, or do a set of) within `SHOWN_FOR_MS` of joining. Only
     /// that workout's events reach the others. Ending it takes the member
     /// out with it on show; throwing it away, or starting another, takes
     /// them out. One who first trains later than that is out of it first.
     /// A workout left open from earlier (nothing in it for
-    /// `SHOWN_FOR_SECONDS` before it is put in the session, ended or thrown
+    /// `SHOWN_FOR_MS` before it is put in the session, ended or thrown
     /// away) stays the member's own: it is not under way, so it neither
     /// becomes theirs in the session nor takes them out of it.
     pub(super) async fn follow_session(&self, user_id: &str, events: &[Event]) -> DbResult<()> {
@@ -197,7 +198,7 @@ impl ServerDb {
                 if !trains || !self.under_way(user_id, workout, event).await? {
                     continue;
                 }
-                if member.joined_at <= now_unix() - SHOWN_FOR_SECONDS {
+                if member.joined_at_ms <= now_ms() - SHOWN_FOR_MS {
                     return self.leave_session(&member.session_id, user_id).await;
                 }
                 self.put_workout_in_session(&member.session_id, user_id, workout)
@@ -224,7 +225,7 @@ impl ServerDb {
 
     /// Whether `workout` is under way at `event`: a start or a set is, and
     /// otherwise its last event before `event`, putting it in a session
-    /// aside, is within `SHOWN_FOR_SECONDS` of it.
+    /// aside, is within `SHOWN_FOR_MS` of it.
     async fn under_way(&self, user_id: &str, workout: &str, event: &Event) -> DbResult<bool> {
         if matches!(
             event.fact,
@@ -238,8 +239,8 @@ impl ServerDb {
             .take_while(|e| e.id != event.id)
             .filter(|e| !matches!(e.fact, Fact::SessionSet(_)))
             .last()
-            .map_or(i64::MIN, |e| e.at);
-        Ok(last > event.at - SHOWN_FOR_SECONDS)
+            .map_or(i64::MIN, |e| e.at_ms);
+        Ok(last > event.at_ms - SHOWN_FOR_MS)
     }
 
     async fn put_workout_in_session(
@@ -250,7 +251,7 @@ impl ServerDb {
     ) -> DbResult<()> {
         sqlx::query(
             "UPDATE session_members SET workout_id = ?
-             WHERE session_id = ? AND user_id = ? AND left_at = 0 AND workout_id = ''",
+             WHERE session_id = ? AND user_id = ? AND left_at_ms = 0 AND workout_id = ''",
         )
         .bind(workout_id)
         .bind(session_id)
@@ -275,23 +276,29 @@ impl ServerDb {
             .collect())
     }
 
-    /// Who is on show in a session, first to join first: (user, joined_at,
-    /// ended_at). Those in it, and those whose workout ended it for them
-    /// within `SHOWN_FOR_SECONDS`. Whether each has gone idle, their phones
+    /// Who is on show in a session, first to join first: (user, joined_at_ms,
+    /// ended_at_ms). Those in it, and those whose workout ended it for them
+    /// within `SHOWN_FOR_MS`. Whether each has gone idle, their phones
     /// work out from what they last recorded.
     pub async fn session_roster(&self, session_id: &str) -> DbResult<Vec<(String, i64, i64)>> {
         let rows = sqlx::query(
-            "SELECT user_id, joined_at, ended_at FROM session_members
-             WHERE session_id = ? AND (left_at = 0 OR ended_at > ?)
-             ORDER BY joined_at",
+            "SELECT user_id, joined_at_ms, ended_at_ms FROM session_members
+             WHERE session_id = ? AND (left_at_ms = 0 OR ended_at_ms > ?)
+             ORDER BY joined_at_ms",
         )
         .bind(session_id)
-        .bind(now_unix() - SHOWN_FOR_SECONDS)
+        .bind(now_ms() - SHOWN_FOR_MS)
         .fetch_all(&self.read_pool)
         .await?;
         Ok(rows
             .into_iter()
-            .map(|r| (r.get("user_id"), r.get("joined_at"), r.get("ended_at")))
+            .map(|r| {
+                (
+                    r.get("user_id"),
+                    r.get("joined_at_ms"),
+                    r.get("ended_at_ms"),
+                )
+            })
             .collect())
     }
 
@@ -299,7 +306,7 @@ impl ServerDb {
     #[cfg(test)]
     pub async fn session_member_left_at(&self, session_id: &str, user_id: &str) -> DbResult<i64> {
         let left = sqlx::query_scalar(
-            "SELECT left_at FROM session_members WHERE session_id = ? AND user_id = ?",
+            "SELECT left_at_ms FROM session_members WHERE session_id = ? AND user_id = ?",
         )
         .bind(session_id)
         .bind(user_id)
@@ -314,11 +321,11 @@ impl ServerDb {
         self.notify(Topic::Session(session_id.to_string()), Change::Session);
     }
 
-    /// Push a member's joining [seconds] into the past: idle tests.
+    /// Push a member's joining `ms` into the past: idle tests.
     #[cfg(test)]
-    pub async fn age_session_member(&self, user_id: &str, seconds: i64) -> DbResult<()> {
-        sqlx::query("UPDATE session_members SET joined_at = joined_at - ? WHERE user_id = ?")
-            .bind(seconds)
+    pub async fn age_session_member(&self, user_id: &str, ms: i64) -> DbResult<()> {
+        sqlx::query("UPDATE session_members SET joined_at_ms = joined_at_ms - ? WHERE user_id = ?")
+            .bind(ms)
             .bind(user_id)
             .execute(&self.write_pool)
             .await?;
@@ -339,7 +346,7 @@ impl ServerDb {
              LEFT JOIN session_members m2
                ON m2.session_id = m1.session_id AND m2.user_id != m1.user_id
              WHERE m1.user_id = ?
-             ORDER BY m2.joined_at ASC",
+             ORDER BY m2.joined_at_ms ASC",
         )
         .bind(user_id)
         .fetch_all(&self.read_pool)
@@ -360,13 +367,13 @@ impl ServerDb {
         let rows = sqlx::query(
             "SELECT m2.user_id AS partner_id,
                     COUNT(DISTINCT m1.session_id) AS sessions_together,
-                    MAX(m1.joined_at) AS last_trained_at
+                    MAX(m1.joined_at_ms) AS last_trained_at_ms
              FROM session_members m1
              JOIN session_members m2
                ON m2.session_id = m1.session_id AND m2.user_id != m1.user_id
              WHERE m1.user_id = ?
              GROUP BY m2.user_id
-             ORDER BY last_trained_at DESC",
+             ORDER BY last_trained_at_ms DESC",
         )
         .bind(user_id)
         .fetch_all(&self.read_pool)
@@ -377,7 +384,7 @@ impl ServerDb {
                 (
                     r.get("partner_id"),
                     r.get("sessions_together"),
-                    r.get("last_trained_at"),
+                    r.get("last_trained_at_ms"),
                 )
             })
             .collect())
@@ -460,18 +467,18 @@ impl ServerDb {
         from: &str,
         to: &str,
     ) -> DbResult<()> {
-        let now = now_unix();
+        let now = now_ms();
         let mut requests = self.join_requests.lock();
         // An earlier ask in this direction is replaced; expired ones go.
         requests.retain(|_, r| {
-            !(r.from == from && r.to == to) && r.created_at >= now - JOIN_REQUEST_TTL_SECONDS
+            !(r.from == from && r.to == to) && r.created_at_ms >= now - JOIN_REQUEST_TTL_MS
         });
         requests.insert(
             request_id.to_string(),
             JoinRequest {
                 from: from.to_string(),
                 to: to.to_string(),
-                created_at: now,
+                created_at_ms: now,
             },
         );
         drop(requests);
@@ -479,8 +486,8 @@ impl ServerDb {
         Ok(())
     }
 
-    /// Requests to `to` made at or after `since` (unix seconds):
-    /// (request_id, from, created_at), most recent first.
+    /// Requests to `to` made at or after `since` (unix ms):
+    /// (request_id, from, created_at_ms), most recent first.
     pub async fn list_incoming_join_requests(
         &self,
         to: &str,
@@ -490,10 +497,10 @@ impl ServerDb {
             .join_requests
             .lock()
             .iter()
-            .filter(|(_, r)| r.to == to && r.created_at >= since)
-            .map(|(id, r)| (id.clone(), r.from.clone(), r.created_at))
+            .filter(|(_, r)| r.to == to && r.created_at_ms >= since)
+            .map(|(id, r)| (id.clone(), r.from.clone(), r.created_at_ms))
             .collect();
-        out.sort_by_key(|(_, _, created_at)| std::cmp::Reverse(*created_at));
+        out.sort_by_key(|(_, _, created_at_ms)| std::cmp::Reverse(*created_at_ms));
         Ok(out)
     }
 
@@ -507,7 +514,7 @@ impl ServerDb {
             .join_requests
             .lock()
             .get(request_id)
-            .filter(|r| r.created_at >= since)
+            .filter(|r| r.created_at_ms >= since)
             .map(|r| (r.from.clone(), r.to.clone())))
     }
 
@@ -534,11 +541,11 @@ impl ServerDb {
         }
     }
 
-    /// Push a join request's creation [seconds] into the past: expiry tests.
+    /// Push a join request's creation `ms` into the past: expiry tests.
     #[cfg(test)]
-    pub async fn age_join_request(&self, request_id: &str, seconds: i64) -> DbResult<()> {
+    pub async fn age_join_request(&self, request_id: &str, ms: i64) -> DbResult<()> {
         if let Some(request) = self.join_requests.lock().get_mut(request_id) {
-            request.created_at -= seconds;
+            request.created_at_ms -= ms;
         }
         Ok(())
     }

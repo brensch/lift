@@ -3,11 +3,12 @@
 //! phone and the server, and what sync carries — never the requests that led
 //! to it, which are free to change with the app.
 //!
-//! An event is JSON: `{"seq":12,"id":"…","at":1793680431,"SetCompleted":{…}}`.
-//! Fields are only ever added (each payload takes its defaults for one an
-//! older event lacks); one that is renamed or removed would stop the stored
-//! events reading, which `tests/stored_events.rs` guards. Changing what an
-//! existing fact means changes every stored account.
+//! An event is JSON: `{"seq":12,"id":"…","at_ms":1793680431250,"SetCompleted":{…}}`.
+//! A field at its default is left out (and read back as it). Every time is
+//! unix ms. A change to a fact's shape or meaning is a step in
+//! `crate::rewrite`, which every stored account goes through once, and a
+//! `MIN_APP_VERSION` bump; `tests/stored_events.rs` holds the events as
+//! they are stored now.
 //!
 //! A kind of fact this version doesn't know (one a newer app recorded) is
 //! kept as it came, `Fact::Unknown`, and folds as nothing: an older phone
@@ -28,8 +29,8 @@ pub struct Event {
     pub seq: i64,
     /// Unique. Ids of what the event creates derive from it.
     pub id: String,
-    /// Unix seconds, on the recording device's clock.
-    pub at: i64,
+    /// Unix ms, on the recording device's clock.
+    pub at_ms: i64,
     pub fact: Fact,
 }
 
@@ -41,7 +42,7 @@ impl Serialize for Event {
         struct Written<'a, F: Serialize> {
             seq: i64,
             id: &'a str,
-            at: i64,
+            at_ms: i64,
             #[serde(flatten)]
             fact: F,
         }
@@ -52,7 +53,7 @@ impl Serialize for Event {
                 Written {
                     seq: self.seq,
                     id: &self.id,
-                    at: self.at,
+                    at_ms: self.at_ms,
                     fact,
                 }
                 .serialize(serializer)
@@ -60,7 +61,7 @@ impl Serialize for Event {
             fact => Written {
                 seq: self.seq,
                 id: &self.id,
-                at: self.at,
+                at_ms: self.at_ms,
                 fact,
             }
             .serialize(serializer),
@@ -72,10 +73,9 @@ impl<'de> Deserialize<'de> for Event {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         #[derive(Deserialize)]
         struct Raw {
-            #[serde(default)]
             seq: i64,
             id: String,
-            at: i64,
+            at_ms: i64,
             #[serde(flatten)]
             fact: Map<String, Value>,
         }
@@ -94,7 +94,7 @@ impl<'de> Deserialize<'de> for Event {
         Ok(Event {
             seq: raw.seq,
             id: raw.id,
-            at: raw.at,
+            at_ms: raw.at_ms,
             fact,
         })
     }
@@ -221,6 +221,39 @@ impl Fact {
         "WorkoutNoted",
     ];
 
+    /// The fact's name: its key in the event's JSON.
+    pub fn name(&self) -> &str {
+        match self {
+            Fact::WorkoutStarted(_) => "WorkoutStarted",
+            Fact::SetStarted(_) => "SetStarted",
+            Fact::SetCompleted(_) => "SetCompleted",
+            Fact::SetEdited(_) => "SetEdited",
+            Fact::SetUndone(_) => "SetUndone",
+            Fact::RungAnswered(_) => "RungAnswered",
+            Fact::EffortAnswered(_) => "EffortAnswered",
+            Fact::WarmupsSkipped(_) => "WarmupsSkipped",
+            Fact::ExercisesAdded(_) => "ExercisesAdded",
+            Fact::ExerciseAdjusted(_) => "ExerciseAdjusted",
+            Fact::ExerciseRemoved(_) => "ExerciseRemoved",
+            Fact::ExercisesReordered(_) => "ExercisesReordered",
+            Fact::SessionSet(_) => "SessionSet",
+            Fact::WorkoutEnded(_) => "WorkoutEnded",
+            Fact::HeartRateRecorded(_) => "HeartRateRecorded",
+            Fact::ProgramSet(_) => "ProgramSet",
+            Fact::ProgramEdited(_) => "ProgramEdited",
+            Fact::ProgramSuggested(_) => "ProgramSuggested",
+            Fact::SuggestionAnswered(_) => "SuggestionAnswered",
+            Fact::Onboarded(_) => "Onboarded",
+            Fact::SettingUpdated(_) => "SettingUpdated",
+            Fact::HistoryImported(_) => "HistoryImported",
+            Fact::OverrideSet(_) => "OverrideSet",
+            Fact::WorkoutDiscarded(_) => "WorkoutDiscarded",
+            Fact::WorkoutEndMoved(_) => "WorkoutEndMoved",
+            Fact::WorkoutNoted(_) => "WorkoutNoted",
+            Fact::Unknown(unknown) => &unknown.name,
+        }
+    }
+
     /// The workout a fact about one names.
     pub fn workout_id(&self) -> Option<&str> {
         Some(match self {
@@ -247,31 +280,33 @@ impl Fact {
 }
 
 // Exercises are the program's keys (`squat`), units `crate::pb::WeightUnit`
-// values as numbers. Times are unix seconds unless named otherwise.
+// values as numbers, times unix ms. A field at its default is not written.
 
-/// A workout began, its id the event's: each lift's decision, planned when
-/// it started and in its budget. Everything it needs to fold is in its own
+/// A workout began, its id the event's: each lift's decision, in order,
+/// planned when it started. Everything it needs to fold is in its own
 /// events — its name and unit too — so a session partner's phone folds it
 /// from those alone.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct WorkoutStarted {
     /// The template's name then, or "Workout" without one.
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub name: String,
     /// The unit it was planned in (`crate::pb::WeightUnit`).
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub unit: i32,
-    pub started_at: i64,
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub started_at_ms: i64,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub template_id: String,
-    pub exercises: Vec<String>,
-    pub budget_minutes: i32,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub decisions: Vec<ExerciseDecision>,
     /// The workout's motivational quote, as picked at the start.
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub motivation: String,
-    /// The `ProgramSet` it was planned under (its event's id); empty for
-    /// the built-in program.
-    pub program_id: String,
     /// What laying its sets out reads, as that program had it; None for the
     /// built-in rules.
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub rules: Option<Box<Rules>>,
 }
 
@@ -279,28 +314,40 @@ pub struct WorkoutStarted {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct SetStarted {
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub workout_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub proposed_set_id: String,
-    pub started_at: i64,
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub started_at_ms: i64,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct SetCompleted {
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub workout_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub proposed_set_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub actual_reps: i32,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub actual_weight: f32,
-    pub completed_at: i64,
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub completed_at_ms: i64,
 }
 
 /// A done set's reps or weight corrected.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct SetEdited {
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub workout_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub completed_set_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub actual_reps: i32,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub actual_weight: f32,
 }
 
@@ -308,7 +355,9 @@ pub struct SetEdited {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct SetUndone {
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub workout_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub completed_set_id: String,
 }
 
@@ -317,9 +366,13 @@ pub struct SetUndone {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct RungAnswered {
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub workout_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub proposed_set_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub reps_left: i32,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub jump_lb: f32,
 }
 
@@ -328,28 +381,36 @@ pub struct RungAnswered {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct EffortAnswered {
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub workout_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub proposed_set_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub reps_left: i32,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct WarmupsSkipped {
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub workout_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub exercise: String,
     /// The one warmup skipped; empty for every undone warmup of the exercise.
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub proposed_set_id: String,
 }
 
-/// Lifts added to a workout under way, each planned when added.
+/// Lifts added to a workout under way, each planned when added, in order.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct ExercisesAdded {
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub workout_id: String,
-    pub exercises: Vec<String>,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub decisions: Vec<ExerciseDecision>,
     /// The added lifts as the program defined them, for laying them out.
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub definitions: Vec<ExerciseDef>,
 }
 
@@ -357,25 +418,34 @@ pub struct ExercisesAdded {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct ExerciseAdjusted {
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub workout_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub exercise: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub working_weight: f32,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub target_reps: i32,
     /// How many working sets the exercise has from here on; 0 leaves them.
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub sets: i32,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct ExerciseRemoved {
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub workout_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub exercise: String,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct ExercisesReordered {
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub workout_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub exercises: Vec<String>,
 }
 
@@ -383,50 +453,54 @@ pub struct ExercisesReordered {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct SessionSet {
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub workout_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub session_id: String,
 }
 
 /// A note written during a workout, or one changed: `note_id` is the
 /// event's own for a new note, another's to replace its text (empty text
-/// removes it). `at` is when a new one was written, `set_id` the proposed
-/// set it is about ("" for the whole workout).
+/// removes it). A new one was written at the event's time; `set_id` is the
+/// proposed set it is about ("" for the whole workout).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct WorkoutNoted {
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub workout_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub note_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub text: String,
-    pub at: i64,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub set_id: String,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct WorkoutEnded {
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub workout_id: String,
-    pub ended_at: i64,
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub ended_at_ms: i64,
 }
 
 /// A finished workout's heart rate, whole: every reading, in time order,
 /// replacing any recorded before. Compact, as it is most of what an account
-/// holds: the first reading's time (unix ms), the gap to each one after it
-/// (ms), and every reading's bpm, whole.
+/// holds: the first reading's time, then the gap to each one after it (ms)
+/// and every reading's bpm, packed.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct HeartRateRecorded {
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub workout_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub start_ms: i64,
-    /// The readings as written before `packed`: each gap from the one
-    /// before (ms), and every reading's bpm. Empty in one that is packed.
-    pub gaps_ms: Vec<u32>,
-    pub bpm: Vec<u16>,
-    /// The same, packed: the gaps and each bpm's change from the one before
-    /// as varints (zigzag for the changes), zstd compressed, base64. About a
-    /// byte a reading where the arrays were several: a workout's heart rate
-    /// is most of what a phone sends, and the server stores this as it
-    /// comes.
-    #[serde(skip_serializing_if = "String::is_empty")]
+    /// The gaps and each bpm's change from the one before as varints
+    /// (zigzag for the changes), zstd compressed, base64: about a byte a
+    /// reading. A workout's heart rate is most of what a phone sends, and
+    /// the server stores this as it comes.
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub packed: String,
 }
 
@@ -459,12 +533,12 @@ impl HeartRateRecorded {
     /// The readings as recorded: sorted, one per time, bpm rounded, packed.
     pub fn new(workout_id: &str, samples: &[WorkoutHeartRatePoint]) -> Self {
         let mut samples = samples.to_vec();
-        samples.sort_by_key(|s| s.sampled_at);
-        samples.dedup_by_key(|s| s.sampled_at);
-        let start_ms = samples.first().map_or(0, |s| s.sampled_at);
+        samples.sort_by_key(|s| s.sampled_at_ms);
+        samples.dedup_by_key(|s| s.sampled_at_ms);
+        let start_ms = samples.first().map_or(0, |s| s.sampled_at_ms);
         let gaps: Vec<u32> = samples
             .windows(2)
-            .map(|w| u32::try_from(w[1].sampled_at - w[0].sampled_at).unwrap_or(u32::MAX))
+            .map(|w| u32::try_from(w[1].sampled_at_ms - w[0].sampled_at_ms).unwrap_or(u32::MAX))
             .collect();
         let bpm: Vec<u16> = samples
             .iter()
@@ -473,26 +547,19 @@ impl HeartRateRecorded {
         Self {
             workout_id: workout_id.to_string(),
             start_ms,
-            gaps_ms: Vec::new(),
-            bpm: Vec::new(),
             packed: pack_readings(&gaps, &bpm),
         }
     }
 
-    /// The gaps and bpm, from the arrays or unpacked; None if they don't
-    /// make a series.
+    /// The gaps and bpm, unpacked; None if they don't make a series.
     pub fn readings(&self) -> Option<(Vec<u32>, Vec<u16>)> {
         if self.packed.is_empty() {
-            return Some((self.gaps_ms.clone(), self.bpm.clone()));
+            return Some((Vec::new(), Vec::new()));
         }
         unpack_readings(&self.packed)
     }
 
-    /// How many readings it holds, without unpacking more than the count.
     pub fn len(&self) -> usize {
-        if self.packed.is_empty() {
-            return self.bpm.len();
-        }
         self.readings().map_or(0, |(_, bpm)| bpm.len())
     }
 
@@ -513,7 +580,7 @@ impl HeartRateRecorded {
                 .map(|(gap, &bpm)| {
                     at = at.saturating_add(i64::from(gap));
                     WorkoutHeartRatePoint {
-                        sampled_at: at,
+                        sampled_at_ms: at,
                         bpm: f32::from(bpm),
                     }
                 })
@@ -579,11 +646,11 @@ fn unpack_readings(packed: &str) -> Option<(Vec<u32>, Vec<u16>)> {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct ProgramSet {
     pub program: ProgramRef,
-    /// Who set it: `app`, `migration` or `mcp:<client>`.
-    #[serde(default)]
+    /// Who set it: `app`, `builtin` or `mcp:<client>`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub author: String,
     /// Their one line on why.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub note: String,
 }
 
@@ -596,17 +663,23 @@ pub struct ProgramSet {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct ProgramSuggested {
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub edits: Vec<serde_json::Value>,
     /// Their one line on why, to the person.
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub note: String,
     /// `workout` (it adds or changes one workout) or `program`.
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub kind: String,
     /// What it's called where it's listed: the workout's name, or the
     /// program's.
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub title: String,
     /// Who: `person:<user id>` or `mcp:<client>`.
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub from: String,
     /// What to call them, as they were then.
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub from_name: String,
 }
 
@@ -615,7 +688,9 @@ pub struct ProgramSuggested {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct SuggestionAnswered {
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub suggestion_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub accepted: bool,
 }
 
@@ -660,15 +735,18 @@ pub enum WorkoutsEdit {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct Onboarded {
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub unit: i32,
-    pub strength: Option<f32>,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub starting_weights: Vec<ExerciseWeight>,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub workouts: Vec<WorkoutDef>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct SettingUpdated {
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub setting: UserSetting,
 }
 
@@ -676,7 +754,9 @@ pub struct SettingUpdated {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct HistoryImported {
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub workouts: Vec<ImportedWorkout>,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub starting_weights: Vec<ExerciseWeight>,
 }
 
@@ -685,6 +765,7 @@ pub struct HistoryImported {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct WorkoutDiscarded {
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub workout_id: String,
 }
 
@@ -693,8 +774,10 @@ pub struct WorkoutDiscarded {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct WorkoutEndMoved {
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub workout_id: String,
-    pub ended_at: i64,
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub ended_at_ms: i64,
 }
 
 /// The user's own weight (pounds) and reps for a lift, and maybe its sets,
@@ -702,9 +785,13 @@ pub struct WorkoutEndMoved {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct OverrideSet {
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub exercise: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub weight: f32,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub reps: i32,
+    #[serde(skip_serializing_if = "crate::is_default")]
     pub sets: Option<i32>,
 }
 
@@ -717,7 +804,7 @@ mod tests {
         let adjust = |sets| Event {
             seq: 0,
             id: "e".to_string(),
-            at: 0,
+            at_ms: 0,
             fact: Fact::ExerciseAdjusted(ExerciseAdjusted {
                 sets,
                 ..Default::default()
@@ -729,7 +816,8 @@ mod tests {
 
     #[test]
     fn a_fact_from_a_newer_app_is_kept_and_folds_as_nothing() {
-        let json = r#"{"seq":3,"id":"e3","at":5,"SomethingNew":{"workout_id":"w","more":[1,2]}}"#;
+        let json =
+            r#"{"seq":3,"id":"e3","at_ms":5,"SomethingNew":{"workout_id":"w","more":[1,2]}}"#;
         let event: Event = serde_json::from_str(json).unwrap();
         assert!(matches!(&event.fact, Fact::Unknown(u) if u.name == "SomethingNew"));
         assert_eq!(
@@ -745,12 +833,15 @@ mod tests {
         let packed = crate::sync::pack(std::slice::from_ref(&event));
         assert_eq!(crate::sync::unpack(&packed).unwrap(), vec![event]);
         // A known kind that doesn't read is still refused.
-        assert!(serde_json::from_str::<Event>(r#"{"id":"e","at":1,"SetCompleted":7}"#).is_err());
+        assert!(
+            serde_json::from_str::<Event>(r#"{"seq":0,"id":"e","at_ms":1,"SetCompleted":7}"#)
+                .is_err()
+        );
     }
 
     #[test]
     fn heart_rate_keeps_every_reading_in_order() {
-        let point = |sampled_at, bpm| WorkoutHeartRatePoint { sampled_at, bpm };
+        let point = |sampled_at_ms, bpm| WorkoutHeartRatePoint { sampled_at_ms, bpm };
         let recorded = HeartRateRecorded::new(
             "w",
             &[
@@ -767,11 +858,9 @@ mod tests {
             recorded.samples().unwrap(),
             vec![point(1_000, 98.0), point(1_500, 176.0), point(3_000, 121.0)]
         );
-        // The old array form, gaps and readings that don't match.
+        // Gaps and readings that don't match.
         let broken = HeartRateRecorded {
-            gaps_ms: vec![1],
-            bpm: vec![98, 176, 121],
-            packed: String::new(),
+            packed: pack_readings(&[1], &[98, 176, 121]),
             ..recorded
         };
         assert_eq!(broken.samples(), None);

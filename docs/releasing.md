@@ -258,12 +258,15 @@ a day or more. Two things keep that safe:
 - **The server serves every app version** (`src/server/sync.rs`): a phone
   whose core folds by other rules than the server's is caught up with
   events, not the server's snapshot, and folds them itself
-  ([local-first.md](architecture/local-first.md#sync)). Stored events are
-  only ever added to, so an older core reads every event a newer one wrote
-  (a kind it doesn't know folds as nothing). Nobody sees "Update needed"
-  because a release is part-way out. `MIN_APP_VERSION` (the server's
-  environment) is the deliberate gate, set when a new kind of fact is about
-  to be written that an older app would drop.
+  ([local-first.md](architecture/local-first.md#sync)). An older core
+  reads every event a newer one wrote (a kind it doesn't know folds as
+  nothing), so nobody sees "Update needed" because a release is part-way
+  out. `MIN_APP_VERSION` (the server's environment) is the deliberate
+  gate, set when a new kind of fact is about to be written that an older
+  app would drop, and in the release that changes a stored shape (a step
+  in `core/src/rewrite.rs`). Once it is set, a native call without
+  `x-app-version` is refused as too old; the website (grpc-web) sends none
+  and passes.
 - **Both stores go live together.** A `prod-v*` tag stages the release
   (`hold`): the App Store version goes to review with a manual release, and
   Play's production release is written as a draft, served to nobody.

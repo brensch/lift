@@ -272,7 +272,7 @@ impl Client {
     ) -> Result<Resp, String> {
         let metrics = self.metrics.clone();
         let bytes = request.encode_to_vec();
-        let now = now_unix();
+        let now = now_ms();
         let store = self.store()?;
         let response = metrics.time_sync(op, || store.call(method, &bytes, now))?;
         Resp::decode(response.as_slice()).map_err(|e| e.to_string())
@@ -381,7 +381,7 @@ impl Client {
                 self.head = events.head;
                 let ids: Vec<String> = placed.iter().map(|e| e.id.clone()).collect();
                 let store = self.store()?;
-                metrics.time_sync("core.receive", || store.receive(placed, events.head))?;
+                metrics.time_sync("core.receive", || store.receive(placed))?;
                 // A push is back once its last event is.
                 while self
                     .in_flight
@@ -411,7 +411,7 @@ impl Client {
                 let store = self.store()?;
                 metrics.time_sync("core.partner", || {
                     store.receive_partner(&partner.user_id, events, partner.whole);
-                    store.partner_status(&partner.user_id, 0, 0, now_unix());
+                    store.partner_status(&partner.user_id, 0, 0, now_ms());
                     Ok::<_, String>(())
                 })?;
             }
@@ -514,7 +514,7 @@ impl Client {
         let store = self.store.as_mut().ok_or("no account open")?;
         let lifter = &mut self.lifter;
         metrics.time_sync("core.history", || {
-            schlift_testkit::history(store, lifter, weeks, 3, now_unix() - 86_400)
+            schlift_testkit::history(store, lifter, weeks, 3, now_ms() - 86_400_000)
         })?;
         Ok(())
     }
@@ -632,14 +632,8 @@ impl Client {
     /// rate every few seconds, ended when the plan runs out (or at the
     /// profile's cap).
     async fn workout(&mut self, stop: &mut watch::Receiver<bool>) -> Result<(), String> {
-        let home: GetHomeResponse = self.core(
-            "GetHome",
-            "core.get_home",
-            GetHomeRequest {
-                budget_minutes: 45,
-                ..Default::default()
-            },
-        )?;
+        let home: GetHomeResponse =
+            self.core("GetHome", "core.get_home", GetHomeRequest::default())?;
         let template_id = if home.suggested_template_id.is_empty() {
             home.templates
                 .first()
@@ -653,7 +647,6 @@ impl Client {
             "core.start_workout",
             StartWorkoutRequest {
                 template_id,
-                budget_minutes: 45,
                 ..Default::default()
             },
         )?;
@@ -689,7 +682,7 @@ impl Client {
             "core.end_workout",
             EndWorkoutRequest {
                 workout_id: id,
-                ended_at: 0,
+                ended_at_ms: 0,
             },
         )?;
         self.push().await
@@ -697,7 +690,7 @@ impl Client {
 
     /// A few seconds of the watch's readings, as it batches them.
     async fn heart_rate(&mut self, workout_id: &str) -> Result<(), String> {
-        let now_ms = now_unix() * 1000;
+        let now_ms = now_ms();
         let samples = self.lifter.heart_rate(now_ms - 4_000, now_ms);
         let _: AppendWorkoutHeartRateResponse = self.core(
             "AppendWorkoutHeartRate",
@@ -725,10 +718,11 @@ impl Client {
     }
 }
 
-fn now_unix() -> i64 {
+/// Now, in unix ms: what the core and the store take.
+fn now_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs() as i64)
+        .map(|d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
         .unwrap_or(0)
 }
 

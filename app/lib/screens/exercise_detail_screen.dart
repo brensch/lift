@@ -78,7 +78,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
       final sessions = ep.points
           .map(
             (p) => _Session(
-              date: DateTime.fromMillisecondsSinceEpoch(p.date.toInt() * 1000),
+              date: DateTime.fromMillisecondsSinceEpoch(p.dateMs.toInt()),
               workoutId: p.workoutId,
               topWeight: p.topWeight,
               topReps: p.topReps,

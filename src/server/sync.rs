@@ -77,8 +77,12 @@ fn check_push(events: &[Event]) -> ServerResult<()> {
             .into());
         }
         match &event.fact {
+            // Past the most readings the core unpacks, they don't read at
+            // all.
             Fact::HeartRateRecorded(recorded)
-                if recorded.len() > MAX_HEART_RATE_SAMPLES_PER_EVENT =>
+                if recorded
+                    .readings()
+                    .is_none_or(|(_, bpm)| bpm.len() > MAX_HEART_RATE_SAMPLES_PER_EVENT) =>
             {
                 return too_big(
                     "heart-rate samples in one event",
@@ -209,9 +213,8 @@ struct Stream {
     /// back the ledger's own check reaches.
     caught_up: std::collections::HashSet<String>,
     /// Catches up on events from the files, not on the account whole: an
-    /// app from before snapshots (`after_seq`), or one folding by other
-    /// rules than this server's (a release on its way out, or on its way
-    /// in), which folds them itself.
+    /// app folding by other rules than this server's (a release on its way
+    /// out, or on its way in), which folds them itself.
     by_events: bool,
     /// The device has pushed on this stream, or opened current: what it
     /// pushes from here needs no check against what was written while it
@@ -237,19 +240,10 @@ impl Stream {
         mut changes: broadcast::Receiver<Change>,
     ) -> ServerResult<()> {
         // The device says what it holds; it gets the rest.
-        let (open, legacy) = match inbound.message().await {
-            Ok(Some(SyncRequest {
-                kind: Some(sync_request::Kind::AfterSeq(after_seq)),
-            })) => (
-                SyncOpen {
-                    after_seq,
-                    ..Default::default()
-                },
-                true,
-            ),
+        let open = match inbound.message().await {
             Ok(Some(SyncRequest {
                 kind: Some(sync_request::Kind::Open(open)),
-            })) => (open, false),
+            })) => open,
             Ok(Some(_)) => {
                 return Err(Status::invalid_argument("the stream opens with open").into())
             }
@@ -257,10 +251,10 @@ impl Stream {
         };
         // An app folding by other rules than this server's can't read the
         // account whole (a snapshot is this core's), but folds events like
-        // any: it gets those, as an app from before snapshots does.
-        // `MIN_APP_VERSION` is what turns an old app away.
-        let other_rules = !legacy && open.fold != schlift_core::FOLD;
-        self.by_events = legacy || other_rules;
+        // any: it gets those. `MIN_APP_VERSION` is what turns an old app
+        // away.
+        let other_rules = open.fold != schlift_core::FOLD;
+        self.by_events = other_rules;
         self.sent = open.after_seq.max(0);
         let (head, last_id) = self
             .db
@@ -268,8 +262,7 @@ impl Stream {
             .await
             .map_err(internal_error)?;
         if self.by_events {
-            // An app from before snapshots: the events it lacks, from the
-            // files, as it always had them.
+            // The events it lacks, from the files.
             if self.sent > head {
                 let message = schlift::workout::v1::Events {
                     packed: Vec::new(),
@@ -282,7 +275,7 @@ impl Stream {
             // (the account was put back from elsewhere) can only start
             // again from the account whole, which it can't read: it
             // updates.
-            if other_rules && self.sent > 0 && !open.last_id.is_empty() {
+            if self.sent > 0 && !open.last_id.is_empty() {
                 let held = if self.sent == head {
                     last_id
                 } else {
@@ -502,7 +495,7 @@ impl Stream {
                 let head = self.db.head(&self.user_id).await.map_err(internal_error)?;
                 Ok(self.send(sync_response::Kind::Head(head)).await)
             }
-            Some(sync_request::Kind::AfterSeq(_) | sync_request::Kind::Open(_)) => {
+            Some(sync_request::Kind::Open(_)) => {
                 Err(Status::invalid_argument("a stream is opened once").into())
             }
         }
@@ -714,19 +707,20 @@ mod tests {
         Event {
             seq: 0,
             id: "e".to_string(),
-            at: 1,
+            at_ms: 1,
             fact,
         }
     }
 
     fn heart_rate(samples: usize) -> Event {
+        let readings: Vec<schlift_core::pb::WorkoutHeartRatePoint> = (0..samples)
+            .map(|n| schlift_core::pb::WorkoutHeartRatePoint {
+                sampled_at_ms: n as i64 * 1_000,
+                bpm: 120.0,
+            })
+            .collect();
         event(Fact::HeartRateRecorded(
-            schlift_core::events::HeartRateRecorded {
-                workout_id: "w".to_string(),
-                gaps_ms: vec![1_000; samples.saturating_sub(1)],
-                bpm: vec![120; samples],
-                ..Default::default()
-            },
+            schlift_core::events::HeartRateRecorded::new("w", &readings),
         ))
     }
 
@@ -760,10 +754,10 @@ mod tests {
     fn a_push_with_a_number_that_cant_be_stored_is_refused() {
         let pushed = |weight: &str| -> Vec<Event> {
             let json = format!(
-                r#"[{{"id":"ok","at":1,"TemplateDeleted":{{"template_id":"t"}}}},
-                {{"id":"e","at":1,"SetCompleted":{{"workout_id":"w",
+                r#"[{{"seq":0,"id":"ok","at_ms":1,"WorkoutDiscarded":{{"workout_id":"t"}}}},
+                {{"seq":0,"id":"e","at_ms":1,"SetCompleted":{{"workout_id":"w",
                 "proposed_set_id":"s","actual_reps":5,"actual_weight":{weight},
-                "completed_at":1}}}}]"#
+                "completed_at_ms":1}}}}]"#
             );
             // Read as unpack_push reads a push: the same deserialiser.
             serde_json::from_str(&json).unwrap()

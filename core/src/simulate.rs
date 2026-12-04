@@ -11,7 +11,7 @@
 //! each time (or `template_id`'s, or the lifts `exercises` names; with no
 //! workout to pick, the lifts of the last one finished), started, every set done as the `effort`
 //! says and ended — through the same API the app uses, so the warmups, the
-//! calibration ramp and the time budget all run as they would. A lift never
+//! calibration ramp and the sets all run as they would. A lift never
 //! done ramps up: its first two rungs are done in full, the third one rep
 //! short, which settles it. Given what a lift's max is
 //! ([`simulate_detailed`]'s `maxes`), the scripted lifter instead does each
@@ -26,7 +26,7 @@ use crate::account::Account;
 use crate::api::{problem_proto, Call};
 use crate::history::WorkoutRecord;
 use crate::pb::*;
-use crate::plan::{Planner, DAY};
+use crate::plan::{Planner, DAY_MS};
 use crate::program::{self, Program, ProgramRef};
 use crate::progress::compute_next_up_set;
 use crate::recovery::per_muscle_recovery;
@@ -37,17 +37,17 @@ pub const MAX_SESSIONS: i32 = 60;
 /// The most past workouts a run plans again.
 pub const MAX_HISTORY: i32 = 60;
 /// What a set takes in a forward run, start to end.
-const SET_SECONDS: i64 = 40;
+const SET_MS: i64 = 40_000;
 /// The most sets one simulated workout does: a ramp, warmups and twenty
 /// lifts' sets fit many times over.
 const MOST_SETS: usize = 400;
 
 pub fn simulate(
     account: &Account,
-    now: i64,
+    now_ms: i64,
     req: &SimulateProgramRequest,
 ) -> SimulateProgramResponse {
-    simulate_detailed(account, now, req, &HashMap::new()).0
+    simulate_detailed(account, now_ms, req, &HashMap::new()).0
 }
 
 /// What a forward workout did beyond its decisions: how long it took, and
@@ -76,7 +76,7 @@ pub struct LiftDone {
 /// single rep; reps for a bodyweight lift) does its ramp as that max allows.
 pub fn simulate_detailed(
     account: &Account,
-    now: i64,
+    now_ms: i64,
     req: &SimulateProgramRequest,
     maxes: &HashMap<String, f32>,
 ) -> (SimulateProgramResponse, Vec<ForwardDetail>) {
@@ -106,7 +106,7 @@ pub fn simulate_detailed(
         }
     };
     let mut workouts = backtest(account, &draft, req.history.clamp(0, MAX_HISTORY) as usize);
-    let (ahead, details) = forward(account, draft, now, req, maxes);
+    let (ahead, details) = forward(account, draft, now_ms, req, maxes);
     workouts.extend(ahead);
     (
         SimulateProgramResponse {
@@ -141,7 +141,7 @@ fn done_sets(program: &Program, record: &WorkoutRecord, exercise: &str) -> LiftD
         let Some(done) = record
             .completed_sets
             .iter()
-            .find(|c| c.proposed_set_id == set.id && c.ended_at > 0)
+            .find(|c| c.proposed_set_id == set.id && c.ended_at_ms > 0)
         else {
             continue;
         };
@@ -163,26 +163,26 @@ fn backtest(account: &Account, draft: &Program, count: usize) -> Vec<SimulatedWo
         .workouts
         .iter()
         .map(|r| &**r)
-        .filter(|r| r.workout.end_time > 0)
+        .filter(|r| r.workout.ended_at_ms > 0)
         .collect();
-    finished.sort_by_key(|r| r.workout.start_time);
+    finished.sort_by_key(|r| r.workout.started_at_ms);
     let skip = finished.len().saturating_sub(count);
     finished
         .into_iter()
         .skip(skip)
         .map(|record| {
-            let start = record.workout.start_time;
+            let start = record.workout.started_at_ms;
             let before = Account {
                 workouts: account
                     .workouts
                     .iter()
-                    .filter(|r| r.workout.start_time < start)
+                    .filter(|r| r.workout.started_at_ms < start)
                     .cloned()
                     .collect(),
                 overrides: account
                     .overrides
                     .iter()
-                    .filter(|(_, o)| o.at < start)
+                    .filter(|(_, o)| o.at_ms < start)
                     .map(|(k, o)| (k.clone(), o.clone()))
                     .collect(),
                 active_workout_id: String::new(),
@@ -198,11 +198,9 @@ fn backtest(account: &Account, draft: &Program, count: usize) -> Vec<SimulatedWo
                 }
             }
             exercises.retain(|ex| draft.knows(ex));
-            let budget = recorded.first().map_or(0, |d| d.budget_minutes);
-            let planned =
-                Planner::with_program(&before, draft, start).workout(&exercises, &[], budget);
+            let planned = Planner::with_program(&before, draft, start).workout(&exercises, &[]);
             SimulatedWorkout {
-                at: start,
+                at_ms: start,
                 template_id: record.workout.template_id.clone(),
                 name: record.workout.name.clone(),
                 past: true,
@@ -257,7 +255,7 @@ fn lifted(record: &WorkoutRecord, exercise: &str) -> (f32, i32, bool) {
         match record
             .completed_sets
             .iter()
-            .find(|c| c.proposed_set_id == set.id && c.ended_at > 0)
+            .find(|c| c.proposed_set_id == set.id && c.ended_at_ms > 0)
         {
             Some(done) => {
                 any = true;
@@ -278,7 +276,7 @@ fn lifted(record: &WorkoutRecord, exercise: &str) -> (f32, i32, bool) {
 fn forward(
     account: &Account,
     draft: ProgramRef,
-    now: i64,
+    now_ms: i64,
     req: &SimulateProgramRequest,
     maxes: &HashMap<String, f32>,
 ) -> (Vec<SimulatedWorkout>, Vec<ForwardDetail>) {
@@ -293,7 +291,7 @@ fn forward(
         format!("simulation-{ids}")
     };
     if *sim.program != *draft {
-        let mut call = Call::new(&mut sim, now, next_id());
+        let mut call = Call::new(&mut sim, now_ms, next_id());
         if call
             .record_program((*draft).clone(), "simulation", "")
             .is_err()
@@ -303,22 +301,22 @@ fn forward(
     }
     // A workout left under way is over before the run starts.
     if let Some(active) = sim.active_workout().map(|r| r.workout.id.clone()) {
-        let mut call = Call::new(&mut sim, now, next_id());
+        let mut call = Call::new(&mut sim, now_ms, next_id());
         let _ = call.end_workout(EndWorkoutRequest {
             workout_id: active,
-            ended_at: now,
+            ended_at_ms: now_ms,
         });
     }
     let every = i64::from(if req.every_days > 0 {
         req.every_days
     } else {
         2
-    }) * DAY;
+    }) * DAY_MS;
     let effort = SimulatedEffort::try_from(req.effort).unwrap_or(SimulatedEffort::AllHit);
     let mut out = Vec::new();
     let mut details = Vec::new();
     for n in 0..sessions {
-        let at = now + i64::from(n) * every;
+        let at = now_ms + i64::from(n) * every;
         let Some((template_id, exercises)) = pick(&sim, at, req) else {
             break;
         };
@@ -327,8 +325,7 @@ fn forward(
             call.start_workout(StartWorkoutRequest {
                 template_id: template_id.clone(),
                 exercises,
-                budget_minutes: req.budget_minutes,
-                started_at: at,
+                started_at_ms: at,
                 ..Default::default()
             })
         };
@@ -398,15 +395,15 @@ fn forward(
                 }
             }
             .max(0);
-            let started_at = clock;
-            clock += SET_SECONDS;
+            let started_at_ms = clock;
+            clock += SET_MS;
             let mut call = Call::new(&mut sim, clock, next_id());
             let mut mutations = vec![
                 WorkoutMutation {
                     mutation: Some(workout_mutation::Mutation::StartSet(StartSetRequest {
                         workout_id: workout_id.clone(),
                         proposed_set_id: set.id.clone(),
-                        started_at,
+                        started_at_ms,
                     })),
                 },
                 WorkoutMutation {
@@ -416,7 +413,7 @@ fn forward(
                             proposed_set_id: set.id.clone(),
                             actual_reps: reps,
                             actual_weight: set.target_weight,
-                            completed_at: clock,
+                            completed_at_ms: clock,
                         },
                     )),
                 },
@@ -443,26 +440,26 @@ fn forward(
             if done.is_err() {
                 break;
             }
-            clock += i64::from(set.rest_seconds.max(0));
+            clock += i64::from(set.rest_seconds.max(0)) * 1000;
         }
         let mut call = Call::new(&mut sim, clock, next_id());
         let _ = call.end_workout(EndWorkoutRequest {
             workout_id: workout_id.clone(),
-            ended_at: clock,
+            ended_at_ms: clock,
         });
         let Some(record) = sim.workout(&workout_id) else {
             break;
         };
         let lifts = first_decisions(record);
         details.push(ForwardDetail {
-            minutes: ((clock - at) / 60) as i32,
+            minutes: ((clock - at) / 60_000) as i32,
             lifts: lifts
                 .iter()
                 .map(|d| done_sets(&sim.program, record, &d.exercise))
                 .collect(),
         });
         out.push(SimulatedWorkout {
-            at,
+            at_ms: at,
             template_id,
             name: record.workout.name.clone(),
             past: false,
@@ -506,8 +503,8 @@ fn pick(account: &Account, at: i64, req: &SimulateProgramRequest) -> Option<(Str
     let last = account
         .workouts
         .iter()
-        .filter(|r| r.workout.end_time > 0)
-        .max_by_key(|r| r.workout.start_time)?;
+        .filter(|r| r.workout.ended_at_ms > 0)
+        .max_by_key(|r| r.workout.started_at_ms)?;
     let mut lifts: Vec<String> = Vec::new();
     for set in &last.completed_sets {
         let Some(proposed) = last
@@ -534,7 +531,7 @@ fn suggestion(account: &Account, at: i64) -> Option<String> {
         let entry = last_started
             .entry(r.workout.template_id.clone())
             .or_default();
-        *entry = (*entry).max(r.workout.start_time);
+        *entry = (*entry).max(r.workout.started_at_ms);
     }
     // The server doesn't know the person's offset; a schedule reads UTC days.
     suggest_template(program, &volume, &recovery, at, &last_started, 0)

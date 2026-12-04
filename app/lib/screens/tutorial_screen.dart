@@ -1,5 +1,5 @@
 /// The walkthrough: the real app (header, home, bottom bar) running on a sample account inside a sandbox, with one piece at a
-/// time picked out by a throbbing red outline and explained in a popover
+/// time picked out (everything around it dimmed) and explained in a popover
 /// beside it. The popover carries BACK / NEXT / SKIP. Steps and every word
 /// come from app/copy.yaml (gen/copy.dart). Shown once on first arrival at
 /// home, and replayable from the menu ("Tutorial").
@@ -23,7 +23,6 @@ import '../services/workout_service.dart';
 import '../tutorial/tutorial_account.dart';
 import '../tutorial/tutorial_target.dart';
 import '../widgets/main_layout.dart';
-import 'science_screen.dart';
 import 'workout_tab.dart';
 
 class TutorialScreen extends StatefulWidget {
@@ -43,10 +42,12 @@ class _TutorialScreenState extends State<TutorialScreen>
   late final MultiplayerProvider _multiplayer = MultiplayerProvider(
     MultiplayerServiceWrapper(GrpcClient(host: '127.0.0.1', port: 1)),
   );
-  late final AnimationController _throb = AnimationController(
+
+  /// Ticks every frame, for [_follow].
+  late final AnimationController _frames = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1100),
-  )..repeat(reverse: true);
+    duration: const Duration(seconds: 1),
+  )..repeat();
 
   final GlobalKey _stageKey = GlobalKey();
   int _step = 0;
@@ -58,6 +59,11 @@ class _TutorialScreenState extends State<TutorialScreen>
   /// unless the step's scroll leaves too little room there. Never decided
   /// per frame, so the card doesn't hop sides mid-scroll.
   bool _below = true;
+
+  /// The card's side is settled for this step. Until then it is hidden,
+  /// so it doesn't show on one side and jump to the other once the
+  /// page has scrolled.
+  bool _placed = false;
 
   /// The sample account is still being built: taps wait.
   bool _busy = true;
@@ -79,14 +85,11 @@ class _TutorialScreenState extends State<TutorialScreen>
       WorkoutServiceWrapper(_SandboxCore(_account.future)),
       context.read<SettingsProvider>(),
       sandbox: true,
-      // Short enough that every sample workout fills it: the time control
-      // shows an estimate, never its cap.
-      budgetMinutes: 45,
     );
     _registry.addListener(_measure);
-    // The pulse ticks every frame: follow the target on it, so the outline
-    // and the card stay on it as the page scrolls or its content settles.
-    _throb.addListener(_follow);
+    // Follow the target every frame, so the hole and the card stay on it
+    // as the page scrolls or its content settles.
+    _frames.addListener(_follow);
     // The sandbox account, then the first step once home has laid out.
     unawaited(
       _workouts.refreshHome().then((_) async {
@@ -101,7 +104,7 @@ class _TutorialScreenState extends State<TutorialScreen>
   void dispose() {
     _registry.removeListener(_measure);
     _registry.dispose();
-    _throb.dispose();
+    _frames.dispose();
     _workouts.dispose();
     unawaited(_account.future.then((account) => account.core.close()));
     _multiplayer.dispose();
@@ -140,6 +143,7 @@ class _TutorialScreenState extends State<TutorialScreen>
       _pending = null;
       _target = ctx == null ? null : _rectOf(ctx) ?? _target;
       _below = true;
+      _placed = ctx == null;
     });
     if (ctx == null) return;
     // Near the top, so the card has room under it.
@@ -151,16 +155,22 @@ class _TutorialScreenState extends State<TutorialScreen>
     );
     // Measured once the scroll's last frame is laid out.
     await WidgetsBinding.instance.endOfFrame;
-    if (!mounted || !ctx.mounted) return;
-    final rect = _rectOf(ctx);
+    if (!mounted) return;
+    final rect = ctx.mounted ? _rectOf(ctx) : null;
     final stage = _stageKey.currentContext?.findRenderObject() as RenderBox?;
-    if (rect == null || stage == null || !stage.hasSize) return;
+    if (rect == null || stage == null || !stage.hasSize) {
+      setState(() => _placed = true);
+      return;
+    }
     final below = _Popover.fitsBelow(
       rect,
       Offset.zero & stage.size,
       MediaQuery.paddingOf(context),
     );
-    if (below != _below) setState(() => _below = below);
+    setState(() {
+      _below = below;
+      _placed = true;
+    });
   }
 
   /// Where [ctx]'s box is on the stage, or null before it is laid out.
@@ -232,29 +242,36 @@ class _TutorialScreenState extends State<TutorialScreen>
                   // Everything else dims; the target shows through.
                   if (_started) ...[
                     IgnorePointer(
-                      child: AnimatedBuilder(
-                        animation: _throb,
-                        builder: (context, _) => CustomPaint(
-                          painter: _SpotlightPainter(
-                            outline: context.tokens.primary,
-                            scrim: context.tokens.scrim,
-                            radius: Radius.circular(context.tokens.radiusLg),
-                            target: _target,
-                            throb: Curves.easeInOut.transform(_throb.value),
-                          ),
+                      child: CustomPaint(
+                        painter: _SpotlightPainter(
+                          scrim: context.tokens.scrim,
+                          radius: _registry.radiusFor(step.target),
+                          target: _target,
                         ),
                       ),
                     ),
-                    _Popover(
-                      step: step,
-                      index: _step,
-                      count: _steps.length,
-                      target: _target,
-                      bounds: Offset.zero & constraints.biggest,
-                      onPrevious: _step > 0 ? _previous : null,
-                      onNext: _next,
-                      onSkip: () => Navigator.pop(context),
-                      below: _below,
+                    // The card places itself on the stage, so it fades in
+                    // a layer the stage's size.
+                    Positioned.fill(
+                      child: AnimatedOpacity(
+                        opacity: _placed ? 1 : 0,
+                        duration: Duration(milliseconds: _placed ? 150 : 0),
+                        child: Stack(
+                          children: [
+                            _Popover(
+                              step: step,
+                              index: _step,
+                              count: _steps.length,
+                              target: _target,
+                              bounds: Offset.zero & constraints.biggest,
+                              onPrevious: _step > 0 ? _previous : null,
+                              onNext: _next,
+                              onSkip: () => Navigator.pop(context),
+                              below: _below,
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
                 ],
@@ -267,22 +284,19 @@ class _TutorialScreenState extends State<TutorialScreen>
   }
 }
 
-/// The dim layer with a hole around the target and its orange outline.
+/// The dim layer with a hole the shape of the target.
 class _SpotlightPainter extends CustomPainter {
   final Rect? target;
-  final double throb;
-  final Color outline;
   final Color scrim;
+
+  /// The target's corners.
+  final BorderRadius radius;
 
   _SpotlightPainter({
     required this.target,
-    required this.throb,
-    required this.outline,
     required this.scrim,
-    required Radius radius,
-  }) : _radius = radius;
-
-  final Radius _radius;
+    required this.radius,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -293,28 +307,17 @@ class _SpotlightPainter extends CustomPainter {
       canvas.drawPath(full, shade);
       return;
     }
-    final hole = t.inflate(6);
-    final holePath = Path()..addRRect(RRect.fromRectAndRadius(hole, _radius));
+    // The target exactly, its own shape: no margin.
+    final holePath = Path()..addRRect(radius.toRRect(t));
     canvas.drawPath(
       Path.combine(PathOperation.difference, full, holePath),
       shade,
-    );
-    // A crisp orange outline that beats a little thicker, no glow.
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(hole, _radius),
-      Paint()
-        ..color = outline
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3 + 2 * throb,
     );
   }
 
   @override
   bool shouldRepaint(_SpotlightPainter old) =>
-      old.target != target ||
-      old.throb != throb ||
-      old.outline != outline ||
-      old.scrim != scrim;
+      old.target != target || old.scrim != scrim || old.radius != radius;
 }
 
 /// The explanation with the controls: placed below the target when there
@@ -446,30 +449,6 @@ class _Popover extends StatelessWidget {
                         color: cs.onSurface.withValues(alpha: 0.75),
                       ),
                     ),
-                    if (_last)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 10),
-                        child: OutlinedButton.icon(
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              settings: const RouteSettings(name: 'science'),
-                              builder: (_) => const ScienceScreen(),
-                            ),
-                          ),
-                          icon: Text(
-                            '🧠',
-                            style: TextStyle(
-                              fontSize: context.tokens.size.bodyLg,
-                            ),
-                          ),
-                          label: Text(
-                            t.papersButton,
-                            style: TextStyle(
-                              fontWeight: context.tokens.weight.heavy,
-                            ),
-                          ),
-                        ),
-                      ),
                   ],
                 ),
               ),

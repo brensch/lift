@@ -25,7 +25,7 @@ graph LR
 Nothing is stored between workouts but the workouts themselves (and the
 user's overrides). When a workout starts, `core/src/plan.rs` walks each
 lift's finished sessions to its estimated max and plans the lift from it
-by the lift's progression, in the time the user has. The estimated-max
+by the lift's progression. The estimated-max
 rules, with their sources, are in
 [`docs/plans/planned-at-start.md`](../plans/planned-at-start.md).
 
@@ -37,11 +37,16 @@ Every training rule is one JSON document the account holds, its
 
 | Part | Holds |
 |---|---|
-| `exercises` | Each lift by its `key` (`squat`, `bench_press`, or one the program adds): names, equipment (one of five kinds), muscles (of the fixed ten, primary first), class, optionally its own progression, a description |
+| `muscles` | The muscles the program counts, by `key`: name, short name, region, whether Home tracks it, its own `recovery_hours` and weekly `target` band (else the defaults in `recovery` and `volume`) |
+| `exercises` | Each lift by its `key` (`squat`, `bench_press`, or one the program adds): names, equipment (one of five kinds), `weights` (what one working set counts for each muscle it trains, by the muscle's key: 1 a whole set, 0.5 half), class, optionally its own progression, a description |
 | `workouts` | The templates, in the user's order: `id`, name, exercise keys, `rotation` (in the rotation or a reserve), notes, `from_library` |
 | `classes` | Per class: rep range, rest, warmups, the progression its lifts follow |
 | `progressions` | Named rules, each of a kind (below) |
-| `estimate`, `time_off`, `sets`, `costs`, `warmups`, `calibration`, `volume`, `recovery`, `rotation_check`, `end_of_exercise_rest_seconds`, `equipment` | Every number the planner reads: the Epley divisor and reserve, the time-off cuts, the sets per lift and the time costs, the warmup ladder, the ramp, weekly volume targets, recovery windows, the rotation check, steps, openers, bar and plates |
+| `estimate`, `time_off`, `sets`, `costs`, `warmups`, `calibration`, `volume`, `recovery`, `rotation_check`, `end_of_exercise_rest_seconds`, `equipment` | Every number the planner reads: the Epley divisor and reserve, the time-off cuts, the sets per lift and the time costs, the warmup ladder, the ramp, the default weekly band, the default recovery window, the rotation check, steps, openers, bar and plates |
+
+Stored, a program leaves out every field at its default, as events do
+(`crate::skips`); an edit by path and a comparison of two programs write it
+whole (`crate::with_defaults`).
 
 What each field means is `core/programs/GUIDE.md`, written for whoever
 writes one (an assistant reads it with `read_guide`). The built-in program
@@ -92,15 +97,15 @@ same API the app uses, every set done as an assumed effort; nothing is
 recorded). See [local-first.md](local-first.md#the-program-in-the-log)
 and [backend.md](backend.md#mcp-assistants).
 
-**A workout keeps its program.** The start records `program_id` and the
-`rules` its sets are laid out by, so a program set later, or placed
+**A workout keeps its program.** The start records the `rules` its sets
+are laid out by, so a program set later, or placed
 earlier by sync, never changes a workout already started.
 
 ## Objects
 
 ```mermaid
 graph TD
-    W["Workout<br/>id, name, start_time, end_time, session_id"]
+    W["Workout<br/>id, name, started_at_ms, ended_at_ms, session_id"]
     L["ExerciseLog (one per lift)<br/>decision + weight changes"]
     PS["ProposedSet<br/>what you should lift"]
     CS["CompletedSet<br/>what you did lift"]
@@ -117,7 +122,7 @@ no group or superset structure. A workout has each lift once.
 
 Beside the sets, each lift has an `ExerciseLog`: the `ExerciseDecision` it
 was laid out from (sets, reps, weight, rest, warmups, rep range, the max it
-was planned from, the budget, its estimated seconds and the reasons), then
+was planned from, its estimated seconds and the reasons), then
 every `WeightChange` since. `block_sets` (`core/src/workout/planning.rs`)
 lays a decision out: the warmup ladder (heavy lifts) then the working sets,
 or a calibration ramp's first rung.
@@ -126,7 +131,7 @@ or a calibration ramp's first rung.
 
 `Planner` (`core/src/plan.rs`) gathers the account's history once and plans
 any number of lifts at one moment, by the account's current program. It is
-pure: the same program, history, time and budget always give the same
+pure: the same program, history and time always give the same
 decisions. Each decision names the progression it followed
 (`progression`, `progression_kind`).
 
@@ -238,7 +243,6 @@ applied:
 | `TIME_OFF` | 3 or 6 weeks away: the max cut (days off) |
 | `FIRST_TIME` | Never done: the ramp finds the max |
 | `USER_SET` | The user's own weight and reps, from when they set it |
-| `SETS_FROM_TIME` | This many sets: the budget, and which muscles are behind |
 | `RULE` | The lift follows a progression other than `estimated_max`: `rule` names it, `text` is its note |
 | `DELOAD` | `count` sessions in a row with a miss: the weight cut (`before`, `after`) |
 | `CYCLE_STEP` | A cycle's step `count` of `of`; `after` is the fraction of the max |
@@ -251,8 +255,8 @@ that weight moved; a `HELD` max is not shown beside a weight that moved
 Home, the template editor and the exercise page show the same decisions:
 `GetHome` plans every lift of the program (`plans`, each lift on its own) and every
 template (`template_plans`, with the workout's estimated length and the
-longest it gets) at now in
-the chosen budget, exactly as a start at that moment would record them.
+longest it gets) at now,
+exactly as a start at that moment would record them.
 The template editor plans the list on screen the same way
 (`GetTemplatePlan`), so a saved template reads as its Home card does.
 
@@ -276,15 +280,18 @@ their own section labels.
 `suggest_template`), fresh each time from history, never stored:
 
 1. A muscle has **recovered** when its window has passed since the start
-   of the last workout that trained it (`core/src/recovery.rs`, the
-   program's `recovery`: 48 h for
-   chest, back, quads, hamstrings and glutes, 36 h for shoulders and arms,
+   of the last workout that trained it, a lift counting at least
+   `recovery.min_credit` (half a set) for it (`core/src/recovery.rs`; the
+   muscle's `recovery_hours`, else `recovery.default_hours`: built in 48 h
+   for chest, back, traps, the legs and glutes, 36 h for shoulders and arms,
    24 h for calves and core). Home's recovery chips read the same.
-2. A template whose first lift's primary muscle is still recovering is
-   left out.
-3. A template's score is the sum, over its distinct primary muscles that
-   have recovered, of how far each is below 10 hard
-   sets this week (`volume.target_low`).
+2. A template whose first lift's main muscle (the one its `weights` count
+   most) is still recovering is left out.
+3. A template's score is the sum, over the tracked muscles it trains that
+   have recovered, of how much of each one's gap to the low end of its
+   weekly band (its `target`, else `volume.target_low`: 10 hard sets) one
+   pass through it closes (`rotation_check.sets_per_lift` sets a lift,
+   counted by `weights`).
 4. Every template within 20% of the best score is tied (`volume.tie_fraction`). The tie goes to
    the template started least recently (never started first).
 5. When no template left in scores above 0, the suggestion is the one
@@ -307,15 +314,15 @@ check's overlap warning names a pair that shares most of its lifts.
 
 `GetHome` also checks the rotation (`core/src/rotation.rs`,
 `RotationCheck`, the program's `rotation_check`): one lap of it, each
-template once at three working sets a lift, counted as the week is
-(primary 1.0, secondary 0.5). Three sets a
+template once at three working sets a lift, counted as the week is (by
+each lift's `weights`). Three sets a
 lift, not the planner's, so the check describes the rotation and not this
-week's history or budget. It warns of a **gap** (a muscle nothing in
+week's history. It warns of a **gap** (a muscle nothing in
 rotation trains) and an **overlap** (two templates sharing over 70% of the
 smaller one's lifts). One template is a rotation too.
 Its **additions** name, for each reserve and each library entry the
-user does not have, the muscles its lifts train first that the lap
-trains none of (one adding nothing is not listed). The Manage sheet shows
+user does not have, the tracked muscles its lifts train (at least
+`recovery.min_credit` of a set) that the lap trains none of (one adding nothing is not listed). The Manage sheet shows
 the lap's sets per muscle on Home's bars under a line saying what they
 are, then a line for an overlap; the gap is not worded on its
 own, each reserve's and library entry's row says what it would add
@@ -329,13 +336,13 @@ sequenceDiagram
     participant N as app/native (core)
     participant A as Account
 
-    App->>N: GetHome(budget_minutes)
+    App->>N: GetHome(utc_offset_seconds)
     N->>A: View::home → Planner
     A-->>App: templates, template_plans (each lift's<br/>decision + reasons, estimated length),<br/>volume, recovery, suggestion + reason,<br/>rotation check
 
-    App->>N: StartWorkout(template_id, budget_minutes)
+    App->>N: StartWorkout(template_id)
     N->>N: Call::start_workout: exercises (the template's),<br/>Planner::workout → decisions
-    N->>A: record Event{start_workout + decisions,<br/>program_id, rules}
+    N->>A: record Event{start_workout + decisions,<br/>rules}
     A->>A: apply: lay out each decision<br/>(warmup ladder, working sets, or a rung),<br/>start each lift's log, set active_workout_id
     N->>N: append the event to the file
     A-->>App: StartWorkoutResponse (sets, exercise_logs)
@@ -351,9 +358,8 @@ refused.
 The workout's id is the event's id, and every set id derives from it
 (`core/src/ids.rs`). A start with an explicit `exercises` list (the "empty
 workout" path) is planned the same way. Mid-workout changes go through the
-four per-exercise ops: `AddExercises` (the added lifts planned in the
-workout's budget around the lifts still in it, which keep their
-decisions), `AdjustExerciseWeight`, `RemoveExercise`, `ReorderExercises`.
+four per-exercise ops: `AddExercises` (the added lifts planned; the
+lifts still in it keep their decisions), `AdjustExerciseWeight`, `RemoveExercise`, `ReorderExercises`.
 
 ## During the workout
 
@@ -362,7 +368,7 @@ decisions), `AdjustExerciseWeight`, `RemoveExercise`, `ReorderExercises`.
 A set is pending, lifting, done or cancelled (an exercise removed
 mid-workout). There is no status enum: state is derived from which rows
 exist and from the workout's one lifting marker (`Workout.lifting_set_id` /
-`lifting_started_at`).
+`lifting_started_at_ms`).
 
 On the phone a set is a **circle** with a number in it: tap the up-next
 circle to start the set, tap it again when it is done (every rep), and once
@@ -373,8 +379,8 @@ rung stops at zero instead, since what it appended hangs off it.
 stateDiagram-v2
     [*] --> Pending: laid out from the decision
     Pending --> Lifting: StartSet<br/>(sets the workout's lifting marker)
-    Lifting --> Done: CompleteSet<br/>(inserts CompletedSet: started_at, ended_at, rest_until; clears the marker)
-    Pending --> Done: CompleteSet<br/>(never started: started_at = 0)
+    Lifting --> Done: CompleteSet<br/>(inserts CompletedSet: started_at_ms, ended_at_ms, rest_until_ms; clears the marker)
+    Pending --> Done: CompleteSet<br/>(never started: started_at_ms = 0)
     Done --> Done: EditCompletedSet<br/>(a tap per missed rep; rest recomputed)
     Pending --> Cancelled: RemoveExercise<br/>(its undone sets, soft delete)
     Done --> Pending: DeleteCompletedSet<br/>(the tap after zero)
@@ -395,18 +401,18 @@ when the last set was done — and that set's rest:
 | State | When | Timer |
 |---|---|---|
 | **Ready** | No set done yet: the first set is up | none |
-| **Lifting** | A set is started and not done | counts up from `lifting_started_at` (orange) |
-| **Resting** | The last done set's rest is still running | counts down to `rest_until` (blue) |
-| **Yapping** | That rest has run out; the next set isn't started | counts up from `rest_until` (pink) |
+| **Lifting** | A set is started and not done | counts up from `lifting_started_at_ms` (orange) |
+| **Resting** | The last done set's rest is still running | counts down to `rest_until_ms` (blue) |
+| **Yapping** | That rest has run out; the next set isn't started | counts up from `rest_until_ms` (pink) |
 | **All done** | Nothing left to do | none |
 
 The reducer's `workout_state_snapshot` derives this. A snapshot is one
 instant, so when the rest it shows runs out `WorkoutProvider` asks the core
 again (`_reloadWhenRestEnds`), and resting turns into yapping on the device
-clock. The snapshot keeps `rest_until` through yapping so the count-up
+clock. The snapshot keeps `rest_until_ms` through yapping so the count-up
 survives a reload. The summary splits the time between sets three ways
-(`compute_workout_summary`): `lifting_seconds` from each start to its Done,
-`resting_seconds` for the set's rest, `yapping_seconds` from the rest's end
+(`compute_workout_summary`): `lifting_ms` from each start to its Done,
+`resting_ms` for the set's rest, `yapping_ms` from the rest's end
 to the next set's start. The completed screen shows them, and the
 heart-rate chart shades yapping pink.
 
@@ -583,12 +589,13 @@ graph LR
     m --> t9["RemoveExercise → apply_remove_exercise"]
     m --> t10["ReorderExercises → apply_reorder_exercises"]
     m --> t11["SetSession → workout.session_id"]
-    m --> t12["EndWorkout → end_time"]
+    m --> t12["EndWorkout → ended_at_ms"]
 ```
 
-Times come from the event (`at`, the phone's clock when it was made), or
-from the request where it carries one (`CompleteSetRequest.completed_at`, a
-watch tap's time). The fold never reads a clock.
+Times are unix ms. They come from the event (`at_ms`, the phone's clock
+when it was made), or from the request where it carries one
+(`CompleteSetRequest.completed_at_ms`, a watch tap's time on the phone's
+clock). The fold never reads a clock.
 
 ## Ending a workout
 
@@ -602,7 +609,7 @@ sequenceDiagram
     alt already ended
         A-->>App: no change
     else
-        A->>A: end_time = ended_at or event time,<br/>clear active_workout_id
+        A->>A: ended_at_ms = the request's or event time,<br/>clear active_workout_id
         A-->>App: the finished workout
     end
     App->>A: GetWorkout: the summary<br/>(per lift: decision, reasons, changes, max after)
@@ -610,7 +617,7 @@ sequenceDiagram
     App->>S: the EndWorkout event
     S->>S: replay → the same account
     alt caller in a session
-        S->>S: end_session (left_at stamped,<br/>still on show)
+        S->>S: end_session (left_at_ms stamped,<br/>still on show)
     end
 ```
 
@@ -618,7 +625,7 @@ Ending changes nothing but the workout's end: the session becomes part of
 the history the next plan walks. The end is decided when it is recorded
 (`trimmed_end`, `core/src/api.rs`): when End was tapped, but no later than
 the last set's end plus that set's rest, five minutes at most
-(`END_AFTER_LAST_SET_SECONDS`). A workout left running after the training
+(`END_AFTER_LAST_SET_MS`). A workout left running after the training
 stops where the training did; one with no set done ends when End was
 tapped. The start always counts, from the tap on Start. Heart rate outside
 the workout, before its start or after its end, is left out when it is
@@ -628,14 +635,14 @@ A workout's end can be moved earlier afterwards (`WorkoutEndMoved`, not
 an RPC: a correction, for one left running long before ending existed),
 and a workout thrown away (`WorkoutDiscarded`, "Discard workout" in the app,
 under way or from its summary) is gone from the account. An `EndWorkout` on a workout that already
-has an `end_time` changes nothing; the fuzzer checks that a re-fired end
+has an `ended_at_ms` changes nothing; the fuzzer checks that a re-fired end
 changes no plan.
 
 The summary shows, per lift, what was planned and why, the weight changes,
 and the max after the session (the walk through it).
 
-On the server, ending stamps the member's `left_at` and `ended_at`, so they
-stay on show a while (`SHOWN_FOR_SECONDS`); from then on partners get only
+On the server, ending stamps the member's `left_at_ms` and `ended_at_ms`, so
+they stay on show a while (`SHOWN_FOR_MS`); from then on partners get only
 what comes late of that workout, never the next. Partners' phones fold their
 status from their workout's events: with no workout under way it is the
 last one to end since they joined, so partners keep seeing the finished

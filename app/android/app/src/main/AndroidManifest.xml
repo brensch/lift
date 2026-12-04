@@ -24,12 +24,16 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules">
+        <!-- singleTask: one of it, ever. Opened by any route (an icon alias,
+             an invite link from a browser, Health Connect's rationale), it
+             comes to the front rather than a second copy starting beside it
+             in another task: each copy is a whole Flutter engine running the
+             app again (its own account sync, server stream and watch bridge). -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop"
+            android:launchMode="singleTask"
             android:screenOrientation="portrait"
-            android:taskAffinity=""
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"

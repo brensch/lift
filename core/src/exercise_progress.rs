@@ -36,9 +36,9 @@ pub struct SetDone {
 #[derive(Clone, Debug, PartialEq)]
 pub struct SessionOutcome {
     pub workout_id: String,
-    pub started_at: i64,
+    pub started_at_ms: i64,
     /// When it happened: the workout's end.
-    pub at: i64,
+    pub at_ms: i64,
     /// The working sets judged, in the order done.
     pub sets: Vec<SetDone>,
     /// The calibration rungs done, in the order done.
@@ -80,9 +80,9 @@ pub fn session_outcomes(record: &WorkoutRecord) -> HashMap<String, SessionOutcom
     let mut done: Vec<_> = record
         .completed_sets
         .iter()
-        .filter(|set| set.ended_at > 0)
+        .filter(|set| set.ended_at_ms > 0)
         .collect();
-    done.sort_by_key(|set| set.ended_at);
+    done.sort_by_key(|set| set.ended_at_ms);
     let done_ids: HashSet<&str> = done.iter().map(|c| c.proposed_set_id.as_str()).collect();
 
     let mut out: HashMap<String, SessionOutcome> = HashMap::new();
@@ -108,8 +108,8 @@ pub fn session_outcomes(record: &WorkoutRecord) -> HashMap<String, SessionOutcom
             .entry(proposed.exercise.clone())
             .or_insert_with(|| SessionOutcome {
                 workout_id: record.workout.id.clone(),
-                started_at: record.workout.start_time,
-                at: workout_time(record),
+                started_at_ms: record.workout.started_at_ms,
+                at_ms: workout_time(record),
                 sets: Vec::new(),
                 rungs: Vec::new(),
                 stopped_early: false,
@@ -118,7 +118,7 @@ pub fn session_outcomes(record: &WorkoutRecord) -> HashMap<String, SessionOutcom
             });
         if proposed.calibration {
             outcome.rungs.push(set);
-        } else if !set.hit && done_early(record, completed.ended_at) {
+        } else if !set.hit && done_early(record, completed.ended_at_ms) {
             outcome.rushed = true;
         } else {
             outcome.sets.push(set);
@@ -158,16 +158,16 @@ pub fn session_outcomes(record: &WorkoutRecord) -> HashMap<String, SessionOutcom
     out
 }
 
-/// Whether a set finished at `ended_at` was done early: before the rest
+/// Whether a set finished at `ended_at_ms` was done early: before the rest
 /// of the previous done set in the whole workout (any exercise, warmups
 /// included) had ended.
-fn done_early(record: &WorkoutRecord, ended_at: i64) -> bool {
+fn done_early(record: &WorkoutRecord, ended_at_ms: i64) -> bool {
     record
         .completed_sets
         .iter()
-        .filter(|set| set.ended_at > 0 && set.ended_at < ended_at)
-        .max_by_key(|set| set.ended_at)
-        .is_some_and(|set| ended_at < set.rest_until)
+        .filter(|set| set.ended_at_ms > 0 && set.ended_at_ms < ended_at_ms)
+        .max_by_key(|set| set.ended_at_ms)
+        .is_some_and(|set| ended_at_ms < set.rest_until_ms)
 }
 
 #[cfg(test)]
@@ -185,12 +185,12 @@ mod tests {
         }
     }
 
-    fn completed(proposed_id: &str, reps: i32, weight: f32, ended_at: i64) -> CompletedSet {
+    fn completed(proposed_id: &str, reps: i32, weight: f32, ended_at_ms: i64) -> CompletedSet {
         CompletedSet {
             proposed_set_id: proposed_id.to_string(),
             actual_reps: reps,
             actual_weight: weight,
-            ended_at,
+            ended_at_ms,
             ..Default::default()
         }
     }
@@ -201,8 +201,8 @@ mod tests {
         let mut record = WorkoutRecord::new(
             Workout {
                 id: "w1".to_string(),
-                start_time: 1000,
-                end_time: 5000,
+                started_at_ms: 1000,
+                ended_at_ms: 5000,
                 ..Default::default()
             },
             Vec::new(),
@@ -231,7 +231,7 @@ mod tests {
         assert_eq!(hit.sets.len(), 3);
         assert_eq!((hit.sets[1].reps, hit.sets[1].weight), (6, 200.0));
         assert_eq!(
-            (hit.workout_id.as_str(), hit.started_at, hit.at),
+            (hit.workout_id.as_str(), hit.started_at_ms, hit.at_ms),
             ("w1", 1000, 5000)
         );
 
@@ -245,7 +245,7 @@ mod tests {
     #[test]
     fn a_miss_done_early_is_rushed() {
         let mut record = session("squat", 200.0, 8, &[8, 8, 6]);
-        record.completed_sets[1].rest_until = record.completed_sets[1].ended_at + 10;
+        record.completed_sets[1].rest_until_ms = record.completed_sets[1].ended_at_ms + 10;
         let outcome = outcome(&record, "squat");
         assert!(outcome.rushed && !outcome.stopped_early);
         assert!(outcome.excused() && !outcome.all_hit());
@@ -256,7 +256,7 @@ mod tests {
     #[test]
     fn a_hit_done_early_is_not_rushed() {
         let mut record = session("squat", 200.0, 8, &[8, 8, 8]);
-        record.completed_sets[1].rest_until = record.completed_sets[1].ended_at + 10;
+        record.completed_sets[1].rest_until_ms = record.completed_sets[1].ended_at_ms + 10;
         let outcome = outcome(&record, "squat");
         assert!(!outcome.rushed && outcome.all_hit());
     }

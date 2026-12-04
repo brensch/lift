@@ -3,7 +3,7 @@
 //! One recovery window per muscle of the program's (its `recovery_hours`,
 //! or `recovery.default_hours`). For each muscle the most recent workout
 //! that trained it (a lift counting at least `recovery.min_credit` of a set
-//! for it) sets `last_trained_at`, from when that workout started (so a
+//! for it) sets `last_trained_at_ms`, from when that workout started (so a
 //! long session does not push its first lift's recovery back); recovered
 //! at `last + window`.
 
@@ -11,29 +11,29 @@ use crate::history::WorkoutRecord;
 use crate::program::Program;
 use crate::progress::is_done;
 
-const HOUR: i64 = 3600;
+const HOUR_MS: i64 = 3_600_000;
 
 #[derive(Clone, Debug)]
 pub struct MuscleRecovery {
     /// The muscle's key.
     pub muscle: String,
-    /// Start time of the most recent workout that trained it (0 = never).
-    pub last_trained_at: i64,
-    /// `last_trained_at + window` (0 = never trained).
-    pub recovered_at: i64,
+    /// Start of the most recent workout that trained it, unix ms (0 = never).
+    pub last_trained_at_ms: i64,
+    /// `last_trained_at_ms + window` (0 = never trained).
+    pub recovered_at_ms: i64,
 }
 
 impl MuscleRecovery {
-    pub fn is_recovered(&self, now: i64) -> bool {
-        self.last_trained_at == 0 || now >= self.recovered_at
+    pub fn is_recovered(&self, now_ms: i64) -> bool {
+        self.last_trained_at_ms == 0 || now_ms >= self.recovered_at_ms
     }
     /// Hours until recovered (0 if already).
-    pub fn hours_remaining(&self, now: i64) -> i64 {
-        self.recovered_at
-            .saturating_sub(now)
-            .saturating_add(HOUR - 1)
+    pub fn hours_remaining(&self, now_ms: i64) -> i64 {
+        self.recovered_at_ms
+            .saturating_sub(now_ms)
+            .saturating_add(HOUR_MS - 1)
             .max(0)
-            / HOUR
+            / HOUR_MS
     }
 }
 
@@ -63,7 +63,7 @@ pub fn per_muscle_recovery(
     let min_credit = program.recovery.min_credit;
 
     for record in history.iter().map(AsRef::as_ref) {
-        let t = record.workout.start_time;
+        let t = record.workout.started_at_ms;
         if t <= 0 {
             continue;
         }
@@ -81,7 +81,7 @@ pub fn per_muscle_recovery(
     }
 
     program
-        .muscle_list()
+        .muscles
         .iter()
         .map(|def| {
             let muscle = def.key.clone();
@@ -89,15 +89,15 @@ pub fn per_muscle_recovery(
             if last == 0 {
                 return MuscleRecovery {
                     muscle,
-                    last_trained_at: 0,
-                    recovered_at: 0,
+                    last_trained_at_ms: 0,
+                    recovered_at_ms: 0,
                 };
             }
             MuscleRecovery {
                 muscle,
-                last_trained_at: last,
-                recovered_at: last.saturating_add(
-                    def.recovery_hours.unwrap_or(program.recovery.default_hours) * HOUR,
+                last_trained_at_ms: last,
+                recovered_at_ms: last.saturating_add(
+                    def.recovery_hours.unwrap_or(program.recovery.default_hours) * HOUR_MS,
                 ),
             }
         })

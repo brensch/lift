@@ -263,7 +263,7 @@ void main() {
         WearSensorBatch(
           batchId: 'b',
           workoutId: 'another',
-          heartRateSamples: [HeartRateSample(sampledAt: Int64(1), bpm: 120)],
+          heartRate: [WorkoutHeartRatePoint(sampledAtMs: Int64(1), bpm: 120)],
         ),
       );
       await pumpEventQueue();
@@ -308,19 +308,34 @@ void main() {
 
       test('heart rate heard before is taken once it loads', () async {
         final workout = h.provider.workout!;
-        final at = workout.startTime.toInt() * 1000 + 500;
+        final at = workout.startedAtMs.toInt() + 500;
         coldBridge.sensors.add(
           WearSensorBatch(
             batchId: 'early',
             workoutId: workout.id,
-            heartRateSamples: [HeartRateSample(sampledAt: Int64(at), bpm: 120)],
+            heartRate: [
+              WorkoutHeartRatePoint(sampledAtMs: Int64(at), bpm: 120),
+            ],
           ),
         );
         await pumpEventQueue();
 
         await cold.loadActiveWorkout('test');
-        expect(cold.wearHeartRateSamples.map((s) => s.sampledAt.toInt()), [at]);
+        expect(cold.wearHeartRateSamples.map((s) => s.sampledAtMs.toInt()), [
+          at,
+        ]);
       });
     });
+  });
+
+  test('a watch tap far from now is taken as now', () {
+    const now = 1796287149984;
+    int? at(int ms) => WearableSyncCoordinator.tapMs(Int64(ms), nowMs: now);
+    expect(at(now - 300), now - 300, reason: 'a tap a moment ago');
+    expect(at(0), isNull, reason: 'unset');
+    // The watch's estimate of the phone's clock two minutes behind (a
+    // stale snapshot): the set would have ended two minutes ago.
+    expect(at(now - 118458), isNull);
+    expect(at(now + 60000), isNull, reason: 'ahead of the phone');
   });
 }

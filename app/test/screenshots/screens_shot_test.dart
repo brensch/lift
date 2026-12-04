@@ -18,7 +18,6 @@ import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/providers/auth_provider.dart';
 import 'package:schlift/providers/settings_provider.dart';
 import 'package:schlift/screens/maths_screen.dart';
-import 'package:schlift/screens/science_screen.dart';
 import 'package:schlift/screens/onboarding/steps/bot_step.dart';
 import 'package:schlift/screens/onboarding/steps/marker_step.dart';
 import 'package:schlift/screens/onboarding/steps/strength_step.dart';
@@ -135,12 +134,6 @@ void main() {
     expect(find.text(copy.tutorial.steps[steps - 2].title), findsOneWidget);
     await tester.tap(find.text(copy.tutorial.next));
     await settle();
-    // The last step's papers link must navigate.
-    await tester.tap(find.text(copy.tutorial.papersButton));
-    for (var i = 0; i < 5; i++) {
-      await tester.pump(const Duration(milliseconds: 300));
-    }
-    expect(find.textContaining('Workout science'), findsWidgets);
     // The header's shaking multiplayer button sleeps in a loop; tear the
     // tree down and let its last sleep elapse so no timer is left pending.
     await tester.pumpWidget(const SizedBox());
@@ -348,16 +341,6 @@ void main() {
     await shoot(tester, 'onboarding_weight');
     expect(find.text(copy.onboarding.weight.body), findsOneWidget);
     expect(find.text('kg'), findsOneWidget);
-  });
-
-  testWidgets('papers screen renders and scrolls to the bottom', (
-    tester,
-  ) async {
-    await pumpAtPhoneSize(tester, const ScienceScreen());
-    await shoot(tester, 'papers_top');
-    await tester.fling(find.byType(ListView), const Offset(0, -8000), 12000);
-    await tester.pumpAndSettle();
-    await shoot(tester, 'papers_bottom');
   });
 
   testWidgets('maths screen renders', (tester) async {

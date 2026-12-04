@@ -128,7 +128,9 @@ answers in-process, offline or not. The provider keeps the derived view
 heart-rate batching (handed to the store every 5 s, recorded in the
 account once the workout ends) and the wearable
 snapshot. When a rest runs out it asks the core again rather than deriving
-the next state itself.
+the next state itself. Nothing ticks once a second: a clock on screen is a
+`SecondsBuilder` (`widgets/seconds_builder.dart`), which rebuilds when its
+own shown second turns over, counted from its origin (unix ms).
 
 ## Transport
 
@@ -222,7 +224,8 @@ so it follows a program set from anywhere), and learns any lift a workout
 response or a session partner's status names (`exercises`, the lifts as
 the program that workout was planned under defines them). A key nothing
 names is shown made readable (`zercher_squat` → "Zercher Squat"). The
-picker's body-part filters come from each lift's muscles. Pictures are
+picker's body-part filters come from the regions of the muscles each
+lift trains (its `weights`, by the program's muscle keys). Pictures are
 keyed by the same string (`widgets/exercise_art/registry.dart`); a lift
 without one, such as one a program adds, gets a generic standing figure.
 
@@ -232,10 +235,10 @@ Every screen shows the core's decisions, never its own numbers:
 
 | Screen | Shows | From |
 |---|---|---|
-| Home | the chips in three groups, each under a section label: the rotation (☆ on the suggestion; a one-line hint instead when it is empty), the reserves (its workouts, then the Empty workout), and a line with New and Manage; the weekly volume; under the suggested template's name, why (its rested muscles behind, what is still recovering, or that every workout opens on something recovering); the recovery chips; the workout's estimated length — or, when a lift in it is never done, the calibration line in its place; each template's lifts as sets × reps @ weight with the reason (the plan against last time: "Down to 107.5 kg: 4 sets today, 3 last time.") | `GetHome(budget_minutes)`: `template_plans`, `suggestion_reason`, `recovery` |
+| Home | the chips in three groups, each under a section label: the rotation (☆ on the suggestion; a one-line hint instead when it is empty), the reserves (its workouts, then the Empty workout), and a line with New and Manage; the weekly volume; under the suggested template's name, why (its rested muscles behind, what is still recovering, or that every workout opens on something recovering); the recovery chips; the workout's estimated length — or, when a lift in it is never done, the calibration line in its place; each template's lifts as sets × reps @ weight with the reason (the plan against last time: "Down to 107.5 kg: 4 sets today, 3 last time.") | `GetHome`: `template_plans`, `suggestion_reason`, `recovery` |
 | Manage sheet | the rotation check: a line saying what it is ("Here's what an average rotation would work. …") above Home's bars drawn as shares of one lap (`VolumeCard(proportional: true)`: each muscle against the most-trained one, no target, no numbers), then a line for an overlap; then one `ReorderableListView` of the rotation and the reserves under their headings (an empty section shows a line to drop on), each row a drag handle, the name with its lifts, and delete, a reserve's with a muted line under its lifts of the muscles it would add that the rotation trains none of ("Trains calves and core, which you don't have."); a drag reorders within a section or moves a workout across; tapping a row opens the editor. Below it, Add: the ready-made plans first, each its name, workouts and line with + to make it the rotation (or Current when the rotation is those workouts already), then the library entries the user does not have, by group, each with its lifts, what it would add, and + into the rotation | `GetHome`: `rotation_check` (`volume`, `warnings`, `additions`); `ListTemplateLibrary` (`plans`); `ApplyLibraryPlan`; `ReorderTemplates(rotation_count)`; `AddLibraryTemplates(in_rotation)`; `DeleteTemplate` |
 | Template editor | the name, the lifts and the In the rotation switch, saved as an edit to the program's workouts | `SaveTemplate` |
-| Template editor | each lift's next plan, the list on screen planned as one workout (so a saved template reads as Home's card does); the sheet that sets or removes an override | `GetTemplatePlan(exercises, budget_minutes)`, `SetOverride` |
+| Template editor | each lift's next plan, the list on screen planned as one workout (so a saved template reads as Home's card does); the sheet that sets or removes an override | `GetTemplatePlan(exercises)`, `SetOverride` |
 | Home card menu | edit, in or out of the rotation, and remove (a library copy, which can be added again) or delete (the user's own) | `SaveTemplate`, `DeleteTemplate` |
 | Live workout, watch | the set's weight and reps; the lift's reason when it comes up; weight changes | the workout's `exercise_logs` |
 | Workout summary | per lift: what was planned and why, the changes, the max after | the log, the walk |

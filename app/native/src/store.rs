@@ -1,6 +1,6 @@
 //! The account file: one SQLite file per account. It holds the account as
 //! the server last placed it, written down (`base`, a snapshot as of a seq),
-//! the events the server placed since (`placed`, folded into the base now
+//! the events the server placed since (`placed`, folded into the base now_ms
 //! and then and let go), and the ones recorded here that the server hasn't
 //! placed yet (`pending`). The account itself lives in memory: the base with
 //! the placed events folded on, then the pending applied on top. The server
@@ -61,17 +61,16 @@ CREATE TABLE IF NOT EXISTS pending (
 -- and cleared from here.
 CREATE TABLE IF NOT EXISTS heart_rate (
     workout_id TEXT NOT NULL,
-    sampled_at INTEGER NOT NULL,
+    sampled_at_ms INTEGER NOT NULL,
     bpm REAL NOT NULL,
-    PRIMARY KEY (workout_id, sampled_at)
+    PRIMARY KEY (workout_id, sampled_at_ms)
 ) WITHOUT ROWID;
 "#;
 
-/// What `PRAGMA user_version` says a file is. A file from before programs
-/// (2) has its events dropped, placed and pending alike: the server sends
-/// its moved copy. One from before the base (3) has its placed events moved
-/// into `placed`, and folded into a base from there.
-const FORMAT: i64 = 3;
+/// What `PRAGMA user_version` says a file is: 1.0's (4). A file from before
+/// keeps only who it's for and its events not yet sent, moved to 1.0
+/// (`schlift_core::rewrite`); the server sends the rest again.
+const FORMAT: i64 = 4;
 
 /// Placed events held before they're folded into the base and let go.
 const FOLD_PLACED_AT: i64 = 256;
@@ -85,6 +84,89 @@ pub type StoreResult<T> = Result<T, String>;
 
 fn storage(error: impl std::fmt::Display) -> String {
     format!("storage: {error}")
+}
+
+/// A file from before 1.0 (or a new one): who it's for, and its events
+/// not yet sent, moved to 1.0; everything else (the base, what was placed,
+/// heart rate heard) goes, and the server sends the account again.
+fn before_1_0(conn: &mut Connection) -> StoreResult<()> {
+    let has = |table: &str| -> StoreResult<bool> {
+        conn.query_row(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+            [table],
+            |_| Ok(()),
+        )
+        .optional()
+        .map(|found| found.is_some())
+        .map_err(storage)
+    };
+    let (has_pending, has_meta) = (has("pending")?, has("meta")?);
+    let waiting: Vec<serde_json::Value> = if has_pending {
+        let mut query = conn
+            .prepare("SELECT event FROM pending ORDER BY n")
+            .map_err(storage)?;
+        let rows = query
+            .query_map([], |r| r.get::<_, String>(0))
+            .map_err(storage)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(storage)?;
+        rows.iter()
+            .filter_map(|json| serde_json::from_str(json).ok())
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let tx = conn.transaction().map_err(storage)?;
+    let kept: Vec<(String, String)> = if has_meta {
+        let mut query = tx
+            .prepare("SELECT key, value FROM meta WHERE key IN ('user_id', 'name')")
+            .map_err(storage)?;
+        let rows = query
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+            .map_err(storage)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(storage)?;
+        rows
+    } else {
+        Vec::new()
+    };
+    let tables: Vec<String> = {
+        let mut query = tx
+            .prepare(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+            )
+            .map_err(storage)?;
+        let rows = query
+            .query_map([], |r| r.get(0))
+            .map_err(storage)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(storage)?;
+        rows
+    };
+    for table in tables {
+        tx.execute_batch(&format!("DROP TABLE \"{table}\""))
+            .map_err(storage)?;
+    }
+    tx.execute_batch(SCHEMA).map_err(storage)?;
+    for (key, value) in kept {
+        tx.execute("INSERT INTO meta (key, value) VALUES (?, ?)", [key, value])
+            .map_err(storage)?;
+    }
+    for event in waiting.iter().filter_map(schlift_core::rewrite::event) {
+        let json = serde_json::to_string(&Event {
+            seq: 0,
+            ..event.clone()
+        })
+        .map_err(storage)?;
+        tx.execute(
+            "INSERT OR IGNORE INTO pending (id, event) VALUES (?, ?)",
+            [&event.id, &json],
+        )
+        .map_err(storage)?;
+    }
+    tx.execute_batch(&format!("PRAGMA user_version = {FORMAT};"))
+        .map_err(storage)?;
+    tx.commit().map_err(storage)
 }
 
 pub struct Store {
@@ -123,30 +205,9 @@ impl Store {
         let format: i64 = conn
             .query_row("PRAGMA user_version", [], |r| r.get(0))
             .map_err(storage)?;
-        if format < 2 {
-            // Everything but who the file is for is the server's to send.
-            conn.execute_batch(
-                "DROP TABLE IF EXISTS events; DROP TABLE IF EXISTS pending;
-                 DROP TABLE IF EXISTS library;",
-            )
-            .map_err(storage)?;
-        }
-        conn.execute_batch(SCHEMA).map_err(storage)?;
-        if format == 2 {
-            // Its history becomes placed events, folded into a base below.
-            conn.execute_batch(
-                "INSERT OR IGNORE INTO placed (seq, id, event) SELECT seq, id, event FROM events;
-                 INSERT OR REPLACE INTO meta (key, value)
-                     SELECT 'last_id', id FROM events ORDER BY seq DESC LIMIT 1;
-                 DROP TABLE events;",
-            )
-            .map_err(storage)?;
-        }
-        if format < FORMAT {
-            conn.execute_batch(&format!(
-                "DELETE FROM meta WHERE key = 'acked'; PRAGMA user_version = {FORMAT};"
-            ))
-            .map_err(storage)?;
+        let mut conn = conn;
+        if format != FORMAT {
+            before_1_0(&mut conn)?;
         }
         let owner: Option<String> = conn
             .query_row("SELECT value FROM meta WHERE key = 'user_id'", [], |r| {
@@ -272,7 +333,7 @@ impl Store {
 
     /// Answer one RPC; a write's events are stored before the answer is
     /// given, so nothing the app was told happened can be lost.
-    pub fn call(&mut self, method: &str, request: &[u8], now: i64) -> StoreResult<Vec<u8>> {
+    pub fn call(&mut self, method: &str, request: &[u8], now_ms: i64) -> StoreResult<Vec<u8>> {
         match method {
             // Gathered here until the workout ends, not recorded as it comes.
             "AppendWorkoutHeartRate" => {
@@ -284,26 +345,26 @@ impl Store {
             }
             "GetWorkoutHeartRate" => {
                 let mut response = GetWorkoutHeartRateResponse::decode(
-                    self.answer(method, request, now)?.as_slice(),
+                    self.answer(method, request, now_ms)?.as_slice(),
                 )
                 .map_err(storage)?;
                 let req = GetWorkoutHeartRateRequest::decode(request).map_err(storage)?;
                 response.samples.extend(self.gathered(&req.workout_id)?);
-                response.samples.sort_by_key(|s| s.sampled_at);
-                response.samples.dedup_by_key(|s| s.sampled_at);
+                response.samples.sort_by_key(|s| s.sampled_at_ms);
+                response.samples.dedup_by_key(|s| s.sampled_at_ms);
                 return Ok(response.encode_to_vec());
             }
             _ => {}
         }
-        let response = self.answer(method, request, now)?;
-        self.record_ended_heart_rate(now)?;
+        let response = self.answer(method, request, now_ms)?;
+        self.record_ended_heart_rate(now_ms)?;
         Ok(response)
     }
 
     /// The core's answer, its events stored first.
-    fn answer(&mut self, method: &str, request: &[u8], now: i64) -> StoreResult<Vec<u8>> {
+    fn answer(&mut self, method: &str, request: &[u8], now_ms: i64) -> StoreResult<Vec<u8>> {
         let event_id = uuid::Uuid::new_v4().to_string();
-        let mut call = Call::new(&mut self.account, now, event_id);
+        let mut call = Call::new(&mut self.account, now_ms, event_id);
         let answered = api::call(&mut call, method, request);
         let events = std::mem::take(&mut call.events);
         let response = match answered {
@@ -348,10 +409,10 @@ impl Store {
         let tx = self.conn.transaction().map_err(storage)?;
         for sample in samples {
             tx.prepare_cached(
-                "INSERT OR IGNORE INTO heart_rate (workout_id, sampled_at, bpm) VALUES (?, ?, ?)",
+                "INSERT OR IGNORE INTO heart_rate (workout_id, sampled_at_ms, bpm) VALUES (?, ?, ?)",
             )
             .and_then(|mut insert| {
-                insert.execute(params![workout_id, sample.sampled_at, sample.bpm])
+                insert.execute(params![workout_id, sample.sampled_at_ms, sample.bpm])
             })
             .map_err(storage)?;
         }
@@ -363,13 +424,13 @@ impl Store {
         let mut query = self
             .conn
             .prepare_cached(
-                "SELECT sampled_at, bpm FROM heart_rate WHERE workout_id = ? ORDER BY sampled_at",
+                "SELECT sampled_at_ms, bpm FROM heart_rate WHERE workout_id = ? ORDER BY sampled_at_ms",
             )
             .map_err(storage)?;
         let rows = query
             .query_map([workout_id], |r| {
                 Ok(WorkoutHeartRatePoint {
-                    sampled_at: r.get(0)?,
+                    sampled_at_ms: r.get(0)?,
                     bpm: r.get::<_, f64>(1)? as f32,
                 })
             })
@@ -380,7 +441,7 @@ impl Store {
     /// Each workout that has ended with heart rate gathered gets it
     /// recorded, whole (with any recorded before), as one event; what was
     /// gathered goes in the same transaction.
-    fn record_ended_heart_rate(&mut self, now: i64) -> StoreResult<()> {
+    fn record_ended_heart_rate(&mut self, now_ms: i64) -> StoreResult<()> {
         let workouts: Vec<String> = {
             let mut query = self
                 .conn
@@ -397,13 +458,13 @@ impl Store {
                     .map_err(storage)?;
                 continue;
             };
-            if record.workout.end_time == 0 {
+            if record.workout.ended_at_ms == 0 {
                 continue;
             }
             let mut samples = record.heart_rate.clone();
             samples.extend(self.gathered(&workout_id)?);
             let event_id = uuid::Uuid::new_v4().to_string();
-            let mut call = Call::new(&mut self.account, now, event_id);
+            let mut call = Call::new(&mut self.account, now_ms, event_id);
             // The workout is there, so this can't be refused.
             call.record_heart_rate(&workout_id, &samples)
                 .map_err(|e| format!("failed_precondition: {e}"))?;
@@ -444,12 +505,12 @@ impl Store {
     pub fn partner_status(
         &self,
         partner: &str,
-        joined_at: i64,
-        ended_at: i64,
-        now: i64,
+        joined_at_ms: i64,
+        ended_at_ms: i64,
+        now_ms: i64,
     ) -> Option<Vec<u8>> {
         let held = self.partners.get(partner).map_or(&[][..], Vec::as_slice);
-        schlift_core::session::partner_status(held, joined_at, ended_at, now)
+        schlift_core::session::partner_status(held, joined_at_ms, ended_at_ms, now_ms)
             .map(|status| status.encode_to_vec())
     }
 
@@ -502,7 +563,7 @@ impl Store {
     /// seconds), if one waits: the app says it's unsynced only once that is
     /// a while ago: the server acks a workout when it ends, anything else a
     /// minute or two after it is pushed.
-    pub fn oldest_pending_at(&self) -> StoreResult<Option<i64>> {
+    pub fn oldest_pending_at_ms(&self) -> StoreResult<Option<i64>> {
         // The server holds a workout under way until it ends, and places it
         // then: its events waiting is normal, not unsynced.
         let active = self.account.active_workout().map(|w| w.workout.id.as_str());
@@ -510,7 +571,7 @@ impl Store {
             .pending()?
             .iter()
             .filter(|e| active.is_none() || e.workout_id() != active)
-            .map(|e| e.at)
+            .map(|e| e.at_ms)
             .min())
     }
 
@@ -578,20 +639,14 @@ impl Store {
         let format: i64 = conn
             .query_row("PRAGMA user_version", [], |r| r.get(0))
             .map_err(storage)?;
-        if format < 2 {
-            // Its events are in a form from before, which nothing reads.
-            return Ok(0);
+        if format != FORMAT {
+            return Err("invalid_argument: that file is from an older app".to_string());
         }
-        // Placed there: the whole history (2), or what came after its base (3).
-        let placed_table = if format == 2 { "events" } else { "placed" };
-        let placed = read(
-            &conn,
-            &format!("SELECT event FROM {placed_table} ORDER BY seq"),
-        )?;
+        let placed = read(&conn, "SELECT event FROM placed ORDER BY seq")?;
         let waiting = read(&conn, "SELECT event FROM pending ORDER BY n")?;
         let heart_rate: Vec<(String, i64, f64)> = {
             let mut query = conn
-                .prepare("SELECT workout_id, sampled_at, bpm FROM heart_rate")
+                .prepare("SELECT workout_id, sampled_at_ms, bpm FROM heart_rate")
                 .map_err(storage)?;
             let rows = query
                 .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
@@ -603,7 +658,7 @@ impl Store {
         // aren't sent up again. A phone holding some keeps its own, and
         // the export's go up as pending, where the server knows them.
         let empty = self.confirmed_seq == 0 && self.placed()?.is_empty();
-        let base: Option<(i64, String, Vec<u8>)> = if empty && format >= 3 {
+        let base: Option<(i64, String, Vec<u8>)> = if empty {
             conn.query_row("SELECT seq, fold, state FROM base", [], |r| {
                 Ok((r.get(0)?, r.get(1)?, r.get(2)?))
             })
@@ -664,7 +719,7 @@ impl Store {
         add_pending(&tx, &added)?;
         for (workout_id, sampled_at, bpm) in &heart_rate {
             tx.execute(
-                "INSERT OR IGNORE INTO heart_rate (workout_id, sampled_at, bpm) VALUES (?, ?, ?)",
+                "INSERT OR IGNORE INTO heart_rate (workout_id, sampled_at_ms, bpm) VALUES (?, ?, ?)",
                 params![workout_id, sampled_at, bpm],
             )
             .map_err(storage)?;
@@ -684,7 +739,7 @@ impl Store {
     /// account changed under the app: another device's events arrived. A
     /// gap after what this file holds is refused and changes nothing (the
     /// next stream picks up from here).
-    pub fn receive(&mut self, events: Vec<Event>, _head: i64) -> StoreResult<bool> {
+    pub fn receive(&mut self, events: Vec<Event>) -> StoreResult<bool> {
         // A base by other rules, and a server sending every event from the
         // first (one on other rules than this app's, which can't send the
         // account whole in them): folded again from the start, here.
@@ -906,7 +961,7 @@ mod tests {
                         ..Default::default()
                     }
                     .encode_to_vec(),
-                    2_000,
+                    2_000_000,
                 )
                 .unwrap()
                 .as_slice(),
@@ -949,7 +1004,7 @@ mod tests {
         let mut store = Store::open(&path, U1, "una").unwrap();
         let home = onboard(&mut store);
         let placed = place(store.pending().unwrap(), 0);
-        store.receive(placed, 1).unwrap();
+        store.receive(placed).unwrap();
         let started = start(&mut store, &home.templates[0].id);
         let before = store.account.clone();
         drop(store);
@@ -983,7 +1038,7 @@ mod tests {
         assert_eq!(store.confirmed().unwrap(), 0);
         let before = store.account.clone();
         assert!(
-            !store.receive(place(pending, 0), 1).unwrap(),
+            !store.receive(place(pending, 0)).unwrap(),
             "nothing new to the app"
         );
         assert!(store.pending().unwrap().is_empty());
@@ -991,7 +1046,7 @@ mod tests {
         assert_eq!(store.account, before);
         // The same events again change nothing.
         let again = store.placed().unwrap();
-        assert!(!store.receive(again, 1).unwrap());
+        assert!(!store.receive(again).unwrap());
     }
 
     #[test]
@@ -1000,9 +1055,9 @@ mod tests {
         let mut tablet = Store::open(&temp("tablet"), U1, "").unwrap();
         let home = onboard(&mut tablet);
         let theirs = place(tablet.pending().unwrap(), 0);
-        tablet.receive(theirs.clone(), 1).unwrap();
+        tablet.receive(theirs.clone()).unwrap();
         // The phone, offline, starts a workout from the same library.
-        phone.receive(theirs.clone(), 1).unwrap();
+        phone.receive(theirs.clone()).unwrap();
         let started = start(&mut phone, &home.templates[0].id);
         // The tablet saves a setting meanwhile, placed first.
         tablet
@@ -1024,7 +1079,7 @@ mod tests {
         let setting = place(tablet.pending().unwrap(), 1);
         let ours = place(phone.pending().unwrap(), 2);
         assert!(
-            phone.receive(setting.clone(), 2).unwrap(),
+            phone.receive(setting.clone()).unwrap(),
             "the account moved under the app"
         );
         assert_eq!(
@@ -1036,7 +1091,7 @@ mod tests {
             phone.account.active_workout_id, started.id,
             "replayed on top"
         );
-        assert!(!phone.receive(ours.clone(), 3).unwrap());
+        assert!(!phone.receive(ours.clone()).unwrap());
         let history = [theirs, setting, ours].concat();
         assert_eq!(phone.placed().unwrap(), history);
         assert_eq!(phone.account, Account::fold(&history));
@@ -1077,8 +1132,7 @@ mod tests {
             .workout(workout_id)
             .unwrap()
             .workout
-            .start_time
-            * 1000
+            .started_at_ms
     }
 
     /// Readings at `at` ms after the workout's start.
@@ -1092,7 +1146,7 @@ mod tests {
                     samples: at
                         .iter()
                         .map(|&after| WorkoutHeartRatePoint {
-                            sampled_at: base + after,
+                            sampled_at_ms: base + after,
                             bpm: 120.0,
                         })
                         .collect(),
@@ -1109,7 +1163,7 @@ mod tests {
                 "EndWorkout",
                 &EndWorkoutRequest {
                     workout_id: workout_id.to_string(),
-                    ended_at: now,
+                    ended_at_ms: now,
                 }
                 .encode_to_vec(),
                 now,
@@ -1134,7 +1188,7 @@ mod tests {
             .unwrap()
             .samples
             .iter()
-            .map(|s| s.sampled_at - base)
+            .map(|s| s.sampled_at_ms - base)
             .collect()
     }
 
@@ -1144,16 +1198,19 @@ mod tests {
     fn a_workout_under_way_is_not_unsynced() {
         let mut store = Store::open(&temp("unsynced"), U1, "").unwrap();
         let home = onboard(&mut store);
-        let onboarded = store.oldest_pending_at().unwrap();
+        let onboarded = store.oldest_pending_at_ms().unwrap();
         assert!(onboarded.is_some(), "onboarding waits like any write");
         let placed = place(store.pending().unwrap(), 0);
-        store.receive(placed, 1).unwrap();
-        assert_eq!(store.oldest_pending_at().unwrap(), None);
+        store.receive(placed).unwrap();
+        assert_eq!(store.oldest_pending_at_ms().unwrap(), None);
         let started = start(&mut store, &home.templates[0].id);
         assert!(!store.pending().unwrap().is_empty());
-        assert_eq!(store.oldest_pending_at().unwrap(), None, "under way");
-        end(&mut store, &started.id, 2_010);
-        assert!(store.oldest_pending_at().unwrap().is_some(), "ended: waits");
+        assert_eq!(store.oldest_pending_at_ms().unwrap(), None, "under way");
+        end(&mut store, &started.id, 2_010_000);
+        assert!(
+            store.oldest_pending_at_ms().unwrap().is_some(),
+            "ended: waits"
+        );
     }
 
     #[test]
@@ -1163,8 +1220,8 @@ mod tests {
         let home = onboard(&mut store);
         let started = start(&mut store, &home.templates[0].id);
         let before = store.pending().unwrap().len();
-        heart_rate(&mut store, &started.id, &[1_000, 3_000], 2_001);
-        heart_rate(&mut store, &started.id, &[3_000, 5_000], 2_002);
+        heart_rate(&mut store, &started.id, &[1_000, 3_000], 2_001_000);
+        heart_rate(&mut store, &started.id, &[3_000, 5_000], 2_002_000);
         assert_eq!(
             store.pending().unwrap().len(),
             before,
@@ -1177,7 +1234,7 @@ mod tests {
             vec![1_000, 3_000, 5_000]
         );
 
-        end(&mut store, &started.id, 2_010);
+        end(&mut store, &started.id, 2_010_000);
         let recorded: Vec<Event> = store
             .pending()
             .unwrap()
@@ -1195,7 +1252,7 @@ mod tests {
             .unwrap();
         assert_eq!(gathered, 0, "nothing left gathered");
         // A late reading after the end is recorded too, with the rest.
-        heart_rate(&mut store, &started.id, &[7_000], 2_020);
+        heart_rate(&mut store, &started.id, &[7_000], 2_020_000);
         any_call(&mut store);
         assert_eq!(
             shown_heart_rate(&mut store, &started.id),
@@ -1209,7 +1266,7 @@ mod tests {
         let mut store = Store::open(&temp("discard"), U1, "").unwrap();
         let home = onboard(&mut store);
         let started = start(&mut store, &home.templates[0].id);
-        heart_rate(&mut store, &started.id, &[1_000, 2_000], 2_001);
+        heart_rate(&mut store, &started.id, &[1_000, 2_000], 2_001_000);
         store
             .call(
                 "DiscardWorkout",
@@ -1217,7 +1274,7 @@ mod tests {
                     workout_id: started.id.clone(),
                 }
                 .encode_to_vec(),
-                2_002,
+                2_002_000,
             )
             .unwrap();
         let gathered: i64 = store
@@ -1231,7 +1288,11 @@ mod tests {
     /// Any write: what's gathered for an ended workout is recorded after it.
     fn any_call(store: &mut Store) {
         store
-            .call("GetHome", &GetHomeRequest::default().encode_to_vec(), 2_030)
+            .call(
+                "GetHome",
+                &GetHomeRequest::default().encode_to_vec(),
+                2_030_000,
+            )
             .unwrap();
     }
 
@@ -1264,8 +1325,8 @@ mod tests {
         let mut store = Store::open(&temp("x"), U1, "una").unwrap();
         let home = onboard(&mut store);
         let started = start(&mut store, &home.templates[0].id);
-        heart_rate(&mut store, &started.id, &[1_000, 2_000, 3_000], 2_005);
-        end(&mut store, &started.id, 2_006);
+        heart_rate(&mut store, &started.id, &[1_000, 2_000, 3_000], 2_005_000);
+        end(&mut store, &started.id, 2_006_000);
         let dest = temp("export");
         store.export(&dest).unwrap();
         assert_eq!(file_owner(&dest).unwrap(), (U1.into(), "una".into()));
@@ -1304,7 +1365,7 @@ mod tests {
         let mut store = Store::open(&path, U1, "una").unwrap();
         let home = onboard(&mut store);
         let started = start(&mut store, &home.templates[0].id);
-        end(&mut store, &started.id, 2_006);
+        end(&mut store, &started.id, 2_006_000);
         drop(store);
         // An older build's export: the readable tables without the columns
         // added since.
@@ -1350,7 +1411,7 @@ mod tests {
         let pending = store.pending().unwrap();
         let before = store.account.clone();
         // Placed at 2 while this file holds nothing: seq 1 is missing.
-        let error = store.receive(place(pending.clone(), 1), 2).unwrap_err();
+        let error = store.receive(place(pending.clone(), 1)).unwrap_err();
         assert!(error.starts_with("failed_precondition"), "{error}");
         assert!(store.placed().unwrap().is_empty());
         assert_eq!(store.pending().unwrap(), pending);
@@ -1378,12 +1439,10 @@ mod tests {
             let after = store.opens_after().unwrap() as usize;
             let head = server.len() as i64;
             let sent = server.get(after..).map_or(Vec::new(), <[Event]>::to_vec);
-            if store.receive(sent, head).is_ok() && after as i64 <= head {
+            if store.receive(sent).is_ok() && after as i64 <= head {
                 push(server, store.pending().unwrap());
                 let confirmed = store.confirmed().unwrap() as usize;
-                store
-                    .receive(server[confirmed..].to_vec(), server.len() as i64)
-                    .unwrap();
+                store.receive(server[confirmed..].to_vec()).unwrap();
                 return;
             }
         }
@@ -1470,7 +1529,7 @@ mod tests {
         let mut phone = Store::open(&temp("hr-phone"), U1, "").unwrap();
         let home = onboard(&mut phone);
         let started = start(&mut phone, &home.templates[0].id);
-        heart_rate(&mut phone, &started.id, &[1_000, 3_000], 2_001);
+        heart_rate(&mut phone, &started.id, &[1_000, 3_000], 2_001_000);
         let export = temp("hr-export");
         phone.export(&export).unwrap();
 
@@ -1478,8 +1537,8 @@ mod tests {
         fresh.import(&export).unwrap();
         // Brought in again, nothing is gathered twice.
         fresh.import(&export).unwrap();
-        heart_rate(&mut fresh, &started.id, &[5_000], 2_002);
-        end(&mut fresh, &started.id, 2_010);
+        heart_rate(&mut fresh, &started.id, &[5_000], 2_002_000);
+        end(&mut fresh, &started.id, 2_010_000);
         assert_eq!(
             shown_heart_rate(&mut fresh, &started.id),
             vec![1_000, 3_000, 5_000]
@@ -1552,37 +1611,42 @@ mod tests {
         assert_eq!(phone.confirmed_account(), &Account::fold(&server));
     }
 
-    /// A file from before the base (format 2): its placed history is moved
-    /// in, folded into a base, and the account is the same.
+    /// A file from before 1.0 keeps who it's for and its events not yet
+    /// sent, moved to 1.0; its base and what was placed go, for the server
+    /// to send again.
     #[test]
-    fn a_file_of_its_whole_history_moves_into_a_base() {
-        let path = temp("format-2");
-        let mut server = Vec::new();
-        let mut writer = Store::open(&temp("format-2-writer"), U1, "").unwrap();
-        onboard(&mut writer);
-        settings(&mut writer, 300);
-        sync(&mut writer, &mut server);
+    fn a_file_from_before_1_0_keeps_only_what_waits() {
+        let path = temp("before-1-0");
         let conn = Connection::open(&path).unwrap();
         conn.execute_batch(&format!(
             "CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-             INSERT INTO meta VALUES ('user_id', '{U1}');
-             CREATE TABLE events (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE,
+             INSERT INTO meta VALUES ('user_id', '{U1}'), ('name', 'una'), ('last_id', 'x');
+             CREATE TABLE placed (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE,
                  event TEXT NOT NULL);
-             PRAGMA user_version = 2;"
+             INSERT INTO placed VALUES (1, 'x', '{{}}');
+             CREATE TABLE pending (n INTEGER PRIMARY KEY AUTOINCREMENT,
+                 id TEXT NOT NULL UNIQUE, event TEXT NOT NULL);
+             INSERT INTO pending (id, event) VALUES ('e1',
+                 '{{\"seq\":0,\"id\":\"e1\",\"at\":1700000000,\"WorkoutEnded\":
+                   {{\"workout_id\":\"w\",\"ended_at\":1700000005}}}}');
+             PRAGMA user_version = 3;"
         ))
         .unwrap();
-        for event in &server {
-            conn.execute(
-                "INSERT INTO events (seq, id, event) VALUES (?, ?, ?)",
-                params![event.seq, event.id, serde_json::to_string(event).unwrap()],
-            )
-            .unwrap();
-        }
         drop(conn);
         let store = Store::open(&path, U1, "").unwrap();
-        assert_eq!(store.confirmed().unwrap(), server.len() as i64);
-        assert_eq!(store.account, Account::fold(&server));
-        assert!(store.placed().unwrap().is_empty(), "folded into the base");
+        assert_eq!(file_owner(&path).unwrap(), (U1.into(), "una".into()));
+        assert_eq!(store.confirmed().unwrap(), 0);
+        assert!(store.placed().unwrap().is_empty());
+        let pending = store.pending().unwrap();
+        assert_eq!(pending.len(), 1);
+        assert_eq!(
+            (pending[0].id.as_str(), pending[0].at_ms),
+            ("e1", 1_700_000_000_000)
+        );
+        let schlift_core::events::Fact::WorkoutEnded(ended) = &pending[0].fact else {
+            panic!("{:?}", pending[0].fact);
+        };
+        assert_eq!(ended.ended_at_ms, 1_700_000_005_000);
     }
 
     /// After an update that changes the rules, the base by the old ones is
@@ -1641,8 +1705,8 @@ mod tests {
         let mut store = Store::open(&path, U1, "").unwrap();
         let head = server.len() as i64;
         // In two messages, as a server sends a long history.
-        store.receive(server[..100].to_vec(), head).unwrap();
-        store.receive(server[100..].to_vec(), head).unwrap();
+        store.receive(server[..100].to_vec()).unwrap();
+        store.receive(server[100..].to_vec()).unwrap();
         assert_eq!(store.account, account);
         assert_eq!(store.opens_after().unwrap(), head);
         drop(store);

@@ -52,16 +52,9 @@ class SoundPlayer {
     _sessionConfigured = true;
   }
 
-  /// The clip as a file the player can open. just_audio's own asset cache
-  /// is keyed by asset path alone and never refreshed, so a re-cut sound
-  /// kept playing its old bytes after an update; this copy is keyed by the
-  /// bundled sounds' revision instead, and the stale cache is dropped once.
-  static bool _staleCacheCleared = false;
+  /// The clip as a file the player can open, keyed by the bundled sounds'
+  /// revision so a re-cut sound is never played from an old copy.
   Future<String> _fileFor(String id) async {
-    if (!_staleCacheCleared) {
-      _staleCacheCleared = true;
-      await AudioPlayer.clearAssetCache();
-    }
     final dir = Directory(
       '${(await getTemporaryDirectory()).path}/schlift_sounds_$soundsRevision',
     );

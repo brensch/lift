@@ -23,6 +23,8 @@ import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/participant_ticker.dart';
+import '../../widgets/seconds_builder.dart';
+import '../../widgets/split_bar.dart';
 
 class WorkoutClockPage extends StatefulWidget {
   const WorkoutClockPage({super.key});
@@ -65,15 +67,18 @@ class _WorkoutClockPageState extends State<WorkoutClockPage> {
             ),
             Expanded(
               child: ListenableBuilder(
-                listenable: Listenable.merge([wp.clock, timers]),
-                builder: (context, _) {
-                  final now = DateTime.now();
-                  return switch (_lastTab) {
-                    0 => _StageTab(wp: wp, now: now),
-                    1 => _StopwatchTab(timers: timers, now: now),
-                    _ => _CountdownTab(timers: timers, now: now),
-                  };
-                },
+                listenable: timers,
+                builder: (context, _) => SecondsBuilder(
+                  origins: _lastTab == 0 ? workoutOrigins(wp) : const [],
+                  builder: (context, nowMs) {
+                    final now = DateTime.fromMillisecondsSinceEpoch(nowMs);
+                    return switch (_lastTab) {
+                      0 => _StageTab(wp: wp, now: now),
+                      1 => _StopwatchTab(timers: timers, now: now),
+                      _ => _CountdownTab(timers: timers, now: now),
+                    };
+                  },
+                ),
               ),
             ),
           ],
@@ -158,7 +163,7 @@ String? setInHand(BuildContext context, DateTime now) {
     snapshot: wp.stateSnapshot,
     set: wp.doneTargetSet,
     completedSets: wp.completedSets,
-    nowUnix: now.millisecondsSinceEpoch ~/ 1000,
+    nowMs: now.millisecondsSinceEpoch,
     tokens: context.tokens,
   ).proposedSet;
   if (set == null) return null;
@@ -256,57 +261,60 @@ class _FullscreenTimerState extends State<FullscreenTimer>
           if (from != null && (_swipeTo - from).abs() > _swipeIn) _leave();
         },
         child: ListenableBuilder(
-          listenable: Listenable.merge([wp.clock, WorkoutTimers.instance]),
-          builder: (context, _) {
-            final now = DateTime.now();
-            final r = widget.read(context, now);
-            final below = widget.below;
-            final controls = widget.controls;
-            final set = setInHand(context, now);
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Text(r.label, style: t.label(color: r.color)),
-                      const SizedBox(width: 16),
-                      if (set != null)
-                        Expanded(
-                          child: Text(
-                            set,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.end,
-                            style: t.label(color: t.text),
-                          ),
-                        )
-                      else
-                        const Spacer(),
-                      IconButton(
-                        tooltip: copy.clockPage.exitFullscreen,
-                        onPressed: _leave,
-                        icon: Icon(AppIcons.exitFullscreen, color: t.muted),
-                      ),
+          listenable: Listenable.merge([wp, WorkoutTimers.instance]),
+          builder: (context, _) => SecondsBuilder(
+            origins: workoutOrigins(wp),
+            builder: (context, nowMs) {
+              final now = DateTime.fromMillisecondsSinceEpoch(nowMs);
+              final r = widget.read(context, now);
+              final below = widget.below;
+              final controls = widget.controls;
+              final set = setInHand(context, now);
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Text(r.label, style: t.label(color: r.color)),
+                        const SizedBox(width: 16),
+                        if (set != null)
+                          Expanded(
+                            child: Text(
+                              set,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.end,
+                              style: t.label(color: t.text),
+                            ),
+                          )
+                        else
+                          const Spacer(),
+                        IconButton(
+                          tooltip: copy.clockPage.exitFullscreen,
+                          onPressed: _leave,
+                          icon: Icon(AppIcons.exitFullscreen, color: t.muted),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Expanded(
+                      child: Center(child: _Huge(r.text, color: r.color)),
+                    ),
+                    if (below != null) ...[
+                      const SizedBox(height: 12),
+                      below(context, now),
                     ],
-                  ),
-                  const SizedBox(height: 12),
-                  Expanded(
-                    child: Center(child: _Huge(r.text, color: r.color)),
-                  ),
-                  if (below != null) ...[
-                    const SizedBox(height: 12),
-                    below(context, now),
+                    if (controls != null) ...[
+                      const SizedBox(height: 12),
+                      controls(context),
+                    ],
                   ],
-                  if (controls != null) ...[
-                    const SizedBox(height: 12),
-                    controls(context),
-                  ],
-                ],
-              ),
-            );
-          },
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -447,11 +455,11 @@ class _StageTab extends StatelessWidget {
           below: (context, now) => breakdownBar(
             context,
             context.read<WorkoutProvider>(),
-            now.millisecondsSinceEpoch ~/ 1000,
+            now.millisecondsSinceEpoch,
           ),
         ),
         _bigClock(_Huge(r.text, color: r.color)),
-        breakdownBar(context, wp, now.millisecondsSinceEpoch ~/ 1000),
+        breakdownBar(context, wp, now.millisecondsSinceEpoch),
       ],
     );
   }
@@ -460,236 +468,85 @@ class _StageTab extends StatelessWidget {
 /// The stage you're in and its clock (the workout's time when it has none).
 TimerReading _stageReading(BuildContext context, DateTime now) {
   final wp = context.read<WorkoutProvider>();
-  final nowUnix = now.millisecondsSinceEpoch ~/ 1000;
-  final stage = stageOf(wp.stateSnapshot, nowUnix);
+  final nowMs = now.millisecondsSinceEpoch;
+  final stage = stageOf(wp.stateSnapshot, nowMs);
   return (
     label: stage.label,
-    text: stage.timer ?? _clock(_elapsed(wp, nowUnix)),
+    text: stage.timer ?? _clock(_elapsed(wp, nowMs)),
     color: stageColor(stage.state, context.tokens),
   );
 }
 
-int _elapsed(WorkoutProvider wp, int nowUnix) {
+/// The workout's time in whole seconds: to its end once ended.
+int _elapsed(WorkoutProvider wp, int nowMs) {
   final w = wp.workout;
-  if (w == null || w.startTime.toInt() == 0) return 0;
-  final end = w.endTime.toInt() > 0 ? w.endTime.toInt() : nowUnix;
-  return max(0, end - w.startTime.toInt());
+  if (w == null || w.startedAtMs.toInt() == 0) return 0;
+  final end = w.endedAtMs.toInt() > 0 ? w.endedAtMs.toInt() : nowMs;
+  return secondsUp(end - w.startedAtMs.toInt());
 }
 
-/// Lifting, resting and yapping so far, as the split bar: the summary's
-/// sums between sets done, and the stretch running now added to its own.
-Widget breakdownBar(BuildContext context, WorkoutProvider wp, int nowUnix) {
-  final t = context.tokens;
+/// Every moment the workout's clocks count from: its own start, the
+/// stage's ([stageOrigins]) and the breakdown's running part. None once it
+/// has ended.
+List<int> workoutOrigins(WorkoutProvider wp) {
+  final w = wp.workout;
+  if (w == null || w.startedAtMs.toInt() == 0 || w.endedAtMs.toInt() > 0) {
+    return const [];
+  }
+  final running = _breakdown(wp, DateTime.now().millisecondsSinceEpoch).from;
+  return [w.startedAtMs.toInt(), ...stageOrigins(wp.stateSnapshot), ?running];
+}
+
+/// Lifting, resting and yapping so far in ms: the summary's sums between
+/// sets done, and the stretch running now added to its own. [from] is when
+/// the running one would have started had it run all along: its shown
+/// seconds turn over on that moment's.
+({int lifting, int resting, int yapping, int? from}) _breakdown(
+  WorkoutProvider wp,
+  int nowMs,
+) {
   final summary = wp.summary;
-  var lifting = summary?.liftingSeconds.toInt() ?? 0;
-  var resting = summary?.restingSeconds.toInt() ?? 0;
-  var yapping = summary?.yappingSeconds.toInt() ?? 0;
+  var lifting = summary?.liftingMs.toInt() ?? 0;
+  var resting = summary?.restingMs.toInt() ?? 0;
+  var yapping = summary?.yappingMs.toInt() ?? 0;
   final snapshot = wp.stateSnapshot;
   final mine = wp.completedSets.where((c) => c.workoutId == wp.workout?.id);
   final lastEnded = mine.isEmpty
       ? 0
-      : mine.map((c) => c.endedAt.toInt()).reduce(max);
-  final restEnd = snapshot?.restUntil.toInt() ?? 0;
-  switch (stateAt(snapshot, nowUnix)) {
+      : mine.map((c) => c.endedAtMs.toInt()).reduce(max);
+  final restEnd = snapshot?.restUntilMs.toInt() ?? 0;
+  int? from;
+  switch (stateAt(snapshot, nowMs)) {
     case WorkoutState.WORKOUT_STATE_LIFTING:
-      lifting += max(0, nowUnix - snapshot!.liftingStartedAt.toInt());
+      final start = snapshot!.liftingStartedAtMs.toInt();
+      from = start - lifting;
+      lifting += max(0, nowMs - start);
     case WorkoutState.WORKOUT_STATE_RESTING when lastEnded > 0:
-      resting += max(0, nowUnix - lastEnded);
+      from = lastEnded - resting;
+      resting += max(0, nowMs - lastEnded);
     case WorkoutState.WORKOUT_STATE_YAPPING when lastEnded > 0:
       resting += max(0, restEnd - lastEnded);
-      yapping += max(0, nowUnix - restEnd);
+      from = restEnd - yapping;
+      yapping += max(0, nowMs - restEnd);
     default:
   }
-  return _SplitBar(
+  return (lifting: lifting, resting: resting, yapping: yapping, from: from);
+}
+
+/// Lifting, resting and yapping so far, as the split bar ([_breakdown]),
+/// shown in whole seconds.
+Widget breakdownBar(BuildContext context, WorkoutProvider wp, int nowMs) {
+  final t = context.tokens;
+  final (:lifting, :resting, :yapping, from: _) = _breakdown(wp, nowMs);
+  return SplitBar(
     parts: [
-      (copy.workout.lifting, lifting, t.lifting),
-      (copy.workout.resting, resting, t.resting),
-      (copy.workout.yapping, yapping, t.yapping),
+      (copy.workout.lifting, secondsUp(lifting), t.lifting),
+      (copy.workout.resting, secondsUp(resting), t.resting),
+      (copy.workout.yapping, secondsUp(yapping), t.yapping),
     ],
-    workoutSeconds: _elapsed(wp, nowUnix),
+    format: _clock,
+    total: (copy.clockPage.workout, formatElapsedClock(_elapsed(wp, nowMs))),
   );
-}
-
-/// Whole percents of [seconds] that add up to 100: each rounded down, the
-/// points left over going to the biggest remainders.
-List<int> wholePercents(List<int> seconds) {
-  final total = seconds.fold(0, (a, b) => a + b);
-  if (total <= 0) return [for (final _ in seconds) 0];
-  final exact = [for (final s in seconds) s * 100 / total];
-  final out = [for (final e in exact) e.floor()];
-  final order = List.generate(seconds.length, (i) => i)
-    ..sort((a, b) => (exact[b] - out[b]).compareTo(exact[a] - out[a]));
-  var left = 100 - out.fold(0, (a, b) => a + b);
-  for (final i in order) {
-    if (left == 0) break;
-    out[i]++;
-    left--;
-  }
-  return out;
-}
-
-/// Widths for labels over a bar's parts: each part's share of [total], but
-/// never narrower than its label needs ([least]), the room that takes
-/// coming from the parts with room to spare.
-List<double> labelWidths(
-  List<double> shares,
-  List<double> least,
-  double total,
-) {
-  final sum = shares.fold(0.0, (a, b) => a + b);
-  final want = [for (final s in shares) sum <= 0 ? 0.0 : total * s / sum];
-  final need = least.fold(0.0, (a, b) => a + b);
-  // Not even the labels fit: each its share of the room by its need.
-  if (need >= total) return [for (final l in least) total * l / need];
-  final widths = [for (var i = 0; i < want.length; i++) max(want[i], least[i])];
-  var over = widths.fold(0.0, (a, b) => a + b) - total;
-  // Take the excess from the parts above their least, in proportion to
-  // what they have spare, until it fits.
-  while (over > 0.01) {
-    final spare = [
-      for (var i = 0; i < widths.length; i++) max(0.0, widths[i] - least[i]),
-    ];
-    final spareSum = spare.fold(0.0, (a, b) => a + b);
-    if (spareSum <= 0) break;
-    final take = min(over, spareSum);
-    for (var i = 0; i < widths.length; i++) {
-      widths[i] -= take * spare[i] / spareSum;
-    }
-    over -= take;
-  }
-  return widths;
-}
-
-/// Lifting, resting and yapping as one thick bar from edge to edge of the
-/// screen, each part as long as its share, and over each its name, percent
-/// and time in its colour. A small part's
-/// words take the room they need from the others rather than overlap.
-class _SplitBar extends StatelessWidget {
-  final List<(String, int, Color)> parts;
-
-  /// The whole workout's time, on the labels' line at the right.
-  final int workoutSeconds;
-
-  const _SplitBar({required this.parts, required this.workoutSeconds});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final shown = parts.where((p) => p.$2 > 0).toList();
-    final percents = wholePercents([for (final p in shown) p.$2]);
-    TextStyle name(Color c) =>
-        TextStyle(fontSize: t.size.body, fontWeight: t.weight.bold, color: c);
-    final figure = t.mono(
-      TextStyle(fontSize: t.size.small, fontWeight: t.weight.bold),
-    );
-    final scaler = MediaQuery.textScalerOf(context);
-    double widthOf(String text, TextStyle style) => (TextPainter(
-      text: TextSpan(text: text, style: style),
-      textDirection: TextDirection.ltr,
-      textScaler: scaler,
-      maxLines: 1,
-    )..layout()).width;
-    // Each label starts a little into its part; the first at the page's
-    // margin, and the bar runs to the screen's edges.
-    const gap = 8.0;
-    double lead(int i) => i == 0 ? FlatSection.margin : gap;
-    final lines = [
-      for (var i = 0; i < shown.length; i++)
-        (shown[i].$1, '${percents[i]}% ${_clock(shown[i].$2)}'),
-    ];
-    final workout = (
-      copy.clockPage.workout,
-      formatElapsedClock(workoutSeconds),
-    );
-    // The workout's time takes the right of the line; the parts' words
-    // share what's left.
-    final workoutWidth =
-        max(widthOf(workout.$1, name(t.text)), widthOf(workout.$2, figure)) +
-        gap +
-        FlatSection.margin;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final widths = labelWidths(
-          [for (final p in shown) p.$2.toDouble()],
-          [
-            for (var i = 0; i < shown.length; i++)
-              max(
-                    widthOf(lines[i].$1, name(shown[i].$3)),
-                    widthOf(lines[i].$2, figure),
-                  ) +
-                  lead(i) +
-                  gap,
-          ],
-          max(0, constraints.maxWidth - workoutWidth),
-        );
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: 14),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                for (var i = 0; i < shown.length; i++)
-                  Container(
-                    width: widths[i],
-                    padding: EdgeInsets.only(left: lead(i)),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          lines[i].$1,
-                          maxLines: 1,
-                          overflow: TextOverflow.clip,
-                          style: name(shown[i].$3),
-                        ),
-                        Text(
-                          lines[i].$2,
-                          maxLines: 1,
-                          overflow: TextOverflow.clip,
-                          style: figure.copyWith(color: shown[i].$3),
-                        ),
-                      ],
-                    ),
-                  ),
-                const Spacer(),
-                Padding(
-                  padding: const EdgeInsets.only(right: FlatSection.margin),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(workout.$1, maxLines: 1, style: name(t.text)),
-                      Text(
-                        workout.$2,
-                        maxLines: 1,
-                        style: figure.copyWith(color: t.text),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            // The bar: true to the shares, whatever room the words took.
-            SizedBox(
-              height: 40,
-              // Stretched: a colour with nothing in it is otherwise no
-              // height at all.
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final p in shown)
-                    Expanded(
-                      flex: max(1, p.$2),
-                      child: ColoredBox(color: p.$3),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
 }
 
 /// Start or pause, and reset.

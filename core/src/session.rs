@@ -10,7 +10,7 @@ use crate::pb::ParticipantStatus;
 /// How long a partner stays on show after their workout ends, and how long
 /// they can go without recording anything before they're off show (walked
 /// off without ending, or joined and never started).
-pub const SHOWN_FOR_SECONDS: i64 = 3 * 3600;
+pub const SHOWN_FOR_MS: i64 = 3 * 3_600_000;
 
 /// Whether a fact goes to the owner's session partners: what happens in a
 /// workout, but not its heart rate or notes, and nothing else of the
@@ -27,16 +27,18 @@ pub fn shared_with_partners(fact: &Fact) -> bool {
 /// end since they joined, as their own phone shows it. A partner on show
 /// with no such workout has an empty status (the caller adds who they are);
 /// None once they're off show. `events` are what came from their account,
-/// in order; `joined_at` and `ended_at` are from the session.
+/// in order; `joined_at_ms` and `ended_at_ms` are from the session.
 pub fn partner_status(
     events: &[Event],
-    joined_at: i64,
-    ended_at: i64,
-    now: i64,
+    joined_at_ms: i64,
+    ended_at_ms: i64,
+    now_ms: i64,
 ) -> Option<ParticipantStatus> {
-    let last_seen = events.last().map_or(joined_at, |e| e.at.max(joined_at));
-    let gone = |since: i64| since > 0 && now - since > SHOWN_FOR_SECONDS;
-    if gone(ended_at) || gone(last_seen) {
+    let last_seen = events
+        .last()
+        .map_or(joined_at_ms, |e| e.at_ms.max(joined_at_ms));
+    let gone = |since: i64| since > 0 && now_ms - since > SHOWN_FOR_MS;
+    if gone(ended_at_ms) || gone(last_seen) {
         return None;
     }
     let account = Account::fold_without_heart_rate(events);
@@ -45,11 +47,11 @@ pub fn partner_status(
         None => account
             .workouts
             .iter()
-            .filter(|r| r.workout.end_time >= joined_at)
-            .max_by_key(|r| r.workout.end_time)
+            .filter(|r| r.workout.ended_at_ms >= joined_at_ms)
+            .max_by_key(|r| r.workout.ended_at_ms)
             .map(|r| r.workout.id.clone()),
     };
-    let Some(workout) = id.and_then(|id| View::new(&account, now).workout_response(&id).ok())
+    let Some(workout) = id.and_then(|id| View::new(&account, now_ms).workout_response(&id).ok())
     else {
         return Some(ParticipantStatus::default());
     };
@@ -109,14 +111,14 @@ mod tests {
             Mutation::StartSet(StartSetRequest {
                 workout_id: started.id.clone(),
                 proposed_set_id: set.id.clone(),
-                started_at: NOW - 200,
+                started_at_ms: NOW - 200,
             }),
             Mutation::CompleteSet(CompleteSetRequest {
                 workout_id: started.id.clone(),
                 proposed_set_id: set.id.clone(),
                 actual_reps: set.target_reps,
                 actual_weight: set.target_weight,
-                completed_at: NOW - 160,
+                completed_at_ms: NOW - 160,
             }),
         ] {
             call.append_workout_mutations(AppendWorkoutMutationsRequest {
@@ -174,7 +176,7 @@ mod tests {
         let mut call = Call::new(&mut account, NOW - 100, "end");
         call.end_workout(EndWorkoutRequest {
             workout_id: id.clone(),
-            ended_at: NOW - 100,
+            ended_at_ms: NOW - 100,
         })
         .unwrap();
         events.append(&mut call.events);
@@ -182,14 +184,14 @@ mod tests {
         // A finished workout stays on show a while, ended.
         let seen = partner_status(&events, NOW - 400, NOW - 100, NOW).unwrap();
         assert_eq!(seen.active_workout_id, id);
-        assert_ne!(seen.active_workout.unwrap().end_time, 0);
-        let later = NOW - 100 + SHOWN_FOR_SECONDS + 1;
+        assert_ne!(seen.active_workout.unwrap().ended_at_ms, 0);
+        let later = NOW - 100 + SHOWN_FOR_MS + 1;
         assert_eq!(partner_status(&events, NOW - 400, NOW - 100, later), None);
         // Joined after it ended: on show, but with nothing to show.
         let fresh = partner_status(&events, NOW - 50, 0, NOW).unwrap();
         assert!(fresh.active_workout.is_none());
         // Joined and never did anything: off show once idle.
-        let idle = NOW + SHOWN_FOR_SECONDS + 1;
+        let idle = NOW + SHOWN_FOR_MS + 1;
         assert_eq!(partner_status(&[], NOW, 0, idle), None);
     }
 }

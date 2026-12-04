@@ -30,9 +30,8 @@ Pure and fast, inline in their modules under `core/src/`:
   weight and stopping early holding it, time off after a hit, a lift never
   done, the missed rung giving the max, an override as a new start,
   bodyweight rep maxes, rounding down giving an extra rep before a plate;
-  the set allocation (the budget, the 2-set floor, the 5-set cap, the
-  weekly deficit, override sets kept) and learned timings replacing the
-  defaults at ten samples; and each progression kind: `linear` adding a
+  the set allocation (`sets.per_lift` unless a rule or override names
+  sets) and learned timings replacing the defaults at ten samples; and each progression kind: `linear` adding a
   step, holding and deloading (and after time off), `double` climbing reps
   then weight, `fixed`, `cycle` stepping by session, `formula` planning
   from its expressions and a failing one falling back, and a lift never
@@ -46,18 +45,13 @@ Pure and fast, inline in their modules under `core/src/`:
   they are set, follow precedence, use variables, functions and lets, and
   name their mistakes; a program keeps what the account used; the guide
   covers every field of the document.
-- `migrate.rs` — the old corpus
-  (`core/tests/testdata/stored_events_before_programs.json`) moves: every
-  fact reads and folds with nothing lost but the template facts, which
-  become the program, and moving is a fixed point; coupled templates
-  become the library's entries.
-- `volume.rs` — the 7-day window, primary/secondary weighting, and the
+- `volume.rs` — the 7-day window, a set counting its lift's `weights`, and the
   suggestion: recovered muscles only, a template whose first lift is
   recovering left out (and the one back soonest when every one is), the
   20% tie and the least recent, the fallback, reserves left out.
 - `rotation.rs` — the rotation check: each warning (gap, overlap, too
   few), the sets a lap counts, and what a reserve or library entry
-  would add (the primary muscles the lap misses).
+  would add (the tracked muscles the lap misses).
 - `workout/reducer.rs`, `workout/planning.rs` — set transitions, rest,
   calibration rungs (climb, settle, re-settle) and the weight log entries
   they make; warmup ladders.
@@ -70,8 +64,8 @@ Pure and fast, inline in their modules under `core/src/`:
 the app does: onboard → home → start-from-template → complete → end → the
 next plan follows from the session. Each reason (and the plan against last
 time first), time away cutting the max,
-an override as a new start, the budget setting the sets (and "needs N
-min"), Home's preview equal to a start at the same moment and budget and
+an override as a new start, the program's `sets.per_lift` giving the
+sets, Home's preview equal to a start at the same moment and
 to the template editor's `GetTemplatePlan`, library copies (onboarding,
 adding without duplicating, into the rotation, the plans), an
 added lift fitting around the planned ones, a started workout following
@@ -115,8 +109,8 @@ without overflowing.
 
 `core/examples/fuzz.rs` runs the core in-process, as the phone does, with
 several simulated users driving randomised but realistic sequences —
-onboard, set overrides, start from a template or an exercise list in a
-random budget, start and complete sets, skip warmups, delete and edit done
+onboard, set overrides, start from a template or an exercise list, start
+and complete sets, skip warmups, delete and edit done
 sets, add/adjust/remove/reorder exercises, end the workout (sometimes
 twice).
 
@@ -127,10 +121,10 @@ After **every mutation** it re-reads the workout and asserts, among others:
 | Completed sets reference an existing proposed set, at most one each | Orphans, double completion |
 | `workout_order` is unique among live sets | The "sets jump around" class of bug |
 | `next_up_set` is one of the workout's sets and not already done | Bad next-up derivation |
-| A start records exactly Home's preview at that moment and budget, and the workout is its recorded decisions laid out | Plans that drift between screens, a fold that plans |
+| A start records exactly Home's preview at that moment, and the workout is its recorded decisions laid out | Plans that drift between screens, a fold that plans |
 | An override is the lift's next plan | Overrides lost or ignored |
 | At most six calibration rungs per exercise | Runaway ramps |
-| A done set has `ended_at`, wasn't started after it ended, rests after it ended | Time faults |
+| A done set has `ended_at_ms`, wasn't started after it ended, rests after it ended | Time faults |
 | Weights finite and non-negative, reps non-negative | Arithmetic and rounding faults |
 | No active workout after `EndWorkout`; a re-fired `EndWorkout` changes no plan | Leaks, a session counted twice |
 
@@ -181,29 +175,30 @@ confirm it trips.
   can't be missed), deleting an account leaves nothing of it and touches no
   one else, logins are stored hashed and expired ones cleared.
 - `src/db/migrate.rs` — a fresh database starts at the latest version, a
-  database from before versions is converted (users out of their blob,
-  admins, live logins hashed, dead ones and orphaned events dropped, stale
-  session memberships closed, the old tables gone), step two refuses
-  events not yet converted to facts, and an account stored before
-  programs moves (step 6: its templates are its program's workouts, a
-  `ProgramSet` in place of the template facts, seqs from 1).
+  database from 0.26 (version 13) moves to the baseline's schema with
+  `session_members`' times in ms and the 1.0 rewrite queued, and one from
+  before 0.26 is refused.
 - `src/mcp/tests.rs`, `src/db/assistants.rs` — only safe redirect URIs
   register; an assistant registers, is allowed, trades its code (with the
   PKCE verifier) and refreshes its tokens, validates and sets a program
   (a broken one refused); a grant from consent to revocation.
 - `core/tests/stored_events.rs` — one of every fact, as stored
   (`core/tests/testdata/stored_events.json`), still reads and writes back
-  the same: no field renamed or removed. A new fact must be added there.
-  The file was made once from `stored_events_before_programs.json` by the
-  migration.
+  the same: no field renamed or removed without a rewrite. A new fact must
+  be added there.
+- `core/tests/rewrite.rs` — the events stored before 1.0, one of every fact
+  (`stored_events_before_1_0.json`, never changed), move to exactly
+  `stored_events.json`, every time in ms; an event already moved stays as
+  it is. `GOLDEN=rewrite` writes `stored_events.json` again from the move.
 - `testkit/tests/golden.rs` — twelve weeks of a seeded lifter's training, as
   stored (`testkit/tests/testdata/golden_events.json.zst`), still fold to
   the same account, read as the app reads it (home, workouts, progress,
   settings: `golden_views.json`). `GOLDEN=views` rewrites the views to
   review a deliberate change in the diff. The lifter (`schlift_testkit`)
   trains through the phone's own store; the load test's clients use it too.
-  For programs the history was moved by the migration rather than
-  recorded again, its views checked to be the earlier core's. A second
+  For 1.0 both histories were moved by `core/src/rewrite.rs` rather than
+  recorded again, their views checked to be the earlier core's with every
+  time in ms. A second
   history (`golden_every_fact_*`) holds every kind of fact, an assistant's
   program and app edits to it included.
 - `core/src/session.rs` — a session partner's phone, holding only their
@@ -225,8 +220,13 @@ confirm it trips.
   account, someone else's file is refused, its own events leave `pending`
   once placed, another device's go first and its own replay after, what the
   server lacks is offered again, heart rate is gathered and recorded once
-  when the workout ends, a file from an earlier format drops its events
-  for the server to resend, an export opens as the same account.
+  when the workout ends, a file from before 1.0 keeps only whose it is and
+  its pending events, moved to 1.0, for the server to resend the rest, an
+  export opens as the same account.
+- `src/db/ledger/tests.rs` — among the ledger's, the 1.0 rewrite: the
+  files' events, stored before it, are written again in ms, numbered from
+  1, with a snapshot by these rules; the old files are set aside, and it
+  runs once.
 
 ## Dart tests — against the real core
 

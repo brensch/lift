@@ -109,9 +109,9 @@ class LocalCore {
   /// The ids of what waits for the server, sent when a stream opens.
   Future<List<String>> pendingIds() => native.pendingIds(handle: _handle);
 
-  /// When the oldest event waiting for the server was recorded (Unix
-  /// seconds), or 0 if none waits.
-  Future<int> oldestPendingAt() => native.oldestPendingAt(handle: _handle);
+  /// When the oldest event waiting for the server was recorded (unix ms),
+  /// or 0 if none waits.
+  Future<int> oldestPendingAtMs() => native.oldestPendingAtMs(handle: _handle);
 
   /// The account whole from the server, as of [seq], and which of this
   /// phone's waiting events it holds already.
@@ -145,11 +145,11 @@ class LocalCore {
   /// How many events wait for the server.
   Future<int> pendingCount() => native.pendingCount(handle: _handle);
 
-  /// Events from the server (packed), in its order, and the last seq it
-  /// holds. Returns whether the account changed under the app.
-  Future<bool> receive(List<int> packed, int head) async {
+  /// Events from the server (packed), in its order. Returns whether the
+  /// account changed under the app.
+  Future<bool> receive(List<int> packed) async {
     try {
-      return await native.receive(handle: _handle, packed: packed, head: head);
+      return await native.receive(handle: _handle, packed: packed);
     } catch (e) {
       throw CoreException.from(e);
     }
@@ -182,8 +182,8 @@ class LocalCore {
       final status = await native.partnerStatus(
         handle: _handle,
         partner: member.user.id,
-        joinedAt: member.joinedAt.toInt(),
-        endedAt: member.endedAt.toInt(),
+        joinedAtMs: member.joinedAtMs.toInt(),
+        endedAtMs: member.endedAtMs.toInt(),
       );
       return status == null ? null : ParticipantStatus.fromBuffer(status);
     } catch (e) {

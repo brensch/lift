@@ -170,6 +170,7 @@ class AppTheme {
           vertical: 12,
         ),
         labelStyle: TextStyle(color: s.muted),
+        hintStyle: TextStyle(color: s.hint),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: s.panel,

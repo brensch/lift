@@ -65,7 +65,7 @@ void main() {
         workoutId: started.id,
         samples: [
           WorkoutHeartRatePoint(
-            sampledAt: Int64(DateTime.now().millisecondsSinceEpoch),
+            sampledAtMs: Int64(DateTime.now().millisecondsSinceEpoch),
             bpm: 120,
           ),
         ],

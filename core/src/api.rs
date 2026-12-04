@@ -33,7 +33,7 @@ use crate::workout::{
 /// event it records takes (later ones derive from it).
 pub struct Call<'a> {
     pub account: &'a mut Account,
-    pub now: i64,
+    pub now_ms: i64,
     pub event_id: String,
     /// What this call recorded, for the host to store and sync.
     pub events: Vec<Event>,
@@ -54,13 +54,13 @@ pub const AUTHOR_APP: &str = "app";
 
 impl<'a> Call<'a> {
     pub fn view(&self) -> View<'_> {
-        View::new(self.account, self.now)
+        View::new(self.account, self.now_ms)
     }
 
-    pub fn new(account: &'a mut Account, now: i64, event_id: impl Into<String>) -> Self {
+    pub fn new(account: &'a mut Account, now_ms: i64, event_id: impl Into<String>) -> Self {
         Self {
             account,
-            now,
+            now_ms,
             event_id: event_id.into(),
             events: Vec::new(),
         }
@@ -83,7 +83,7 @@ impl<'a> Call<'a> {
         let event = Event {
             seq: 0,
             id: id.clone(),
-            at: self.now,
+            at_ms: self.now_ms,
             fact,
         };
         if !event.reads_back() {
@@ -97,11 +97,11 @@ impl<'a> Call<'a> {
     }
 
     fn mutate(&mut self, mutation: workout_mutation::Mutation) -> Result<String, CoreError> {
-        let mut fact = workout_fact(mutation, self.now);
+        let mut fact = workout_fact(mutation, self.now_ms);
         self.check(&fact)?;
         if let Fact::WorkoutEnded(ended) = &mut fact {
             if let Some(record) = self.account.workout(&ended.workout_id) {
-                ended.ended_at = trimmed_end(record, ended.ended_at);
+                ended.ended_at_ms = trimmed_end(record, ended.ended_at_ms);
             }
         }
         self.record(fact)
@@ -114,6 +114,9 @@ impl<'a> Call<'a> {
     /// always have.
     fn check(&self, fact: &Fact) -> Result<(), CoreError> {
         match fact {
+            Fact::ExercisesAdded(r) if r.decisions.is_empty() => {
+                Err(CoreError::InvalidArgument("Lifts are added planned".into()))
+            }
             Fact::SetCompleted(r) if r.actual_reps < 0 => {
                 Err(CoreError::InvalidArgument("Reps must be at least 0".into()))
             }
@@ -137,7 +140,7 @@ impl<'a> Call<'a> {
     // ── Workouts ──
 
     /// A start: the template's exercises and name, and each lift's
-    /// decision, planned by the program at the start's time in its budget —
+    /// decision, planned by the program at the start's time —
     /// all recorded on the event, with the program's id.
     pub fn start_workout(
         &mut self,
@@ -151,14 +154,13 @@ impl<'a> Call<'a> {
                 req.name = template.name.clone();
             }
         }
-        let started_at = if req.started_at > 0 {
-            req.started_at
+        let started_at_ms = if req.started_at_ms > 0 {
+            req.started_at_ms
         } else {
-            self.now
+            self.now_ms
         };
         let exercises = known_exercises(&self.account.program, &req.exercises);
-        let mut decisions =
-            Planner::new(self.account, started_at).workout(&exercises, &[], req.budget_minutes);
+        let mut decisions = Planner::new(self.account, started_at_ms).workout(&exercises, &[]);
         // A saved workout's supersets and circuits, among the lifts it starts
         // with.
         if let Some(template) = self.account.program.workout(&req.template_id) {
@@ -172,18 +174,15 @@ impl<'a> Call<'a> {
         let id = self.record(Fact::WorkoutStarted(WorkoutStarted {
             name: req.name,
             unit: self.account.unit().to_proto(),
-            started_at,
+            started_at_ms,
             template_id: req.template_id,
-            exercises,
-            budget_minutes: req.budget_minutes,
             decisions,
             motivation: req.motivation.chars().take(MAX_MOTIVATION_CHARS).collect(),
-            program_id: self.account.program_id().to_string(),
             rules,
         }))?;
         Ok(start_workout_response_from_active(
             self.view().workout(&id)?,
-            self.now,
+            self.now_ms,
         ))
     }
 
@@ -210,7 +209,7 @@ impl<'a> Call<'a> {
     }
 
     /// New lifts mid-workout (one already in it is not added again),
-    /// planned now in the workout's budget around the lifts still in it,
+    /// planned now around the lifts still in it,
     /// which keep their decisions.
     fn add_exercises(&mut self, req: AddExercisesRequest) -> Result<String, CoreError> {
         let record = self.view().workout(&req.workout_id)?;
@@ -233,7 +232,6 @@ impl<'a> Call<'a> {
             })
             .cloned()
             .collect();
-        let budget = planned.first().map(|d| d.budget_minutes).unwrap_or(0);
         let added: Vec<String> = known_exercises(&self.account.program, &req.exercises)
             .into_iter()
             .filter(|ex| planned.iter().all(|d| &d.exercise != ex))
@@ -243,12 +241,11 @@ impl<'a> Call<'a> {
                 "Every lift is in the workout already".into(),
             ));
         }
-        let decisions = Planner::new(self.account, self.now).workout(&added, &planned, budget);
+        let decisions = Planner::new(self.account, self.now_ms).workout(&added, &planned);
         check_decisions(&decisions)?;
         self.record(Fact::ExercisesAdded(ExercisesAdded {
             workout_id: req.workout_id,
             definitions: self.account.program.definitions(&added),
-            exercises: added,
             decisions,
         }))
     }
@@ -281,7 +278,7 @@ impl<'a> Call<'a> {
                     let _ = self.write_workout_note(note);
                 }
                 other => {
-                    let fact = workout_fact(other, self.now);
+                    let fact = workout_fact(other, self.now_ms);
                     workout_id
                         .get_or_insert_with(|| fact.workout_id().unwrap_or_default().to_string());
                     self.check(&fact)?;
@@ -325,11 +322,6 @@ impl<'a> Call<'a> {
             workout_id: req.workout_id,
             note_id,
             text: text.to_string(),
-            at: if req.written_at > 0 {
-                req.written_at
-            } else {
-                self.now
-            },
             set_id: req.set_id,
         }))?;
         Ok(())
@@ -351,7 +343,7 @@ impl<'a> Call<'a> {
             .ok_or_else(|| CoreError::NotFound("Workout not found".into()))?;
         let within: Vec<WorkoutHeartRatePoint> = samples
             .iter()
-            .filter(|s| within_workout(&record.workout, s.sampled_at))
+            .filter(|s| within_workout(&record.workout, s.sampled_at_ms))
             .cloned()
             .collect();
         self.record(Fact::HeartRateRecorded(HeartRateRecorded::new(
@@ -362,10 +354,14 @@ impl<'a> Call<'a> {
 
     /// Move a finished workout's end earlier (a correction: a workout left
     /// running after its last set). Not an RPC.
-    pub fn move_workout_end(&mut self, workout_id: &str, ended_at: i64) -> Result<(), CoreError> {
+    pub fn move_workout_end(
+        &mut self,
+        workout_id: &str,
+        ended_at_ms: i64,
+    ) -> Result<(), CoreError> {
         self.record(Fact::WorkoutEndMoved(WorkoutEndMoved {
             workout_id: workout_id.to_string(),
-            ended_at,
+            ended_at_ms,
         }))?;
         Ok(())
     }
@@ -672,7 +668,7 @@ impl<'a> Call<'a> {
             sets: req.sets,
         }))?;
         Ok(SetOverrideResponse {
-            plan: Some(self.view().exercise_plan(&exercise, 0)),
+            plan: Some(self.view().exercise_plan(&exercise)),
         })
     }
 
@@ -713,7 +709,6 @@ impl<'a> Call<'a> {
         };
         self.record(Fact::Onboarded(Onboarded {
             unit: req.unit,
-            strength: req.strength,
             starting_weights,
             workouts,
         }))?;
@@ -869,7 +864,6 @@ impl<'a> Call<'a> {
                 }
                 program.exercises.push(import::exercise_from_draft(draft));
             }
-            program.normalize();
             let note = format!("Lifts from {}", export.source.name());
             let problems = self.record_program(program, AUTHOR_APP, &note)?;
             if let Some(p) = problems.iter().find(|p| p.error) {
@@ -917,44 +911,47 @@ impl<'a> Call<'a> {
 
 /// The longest a workout runs on after its last set: that set's rest, or
 /// this, whichever is shorter. Time after it is not training.
-pub const END_AFTER_LAST_SET_SECONDS: i64 = 5 * 60;
+pub const END_AFTER_LAST_SET_MS: i64 = 5 * 60_000;
 
 /// When a workout ends: when asked (`requested`), but no later than its last
-/// set's end plus that set's rest (`END_AFTER_LAST_SET_SECONDS` at most), so
+/// set's end plus that set's rest (`END_AFTER_LAST_SET_MS` at most), so
 /// a workout left running after it finished stops where the training did.
 /// One with no set done ends when asked. The start always counts.
 pub fn trimmed_end(record: &WorkoutRecord, requested: i64) -> i64 {
-    let Some(last) = record.completed_sets.iter().max_by_key(|c| c.ended_at) else {
+    let Some(last) = record.completed_sets.iter().max_by_key(|c| c.ended_at_ms) else {
         return requested;
     };
-    let rest = (last.rest_until - last.ended_at).clamp(0, END_AFTER_LAST_SET_SECONDS);
-    requested.min(last.ended_at + rest).max(last.ended_at)
+    let rest = last
+        .rest_until_ms
+        .saturating_sub(last.ended_at_ms)
+        .clamp(0, END_AFTER_LAST_SET_MS);
+    requested.min(last.ended_at_ms + rest).max(last.ended_at_ms)
 }
 
 /// Whether a heart-rate reading (unix ms) falls within the workout: from its
 /// start to its end, or on while it runs.
 fn within_workout(workout: &Workout, sampled_at_ms: i64) -> bool {
-    sampled_at_ms >= workout.start_time * 1000
-        && (workout.end_time == 0 || sampled_at_ms <= workout.end_time * 1000)
+    sampled_at_ms >= workout.started_at_ms
+        && (workout.ended_at_ms == 0 || sampled_at_ms <= workout.ended_at_ms)
 }
 
 /// A change to a workout as the fact it records, its times decided: a time
 /// of 0 is `now`. New lifts are planned by the caller first.
-fn workout_fact(mutation: workout_mutation::Mutation, now: i64) -> Fact {
+fn workout_fact(mutation: workout_mutation::Mutation, now_ms: i64) -> Fact {
     use workout_mutation::Mutation as M;
-    let or_now = |at: i64| if at > 0 { at } else { now };
+    let or_now = |at: i64| if at > 0 { at } else { now_ms };
     match mutation {
         M::StartSet(r) => Fact::SetStarted(SetStarted {
             workout_id: r.workout_id,
             proposed_set_id: r.proposed_set_id,
-            started_at: or_now(r.started_at),
+            started_at_ms: or_now(r.started_at_ms),
         }),
         M::CompleteSet(r) => Fact::SetCompleted(SetCompleted {
             workout_id: r.workout_id,
             proposed_set_id: r.proposed_set_id,
             actual_reps: r.actual_reps,
             actual_weight: r.actual_weight,
-            completed_at: or_now(r.completed_at),
+            completed_at_ms: or_now(r.completed_at_ms),
         }),
         M::EditCompletedSet(r) => Fact::SetEdited(SetEdited {
             workout_id: r.workout_id,
@@ -982,10 +979,10 @@ fn workout_fact(mutation: workout_mutation::Mutation, now: i64) -> Fact {
             exercise: r.exercise,
             proposed_set_id: r.proposed_set_id,
         }),
-        // Planned by `Call::add_exercises`; one reaching here has none.
+        // Planned by `Call::add_exercises`; one reaching here has no
+        // decisions, and `Call::check` refuses it.
         M::AddExercises(r) => Fact::ExercisesAdded(ExercisesAdded {
             workout_id: r.workout_id,
-            exercises: r.exercises,
             ..Default::default()
         }),
         M::AdjustExerciseWeight(r) => Fact::ExerciseAdjusted(ExerciseAdjusted {
@@ -1013,12 +1010,11 @@ fn workout_fact(mutation: workout_mutation::Mutation, now: i64) -> Fact {
             workout_id: r.workout_id,
             note_id: r.note_id,
             text: r.text,
-            at: or_now(r.written_at),
             set_id: r.set_id,
         }),
         M::EndWorkout(r) => Fact::WorkoutEnded(WorkoutEnded {
             workout_id: r.workout_id,
-            ended_at: or_now(r.ended_at),
+            ended_at_ms: or_now(r.ended_at_ms),
         }),
     }
 }
@@ -1027,12 +1023,12 @@ fn workout_fact(mutation: workout_mutation::Mutation, now: i64) -> Fact {
 #[derive(Clone, Copy)]
 pub struct View<'a> {
     pub account: &'a Account,
-    pub now: i64,
+    pub now_ms: i64,
 }
 
 impl<'a> View<'a> {
-    pub fn new(account: &'a Account, now: i64) -> Self {
-        Self { account, now }
+    pub fn new(account: &'a Account, now_ms: i64) -> Self {
+        Self { account, now_ms }
     }
 
     fn program(&self) -> &'a Program {
@@ -1085,7 +1081,7 @@ impl<'a> View<'a> {
     /// once it is finished, the estimated max after it.
     pub fn workout_response(&self, id: &str) -> Result<GetWorkoutResponse, CoreError> {
         let record = self.workout(id)?;
-        let mut response = get_workout_response_from_active(record, self.now);
+        let mut response = get_workout_response_from_active(record, self.now_ms);
         response.past_notes = self.past_notes(record);
 
         // Cancelled rows mark a lift stopped early for the plan; the app
@@ -1095,9 +1091,9 @@ impl<'a> View<'a> {
         if let Some(summary) = response
             .summary
             .as_mut()
-            .filter(|_| record.workout.end_time > 0)
+            .filter(|_| record.workout.ended_at_ms > 0)
         {
-            let planner = Planner::new(self.account, self.now);
+            let planner = Planner::new(self.account, self.now_ms);
             for lift in &mut summary.exercises {
                 lift.estimated_max_after = planner
                     .walk(&lift.exercise)
@@ -1141,7 +1137,7 @@ impl<'a> View<'a> {
         for earlier in self.account.workouts.iter().map(|w| w.as_ref()) {
             if before.is_some_and(|record| {
                 earlier.workout.id == record.workout.id
-                    || earlier.workout.start_time > record.workout.start_time
+                    || earlier.workout.started_at_ms > record.workout.started_at_ms
             }) {
                 continue;
             }
@@ -1164,14 +1160,14 @@ impl<'a> View<'a> {
                 found.push(PastNote {
                     exercise: set.exercise.clone(),
                     text: note.text.clone(),
-                    at: note.at,
+                    at_ms: note.at_ms,
                     workout_id: earlier.workout.id.clone(),
                     weight: done.map_or(set.target_weight, |c| c.actual_weight),
                     reps: done.map_or(set.target_reps, |c| c.actual_reps),
                 });
             }
         }
-        found.sort_by_key(|n| std::cmp::Reverse(n.at));
+        found.sort_by_key(|n| std::cmp::Reverse(n.at_ms));
         found
     }
 
@@ -1210,10 +1206,10 @@ impl<'a> View<'a> {
             },
             unit,
             &mut crate::ids::Ids::new("preview"),
-            self.now,
+            self.now_ms,
         )
         .map_err(CoreError::from)?;
-        let mut response = get_workout_response_from_active(&record, self.now);
+        let mut response = get_workout_response_from_active(&record, self.now_ms);
         response.proposed_sets.retain(|s| !s.cancelled);
         Ok(response)
     }
@@ -1231,9 +1227,9 @@ impl<'a> View<'a> {
             .workouts
             .iter()
             .map(|r| &**r)
-            .filter(|r| r.workout.end_time > 0)
+            .filter(|r| r.workout.ended_at_ms > 0)
             .collect();
-        out.sort_by_key(|r| std::cmp::Reverse(r.workout.start_time));
+        out.sort_by_key(|r| std::cmp::Reverse(r.workout.started_at_ms));
         out
     }
 
@@ -1259,9 +1255,9 @@ impl<'a> View<'a> {
         let finished = self.finished();
         GetExerciseProgressResponse {
             workout_count: finished.len() as i32,
-            since: finished
+            since_ms: finished
                 .iter()
-                .map(|r| r.workout.start_time)
+                .map(|r| r.workout.started_at_ms)
                 .min()
                 .unwrap_or(0),
             total_volume: finished
@@ -1278,7 +1274,7 @@ impl<'a> View<'a> {
 
     /// Each progress point gets the max the walk had after its session.
     fn with_estimated_max(&self, mut series: Vec<ExerciseProgress>) -> Vec<ExerciseProgress> {
-        let planner = Planner::new(self.account, self.now);
+        let planner = Planner::new(self.account, self.now_ms);
         for progress in &mut series {
             let maxes: HashMap<String, f32> = planner
                 .walk(&progress.exercise)
@@ -1297,44 +1293,32 @@ impl<'a> View<'a> {
         req: GetWorkoutHeartRateRequest,
     ) -> Result<GetWorkoutHeartRateResponse, CoreError> {
         let mut samples = self.workout(&req.workout_id)?.heart_rate.clone();
-        samples.sort_by_key(|s| s.sampled_at);
+        samples.sort_by_key(|s| s.sampled_at_ms);
         Ok(GetWorkoutHeartRateResponse { samples })
     }
 
-    /// One lift's plan at now, on its own in `budget_minutes` (0 = the
-    /// program's default).
-    pub fn exercise_plan(&self, exercise: &str, budget_minutes: i32) -> ExercisePlan {
-        let planner = Planner::new(self.account, self.now);
+    /// One lift's plan at now, on its own.
+    pub fn exercise_plan(&self, exercise: &str) -> ExercisePlan {
+        let planner = Planner::new(self.account, self.now_ms);
         let decision = planner
-            .workout(&[exercise.to_string()], &[], budget_minutes)
+            .workout(&[exercise.to_string()], &[])
             .pop()
             .unwrap_or_default();
         planner.view(decision)
     }
 
-    /// `exercises` planned at now as one workout in `budget_minutes` (0 =
-    /// the program's default): what starting a template of them would
-    /// record.
-    pub fn template_plan(&self, exercises: &[String], budget_minutes: i32) -> TemplatePlan {
-        self.plan_template(
-            &Planner::new(self.account, self.now),
-            exercises,
-            budget_minutes,
-        )
+    /// `exercises` planned at now as one workout: what starting a template
+    /// of them would record.
+    pub fn template_plan(&self, exercises: &[String]) -> TemplatePlan {
+        self.plan_template(&Planner::new(self.account, self.now_ms), exercises)
     }
 
-    fn plan_template(
-        &self,
-        planner: &Planner,
-        exercises: &[String],
-        budget_minutes: i32,
-    ) -> TemplatePlan {
+    fn plan_template(&self, planner: &Planner, exercises: &[String]) -> TemplatePlan {
         let lifts = known_exercises(planner.program(), exercises);
-        let decisions = planner.workout(&lifts, &[], budget_minutes);
+        let decisions = planner.workout(&lifts, &[]);
         TemplatePlan {
             template_id: String::new(),
             estimated_seconds: decisions.iter().map(|d| d.estimated_seconds).sum(),
-            max_seconds: planner.max_seconds(&lifts),
             plans: decisions.into_iter().map(|d| planner.view(d)).collect(),
         }
     }
@@ -1344,46 +1328,38 @@ impl<'a> View<'a> {
         req: GetTemplatePlanRequest,
     ) -> Result<GetTemplatePlanResponse, CoreError> {
         Ok(GetTemplatePlanResponse {
-            plan: Some(self.template_plan(&req.exercises, req.budget_minutes)),
+            plan: Some(self.template_plan(&req.exercises)),
         })
     }
 
     pub fn get_home(&self, req: GetHomeRequest) -> Result<GetHomeResponse, CoreError> {
-        Ok(self.home_at(req.budget_minutes, req.utc_offset_seconds))
+        Ok(self.home_at(req.utc_offset_seconds))
     }
 
     /// Everything the home screen needs, in one response, with every lift
-    /// planned at now in `budget_minutes` (0 = the program's default).
-    pub fn home(&self, budget_minutes: i32) -> GetHomeResponse {
-        self.home_at(budget_minutes, 0)
+    /// planned at now.
+    pub fn home(&self) -> GetHomeResponse {
+        self.home_at(0)
     }
 
     /// [Self::home] for a phone `utc_offset` seconds east of UTC: the day of
     /// the week a schedule reads.
-    pub fn home_at(&self, budget_minutes: i32, utc_offset: i32) -> GetHomeResponse {
+    pub fn home_at(&self, utc_offset: i32) -> GetHomeResponse {
         let program = self.program();
-        let planner = Planner::new(self.account, self.now);
-        // No longer sizes anything (sets are the program's); kept on the
-        // response for older apps.
-        let budget = budget_minutes;
+        let planner = Planner::new(self.account, self.now_ms);
         let plans = program
             .exercises
             .iter()
-            .filter_map(|e| {
-                planner
-                    .workout(std::slice::from_ref(&e.key), &[], budget)
-                    .pop()
-            })
+            .filter_map(|e| planner.workout(std::slice::from_ref(&e.key), &[]).pop())
             .map(|decision| planner.view(decision))
             .collect();
-        let volume = muscle_volume(program, &self.account.workouts, self.now);
+        let volume = muscle_volume(program, &self.account.workouts, self.now_ms);
         let muscle_recovery = per_muscle_recovery(program, &self.account.workouts);
         let recovery = muscle_recovery
             .iter()
             .map(|entry| MuscleRecoveryStatus {
-                muscle: crate::volume::muscle_number(&entry.muscle),
-                hours_remaining: entry.hours_remaining(self.now),
-                recovered: entry.is_recovered(self.now),
+                hours_remaining: entry.hours_remaining(self.now_ms),
+                recovered: entry.is_recovered(self.now_ms),
                 key: entry.muscle.clone(),
             })
             .collect();
@@ -1394,14 +1370,14 @@ impl<'a> View<'a> {
                 let at = last_started
                     .entry(r.workout.template_id.clone())
                     .or_default();
-                *at = (*at).max(r.workout.start_time);
+                *at = (*at).max(r.workout.started_at_ms);
             }
         }
         let suggestion = suggest_template(
             program,
             &volume,
             &muscle_recovery,
-            self.now,
+            self.now_ms,
             &last_started,
             utc_offset.into(),
         );
@@ -1417,7 +1393,7 @@ impl<'a> View<'a> {
             .iter()
             .map(|t| TemplatePlan {
                 template_id: t.id.clone(),
-                ..self.plan_template(&planner, &t.exercises, budget)
+                ..self.plan_template(&planner, &t.exercises)
             })
             .collect();
 
@@ -1427,7 +1403,6 @@ impl<'a> View<'a> {
                 || !self.account.workouts.is_empty(),
             plans,
             template_plans,
-            budget_minutes: budget,
             active_workout_id: self.account.active_workout_id.clone(),
             volume,
             recovery,
@@ -1554,7 +1529,7 @@ impl<'a> View<'a> {
         &self,
         req: SimulateProgramRequest,
     ) -> Result<SimulateProgramResponse, CoreError> {
-        Ok(crate::simulate::simulate(self.account, self.now, &req))
+        Ok(crate::simulate::simulate(self.account, self.now_ms, &req))
     }
 
     /// One suggestion laid out to decide on (`ExplainSuggestionResponse`):
@@ -1667,10 +1642,10 @@ impl<'a> View<'a> {
         let mut waiting = Vec::new();
         let mut answered = Vec::new();
         for s in self.account.suggestions.iter().rev() {
-            let (status, answered_at) = match s.answer {
-                None => (SuggestionStatus::Unspecified, 0),
-                Some((true, at)) => (SuggestionStatus::Accepted, at),
-                Some((false, at)) => (SuggestionStatus::Declined, at),
+            let status = match s.answer {
+                None => SuggestionStatus::Unspecified,
+                Some((true, _)) => SuggestionStatus::Accepted,
+                Some((false, _)) => SuggestionStatus::Declined,
             };
             let suggestion = Suggestion {
                 id: s.id.clone(),
@@ -1679,9 +1654,8 @@ impl<'a> View<'a> {
                 kind: s.suggested.kind.clone(),
                 title: s.suggested.title.clone(),
                 note: s.suggested.note.clone(),
-                suggested_at: s.at,
+                suggested_at_ms: s.at_ms,
                 status: status as i32,
-                answered_at,
                 changes: describe_changes(&self.account.program, &s.suggested.edits),
                 problem: if s.answer.is_none() {
                     suggestion_problems(self.account, &s.suggested.edits).unwrap_or_default()
@@ -1742,7 +1716,7 @@ impl<'a> View<'a> {
 /// The program's muscles as the screens show them, in Home's order.
 pub fn muscle_infos(program: &Program) -> Vec<MuscleInfo> {
     program
-        .muscle_list()
+        .muscles
         .iter()
         .map(|m| {
             let (low, high) = program.band(&m.key);
@@ -1757,7 +1731,6 @@ pub fn muscle_infos(program: &Program) -> Vec<MuscleInfo> {
                 own_target: m.target.is_some(),
                 recovery_hours: m.recovery_hours.unwrap_or(program.recovery.default_hours),
                 own_recovery: m.recovery_hours.is_some(),
-                builtin: crate::volume::muscle_number(&m.key),
             }
         })
         .collect()
@@ -1770,7 +1743,6 @@ pub fn exercise_info(program: &Program, e: &crate::program::ExerciseDef) -> Exer
         name: e.name.clone(),
         short_name: e.short_name.clone(),
         equipment: e.equipment.to_proto() as i32,
-        muscles: e.muscles.iter().map(|m| m.to_proto() as i32).collect(),
         description: e.description.clone(),
         class_name: e.class.clone(),
         progression: program.progression_name(&e.key).to_string(),
@@ -1782,7 +1754,6 @@ pub fn exercise_info(program: &Program, e: &crate::program::ExerciseDef) -> Exer
         measure: e.measure.to_proto() as i32,
         per_side: e.per_side,
         builtin: Program::builtin().knows(&e.key),
-        own_weights: !e.weights.is_empty(),
     }
 }
 
@@ -1792,7 +1763,7 @@ fn version_summary(version: &ProgramVersion) -> ProgramSummary {
         name: version.program.name.clone(),
         author: version.author.clone(),
         note: version.note.clone(),
-        set_at: version.at,
+        set_at_ms: version.at_ms,
         builtin_rules: version.program.uses_builtin_rules(),
     }
 }
@@ -2222,7 +2193,7 @@ fn number_changes(before: &Program, after: &Program) -> Vec<NumberChange> {
         }
     }
     let strip = |p: &Program| {
-        let mut v = serde_json::to_value(p).expect("a program serialises");
+        let mut v = crate::with_defaults(|| serde_json::to_value(p)).expect("a program serialises");
         if let serde_json::Value::Object(map) = &mut v {
             for k in [
                 "exercises",

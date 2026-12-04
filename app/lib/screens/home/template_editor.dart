@@ -1,8 +1,8 @@
 /// The template editor, a page of its own: a name, whether it is in the
 /// rotation the suggestion picks from, and an ordered exercise list. That
 /// is the whole thing — sets, reps and weight are planned, each
-/// row shows its next plan (the list planned as one workout in Home's
-/// budget, so it reads what Home's card reads), and its edit button opens
+/// row shows its next plan (the list planned as one workout, so it reads
+/// what Home's card reads), and its edit button opens
 /// the lift's settings (how it progresses, its group's reps and rest, its set
 /// layout, and your own numbers for it, an override), which apply in every
 /// template that contains it. A saved workout's supersets are a page of
@@ -74,7 +74,7 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
     _nameController = TextEditingController(text: widget.template?.name ?? '');
     _exercises = List.of(widget.template?.exercises ?? const <String>[]);
     _inRotation = widget.template?.inRotation ?? false;
-    // A new budget, an override or a finished workout changes the plan.
+    // An override or a finished workout changes the plan.
     _provider = context.read<WorkoutProvider>()..addListener(_replan);
     _replan();
   }
@@ -432,7 +432,7 @@ class _OverrideSheetState extends State<_OverrideSheet> {
   late final TextEditingController _weightController;
   late int _reps;
   late int _sets;
-  // Off: the time budget decides the sets.
+  // Off: the lift's rule, or the program's sets a lift, decides the sets.
   bool _fixSets = false;
   bool _isSaving = false;
 

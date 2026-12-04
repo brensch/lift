@@ -69,7 +69,7 @@ fn strong_reads() {
     assert_eq!(export.sessions.len(), 2);
     let push = &export.sessions[0];
     assert_eq!(push.name, "Push, heavy");
-    assert_eq!(push.end - push.start, 3900);
+    assert_eq!(push.end - push.start, 3_900_000);
     // The rest timer and the note aren't sets.
     assert_eq!(push.rows.len(), 6);
     assert_eq!(push.rows[0].kind, Kind::Warmup);
@@ -85,7 +85,7 @@ fn strong_on_android_and_with_units() {
     let export = read(csv, lb(), 0).unwrap();
     assert!(export.unit_given);
     let s = &export.sessions[0];
-    assert_eq!(s.end - s.start, 3900);
+    assert_eq!(s.end - s.start, 3_900_000);
     assert!((s.rows[0].weight_lb - 220.462).abs() < 0.01);
 }
 
@@ -95,7 +95,7 @@ fn hevy_reads() {
     assert_eq!(export.source, Source::Hevy);
     assert!(export.unit_given);
     let s = &export.sessions[0];
-    assert_eq!(s.end - s.start, 67 * 60);
+    assert_eq!(s.end - s.start, 67 * 60_000);
     assert_eq!(s.rows.len(), 5);
     assert_eq!(s.rows[0].kind, Kind::Warmup);
     // Help on an assisted lift isn't weight added.
@@ -168,7 +168,6 @@ fn a_draft_for_what_no_lift_is() {
     // Every draft makes a lift the program takes.
     let mut program = (*p).clone();
     program.exercises.push(exercise_from_draft(&d));
-    program.normalize();
     let errors: Vec<_> = crate::program::check(&program)
         .into_iter()
         .filter(|p| p.error)
@@ -177,7 +176,7 @@ fn a_draft_for_what_no_lift_is() {
 }
 
 fn call(account: &mut Account, n: usize) -> Call<'_> {
-    Call::new(account, 1_800_000_000, format!("import-{n}"))
+    Call::new(account, 1_800_000_000_000, format!("import-{n}"))
 }
 
 #[test]

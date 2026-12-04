@@ -190,14 +190,14 @@ class AccountSnapshot extends $pb.GeneratedMessage {
 class SnapshotProgramVersion extends $pb.GeneratedMessage {
   factory SnapshotProgramVersion({
     $core.String? id,
-    $fixnum.Int64? at,
+    $fixnum.Int64? atMs,
     $core.String? author,
     $core.String? note,
     $core.int? program,
   }) {
     final result = create();
     if (id != null) result.id = id;
-    if (at != null) result.at = at;
+    if (atMs != null) result.atMs = atMs;
     if (author != null) result.author = author;
     if (note != null) result.note = note;
     if (program != null) result.program = program;
@@ -218,7 +218,7 @@ class SnapshotProgramVersion extends $pb.GeneratedMessage {
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'id')
-    ..aInt64(2, _omitFieldNames ? '' : 'at')
+    ..aInt64(2, _omitFieldNames ? '' : 'atMs')
     ..aOS(3, _omitFieldNames ? '' : 'author')
     ..aOS(4, _omitFieldNames ? '' : 'note')
     ..aI(5, _omitFieldNames ? '' : 'program', fieldType: $pb.PbFieldType.OU3)
@@ -254,13 +254,13 @@ class SnapshotProgramVersion extends $pb.GeneratedMessage {
   void clearId() => $_clearField(1);
 
   @$pb.TagNumber(2)
-  $fixnum.Int64 get at => $_getI64(1);
+  $fixnum.Int64 get atMs => $_getI64(1);
   @$pb.TagNumber(2)
-  set at($fixnum.Int64 value) => $_setInt64(1, value);
+  set atMs($fixnum.Int64 value) => $_setInt64(1, value);
   @$pb.TagNumber(2)
-  $core.bool hasAt() => $_has(1);
+  $core.bool hasAtMs() => $_has(1);
   @$pb.TagNumber(2)
-  void clearAt() => $_clearField(2);
+  void clearAtMs() => $_clearField(2);
 
   @$pb.TagNumber(3)
   $core.String get author => $_getSZ(2);
@@ -360,7 +360,7 @@ class SnapshotStartingWeight extends $pb.GeneratedMessage {
 class SnapshotOverride extends $pb.GeneratedMessage {
   factory SnapshotOverride({
     $core.String? lift,
-    $fixnum.Int64? at,
+    $fixnum.Int64? atMs,
     $core.double? weight,
     $core.int? reps,
     $core.bool? hasSets,
@@ -368,7 +368,7 @@ class SnapshotOverride extends $pb.GeneratedMessage {
   }) {
     final result = create();
     if (lift != null) result.lift = lift;
-    if (at != null) result.at = at;
+    if (atMs != null) result.atMs = atMs;
     if (weight != null) result.weight = weight;
     if (reps != null) result.reps = reps;
     if (hasSets != null) result.hasSets = hasSets;
@@ -390,7 +390,7 @@ class SnapshotOverride extends $pb.GeneratedMessage {
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'lift')
-    ..aInt64(2, _omitFieldNames ? '' : 'at')
+    ..aInt64(2, _omitFieldNames ? '' : 'atMs')
     ..aD(3, _omitFieldNames ? '' : 'weight', fieldType: $pb.PbFieldType.OF)
     ..aI(4, _omitFieldNames ? '' : 'reps')
     ..aOB(5, _omitFieldNames ? '' : 'hasSets')
@@ -426,13 +426,13 @@ class SnapshotOverride extends $pb.GeneratedMessage {
   void clearLift() => $_clearField(1);
 
   @$pb.TagNumber(2)
-  $fixnum.Int64 get at => $_getI64(1);
+  $fixnum.Int64 get atMs => $_getI64(1);
   @$pb.TagNumber(2)
-  set at($fixnum.Int64 value) => $_setInt64(1, value);
+  set atMs($fixnum.Int64 value) => $_setInt64(1, value);
   @$pb.TagNumber(2)
-  $core.bool hasAt() => $_has(1);
+  $core.bool hasAtMs() => $_has(1);
   @$pb.TagNumber(2)
-  void clearAt() => $_clearField(2);
+  void clearAtMs() => $_clearField(2);
 
   @$pb.TagNumber(3)
   $core.double get weight => $_getN(2);
@@ -583,19 +583,19 @@ class SnapshotWorkout extends $pb.GeneratedMessage {
 class SnapshotSuggestion extends $pb.GeneratedMessage {
   factory SnapshotSuggestion({
     $core.String? id,
-    $fixnum.Int64? at,
+    $fixnum.Int64? atMs,
     $core.String? suggested,
     $core.bool? answered,
     $core.bool? accepted,
-    $fixnum.Int64? answeredAt,
+    $fixnum.Int64? answeredAtMs,
   }) {
     final result = create();
     if (id != null) result.id = id;
-    if (at != null) result.at = at;
+    if (atMs != null) result.atMs = atMs;
     if (suggested != null) result.suggested = suggested;
     if (answered != null) result.answered = answered;
     if (accepted != null) result.accepted = accepted;
-    if (answeredAt != null) result.answeredAt = answeredAt;
+    if (answeredAtMs != null) result.answeredAtMs = answeredAtMs;
     return result;
   }
 
@@ -613,11 +613,11 @@ class SnapshotSuggestion extends $pb.GeneratedMessage {
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'id')
-    ..aInt64(2, _omitFieldNames ? '' : 'at')
+    ..aInt64(2, _omitFieldNames ? '' : 'atMs')
     ..aOS(3, _omitFieldNames ? '' : 'suggested')
     ..aOB(4, _omitFieldNames ? '' : 'answered')
     ..aOB(5, _omitFieldNames ? '' : 'accepted')
-    ..aInt64(6, _omitFieldNames ? '' : 'answeredAt')
+    ..aInt64(6, _omitFieldNames ? '' : 'answeredAtMs')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -649,13 +649,13 @@ class SnapshotSuggestion extends $pb.GeneratedMessage {
   void clearId() => $_clearField(1);
 
   @$pb.TagNumber(2)
-  $fixnum.Int64 get at => $_getI64(1);
+  $fixnum.Int64 get atMs => $_getI64(1);
   @$pb.TagNumber(2)
-  set at($fixnum.Int64 value) => $_setInt64(1, value);
+  set atMs($fixnum.Int64 value) => $_setInt64(1, value);
   @$pb.TagNumber(2)
-  $core.bool hasAt() => $_has(1);
+  $core.bool hasAtMs() => $_has(1);
   @$pb.TagNumber(2)
-  void clearAt() => $_clearField(2);
+  void clearAtMs() => $_clearField(2);
 
   /// The ProgramSuggested fact, as JSON.
   @$pb.TagNumber(3)
@@ -686,13 +686,13 @@ class SnapshotSuggestion extends $pb.GeneratedMessage {
   void clearAccepted() => $_clearField(5);
 
   @$pb.TagNumber(6)
-  $fixnum.Int64 get answeredAt => $_getI64(5);
+  $fixnum.Int64 get answeredAtMs => $_getI64(5);
   @$pb.TagNumber(6)
-  set answeredAt($fixnum.Int64 value) => $_setInt64(5, value);
+  set answeredAtMs($fixnum.Int64 value) => $_setInt64(5, value);
   @$pb.TagNumber(6)
-  $core.bool hasAnsweredAt() => $_has(5);
+  $core.bool hasAnsweredAtMs() => $_has(5);
   @$pb.TagNumber(6)
-  void clearAnsweredAt() => $_clearField(6);
+  void clearAnsweredAtMs() => $_clearField(6);
 }
 
 const $core.bool _omitFieldNames =

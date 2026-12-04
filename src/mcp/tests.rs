@@ -344,7 +344,7 @@ async fn an_assistant_connects_and_sets_a_program() {
 
     // Mid-set: the phone sent a set a moment ago; asked now, it's there.
     let mut account = mcp.db.read_account("u1", Clone::clone).await.unwrap();
-    let at = crate::time::now_unix();
+    let at = crate::time::now_ms();
     let mut call_ = schlift_core::api::Call::new(&mut account, at, "mid-set");
     let started = call_
         .start_workout(schlift_core::pb::StartWorkoutRequest {
@@ -362,7 +362,7 @@ async fn an_assistant_connects_and_sets_a_program() {
                         proposed_set_id: set.id.clone(),
                         actual_reps: 7,
                         actual_weight: 0.0,
-                        completed_at: at,
+                        completed_at_ms: at,
                     },
                 )),
             }],

@@ -53,12 +53,12 @@ pub fn is_final_set_of_exercise_after_completion(
         .any(|set| !is_done(&set.id, completed_sets))
 }
 
-/// The most recently finished set, by `ended_at`.
+/// The most recently finished set, by `ended_at_ms`.
 fn last_done_set(completed_sets: &[CompletedSet]) -> Option<&CompletedSet> {
     completed_sets
         .iter()
-        .filter(|set| set.ended_at != 0)
-        .max_by_key(|set| set.ended_at)
+        .filter(|set| set.ended_at_ms != 0)
+        .max_by_key(|set| set.ended_at_ms)
 }
 
 /// The workout's state, derived from its sets and lifting marker (see
@@ -70,7 +70,7 @@ pub fn workout_state_snapshot(
     workout: &Workout,
     proposed_sets: &[ProposedSet],
     completed_sets: &[CompletedSet],
-    now: i64,
+    now_ms: i64,
 ) -> WorkoutStateSnapshot {
     let proposed_active = active_proposed_sets(proposed_sets);
     let next_up_set = compute_next_up_set(&proposed_active, completed_sets);
@@ -86,8 +86,8 @@ pub fn workout_state_snapshot(
             return WorkoutStateSnapshot {
                 state: STATE_LIFTING,
                 display_set: Some(set.clone()),
-                rest_until: 0,
-                lifting_started_at: workout.lifting_started_at,
+                rest_until_ms: 0,
+                lifting_started_at_ms: workout.lifting_started_at_ms,
             };
         }
     }
@@ -100,8 +100,8 @@ pub fn workout_state_snapshot(
         return WorkoutStateSnapshot {
             state: STATE_ALL_DONE,
             display_set: None,
-            rest_until: 0,
-            lifting_started_at: 0,
+            rest_until_ms: 0,
+            lifting_started_at_ms: 0,
         };
     };
 
@@ -110,39 +110,39 @@ pub fn workout_state_snapshot(
     // it has run out, and ready only before the first set. Either way
     // `display_set` is that next set — every consumer (phone bar, watch,
     // workout screen) uses display_set as the set its Done button targets, so
-    // it must be the upcoming one. `rest_until` is what both timers count
+    // it must be the upcoming one. `rest_until_ms` is what both timers count
     // from: down to it while resting, up from it while yapping.
     if let Some(last) = last_done_set(completed_sets) {
-        let rest_end = last.rest_until.max(last.ended_at);
+        let rest_end = last.rest_until_ms.max(last.ended_at_ms);
         return WorkoutStateSnapshot {
             // No rest at all (straight into a drop): ready, not yapping.
-            state: if last.rest_until <= last.ended_at {
+            state: if last.rest_until_ms <= last.ended_at_ms {
                 STATE_READY
-            } else if rest_end > now {
+            } else if rest_end > now_ms {
                 STATE_RESTING
             } else {
                 STATE_YAPPING
             },
             display_set: Some(next),
-            rest_until: rest_end,
-            lifting_started_at: 0,
+            rest_until_ms: rest_end,
+            lifting_started_at_ms: 0,
         };
     }
 
     WorkoutStateSnapshot {
         state: STATE_READY,
         display_set: Some(next),
-        rest_until: 0,
-        lifting_started_at: 0,
+        rest_until_ms: 0,
+        lifting_started_at_ms: 0,
     }
 }
 
-pub fn get_workout_response_from_active(active: &WorkoutRecord, now: i64) -> GetWorkoutResponse {
+pub fn get_workout_response_from_active(active: &WorkoutRecord, now_ms: i64) -> GetWorkoutResponse {
     let state_snapshot = Some(workout_state_snapshot(
         &active.workout,
         &active.proposed_sets,
         &active.completed_sets,
-        now,
+        now_ms,
     ));
     let proposed_active = active_proposed_sets(&active.proposed_sets);
     let next_up_set = compute_next_up_set(&proposed_active, &active.completed_sets);
@@ -205,9 +205,9 @@ fn workout_exercises(active: &WorkoutRecord) -> Vec<crate::pb::ExerciseInfo> {
 
 pub fn start_workout_response_from_active(
     active: &WorkoutRecord,
-    now: i64,
+    now_ms: i64,
 ) -> StartWorkoutResponse {
-    let resp = get_workout_response_from_active(active, now);
+    let resp = get_workout_response_from_active(active, now_ms);
     StartWorkoutResponse {
         id: active.workout.id.clone(),
         workout: resp.workout,
@@ -255,7 +255,7 @@ pub fn apply_start_set_to_active(workout_ref: &mut WorkoutRecord, req: &SetStart
         return;
     }
     workout_ref.workout.lifting_set_id = req.proposed_set_id.clone();
-    workout_ref.workout.lifting_started_at = req.started_at;
+    workout_ref.workout.lifting_started_at_ms = req.started_at_ms;
 }
 
 /// Log a set as done. A calibration rung settles there and then: it
@@ -287,35 +287,35 @@ pub fn apply_complete_set_to_active(
         // reconciles the watch to the real state.
         None => return,
     };
-    let ended_at = req.completed_at;
+    let ended_at_ms = req.completed_at_ms;
     let is_final_set_of_exercise = is_final_set_of_exercise_after_completion(
         &req.proposed_set_id,
         &workout_ref.proposed_sets,
         &workout_ref.completed_sets,
     );
     // The set's start, if it was started; any Done ends the lifting.
-    let started_at = if workout_ref.workout.lifting_set_id == req.proposed_set_id {
-        workout_ref.workout.lifting_started_at
+    let started_at_ms = if workout_ref.workout.lifting_set_id == req.proposed_set_id {
+        workout_ref.workout.lifting_started_at_ms
     } else {
         0
     };
     // A full calibration rung holds its rest until the "how was that" answer
     // sets it (apply_answer_rung_to_active): Easy a short 30 s, Hard the usual.
     let awaits_answer = proposed.calibration && req.actual_reps >= proposed.target_reps;
-    let rest_until = if awaits_answer {
+    let rest_until_ms = if awaits_answer {
         0
     } else {
-        rest_until(
+        rest_until_ms(
             &workout_ref.program,
             &proposed,
             is_final_set_of_exercise,
-            started_at,
-            ended_at,
+            started_at_ms,
+            ended_at_ms,
             req.actual_reps,
         )
     };
     workout_ref.workout.lifting_set_id.clear();
-    workout_ref.workout.lifting_started_at = 0;
+    workout_ref.workout.lifting_started_at_ms = 0;
     let completed_set_id = ids.new_id();
     workout_ref.completed_sets.push(CompletedSet {
         id: completed_set_id.clone(),
@@ -323,9 +323,9 @@ pub fn apply_complete_set_to_active(
         proposed_set_id: req.proposed_set_id.clone(),
         actual_reps: req.actual_reps,
         actual_weight: req.actual_weight,
-        ended_at,
-        rest_until,
-        started_at,
+        ended_at_ms,
+        rest_until_ms,
+        started_at_ms,
         reps_left: RepsLeft::Unspecified as i32,
         jump_lb: 0.0,
     });
@@ -333,9 +333,9 @@ pub fn apply_complete_set_to_active(
     // waits for its answer first, so the next rung never loads into the workout
     // before the person says how it went.
     if proposed.calibration && !awaits_answer {
-        settle_rung(workout_ref, &completed_set_id, unit, ended_at);
+        settle_rung(workout_ref, &completed_set_id, unit, ended_at_ms);
     }
-    apply_on_miss(workout_ref, &req.proposed_set_id, unit, ended_at);
+    apply_on_miss(workout_ref, &req.proposed_set_id, unit, ended_at_ms);
 }
 
 /// The set's rule for a miss, when it has one and `reps` miss its target.
@@ -366,7 +366,7 @@ fn apply_on_miss(workout_ref: &mut WorkoutRecord, set_id: &str, unit: AppWeightU
     };
     let missed = workout_ref.completed_sets.iter().any(|c| {
         c.proposed_set_id == set_id
-            && c.ended_at != 0
+            && c.ended_at_ms != 0
             && miss_rule(&proposed, c.actual_reps).is_some()
     });
     let applied = workout_ref
@@ -417,7 +417,7 @@ fn apply_on_miss(workout_ref: &mut WorkoutRecord, set_id: &str, unit: AppWeightU
         workout_ref.log_change(
             &proposed.exercise,
             WeightChange {
-                at,
+                at_ms: at,
                 from_set_id: set_id.to_string(),
                 before,
                 after,
@@ -441,22 +441,22 @@ fn rest_seconds_after(program: &Program, proposed: &ProposedSet, is_final: bool)
 /// When the rest after a set ends: its rest from when it ended, or, for an
 /// EMOM set that isn't its lift's last, its interval from when it started
 /// (from its end, if it was done without a start).
-fn rest_until(
+fn rest_until_ms(
     program: &Program,
     proposed: &ProposedSet,
     is_final: bool,
-    started_at: i64,
-    ended_at: i64,
+    started_at_ms: i64,
+    ended_at_ms: i64,
     reps: i32,
 ) -> i64 {
-    let usual = usual_rest_until(program, proposed, is_final, started_at, ended_at);
+    let usual = usual_rest_until(program, proposed, is_final, started_at_ms, ended_at_ms);
     // A miss rests what the program says after one, if it says: more, never
     // less, than the set's usual rest.
     match miss_rule(proposed, reps)
         .map(|m| m.rest_seconds)
         .filter(|r| *r > 0)
     {
-        Some(rest) => usual.max(ended_at + rest as i64),
+        Some(rest) => usual.max(ended_at_ms.saturating_add(i64::from(rest) * 1000)),
         None => usual,
     }
 }
@@ -465,18 +465,24 @@ fn usual_rest_until(
     program: &Program,
     proposed: &ProposedSet,
     is_final: bool,
-    started_at: i64,
-    ended_at: i64,
+    started_at_ms: i64,
+    ended_at_ms: i64,
 ) -> i64 {
     if proposed.every_seconds > 0 && !is_final {
-        let from = if started_at > 0 { started_at } else { ended_at };
-        return (from + proposed.every_seconds as i64).max(ended_at);
+        let from = if started_at_ms > 0 {
+            started_at_ms
+        } else {
+            ended_at_ms
+        };
+        return from
+            .saturating_add(i64::from(proposed.every_seconds) * 1000)
+            .max(ended_at_ms);
     }
-    ended_at + rest_seconds_after(program, proposed, is_final)
+    ended_at_ms.saturating_add(rest_seconds_after(program, proposed, is_final).saturating_mul(1000))
 }
 
 /// Correct a done set after the fact: reps and weight change, the rest is
-/// recomputed from `ended_at` by the same rule Done used, and a weight
+/// recomputed from `ended_at_ms` by the same rule Done used, and a weight
 /// fixed is logged at `at` (a CORRECTION). An unknown set is a no-op.
 pub fn apply_edit_completed_set_to_active(
     workout_ref: &mut WorkoutRecord,
@@ -493,7 +499,7 @@ pub fn apply_edit_completed_set_to_active(
     let Some(idx) = workout_ref
         .completed_sets
         .iter()
-        .position(|c| c.id == req.completed_set_id && c.ended_at != 0)
+        .position(|c| c.id == req.completed_set_id && c.ended_at_ms != 0)
     else {
         return Ok(());
     };
@@ -521,19 +527,19 @@ pub fn apply_edit_completed_set_to_active(
     }
     set.actual_reps = req.actual_reps;
     set.actual_weight = req.actual_weight;
-    set.rest_until = rest_until(
+    set.rest_until_ms = rest_until_ms(
         &program,
         &proposed,
         is_final,
-        set.started_at,
-        set.ended_at,
+        set.started_at_ms,
+        set.ended_at_ms,
         req.actual_reps,
     );
-    let ended_at = set.ended_at;
+    let ended_at_ms = set.ended_at_ms;
     workout_ref.log_change(
         &proposed.exercise,
         WeightChange {
-            at,
+            at_ms: at,
             from_set_id: proposed.id.clone(),
             before: weight_before,
             after: req.actual_weight,
@@ -542,7 +548,7 @@ pub fn apply_edit_completed_set_to_active(
     );
     // A rung's reps decide what follows it: settle it again on the new count.
     if proposed.calibration {
-        resettle_rung(workout_ref, &req.completed_set_id, unit, ended_at);
+        resettle_rung(workout_ref, &req.completed_set_id, unit, ended_at_ms);
     }
     apply_on_miss(workout_ref, &proposed_id, unit, at);
     Ok(())
@@ -578,7 +584,7 @@ fn settle_rung(
             WeightChangeCause::CalibrationSettled
         };
         let change = WeightChange {
-            at,
+            at_ms: at,
             from_set_id: first.id.clone(),
             before: rung.target_weight,
             after: first.target_weight,
@@ -636,7 +642,7 @@ fn rung_awaits_answer(workout_ref: &WorkoutRecord, completed_set_id: &str) -> bo
     workout_ref
         .completed_sets
         .iter()
-        .find(|c| c.id == completed_set_id && c.ended_at != 0)
+        .find(|c| c.id == completed_set_id && c.ended_at_ms != 0)
         .is_some_and(|done| {
             done.actual_reps >= rung.target_reps
                 && done.reps_left == RepsLeft::Unspecified as i32
@@ -650,7 +656,7 @@ fn rung_awaits_answer(workout_ref: &WorkoutRecord, completed_set_id: &str) -> bo
 /// it appended, and nothing being lifted. Its answer can still change what
 /// comes next; once anything else happens the question is gone.
 pub fn rung_question(workout_ref: &WorkoutRecord) -> Option<String> {
-    if workout_ref.workout.end_time > 0 {
+    if workout_ref.workout.ended_at_ms > 0 {
         return None;
     }
     let done = done_set_ids(&workout_ref.completed_sets);
@@ -689,8 +695,8 @@ pub fn effort_question(workout_ref: &WorkoutRecord) -> Option<String> {
     let last = workout_ref
         .completed_sets
         .iter()
-        .filter(|c| c.ended_at != 0)
-        .max_by_key(|c| (c.ended_at, c.id.clone()))?;
+        .filter(|c| c.ended_at_ms != 0)
+        .max_by_key(|c| (c.ended_at_ms, c.id.clone()))?;
     let set = workout_ref
         .proposed_sets
         .iter()
@@ -724,8 +730,8 @@ pub fn apply_answer_effort_to_active(workout_ref: &mut WorkoutRecord, req: &Effo
     if let Some(done) = workout_ref
         .completed_sets
         .iter_mut()
-        .filter(|c| c.proposed_set_id == req.proposed_set_id && c.ended_at != 0)
-        .max_by_key(|c| c.ended_at)
+        .filter(|c| c.proposed_set_id == req.proposed_set_id && c.ended_at_ms != 0)
+        .max_by_key(|c| c.ended_at_ms)
     {
         done.reps_left = answer as i32;
     }
@@ -754,8 +760,8 @@ pub fn apply_answer_rung_to_active(
     let Some(done) = workout_ref
         .completed_sets
         .iter()
-        .filter(|c| c.proposed_set_id == req.proposed_set_id && c.ended_at != 0)
-        .max_by_key(|c| c.ended_at)
+        .filter(|c| c.proposed_set_id == req.proposed_set_id && c.ended_at_ms != 0)
+        .max_by_key(|c| c.ended_at_ms)
     else {
         return;
     };
@@ -776,8 +782,8 @@ pub fn apply_answer_rung_to_active(
     let Some(done) = workout_ref
         .completed_sets
         .iter_mut()
-        .filter(|c| c.proposed_set_id == req.proposed_set_id && c.ended_at != 0)
-        .max_by_key(|c| c.ended_at)
+        .filter(|c| c.proposed_set_id == req.proposed_set_id && c.ended_at_ms != 0)
+        .max_by_key(|c| c.ended_at_ms)
     else {
         return;
     };
@@ -797,25 +803,31 @@ fn set_rung_rest(workout_ref: &mut WorkoutRecord, completed_set_id: &str, reps_l
     let Some(rung) = rung_of(workout_ref, completed_set_id) else {
         return;
     };
-    let Some((started_at, ended_at)) = workout_ref
+    let Some((started_at_ms, ended_at_ms)) = workout_ref
         .completed_sets
         .iter()
         .find(|c| c.id == completed_set_id)
-        .map(|c| (c.started_at, c.ended_at))
+        .map(|c| (c.started_at_ms, c.ended_at_ms))
     else {
         return;
     };
-    let rest_until = if reps_left == RepsLeft::FivePlus as i32 {
-        ended_at + 30
+    let rest_until_ms = if reps_left == RepsLeft::FivePlus as i32 {
+        ended_at_ms.saturating_add(30_000)
     } else {
-        usual_rest_until(&workout_ref.program, &rung, false, started_at, ended_at)
+        usual_rest_until(
+            &workout_ref.program,
+            &rung,
+            false,
+            started_at_ms,
+            ended_at_ms,
+        )
     };
     if let Some(done) = workout_ref
         .completed_sets
         .iter_mut()
         .find(|c| c.id == completed_set_id)
     {
-        done.rest_until = rest_until;
+        done.rest_until_ms = rest_until_ms;
     }
 }
 
@@ -833,7 +845,7 @@ fn rung_of(workout_ref: &WorkoutRecord, completed_set_id: &str) -> Option<Propos
     let done = workout_ref
         .completed_sets
         .iter()
-        .find(|c| c.id == completed_set_id && c.ended_at != 0)?;
+        .find(|c| c.id == completed_set_id && c.ended_at_ms != 0)?;
     workout_ref
         .proposed_sets
         .iter()
@@ -887,7 +899,7 @@ pub fn would_append(
         .count();
     let Some(done) = completed_sets
         .iter()
-        .find(|c| c.id == completed_set_id && c.ended_at != 0)
+        .find(|c| c.id == completed_set_id && c.ended_at_ms != 0)
     else {
         return Vec::new();
     };
@@ -1027,7 +1039,7 @@ fn done_rungs<'a>(
 ) -> impl Iterator<Item = (&'a CompletedSet, &'a ProposedSet, f32)> {
     completed_sets
         .iter()
-        .filter(|c| c.ended_at != 0)
+        .filter(|c| c.ended_at_ms != 0)
         .filter_map(move |c| {
             let rung = proposed_sets.iter().find(|s| {
                 s.id == c.proposed_set_id && s.exercise == exercise && s.calibration && !s.cancelled
@@ -1152,8 +1164,8 @@ mod tests {
             Workout {
                 id: "w1".to_string(),
                 name: "Test".to_string(),
-                start_time: 1_000,
-                end_time: 0,
+                started_at_ms: 1_000,
+                ended_at_ms: 0,
                 session_id: String::new(),
                 ..Default::default()
             },
@@ -1177,7 +1189,7 @@ mod tests {
                 proposed_set_id: set_id.to_string(),
                 actual_reps: reps,
                 actual_weight: weight,
-                completed_at: at,
+                completed_at_ms: at,
             },
             AppWeightUnit::Lb,
             &mut Ids::new(&Uuid::new_v4().to_string()),
@@ -1190,7 +1202,7 @@ mod tests {
             &SetStarted {
                 workout_id: "w1".to_string(),
                 proposed_set_id: set_id.to_string(),
-                started_at: at,
+                started_at_ms: at,
             },
         );
     }
@@ -1205,18 +1217,18 @@ mod tests {
         assert_eq!(snap.state, STATE_LIFTING);
         assert_eq!(snap.display_set.unwrap().id, "s1");
         assert_eq!(
-            snap.lifting_started_at, 1_000,
+            snap.lifting_started_at_ms, 1_000,
             "the timer counts up from Start"
         );
-        assert_eq!(snap.rest_until, 0);
+        assert_eq!(snap.rest_until_ms, 0);
 
         complete(&mut active, "s1", 5, 1_040);
         assert_eq!(
-            active.completed_sets[0].started_at, 1_000,
+            active.completed_sets[0].started_at_ms, 1_000,
             "the done set keeps its start"
         );
         assert!(
-            active.workout.lifting_set_id.is_empty() && active.workout.lifting_started_at == 0,
+            active.workout.lifting_set_id.is_empty() && active.workout.lifting_started_at_ms == 0,
             "Done ends the lifting"
         );
         assert_eq!(snapshot(&active, 1_050).state, STATE_RESTING);
@@ -1238,10 +1250,13 @@ mod tests {
         let mut active = active_with(vec![proposed("s1", 0, false), proposed("s2", 1, false)]);
         start(&mut active, "s1", 1_000);
         start(&mut active, "s1", 1_005);
-        assert_eq!(active.workout.lifting_started_at, 1_000, "a re-sent Start");
+        assert_eq!(
+            active.workout.lifting_started_at_ms, 1_000,
+            "a re-sent Start"
+        );
         start(&mut active, "s2", 1_010);
         assert_eq!(active.workout.lifting_set_id, "s2");
-        assert_eq!(active.workout.lifting_started_at, 1_010);
+        assert_eq!(active.workout.lifting_started_at_ms, 1_010);
     }
 
     #[test]
@@ -1258,7 +1273,7 @@ mod tests {
     fn a_done_set_never_started_has_no_start() {
         let mut active = active_with(vec![proposed("s1", 0, false), proposed("s2", 1, false)]);
         complete(&mut active, "s1", 5, 1_000);
-        assert_eq!(active.completed_sets[0].started_at, 0);
+        assert_eq!(active.completed_sets[0].started_at_ms, 0);
     }
 
     // ── CompleteSet ─────────────────────────────────────────────────────────
@@ -1271,7 +1286,7 @@ mod tests {
         assert_eq!(active.completed_sets.len(), 1);
         let c = &active.completed_sets[0];
         assert_eq!(c.proposed_set_id, "s1");
-        assert_eq!(c.ended_at, 2_040);
+        assert_eq!(c.ended_at_ms, 2_040);
         assert_eq!(c.actual_reps, 5);
     }
 
@@ -1280,7 +1295,7 @@ mod tests {
         for reps in [5, 3] {
             let mut active = active_with(vec![proposed("s1", 0, false), proposed("s2", 1, false)]);
             complete(&mut active, "s1", reps, 2_000);
-            assert_eq!(active.completed_sets[0].rest_until, 2_000 + 180);
+            assert_eq!(active.completed_sets[0].rest_until_ms, 2_000 + 180_000);
         }
     }
 
@@ -1298,8 +1313,8 @@ mod tests {
             .find(|c| c.proposed_set_id == "s2")
             .unwrap();
         assert_eq!(
-            last.rest_until,
-            2_300 + Program::builtin().end_of_exercise_rest_seconds,
+            last.rest_until_ms,
+            2_300 + Program::builtin().end_of_exercise_rest_seconds * 1000,
             "the exercise's final set should use the short rest"
         );
     }
@@ -1315,12 +1330,12 @@ mod tests {
 
     // ── Any set, any order: warmups are never removed ───────────────────────
 
-    fn snap_at(active: &WorkoutRecord, now: i64) -> WorkoutStateSnapshot {
+    fn snap_at(active: &WorkoutRecord, now_ms: i64) -> WorkoutStateSnapshot {
         workout_state_snapshot(
             &active.workout,
             &active.proposed_sets,
             &active.completed_sets,
-            now,
+            now_ms,
         )
     }
 
@@ -1357,8 +1372,8 @@ mod tests {
         let mut active = active_with(vec![proposed("w1", 0, true), proposed("s1", 1, false)]);
         complete(&mut active, "s1", 5, 2_000);
         assert_eq!(
-            active.completed_sets[0].rest_until,
-            2_000 + Program::builtin().end_of_exercise_rest_seconds,
+            active.completed_sets[0].rest_until_ms,
+            2_000 + Program::builtin().end_of_exercise_rest_seconds * 1000,
             "the exercise is finished: its warmup was moved past"
         );
     }
@@ -1522,32 +1537,32 @@ mod tests {
         );
         assert_eq!(snap.state, STATE_RESTING);
         assert_eq!(snap.display_set.unwrap().id, "s2");
-        assert_eq!(snap.rest_until, 2_040 + 180);
+        assert_eq!(snap.rest_until_ms, 2_040 + 180_000);
 
         // Rest expires: yapping until set 2 is done, counting up from the rest end.
         let snap = workout_state_snapshot(
             &active.workout,
             &active.proposed_sets,
             &active.completed_sets,
-            9_000,
+            200_000,
         );
         assert_eq!(snap.state, STATE_YAPPING);
         assert_eq!(snap.display_set.unwrap().id, "s2");
         assert_eq!(
-            snap.rest_until,
-            2_040 + 180,
+            snap.rest_until_ms,
+            2_040 + 180_000,
             "yapping carries the rest end so its count-up survives a reload"
         );
 
         // Finish the final set: done immediately, no lingering rest state that
         // could re-offer the just-finished set (dev regression: the last set was
         // logged 10× because rest fell back to it).
-        complete(&mut active, "s2", 5, 9_140);
+        complete(&mut active, "s2", 5, 200_140);
         let snap = workout_state_snapshot(
             &active.workout,
             &active.proposed_sets,
             &active.completed_sets,
-            9_150,
+            200_150,
         );
         assert_eq!(
             snap.state, STATE_ALL_DONE,
@@ -1602,12 +1617,12 @@ mod tests {
         .unwrap();
     }
 
-    fn snapshot(active: &WorkoutRecord, now: i64) -> WorkoutStateSnapshot {
+    fn snapshot(active: &WorkoutRecord, now_ms: i64) -> WorkoutStateSnapshot {
         workout_state_snapshot(
             &active.workout,
             &active.proposed_sets,
             &active.completed_sets,
-            now,
+            now_ms,
         )
     }
 
@@ -1616,13 +1631,13 @@ mod tests {
         let mut active = active_with(vec![proposed("s1", 0, false), proposed("s2", 1, false)]);
         complete(&mut active, "s1", 5, 2_000);
         let id = done_id(&active, "s1");
-        assert_eq!(active.completed_sets[0].rest_until, 2_180);
+        assert_eq!(active.completed_sets[0].rest_until_ms, 182_000);
 
-        // Reps and weight change; the rest stays anchored at ended_at.
+        // Reps and weight change; the rest stays anchored at ended_at_ms.
         edit(&mut active, &id, 3, 125.0);
         let c = &active.completed_sets[0];
         assert_eq!((c.actual_reps, c.actual_weight), (3, 125.0));
-        assert_eq!(c.rest_until, 2_180);
+        assert_eq!(c.rest_until_ms, 182_000);
 
         // The exercise's final set keeps the short between-exercise rest.
         complete(&mut active, "s2", 5, 2_400);
@@ -1630,8 +1645,8 @@ mod tests {
         edit(&mut active, &last, 2, 135.0);
         let c = active.completed_sets.iter().find(|c| c.id == last).unwrap();
         assert_eq!(
-            c.rest_until,
-            2_400 + Program::builtin().end_of_exercise_rest_seconds
+            c.rest_until_ms,
+            2_400 + Program::builtin().end_of_exercise_rest_seconds * 1000
         );
     }
 
@@ -1747,7 +1762,7 @@ mod tests {
             "spliced in ahead of bench"
         );
         assert_eq!(
-            active.completed_sets[0].rest_until, 2_030,
+            active.completed_sets[0].rest_until_ms, 32_000,
             "easy rests 30 s"
         );
     }
@@ -2240,7 +2255,7 @@ mod tests {
             vec![(WeightChangeCause::Correction, 135.0, 125.0)]
         );
         let change = &active.exercise_logs[0].changes[0];
-        assert_eq!((change.at, change.from_set_id.as_str()), (9_000, "s1"));
+        assert_eq!((change.at_ms, change.from_set_id.as_str()), (9_000, "s1"));
         assert_eq!(
             active.planned_weight("squat"),
             135.0,

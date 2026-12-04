@@ -19,7 +19,7 @@ use std::collections::HashMap;
 //     followed from what they push (ServerDb::follow_session). Ending it is
 //     leaving with it on show a while; the others are out at once.
 //   - Idle: a member whose workout in the session (or, before one, whose
-//     joining) is SHOWN_FOR_SECONDS old is out, written when first noticed
+//     joining) is SHOWN_FOR_MS old is out, written when first noticed
 //     (get_user_current_session), so nothing they do later lands in it.
 //   - LeaveCurrentSession: out and off show at once.
 //
@@ -204,7 +204,7 @@ impl MultiplayerService for ServerMultiplayerService {
             .into_iter()
             .collect();
         let mut partners = Vec::with_capacity(rows.len());
-        for (partner_id, sessions_together, last_trained_at) in rows {
+        for (partner_id, sessions_together, last_trained_at_ms) in rows {
             if let Some(user) = self
                 .db
                 .get_user(&partner_id)
@@ -214,7 +214,7 @@ impl MultiplayerService for ServerMultiplayerService {
                 partners.push(TrainingPartner {
                     user: Some(as_seen_by_others(user)),
                     sessions_together: sessions_together as i32,
-                    last_trained_at,
+                    last_trained_at_ms,
                     can_suggest_to_me: mine.contains(&partner_id),
                     lets_me_suggest: theirs.contains(&partner_id),
                 });
@@ -279,7 +279,7 @@ impl MultiplayerService for ServerMultiplayerService {
             .map_err(internal_error)?
             .map(|u| u.name)
             .unwrap_or_default();
-        let now = crate::time::now_unix();
+        let now = crate::time::now_ms();
         let event_id = uuid::Uuid::new_v4().to_string();
         let mut account = self
             .db
@@ -371,7 +371,7 @@ impl MultiplayerService for ServerMultiplayerService {
             .db
             .get_join_request(
                 &req.request_id,
-                now_unix() - crate::db::JOIN_REQUEST_TTL_SECONDS,
+                crate::time::now_ms() - crate::db::JOIN_REQUEST_TTL_MS,
             )
             .await
             .map_err(internal_error)?
@@ -411,7 +411,7 @@ pub(super) async fn current_session(db: &ServerDb, user_id: &str) -> ServerResul
         return Ok(Session::default());
     };
     let mut members = Vec::new();
-    for (member, joined_at, ended_at) in db
+    for (member, joined_at_ms, ended_at_ms) in db
         .session_roster(&session_id)
         .await
         .map_err(internal_error)?
@@ -422,8 +422,8 @@ pub(super) async fn current_session(db: &ServerDb, user_id: &str) -> ServerResul
         if let Some(user) = db.get_user(&member).await.map_err(internal_error)? {
             members.push(SessionMember {
                 user: Some(as_seen_by_others(user)),
-                joined_at,
-                ended_at,
+                joined_at_ms,
+                ended_at_ms,
             });
         }
     }
@@ -439,18 +439,18 @@ pub(super) async fn join_requests(
     db: &ServerDb,
     user_id: &str,
 ) -> ServerResult<GetJoinRequestsResponse> {
-    let since = now_unix() - crate::db::JOIN_REQUEST_TTL_SECONDS;
+    let since = crate::time::now_ms() - crate::db::JOIN_REQUEST_TTL_MS;
     let rows = db
         .list_incoming_join_requests(user_id, since)
         .await
         .map_err(internal_error)?;
     let mut requests = Vec::with_capacity(rows.len());
-    for (request_id, from_id, created_at) in rows {
+    for (request_id, from_id, created_at_ms) in rows {
         if let Some(user) = db.get_user(&from_id).await.map_err(internal_error)? {
             requests.push(JoinRequest {
                 request_id,
                 from_user: Some(as_seen_by_others(user)),
-                created_at,
+                created_at_ms,
             });
         }
     }

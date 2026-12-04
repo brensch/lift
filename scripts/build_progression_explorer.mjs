@@ -168,7 +168,6 @@ tr.flagged.violation td { background: var(--signal-soft); }
 .chip.TIME_OFF { border-color: var(--effort); background: var(--effort-soft); }
 .chip.FIRST_TIME { border-color: var(--resting); background: var(--resting-soft); }
 .chip.USER_SET { border-color: var(--ink); border-width: 2px; }
-.chip.SETS_FROM_TIME { color: var(--muted); }
 .chip.WEIGHT_UP, .chip.REPS_UP { border-color: var(--signal); background: var(--signal-soft); }
 .chip.WEIGHT_DOWN, .chip.REPS_DOWN { border-color: var(--yapping); background: var(--yapping-soft); }
 .chip.SAME_AS_LAST { border-color: var(--muted); background: var(--ground); }
@@ -223,7 +222,7 @@ td.won { font-weight: 700; }
       <li><b>First time</b> (FIRST_TIME): a calibration ramp of 5-rep sets from 60% of the starting weight the strength slider gave, about +10% a rung, up to six rungs. After a rung done in full the lifter can answer how many more they could have done: 0–1 ends the ramp there, 2–4 and 5+ climb to where the max they imply leaves a rep in reserve on five (never less than +10%; 5+, counted as 8 in reserve, jumps about a fifth). A rung under three reps was too heavy (marked ↓): it steps the ramp down a fifth, never back to a rung already done in full, and gives no max. A rung missed with 3–4 reps, a rung answered 0–1, or the sixth gives the max and the working sets follow from it.</li>
       <li><b>Override</b> (USER_SET): a weight × reps (optionally sets) from the template editor becomes the max that prescribes it; the progression carries on from there.</li>
       <li><b>Classes.</b> Heavy barbell compounds 5–8 reps, 3:00 rest, a warmup ladder. Other loaded lifts 8–12 reps, 2:00. Bodyweight and core 5–15 reps, 1:30.</li>
-      <li><b>Sets from the time budget</b> (SETS_FROM_TIME, default 60 min): every lift gets 2 sets, then one at a time up to 5 to the lift whose muscles are furthest below 10 hard sets this week, until the next set would pass the budget. A set costs 40 s plus the class's rest, warmups 4 min, moving between lifts 2 min, until ten of the lifter's own timings of a kind replace the default. If two sets each do not fit, the card says how long the workout needs.</li>
+      <li><b>Sets.</b> Each lift gets its rule's sets, else <code>sets.per_lift</code> (3), between <code>sets.min</code> and <code>sets.max</code>. The estimated minutes are the plan's: a set costs 40 s plus the class's rest, warmups 4 min, moving between lifts 2 min, until ten of the lifter's own timings of a kind replace the default.</li>
       <li><b>Against last time</b> (the first reason): heavier (WEIGHT_UP), lighter (WEIGHT_DOWN), more reps (REPS_UP), fewer (REPS_DOWN) or the same (SAME_AS_LAST) than the lift's last session, and why: every rep hit, a rep missed, stopped early, time off, or the number of sets (when last time's sets would have moved it another way).</li>
       <li><b>Weight and reps from the max.</b> Stay at the last weight for as many reps as the max covers across the planned sets (one rep in reserve, half a rep more per extra set); past the top of the range, one weight step up; short of the bottom, down to the heaviest weight it covers at the bottom.</li>
     </ul>
@@ -277,7 +276,6 @@ td.won { font-weight: 700; }
   var VERSUS = ['WEIGHT_UP', 'WEIGHT_DOWN', 'REPS_UP', 'REPS_DOWN', 'SAME_AS_LAST'];
   function reasonChip(lift, r, unit) {
     var arrow;
-    if (r.kind === 'SETS_FROM_TIME') arrow = r.before + '→' + r.after + ' sets';
     else if (r.kind === 'FIRST_TIME') arrow = lift.bodyweight ? '' : 'ramp ' + r.after + ' ' + unit;
     else if (VERSUS.indexOf(r.kind) >= 0) arrow = maxText(lift, r.before, unit) + ' → ' + maxText(lift, r.after, unit);
     else arrow = (r.before ? maxText(lift, r.before, unit) : '—') + ' → ' + maxText(lift, r.after, unit);
@@ -405,29 +403,25 @@ td.won { font-weight: 700; }
     };
     var rows = sc.sessions.map(function (s) {
       var flagged = sc.flags.some(function (f) { return f.session === s.n && f.exercise == null && f.severity !== 'info'; });
-      var needs = s.needs_minutes != null ? ' <span class="note">needs ' + s.needs_minutes + ' min</span>' : '';
       return '<tr' + (flagged ? ' class="flagged"' : '') + '><td class="num">' + s.n + '</td><td class="mono date">' + esc(s.date) +
-        '</td><td>' + s.template + '</td><td class="num">' + s.budget_minutes + '</td><td class="num">' + s.estimated_minutes + needs +
+        '</td><td>' + s.template + '</td><td class="num">' + s.estimated_minutes +
         '</td><td class="num">' + s.actual_minutes + '</td><td class="nowrap">' + esc(names(s)) + '</td><td class="mono note nowrap">' +
         'set ' + s.costs.set_seconds + 's · rest ' + s.costs.rest_heavy + '/' + s.costs.rest_standard + '/' + s.costs.rest_bodyweight +
         's · warmups ' + s.costs.warmup_seconds + 's · move ' + s.costs.between_seconds + 's</td><td class="note">' + esc(s.note) + '</td></tr>';
     }).join('');
-    return '<div class="panel"><h3>Workouts</h3><p class="note">Budget, the plan\\'s estimate and the clock, in minutes; the sets each lift was given; the timings the estimate used (heavy/standard/bodyweight rest).</p><div class="scroll"><table><thead><tr><th class="num">#</th><th>Date</th><th>Tpl</th><th class="num">Budget</th><th class="num">Est.</th><th class="num">Took</th><th>Sets</th><th>Timings</th><th>Note</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+    return '<div class="panel"><h3>Workouts</h3><p class="note">The plan\\'s estimate and the clock, in minutes; the sets each lift was given; the timings the estimate used (heavy/standard/bodyweight rest).</p><div class="scroll"><table><thead><tr><th class="num">#</th><th>Date</th><th>Tpl</th><th class="num">Est.</th><th class="num">Took</th><th>Sets</th><th>Timings</th><th>Note</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
   }
 
   function previewTable(sc) {
     if (!sc.previews.length) return '';
     var rows = sc.previews.map(function (p) {
-      var over = p.needs_minutes != null;
-      return '<tr' + (over ? ' class="flagged"' : '') + '><td>' + esc(p.template) + '</td><td class="num">' + p.budget_minutes +
-        '</td><td class="num">' + p.estimated_minutes + '</td><td class="num">' + p.max_minutes + '</td><td>' +
-        (over ? 'needs ' + p.needs_minutes + ' min' : p.capped ? 'the longest it gets (+ off)' : 'fits') + '</td><td class="mono">' +
+      return '<tr><td>' + esc(p.template) + '</td><td class="num">' + p.estimated_minutes + '</td><td class="mono">' +
         p.lifts.map(function (l) {
           var lift = liftOf(sc, l.exercise) || { name: l.exercise.toLowerCase().replace(/_/g, ' ') };
           return esc(lift.name) + ' ' + l.sets + '×' + l.reps;
         }).join(' · ') + '</td></tr>';
     }).join('');
-    return '<div class="panel"><h3>Home preview by budget</h3><p class="note">After the last session, each template as Home would plan it at each budget: the sets every lift gets and the estimated minutes. Where two sets each do not fit, the card says how long it needs; at or past the longest it gets (every free lift at five sets, Max), the card says so and + is off.</p><div class="scroll"><table class="narrow"><thead><tr><th>Template</th><th class="num">Budget</th><th class="num">Est.</th><th class="num">Max</th><th>Card</th><th>Sets per lift</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+    return '<div class="panel"><h3>Home preview</h3><p class="note">After the last session, each template as Home would plan it: the sets every lift gets and the estimated minutes.</p><div class="scroll"><table class="narrow"><thead><tr><th>Template</th><th class="num">Est.</th><th>Sets per lift</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
   }
 
   function liftPanel(sc, lift) {

@@ -29,23 +29,25 @@ graph LR
 template edited, a setting changed. An event is a fact, stored and synced as JSON:
 
 ```json
-{"seq":12,"id":"9b1c…","at":1793680431,"SetCompleted":{"workout_id":"…","proposed_set_id":"…","actual_reps":5,"actual_weight":135.0,"completed_at":1793680431}}
+{"seq":12,"id":"9b1c…","at_ms":1793680431250,"SetCompleted":{"workout_id":"…","proposed_set_id":"…","actual_reps":5,"actual_weight":135.0,"completed_at_ms":1793680431250}}
 ```
 
 - `seq` — its place in the account's history, given by the server: 1, 2,
   3…, no gaps. 0 while it is only on the device that recorded it.
 - `id` — random, made by the device. Every id the event creates (the
   workout, its sets, a template) is derived from it (`core/src/ids.rs`).
-- `at` — the device's clock when it happened. The fold never reads a clock.
-- the fact — one of the `Fact` variants, named by its key.
+- `at_ms` — the device's clock when it happened, unix ms. The fold never
+  reads a clock.
+- the fact — one of the `Fact` variants, named by its key. A field at its
+  default is not written (`crate::is_default`), and reads back as it.
 
 A fact is what the rules decided, never the request that led to it:
 `WorkoutStarted` carries every lift's decision (sets, reps, weight, the max
 and the reasons) and the program's rules it lays its sets out by,
 `Onboarded` the starting weights and the workouts copied from the library
 as they were, `ProgramSet` the whole program document, every time is
-filled in. The fold lays those out; it never plans and never consults the
-library, so a change to the rules, or to the app's requests, changes
+filled in (unix ms, in a field named `*_ms`). The fold lays those out; it
+never plans and never consults the library, so a change to the rules, or to the app's requests, changes
 nothing already recorded. The protos are only the API: facts hold proto
 messages (a decision, a starting weight) but are not messages themselves.
 
@@ -69,19 +71,24 @@ it:
   would leave the program invalid folds as nothing.
 
 A workout records the program it was planned under: `WorkoutStarted`
-carries `program_id` (the `ProgramSet` event's id, `""` for the built-in)
-and `rules`, the part of that program laying its sets out reads (the
+carries `rules`, the part of that program laying its sets out reads (the
 estimate, warmups, calibration, equipment and the workout's own exercise
 definitions). `ExercisesAdded` carries the added lifts' `definitions` the
 same way. So a workout folds the same on a session partner's phone, which
 holds only that workout's events, and on a replay where a program set
 elsewhere was placed before a workout started offline.
 
-Facts are only ever added to. A field may be added (old events take its
-default); one renamed or removed — in a fact, or in a proto message a fact
-holds — would stop stored events reading, and `core/tests/stored_events.rs`
-fails on it: it reads `core/tests/testdata/stored_events.json`, one of every
-fact as an earlier core wrote it, and needs a new fact added there.
+A field may be added to a fact freely (old events take its default). A
+change to a fact's shape — a field renamed or dropped, in a fact or in a
+proto message a fact holds — is a step in `core/src/rewrite.rs`, which
+moves what is stored to the new shape, and a `MIN_APP_VERSION` bump in the
+same release, so no app writes the old shape again. The server runs a
+pending rewrite once over every account at startup
+([below](#on-the-server)); the phone runs it over the events it still
+holds unsent, and is sent the rest again. `core/tests/stored_events.rs`
+reads `core/tests/testdata/stored_events.json`, one of every fact as the
+core writes it, and fails on a shape that no longer reads; a new fact goes
+there.
 
 A new kind of fact is safe for older apps: one they don't know is kept as it
 came (`Fact::Unknown`) and folds as nothing, so they carry on syncing and
@@ -157,8 +164,11 @@ history and forward N sessions; nothing is recorded) and `ListExercises`
   zstd). The server's account (and so a base the server sent) leaves heart
   rate out; a finished workout's chart the phone has none for comes from
   `WorkoutService.GetWorkoutHeartRate`.
-- A file from an earlier format (`PRAGMA user_version` below the store's
-  `FORMAT`) is moved forward on opening (see `Store::open`).
+- A file from an earlier format (`PRAGMA user_version` other than the
+  store's `FORMAT`, 4) keeps only whose it is and its pending events, moved
+  to the current shape by `core/src/rewrite.rs`; the base and placed
+  events are dropped and the server sends the account again
+  (`Store::open`).
 - The account is the user's: Settings → Export writes the file with the
   readable tables of `core/src/projection.rs` beside it (every workout, set
   and lift's decision as plain tables). Only an export has those tables.
@@ -191,8 +201,7 @@ order of an account's events; the phone records without waiting for it.
 - **Other rules:** a phone folding by other rules than the server's (the
   release going out while the new one waits in review, or a new app before
   its backend) can't read the server's snapshot, but folds events like any:
-  it gets the events after its last from the files, as an app from before
-  snapshots does, and folds them itself. Only a history that parted from
+  it gets the events after its last from the files and folds them itself. Only a history that parted from
   the server's (its last event isn't the server's at that seq) can't be
   caught up so: that phone is told `app_update_required`. A phone whose
   base is by older rules than its own (just updated) opens from nothing;
@@ -248,14 +257,23 @@ The ledger (`src/db/ledger/`) keeps the accounts:
   with the events folded on) into SQLite, with the files' index
   (`event_files`, `heart_rate_files`), in one transaction. A file the index
   doesn't name is a write that never committed, set aside at start.
+- **A rewrite** (a stored shape changed, `core/src/rewrite.rs`) runs once
+  at startup, before anything is served, when `ledger_rewrites` names one
+  not done (`Ledger::rewrite`): every account's events are read from the
+  files the index names, written again in the new shape (numbered from 1)
+  as new files under `events/rewrite/`, and in one transaction the index
+  points at those, each snapshot is folded from them and the rewrite is
+  marked done. The old files, no longer indexed, are then set aside under
+  `events/orphaned/`. A crash before the commit leaves the old index
+  whole, and the rewrite runs again.
 - **Reads** (the website's `WorkoutService` and `SettingsService`, an
   assistant's MCP tools, the admin page) restore the snapshot, fold the
   events held on top, answer with the core's `View` (the same code as the
   phone) and drop it: a set done a moment ago is in the answer.
   `set_program` writes through the core's `Call` like a phone.
 - **The event files** are read only to fold an account again after a
-  release changes the rules (its snapshot is by other ones), for apps from
-  before snapshots catching up, and by compaction, which merges a closed
+  release changes the rules (its snapshot is by other ones), for a phone
+  folding by other rules catching up, by a rewrite, and by compaction, which merges a closed
   hour's batch files into one and a closed day's into one
   (`src/db/ledger/compact.rs`). The layout is Hive's, so DuckDB reads it
   as it is: `read_parquet('events/**/*.parquet', hive_partitioning=true)`.

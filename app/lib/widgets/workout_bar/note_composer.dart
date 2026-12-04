@@ -64,7 +64,7 @@ class _NoteComposerState extends State<NoteComposer> {
     String? setLine() {
       if (set == null) return null;
       final done = wp.completedSets
-          .where((c) => c.proposedSetId == set.id && c.endedAt > 0)
+          .where((c) => c.proposedSetId == set.id && c.endedAtMs > 0)
           .firstOrNull;
       final asDone = done == null
           ? set

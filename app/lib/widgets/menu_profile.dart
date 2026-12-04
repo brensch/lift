@@ -1,7 +1,6 @@
-/// The top of the menu: you, as a banner in your colour with your emoji,
-/// and under it your totals across every finished workout — how many, how
-/// long, and that time split into lifting, resting and yapping. Tap the
-/// banner to edit your profile.
+/// The menu's own parts: you at the top, as a banner in your colour with
+/// your emoji (tap to edit your profile), and under it your lifetime
+/// totals.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -14,14 +13,79 @@ import '../providers/auth_provider.dart';
 import '../services/workout_service.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
+import 'common/flat.dart';
+import 'split_bar.dart';
 
-class MenuProfile extends StatefulWidget {
+class MenuProfile extends StatelessWidget {
   final VoidCallback onEditProfile;
 
   const MenuProfile({super.key, required this.onEditProfile});
 
   @override
-  State<MenuProfile> createState() => _MenuProfileState();
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final auth = context.watch<AuthProvider>();
+    final bannerColor = profileColorFromHex(auth.profileColorHex);
+    return // You, as the workout's status box has you: your emoji on a block of
+    // your colour, your name beside it. Tap to edit your profile.
+    Material(
+      color: t.panel,
+      child: InkWell(
+        onTap: onEditProfile,
+        child: Container(
+          height: 56,
+          decoration: BoxDecoration(
+            border: Border.symmetric(horizontal: BorderSide(color: t.hairline)),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                width: 56,
+                alignment: Alignment.center,
+                color: bannerColor,
+                child: Text(
+                  normalizedProfileEmoji(auth.profileEmoji),
+                  style: TextStyle(fontSize: t.size.display, height: 1),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    auth.username ?? '',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: t.size.titleLg,
+                      fontWeight: t.weight.bold,
+                      color: t.text,
+                    ),
+                  ),
+                ),
+              ),
+              // Says the row edits your profile.
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Icon(AppIcons.edit, size: t.size.title, color: t.muted),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Your totals across every finished workout, under a Lifetime heading:
+/// how many, how long, and that time split into lifting, resting and
+/// yapping. Under the banner, at the top of the menu.
+class MenuLifetime extends StatefulWidget {
+  const MenuLifetime({super.key});
+
+  @override
+  State<MenuLifetime> createState() => _MenuLifetimeState();
 }
 
 class _Totals {
@@ -40,7 +104,7 @@ class _Totals {
   );
 }
 
-class _MenuProfileState extends State<MenuProfile> {
+class _MenuLifetimeState extends State<MenuLifetime> {
   /// The last totals loaded and whose they are, so reopening the menu
   /// shows them at once, and never someone else's after a logout.
   static (String?, _Totals)? _cached;
@@ -61,14 +125,21 @@ class _MenuProfileState extends State<MenuProfile> {
       final all = await context
           .read<WorkoutServiceWrapper>()
           .listWorkoutSummaries();
-      var seconds = 0, lifting = 0, resting = 0, yapping = 0;
+      // Summed in ms, kept in whole seconds.
+      var duration = 0, lifting = 0, resting = 0, yapping = 0;
       for (final w in all) {
-        seconds += w.summary.durationSeconds.toInt();
-        lifting += w.summary.liftingSeconds.toInt();
-        resting += w.summary.restingSeconds.toInt();
-        yapping += w.summary.yappingSeconds.toInt();
+        duration += w.summary.durationMs.toInt();
+        lifting += w.summary.liftingMs.toInt();
+        resting += w.summary.restingMs.toInt();
+        yapping += w.summary.yappingMs.toInt();
       }
-      final totals = _Totals(all.length, seconds, lifting, resting, yapping);
+      final totals = _Totals(
+        all.length,
+        duration ~/ 1000,
+        lifting ~/ 1000,
+        resting ~/ 1000,
+        yapping ~/ 1000,
+      );
       _cached = (userId, totals);
       if (mounted) setState(() => _totals = totals);
     } catch (e) {
@@ -79,18 +150,19 @@ class _MenuProfileState extends State<MenuProfile> {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final auth = context.watch<AuthProvider>();
     final totals = _totals;
 
-    // A figure under its label, in the cells of a row split by hairlines.
+    // A figure under its label, in the cells of a row split by hairlines:
+    // big, as the menu's headline.
     Widget cell(
       String label,
       String value, {
       Color? color,
+      bool big = false,
       bool last = false,
     }) => Expanded(
       child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 6, 8, 8),
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 14),
         decoration: BoxDecoration(
           border: Border(
             right: last ? BorderSide.none : BorderSide(color: t.hairline),
@@ -99,21 +171,22 @@ class _MenuProfileState extends State<MenuProfile> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              label,
-              maxLines: 1,
-              style: t.label(color: color).copyWith(fontSize: t.size.small),
-            ),
-            Text(
-              value,
-              maxLines: 1,
-              softWrap: false,
-              style: t.mono(
-                TextStyle(
-                  fontSize: t.size.title,
-                  fontWeight: t.weight.bold,
-                  color: t.text,
-                  height: 1.2,
+            Text(label, maxLines: 1, style: t.label(color: color)),
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                value,
+                maxLines: 1,
+                softWrap: false,
+                style: t.mono(
+                  TextStyle(
+                    fontSize: big ? t.size.displayLg : t.size.headline,
+                    fontWeight: t.weight.heavy,
+                    color: t.text,
+                    height: 1.05,
+                  ),
                 ),
               ),
             ),
@@ -134,112 +207,33 @@ class _MenuProfileState extends State<MenuProfile> {
       ),
     );
 
-    final bannerColor = profileColorFromHex(auth.profileColorHex);
-
     String show(int Function(_Totals) f, String Function(int) fmt) =>
         totals == null ? '–' : fmt(f(totals));
-
-    // How your time splits, as one bar in the stages' colours: each as wide
-    // as its share. Even thirds until there is time to split.
-    final split = [
-      (t.lifting, totals?.lifting ?? 0),
-      (t.resting, totals?.resting ?? 0),
-      (t.yapping, totals?.yapping ?? 0),
-    ];
-    final timed = split.fold<int>(0, (sum, part) => sum + part.$2) > 0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // You, as the workout's status box has you: your emoji on a block of
-        // your colour, your name beside it. Tap to edit your profile.
-        Material(
-          color: t.panel,
-          child: InkWell(
-            onTap: widget.onEditProfile,
-            child: Container(
-              height: 56,
-              decoration: BoxDecoration(
-                border: Border.symmetric(
-                  horizontal: BorderSide(color: t.hairline),
-                ),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                    width: 56,
-                    alignment: Alignment.center,
-                    color: bannerColor,
-                    child: Text(
-                      normalizedProfileEmoji(auth.profileEmoji),
-                      style: TextStyle(fontSize: t.size.display, height: 1),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        auth.username ?? '',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: t.size.titleLg,
-                          fontWeight: t.weight.bold,
-                          color: t.text,
-                        ),
-                      ),
-                    ),
-                  ),
-                  // Says the row edits your profile.
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Icon(
-                      AppIcons.edit,
-                      size: t.size.title,
-                      color: t.muted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        row([
-          cell('Workouts', show((x) => x.workouts, (v) => '$v')),
-          cell('Time', show((x) => x.seconds, formatDurationShort), last: true),
-        ]),
+        FlatHeading(copy.menu.lifetime),
         row([
           cell(
-            copy.workout.lifting,
-            show((x) => x.lifting, formatDurationShort),
-            color: t.lifting,
+            copy.menu.workouts,
+            show((x) => x.workouts, (v) => '$v'),
+            big: true,
           ),
           cell(
-            copy.workout.resting,
-            show((x) => x.resting, formatDurationShort),
-            color: t.resting,
-          ),
-          cell(
-            copy.workout.yapping,
-            show((x) => x.yapping, formatDurationShort),
-            color: t.yapping,
+            copy.menu.time,
+            show((x) => x.seconds, formatDurationShort),
+            big: true,
             last: true,
           ),
         ]),
-        // Under the three, so their dividers run up to the line above.
-        SizedBox(
-          height: 6,
-          child: Row(
-            children: [
-              for (final (color, seconds) in split)
-                Expanded(
-                  flex: timed ? seconds.clamp(1, 1 << 30) : 1,
-                  child: ColoredBox(color: color),
-                ),
-            ],
-          ),
+        SplitBar(
+          parts: [
+            (copy.workout.lifting, totals?.lifting ?? 0, t.lifting),
+            (copy.workout.resting, totals?.resting ?? 0, t.resting),
+            (copy.workout.yapping, totals?.yapping ?? 0, t.yapping),
+          ],
+          format: formatDurationShort,
         ),
       ],
     );

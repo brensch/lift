@@ -18,6 +18,7 @@ import 'common/flat.dart';
 import '../theme/theme_spec.dart';
 import '../logic/session_state.dart';
 import 'participant_ticker.dart';
+import 'seconds_builder.dart';
 import '../theme/app_icons.dart';
 
 String _shareUrl(String inviteToken) =>
@@ -97,12 +98,12 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
     final label = sessions == 1
         ? copy.multiplayer.sessionsOne
         : copy.multiplayer.sessions.replaceAll('{n}', '$sessions');
-    return '$label · ${_relativeDay(p.lastTrainedAt.toInt())}';
+    return '$label · ${_relativeDay(p.lastTrainedAtMs.toInt())}';
   }
 
-  String _relativeDay(int unixSeconds) {
-    if (unixSeconds <= 0) return copy.multiplayer.recently;
-    final then = DateTime.fromMillisecondsSinceEpoch(unixSeconds * 1000);
+  String _relativeDay(int atMs) {
+    if (atMs <= 0) return copy.multiplayer.recently;
+    final then = DateTime.fromMillisecondsSinceEpoch(atMs);
     final days = DateTime.now().difference(then).inDays;
     if (days <= 0) return copy.multiplayer.today;
     if (days == 1) return copy.multiplayer.yesterday;
@@ -135,11 +136,16 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
           topLine: false,
           children: [
             for (final p in participants)
-              Builder(
-                builder: (_) {
+              // Its stage turns over when their rest runs out.
+              SecondsBuilder(
+                origins: stageOrigins(
+                  p.hasStateSnapshot() ? p.stateSnapshot : null,
+                ),
+                builder: (_, nowMs) {
                   final status = describeParticipantStatus(
                     p,
                     tokens: context.tokens,
+                    nowMs: nowMs,
                   );
                   final set = status.proposedSet;
                   final unit = context.watch<SettingsProvider>().weightUnit;

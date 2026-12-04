@@ -11,7 +11,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:schlift/gen/workout/v1/wearable.pb.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/theme/app_theme.dart';
 import 'package:schlift/theme/schlift_spec.dart';
@@ -26,8 +25,8 @@ void main() {
   const lengthSec = 45 * 60;
   final samples = [
     for (var t = 0; t <= lengthSec; t += 5)
-      HeartRateSample(
-        sampledAt: Int64((startSec + t) * 1000),
+      WorkoutHeartRatePoint(
+        sampledAtMs: Int64((startSec + t) * 1000),
         bpm: 95 + 45 * (0.5 + 0.5 * sin(t / 90.0)),
       ),
   ];
@@ -35,9 +34,9 @@ void main() {
     for (var t = 120; t < lengthSec; t += 240)
       // 40 s lifting, 150 s rest, then 50 s over rest before the next set.
       CompletedSet(
-        startedAt: Int64(startSec + t),
-        endedAt: Int64(startSec + t + 40),
-        restUntil: Int64(startSec + t + 190),
+        startedAtMs: Int64((startSec + t) * 1000),
+        endedAtMs: Int64((startSec + t + 40) * 1000),
+        restUntilMs: Int64((startSec + t + 190) * 1000),
       ),
   ];
 
@@ -59,7 +58,7 @@ void main() {
                 child: HeartRateChart(
                   heartRateSamples: samples,
                   completedSets: sets,
-                  workoutStartTime: Int64(startSec),
+                  workoutStartedAtMs: Int64(startSec * 1000),
                   now: DateTime.fromMillisecondsSinceEpoch(
                     (startSec + lengthSec) * 1000,
                   ),

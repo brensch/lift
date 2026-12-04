@@ -1,7 +1,7 @@
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:health/health.dart';
-import '../gen/workout/v1/wearable.pb.dart';
+import '../gen/workout/v1/workout.pb.dart';
 import 'app_logger.dart';
 
 class HeartRateZoneProfile {
@@ -238,7 +238,7 @@ class HealthService {
 
   static Future<void> writeHeartRateSamples({
     required String workoutId,
-    required List<HeartRateSample> samples,
+    required List<WorkoutHeartRatePoint> samples,
   }) async {
     if (samples.isEmpty || !_available) return;
 
@@ -246,15 +246,24 @@ class HealthService {
     await health.configure();
 
     // Heart-rate write access is part of the single comprehensive request
-    // (PermissionsService). Just attempt the writes; never prompt per write.
+    // (PermissionsService); never prompt per write. Each sample is its own
+    // write (the plugin writes no series), so without the access none is
+    // tried: an hour's workout would be a thousand calls, each refused.
+    final allowed = await health.hasPermissions(
+      [HealthDataType.HEART_RATE],
+      permissions: [HealthDataAccess.WRITE],
+    );
+    if (allowed == false) return;
     for (final sample in samples) {
-      final ts = DateTime.fromMillisecondsSinceEpoch(sample.sampledAt.toInt());
+      final ts = DateTime.fromMillisecondsSinceEpoch(
+        sample.sampledAtMs.toInt(),
+      );
       await health.writeHealthData(
         value: sample.bpm.toDouble(),
         type: HealthDataType.HEART_RATE,
         startTime: ts,
         endTime: ts,
-        clientRecordId: 'lift_hr_${workoutId}_${sample.sampledAt.toInt()}',
+        clientRecordId: 'lift_hr_${workoutId}_${sample.sampledAtMs.toInt()}',
         clientRecordVersion: 1,
       );
     }

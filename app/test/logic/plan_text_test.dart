@@ -70,11 +70,6 @@ void main() {
             after: 207,
             daysOff: 23,
           ),
-          PlanReason(
-            kind: PlanReasonKind.PLAN_REASON_KIND_SETS_FROM_TIME,
-            before: 2,
-            after: 2,
-          ),
         ],
       );
       expect(
@@ -83,7 +78,7 @@ void main() {
             .replaceAll('{days}', '23')
             .replaceAll('{max}', '207 lb'),
       );
-      expect(reasonLines(d, lb), hasLength(3));
+      expect(reasonLines(d, lb), hasLength(2));
     },
   );
 

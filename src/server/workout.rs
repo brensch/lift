@@ -52,8 +52,8 @@ impl WorkoutService for ServerWorkoutService {
                     b.t_ms
                         .iter()
                         .zip(&b.bpm)
-                        .map(|(&sampled_at, &bpm)| WorkoutHeartRatePoint {
-                            sampled_at,
+                        .map(|(&sampled_at_ms, &bpm)| WorkoutHeartRatePoint {
+                            sampled_at_ms,
                             bpm: f32::from(bpm),
                         })
                         .collect()

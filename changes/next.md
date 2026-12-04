@@ -1,0 +1,19 @@
+- The menu shows your lifetime stats up top: workouts, total time, and how it splits into lifting, resting and yapping on the same bar as the timer page, with the app's version under Settings.
+- Home's muscles are now "Muscles worked, last 7 days", three to a row with each one's recovery countdown, and a pencil on each section takes you to change it.
+- Your workouts is a full page: rotation coverage at a glance, then your rotation and reserves, with New workout, Add workout and Ready-made plans each on a page of their own.
+- The walkthrough is shorter and highlights exactly what it's talking about, and the papers page is gone.
+- The app no longer starts a second copy of itself when opened from a link or another screen, and animates less while idle, so it runs lighter on older phones.
+- Every timer starts from the moment you tap, to the millisecond, on the phone and on the watch, and each one ticks over exactly on its own second instead of on the clock's.
+- The watch keeps time with your phone by itself, so its rest countdown, set timer and workout clock match the phone's.
+- This is 1.0: the app, the watches and the website all need this version, and your history moves over to the new format on its own the first time you open it.
+- An assistant editing your program names muscles and what each lift trains by weight; the old muscle lists and per-muscle tables are gone.
+- The log, clock and heart pages open in place of each other, so back always takes you to the workout, and the workout bar redraws only its clocks each second, so the app does far less work through a workout.
+- A tap on the watch can no longer be recorded minutes early when the watch app starts mid-workout, which could cut a rest short.
+- The set you're lifting no longer pulses, and the rest bar on the phone and the watch steps down once a second with its clock instead of sliding, so the screen sits still between ticks and uses less battery.
+- Ending a workout slides up a sheet for a last note, and the summary then slides in already filled, and back takes you home from it; the offer to update your template is on the summary now instead of a popup, and the heart chart there is shorter.
+- Back on the home page asks before closing the app again.
+- The SCHLIFT wordmark's drift no longer keeps the screen redrawing at full speed, and stops while a page covers it.
+- The home page ends at its Start button, without the empty space that used to sit under it.
+- The log no longer opens with a row for a note about the whole workout; write one from the Note box or when you end.
+- Report a bug from the menu: say what went wrong, and the app sends it with its log of the last five minutes.
+- The example words in a text box are a lighter grey, so they never look typed.

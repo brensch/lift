@@ -6,7 +6,6 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../gen/copy.dart';
-import '../../gen/workout/v1/wearable.pb.dart';
 import '../../gen/workout/v1/workout.pb.dart';
 import '../../services/health_service.dart';
 import '../../theme/theme_spec.dart';
@@ -15,9 +14,9 @@ import 'models.dart';
 import 'zone_summary.dart';
 
 class HeartRateChart extends StatefulWidget {
-  final List<HeartRateSample> heartRateSamples;
+  final List<WorkoutHeartRatePoint> heartRateSamples;
   final List<CompletedSet> completedSets;
-  final Int64 workoutStartTime; // seconds
+  final Int64 workoutStartedAtMs;
   final DateTime now;
   final WorkoutStateSnapshot? stateSnapshot;
   final bool followLiveClock;
@@ -34,17 +33,22 @@ class HeartRateChart extends StatefulWidget {
   /// (the live page's "open the watch app").
   final Widget? headerAction;
 
+  /// The plot's height. A short one (a workout's summary) is ruled every
+  /// forty beats rather than twenty, so its labels don't crowd.
+  final double plotHeight;
+
   const HeartRateChart({
     super.key,
     required this.heartRateSamples,
     required this.completedSets,
-    required this.workoutStartTime,
+    required this.workoutStartedAtMs,
     required this.now,
     this.stateSnapshot,
     this.followLiveClock = true,
     this.inset = 0,
     this.closeGrid = true,
     this.headerAction,
+    this.plotHeight = 320,
   });
 
   @override
@@ -73,10 +77,12 @@ class _HeartRateChartState extends State<HeartRateChart> {
 
   static const double _liveNowAnchorFraction = 0.75; // 3/4 across
 
+  int get _ruleEvery => widget.plotHeight < 200 ? 40 : 20;
+
   Timer? _repaintTimer;
   HeartRateZoneProfile? _zoneProfile;
   bool _zoneProfileLoaded = false;
-  late List<HeartRateSample> _uiHeartRateSamples;
+  late List<WorkoutHeartRatePoint> _uiHeartRateSamples;
   late List<CompletedSet> _uiCompletedSets;
   late DateTime _uiNow;
   WorkoutStateSnapshot? _uiStateSnapshot;
@@ -138,7 +144,9 @@ class _HeartRateChartState extends State<HeartRateChart> {
     _repaintTimer = null;
     if (!widget.followLiveClock) return;
     _repaintTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
+      // Out of sight (a page over it): it catches up on the first tick
+      // back.
+      if (!mounted || !TickerMode.valuesOf(context).enabled) return;
       _syncUiSnapshotFromWidget();
     });
   }
@@ -147,27 +155,27 @@ class _HeartRateChartState extends State<HeartRateChart> {
     if (!mounted) {
       _uiHeartRateSamples = widget.heartRateSamples;
       _uiCompletedSets = widget.completedSets;
-      _uiNow = widget.now;
+      _uiNow = widget.followLiveClock ? DateTime.now() : widget.now;
       _uiStateSnapshot = widget.stateSnapshot;
       return;
     }
     setState(() {
       _uiHeartRateSamples = widget.heartRateSamples;
       _uiCompletedSets = widget.completedSets;
-      _uiNow = widget.now;
+      _uiNow = widget.followLiveClock ? DateTime.now() : widget.now;
       _uiStateSnapshot = widget.stateSnapshot;
     });
   }
 
   String _stateSnapshotKey(WorkoutStateSnapshot? snapshot) {
     if (snapshot == null) return 'null';
-    return '${snapshot.state.value}:${snapshot.restUntil.toInt()}';
+    return '${snapshot.state.value}:${snapshot.restUntilMs.toInt()}';
   }
 
   String _completedSetListKey(List<CompletedSet> sets) {
     if (sets.isEmpty) return '0';
     final last = sets.last;
-    return '${sets.length}:${last.endedAt.toInt()}:${last.restUntil.toInt()}';
+    return '${sets.length}:${last.endedAtMs.toInt()}:${last.restUntilMs.toInt()}';
   }
 
   Future<void> _loadZoneProfile() async {
@@ -183,7 +191,7 @@ class _HeartRateChartState extends State<HeartRateChart> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final heartRateSamples = _uiHeartRateSamples;
-    final startMs = widget.workoutStartTime.toInt() * 1000;
+    final startMs = widget.workoutStartedAtMs.toInt();
     final localNow = DateTime.now();
     final effectiveNow = widget.followLiveClock
         ? (_uiNow.isAfter(localNow) ? _uiNow : localNow)
@@ -194,7 +202,7 @@ class _HeartRateChartState extends State<HeartRateChart> {
     final nowSec = (effectiveNow.millisecondsSinceEpoch - startMs) / 1000.0;
     final dataMaxX = max(
       nowSec,
-      (heartRateSamples.last.sampledAt.toInt() - startMs) / 1000.0,
+      (heartRateSamples.last.sampledAtMs.toInt() - startMs) / 1000.0,
     );
     final predictedRestEndSec = _predictedCurrentRestEndSec(startMs);
     final domainMaxX = max(dataMaxX, predictedRestEndSec ?? 0.0);
@@ -265,9 +273,10 @@ class _HeartRateChartState extends State<HeartRateChart> {
 
     final t = context.tokens;
     // The lines the plot is ruled with: the zones' edges.
-    // The plot is ruled every twenty beats, floor to ceiling.
+    // The plot is ruled every twenty beats (forty, short), floor to ceiling.
     final boundaries = <int>[
-      for (var bpm = minY.round() + 20; bpm < maxY; bpm += 20) bpm,
+      for (var bpm = minY.round() + _ruleEvery; bpm < maxY; bpm += _ruleEvery)
+        bpm,
     ];
     final resting = _zoneProfile?.restingHeartRateBpm;
     // The reading now, as two blocks edge to edge: the number as big as it
@@ -384,7 +393,7 @@ class _HeartRateChartState extends State<HeartRateChart> {
         Padding(
           padding: EdgeInsets.zero,
           child: SizedBox(
-            height: 320,
+            height: widget.plotHeight,
             child: LayoutBuilder(
               builder: (context, constraints) => GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -596,7 +605,7 @@ class _HeartRateChartState extends State<HeartRateChart> {
   }
 
   List<FlSpot> _downsample(
-    List<HeartRateSample> samples,
+    List<WorkoutHeartRatePoint> samples,
     int startMs,
     int maxPoints,
     double maxBpm,
@@ -605,7 +614,7 @@ class _HeartRateChartState extends State<HeartRateChart> {
       return samples
           .map(
             (s) => FlSpot(
-              (s.sampledAt.toInt() - startMs) / 1000.0,
+              (s.sampledAtMs.toInt() - startMs) / 1000.0,
               s.bpm.clamp(0, maxBpm),
             ),
           )
@@ -618,7 +627,7 @@ class _HeartRateChartState extends State<HeartRateChart> {
       final s = samples[(i * step).floor()];
       result.add(
         FlSpot(
-          (s.sampledAt.toInt() - startMs) / 1000.0,
+          (s.sampledAtMs.toInt() - startMs) / 1000.0,
           s.bpm.clamp(0, maxBpm),
         ),
       );
@@ -648,8 +657,8 @@ class _HeartRateChartState extends State<HeartRateChart> {
     final liftStart =
         live &&
             snapshot.state == WorkoutState.WORKOUT_STATE_LIFTING &&
-            snapshot.liftingStartedAt > Int64.ZERO
-        ? (snapshot.liftingStartedAt.toInt() * 1000 - startMs) / 1000.0
+            snapshot.liftingStartedAtMs > Int64.ZERO
+        ? (snapshot.liftingStartedAtMs.toInt() - startMs) / 1000.0
         : null;
     final t = context.tokens;
     return [
@@ -719,9 +728,9 @@ class _HeartRateChartState extends State<HeartRateChart> {
     final snapshot = _uiStateSnapshot;
     if (snapshot == null) return null;
     if (snapshot.state != WorkoutState.WORKOUT_STATE_RESTING) return null;
-    final restUntil = snapshot.restUntil.toInt();
+    final restUntil = snapshot.restUntilMs.toInt();
     if (restUntil <= 0) return null;
-    return ((restUntil * 1000) - startMs) / 1000.0;
+    return (restUntil - startMs) / 1000.0;
   }
 
   List<VerticalRangeAnnotation> _clipVerticalAnnotations(

@@ -6,7 +6,7 @@
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `now_unix`
+// These functions are ignored because they are not marked as `pub`: `now_ms`
 
 /// Open the account file at `path` (":memory:" for one that lives only
 /// while open) for `user_id`, known as `name`. Returns its handle.
@@ -54,10 +54,10 @@ Future<String> foldRules() => RustLib.instance.api.crateApiFoldRules();
 Future<List<String>> pendingIds({required int handle}) =>
     RustLib.instance.api.crateApiPendingIds(handle: handle);
 
-/// When the oldest event waiting for the server was recorded (Unix
-/// seconds), or 0 if none waits.
-Future<PlatformInt64> oldestPendingAt({required int handle}) =>
-    RustLib.instance.api.crateApiOldestPendingAt(handle: handle);
+/// When the oldest event waiting for the server was recorded (unix ms), or
+/// 0 if none waits.
+Future<PlatformInt64> oldestPendingAtMs({required int handle}) =>
+    RustLib.instance.api.crateApiOldestPendingAtMs(handle: handle);
 
 /// The account whole from the server, as of `seq`, and which of this
 /// device's pending events it holds already. The account changes under the
@@ -99,17 +99,10 @@ Future<(Uint8List, PlatformInt64)> outbox({
 Future<PlatformInt64> pendingCount({required int handle}) =>
     RustLib.instance.api.crateApiPendingCount(handle: handle);
 
-/// Events from the server (packed), in its order, and the last seq it
-/// holds. Returns whether the account changed under the app.
-Future<bool> receive({
-  required int handle,
-  required List<int> packed,
-  required PlatformInt64 head,
-}) => RustLib.instance.api.crateApiReceive(
-  handle: handle,
-  packed: packed,
-  head: head,
-);
+/// Events from the server (packed), in its order. Returns whether the
+/// account changed under the app.
+Future<bool> receive({required int handle, required List<int> packed}) =>
+    RustLib.instance.api.crateApiReceive(handle: handle, packed: packed);
 
 /// A session partner's workout events (packed) from the server: their
 /// workout so far when `whole`, else more of it.
@@ -126,18 +119,18 @@ Future<void> receivePartner({
 );
 
 /// Where a partner is up to now (a ParticipantStatus, without who they are),
-/// given when they joined and ended from the session; None once they're off
-/// show.
+/// given when they joined and ended (unix ms) from the session; None once
+/// they're off show.
 Future<Uint8List?> partnerStatus({
   required int handle,
   required String partner,
-  required PlatformInt64 joinedAt,
-  required PlatformInt64 endedAt,
+  required PlatformInt64 joinedAtMs,
+  required PlatformInt64 endedAtMs,
 }) => RustLib.instance.api.crateApiPartnerStatus(
   handle: handle,
   partner: partner,
-  joinedAt: joinedAt,
-  endedAt: endedAt,
+  joinedAtMs: joinedAtMs,
+  endedAtMs: endedAtMs,
 );
 
 /// Forget the partners not in `partners`: the session's members now.

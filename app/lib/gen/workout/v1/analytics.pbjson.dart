@@ -291,7 +291,13 @@ const AdminUser$json = {
       '5': 5,
       '10': 'workoutsInWindow'
     },
-    {'1': 'last_workout_at', '3': 10, '4': 1, '5': 3, '10': 'lastWorkoutAt'},
+    {
+      '1': 'last_workout_at_ms',
+      '3': 10,
+      '4': 1,
+      '5': 3,
+      '10': 'lastWorkoutAtMs'
+    },
     {'1': 'volume_lb', '3': 11, '4': 1, '5': 1, '10': 'volumeLb'},
     {'1': 'events', '3': 12, '4': 1, '5': 3, '10': 'events'},
     {'1': 'is_admin', '3': 13, '4': 1, '5': 8, '10': 'isAdmin'},
@@ -306,9 +312,10 @@ final $typed_data.Uint8List adminUserDescriptor = $convert.base64Decode(
     'dGZvcm0YBCABKAlSCHBsYXRmb3JtEh8KC2FwcF92ZXJzaW9uGAUgASgJUgphcHBWZXJzaW9uEh'
     'oKCHBhc3NrZXlzGAYgASgFUghwYXNza2V5cxIWCgZsb2dpbnMYByABKAVSBmxvZ2lucxIaCgh3'
     'b3Jrb3V0cxgIIAEoBVIId29ya291dHMSLAoSd29ya291dHNfaW5fd2luZG93GAkgASgFUhB3b3'
-    'Jrb3V0c0luV2luZG93EiYKD2xhc3Rfd29ya291dF9hdBgKIAEoA1INbGFzdFdvcmtvdXRBdBIb'
-    'Cgl2b2x1bWVfbGIYCyABKAFSCHZvbHVtZUxiEhYKBmV2ZW50cxgMIAEoA1IGZXZlbnRzEhkKCG'
-    'lzX2FkbWluGA0gASgIUgdpc0FkbWluEh8KC2xpZnRpbmdfbm93GA4gASgIUgpsaWZ0aW5nTm93');
+    'Jrb3V0c0luV2luZG93EisKEmxhc3Rfd29ya291dF9hdF9tcxgKIAEoA1IPbGFzdFdvcmtvdXRB'
+    'dE1zEhsKCXZvbHVtZV9sYhgLIAEoAVIIdm9sdW1lTGISFgoGZXZlbnRzGAwgASgDUgZldmVudH'
+    'MSGQoIaXNfYWRtaW4YDSABKAhSB2lzQWRtaW4SHwoLbGlmdGluZ19ub3cYDiABKAhSCmxpZnRp'
+    'bmdOb3c=');
 
 @$core.Deprecated('Use adminWorkoutDescriptor instead')
 const AdminWorkout$json = {
@@ -316,8 +323,8 @@ const AdminWorkout$json = {
   '2': [
     {'1': 'username', '3': 1, '4': 1, '5': 9, '10': 'username'},
     {'1': 'name', '3': 2, '4': 1, '5': 9, '10': 'name'},
-    {'1': 'start_time', '3': 3, '4': 1, '5': 3, '10': 'startTime'},
-    {'1': 'duration_seconds', '3': 4, '4': 1, '5': 3, '10': 'durationSeconds'},
+    {'1': 'started_at_ms', '3': 3, '4': 1, '5': 3, '10': 'startedAtMs'},
+    {'1': 'duration_ms', '3': 4, '4': 1, '5': 3, '10': 'durationMs'},
     {'1': 'volume_lb', '3': 5, '4': 1, '5': 1, '10': 'volumeLb'},
     {'1': 'sets', '3': 6, '4': 1, '5': 5, '10': 'sets'},
     {'1': 'exercises', '3': 7, '4': 1, '5': 5, '10': 'exercises'},
@@ -328,10 +335,10 @@ const AdminWorkout$json = {
 /// Descriptor for `AdminWorkout`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List adminWorkoutDescriptor = $convert.base64Decode(
     'CgxBZG1pbldvcmtvdXQSGgoIdXNlcm5hbWUYASABKAlSCHVzZXJuYW1lEhIKBG5hbWUYAiABKA'
-    'lSBG5hbWUSHQoKc3RhcnRfdGltZRgDIAEoA1IJc3RhcnRUaW1lEikKEGR1cmF0aW9uX3NlY29u'
-    'ZHMYBCABKANSD2R1cmF0aW9uU2Vjb25kcxIbCgl2b2x1bWVfbGIYBSABKAFSCHZvbHVtZUxiEh'
-    'IKBHNldHMYBiABKAVSBHNldHMSHAoJZXhlcmNpc2VzGAcgASgFUglleGVyY2lzZXMSGgoIdG9n'
-    'ZXRoZXIYCCABKAhSCHRvZ2V0aGVy');
+    'lSBG5hbWUSIgoNc3RhcnRlZF9hdF9tcxgDIAEoA1ILc3RhcnRlZEF0TXMSHwoLZHVyYXRpb25f'
+    'bXMYBCABKANSCmR1cmF0aW9uTXMSGwoJdm9sdW1lX2xiGAUgASgBUgh2b2x1bWVMYhISCgRzZX'
+    'RzGAYgASgFUgRzZXRzEhwKCWV4ZXJjaXNlcxgHIAEoBVIJZXhlcmNpc2VzEhoKCHRvZ2V0aGVy'
+    'GAggASgIUgh0b2dldGhlcg==');
 
 @$core.Deprecated('Use trainingDayDescriptor instead')
 const TrainingDay$json = {
@@ -358,16 +365,13 @@ const ExerciseUse$json = {
     {'1': 'lifters', '3': 3, '4': 1, '5': 3, '10': 'lifters'},
     {'1': 'volume_lb', '3': 4, '4': 1, '5': 1, '10': 'volumeLb'},
   ],
-  '9': [
-    {'1': 1, '2': 2},
-  ],
 };
 
 /// Descriptor for `ExerciseUse`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List exerciseUseDescriptor = $convert.base64Decode(
     'CgtFeGVyY2lzZVVzZRIaCghleGVyY2lzZRgFIAEoCVIIZXhlcmNpc2USEgoEbmFtZRgGIAEoCV'
     'IEbmFtZRISCgRzZXRzGAIgASgDUgRzZXRzEhgKB2xpZnRlcnMYAyABKANSB2xpZnRlcnMSGwoJ'
-    'dm9sdW1lX2xiGAQgASgBUgh2b2x1bWVMYkoECAEQAg==');
+    'dm9sdW1lX2xiGAQgASgBUgh2b2x1bWVMYg==');
 
 @$core.Deprecated('Use getTrainingStatsResponseDescriptor instead')
 const GetTrainingStatsResponse$json = {

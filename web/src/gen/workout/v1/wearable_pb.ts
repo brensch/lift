@@ -4,7 +4,7 @@
 
 import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import { enumDesc, fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
-import type { ProposedSet, WorkoutState } from "./workout_pb";
+import type { WorkoutHeartRatePoint, WorkoutState } from "./workout_pb";
 import { file_workout_v1_workout } from "./workout_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -12,11 +12,13 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file workout/v1/wearable.proto.
  */
 export const file_workout_v1_wearable: GenFile = /*@__PURE__*/
-  fileDesc("Chl3b3Jrb3V0L3YxL3dlYXJhYmxlLnByb3RvEgp3b3Jrb3V0LnYxIuUDCg5XZWFyU3RhdHVzQ2FyZBITCgtzdGF0ZV9sYWJlbBgDIAEoCRISCgp0aW1lcl90ZXh0GAQgASgJEiwKC2Rpc3BsYXlfc2V0GAYgASgLMhcud29ya291dC52MS5Qcm9wb3NlZFNldBIVCg1leGVyY2lzZV9uYW1lGAkgASgJEhAKCHNldF9saW5lGAogASgJEhAKCHNldF90ZXh0GAsgASgJEhUKDXlhcHBpbmdfbGFiZWwYDCABKAkSEwoLd2VpZ2h0X3RleHQYDiABKAkSEQoJdW5pdF90ZXh0GA8gASgJEhEKCXJlcHNfdGV4dBgQIAEoCRISCgpmaXJzdF90aW1lGBIgASgIEhcKD2ZpcnN0X3RpbWVfdGV4dBgWIAEoCRIlCgZwbGF0ZXMYEyADKAsyFS53b3Jrb3V0LnYxLldlYXJQbGF0ZRITCgtwbGF0ZXNfdGV4dBgUIAEoCRIQCghiYXJfdGV4dBgVIAEoCUoECAEQAkoECAIQA0oECAUQBkoECAcQCEoECAgQCUoECA0QDlIKc2lkZV9sYWJlbFIGaGVhZGVyUgtpc19jb21wbGV0ZVIRY3VycmVudF9ncm91cF9zZXRSEHRvdGFsX2dyb3VwX3NldHNSCmRvbmVfbGFiZWwiXgoPV2VhckFtYmllbnRDb3B5EhAKCG1pbl9sZWZ0GAEgASgJEhMKC3VuZGVyX2FfbWluGAIgASgJEhAKCG1pbl9vdmVyGAMgASgJEhIKCnJlc3RfdW50aWwYBCABKAkiaQoNV2VhclNldENpcmNsZRIOCgZzZXRfaWQYASABKAkSDAoEdGV4dBgCIAEoCRIqCgVzdGF0ZRgDIAEoDjIbLndvcmtvdXQudjEuV2VhckNpcmNsZVN0YXRlEg4KBndhcm11cBgEIAEoCCI7CglXZWFyUGxhdGUSDQoFbGFiZWwYASABKAkSEQoJY29sb3JfaGV4GAIgASgJEgwKBHNpemUYAyABKAIilQEKCldlYXJBY3Rpb24SKAoEdHlwZRgBIAEoDjIaLndvcmtvdXQudjEuV2VhckFjdGlvblR5cGUSDQoFbGFiZWwYAyABKAkSDgoGc2V0X2lkGAQgASgJEgwKBHJlcHMYBSABKAUSFQoNYWN0dWFsX3dlaWdodBgGIAEoAkoECAIQA0oECAcQCFIFc3R5bGVSBmVmZm9ydCLHBQoTV2VhcldvcmtvdXRTbmFwc2hvdBISCgp3b3Jrb3V0X2lkGAEgASgJEhIKCmVtaXR0ZWRfYXQYAiABKAMSJwoFc3RhdGUYAyABKA4yGC53b3Jrb3V0LnYxLldvcmtvdXRTdGF0ZRIaChJ3b3Jrb3V0X3N0YXJ0X3RpbWUYBCABKAMSEgoKcmVzdF91bnRpbBgGIAEoAxIaChJsaWZ0aW5nX3N0YXJ0ZWRfYXQYDyABKAMSFAoMZWxhcHNlZF90ZXh0GAggASgJEiwKCHlvdV9jYXJkGAkgASgLMhoud29ya291dC52MS5XZWFyU3RhdHVzQ2FyZBInCgdhY3Rpb25zGAsgAygLMhYud29ya291dC52MS5XZWFyQWN0aW9uEj0KEmNvbXBsZXRpb25fc3VtbWFyeRgMIAEoCzIhLndvcmtvdXQudjEuV2VhckNvbXBsZXRpb25TdW1tYXJ5EhkKEWxhc3Rfc2V0X2VuZGVkX2F0GBAgASgDEioKB2NpcmNsZXMYESADKAsyGS53b3Jrb3V0LnYxLldlYXJTZXRDaXJjbGUSFAoMdXBfbmV4dF90ZXh0GBQgASgJEhUKDXVwX25leHRfZW1vamkYFiABKAkSMQoMYW1iaWVudF9jb3B5GBUgASgLMhsud29ya291dC52MS5XZWFyQW1iaWVudENvcHkSKgoIcXVlc3Rpb24YFyABKAsyGC53b3Jrb3V0LnYxLldlYXJRdWVzdGlvbhIeChZsaWZ0aW5nX3RhcmdldF9zZWNvbmRzGBggASgFSgQIBRAGSgQIBxAISgQIEhATSgQIExAUSgQIChALSgQIDRAOSgQIDhAPUhFhY3RpdmVfc3RhcnRlZF9hdFINbGFzdF9yZXN0X2VuZFIKZ3JvdXBfY2FyZFINZWZmb3J0X3Byb21wdFINbmV4dF91cF9lbW9qaSJqCgxXZWFyUXVlc3Rpb24SDgoGc2V0X2lkGAEgASgJEg0KBXRpdGxlGAIgASgJEicKB2Fuc3dlcnMYAyADKAsyFi53b3Jrb3V0LnYxLldlYXJBbnN3ZXISEgoKc2tpcF9sYWJlbBgEIAEoCSJECgpXZWFyQW5zd2VyEicKBmFuc3dlchgBIAEoDjIXLndvcmtvdXQudjEuUXVpY2tBbnN3ZXISDQoFbGFiZWwYAiABKAkifAoVV2VhckNvbXBsZXRpb25TdW1tYXJ5EhUKDWR1cmF0aW9uX3RleHQYASABKAkSHgoWY29tcGxldGVkX3dvcmtpbmdfc2V0cxgCIAEoBRIXCg90b3RhbF92b2x1bWVfbGIYAyABKAUSEwoLdm9sdW1lX3RleHQYBCABKAkigAEKEUNvbXBsZXRlU2V0SW50ZW50EhIKCndvcmtvdXRfaWQYASABKAkSDgoGc2V0X2lkGAIgASgJEgwKBHJlcHMYAyABKAUSFQoNYWN0dWFsX3dlaWdodBgEIAEoAhIUCgxjb21wbGV0ZWRfYXQYBSABKANKBAgGEAdSBmVmZm9ydCJICg5TdGFydFNldEludGVudBISCgp3b3Jrb3V0X2lkGAEgASgJEg4KBnNldF9pZBgCIAEoCRISCgpzdGFydGVkX2F0GAMgASgDIkMKDFRhcFNldEludGVudBISCgp3b3Jrb3V0X2lkGAEgASgJEg4KBnNldF9pZBgCIAEoCUoECAMQBFIJdGFwcGVkX2F0IiYKEEVuZFdvcmtvdXRJbnRlbnQSEgoKd29ya291dF9pZBgBIAEoCSJjChRBbnN3ZXJRdWVzdGlvbkludGVudBISCgp3b3Jrb3V0X2lkGAEgASgJEg4KBnNldF9pZBgCIAEoCRInCgZhbnN3ZXIYAyABKA4yFy53b3Jrb3V0LnYxLlF1aWNrQW5zd2VyIqoDCgpXZWFySW50ZW50EhEKCWludGVudF9pZBgBIAEoCRI1Cgxjb21wbGV0ZV9zZXQYCyABKAsyHS53b3Jrb3V0LnYxLkNvbXBsZXRlU2V0SW50ZW50SAASMwoLZW5kX3dvcmtvdXQYDSABKAsyHC53b3Jrb3V0LnYxLkVuZFdvcmtvdXRJbnRlbnRIABIvCglzdGFydF9zZXQYESABKAsyGi53b3Jrb3V0LnYxLlN0YXJ0U2V0SW50ZW50SAASKwoHdGFwX3NldBgTIAEoCzIYLndvcmtvdXQudjEuVGFwU2V0SW50ZW50SAASOwoPYW5zd2VyX3F1ZXN0aW9uGBQgASgLMiAud29ya291dC52MS5BbnN3ZXJRdWVzdGlvbkludGVudEgAQggKBmludGVudEoECAIQA0oECAoQC0oECAwQDUoECA4QD0oECA8QEEoECBAQEUoECBIQE1IHc2VudF9hdFIKZmV3ZXJfcmVwc1IJc2tpcF9yZXN0Ug1yYXRlX2V4ZXJjaXNlUgtza2lwX3dhcm11cFISZWRpdF9jb21wbGV0ZWRfc2V0ImsKD0hlYXJ0UmF0ZVNhbXBsZRISCgpzYW1wbGVkX2F0GAEgASgDEgsKA2JwbRgCIAEoAhI3CgxhdmFpbGFiaWxpdHkYAyABKA4yIS53b3Jrb3V0LnYxLkhlYXJ0UmF0ZUF2YWlsYWJpbGl0eSJ/Cg9XZWFyU2Vuc29yQmF0Y2gSEAoIYmF0Y2hfaWQYASABKAkSEgoKd29ya291dF9pZBgCIAEoCRI3ChJoZWFydF9yYXRlX3NhbXBsZXMYBCADKAsyGy53b3Jrb3V0LnYxLkhlYXJ0UmF0ZVNhbXBsZUoECAMQBFIHc2VudF9hdCJNChJXZWFyU2Vuc29yQmF0Y2hBY2sSEAoIYmF0Y2hfaWQYASABKAkSEgoKd29ya291dF9pZBgCIAEoCUoECAMQBFILcmVjZWl2ZWRfYXQqrAIKDldlYXJBY3Rpb25UeXBlEiAKHFdFQVJfQUNUSU9OX1RZUEVfVU5TUEVDSUZJRUQQABIhCh1XRUFSX0FDVElPTl9UWVBFX0NPTVBMRVRFX1NFVBACEiAKHFdFQVJfQUNUSU9OX1RZUEVfRU5EX1dPUktPVVQQBBIeChpXRUFSX0FDVElPTl9UWVBFX1NUQVJUX1NFVBAIIgQIARABIgQIAxADIgQIBRAFIgQIBhAGIgQIBxAHKhtXRUFSX0FDVElPTl9UWVBFX0ZFV0VSX1JFUFMqGldFQVJfQUNUSU9OX1RZUEVfU0tJUF9SRVNUKh5XRUFSX0FDVElPTl9UWVBFX1JBVEVfRVhFUkNJU0UqHFdFQVJfQUNUSU9OX1RZUEVfU0tJUF9XQVJNVVAquwEKFUhlYXJ0UmF0ZUF2YWlsYWJpbGl0eRInCiNIRUFSVF9SQVRFX0FWQUlMQUJJTElUWV9VTlNQRUNJRklFRBAAEiUKIUhFQVJUX1JBVEVfQVZBSUxBQklMSVRZX0FWQUlMQUJMRRABIgQIAhACIgQIAxADKiFIRUFSVF9SQVRFX0FWQUlMQUJJTElUWV9BQ1FVSVJJTkcqI0hFQVJUX1JBVEVfQVZBSUxBQklMSVRZX1VOQVZBSUxBQkxFKoICCg9XZWFyQ2lyY2xlU3RhdGUSIQodV0VBUl9DSVJDTEVfU1RBVEVfVU5TUEVDSUZJRUQQABIdChlXRUFSX0NJUkNMRV9TVEFURV9QRU5ESU5HEAESGgoWV0VBUl9DSVJDTEVfU1RBVEVfTkVYVBACEh0KGVdFQVJfQ0lSQ0xFX1NUQVRFX0xJRlRJTkcQAxIaChZXRUFSX0NJUkNMRV9TVEFURV9GVUxMEAQSGwoXV0VBUl9DSVJDTEVfU1RBVEVfU0hPUlQQBRIaChZXRUFSX0NJUkNMRV9TVEFURV9aRVJPEAYSHQoZV0VBUl9DSVJDTEVfU1RBVEVfU0tJUFBFRBAHKnQKC1F1aWNrQW5zd2VyEhwKGFFVSUNLX0FOU1dFUl9VTlNQRUNJRklFRBAAEhUKEVFVSUNLX0FOU1dFUl9FQVNZEAESFQoRUVVJQ0tfQU5TV0VSX0hBUkQQAhIZChVRVUlDS19BTlNXRVJfT05FX0xFU1MQA2IGcHJvdG8z", [file_workout_v1_workout]);
+  fileDesc("Chl3b3Jrb3V0L3YxL3dlYXJhYmxlLnByb3RvEgp3b3Jrb3V0LnYxIpsCCg5XZWFyU3RhdHVzQ2FyZBITCgtzdGF0ZV9sYWJlbBgDIAEoCRIVCg1leGVyY2lzZV9uYW1lGAkgASgJEhAKCHNldF9saW5lGAogASgJEhAKCHNldF90ZXh0GAsgASgJEhUKDXlhcHBpbmdfbGFiZWwYDCABKAkSEwoLd2VpZ2h0X3RleHQYDiABKAkSEQoJdW5pdF90ZXh0GA8gASgJEhEKCXJlcHNfdGV4dBgQIAEoCRISCgpmaXJzdF90aW1lGBIgASgIEhcKD2ZpcnN0X3RpbWVfdGV4dBgWIAEoCRIlCgZwbGF0ZXMYEyADKAsyFS53b3Jrb3V0LnYxLldlYXJQbGF0ZRITCgtwbGF0ZXNfdGV4dBgUIAEoCSJeCg9XZWFyQW1iaWVudENvcHkSEAoIbWluX2xlZnQYASABKAkSEwoLdW5kZXJfYV9taW4YAiABKAkSEAoIbWluX292ZXIYAyABKAkSEgoKcmVzdF91bnRpbBgEIAEoCSJpCg1XZWFyU2V0Q2lyY2xlEg4KBnNldF9pZBgBIAEoCRIMCgR0ZXh0GAIgASgJEioKBXN0YXRlGAMgASgOMhsud29ya291dC52MS5XZWFyQ2lyY2xlU3RhdGUSDgoGd2FybXVwGAQgASgIIjsKCVdlYXJQbGF0ZRINCgVsYWJlbBgBIAEoCRIRCgljb2xvcl9oZXgYAiABKAkSDAoEc2l6ZRgDIAEoAiJ6CgpXZWFyQWN0aW9uEigKBHR5cGUYASABKA4yGi53b3Jrb3V0LnYxLldlYXJBY3Rpb25UeXBlEg0KBWxhYmVsGAMgASgJEg4KBnNldF9pZBgEIAEoCRIMCgRyZXBzGAUgASgFEhUKDWFjdHVhbF93ZWlnaHQYBiABKAIiygQKE1dlYXJXb3Jrb3V0U25hcHNob3QSEgoKd29ya291dF9pZBgBIAEoCRIVCg1lbWl0dGVkX2F0X21zGAIgASgDEicKBXN0YXRlGAMgASgOMhgud29ya291dC52MS5Xb3Jrb3V0U3RhdGUSHQoVd29ya291dF9zdGFydGVkX2F0X21zGAQgASgDEhUKDXJlc3RfdW50aWxfbXMYBiABKAMSHQoVbGlmdGluZ19zdGFydGVkX2F0X21zGA8gASgDEiwKCHlvdV9jYXJkGAkgASgLMhoud29ya291dC52MS5XZWFyU3RhdHVzQ2FyZBInCgdhY3Rpb25zGAsgAygLMhYud29ya291dC52MS5XZWFyQWN0aW9uEj0KEmNvbXBsZXRpb25fc3VtbWFyeRgMIAEoCzIhLndvcmtvdXQudjEuV2VhckNvbXBsZXRpb25TdW1tYXJ5EhwKFGxhc3Rfc2V0X2VuZGVkX2F0X21zGBAgASgDEioKB2NpcmNsZXMYESADKAsyGS53b3Jrb3V0LnYxLldlYXJTZXRDaXJjbGUSFAoMdXBfbmV4dF90ZXh0GBQgASgJEhUKDXVwX25leHRfZW1vamkYFiABKAkSMQoMYW1iaWVudF9jb3B5GBUgASgLMhsud29ya291dC52MS5XZWFyQW1iaWVudENvcHkSKgoIcXVlc3Rpb24YFyABKAsyGC53b3Jrb3V0LnYxLldlYXJRdWVzdGlvbhIeChZsaWZ0aW5nX3RhcmdldF9zZWNvbmRzGBggASgFImoKDFdlYXJRdWVzdGlvbhIOCgZzZXRfaWQYASABKAkSDQoFdGl0bGUYAiABKAkSJwoHYW5zd2VycxgDIAMoCzIWLndvcmtvdXQudjEuV2VhckFuc3dlchISCgpza2lwX2xhYmVsGAQgASgJIkQKCldlYXJBbnN3ZXISJwoGYW5zd2VyGAEgASgOMhcud29ya291dC52MS5RdWlja0Fuc3dlchINCgVsYWJlbBgCIAEoCSJjChVXZWFyQ29tcGxldGlvblN1bW1hcnkSFQoNZHVyYXRpb25fdGV4dBgBIAEoCRIeChZjb21wbGV0ZWRfd29ya2luZ19zZXRzGAIgASgFEhMKC3ZvbHVtZV90ZXh0GAQgASgJInUKEUNvbXBsZXRlU2V0SW50ZW50EhIKCndvcmtvdXRfaWQYASABKAkSDgoGc2V0X2lkGAIgASgJEgwKBHJlcHMYAyABKAUSFQoNYWN0dWFsX3dlaWdodBgEIAEoAhIXCg9jb21wbGV0ZWRfYXRfbXMYBSABKAMiSwoOU3RhcnRTZXRJbnRlbnQSEgoKd29ya291dF9pZBgBIAEoCRIOCgZzZXRfaWQYAiABKAkSFQoNc3RhcnRlZF9hdF9tcxgDIAEoAyJBCgxUYXBTZXRJbnRlbnQSEgoKd29ya291dF9pZBgBIAEoCRIOCgZzZXRfaWQYAiABKAkSDQoFYXRfbXMYAyABKAMiOwoQRW5kV29ya291dEludGVudBISCgp3b3Jrb3V0X2lkGAEgASgJEhMKC2VuZGVkX2F0X21zGAIgASgDImMKFEFuc3dlclF1ZXN0aW9uSW50ZW50EhIKCndvcmtvdXRfaWQYASABKAkSDgoGc2V0X2lkGAIgASgJEicKBmFuc3dlchgDIAEoDjIXLndvcmtvdXQudjEuUXVpY2tBbnN3ZXIisAIKCldlYXJJbnRlbnQSEQoJaW50ZW50X2lkGAEgASgJEjUKDGNvbXBsZXRlX3NldBgLIAEoCzIdLndvcmtvdXQudjEuQ29tcGxldGVTZXRJbnRlbnRIABIzCgtlbmRfd29ya291dBgNIAEoCzIcLndvcmtvdXQudjEuRW5kV29ya291dEludGVudEgAEi8KCXN0YXJ0X3NldBgRIAEoCzIaLndvcmtvdXQudjEuU3RhcnRTZXRJbnRlbnRIABIrCgd0YXBfc2V0GBMgASgLMhgud29ya291dC52MS5UYXBTZXRJbnRlbnRIABI7Cg9hbnN3ZXJfcXVlc3Rpb24YFCABKAsyIC53b3Jrb3V0LnYxLkFuc3dlclF1ZXN0aW9uSW50ZW50SABCCAoGaW50ZW50Im4KD1dlYXJTZW5zb3JCYXRjaBIQCghiYXRjaF9pZBgBIAEoCRISCgp3b3Jrb3V0X2lkGAIgASgJEjUKCmhlYXJ0X3JhdGUYAyADKAsyIS53b3Jrb3V0LnYxLldvcmtvdXRIZWFydFJhdGVQb2ludCI6ChJXZWFyU2Vuc29yQmF0Y2hBY2sSEAoIYmF0Y2hfaWQYASABKAkSEgoKd29ya291dF9pZBgCIAEoCSqXAQoOV2VhckFjdGlvblR5cGUSIAocV0VBUl9BQ1RJT05fVFlQRV9VTlNQRUNJRklFRBAAEiEKHVdFQVJfQUNUSU9OX1RZUEVfQ09NUExFVEVfU0VUEAISIAocV0VBUl9BQ1RJT05fVFlQRV9FTkRfV09SS09VVBAEEh4KGldFQVJfQUNUSU9OX1RZUEVfU1RBUlRfU0VUEAgqggIKD1dlYXJDaXJjbGVTdGF0ZRIhCh1XRUFSX0NJUkNMRV9TVEFURV9VTlNQRUNJRklFRBAAEh0KGVdFQVJfQ0lSQ0xFX1NUQVRFX1BFTkRJTkcQARIaChZXRUFSX0NJUkNMRV9TVEFURV9ORVhUEAISHQoZV0VBUl9DSVJDTEVfU1RBVEVfTElGVElORxADEhoKFldFQVJfQ0lSQ0xFX1NUQVRFX0ZVTEwQBBIbChdXRUFSX0NJUkNMRV9TVEFURV9TSE9SVBAFEhoKFldFQVJfQ0lSQ0xFX1NUQVRFX1pFUk8QBhIdChlXRUFSX0NJUkNMRV9TVEFURV9TS0lQUEVEEAcqdAoLUXVpY2tBbnN3ZXISHAoYUVVJQ0tfQU5TV0VSX1VOU1BFQ0lGSUVEEAASFQoRUVVJQ0tfQU5TV0VSX0VBU1kQARIVChFRVUlDS19BTlNXRVJfSEFSRBACEhkKFVFVSUNLX0FOU1dFUl9PTkVfTEVTUxADYgZwcm90bzM", [file_workout_v1_workout]);
 
 /**
- * Everything the watch prints is a string the phone rendered. The watch
- * lays them out; it never derives text from the workout.
+ * Everything the watch prints is a string the phone rendered, but for the
+ * clocks: those it counts itself, from the snapshot's times (unix ms on the
+ * phone's clock) and its estimate of that clock (see emitted_at_ms). The
+ * watch lays the strings out; it never derives text from the workout.
  *
  * @generated from message workout.v1.WearStatusCard
  */
@@ -29,21 +31,7 @@ export type WearStatusCard = Message<"workout.v1.WearStatusCard"> & {
   stateLabel: string;
 
   /**
-   * optional
-   *
-   * @generated from field: string timer_text = 4;
-   */
-  timerText: string;
-
-  /**
-   * the next pending set, if any
-   *
-   * @generated from field: workout.v1.ProposedSet display_set = 6;
-   */
-  displaySet?: ProposedSet | undefined;
-
-  /**
-   * of display_set
+   * of the set up next
    *
    * @generated from field: string exercise_name = 9;
    */
@@ -57,7 +45,7 @@ export type WearStatusCard = Message<"workout.v1.WearStatusCard"> & {
   setLine: string;
 
   /**
-   * display_set in the user's unit, e.g. "60 kg × 5"
+   * the set up next in the user's unit, e.g. "60 kg × 5"
    *
    * @generated from field: string set_text = 11;
    */
@@ -74,7 +62,7 @@ export type WearStatusCard = Message<"workout.v1.WearStatusCard"> & {
   yappingLabel: string;
 
   /**
-   * display_set's weight in the user's unit, "225"; empty on a first time
+   * the set's weight in the user's unit, "225"; empty on a first time
    *
    * @generated from field: string weight_text = 14;
    */
@@ -88,7 +76,7 @@ export type WearStatusCard = Message<"workout.v1.WearStatusCard"> & {
   unitText: string;
 
   /**
-   * display_set's target reps, "5"; empty on a first time
+   * the set's target reps, "5"; empty on a first time
    *
    * @generated from field: string reps_text = 16;
    */
@@ -114,7 +102,7 @@ export type WearStatusCard = Message<"workout.v1.WearStatusCard"> & {
   firstTimeText: string;
 
   /**
-   * The plates for display_set, one side, heaviest (loaded first) first;
+   * The plates for the set, one side, heaviest (loaded first) first;
    * empty off a barbell or on an empty bar. Shown when the weight is tapped.
    *
    * @generated from field: repeated workout.v1.WearPlate plates = 19;
@@ -127,13 +115,6 @@ export type WearStatusCard = Message<"workout.v1.WearStatusCard"> & {
    * @generated from field: string plates_text = 20;
    */
   platesText: string;
-
-  /**
-   * "Bar 45 lb"; empty off a barbell
-   *
-   * @generated from field: string bar_text = 21;
-   */
-  barText: string;
 };
 
 /**
@@ -313,11 +294,14 @@ export type WearWorkoutSnapshot = Message<"workout.v1.WearWorkoutSnapshot"> & {
   workoutId: string;
 
   /**
-   * Unix milliseconds (the watches sync their clock to it)
+   * When the phone sent it, on its clock. A watch takes the phone's clock
+   * to be its own plus the largest (emitted_at_ms − when it arrived) of
+   * the snapshots lately: never ahead of the phone's, behind it by the
+   * quickest delivery. Every time a watch shows or sends is on it.
    *
-   * @generated from field: int64 emitted_at = 2;
+   * @generated from field: int64 emitted_at_ms = 2;
    */
-  emittedAt: bigint;
+  emittedAtMs: bigint;
 
   /**
    * @generated from field: workout.v1.WorkoutState state = 3;
@@ -325,28 +309,23 @@ export type WearWorkoutSnapshot = Message<"workout.v1.WearWorkoutSnapshot"> & {
   state: WorkoutState;
 
   /**
-   * @generated from field: int64 workout_start_time = 4;
+   * @generated from field: int64 workout_started_at_ms = 4;
    */
-  workoutStartTime: bigint;
+  workoutStartedAtMs: bigint;
 
   /**
    * RESTING counts down to it, YAPPING counts up from it
    *
-   * @generated from field: int64 rest_until = 6;
+   * @generated from field: int64 rest_until_ms = 6;
    */
-  restUntil: bigint;
+  restUntilMs: bigint;
 
   /**
    * LIFTING counts up from it
    *
-   * @generated from field: int64 lifting_started_at = 15;
+   * @generated from field: int64 lifting_started_at_ms = 15;
    */
-  liftingStartedAt: bigint;
-
-  /**
-   * @generated from field: string elapsed_text = 8;
-   */
-  elapsedText: string;
+  liftingStartedAtMs: bigint;
 
   /**
    * @generated from field: workout.v1.WearStatusCard you_card = 9;
@@ -366,11 +345,11 @@ export type WearWorkoutSnapshot = Message<"workout.v1.WearWorkoutSnapshot"> & {
   completionSummary?: WearCompletionSummary | undefined;
 
   /**
-   * Unix seconds: when the latest done set ended; rest drains from it
+   * unix ms: when the latest done set ended; rest drains from it
    *
-   * @generated from field: int64 last_set_ended_at = 16;
+   * @generated from field: int64 last_set_ended_at_ms = 16;
    */
-  lastSetEndedAt: bigint;
+  lastSetEndedAtMs: bigint;
 
   /**
    * The exercise in hand's sets, in order, warmups first.
@@ -411,7 +390,7 @@ export type WearWorkoutSnapshot = Message<"workout.v1.WearWorkoutSnapshot"> & {
 
   /**
    * Lifting a timed set: its seconds. The watch counts down from
-   * lifting_started_at + this instead of up. 0 for any other set.
+   * lifting_started_at_ms + this instead of up. 0 for any other set.
    *
    * @generated from field: int32 lifting_target_seconds = 24;
    */
@@ -500,11 +479,6 @@ export type WearCompletionSummary = Message<"workout.v1.WearCompletionSummary"> 
   completedWorkingSets: number;
 
   /**
-   * @generated from field: int32 total_volume_lb = 3;
-   */
-  totalVolumeLb: number;
-
-  /**
    * phone-rendered in the user's unit, e.g. "1,500 kg"
    *
    * @generated from field: string volume_text = 4;
@@ -544,11 +518,11 @@ export type CompleteSetIntent = Message<"workout.v1.CompleteSetIntent"> & {
   actualWeight: number;
 
   /**
-   * Unix seconds, time of first tap
+   * the first tap, on the phone's clock
    *
-   * @generated from field: int64 completed_at = 5;
+   * @generated from field: int64 completed_at_ms = 5;
    */
-  completedAt: bigint;
+  completedAtMs: bigint;
 };
 
 /**
@@ -573,11 +547,11 @@ export type StartSetIntent = Message<"workout.v1.StartSetIntent"> & {
   setId: string;
 
   /**
-   * Unix seconds, time of the tap
+   * the tap, on the phone's clock
    *
-   * @generated from field: int64 started_at = 3;
+   * @generated from field: int64 started_at_ms = 3;
    */
-  startedAt: bigint;
+  startedAtMs: bigint;
 };
 
 /**
@@ -603,6 +577,13 @@ export type TapSetIntent = Message<"workout.v1.TapSetIntent"> & {
    * @generated from field: string set_id = 2;
    */
   setId: string;
+
+  /**
+   * the tap, on the phone's clock
+   *
+   * @generated from field: int64 at_ms = 3;
+   */
+  atMs: bigint;
 };
 
 /**
@@ -620,6 +601,13 @@ export type EndWorkoutIntent = Message<"workout.v1.EndWorkoutIntent"> & {
    * @generated from field: string workout_id = 1;
    */
   workoutId: string;
+
+  /**
+   * the tap, on the phone's clock
+   *
+   * @generated from field: int64 ended_at_ms = 2;
+   */
+  endedAtMs: bigint;
 };
 
 /**
@@ -713,35 +701,6 @@ export const WearIntentSchema: GenMessage<WearIntent> = /*@__PURE__*/
   messageDesc(file_workout_v1_wearable, 14);
 
 /**
- * @generated from message workout.v1.HeartRateSample
- */
-export type HeartRateSample = Message<"workout.v1.HeartRateSample"> & {
-  /**
-   * Unix milliseconds
-   *
-   * @generated from field: int64 sampled_at = 1;
-   */
-  sampledAt: bigint;
-
-  /**
-   * @generated from field: float bpm = 2;
-   */
-  bpm: number;
-
-  /**
-   * @generated from field: workout.v1.HeartRateAvailability availability = 3;
-   */
-  availability: HeartRateAvailability;
-};
-
-/**
- * Describes the message workout.v1.HeartRateSample.
- * Use `create(HeartRateSampleSchema)` to create a new message.
- */
-export const HeartRateSampleSchema: GenMessage<HeartRateSample> = /*@__PURE__*/
-  messageDesc(file_workout_v1_wearable, 15);
-
-/**
  * @generated from message workout.v1.WearSensorBatch
  */
 export type WearSensorBatch = Message<"workout.v1.WearSensorBatch"> & {
@@ -758,9 +717,11 @@ export type WearSensorBatch = Message<"workout.v1.WearSensorBatch"> & {
   workoutId: string;
 
   /**
-   * @generated from field: repeated workout.v1.HeartRateSample heart_rate_samples = 4;
+   * Each reading at its time on the watch's estimate of the phone's clock.
+   *
+   * @generated from field: repeated workout.v1.WorkoutHeartRatePoint heart_rate = 3;
    */
-  heartRateSamples: HeartRateSample[];
+  heartRate: WorkoutHeartRatePoint[];
 };
 
 /**
@@ -768,7 +729,7 @@ export type WearSensorBatch = Message<"workout.v1.WearSensorBatch"> & {
  * Use `create(WearSensorBatchSchema)` to create a new message.
  */
 export const WearSensorBatchSchema: GenMessage<WearSensorBatch> = /*@__PURE__*/
-  messageDesc(file_workout_v1_wearable, 16);
+  messageDesc(file_workout_v1_wearable, 15);
 
 /**
  * @generated from message workout.v1.WearSensorBatchAck
@@ -790,7 +751,7 @@ export type WearSensorBatchAck = Message<"workout.v1.WearSensorBatchAck"> & {
  * Use `create(WearSensorBatchAckSchema)` to create a new message.
  */
 export const WearSensorBatchAckSchema: GenMessage<WearSensorBatchAck> = /*@__PURE__*/
-  messageDesc(file_workout_v1_wearable, 17);
+  messageDesc(file_workout_v1_wearable, 16);
 
 /**
  * @generated from enum workout.v1.WearActionType
@@ -826,27 +787,6 @@ export enum WearActionType {
  */
 export const WearActionTypeSchema: GenEnum<WearActionType> = /*@__PURE__*/
   enumDesc(file_workout_v1_wearable, 0);
-
-/**
- * @generated from enum workout.v1.HeartRateAvailability
- */
-export enum HeartRateAvailability {
-  /**
-   * @generated from enum value: HEART_RATE_AVAILABILITY_UNSPECIFIED = 0;
-   */
-  UNSPECIFIED = 0,
-
-  /**
-   * @generated from enum value: HEART_RATE_AVAILABILITY_AVAILABLE = 1;
-   */
-  AVAILABLE = 1,
-}
-
-/**
- * Describes the enum workout.v1.HeartRateAvailability.
- */
-export const HeartRateAvailabilitySchema: GenEnum<HeartRateAvailability> = /*@__PURE__*/
-  enumDesc(file_workout_v1_wearable, 1);
 
 /**
  * What a set's circle shows, as the phone's own circle does.
@@ -913,7 +853,7 @@ export enum WearCircleState {
  * Describes the enum workout.v1.WearCircleState.
  */
 export const WearCircleStateSchema: GenEnum<WearCircleState> = /*@__PURE__*/
-  enumDesc(file_workout_v1_wearable, 2);
+  enumDesc(file_workout_v1_wearable, 1);
 
 /**
  * How a set went: what the banner and the watch ask.
@@ -953,5 +893,5 @@ export enum QuickAnswer {
  * Describes the enum workout.v1.QuickAnswer.
  */
 export const QuickAnswerSchema: GenEnum<QuickAnswer> = /*@__PURE__*/
-  enumDesc(file_workout_v1_wearable, 3);
+  enumDesc(file_workout_v1_wearable, 2);
 

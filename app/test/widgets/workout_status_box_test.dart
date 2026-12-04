@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/theme/app_theme.dart';
+import 'package:schlift/widgets/participant_ticker.dart';
 import 'package:schlift/widgets/workout_status_box.dart';
 
 import '../support/provider_harness.dart';
@@ -39,9 +40,11 @@ void main() {
                     child: StatusBox(
                       emoji: '🎃',
                       profileColor: Colors.green,
-                      stateLabel: 'Choosing workout',
-                      stateColor: Colors.blue,
-                      timerText: '10:25',
+                      status: (_) => const ParticipantVisualStatus(
+                        stateLabel: 'Choosing workout',
+                        stateColor: Colors.blue,
+                        timerText: '10:25',
+                      ),
                       upNext: true,
                       compact: compact,
                       set: ProposedSet(

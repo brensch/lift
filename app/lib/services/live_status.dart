@@ -37,9 +37,9 @@ class LiveStatusPhase {
   final Color color;
   final Color ink;
 
-  /// The moment (Unix seconds) the clock counts up from, or with
+  /// The moment (unix ms) the clock counts up from, or with
   /// [countDown] down to; null when the stage has no clock.
-  final int? clockUnix;
+  final int? clockMs;
   final bool countDown;
 
   const LiveStatusPhase({
@@ -50,7 +50,7 @@ class LiveStatusPhase {
     required this.detail,
     required this.color,
     required this.ink,
-    this.clockUnix,
+    this.clockMs,
     this.countDown = false,
   });
 
@@ -66,7 +66,7 @@ class LiveStatusPhase {
     'detail': detail,
     'color': color.toARGB32(),
     'ink': ink.toARGB32(),
-    'clockMs': (clockUnix ?? 0) * 1000,
+    'clockMs': clockMs ?? 0,
     'countDown': countDown,
   };
 }
@@ -78,18 +78,18 @@ class LiveStatus {
       defaultTargetPlatform == TargetPlatform.android ||
       defaultTargetPlatform == TargetPlatform.iOS;
 
-  /// Show [now]. With [then] and [thenAtUnix] (a rest and its end), the
+  /// Show [now]. With [then] and [thenAtMs] (a rest and its end), the
   /// status moves on to [then] at that moment by itself.
   static Future<void> show({
     required LiveStatusPhase now,
     LiveStatusPhase? then,
-    int? thenAtUnix,
+    int? thenAtMs,
   }) => _bestEffort('show', {
     'channel': copy.workoutStatus.channel,
     'now': now._toMap(),
-    if (then != null && thenAtUnix != null) ...{
+    if (then != null && thenAtMs != null) ...{
       'then': then._toMap(),
-      'thenAtMs': thenAtUnix * 1000,
+      'thenAtMs': thenAtMs,
     },
   });
 

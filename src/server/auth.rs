@@ -739,7 +739,6 @@ mod test_login_gate_tests {
             let register = svc
                 .register_start(Request::new(RegisterStartRequest {
                     username: name.to_string(),
-                    ..Default::default()
                 }))
                 .await
                 .expect_err("registration must refuse it");
@@ -1516,54 +1515,5 @@ mod ceremony_tests {
             crate::db::Approval::NoSuchCode
         );
         assert!(!offered(&svc, &mut thief, "ann").await);
-    }
-
-    /// Passkeys were once keyed by how a Rust type printed their id. Step 4
-    /// rekeys them by the id as the passkey's own JSON spells it, and they
-    /// go on signing in, counting, and being deleted by that key.
-    #[tokio::test]
-    async fn passkeys_keyed_the_old_way_are_rekeyed_and_still_sign_in() {
-        let dir = std::env::temp_dir().join(format!("lift-rekey-{}", Uuid::new_v4()));
-        let db = ServerDb::new_in_dir(&dir).await.unwrap();
-        let svc = ServerAuthService {
-            auth_state: Arc::new(AuthState::new(db.clone())),
-            db,
-        };
-        let mut phone = device();
-        let (_, ann) = sign_up(&svc, &mut phone, "ann").await;
-        let key = passkeys(&svc, &ann.session_token).await[0]
-            .credential_id
-            .clone();
-        assert!(
-            key.chars()
-                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'),
-            "base64url: {key}"
-        );
-
-        // Back to before step 4, events in SQLite as they were then (the
-        // ledger moves them out when it opens).
-        let setup = "UPDATE passkeys SET credential_id = 'HumanBinaryData([1, 2, 3])';
-             DROP TABLE passkey_recoveries;
-             CREATE TABLE account_events (
-                 user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                 seq INTEGER NOT NULL, id TEXT NOT NULL, event TEXT NOT NULL,
-                 PRIMARY KEY (user_id, seq), UNIQUE (user_id, id));
-             PRAGMA user_version = 3;";
-        sqlx::query(setup).execute(&svc.db.read_pool).await.unwrap();
-        drop(svc);
-
-        let db = ServerDb::new_in_dir(&dir).await.unwrap();
-        let svc = ServerAuthService {
-            auth_state: Arc::new(AuthState::new(db.clone())),
-            db,
-        };
-        let stored = || async { svc.db.get_credentials_for_user(&ann.user_id).await.unwrap() };
-        let before = stored().await;
-        let signed_in = sign_in(&svc, &mut phone, "ann").await.1.unwrap();
-        assert_eq!(
-            passkeys(&svc, &signed_in.session_token).await[0].credential_id,
-            key
-        );
-        assert_ne!(stored().await, before, "the counter is written by the key");
     }
 }

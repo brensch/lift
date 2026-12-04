@@ -8,57 +8,58 @@ import 'package:schlift/logic/session_state.dart';
 import 'package:schlift/widgets/participant_ticker.dart';
 
 void main() {
-  final now = DateTime.fromMillisecondsSinceEpoch(10000 * 1000);
-  final nowUnix = 10000;
+  const nowMs = 10000000;
 
-  ParticipantStatus resting({required int restUntil}) => ParticipantStatus(
+  ParticipantStatus resting({required int restUntilMs}) => ParticipantStatus(
     nextUpSet: ProposedSet(id: 's2', targetReps: 5, targetWeight: 135),
     stateSnapshot: WorkoutStateSnapshot(
       state: WorkoutState.WORKOUT_STATE_RESTING,
-      restUntil: Int64(restUntil),
+      restUntilMs: Int64(restUntilMs),
     ),
   );
 
   test('a partner still resting counts down', () {
     final status = describeParticipantStatus(
-      resting(restUntil: nowUnix + 30),
+      resting(restUntilMs: nowMs + 30000),
       tokens: schliftSpec,
-      now: now,
+      nowMs: nowMs,
     );
     expect(status.stateLabel, copy.workout.resting);
     expect(status.timerText, '0:30');
   });
 
   test('rest left runs from the last Done to the rest end', () {
-    final done = [CompletedSet(endedAt: Int64(nowUnix - 30))];
-    expect(restLeftFraction(done, nowUnix + 90, nowUnix), closeTo(0.75, 1e-9));
-    expect(restLeftFraction(done, nowUnix - 1, nowUnix), 0.0);
-    expect(restLeftFraction(const [], nowUnix + 90, nowUnix), isNull);
+    final done = [CompletedSet(endedAtMs: Int64(nowMs - 30000))];
+    expect(restLeftFraction(done, nowMs + 90000, nowMs), closeTo(0.75, 1e-9));
+    expect(restLeftFraction(done, nowMs - 1000, nowMs), 0.0);
+    expect(restLeftFraction(const [], nowMs + 90000, nowMs), isNull);
   });
 
   test('a partner who has joined but not started is choosing', () {
     final status = describeParticipantStatus(
       ParticipantStatus(),
       tokens: schliftSpec,
-      now: now,
+      nowMs: nowMs,
     );
     expect(status.stateLabel, copy.workout.choosing);
   });
 
   test('a partner whose workout has ended is all done', () {
     final status = describeParticipantStatus(
-      ParticipantStatus(activeWorkout: Workout(endTime: Int64(nowUnix - 60))),
+      ParticipantStatus(
+        activeWorkout: Workout(endedAtMs: Int64(nowMs - 60000)),
+      ),
       tokens: schliftSpec,
-      now: now,
+      nowMs: nowMs,
     );
     expect(status.stateLabel, copy.workout.allDone);
   });
 
   test("a partner's rest that ran out since their last change is yapping", () {
     final status = describeParticipantStatus(
-      resting(restUntil: nowUnix - 75),
+      resting(restUntilMs: nowMs - 75000),
       tokens: schliftSpec,
-      now: now,
+      nowMs: nowMs,
     );
     expect(status.stateLabel, copy.workout.yapping);
     expect(status.timerText, '1:15', reason: 'counting up from the rest end');

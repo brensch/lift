@@ -602,7 +602,11 @@ class Scenario {
   /// through the app's own account.
   Future<void> finishWorkoutInApp() async {
     await completeAllWorkingSetsInApp();
-    await tester.runAsync(() => workout.endWorkout(fireEndedCallback: false));
+    await tester.runAsync(() async {
+      await workout.endWorkout(fireEndedCallback: false);
+      // Its summary left: home, moved on.
+      await workout.dismissEndedWorkout();
+    });
     await settle(seconds: 1);
   }
 
@@ -738,9 +742,9 @@ class Scenario {
   /// offer to save it as one; that is turned down, leaving the summary.
   Future<void> endWorkoutAndWaitForSummary() async {
     await tapText(copy.workout.endWorkout);
-    await mustSee(copy.endWorkoutDialog.body, seconds: 6);
+    await mustSee(copy.endWorkoutSheet.title, seconds: 6);
     // The dialog's confirm button.
-    await tap(find.text(copy.endWorkoutDialog.confirm).last);
+    await tap(find.text(copy.endWorkoutSheet.confirm).last);
     // The summary's first section.
     await mustSee(copy.summary.session, seconds: 15);
     await declineTemplateOffer();

@@ -38,28 +38,6 @@ class WearActionType extends $pb.ProtobufEnum {
   const WearActionType._(super.value, super.name);
 }
 
-class HeartRateAvailability extends $pb.ProtobufEnum {
-  static const HeartRateAvailability HEART_RATE_AVAILABILITY_UNSPECIFIED =
-      HeartRateAvailability._(
-          0, _omitEnumNames ? '' : 'HEART_RATE_AVAILABILITY_UNSPECIFIED');
-  static const HeartRateAvailability HEART_RATE_AVAILABILITY_AVAILABLE =
-      HeartRateAvailability._(
-          1, _omitEnumNames ? '' : 'HEART_RATE_AVAILABILITY_AVAILABLE');
-
-  static const $core.List<HeartRateAvailability> values =
-      <HeartRateAvailability>[
-    HEART_RATE_AVAILABILITY_UNSPECIFIED,
-    HEART_RATE_AVAILABILITY_AVAILABLE,
-  ];
-
-  static final $core.List<HeartRateAvailability?> _byValue =
-      $pb.ProtobufEnum.$_initByValueList(values, 1);
-  static HeartRateAvailability? valueOf($core.int value) =>
-      value < 0 || value >= _byValue.length ? null : _byValue[value];
-
-  const HeartRateAvailability._(super.value, super.name);
-}
-
 /// What a set's circle shows, as the phone's own circle does.
 class WearCircleState extends $pb.ProtobufEnum {
   static const WearCircleState WEAR_CIRCLE_STATE_UNSPECIFIED =

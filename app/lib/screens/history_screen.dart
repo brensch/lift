@@ -382,7 +382,7 @@ class _HistoryItem {
   });
 
   DateTime get date =>
-      DateTime.fromMillisecondsSinceEpoch(workout.startTime.toInt() * 1000);
+      DateTime.fromMillisecondsSinceEpoch(workout.startedAtMs.toInt());
   Duration get duration =>
-      Duration(seconds: (workout.endTime - workout.startTime).toInt());
+      Duration(seconds: (workout.endedAtMs - workout.startedAtMs).toInt());
 }

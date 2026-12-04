@@ -51,17 +51,25 @@ ship it, and [`docs/linting.md`](docs/linting.md) for formatting and linting. Th
   the request; it must fold deterministically: no clock, no randomness, ids
   from the event's id.
   See [`docs/architecture/local-first.md`](docs/architecture/local-first.md).
-- **Stored events are JSON and are only ever added to.** Never rename or
-  remove a field of a fact, or of a proto message a fact holds (a template,
-  a decision, a workout): stored events would stop reading.
-  `core/tests/stored_events.rs` fails on it, and a new fact goes in its
-  `testdata/stored_events.json`. Changing how an existing fact folds changes
-  every stored account: the phone and the server must fold the same events
-  to the same account. An older app keeps a fact it doesn't know and folds it
-  as nothing; nothing may write a new kind into accounts until the app that
-  knows it is required (`MIN_APP_VERSION`). In the protos, a removed field's number and name go
-  in that message's `reserved`; never reuse a number or delete a
-  `reserved` line.
+- **Stored events are JSON, and changing their shape is a rewrite.** A
+  fact, or a proto message a fact holds (a template, a decision, a
+  workout), may gain, rename or drop a field when it is a real improvement,
+  but only with a step in `core/src/rewrite.rs` that moves what is stored
+  to the new shape (the server runs it once over every account, the phone
+  over the events it still holds unsent) and a `MIN_APP_VERSION` bump in
+  the same release, so no app writes the old shape again. Without that,
+  only add. `core/tests/stored_events.rs` fails on a shape that no longer
+  reads, and a new fact goes in its `testdata/stored_events.json`.
+  Changing how an existing fact folds changes every stored account: the
+  phone and the server must fold the same events to the same account. An
+  older app keeps a fact it doesn't know and folds it as nothing; nothing
+  may write a new kind into accounts until the app that knows it is
+  required. Never reuse a removed proto field's number.
+- **Every moment is unix ms, in a field named `*_ms`** (`at_ms`,
+  `started_at_ms`), in facts, protos, the core and every client; a duration
+  keeps its unit in its name (`rest_seconds`). A tap's time is taken where
+  the tap happens and sent, never stamped later. Only what the server owns
+  (users, logins, telemetry columns) keeps seconds.
 - **Storage follows authority.** What the phone makes (training, templates,
   settings) is only ever account events; the server places and stores them
   (the event files, `src/db/ledger/`) and never copies them into tables.

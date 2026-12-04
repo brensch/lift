@@ -206,8 +206,8 @@ class PreviewImportResponse extends $pb.GeneratedMessage {
     $core.String? source,
     $core.int? workouts,
     $core.int? sets,
-    $fixnum.Int64? firstAt,
-    $fixnum.Int64? lastAt,
+    $fixnum.Int64? firstAtMs,
+    $fixnum.Int64? lastAtMs,
     $core.int? alreadyHere,
     $core.Iterable<ImportedExercise>? exercises,
     $core.Iterable<$core.String>? problems,
@@ -217,8 +217,8 @@ class PreviewImportResponse extends $pb.GeneratedMessage {
     if (source != null) result.source = source;
     if (workouts != null) result.workouts = workouts;
     if (sets != null) result.sets = sets;
-    if (firstAt != null) result.firstAt = firstAt;
-    if (lastAt != null) result.lastAt = lastAt;
+    if (firstAtMs != null) result.firstAtMs = firstAtMs;
+    if (lastAtMs != null) result.lastAtMs = lastAtMs;
     if (alreadyHere != null) result.alreadyHere = alreadyHere;
     if (exercises != null) result.exercises.addAll(exercises);
     if (problems != null) result.problems.addAll(problems);
@@ -242,8 +242,8 @@ class PreviewImportResponse extends $pb.GeneratedMessage {
     ..aOS(1, _omitFieldNames ? '' : 'source')
     ..aI(2, _omitFieldNames ? '' : 'workouts')
     ..aI(3, _omitFieldNames ? '' : 'sets')
-    ..aInt64(4, _omitFieldNames ? '' : 'firstAt')
-    ..aInt64(5, _omitFieldNames ? '' : 'lastAt')
+    ..aInt64(4, _omitFieldNames ? '' : 'firstAtMs')
+    ..aInt64(5, _omitFieldNames ? '' : 'lastAtMs')
     ..aI(6, _omitFieldNames ? '' : 'alreadyHere')
     ..pPM<ImportedExercise>(7, _omitFieldNames ? '' : 'exercises',
         subBuilder: ImportedExercise.create)
@@ -301,22 +301,22 @@ class PreviewImportResponse extends $pb.GeneratedMessage {
 
   /// The first and last workout's start (Unix seconds).
   @$pb.TagNumber(4)
-  $fixnum.Int64 get firstAt => $_getI64(3);
+  $fixnum.Int64 get firstAtMs => $_getI64(3);
   @$pb.TagNumber(4)
-  set firstAt($fixnum.Int64 value) => $_setInt64(3, value);
+  set firstAtMs($fixnum.Int64 value) => $_setInt64(3, value);
   @$pb.TagNumber(4)
-  $core.bool hasFirstAt() => $_has(3);
+  $core.bool hasFirstAtMs() => $_has(3);
   @$pb.TagNumber(4)
-  void clearFirstAt() => $_clearField(4);
+  void clearFirstAtMs() => $_clearField(4);
 
   @$pb.TagNumber(5)
-  $fixnum.Int64 get lastAt => $_getI64(4);
+  $fixnum.Int64 get lastAtMs => $_getI64(4);
   @$pb.TagNumber(5)
-  set lastAt($fixnum.Int64 value) => $_setInt64(4, value);
+  set lastAtMs($fixnum.Int64 value) => $_setInt64(4, value);
   @$pb.TagNumber(5)
-  $core.bool hasLastAt() => $_has(4);
+  $core.bool hasLastAtMs() => $_has(4);
   @$pb.TagNumber(5)
-  void clearLastAt() => $_clearField(5);
+  void clearLastAtMs() => $_clearField(5);
 
   /// Workouts the account has already (by when they started): left out.
   @$pb.TagNumber(6)
@@ -869,18 +869,16 @@ class ImportedWorkout extends $pb.GeneratedMessage {
   $pb.PbList<$1.ExerciseLog> get exerciseLogs => $_getList(4);
 }
 
-enum SyncRequest_Kind { heartbeat, afterSeq, events, open, notSet }
+enum SyncRequest_Kind { heartbeat, events, open, notSet }
 
 class SyncRequest extends $pb.GeneratedMessage {
   factory SyncRequest({
     Heartbeat? heartbeat,
-    $fixnum.Int64? afterSeq,
     $core.List<$core.int>? events,
     SyncOpen? open,
   }) {
     final result = create();
     if (heartbeat != null) result.heartbeat = heartbeat;
-    if (afterSeq != null) result.afterSeq = afterSeq;
     if (events != null) result.events = events;
     if (open != null) result.open = open;
     return result;
@@ -897,7 +895,6 @@ class SyncRequest extends $pb.GeneratedMessage {
 
   static const $core.Map<$core.int, SyncRequest_Kind> _SyncRequest_KindByTag = {
     2: SyncRequest_Kind.heartbeat,
-    3: SyncRequest_Kind.afterSeq,
     4: SyncRequest_Kind.events,
     5: SyncRequest_Kind.open,
     0: SyncRequest_Kind.notSet
@@ -906,10 +903,9 @@ class SyncRequest extends $pb.GeneratedMessage {
       _omitMessageNames ? '' : 'SyncRequest',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
-    ..oo(0, [2, 3, 4, 5])
+    ..oo(0, [2, 4, 5])
     ..aOM<Heartbeat>(2, _omitFieldNames ? '' : 'heartbeat',
         subBuilder: Heartbeat.create)
-    ..aInt64(3, _omitFieldNames ? '' : 'afterSeq')
     ..a<$core.List<$core.int>>(
         4, _omitFieldNames ? '' : 'events', $pb.PbFieldType.OY)
     ..aOM<SyncOpen>(5, _omitFieldNames ? '' : 'open',
@@ -936,12 +932,10 @@ class SyncRequest extends $pb.GeneratedMessage {
   static SyncRequest? _defaultInstance;
 
   @$pb.TagNumber(2)
-  @$pb.TagNumber(3)
   @$pb.TagNumber(4)
   @$pb.TagNumber(5)
   SyncRequest_Kind whichKind() => _SyncRequest_KindByTag[$_whichOneof(0)]!;
   @$pb.TagNumber(2)
-  @$pb.TagNumber(3)
   @$pb.TagNumber(4)
   @$pb.TagNumber(5)
   void clearKind() => $_clearField($_whichOneof(0));
@@ -959,39 +953,28 @@ class SyncRequest extends $pb.GeneratedMessage {
   @$pb.TagNumber(2)
   Heartbeat ensureHeartbeat() => $_ensure(0);
 
-  /// First, and only first: the last seq the device holds, 0 for none.
-  /// An app from before `open` sends this; it is sent events only.
-  @$pb.TagNumber(3)
-  $fixnum.Int64 get afterSeq => $_getI64(1);
-  @$pb.TagNumber(3)
-  set afterSeq($fixnum.Int64 value) => $_setInt64(1, value);
-  @$pb.TagNumber(3)
-  $core.bool hasAfterSeq() => $_has(1);
-  @$pb.TagNumber(3)
-  void clearAfterSeq() => $_clearField(3);
-
   /// The device's own events not yet given a place, oldest first: a
   /// zstd-compressed JSON array.
   @$pb.TagNumber(4)
-  $core.List<$core.int> get events => $_getN(2);
+  $core.List<$core.int> get events => $_getN(1);
   @$pb.TagNumber(4)
-  set events($core.List<$core.int> value) => $_setBytes(2, value);
+  set events($core.List<$core.int> value) => $_setBytes(1, value);
   @$pb.TagNumber(4)
-  $core.bool hasEvents() => $_has(2);
+  $core.bool hasEvents() => $_has(1);
   @$pb.TagNumber(4)
   void clearEvents() => $_clearField(4);
 
   /// First, and only first: where the device is (see SyncOpen).
   @$pb.TagNumber(5)
-  SyncOpen get open => $_getN(3);
+  SyncOpen get open => $_getN(2);
   @$pb.TagNumber(5)
   set open(SyncOpen value) => $_setField(5, value);
   @$pb.TagNumber(5)
-  $core.bool hasOpen() => $_has(3);
+  $core.bool hasOpen() => $_has(2);
   @$pb.TagNumber(5)
   void clearOpen() => $_clearField(5);
   @$pb.TagNumber(5)
-  SyncOpen ensureOpen() => $_ensure(3);
+  SyncOpen ensureOpen() => $_ensure(2);
 }
 
 class Heartbeat extends $pb.GeneratedMessage {

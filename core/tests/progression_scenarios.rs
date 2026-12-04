@@ -20,14 +20,11 @@
 //! fails the test: a planned weight below the last one with no miss, time
 //! off, override, lowered weight or extra sets behind it; a max that rises
 //! after a missed set or falls after every rep was hit; reps outside the
-//! class's range or sets outside 2–5 (an override's own excepted); an
-//! estimate over the budget with sets above the 2-set floor. A **warning**
-//! is the rules doing what they say with a result a lifter would find odd:
-//! the weight dropping because the budget gave more sets than last time, or
-//! the max held three sessions running although every rep was hit. **Info**
-//! is context: the card asking for more time than the budget, or an
-//! estimate five minutes or more off the clock. The snapshot comparison
-//! catches any change in either.
+//! class's range or sets outside 2–5 (an override's own excepted). A
+//! **warning** is the rules doing what they say with a result a lifter
+//! would find odd: the max held three sessions running although every rep
+//! was hit. **Info** is context: an estimate five minutes or more off the
+//! clock. The snapshot comparison catches any change in either.
 
 use std::collections::HashMap;
 
@@ -67,8 +64,7 @@ fn starting_weight_lb(ex: &str, unit: AppWeightUnit) -> f32 {
     builtin().opener_lb(ex, unit)
 }
 
-/// A lift whose rule names no sets does exactly the program's per_lift
-/// (there's no time budget to hand out more).
+/// A lift whose rule names no sets does exactly the program's per_lift.
 fn min_sets() -> i32 {
     builtin().sets.per_lift
 }
@@ -81,11 +77,12 @@ fn too_heavy_reps() -> i32 {
     builtin().calibration.too_heavy_reps
 }
 
-const DAY: i64 = 24 * 3600;
+const HOUR: i64 = 3_600_000;
+const DAY: i64 = 24 * HOUR;
 /// Monday 5 January 2026, 07:00 UTC: the first session of every scenario.
-const T0: i64 = 1_767_596_400;
+const T0: i64 = 1_767_596_400_000;
 /// How long the lifter takes to lift one set.
-const LIFT_SECONDS: i64 = 40;
+const LIFT_MS: i64 = 40_000;
 const SNAPSHOT: &str = "../testdata/progression_scenarios.json";
 const UPDATE_ENV: &str = "UPDATE_SCENARIOS";
 /// Held this many sessions in a row with every rep hit is a stall.
@@ -113,24 +110,24 @@ impl App {
         }
     }
 
-    /// One call at `now`, with the next fixed event id; its events land in
+    /// One call at `now_ms`, with the next fixed event id; its events land in
     /// the log.
-    fn call<R>(&mut self, now: i64, f: impl FnOnce(&mut Call) -> Result<R, CoreError>) -> R {
+    fn call<R>(&mut self, now_ms: i64, f: impl FnOnce(&mut Call) -> Result<R, CoreError>) -> R {
         self.calls += 1;
         let id = format!("{}-{:05}", self.prefix, self.calls);
-        let mut call = Call::new(&mut self.account, now, id);
+        let mut call = Call::new(&mut self.account, now_ms, id);
         let out = f(&mut call).expect("the core accepts the call");
         self.log.append(&mut call.events);
         out
     }
 
-    fn view(&self, now: i64) -> View<'_> {
-        View::new(&self.account, now)
+    fn view(&self, now_ms: i64) -> View<'_> {
+        View::new(&self.account, now_ms)
     }
 
-    /// One change to a workout at `now`; the workout after it.
-    fn mutate(&mut self, now: i64, m: Mutation) -> GetWorkoutResponse {
-        self.call(now, |c| {
+    /// One change to a workout at `now_ms`; the workout after it.
+    fn mutate(&mut self, now_ms: i64, m: Mutation) -> GetWorkoutResponse {
+        self.call(now_ms, |c| {
             c.append_workout_mutations(AppendWorkoutMutationsRequest {
                 mutations: vec![WorkoutMutation { mutation: Some(m) }],
             })
@@ -139,8 +136,8 @@ impl App {
         .expect("the workout exists")
     }
 
-    fn workout(&self, now: i64, id: &str) -> GetWorkoutResponse {
-        self.view(now)
+    fn workout(&self, now_ms: i64, id: &str) -> GetWorkoutResponse {
+        self.view(now_ms)
             .get_workout(GetWorkoutRequest {
                 workout_id: id.to_string(),
             })
@@ -172,7 +169,6 @@ enum Answers {
 #[derive(Clone, Default)]
 struct Session {
     template_b: bool,
-    budget: i32,
     /// Days since the previous session (0 = the usual Mon/Wed/Fri spacing).
     gap_days: i64,
     note: String,
@@ -212,8 +208,8 @@ struct Scenario {
     /// every full rung.
     answers: Answers,
     sessions: Vec<Session>,
-    /// Templates previewed at these budgets on Home after the last session.
-    preview_budgets: Vec<i32>,
+    /// Home's template previews are recorded after the last session.
+    previews: bool,
     preview_library: Vec<&'static str>,
 }
 
@@ -222,7 +218,6 @@ fn alternating(n: usize, f: impl Fn(usize, &mut Session)) -> Vec<Session> {
         .map(|i| {
             let mut s = Session {
                 template_b: i % 2 == 1,
-                budget: 60,
                 ..Default::default()
             };
             f(i, &mut s);
@@ -259,7 +254,7 @@ fn scenarios() -> Vec<Scenario> {
             rest_factor: 1.0,
             answers: Answers::Never,
             sessions: alternating(18, |_, _| {}),
-            preview_budgets: vec![],
+            previews: false,
             preview_library: vec![],
         },
         Scenario {
@@ -278,7 +273,7 @@ fn scenarios() -> Vec<Scenario> {
                     s.note = "last set of every lift two reps short".into();
                 }
             }),
-            preview_budgets: vec![],
+            previews: false,
             preview_library: vec![],
         },
         Scenario {
@@ -310,7 +305,7 @@ fn scenarios() -> Vec<Scenario> {
                     };
                 }
             }),
-            preview_budgets: vec![],
+            previews: false,
             preview_library: vec![],
         },
         Scenario {
@@ -330,7 +325,7 @@ fn scenarios() -> Vec<Scenario> {
             rest_factor: 1.0,
             answers: Answers::Never,
             sessions: alternating(8, |_, _| {}),
-            preview_budgets: vec![],
+            previews: false,
             preview_library: vec![],
         },
         Scenario {
@@ -365,7 +360,7 @@ fn scenarios() -> Vec<Scenario> {
                     s.note = "override: lateral raise 25 × 12, 4 sets".into();
                 }
             }),
-            preview_budgets: vec![],
+            previews: false,
             preview_library: vec![],
         },
         Scenario {
@@ -385,7 +380,7 @@ fn scenarios() -> Vec<Scenario> {
                     s.note = "squat lowered 15% after set 2".into();
                 }
             }),
-            preview_budgets: vec![],
+            previews: false,
             preview_library: vec![],
         },
         Scenario {
@@ -414,24 +409,21 @@ fn scenarios() -> Vec<Scenario> {
                 }
                 _ => {}
             }),
-            preview_budgets: vec![],
+            previews: false,
             preview_library: vec![],
         },
         Scenario {
-            id: "budgets",
-            title: "Budgets: 30 to 90 minutes",
-            description: "Slider at 40%, every rep hit, the budget cycling 30, 45, 60, \
-                          90 minutes. Afterwards Home previews each template (and the \
-                          five-lift Full Body) at every budget.",
+            id: "previews",
+            title: "Home previews",
+            description: "Slider at 40%, every rep hit. Afterwards Home previews each \
+                          template (and the five-lift Full Body).",
             unit: WeightUnit::Lb,
             strength: 0.4,
             strength_factor: even,
             rest_factor: 1.0,
             answers: Answers::Never,
-            sessions: alternating(16, |i, s| {
-                s.budget = [30, 45, 60, 90][i % 4];
-            }),
-            preview_budgets: vec![20, 30, 45, 60, 90],
+            sessions: alternating(16, |_, _| {}),
+            previews: true,
             preview_library: vec!["full_body"],
         },
         Scenario {
@@ -447,7 +439,7 @@ fn scenarios() -> Vec<Scenario> {
             rest_factor: 2.0,
             answers: Answers::Never,
             sessions: alternating(14, |_, _| {}),
-            preview_budgets: vec![],
+            previews: false,
             preview_library: vec![],
         },
         Scenario {
@@ -468,7 +460,7 @@ fn scenarios() -> Vec<Scenario> {
             rest_factor: 1.0,
             answers: Answers::Ranges,
             sessions: alternating(4, |_, _| {}),
-            preview_budgets: vec![],
+            previews: false,
             preview_library: vec![],
         },
         Scenario {
@@ -488,7 +480,7 @@ fn scenarios() -> Vec<Scenario> {
             rest_factor: 1.0,
             answers: Answers::Jumps,
             sessions: alternating(3, |_, _| {}),
-            preview_budgets: vec![],
+            previews: false,
             preview_library: vec![],
         },
         Scenario {
@@ -514,7 +506,7 @@ fn scenarios() -> Vec<Scenario> {
                     s.note = "ramp started too heavy: OHP 145%".into();
                 }
             }),
-            preview_budgets: vec![],
+            previews: false,
             preview_library: vec![],
         },
         Scenario {
@@ -533,7 +525,7 @@ fn scenarios() -> Vec<Scenario> {
                     s.note = "last set of every lift two reps short".into();
                 }
             }),
-            preview_budgets: vec![],
+            previews: false,
             preview_library: vec![],
         },
     ]
@@ -837,7 +829,7 @@ impl<'a> Runner<'a> {
             );
             t.exercises = lifts.iter().map(|e| e.to_string()).collect();
             templates[slot] = t.id.clone();
-            app.call(T0 - DAY + 60, |c| {
+            app.call(T0 - DAY + 60_000, |c| {
                 c.save_template(SaveTemplateRequest { template: Some(t) })
             });
         }
@@ -936,8 +928,8 @@ impl<'a> Runner<'a> {
         }
     }
 
-    fn mutate(&mut self, now: i64, m: Mutation) -> GetWorkoutResponse {
-        self.app.mutate(now, m)
+    fn mutate(&mut self, now_ms: i64, m: Mutation) -> GetWorkoutResponse {
+        self.app.mutate(now_ms, m)
     }
 
     fn run(mut self) -> J {
@@ -956,7 +948,7 @@ impl<'a> Runner<'a> {
             }
             for o in &session.overrides {
                 let o = o.clone();
-                self.app.call(t - 3600, |c| c.set_override(o));
+                self.app.call(t - HOUR, |c| c.set_override(o));
             }
             sessions_json.push(self.session(n, session, t));
         }
@@ -1008,8 +1000,7 @@ impl<'a> Runner<'a> {
         let started = self.app.call(start, |c| {
             c.start_workout(StartWorkoutRequest {
                 template_id,
-                budget_minutes: script.budget,
-                started_at: start,
+                started_at_ms: start,
                 ..Default::default()
             })
         });
@@ -1020,7 +1011,7 @@ impl<'a> Runner<'a> {
             .iter()
             .filter_map(|l| l.decision.clone())
             .collect();
-        let mut t = start + 60;
+        let mut t = start + 60_000;
         for ex in &script.skip {
             let ex = *ex;
             self.mutate(
@@ -1114,10 +1105,10 @@ impl<'a> Runner<'a> {
                 Mutation::StartSet(StartSetRequest {
                     workout_id: id.clone(),
                     proposed_set_id: next.id.clone(),
-                    started_at: t,
+                    started_at_ms: t,
                 }),
             );
-            t += LIFT_SECONDS;
+            t += LIFT_MS;
             let done = self.mutate(
                 t,
                 Mutation::CompleteSet(CompleteSetRequest {
@@ -1125,10 +1116,10 @@ impl<'a> Runner<'a> {
                     proposed_set_id: next.id.clone(),
                     actual_reps: reps,
                     actual_weight: next.target_weight,
-                    completed_at: t,
+                    completed_at_ms: t,
                 }),
             );
-            let rest_until = rest_after(&done, &next.id).unwrap_or(t);
+            let rest_until_ms = rest_after(&done, &next.id).unwrap_or(t);
             if next.calibration {
                 let asked = self.app.workout(t, &id).rung_question_set_id;
                 if asked == next.id {
@@ -1143,7 +1134,7 @@ impl<'a> Runner<'a> {
                         (_, None) => self.reps_left(ex, next.target_weight, reps),
                     };
                     self.mutate(
-                        t + 5,
+                        t + 5_000,
                         Mutation::AnswerRung(AnswerRungRequest {
                             workout_id: id.clone(),
                             proposed_set_id: next.id.clone(),
@@ -1153,7 +1144,7 @@ impl<'a> Runner<'a> {
                     );
                 }
             }
-            let asked = rest_until - t;
+            let asked = rest_until_ms - t;
             let rest = if working {
                 (asked as f32 * self.sc.rest_factor).round() as i64
             } else {
@@ -1164,12 +1155,12 @@ impl<'a> Runner<'a> {
                     .end_after
                     .is_some_and(|(e, k)| e == ex && (k == set_no || (k == 99 && set_no == of)))
                 {
-                    t += 60;
+                    t += 60_000;
                     let workout_id = id.clone();
                     self.app.call(t, |c| {
                         c.end_workout(EndWorkoutRequest {
                             workout_id,
-                            ended_at: t,
+                            ended_at_ms: t,
                         })
                     });
                     ended = true;
@@ -1178,7 +1169,7 @@ impl<'a> Runner<'a> {
                 if script.remove_after == Some((ex, set_no)) {
                     let workout_id = id.clone();
                     self.mutate(
-                        t + 10,
+                        t + 10_000,
                         Mutation::RemoveExercise(RemoveExerciseRequest {
                             workout_id,
                             exercise: ex.to_string(),
@@ -1193,7 +1184,7 @@ impl<'a> Runner<'a> {
             self.app.call(t, |c| {
                 c.end_workout(EndWorkoutRequest {
                     workout_id,
-                    ended_at: t,
+                    ended_at_ms: t,
                 })
             });
         }
@@ -1223,19 +1214,14 @@ impl<'a> Runner<'a> {
             end,
             ..
         } = *ran;
-        let budget = decisions.first().map_or(0, |d| d.budget_minutes);
         let estimated: i32 = decisions.iter().map(|d| d.estimated_seconds).sum();
         let mut lifts = Vec::new();
         for d in decisions {
             let ex = d.exercise.as_str();
             lifts.push(self.record_lift(ran, ex, d));
         }
-        // The workout: over the budget only matters when the budget gave
-        // sets above the floor; at the floor the card says how long it needs.
-        let needs = (estimated as f32 / 60.0).ceil() as i32;
-        let over = estimated > budget * 60;
         // The estimate against the clock, on a session run as planned.
-        let actual = (end - start) as f32 / 60.0;
+        let actual = (end - start) as f32 / 60_000.0;
         let planned = estimated as f32 / 60.0;
         let as_planned = script.skip.is_empty()
             && script.end_after.is_none()
@@ -1254,47 +1240,14 @@ impl<'a> Runner<'a> {
                 ),
             });
         }
-        if over {
-            let above_floor = decisions.iter().any(|d| {
-                d.sets > min_sets() && !self.app.account.overrides.contains_key(&d.exercise)
-            });
-            self.flags.push(Flag {
-                severity: if above_floor {
-                    Severity::Violation
-                } else {
-                    Severity::Info
-                },
-                kind: if above_floor {
-                    "over_budget"
-                } else {
-                    "needs_more_time"
-                },
-                session: n,
-                exercise: None,
-                detail: format!(
-                    "estimated {:.1} min against a {budget} min budget{}",
-                    estimated as f32 / 60.0,
-                    if above_floor {
-                        " with sets above the 2-set floor"
-                    } else {
-                        ": the card says \"needs N min\""
-                    }
-                ),
-            });
-        }
         J::Obj(vec![
             ("n", J::Int(n as i64)),
             ("date", s(date(start))),
             ("day", J::Int((start - T0).div_euclid(DAY))),
             ("template", s(if script.template_b { "B" } else { "A" })),
             ("note", s(script.note.clone())),
-            ("budget_minutes", J::Int(budget as i64)),
             ("estimated_minutes", num(estimated as f32 / 60.0)),
-            (
-                "needs_minutes",
-                if over { J::Int(needs as i64) } else { J::Null },
-            ),
-            ("actual_minutes", num((end - start) as f32 / 60.0)),
+            ("actual_minutes", num(actual)),
             (
                 "sets",
                 J::Arr(decisions.iter().map(|d| J::Int(d.sets as i64)).collect()),
@@ -1331,7 +1284,6 @@ impl<'a> Runner<'a> {
             (r.before, r.after)
         };
         let value = |x: f32| match kind {
-            PlanReasonKind::SetsFromTime => num(x),
             _ if versus && !is_bodyweight(ex) => self.w(x),
             _ => self.m(ex, x),
         };
@@ -1355,14 +1307,6 @@ impl<'a> Runner<'a> {
         }
         match kind {
             PlanReasonKind::TimeOff => detail.push(format!("{} days off", r.days_off)),
-            PlanReasonKind::SetsFromTime => detail.push(format!(
-                "{} min; {} at {} hard sets this week",
-                r.budget_minutes,
-                MuscleGroup::try_from(r.muscle)
-                    .map(|m| format!("{m:?}"))
-                    .unwrap_or_default(),
-                (r.weekly_sets * 10.0).round() / 10.0
-            )),
             PlanReasonKind::FirstTime if is_bodyweight(ex) => {
                 detail.push("bottom of the range".into())
             }
@@ -1375,7 +1319,7 @@ impl<'a> Runner<'a> {
                     "none".into()
                 }
             )),
-            PlanReasonKind::UserSet => detail.push(format!("set {}", date(r.at))),
+            PlanReasonKind::UserSet => detail.push(format!("set {}", date(r.at_ms))),
             _ => {}
         }
         if let Some(n) = self.workout_sessions.get(&r.workout_id) {
@@ -1425,7 +1369,7 @@ impl<'a> Runner<'a> {
             .filter_map(|c| by_id.get(c.proposed_set_id.as_str()).map(|p| (c, *p)))
             .filter(|(_, p)| p.exercise == d.exercise)
             .collect();
-        done.sort_by_key(|(c, _)| c.ended_at);
+        done.sort_by_key(|(c, _)| c.ended_at_ms);
         let (mut warm, mut rung, mut work) = (0, 0, 0);
         let mut sets_json = Vec::new();
         let mut missed = false;
@@ -1521,7 +1465,7 @@ impl<'a> Runner<'a> {
                     ("cause", s(cause_name(c.cause))),
                     ("before", self.w(c.before)),
                     ("after", self.w(c.after)),
-                    ("minute", J::Int((c.at - start).div_euclid(60))),
+                    ("minute", J::Int((c.at_ms - start).div_euclid(60_000))),
                 ])
             })
             .collect();
@@ -1541,11 +1485,11 @@ impl<'a> Runner<'a> {
             .workout
             .as_ref()
             .map_or(String::new(), |w| w.id.clone());
-        let end = state.workout.as_ref().map_or(start, |w| w.end_time);
+        let end = state.workout.as_ref().map_or(start, |w| w.ended_at_ms);
         let outcome = self
             .app
             .view(end)
-            .exercise_plan(ex, 0)
+            .exercise_plan(ex)
             .decision
             .and_then(|next| next.reasons.first().cloned())
             .filter(|r| r.workout_id == workout_id);
@@ -1748,9 +1692,9 @@ impl<'a> Runner<'a> {
         ])
     }
 
-    /// Home's preview of every template at each budget.
-    fn previews(&mut self, now: i64) -> J {
-        if self.sc.preview_budgets.is_empty() {
+    /// Home's preview of every template.
+    fn previews(&mut self, now_ms: i64) -> J {
+        if !self.sc.previews {
             return J::Arr(Vec::new());
         }
         let ids: Vec<String> = self
@@ -1760,7 +1704,7 @@ impl<'a> Runner<'a> {
             .map(|s| s.to_string())
             .collect();
         if !ids.is_empty() {
-            self.app.call(now - 600, |c| {
+            self.app.call(now_ms - 600_000, |c| {
                 c.add_library_templates(AddLibraryTemplatesRequest {
                     library_ids: ids,
                     ..Default::default()
@@ -1768,89 +1712,41 @@ impl<'a> Runner<'a> {
             });
         }
         let mut rows = Vec::new();
-        for budget in self.sc.preview_budgets.clone() {
-            let home = self.app.view(now).home(budget);
-            for t in &home.templates {
-                let Some(plan) = home.template_plans.iter().find(|p| p.template_id == t.id) else {
-                    continue;
-                };
-                let decisions: Vec<&ExerciseDecision> = plan
-                    .plans
-                    .iter()
-                    .filter_map(|p| p.decision.as_ref())
-                    .collect();
-                let over = plan.estimated_seconds > budget * 60;
-                if over && decisions.iter().any(|d| d.sets > min_sets()) {
-                    self.flags.push(Flag {
-                        severity: Severity::Violation,
-                        kind: "over_budget",
-                        session: 0,
-                        exercise: None,
-                        detail: format!(
-                            "Home preview of {} at {budget} min: estimated {:.1} min with \
-                             sets above the floor",
-                            t.name,
-                            plan.estimated_seconds as f32 / 60.0
-                        ),
-                    });
-                }
-                // The longest it gets bounds the estimate, and a budget at
-                // or past it plans exactly that.
-                let capped = budget * 60 >= plan.max_seconds;
-                if plan.estimated_seconds > plan.max_seconds
-                    || (capped && plan.estimated_seconds != plan.max_seconds)
-                {
-                    self.flags.push(Flag {
-                        severity: Severity::Violation,
-                        kind: "longest_off",
-                        session: 0,
-                        exercise: None,
-                        detail: format!(
-                            "Home preview of {} at {budget} min: estimated {:.1} min, the \
-                             longest it gets {:.1} min",
-                            t.name,
-                            plan.estimated_seconds as f32 / 60.0,
-                            plan.max_seconds as f32 / 60.0
-                        ),
-                    });
-                }
-                rows.push(J::Obj(vec![
-                    ("template", s(t.name.clone())),
-                    ("budget_minutes", J::Int(budget as i64)),
-                    (
-                        "estimated_minutes",
-                        num(plan.estimated_seconds as f32 / 60.0),
+        let home = self.app.view(now_ms).home();
+        for t in &home.templates {
+            let Some(plan) = home.template_plans.iter().find(|p| p.template_id == t.id) else {
+                continue;
+            };
+            let decisions: Vec<&ExerciseDecision> = plan
+                .plans
+                .iter()
+                .filter_map(|p| p.decision.as_ref())
+                .collect();
+            rows.push(J::Obj(vec![
+                ("template", s(t.name.clone())),
+                (
+                    "estimated_minutes",
+                    num(plan.estimated_seconds as f32 / 60.0),
+                ),
+                (
+                    "lifts",
+                    J::Arr(
+                        decisions
+                            .iter()
+                            .map(|d| {
+                                let ex = d.exercise.as_str();
+                                J::Obj(vec![
+                                    ("exercise", s(name(ex))),
+                                    ("sets", J::Int(d.sets as i64)),
+                                    ("reps", J::Int(d.reps as i64)),
+                                    ("weight", self.w(d.weight)),
+                                    ("estimated_seconds", J::Int(d.estimated_seconds as i64)),
+                                ])
+                            })
+                            .collect(),
                     ),
-                    ("max_minutes", num(plan.max_seconds as f32 / 60.0)),
-                    ("capped", J::Bool(capped)),
-                    (
-                        "needs_minutes",
-                        if over {
-                            J::Int((plan.estimated_seconds as f32 / 60.0).ceil() as i64)
-                        } else {
-                            J::Null
-                        },
-                    ),
-                    (
-                        "lifts",
-                        J::Arr(
-                            decisions
-                                .iter()
-                                .map(|d| {
-                                    let ex = d.exercise.as_str();
-                                    J::Obj(vec![
-                                        ("exercise", s(name(ex))),
-                                        ("sets", J::Int(d.sets as i64)),
-                                        ("reps", J::Int(d.reps as i64)),
-                                        ("weight", self.w(d.weight)),
-                                        ("estimated_seconds", J::Int(d.estimated_seconds as i64)),
-                                    ])
-                                })
-                                .collect(),
-                        ),
-                    ),
-                ]));
-            }
+                ),
+            ]));
         }
         J::Arr(rows)
     }
@@ -1941,7 +1837,7 @@ const ROTATION: [&str; 5] = [
 const ROTATION_DAYS: [i64; 4] = [0, 2, 3, 5];
 const ROTATION_WEEKS: i64 = 3;
 /// 17:30 UTC: after work.
-const ROTATION_HOUR: i64 = 10 * 3600 + 1800;
+const ROTATION_HOUR: i64 = 10 * HOUR + 30 * 60_000;
 /// Full Body (every big muscle in one template) may take at most this
 /// share of the picks.
 const BROAD_SHARE: f32 = 0.4;
@@ -1982,7 +1878,7 @@ fn muscle(key: &str) -> String {
 }
 
 /// Onboard with the five, then every training day for three weeks start
-/// the suggested template at 60 minutes and do every set as planned.
+/// the suggested template and do every set as planned.
 fn rotation() -> RotationRun {
     use schlift_core::recovery::per_muscle_recovery;
     use schlift_core::volume::{muscle_volume, suggest_template};
@@ -2007,8 +1903,8 @@ fn rotation() -> RotationRun {
     let mut days = Vec::new();
     for week in 0..ROTATION_WEEKS {
         for day in ROTATION_DAYS {
-            let at = T0 - 7 * 3600 + (week * 7 + day) * DAY + ROTATION_HOUR;
-            let home = app.view(at).home(60);
+            let at = T0 - 7 * HOUR + (week * 7 + day) * DAY + ROTATION_HOUR;
+            let home = app.view(at).home();
             let picked = home.suggested_template_id.clone();
             assert!(!picked.is_empty(), "a suggestion every day");
 
@@ -2053,8 +1949,7 @@ fn rotation() -> RotationRun {
             let started = app.call(at, |c| {
                 c.start_workout(StartWorkoutRequest {
                     template_id: picked.clone(),
-                    budget_minutes: 60,
-                    started_at: at,
+                    started_at_ms: at,
                     ..Default::default()
                 })
             });
@@ -2067,14 +1962,14 @@ fn rotation() -> RotationRun {
                 reason: home.suggestion_reason.clone().unwrap_or_default(),
                 candidates,
                 working_sets,
-                minutes: (end - at) as f32 / 60.0,
+                minutes: (end - at) as f32 / 60_000.0,
             });
         }
     }
     let end = days.last().map_or(T0, |d| d.at) + DAY;
     let check = app
         .view(end)
-        .home(60)
+        .home()
         .rotation_check
         .expect("home has the check");
     assert!(
@@ -2097,8 +1992,8 @@ fn rest_after(workout: &GetWorkoutResponse, proposed_set_id: &str) -> Option<i64
         .completed_sets
         .iter()
         .filter(|c| c.proposed_set_id == proposed_set_id)
-        .max_by_key(|c| c.ended_at)
-        .map(|c| c.rest_until)
+        .max_by_key(|c| c.ended_at_ms)
+        .map(|c| c.rest_until_ms)
 }
 
 /// Every set the workout plans, at its target (a calibration rung at what
@@ -2110,7 +2005,7 @@ fn lift_everything(
     starting: &std::collections::BTreeMap<String, f32>,
 ) -> (i64, usize) {
     let unit = app.unit();
-    let mut t = start + 60;
+    let mut t = start + 60_000;
     let mut working = 0;
     loop {
         let state = app.workout(t, id);
@@ -2136,10 +2031,10 @@ fn lift_everything(
             Mutation::StartSet(StartSetRequest {
                 workout_id: id.to_string(),
                 proposed_set_id: next.id.clone(),
-                started_at: t,
+                started_at_ms: t,
             }),
         );
-        t += LIFT_SECONDS;
+        t += LIFT_MS;
         let done = app.mutate(
             t,
             Mutation::CompleteSet(CompleteSetRequest {
@@ -2147,7 +2042,7 @@ fn lift_everything(
                 proposed_set_id: next.id.clone(),
                 actual_reps: reps,
                 actual_weight: next.target_weight,
-                completed_at: t,
+                completed_at_ms: t,
             }),
         );
         t = rest_after(&done, &next.id).map_or(t, |r| r.max(t));
@@ -2155,7 +2050,7 @@ fn lift_everything(
     app.call(t, |c| {
         c.end_workout(EndWorkoutRequest {
             workout_id: id.to_string(),
-            ended_at: t,
+            ended_at_ms: t,
         })
     });
     (t, working)
@@ -2411,7 +2306,7 @@ impl RotationRun {
                 s(
                     "Onboarded with Full Body, Upper, Lower and StrongLifts A and B in \
                    rotation; trains Mon, Wed, Thu and Sat at 17:30 for three weeks, \
-                   starting whatever Home suggests at 60 minutes and doing every set.",
+                   starting whatever Home suggests and doing every set.",
                 ),
             ),
             ("flags", J::Arr(self.flags.iter().map(Flag::json).collect())),

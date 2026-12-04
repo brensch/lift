@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file workout/v1/settings.proto.
  */
 export const file_workout_v1_settings: GenFile = /*@__PURE__*/
-  fileDesc("Chl3b3Jrb3V0L3YxL3NldHRpbmdzLnByb3RvEgp3b3Jrb3V0LnYxIi8KClBsYXRlQ29sb3ISDgoGd2VpZ2h0GAEgASgCEhEKCWhleF9jb2xvchgCIAEoCSJQChFQbGF0ZUNvbG9yc0NvbmZpZxImCgZwbGF0ZXMYASADKAsyFi53b3Jrb3V0LnYxLlBsYXRlQ29sb3JKBAgCEANSDWJhcl93ZWlnaHRfa2ciOAoQV2VpZ2h0VW5pdENvbmZpZxIkCgR1bml0GAEgASgOMhYud29ya291dC52MS5XZWlnaHRVbml0IrEBCgtVc2VyU2V0dGluZxI1CgxwbGF0ZV9jb2xvcnMYCiABKAsyHS53b3Jrb3V0LnYxLlBsYXRlQ29sb3JzQ29uZmlnSAASMwoLd2VpZ2h0X3VuaXQYDCABKAsyHC53b3Jrb3V0LnYxLldlaWdodFVuaXRDb25maWdIAEIJCgdzZXR0aW5nSgQICxAMSgQIDRAOUg53b3Jrb3V0X2NvbmZpZ1IPaWdub3JlZF9tdXNjbGVzIkAKFFVwZGF0ZVNldHRpbmdSZXF1ZXN0EigKB3NldHRpbmcYASABKAsyFy53b3Jrb3V0LnYxLlVzZXJTZXR0aW5nIhcKFVVwZGF0ZVNldHRpbmdSZXNwb25zZSIUChJHZXRTZXR0aW5nc1JlcXVlc3QiQAoTR2V0U2V0dGluZ3NSZXNwb25zZRIpCghzZXR0aW5ncxgBIAMoCzIXLndvcmtvdXQudjEuVXNlclNldHRpbmcqpwIKC011c2NsZUdyb3VwEhwKGE1VU0NMRV9HUk9VUF9VTlNQRUNJRklFRBAAEhYKEk1VU0NMRV9HUk9VUF9RVUFEUxABEhsKF01VU0NMRV9HUk9VUF9IQU1TVFJJTkdTEAISFwoTTVVTQ0xFX0dST1VQX0dMVVRFUxADEhYKEk1VU0NMRV9HUk9VUF9DSEVTVBAEEhUKEU1VU0NMRV9HUk9VUF9CQUNLEAUSGgoWTVVTQ0xFX0dST1VQX1NIT1VMREVSUxAGEhcKE01VU0NMRV9HUk9VUF9CSUNFUFMQBxIYChRNVVNDTEVfR1JPVVBfVFJJQ0VQUxAIEhcKE01VU0NMRV9HUk9VUF9DQUxWRVMQCRIVChFNVVNDTEVfR1JPVVBfQ09SRRAKKlEKCldlaWdodFVuaXQSGwoXV0VJR0hUX1VOSVRfVU5TUEVDSUZJRUQQABISCg5XRUlHSFRfVU5JVF9MQhABEhIKDldFSUdIVF9VTklUX0tHEAIyYQoPU2V0dGluZ3NTZXJ2aWNlEk4KC0dldFNldHRpbmdzEh4ud29ya291dC52MS5HZXRTZXR0aW5nc1JlcXVlc3QaHy53b3Jrb3V0LnYxLkdldFNldHRpbmdzUmVzcG9uc2ViBnByb3RvMw");
+  fileDesc("Chl3b3Jrb3V0L3YxL3NldHRpbmdzLnByb3RvEgp3b3Jrb3V0LnYxIi8KClBsYXRlQ29sb3ISDgoGd2VpZ2h0GAEgASgCEhEKCWhleF9jb2xvchgCIAEoCSI7ChFQbGF0ZUNvbG9yc0NvbmZpZxImCgZwbGF0ZXMYASADKAsyFi53b3Jrb3V0LnYxLlBsYXRlQ29sb3IiOAoQV2VpZ2h0VW5pdENvbmZpZxIkCgR1bml0GAEgASgOMhYud29ya291dC52MS5XZWlnaHRVbml0IoQBCgtVc2VyU2V0dGluZxI1CgxwbGF0ZV9jb2xvcnMYCiABKAsyHS53b3Jrb3V0LnYxLlBsYXRlQ29sb3JzQ29uZmlnSAASMwoLd2VpZ2h0X3VuaXQYDCABKAsyHC53b3Jrb3V0LnYxLldlaWdodFVuaXRDb25maWdIAEIJCgdzZXR0aW5nIkAKFFVwZGF0ZVNldHRpbmdSZXF1ZXN0EigKB3NldHRpbmcYASABKAsyFy53b3Jrb3V0LnYxLlVzZXJTZXR0aW5nIhcKFVVwZGF0ZVNldHRpbmdSZXNwb25zZSIUChJHZXRTZXR0aW5nc1JlcXVlc3QiQAoTR2V0U2V0dGluZ3NSZXNwb25zZRIpCghzZXR0aW5ncxgBIAMoCzIXLndvcmtvdXQudjEuVXNlclNldHRpbmcqUQoKV2VpZ2h0VW5pdBIbChdXRUlHSFRfVU5JVF9VTlNQRUNJRklFRBAAEhIKDldFSUdIVF9VTklUX0xCEAESEgoOV0VJR0hUX1VOSVRfS0cQAjJhCg9TZXR0aW5nc1NlcnZpY2USTgoLR2V0U2V0dGluZ3MSHi53b3Jrb3V0LnYxLkdldFNldHRpbmdzUmVxdWVzdBofLndvcmtvdXQudjEuR2V0U2V0dGluZ3NSZXNwb25zZWIGcHJvdG8z");
 
 /**
  * @generated from message workout.v1.PlateColor
@@ -160,75 +160,6 @@ export const GetSettingsResponseSchema: GenMessage<GetSettingsResponse> = /*@__P
   messageDesc(file_workout_v1_settings, 7);
 
 /**
- * The 10-muscle taxonomy. Volume, recovery and the exercise catalog all
- * use this one list — there is no second muscle grouping anywhere.
- *
- * @generated from enum workout.v1.MuscleGroup
- */
-export enum MuscleGroup {
-  /**
-   * @generated from enum value: MUSCLE_GROUP_UNSPECIFIED = 0;
-   */
-  UNSPECIFIED = 0,
-
-  /**
-   * @generated from enum value: MUSCLE_GROUP_QUADS = 1;
-   */
-  QUADS = 1,
-
-  /**
-   * @generated from enum value: MUSCLE_GROUP_HAMSTRINGS = 2;
-   */
-  HAMSTRINGS = 2,
-
-  /**
-   * @generated from enum value: MUSCLE_GROUP_GLUTES = 3;
-   */
-  GLUTES = 3,
-
-  /**
-   * @generated from enum value: MUSCLE_GROUP_CHEST = 4;
-   */
-  CHEST = 4,
-
-  /**
-   * @generated from enum value: MUSCLE_GROUP_BACK = 5;
-   */
-  BACK = 5,
-
-  /**
-   * @generated from enum value: MUSCLE_GROUP_SHOULDERS = 6;
-   */
-  SHOULDERS = 6,
-
-  /**
-   * @generated from enum value: MUSCLE_GROUP_BICEPS = 7;
-   */
-  BICEPS = 7,
-
-  /**
-   * @generated from enum value: MUSCLE_GROUP_TRICEPS = 8;
-   */
-  TRICEPS = 8,
-
-  /**
-   * @generated from enum value: MUSCLE_GROUP_CALVES = 9;
-   */
-  CALVES = 9,
-
-  /**
-   * @generated from enum value: MUSCLE_GROUP_CORE = 10;
-   */
-  CORE = 10,
-}
-
-/**
- * Describes the enum workout.v1.MuscleGroup.
- */
-export const MuscleGroupSchema: GenEnum<MuscleGroup> = /*@__PURE__*/
-  enumDesc(file_workout_v1_settings, 0);
-
-/**
  * @generated from enum workout.v1.WeightUnit
  */
 export enum WeightUnit {
@@ -252,7 +183,7 @@ export enum WeightUnit {
  * Describes the enum workout.v1.WeightUnit.
  */
 export const WeightUnitSchema: GenEnum<WeightUnit> = /*@__PURE__*/
-  enumDesc(file_workout_v1_settings, 1);
+  enumDesc(file_workout_v1_settings, 0);
 
 /**
  * @generated from service workout.v1.SettingsService

@@ -374,7 +374,7 @@ fn block_sets(
 
 /// Plan ops only make sense on a live workout.
 fn require_open_workout(workout_ref: &WorkoutRecord) -> Result<(), WorkoutError> {
-    if workout_ref.workout.end_time > 0 {
+    if workout_ref.workout.ended_at_ms > 0 {
         return Err(WorkoutError::FailedPrecondition("Workout already ended"));
     }
     Ok(())
@@ -465,7 +465,7 @@ pub fn apply_adjust_exercise_weight(
     workout_ref.log_change(
         exercise,
         WeightChange {
-            at,
+            at_ms: at,
             from_set_id,
             before,
             after: req.working_weight,
@@ -794,7 +794,7 @@ mod plan_op_tests {
             Workout {
                 id: "w1".to_string(),
                 name: "T".to_string(),
-                start_time: 1,
+                started_at_ms: 1,
                 ..Default::default()
             },
             vec![],
@@ -819,8 +819,8 @@ mod plan_op_tests {
             proposed_set_id: proposed_id.to_string(),
             actual_reps: 5,
             actual_weight: 0.0,
-            ended_at: 200,
-            rest_until: 0,
+            ended_at_ms: 200,
+            rest_until_ms: 0,
             ..Default::default()
         });
     }
@@ -961,7 +961,7 @@ mod plan_op_tests {
             proposed_set_id: first_working.clone(),
             actual_reps: 6,
             actual_weight: 200.0,
-            ended_at: 2_000,
+            ended_at_ms: 2_000,
             ..Default::default()
         });
         apply_adjust_exercise_weight(
@@ -1151,7 +1151,7 @@ mod plan_op_tests {
     #[test]
     fn every_op_rejects_a_finished_workout() {
         let mut active = workout_with(&[plan(SQUAT, 200.0, true)]);
-        active.workout.end_time = 9_999;
+        active.workout.ended_at_ms = 9_999;
         assert!(apply_add_exercises(
             &mut active,
             &[plan(BENCH, 135.0, false)],
