@@ -131,7 +131,10 @@ jobs:
 
       - name: Build phone app bundle (.aab)
         working-directory: app
-        run: flutter build appbundle --release --dart-define=GIT_HASH=$(git rev-parse --short HEAD)
+        # GITHUB_SHA, not git rev-parse: the workspace belongs to the runner
+        # user and the container runs as root, so git refuses the repository
+        # and the app shipped with an empty hash (1.0.0 on Play).
+        run: flutter build appbundle --release --dart-define=GIT_HASH="${GITHUB_SHA::7}"
 
       - name: Build wear app bundle (.aab)
         working-directory: app/android
