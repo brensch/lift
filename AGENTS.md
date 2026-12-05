@@ -12,6 +12,14 @@ ship it, and [`docs/linting.md`](docs/linting.md) for formatting and linting. Th
 - **Never uninstall `com.brensch.schlift` from a phone.** `make deploy-android`
   cannot install over the Play build (signature mismatch) and stops there; do
   not "fix" that by uninstalling the real app.
+- **A pull request you open is yours to land on `main`.** Getting the
+  change to `main` is the job; an open PR is unfinished work. Watch its CI,
+  fix what fails, keep it rebased, and merge it once it is green, unless the
+  owner said to hold it. Never end a session with your PR open and
+  unexplained. If it truly can't land, close it, or tell the owner what
+  blocks it. Before starting new work, run `gh pr list`: an open PR that has
+  gone stale (conflicting, red, or days old) is landed or closed first, since
+  each day it sits makes it harder to rebase.
 - **Format and lint before you push: `make fmt`, then `make lint-check`.**
   Every language has a formatter and a linter (Dart, Rust, TypeScript, Python,
   shell, Kotlin, Swift, protobuf) and CI fails on anything unformatted or
