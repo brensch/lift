@@ -78,6 +78,7 @@ impl AssistantService for ServerAssistantService {
                 &[
                     ("error", "access_denied"),
                     ("state", connect.state.as_str()),
+                    ("iss", self.mcp.origin.as_str()),
                 ],
             )
         };
