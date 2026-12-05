@@ -1274,6 +1274,44 @@ mod stream {
             assert_eq!(state.last_id, events.last().unwrap().id);
         }
 
+        /// A new phone signing in to an account it doesn't hold gets the
+        /// account whole, then the head as events, nothing in them: what
+        /// tells it it has caught up and may send what it records.
+        #[tokio::test]
+        async fn a_new_phone_hears_the_head_after_the_account() {
+            let db = db().await;
+            let token = db.create_auth_session("u1").await.unwrap();
+            let (_, events) = history(20);
+            db.push_events("u1", events.clone()).await.unwrap();
+            let channel = serve(db.clone()).await;
+            let mut link = Link::open_with(
+                channel,
+                &token,
+                SyncOpen {
+                    after_seq: 0,
+                    fold: schlift_core::FOLD.to_string(),
+                    pending_ids: Vec::new(),
+                    last_id: String::new(),
+                },
+            )
+            .await;
+            let state = link
+                .next(|kind| match kind {
+                    sync_response::Kind::Account(a) => Some(a),
+                    _ => None,
+                })
+                .await;
+            assert_eq!(state.seq, events.len() as i64);
+            let head = link
+                .next(|kind| match kind {
+                    sync_response::Kind::Events(e) => Some(e),
+                    _ => None,
+                })
+                .await;
+            assert!(head.packed.is_empty());
+            assert_eq!(head.head, state.seq);
+        }
+
         /// An app folding by other rules (a release on its way out, or in)
         /// can't read this server's account whole: it gets the events it
         /// lacks from the files and folds them itself. One whose history
