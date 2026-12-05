@@ -162,9 +162,18 @@ pub fn parse_document(client_id: &str, bytes: &[u8]) -> Result<Client, String> {
     if doc.get("client_secret").is_some() {
         return Err("The assistant's details include a secret".into());
     }
+    // This server only takes public clients (`none`). A document may name
+    // another method it prefers (ChatGPT's says `private_key_jwt`) as long
+    // as the methods it supports include `none`: the server picks among
+    // those, and signals its pick by only advertising `none`.
+    let supports_none = doc
+        .get("token_endpoint_auth_methods_supported")
+        .and_then(Value::as_array)
+        .is_some_and(|methods| methods.iter().any(|m| m.as_str() == Some("none")));
     match doc.get("token_endpoint_auth_method") {
         None => {}
         Some(m) if m.as_str() == Some("none") => {}
+        Some(_) if supports_none => {}
         Some(_) => return Err("The assistant signs in a way this server doesn't support".into()),
     }
     let uris: Vec<String> = doc
@@ -552,6 +561,7 @@ mod tests {
             serde_json::json!({ "client_id": ID, "redirect_uris": ["http://evil.example/cb"] }),
             serde_json::json!({ "client_id": ID, "redirect_uris": ["https://claude.ai/cb"], "client_secret": "x" }),
             serde_json::json!({ "client_id": ID, "redirect_uris": ["https://claude.ai/cb"], "token_endpoint_auth_method": "private_key_jwt" }),
+            serde_json::json!({ "client_id": ID, "redirect_uris": ["https://claude.ai/cb"], "token_endpoint_auth_method": "private_key_jwt", "token_endpoint_auth_methods_supported": ["private_key_jwt"] }),
         ] {
             assert!(doc(bad.clone()).is_err(), "{bad}");
         }

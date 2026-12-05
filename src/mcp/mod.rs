@@ -24,7 +24,7 @@ use axum::body::Bytes;
 use axum::extract::{DefaultBodyLimit, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{any, get, post};
 use axum::{Json, Router};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -124,6 +124,12 @@ pub fn router(mcp: Mcp) -> Router {
         .route("/api/oauth/register", post(register))
         .route("/api/oauth/token", post(token))
         .route("/api/mcp", post(endpoint).get(no_stream).delete(no_stream))
+        // Anything else here is a 404, as a client probing for discovery
+        // documents (`/.well-known/openid-configuration`, the path-suffixed
+        // forms) expects. Without these it fell through to the gRPC
+        // service, which answers every path 200 with an empty body.
+        .route("/.well-known/{*rest}", any(not_found))
+        .route("/api/{*rest}", any(not_found))
         .layer(DefaultBodyLimit::max(MAX_BODY))
         .with_state(mcp)
 }
@@ -150,6 +156,8 @@ async fn authorization_server(State(mcp): State<Mcp>) -> Json<Value> {
         "code_challenge_methods_supported": ["S256"],
         "token_endpoint_auth_methods_supported": ["none"],
         "client_id_metadata_document_supported": true,
+        // RFC 9207: every authorization response carries `iss`.
+        "authorization_response_iss_parameter_supported": true,
     }))
 }
 
@@ -470,6 +478,10 @@ pub fn redirect_back(redirect_uri: &str, params: &[(&str, &str)]) -> String {
         }
     }
     url.to_string()
+}
+
+async fn not_found() -> Response {
+    StatusCode::NOT_FOUND.into_response()
 }
 
 async fn no_stream() -> Response {

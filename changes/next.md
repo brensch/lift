@@ -1,0 +1,1 @@
+- ChatGPT can now connect to your Schlift account; signing in from ChatGPT used to fail with an error.

@@ -140,6 +140,21 @@ async fn an_assistant_connects_and_sets_a_program() {
         "https://schlift.test/connect"
     );
     assert_eq!(server["code_challenge_methods_supported"], json!(["S256"]));
+    assert_eq!(
+        server["authorization_response_iss_parameter_supported"],
+        true
+    );
+    // Discovery documents this server doesn't have are 404s, not an empty
+    // 200 a client would try to read.
+    for missing in [
+        "/.well-known/openid-configuration",
+        "/.well-known/oauth-authorization-server/api/mcp",
+        "/.well-known/openid-configuration/api/mcp",
+        "/api/oauth/authorize",
+    ] {
+        let (status, _, _) = send(&mcp, get(missing)).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{missing}");
+    }
 
     let (status, _, client) = send(
         &mcp,
@@ -899,6 +914,36 @@ async fn claudes_own_documents_connect() {
         resource: String::new(),
     };
     assert!(check_connect(&mcp, &elsewhere).await.is_err());
+}
+
+/// ChatGPT's real document (as served at chatgpt.com/oauth/client.json):
+/// it prefers `private_key_jwt` but supports `none`, the one this server
+/// takes, so it connects as a public client.
+#[tokio::test]
+async fn chatgpts_document_connects() {
+    const ID: &str = "https://chatgpt.com/oauth/client.json";
+    const CHATGPT_REDIRECT: &str = "https://chatgpt.com/connector_platform_oauth_redirect";
+    let mcp = mcp_serving(json!({
+        ID: {
+            "client_id": ID,
+            "client_uri": "https://chatgpt.com/",
+            "redirect_uris": [CHATGPT_REDIRECT],
+            "token_endpoint_auth_method": "private_key_jwt",
+            "token_endpoint_auth_methods_supported": ["none", "private_key_jwt"],
+            "grant_types": [
+                "authorization_code",
+                "refresh_token",
+                "urn:ietf:params:oauth:grant-type:jwt-bearer"
+            ],
+            "response_types": ["code"],
+            "client_name": "ChatGPT",
+            "logo_uri": "https://persistent.oaistatic.com/sonic/misc/openai-logo.png",
+            "token_endpoint_auth_signing_alg": "RS256",
+            "jwks_uri": "https://chatgpt.com/oauth/jwks.json",
+        },
+    }))
+    .await;
+    connect_by_document(&mcp, ID, CHATGPT_REDIRECT).await;
 }
 
 /// A client with no registration: its client id is the URL of its
