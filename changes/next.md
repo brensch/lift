@@ -1,1 +1,2 @@
 - ChatGPT can now connect to your Schlift account; signing in from ChatGPT used to fail with an error.
+- On Android, the menu shows which build you have under Settings; it was blank.
