@@ -15,6 +15,7 @@ import '../providers/settings_provider.dart';
 import '../providers/multiplayer_provider.dart';
 import '../theme/app_theme.dart';
 import 'common/flat.dart';
+import 'common/pull_to_close.dart';
 import '../theme/theme_spec.dart';
 import '../logic/session_state.dart';
 import 'participant_ticker.dart';
@@ -360,100 +361,110 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
         // No side borders: the Scan band and lists run to the very edge.
         color: AppTheme.sheetColor(context),
         padding: const EdgeInsets.only(bottom: 16),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(child: AppTheme.sheetHandle(context)),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                ),
-                child: PageTitle(copy.multiplayer.title),
-              ),
-              const SizedBox(height: 12),
-              if (_isScanning)
-                Column(
+        // The handle and title stay put above what scrolls: a drag there
+        // is the sheet's own, down to close it. Taller than the screen
+        // (a short phone, large text, the camera, many friends), the rest
+        // scrolls, and pulled down from its top it closes the sheet too.
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(child: AppTheme.sheetHandle(context)),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: PageTitle(copy.multiplayer.title),
+            ),
+            Flexible(
+              child: PullToClose(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    SizedBox(
-                      height: 320,
-                      child: MobileScanner(onDetect: _handleScan),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      copy.multiplayer.scanPrompt,
-                      style: TextStyle(
-                        fontSize: context.tokens.size.body,
-                        fontWeight: context.tokens.weight.bold,
-                        color: cs.onSurfaceVariant,
+                    const SizedBox(height: 12),
+                    if (_isScanning)
+                      Column(
+                        children: [
+                          SizedBox(
+                            height: 320,
+                            child: MobileScanner(onDetect: _handleScan),
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            copy.multiplayer.scanPrompt,
+                            style: TextStyle(
+                              fontSize: context.tokens.size.body,
+                              fontWeight: context.tokens.weight.bold,
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          TextButton(
+                            onPressed: () =>
+                                setState(() => _isScanning = false),
+                            child: Text(copy.multiplayer.scanCancel),
+                          ),
+                        ],
+                      )
+                    else if (inviteToken == null)
+                      const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(32),
+                          child: CircularProgressIndicator(),
+                        ),
+                      )
+                    else ...[
+                      // The hero: scan a friend's code to join them. Edge to edge.
+                      SizedBox(
+                        height: 64,
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            shape: const RoundedRectangleBorder(),
+                          ),
+                          onPressed: () => setState(() => _isScanning = true),
+                          icon: const Icon(AppIcons.camera, size: 24),
+                          label: Text(
+                            copy.multiplayer.scan,
+                            style: TextStyle(
+                              fontSize: context.tokens.size.bodyLg,
+                              fontWeight: context.tokens.weight.heavy,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    TextButton(
-                      onPressed: () => setState(() => _isScanning = false),
-                      child: Text(copy.multiplayer.scanCancel),
-                    ),
+                      const SizedBox(height: 18),
+                      // Your own code, for a friend to scan you back.
+                      Center(
+                        child: Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: context.tokens.lightBackdrop,
+                            borderRadius: context.tokens.brMd,
+                            border: Border.all(color: cs.outline),
+                          ),
+                          child: QrImageView(
+                            data: _shareUrl(inviteToken),
+                            version: QrVersions.auto,
+                            size: 150,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Center(
+                        child: TextButton.icon(
+                          onPressed: () => _shareInvite(inviteToken),
+                          icon: const Icon(AppIcons.export, size: 18),
+                          label: Text(copy.multiplayer.shareLink),
+                        ),
+                      ),
+                      const SizedBox(height: 26),
+                      _currentSession(mp, cs),
+                      _friends(invitablePartners, cs),
+                    ],
                   ],
-                )
-              else if (inviteToken == null)
-                const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(32),
-                    child: CircularProgressIndicator(),
-                  ),
-                )
-              else ...[
-                // The hero: scan a friend's code to join them. Edge to edge.
-                SizedBox(
-                  height: 64,
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      shape: const RoundedRectangleBorder(),
-                    ),
-                    onPressed: () => setState(() => _isScanning = true),
-                    icon: const Icon(AppIcons.camera, size: 24),
-                    label: Text(
-                      copy.multiplayer.scan,
-                      style: TextStyle(
-                        fontSize: context.tokens.size.bodyLg,
-                        fontWeight: context.tokens.weight.heavy,
-                      ),
-                    ),
-                  ),
                 ),
-                const SizedBox(height: 18),
-                // Your own code, for a friend to scan you back.
-                Center(
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: context.tokens.lightBackdrop,
-                      borderRadius: context.tokens.brMd,
-                      border: Border.all(color: cs.outline),
-                    ),
-                    child: QrImageView(
-                      data: _shareUrl(inviteToken),
-                      version: QrVersions.auto,
-                      size: 150,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Center(
-                  child: TextButton.icon(
-                    onPressed: () => _shareInvite(inviteToken),
-                    icon: const Icon(AppIcons.export, size: 18),
-                    label: Text(copy.multiplayer.shareLink),
-                  ),
-                ),
-                const SizedBox(height: 26),
-                _currentSession(mp, cs),
-                _friends(invitablePartners, cs),
-              ],
-            ],
-          ),
+              ),
+            ),
+          ],
         ),
       ),
     );
