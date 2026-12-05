@@ -2166,6 +2166,17 @@ public final class WorkoutOuterClass {
      * @return The bodyWeightKg.
      */
     float getBodyWeightKg();
+
+    /**
+     * <pre>
+     * When that weight was set, unix ms: when it was sent, or for one read
+     * from Health, when Health measured it. 0 = never.
+     * </pre>
+     *
+     * <code>int64 body_weight_set_at_ms = 7 [json_name = "bodyWeightSetAtMs"];</code>
+     * @return The bodyWeightSetAtMs.
+     */
+    long getBodyWeightSetAtMs();
   }
   /**
    * Protobuf type {@code workout.v1.User}
@@ -2443,6 +2454,47 @@ public final class WorkoutOuterClass {
     private void clearBodyWeightKg() {
       
       bodyWeightKg_ = 0F;
+    }
+
+    public static final int BODY_WEIGHT_SET_AT_MS_FIELD_NUMBER = 7;
+    private long bodyWeightSetAtMs_;
+    /**
+     * <pre>
+     * When that weight was set, unix ms: when it was sent, or for one read
+     * from Health, when Health measured it. 0 = never.
+     * </pre>
+     *
+     * <code>int64 body_weight_set_at_ms = 7 [json_name = "bodyWeightSetAtMs"];</code>
+     * @return The bodyWeightSetAtMs.
+     */
+    @java.lang.Override
+    public long getBodyWeightSetAtMs() {
+      return bodyWeightSetAtMs_;
+    }
+    /**
+     * <pre>
+     * When that weight was set, unix ms: when it was sent, or for one read
+     * from Health, when Health measured it. 0 = never.
+     * </pre>
+     *
+     * <code>int64 body_weight_set_at_ms = 7 [json_name = "bodyWeightSetAtMs"];</code>
+     * @param value The bodyWeightSetAtMs to set.
+     */
+    private void setBodyWeightSetAtMs(long value) {
+      
+      bodyWeightSetAtMs_ = value;
+    }
+    /**
+     * <pre>
+     * When that weight was set, unix ms: when it was sent, or for one read
+     * from Health, when Health measured it. 0 = never.
+     * </pre>
+     *
+     * <code>int64 body_weight_set_at_ms = 7 [json_name = "bodyWeightSetAtMs"];</code>
+     */
+    private void clearBodyWeightSetAtMs() {
+      
+      bodyWeightSetAtMs_ = 0L;
     }
 
     public static workout.v1.WorkoutOuterClass.User parseFrom(
@@ -2816,6 +2868,49 @@ public final class WorkoutOuterClass {
         return this;
       }
 
+      /**
+       * <pre>
+       * When that weight was set, unix ms: when it was sent, or for one read
+       * from Health, when Health measured it. 0 = never.
+       * </pre>
+       *
+       * <code>int64 body_weight_set_at_ms = 7 [json_name = "bodyWeightSetAtMs"];</code>
+       * @return The bodyWeightSetAtMs.
+       */
+      @java.lang.Override
+      public long getBodyWeightSetAtMs() {
+        return instance.getBodyWeightSetAtMs();
+      }
+      /**
+       * <pre>
+       * When that weight was set, unix ms: when it was sent, or for one read
+       * from Health, when Health measured it. 0 = never.
+       * </pre>
+       *
+       * <code>int64 body_weight_set_at_ms = 7 [json_name = "bodyWeightSetAtMs"];</code>
+       * @param value The bodyWeightSetAtMs to set.
+       * @return This builder for chaining.
+       */
+      public Builder setBodyWeightSetAtMs(long value) {
+        copyOnWrite();
+        instance.setBodyWeightSetAtMs(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * When that weight was set, unix ms: when it was sent, or for one read
+       * from Health, when Health measured it. 0 = never.
+       * </pre>
+       *
+       * <code>int64 body_weight_set_at_ms = 7 [json_name = "bodyWeightSetAtMs"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearBodyWeightSetAtMs() {
+        copyOnWrite();
+        instance.clearBodyWeightSetAtMs();
+        return this;
+      }
+
       // @@protoc_insertion_point(builder_scope:workout.v1.User)
     }
     @java.lang.Override
@@ -2838,10 +2933,11 @@ public final class WorkoutOuterClass {
               "profileEmoji_",
               "profileColorHex_",
               "bodyWeightKg_",
+              "bodyWeightSetAtMs_",
             };
             java.lang.String info =
-                "\u0000\u0006\u0000\u0000\u0001\u0006\u0006\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
-                "\u0003\u0002\u0004\u0208\u0005\u0208\u0006\u0001";
+                "\u0000\u0007\u0000\u0000\u0001\u0007\u0007\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+                "\u0003\u0002\u0004\u0208\u0005\u0208\u0006\u0001\u0007\u0002";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through
@@ -88361,6 +88457,18 @@ public final class WorkoutOuterClass {
      * @return The bodyWeightKg.
      */
     float getBodyWeightKg();
+
+    /**
+     * <pre>
+     * When Health measured body_weight_kg, unix ms: then it is taken only if
+     * newer than the weight the user has. 0 = the user entered it now, which
+     * always counts.
+     * </pre>
+     *
+     * <code>int64 body_weight_measured_at_ms = 4 [json_name = "bodyWeightMeasuredAtMs"];</code>
+     * @return The bodyWeightMeasuredAtMs.
+     */
+    long getBodyWeightMeasuredAtMs();
   }
   /**
    * Protobuf type {@code workout.v1.UpdateMyProfileRequest}
@@ -88504,6 +88612,50 @@ public final class WorkoutOuterClass {
     private void clearBodyWeightKg() {
       
       bodyWeightKg_ = 0F;
+    }
+
+    public static final int BODY_WEIGHT_MEASURED_AT_MS_FIELD_NUMBER = 4;
+    private long bodyWeightMeasuredAtMs_;
+    /**
+     * <pre>
+     * When Health measured body_weight_kg, unix ms: then it is taken only if
+     * newer than the weight the user has. 0 = the user entered it now, which
+     * always counts.
+     * </pre>
+     *
+     * <code>int64 body_weight_measured_at_ms = 4 [json_name = "bodyWeightMeasuredAtMs"];</code>
+     * @return The bodyWeightMeasuredAtMs.
+     */
+    @java.lang.Override
+    public long getBodyWeightMeasuredAtMs() {
+      return bodyWeightMeasuredAtMs_;
+    }
+    /**
+     * <pre>
+     * When Health measured body_weight_kg, unix ms: then it is taken only if
+     * newer than the weight the user has. 0 = the user entered it now, which
+     * always counts.
+     * </pre>
+     *
+     * <code>int64 body_weight_measured_at_ms = 4 [json_name = "bodyWeightMeasuredAtMs"];</code>
+     * @param value The bodyWeightMeasuredAtMs to set.
+     */
+    private void setBodyWeightMeasuredAtMs(long value) {
+      
+      bodyWeightMeasuredAtMs_ = value;
+    }
+    /**
+     * <pre>
+     * When Health measured body_weight_kg, unix ms: then it is taken only if
+     * newer than the weight the user has. 0 = the user entered it now, which
+     * always counts.
+     * </pre>
+     *
+     * <code>int64 body_weight_measured_at_ms = 4 [json_name = "bodyWeightMeasuredAtMs"];</code>
+     */
+    private void clearBodyWeightMeasuredAtMs() {
+      
+      bodyWeightMeasuredAtMs_ = 0L;
     }
 
     public static workout.v1.WorkoutOuterClass.UpdateMyProfileRequest parseFrom(
@@ -88739,6 +88891,52 @@ public final class WorkoutOuterClass {
         return this;
       }
 
+      /**
+       * <pre>
+       * When Health measured body_weight_kg, unix ms: then it is taken only if
+       * newer than the weight the user has. 0 = the user entered it now, which
+       * always counts.
+       * </pre>
+       *
+       * <code>int64 body_weight_measured_at_ms = 4 [json_name = "bodyWeightMeasuredAtMs"];</code>
+       * @return The bodyWeightMeasuredAtMs.
+       */
+      @java.lang.Override
+      public long getBodyWeightMeasuredAtMs() {
+        return instance.getBodyWeightMeasuredAtMs();
+      }
+      /**
+       * <pre>
+       * When Health measured body_weight_kg, unix ms: then it is taken only if
+       * newer than the weight the user has. 0 = the user entered it now, which
+       * always counts.
+       * </pre>
+       *
+       * <code>int64 body_weight_measured_at_ms = 4 [json_name = "bodyWeightMeasuredAtMs"];</code>
+       * @param value The bodyWeightMeasuredAtMs to set.
+       * @return This builder for chaining.
+       */
+      public Builder setBodyWeightMeasuredAtMs(long value) {
+        copyOnWrite();
+        instance.setBodyWeightMeasuredAtMs(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * When Health measured body_weight_kg, unix ms: then it is taken only if
+       * newer than the weight the user has. 0 = the user entered it now, which
+       * always counts.
+       * </pre>
+       *
+       * <code>int64 body_weight_measured_at_ms = 4 [json_name = "bodyWeightMeasuredAtMs"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearBodyWeightMeasuredAtMs() {
+        copyOnWrite();
+        instance.clearBodyWeightMeasuredAtMs();
+        return this;
+      }
+
       // @@protoc_insertion_point(builder_scope:workout.v1.UpdateMyProfileRequest)
     }
     @java.lang.Override
@@ -88758,10 +88956,11 @@ public final class WorkoutOuterClass {
               "profileEmoji_",
               "profileColorHex_",
               "bodyWeightKg_",
+              "bodyWeightMeasuredAtMs_",
             };
             java.lang.String info =
-                "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
-                "\u0003\u0001";
+                "\u0000\u0004\u0000\u0000\u0001\u0004\u0004\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+                "\u0003\u0001\u0004\u0002";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through

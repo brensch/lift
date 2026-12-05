@@ -311,6 +311,18 @@ class _ExampleCard extends StatelessWidget {
               color: cs.primary,
             ),
           ),
+          const SizedBox(height: 10),
+          // What Health is given: the burn over resting.
+          Text(
+            copy.maths.activeNote.replaceAll(
+              '{kcal}',
+              '${HealthService.estimateActiveCalories(durationMinutes: durationMinutes, bodyWeightKg: bodyWeightKg)}',
+            ),
+            style: TextStyle(
+              fontSize: context.tokens.size.body,
+              color: cs.onSurface,
+            ),
+          ),
         ],
       ),
     );

@@ -940,6 +940,8 @@ settings:
   # Health had a weight but it couldn't be saved (offline, say).
   body_weight_sync_failed: Could not sync body weight
   body_weight_save_failed: Failed to save body weight
+  # Health's weight was measured before the one entered here, which stays.
+  body_weight_yours_newer: "Kept {weight}: it's newer than Health's"
   # The body-weight sheet.
   body_weight_body: Used to estimate calories burned. Stored on your profile.
   body_weight_field: Weight
@@ -1121,6 +1123,8 @@ maths:
   # {min} is the example session's length.
   example: "Example: {min} min session"
   example_result: "≈ {kcal} kcal"
+  # Under the example: what's saved to Health is the part over resting.
+  active_note: "Saved to Health as {kcal} kcal active: the 1 MET you'd burn at rest anyway isn't counted twice."
   no_weight: Set your bodyweight in Settings → Body weight to get a personalised calorie estimate.
   tonnage_label: What about tonnage?
   tonnage_title: Volume and calorie burn

@@ -950,6 +950,7 @@ mod stream {
                     profile_emoji: "X".to_string(),
                     profile_color_hex: String::new(),
                     body_weight_kg: 82.5,
+                    body_weight_measured_at_ms: 0,
                 },
             ))
             .await

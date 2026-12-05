@@ -205,6 +205,7 @@ pub(super) fn core_status(error: CoreError) -> Status {
 /// A user as someone else sees them: their body weight is theirs alone.
 pub(super) fn as_seen_by_others(mut user: User) -> User {
     user.body_weight_kg = 0.0;
+    user.body_weight_set_at_ms = 0;
     user
 }
 

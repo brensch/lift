@@ -1,3 +1,4 @@
+import 'package:fixnum/fixnum.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import '../gen/workout/v1/workout.pbgrpc.dart';
 import 'grpc_client.dart';
@@ -34,9 +35,21 @@ class UserServiceWrapper {
     return response.user;
   }
 
-  Future<User> updateMyBodyWeight({required double bodyWeightKg}) async {
+  /// Set the body weight: one the user typed ([measuredAt] null) is set
+  /// now and always counts; one read from Health is set when Health
+  /// measured it, and the server takes it only if that is after the weight
+  /// the user has.
+  Future<User> updateMyBodyWeight({
+    required double bodyWeightKg,
+    DateTime? measuredAt,
+  }) async {
     final response = await _client.userService.updateMyProfile(
-      UpdateMyProfileRequest(bodyWeightKg: bodyWeightKg),
+      UpdateMyProfileRequest(
+        bodyWeightKg: bodyWeightKg,
+        bodyWeightMeasuredAtMs: measuredAt == null
+            ? null
+            : Int64(measuredAt.millisecondsSinceEpoch),
+      ),
     );
     return response.user;
   }
