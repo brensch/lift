@@ -88,7 +88,7 @@ class HealthService {
   /// Health lives only on the phones (Health Connect, Apple Health). On any
   /// other platform — the desktop build the e2e scenarios run — every read
   /// and write here does nothing.
-  static bool get _available =>
+  static bool get available =>
       !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
   /// Requests every Health permission the app uses, in a SINGLE system sheet.
@@ -103,7 +103,7 @@ class HealthService {
   /// again: every read/write simply attempts the operation and silently
   /// no-ops if the user declined.
   static Future<void> requestWorkoutHealthPermissions() async {
-    if (!_available) return;
+    if (!available) return;
     // Another request is mid-flight; don't stack a competing sheet.
     if (_healthPermissionRequestInFlight) return;
     _healthPermissionRequestInFlight = true;
@@ -157,7 +157,7 @@ class HealthService {
   /// null when there is none or the WEIGHT read was never granted. Never
   /// prompts.
   static Future<HealthWeight?> readLatestBodyWeight() async {
-    if (!_available) return null;
+    if (!available) return null;
     try {
       AppLogger.instance.info('Health', 'readLatestBodyWeightKg', {
         'phase': 'start',
@@ -269,7 +269,7 @@ class HealthService {
   static Future<HealthWriteResult> writeCompletedWorkout(
     HealthWorkoutRecord workout,
   ) async {
-    if (!_available) return HealthWriteResult.refused;
+    if (!available) return HealthWriteResult.refused;
     AppLogger.instance.info('Health', 'writeCompletedWorkout', {
       'minutes': ((workout.endedAtMs - workout.startedAtMs) / 60000).round(),
       'activeKcal': workout.activeKcal,
@@ -304,7 +304,7 @@ class HealthService {
   }
 
   static Future<HeartRateZoneProfile?> readHeartRateZoneProfile() async {
-    if (!_available) return null;
+    if (!available) return null;
     return _cachedZoneProfileFuture ??= _readHeartRateZoneProfileImpl();
   }
 

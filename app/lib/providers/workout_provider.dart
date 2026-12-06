@@ -24,6 +24,7 @@ import '../services/workout_service.dart';
 import '../providers/sound_provider.dart';
 import '../services/notification_service.dart';
 import '../services/health_saves.dart';
+import '../services/health_service.dart' show HealthService;
 import '../services/error_modal_service.dart';
 import '../logic/exercises.dart';
 import '../services/grpc_client.dart';
@@ -139,14 +140,17 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// and leaves the notification tap handler to the real provider.
   ///
   /// [healthSaves] keeps the finished workouts owed to Health; by default
-  /// the real one, and none in a sandbox.
+  /// the real one, and none in a sandbox or where there is no Health (the
+  /// desktop build).
   WorkoutProvider(
     this._service,
     this._settingsProvider, {
     bool sandbox = false,
     HealthSaves? healthSaves,
   }) : _sandbox = sandbox {
-    _healthSaves = healthSaves ?? (sandbox ? null : HealthSaves(_service));
+    _healthSaves =
+        healthSaves ??
+        (sandbox || !HealthService.available ? null : HealthSaves(_service));
     WidgetsBinding.instance.addObserver(this);
   }
 
