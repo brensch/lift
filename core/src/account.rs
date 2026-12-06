@@ -6,12 +6,12 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
 
 use crate::events::{
-    Event, Fact, HistoryImported, OverrideSet, ProgramEdited, ProgramSet, ProgramSuggested,
-    WorkoutStarted, WorkoutsEdit,
+    BodyWeightMeasured, Event, Fact, HistoryImported, OverrideSet, ProgramEdited, ProgramSet,
+    ProgramSuggested, WorkoutStarted, WorkoutsEdit,
 };
 use crate::history::WorkoutRecord;
 use crate::ids::Ids;
-use crate::pb::{user_setting, UserSetting, Workout, WorkoutNote};
+use crate::pb::{user_setting, BodyWeightReading, UserSetting, Workout, WorkoutNote};
 use crate::plan::Override;
 use crate::program::{Program, ProgramRef};
 use crate::weight_units::{unit_from_proto, AppWeightUnit};
@@ -91,6 +91,10 @@ pub struct Account {
     pub active_workout_id: String,
     /// Sign-up is done.
     pub onboarded: bool,
+    /// Every body weight recorded, by when it was measured, oldest first
+    /// (in the order they came for the same time): the last is the
+    /// person's weight.
+    pub body_weights: Vec<BodyWeightReading>,
     /// Heart-rate readings are left out: the server never reads them (the
     /// phone shows them), and they are most of what an account holds.
     pub without_heart_rate: bool,
@@ -204,6 +208,7 @@ impl Account {
                     self.active_workout_id.clear();
                 }
             }
+            Fact::BodyWeightMeasured(measured) => self.measure_body_weight(measured)?,
             // Recorded by a newer app: it folds once this one is updated.
             Fact::Unknown(unknown) => {
                 return Err(invalid(format!(
@@ -286,6 +291,36 @@ impl Account {
     }
 
     // ── Writes ──
+
+    /// A body weight, in its place by when it was measured. One the account
+    /// holds already (the same weight at the same time, from two phones)
+    /// is not kept twice.
+    fn measure_body_weight(&mut self, measured: &BodyWeightMeasured) -> Result<(), CoreError> {
+        let weight_kg = measured.weight_kg;
+        if !weight_kg.is_finite() || weight_kg <= 0.0 {
+            return Err(invalid("a body weight is a positive number"));
+        }
+        let at = measured.measured_at_ms;
+        if self
+            .body_weights
+            .iter()
+            .any(|r| r.measured_at_ms == at && r.weight_kg == weight_kg)
+        {
+            return Err(invalid("that body weight is recorded already"));
+        }
+        let place = self
+            .body_weights
+            .partition_point(|r| r.measured_at_ms <= at);
+        self.body_weights.insert(
+            place,
+            BodyWeightReading {
+                weight_kg,
+                measured_at_ms: at,
+                from_health: measured.from_health,
+            },
+        );
+        Ok(())
+    }
 
     /// A start: the workout, with the name and unit it started with, its
     /// sets laid out from the decisions recorded on the event by the

@@ -435,4 +435,30 @@ class WorkoutServiceWrapper {
     UpdateSettingRequest(setting: setting),
     UpdateSettingResponse.fromBuffer,
   );
+
+  /// Every body weight the account holds, oldest first.
+  Future<List<BodyWeightReading>> getBodyWeight() async => (await _call(
+    'GetBodyWeight',
+    GetBodyWeightRequest(),
+    GetBodyWeightResponse.fromBuffer,
+  )).readings;
+
+  /// Record a body weight measured at [measuredAtMs]. With [ifNewer] (one
+  /// from Health, or the profile's) the core records it only when it was
+  /// measured after the account's latest. Whether it was recorded.
+  Future<bool> recordBodyWeight(
+    double kg, {
+    required int measuredAtMs,
+    bool fromHealth = false,
+    bool ifNewer = false,
+  }) async => (await _call(
+    'RecordBodyWeight',
+    RecordBodyWeightRequest(
+      weightKg: kg,
+      measuredAtMs: Int64(measuredAtMs),
+      fromHealth: fromHealth,
+      ifNewer: ifNewer,
+    ),
+    RecordBodyWeightResponse.fromBuffer,
+  )).recorded;
 }

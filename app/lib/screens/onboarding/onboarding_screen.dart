@@ -21,6 +21,7 @@ import '../../logic/user_profile.dart';
 import '../../logic/whimsical_emojis.dart';
 import '../../logic/weight_units.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/body_weight_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../services/grpc_client.dart';
@@ -194,6 +195,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Future<void> _finish() async {
     if (_isSaving) return;
+    // The tap's time: when the body weight entered was weighed.
+    final tappedAtMs = DateTime.now().millisecondsSinceEpoch;
     setState(() => _isSaving = true);
     try {
       // The core records the starting weights and the chosen templates:
@@ -208,6 +211,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       );
       if (!mounted) return;
       context.read<SettingsProvider>().applyWeightUnitLocally(_unit);
+      // The body weight is the account's, with or without the server
+      // (_sendProfile puts it on the profile too).
+      final bodyWeightKg = _parsedBodyWeightKg();
+      if (bodyWeightKg > 0) {
+        try {
+          await context.read<BodyWeightProvider>().enter(
+            bodyWeightKg,
+            atMs: tappedAtMs,
+            toProfile: false,
+          );
+        } catch (e) {
+          // Out of range: setup still finishes, and it can be entered later.
+          debugPrint('Onboarding body weight not kept: $e');
+        }
+        if (!mounted) return;
+      }
 
       // Profile marker (and bodyweight, for calorie estimates).
       await _sendProfile();

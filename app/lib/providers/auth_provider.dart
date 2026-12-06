@@ -20,25 +20,25 @@ sealed class BodyWeightSync {
   const BodyWeightSync();
 }
 
-/// The profile holds Health's latest body weight, [kg].
+/// Health's latest body weight, [kg], is the person's now.
 final class BodyWeightSynced extends BodyWeightSync {
   final double kg;
   const BodyWeightSynced(this.kg);
 }
 
-/// Health has no body weight.
-/// Not taken: the weight the user entered, [kg], is newer than Health's.
+/// Not taken: the weight the user has, [kg], is newer than Health's.
 final class BodyWeightYoursIsNewer extends BodyWeightSync {
   final double kg;
   const BodyWeightYoursIsNewer(this.kg);
 }
 
+/// Health has no body weight.
 final class BodyWeightNotInHealth extends BodyWeightSync {
   const BodyWeightNotInHealth();
 }
 
 /// Not synced: signed out of the server, another sync running, or the
-/// profile update failed.
+/// update failed.
 final class BodyWeightSyncFailed extends BodyWeightSync {
   const BodyWeightSyncFailed();
 }
@@ -61,6 +61,9 @@ class AuthProvider extends ChangeNotifier {
   /// When [bodyWeightKg] was set, unix ms (0: never): a weight in Health
   /// measured before it is not taken.
   int _bodyWeightSetAtMs = 0;
+
+  /// When the account was made, unix ms (0: not known yet).
+  int _createdAtMs = 0;
   bool _isLoading = false;
   bool _sessionLoaded = false;
   Future<void>? _initialProfileLoad;
@@ -77,7 +80,17 @@ class AuthProvider extends ChangeNotifier {
   String? get username => _username;
   String get profileEmoji => _profileEmoji;
   String get profileColorHex => _profileColorHex;
+
+  /// The body weight the server's profile holds (0: none): what an older
+  /// app on another phone set, and what it reads. The person's weight is
+  /// the account's (BodyWeightProvider).
   double get bodyWeightKg => _bodyWeightKg;
+  int get bodyWeightSetAtMs => _bodyWeightSetAtMs;
+  int get createdAtMs => _createdAtMs;
+
+  /// Done once the profile first came from the server (or there was none
+  /// to fetch).
+  Future<void> get profileLoaded => _initialProfileLoad ?? Future.value();
   bool get isLoading => _isLoading;
   String? get error => _error;
 
@@ -199,6 +212,7 @@ class AuthProvider extends ChangeNotifier {
     _profileColorHex = defaultProfileColorHex;
     _bodyWeightKg = 0;
     _bodyWeightSetAtMs = 0;
+    _createdAtMs = 0;
     _grpcClient.setToken(null);
 
     final prefs = await SharedPreferences.getInstance();
@@ -253,6 +267,8 @@ class AuthProvider extends ChangeNotifier {
       _profileColorHex = normalizedProfileColorHex(user.profileColorHex);
       _bodyWeightKg = user.bodyWeightKg.toDouble();
       _bodyWeightSetAtMs = user.bodyWeightSetAtMs.toInt();
+      // The server keeps the account's birth in seconds.
+      _createdAtMs = user.createdAt.toInt() * 1000;
       _profileRefreshFailures = 0;
       if (notify) {
         notifyListeners();
@@ -292,7 +308,27 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<BodyWeightSync> syncBodyWeightFromHealth() async {
+  /// A weight the person entered, onto the profile too: an older app on
+  /// another phone reads it there. Whether the server took it.
+  Future<bool> saveBodyWeight(double kg) async {
+    if (_sessionToken == null) return false;
+    try {
+      final user = await UserServiceWrapper(
+        _grpcClient,
+      ).updateMyBodyWeight(bodyWeightKg: kg);
+      setBodyWeightFrom(user);
+      return true;
+    } catch (e) {
+      AppLogger.instance.warn('Auth', 'bodyweight save failed', {
+        'error': e.toString(),
+      });
+      return false;
+    }
+  }
+
+  /// Health's latest weight, onto the profile when it was measured after
+  /// the weight the profile has (the server holds to the same rule).
+  Future<BodyWeightSync> offerHealthWeight(HealthWeight health) async {
     if (_bodyWeightHealthSyncInFlight || _sessionToken == null) {
       return const BodyWeightSyncFailed();
     }
@@ -300,10 +336,6 @@ class AuthProvider extends ChangeNotifier {
     try {
       // Compare against the server's body weight, not the 0 we start with.
       await _initialProfileLoad;
-      final health = await HealthService.readLatestBodyWeight();
-      if (health == null) return const BodyWeightNotInHealth();
-      // Health's only when it was measured after the weight the user has
-      // (the server holds to the same rule).
       final measuredAtMs = health.measuredAt.millisecondsSinceEpoch;
       if (measuredAtMs <= _bodyWeightSetAtMs) {
         AppLogger.instance.info('Auth', 'bodyweight sync skipped', {

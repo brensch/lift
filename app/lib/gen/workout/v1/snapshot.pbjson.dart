@@ -86,6 +86,14 @@ const AccountSnapshot$json = {
       '5': 8,
       '10': 'withoutHeartRate'
     },
+    {
+      '1': 'body_weights',
+      '3': 14,
+      '4': 3,
+      '5': 11,
+      '6': '.workout.v1.BodyWeightReading',
+      '10': 'bodyWeights'
+    },
   ],
 };
 
@@ -101,7 +109,9 @@ final $typed_data.Uint8List accountSnapshotDescriptor = $convert.base64Decode(
     'Jrb3V0LnYxLlNuYXBzaG90V29ya291dFIId29ya291dHMSQAoLc3VnZ2VzdGlvbnMYCiADKAsy'
     'Hi53b3Jrb3V0LnYxLlNuYXBzaG90U3VnZ2VzdGlvblILc3VnZ2VzdGlvbnMSKgoRYWN0aXZlX3'
     'dvcmtvdXRfaWQYCyABKAlSD2FjdGl2ZVdvcmtvdXRJZBIcCglvbmJvYXJkZWQYDCABKAhSCW9u'
-    'Ym9hcmRlZBIsChJ3aXRob3V0X2hlYXJ0X3JhdGUYDSABKAhSEHdpdGhvdXRIZWFydFJhdGU=');
+    'Ym9hcmRlZBIsChJ3aXRob3V0X2hlYXJ0X3JhdGUYDSABKAhSEHdpdGhvdXRIZWFydFJhdGUSQA'
+    'oMYm9keV93ZWlnaHRzGA4gAygLMh0ud29ya291dC52MS5Cb2R5V2VpZ2h0UmVhZGluZ1ILYm9k'
+    'eVdlaWdodHM=');
 
 @$core.Deprecated('Use snapshotProgramVersionDescriptor instead')
 const SnapshotProgramVersion$json = {

@@ -107,7 +107,9 @@ lifts are added or reordered, or when a set you don't know comes.
 Outside workouts: `ProgramSet` (a new program, by `author`, with `note`),
 `ProgramEdited` (the workouts changed in the app), `ProgramSuggested` and
 `SuggestionAnswered`, `OverrideSet` (a lift's weight and reps set by hand
-for next time), `SettingUpdated`, `Onboarded`, `HistoryImported`. A kind
+for next time), `SettingUpdated`, `Onboarded`, `HistoryImported`,
+`BodyWeightMeasured` (their body weight, `weight_kg`, measured at
+`measured_at_ms`; `from_health` when read from Health). A kind
 not listed here is newer than this guide: its `text` is missing and its
 `fact` says what it can.
 "#;

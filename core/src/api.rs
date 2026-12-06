@@ -49,6 +49,9 @@ const MAX_NOTE_CHARS: usize = 300;
 /// editor can't grow the account's durable log without bound.
 const MAX_WAITING_SUGGESTIONS: usize = 50;
 
+/// The heaviest body weight recorded, in kg: past anyone's.
+const MAX_BODY_WEIGHT_KG: f32 = 650.0;
+
 /// Who set a program from the app.
 pub const AUTHOR_APP: &str = "app";
 
@@ -895,6 +898,47 @@ impl<'a> Call<'a> {
         })
     }
 
+    // ── Body weight ──
+
+    /// A body weight, as the request says (`RecordBodyWeightRequest`):
+    /// recorded unless it is one already held, or (`if_newer`) one measured
+    /// no later than the account's latest. Health's weight is read on
+    /// opening the app and at each workout's start, so this is what keeps
+    /// a reading that hasn't changed from being recorded again.
+    pub fn record_body_weight(
+        &mut self,
+        req: RecordBodyWeightRequest,
+    ) -> Result<RecordBodyWeightResponse, CoreError> {
+        let weight_kg = req.weight_kg;
+        if !weight_kg.is_finite() || weight_kg <= 0.0 || weight_kg > MAX_BODY_WEIGHT_KG {
+            return Err(CoreError::InvalidArgument(
+                "A body weight is more than 0 and at most 650 kg".into(),
+            ));
+        }
+        let measured_at_ms = if req.measured_at_ms > 0 {
+            req.measured_at_ms
+        } else {
+            self.now_ms
+        };
+        let readings = &self.account.body_weights;
+        let stale = req.if_newer
+            && readings
+                .last()
+                .is_some_and(|latest| measured_at_ms <= latest.measured_at_ms);
+        let held = readings
+            .iter()
+            .any(|r| r.measured_at_ms == measured_at_ms && r.weight_kg == weight_kg);
+        if stale || held {
+            return Ok(RecordBodyWeightResponse { recorded: false });
+        }
+        self.record(Fact::BodyWeightMeasured(BodyWeightMeasured {
+            weight_kg,
+            measured_at_ms,
+            from_health: req.from_health,
+        }))?;
+        Ok(RecordBodyWeightResponse { recorded: true })
+    }
+
     // ── Settings ──
 
     pub fn update_setting(
@@ -1286,6 +1330,13 @@ impl<'a> View<'a> {
             }
         }
         series
+    }
+
+    /// Every body weight recorded, oldest first.
+    pub fn get_body_weight(&self) -> GetBodyWeightResponse {
+        GetBodyWeightResponse {
+            readings: self.account.body_weights.clone(),
+        }
     }
 
     pub fn get_workout_heart_rate(
@@ -1932,6 +1983,7 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "SetProgram" => set_program,
             "ResetProgram" => reset_program,
             "AnswerSuggestion" => answer_suggestion,
+            "RecordBodyWeight" => record_body_weight,
         }
         reads {
             "GetWorkout" => get_workout,
@@ -1956,6 +2008,7 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "GetProgram" => get_program,
             "ListExercises" => list_exercises,
             "GetSuggestions" => get_suggestions,
+            "GetBodyWeight" => get_body_weight,
         }
     })
 }

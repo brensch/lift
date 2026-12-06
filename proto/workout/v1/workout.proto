@@ -1038,6 +1038,40 @@ message WriteWorkoutNoteRequest {
   string set_id = 5;
 }
 
+// ─── Body weight ─────────────────────────────────────────────────────────────
+
+// One body weight: entered by the person (at the tap's time) or read from
+// Health (at when Health measured it). The account keeps every one.
+message BodyWeightReading {
+  float weight_kg = 1;
+  int64 measured_at_ms = 2;
+  bool from_health = 3;
+}
+
+// Record a body weight. With `if_newer` (a reading from Health, or one the
+// profile held) it is recorded only when measured after the account's latest;
+// without (one the person entered) it always is. One already recorded (the
+// same weight at the same time) is not recorded again.
+message RecordBodyWeightRequest {
+  float weight_kg = 1;
+  // Unix ms: the tap's time for one entered, Health's for one read from it.
+  // 0 = now.
+  int64 measured_at_ms = 2;
+  bool from_health = 3;
+  bool if_newer = 4;
+}
+
+message RecordBodyWeightResponse {
+  bool recorded = 1;
+}
+
+message GetBodyWeightRequest {}
+
+message GetBodyWeightResponse {
+  // By when each was measured, oldest first: the last is the person's weight.
+  repeated BodyWeightReading readings = 1;
+}
+
 message WorkoutMutation {
   oneof mutation {
     CompleteSetRequest complete_set = 11;

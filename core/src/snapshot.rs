@@ -80,6 +80,7 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
         active_workout_id,
         onboarded,
         without_heart_rate,
+        body_weights,
     } = account;
     let mut shared = Programs::default();
     let versions = programs
@@ -186,6 +187,7 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
         active_workout_id: active_workout_id.clone(),
         onboarded: *onboarded,
         without_heart_rate: *without_heart_rate,
+        body_weights: body_weights.clone(),
     }
 }
 
@@ -281,6 +283,7 @@ pub fn decode(snapshot: AccountSnapshot) -> Result<(Account, i64), String> {
         active_workout_id: snapshot.active_workout_id,
         onboarded: snapshot.onboarded,
         without_heart_rate: snapshot.without_heart_rate,
+        body_weights: snapshot.body_weights,
     };
     Ok((account, snapshot.seq))
 }

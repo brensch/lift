@@ -68,3 +68,10 @@ String compactVolume(double pounds, WeightUnit unit) {
 /// when blank or not a number.
 double? parseDisplayWeight(String text) =>
     double.tryParse(text.trim().replaceAll(',', '.'));
+
+/// A body weight, from kg, in the unit the user picked: "81.2 kg",
+/// "179.0 lb".
+String bodyWeightText(double kg, WeightUnit unit) {
+  final value = isMetricUnit(unit) ? kg : kilogramsToPounds(kg);
+  return '${value.toStringAsFixed(1)} ${weightUnitSuffix(unit)}';
+}
