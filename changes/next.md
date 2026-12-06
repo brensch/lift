@@ -16,5 +16,5 @@
 - StrongLifts 5×5 exports import too, alongside Strong and Hevy.
 - Imports now recognise plural exercise names like "Pull Ups", "Dips" and "Calf Raises" as your lifts.
 - A StrongLifts import asks what unit its weights are in: StrongLifts labels them kilograms even when they're pounds.
-- Hold or tap a lift's chart to scan it: a line shows that session's estimated max and heaviest set, and its grip drags it along without moving the chart.
+- Slide a finger along a lift's chart to see each session's estimated max and heaviest set; move it with two fingers, pinching to zoom.
 - When an import asks what unit its weights are in, each choice shows what your heaviest set would come in as.

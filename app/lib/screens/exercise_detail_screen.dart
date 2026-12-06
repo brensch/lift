@@ -54,12 +54,8 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
   /// the chart (0 left, 1 right).
   ({DateTime from, DateTime to})? _gestureSpan;
 
-  /// The session under the scanline: held and dragged, or tapped. A pan
-  /// or a new span clears it.
+  /// The session under the scanline: the one under a finger on the chart.
   DateTime? _scanned;
-
-  /// Where the finger dragging the scanline's grip is across the chart.
-  double _gripX = 0;
   double _gestureAt = 0;
 
   @override
@@ -271,22 +267,47 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
               final scanned = inSpan
                   .where((s) => s.date == _scanned)
                   .firstOrNull;
+              void unscan() {
+                if (_scanned != null) setState(() => _scanned = null);
+              }
+
+              // One finger scans: the line is on the session under it from
+              // the touch, follows it across, and goes when it lifts (a
+              // vertical swipe scrolls the page instead). Two fingers move
+              // the chart: pinch to zoom, both across to pan.
               return GestureDetector(
-                onTapUp: (d) => scan(d.localPosition.dx),
-                onLongPressStart: (d) => scan(d.localPosition.dx),
-                onLongPressMoveUpdate: (d) => scan(d.localPosition.dx),
-                onScaleStart: (d) => _gestureBegan(
-                  d.localFocalPoint.dx,
-                  constraints.maxWidth,
-                  (from: from, to: to),
-                ),
-                onScaleUpdate: (d) => _gestureMoved(
-                  d.localFocalPoint.dx,
-                  d.horizontalScale,
-                  constraints.maxWidth,
-                  sessions.first.date,
-                ),
-                onScaleEnd: (_) => setState(() => _gestureSpan = null),
+                // At the touch: the line there at once. A swipe up the page
+                // or a lift takes it away.
+                onTapDown: (d) => scan(d.localPosition.dx),
+                onTapUp: (_) => unscan(),
+                onTapCancel: unscan,
+                onScaleStart: (d) {
+                  if (d.pointerCount < 2) scan(d.localFocalPoint.dx);
+                },
+                onScaleUpdate: (d) {
+                  if (d.pointerCount < 2) {
+                    // Not once two fingers have moved the chart.
+                    if (_gestureSpan == null) scan(d.localFocalPoint.dx);
+                    return;
+                  }
+                  if (_gestureSpan == null) {
+                    unscan();
+                    _gestureBegan(d.localFocalPoint.dx, constraints.maxWidth, (
+                      from: from,
+                      to: to,
+                    ));
+                  }
+                  _gestureMoved(
+                    d.localFocalPoint.dx,
+                    d.horizontalScale,
+                    constraints.maxWidth,
+                    sessions.first.date,
+                  );
+                },
+                onScaleEnd: (_) => setState(() {
+                  _gestureSpan = null;
+                  _scanned = null;
+                }),
                 child: Stack(
                   children: [
                     Positioned.fill(
@@ -313,12 +334,6 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                             to.difference(from).inMinutes,
                         bodyweight: bodyweight,
                         unit: unit,
-                        // The grip moves the line, not the chart.
-                        onGripStart: (x) => _gripX = x,
-                        onGripMove: (dx) {
-                          _gripX += dx;
-                          scan(_gripX);
-                        },
                       ),
                   ],
                 ),
@@ -809,8 +824,8 @@ class _TrendChart extends StatelessWidget {
               ),
           ],
         ),
-        // Its own touches off: a drag pans, a pinch zooms, and a hold or a
-        // tap puts the scanline down (above).
+        // Its own touches off: the screen's scan with one finger and move
+        // the chart with two (above).
         lineTouchData: const LineTouchData(enabled: false),
         lineBarsData: [
           _line(liftedSpots, liftedColor),
@@ -830,22 +845,12 @@ class _ScanReadout extends StatelessWidget {
   final double at;
   final bool bodyweight;
   final WeightUnit unit;
-
-  /// The grip at the line's foot taken, at `x` across the chart; then
-  /// moved by `dx`.
-  final ValueChanged<double> onGripStart;
-  final ValueChanged<double> onGripMove;
   const _ScanReadout({
     required this.session,
     required this.at,
     required this.bodyweight,
     required this.unit,
-    required this.onGripStart,
-    required this.onGripMove,
   });
-
-  /// The grip's touch area, square; its knob is smaller.
-  static const _gripArea = 44.0;
 
   @override
   Widget build(BuildContext context) {
@@ -921,39 +926,6 @@ class _ScanReadout extends StatelessWidget {
               left: left ? x + 8 : null,
               right: left ? null : constraints.maxWidth - x + 8,
               child: IgnorePointer(child: box),
-            ),
-            // The grip, on the line at the plot's foot (above the dates).
-            Positioned(
-              left: x - _gripArea / 2,
-              top:
-                  constraints.maxHeight -
-                  _TrendChart._datesHeight -
-                  _gripArea / 2,
-              width: _gripArea,
-              height: _gripArea,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                // A horizontal drag claims the touch before the chart's
-                // pan does: the line moves, the chart stays.
-                onHorizontalDragStart: (_) => onGripStart(x),
-                onHorizontalDragUpdate: (d) => onGripMove(d.delta.dx),
-                child: Center(
-                  child: Container(
-                    width: 26,
-                    height: 26,
-                    decoration: BoxDecoration(
-                      color: t.panel,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: t.text, width: 1.5),
-                    ),
-                    child: Icon(
-                      AppIcons.drag,
-                      size: t.size.small,
-                      color: t.text,
-                    ),
-                  ),
-                ),
-              ),
             ),
           ],
         );
