@@ -612,15 +612,19 @@ tap_scrolling() {
 # A new account's first run, from the sign-in screen to home: a name, an
 # icon, the intro pages, a program picked, the home tour skipped.
 onboard() {
-	local i t x y _
-	# From wherever sign-up is: signed in first only on the sign-in screen.
-	if texts phone | grep -qE " Dev Login$"; then login "${1:-}"; fi
-	for i in $(seq 1 30); do
+	local i t x y _ logins=0
+	# From wherever sign-up is, the app maybe still starting (a CI runner is
+	# slow): signed in whenever the sign-in screen shows, a few times at most.
+	for i in $(seq 1 "${RIG_ONBOARD_TRIES:-60}"); do
 		sleep 3
 		t=$(texts phone)
 		if has "Blank workout" "$t" && ! has Skip "$t"; then
 			log "onboarded: on home"
 			return
+		elif has "Dev Login" "$t" && [ "$logins" -lt 3 ]; then
+			logins=$((logins + 1))
+			login "${1:-}"
+			sleep 5
 		elif grep -q "How do you identify" <<<"$t"; then
 			# Any icon will do: the first one below the heading.
 			read -r x y _ <<<"$(grep -vE "identify|hardest question" <<<"$t" | sed -n 2p)"
