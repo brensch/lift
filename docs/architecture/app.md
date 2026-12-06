@@ -288,6 +288,22 @@ request, for the full union of types.
 > is null for reads), so reads treat null as "try it" and get nothing back
 > when declined.
 
+### Saving a finished workout
+
+Ending a workout writes it into Health in one native call (Android
+`health/HealthWorkout.kt`, iOS `HealthWorkoutPlugin.swift`). It is owed
+before it is tried: `HealthSaves` (`lib/services/health_saves.dart`) keeps
+the ended workouts this phone still owes Health in device storage, per
+account, and `WorkoutProvider` tries them again each time the account opens
+and the app comes back on screen, until the write lands. Each try builds the
+write from the workout as the account records it (its times, its lifts, the
+heart rate saved with it) and the body weight it ended with, so a retry
+writes what the first would have; the records carry the workout's id
+(Health Connect `clientRecordId`, HealthKit sync identifier), so a retry of
+a write that did land adds no copy. A write Health refuses (declined, no
+Health, a workout it can't hold) is dropped with a log; one that fails is
+given up on after ten tries.
+
 Calorie estimation uses a MET-based formula (`_strengthTrainingMet = 3.5`) with a
 flat `_fallbackKcalPerMin = 5.0` when body weight is unknown. Derivation is in
 [`docs/calorie_maths.md`](../calorie_maths.md).

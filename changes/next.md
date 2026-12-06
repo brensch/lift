@@ -9,3 +9,4 @@
 - History shows how long each workout took; it showed a thousand times too long.
 - With "Remove animations" on in your phone's accessibility settings, the exercise drawings hold still too.
 - A watch and a phone on different versions of Schlift no longer show wrong rest, set or workout times: until both are updated, the watch asks you to update the one that's behind.
+- A workout still reaches Apple Health or Health Connect if you close the app right after ending it: the app saves it the next time it opens, without making a second copy.

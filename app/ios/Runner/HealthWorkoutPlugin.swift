@@ -9,7 +9,10 @@ import HealthKit
 /// session, the active energy it burned (over resting: what a workout's
 /// calories are) and its heart rate, added as samples of the workout so
 /// Health shows them with it. The samples go in one call, not one per beat.
-/// The sync identifier is the workout's, so writing it again replaces it.
+/// The sync identifier is the workout's, so writing it again replaces it;
+/// and a workout Health already holds isn't written again, so the app's
+/// retry of a write it never heard back from (`lib/services/health_saves.dart`)
+/// adds no copy, nor a second set of its samples.
 /// One finished workout, as the channel sends it.
 private struct FinishedWorkout {
     let id: String
@@ -37,8 +40,11 @@ public class HealthWorkoutPlugin: NSObject, FlutterPlugin {
             result(FlutterMethodNotImplemented)
             return
         }
-        guard HKHealthStore.isHealthDataAvailable(),
-              let args = call.arguments as? [String: Any],
+        guard HKHealthStore.isHealthDataAvailable() else {
+            result(FlutterError(code: "unavailable", message: "Health data is not available", details: nil))
+            return
+        }
+        guard let args = call.arguments as? [String: Any],
               let workoutId = args["workoutId"] as? String,
               let startMs = (args["startMs"] as? NSNumber)?.doubleValue,
               let endMs = (args["endMs"] as? NSNumber)?.doubleValue,
@@ -56,14 +62,65 @@ public class HealthWorkoutPlugin: NSObject, FlutterPlugin {
             heartRateAtMs: HealthWorkoutPlugin.int64s(args["heartRateAtMs"]),
             heartRateBpm: HealthWorkoutPlugin.int32s(args["heartRateBpm"])
         )
+        if store.authorizationStatus(for: HKObjectType.workoutType()) != .sharingAuthorized {
+            result(FlutterError(code: "denied", message: "Workouts may not be written", details: nil))
+            return
+        }
         Task {
             do {
+                if try await self.holds(workout) {
+                    result(true)
+                    return
+                }
                 try await self.write(workout)
                 result(true)
+            } catch let error as HKError where HealthWorkoutPlugin.isDenied(error) {
+                result(FlutterError(code: "denied", message: error.localizedDescription, details: nil))
             } catch {
                 result(FlutterError(code: "write_failed", message: error.localizedDescription, details: nil))
             }
         }
+    }
+
+    /// A write Health refused for want of permission: asking again won't help.
+    private static func isDenied(_ error: HKError) -> Bool {
+        error.code == .errorAuthorizationDenied || error.code == .errorAuthorizationNotDetermined
+    }
+
+    private static func syncIdentifier(_ workout: FinishedWorkout) -> String {
+        "schlift_workout_\(workout.id)"
+    }
+
+    /// Whether Health already holds this workout, written by an earlier try.
+    private func holds(_ workout: FinishedWorkout) async throws -> Bool {
+        let predicate = HKQuery.predicateForObjects(
+            withMetadataKey: HKMetadataKeySyncIdentifier,
+            allowedValues: [HealthWorkoutPlugin.syncIdentifier(workout)]
+        )
+        return try await withCheckedThrowingContinuation { continuation in
+            let query = HKSampleQuery(
+                sampleType: HKObjectType.workoutType(),
+                predicate: predicate,
+                limit: 1,
+                sortDescriptors: nil
+            ) { _, samples, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else {
+                    continuation.resume(returning: !(samples ?? []).isEmpty)
+                }
+            }
+            store.execute(query)
+        }
+    }
+
+    /// A sample's metadata: its own sync identifier under the workout's, so
+    /// a retry replaces it rather than adding a copy.
+    private static func sampleMetadata(_ workout: FinishedWorkout, _ suffix: String) -> [String: Any] {
+        [
+            HKMetadataKeySyncIdentifier: "\(syncIdentifier(workout)):\(suffix)",
+            HKMetadataKeySyncVersion: 1,
+        ]
     }
 
     private func write(_ workout: FinishedWorkout) async throws {
@@ -81,7 +138,8 @@ public class HealthWorkoutPlugin: NSObject, FlutterPlugin {
                 type: HKQuantityType(.activeEnergyBurned),
                 quantity: HKQuantity(unit: .kilocalorie(), doubleValue: workout.activeKcal),
                 start: start,
-                end: end
+                end: end,
+                metadata: HealthWorkoutPlugin.sampleMetadata(workout, "active")
             ))
         }
         let perMinute = HKUnit.count().unitDivided(by: .minute())
@@ -89,12 +147,13 @@ public class HealthWorkoutPlugin: NSObject, FlutterPlugin {
         for (index, atMs) in workout.heartRateAtMs.enumerated() where index < workout.heartRateBpm.count {
             let bpm = Double(workout.heartRateBpm[index])
             let sampledAt = Date(timeIntervalSince1970: Double(atMs) / 1000)
-            guard bpm > 0, sampledAt >= start, sampledAt <= end else { continue }
+            guard bpm > 0, sampledAt >= start, sampledAt < end else { continue }
             samples.append(HKQuantitySample(
                 type: heartRate,
                 quantity: HKQuantity(unit: perMinute, doubleValue: bpm),
                 start: sampledAt,
-                end: sampledAt
+                end: sampledAt,
+                metadata: HealthWorkoutPlugin.sampleMetadata(workout, "hr:\(atMs)")
             ))
         }
         if !samples.isEmpty {
@@ -102,7 +161,7 @@ public class HealthWorkoutPlugin: NSObject, FlutterPlugin {
         }
 
         var metadata: [String: Any] = [
-            HKMetadataKeySyncIdentifier: "schlift_workout_\(workout.id)",
+            HKMetadataKeySyncIdentifier: HealthWorkoutPlugin.syncIdentifier(workout),
             HKMetadataKeySyncVersion: 1,
             HKMetadataKeyIndoorWorkout: true,
         ]

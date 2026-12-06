@@ -90,23 +90,41 @@ class MainActivity : FlutterFragmentActivity() {
                         return@setMethodCallHandler
                     }
                     val context = applicationContext
-                    CoroutineScope(Dispatchers.Main).launch {
-                        try {
-                            withContext(Dispatchers.IO) {
+                    val title = call.argument<String>("title").orEmpty()
+                    val activeKcal = call.argument<Number>("activeKcal")?.toDouble() ?: 0.0
+                    val heartRateAtMs = call.argument<LongArray>("heartRateAtMs") ?: LongArray(0)
+                    val heartRateBpm = call.argument<IntArray>("heartRateBpm") ?: IntArray(0)
+                    // In the process's scope, not the activity's: a write
+                    // under way outlives the activity closing.
+                    HealthWorkout.scope.launch {
+                        val error =
+                            try {
                                 HealthWorkout.write(
                                     context,
                                     workoutId = workoutId,
                                     startMs = startMs,
                                     endMs = endMs,
-                                    title = call.argument<String>("title").orEmpty(),
-                                    activeKcal = call.argument<Number>("activeKcal")?.toDouble() ?: 0.0,
-                                    heartRateAtMs = call.argument<LongArray>("heartRateAtMs") ?: LongArray(0),
-                                    heartRateBpm = call.argument<IntArray>("heartRateBpm") ?: IntArray(0),
+                                    title = title,
+                                    activeKcal = activeKcal,
+                                    heartRateAtMs = heartRateAtMs,
+                                    heartRateBpm = heartRateBpm,
                                 )
+                                null
+                            } catch (e: HealthWorkout.Unavailable) {
+                                "unavailable" to e
+                            } catch (e: SecurityException) {
+                                "denied" to e
+                            } catch (e: IllegalArgumentException) {
+                                "invalid_args" to e
+                            } catch (e: Exception) {
+                                "write_failed" to e
                             }
-                            result.success(true)
-                        } catch (e: Exception) {
-                            result.error("write_failed", e.message, null)
+                        withContext(Dispatchers.Main) {
+                            if (error == null) {
+                                result.success(true)
+                            } else {
+                                result.error(error.first, error.second.message, null)
+                            }
                         }
                     }
                 }

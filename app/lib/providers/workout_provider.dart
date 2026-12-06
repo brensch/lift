@@ -5,7 +5,6 @@ import 'dart:io' show Platform;
 import 'dart:math' show min;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
-import '../services/toast.dart';
 import 'package:fixnum/fixnum.dart';
 import '../gen/copy.dart';
 import '../logic/motivation.dart';
@@ -24,7 +23,7 @@ import '../services/live_status.dart';
 import '../services/workout_service.dart';
 import '../providers/sound_provider.dart';
 import '../services/notification_service.dart';
-import '../services/health_service.dart' show HealthService;
+import '../services/health_saves.dart';
 import '../services/error_modal_service.dart';
 import '../logic/exercises.dart';
 import '../services/grpc_client.dart';
@@ -138,12 +137,21 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// and nothing real in front. It never schedules or cancels OS
   /// notifications, plays no sound, writes nothing to the health platform
   /// and leaves the notification tap handler to the real provider.
-  WorkoutProvider(this._service, this._settingsProvider, {bool sandbox = false})
-    : _sandbox = sandbox {
+  ///
+  /// [healthSaves] keeps the finished workouts owed to Health; by default
+  /// the real one, and none in a sandbox.
+  WorkoutProvider(
+    this._service,
+    this._settingsProvider, {
+    bool sandbox = false,
+    HealthSaves? healthSaves,
+  }) : _sandbox = sandbox {
+    _healthSaves = healthSaves ?? (sandbox ? null : HealthSaves(_service));
     WidgetsBinding.instance.addObserver(this);
   }
 
   final bool _sandbox;
+  late final HealthSaves? _healthSaves;
 
   int get _nowMs => DateTime.now().millisecondsSinceEpoch;
 
@@ -170,6 +178,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
         // An iPhone starts a Live Activity only with the app in front: a
         // workout begun from the watch gets its status now.
         if (hasActiveWorkout) _showLiveStatus();
+        _flushHealthSaves();
       }
     }
     final notifying = _wantsNotification(state);
@@ -854,12 +863,23 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
         if (!_sandbox) unawaited(LiveStatus.cancel());
       }
       _setHome(await _service.getHome());
+      // A workout ended before the app was last closed may still owe Health.
+      _flushHealthSaves();
     } catch (e) {
       if (e is! StaleAccountError) _lastLoadError = cleanErrorMessage(e);
       _handleError(e);
     } finally {
       notifyListeners();
     }
+  }
+
+  /// Write the finished workouts this account still owes Health.
+  /// [announce] is one just ended: its failure is said on screen.
+  void _flushHealthSaves({String? announce}) {
+    final saves = _healthSaves;
+    final userId = _userId;
+    if (saves == null || userId == null) return;
+    unawaited(saves.flush(userId, announce: announce));
   }
 
   void _clearWorkout() {
@@ -1330,7 +1350,8 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     );
   }
 
-  /// End the workout. The health write happens in the background.
+  /// End the workout. The health write happens in the background, owed
+  /// until it is done ([HealthSaves]).
   ///
   /// [fireEndedCallback] controls whether [onWorkoutEnded] is called after
   /// completion. Pass false when nothing should open (tests, scenarios).
@@ -1348,12 +1369,16 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       _wasResting = false;
       final response = await _service.endWorkout(_workoutId, endedAtMs: at);
       final ended = response.workout;
+      final userId = _userId;
+      // Owed before it's tried: a write the app closes on is tried again.
+      if (userId != null) {
+        await _healthSaves?.owe(userId, ended.id, bodyWeightKg: _bodyWeightKg);
+      }
       final endedWorkout = await _service.getWorkout(ended.id);
       _pendingTemplateOffer = response.hasTemplateOffer()
           ? response.templateOffer
           : null;
       _stopMoments();
-      final userId = _userId;
       if (!_sandbox && userId != null) {
         _firstWorkoutDone = true;
         unawaited(FirstWorkout.markDone(userId));
@@ -1366,7 +1391,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       _applyWorkoutResponse(endedWorkout);
       notifyListeners();
 
-      if (!_sandbox) _writeToHealthPlatform(ended);
+      _flushHealthSaves(announce: ended.id);
     } catch (e) {
       _handleError(e);
     }
@@ -1391,55 +1416,6 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     } catch (e) {
       _handleError(e);
       return false;
-    }
-  }
-
-  void _writeToHealthPlatform(Workout workout) async {
-    // Only what falls within the workout: its end may have been trimmed to
-    // shortly after the last set.
-    final endMs = workout.endedAtMs.toInt();
-    final heartRate = _wearHeartRateSamples
-        .where((s) => s.sampledAtMs.toInt() <= endMs)
-        .toList();
-    final healthStore = Platform.isAndroid
-        ? copy.health.storeAndroid
-        : copy.health.storeIos;
-    try {
-      final startTime = DateTime.fromMillisecondsSinceEpoch(
-        workout.startedAtMs.toInt(),
-      );
-      final endTime = DateTime.fromMillisecondsSinceEpoch(
-        workout.endedAtMs.toInt(),
-      );
-
-      // Title from the exercise names, in order.
-      final title = exerciseBlocks
-          .where((b) => b.sets.any((s) => !s.warmup))
-          .map((b) => exerciseShortName(b.exercise))
-          .join(', ');
-
-      final stored = await HealthService.writeCompletedWorkout(
-        workoutId: workout.id,
-        startTime: startTime,
-        endTime: endTime,
-        title: title,
-        bodyWeightKg: _bodyWeightKg,
-        heartRate: heartRate,
-      );
-      if (stored) {
-        showToast(
-          msg: copy.health.uploaded.replaceAll('{store}', healthStore),
-          backgroundColor: schliftSpec.success,
-          textColor: schliftSpec.onPrimary,
-        );
-      }
-    } catch (e, st) {
-      debugPrint('Health: write failed: $e\n$st');
-      showToast(
-        msg: copy.health.uploadFailed.replaceAll('{store}', healthStore),
-        backgroundColor: schliftSpec.error,
-        textColor: schliftSpec.onPrimary,
-      );
     }
   }
 

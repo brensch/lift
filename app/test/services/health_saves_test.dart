@@ -1,0 +1,181 @@
+/// A finished workout owes Health its write until the write is done: the
+/// debt outlives the app closing, a retry writes what the first try would
+/// have, and a Health that won't take it isn't asked forever.
+library;
+
+import 'package:fixnum/fixnum.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:schlift/gen/workout/v1/wearable.pb.dart';
+import 'package:schlift/gen/workout/v1/workout.pb.dart';
+import 'package:schlift/providers/workout_provider.dart';
+import 'package:schlift/services/health_saves.dart';
+import 'package:schlift/services/health_service.dart';
+
+import '../support/provider_harness.dart';
+
+/// Health as the test has it: answers each write with [answer] and keeps
+/// what it was given.
+class FakeHealth {
+  HealthWriteResult answer;
+  final writes = <HealthWorkoutRecord>[];
+  FakeHealth(this.answer);
+
+  Future<HealthWriteResult> write(HealthWorkoutRecord record) async {
+    writes.add(record);
+    return answer;
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  const user = 'test';
+  late ProviderHarness h;
+  final opened = <WorkoutProvider>[];
+
+  setUp(() async {
+    h = await ProviderHarness.boot();
+    await h.seedHistory({'squat': (185, 5)});
+  });
+
+  tearDown(() {
+    for (final p in opened) {
+      p.dispose();
+    }
+    opened.clear();
+    h.dispose();
+  });
+
+  /// The app opening on the account, writing to [health], with Health's
+  /// body weight [bodyWeightKg]: a provider over the same core and the same
+  /// device storage.
+  Future<(WorkoutProvider, HealthSaves)> open(
+    FakeHealth health, {
+    double bodyWeightKg = 0,
+  }) async {
+    final saves = HealthSaves(h.service, write: health.write);
+    final p = WorkoutProvider(
+      h.service,
+      h.settings,
+      sandbox: true,
+      healthSaves: saves,
+    );
+    opened.add(p);
+    p.setBodyWeightKg(bodyWeightKg);
+    await p.loadActiveWorkout(user);
+    await saves.settled;
+    return (p, saves);
+  }
+
+  /// A squat workout with heart rate at [offsets] ms from its start,
+  /// ended; its id and start.
+  Future<(String, int)> train(
+    WorkoutProvider p,
+    HealthSaves saves,
+    List<int> offsets,
+  ) async {
+    await p.startWorkout('Test', exercises: ['squat']);
+    final workout = p.workout!;
+    final startMs = workout.startedAtMs.toInt();
+    p.ingestWearHeartRateBatch(
+      WearSensorBatch(
+        batchId: 'a',
+        workoutId: workout.id,
+        heartRate: [
+          for (final o in offsets)
+            WorkoutHeartRatePoint(
+              sampledAtMs: Int64(startMs + o),
+              bpm: 100.0 + o % 50,
+            ),
+        ],
+      ),
+    );
+    // The end is in whole seconds; one after the start keeps the beats in.
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    await p.endWorkout(fireEndedCallback: false);
+    await saves.settled;
+    return (workout.id, startMs);
+  }
+
+  test('a write that lands clears the debt', () async {
+    final health = FakeHealth(HealthWriteResult.stored);
+    final (p, saves) = await open(health);
+    final (id, _) = await train(p, saves, [10, 20]);
+    expect(health.writes.map((w) => w.workoutId), [id]);
+    expect(await HealthSaves.owed(user), isEmpty);
+  });
+
+  test('a write cut off is owed after a restart, and tried again', () async {
+    final first = FakeHealth(HealthWriteResult.failed);
+    final (p, saves) = await open(first);
+    final (id, _) = await train(p, saves, [10, 20]);
+    expect(first.writes, hasLength(1));
+    final owed = await HealthSaves.owed(user);
+    expect(owed.map((o) => o.workoutId), [id]);
+    expect(owed.single.attempts, 1);
+
+    // The app closed; it opens again over the same storage.
+    final second = FakeHealth(HealthWriteResult.stored);
+    await open(second);
+    expect(second.writes.map((w) => w.workoutId), [id]);
+    expect(await HealthSaves.owed(user), isEmpty);
+  });
+
+  test('a retry writes what the first try would have', () async {
+    final first = FakeHealth(HealthWriteResult.failed);
+    final (p, saves) = await open(first, bodyWeightKg: 80);
+    // A beat before the start and one long after the end: neither is the
+    // workout's.
+    final (id, startMs) = await train(p, saves, [-5000, 10, 20, 600000]);
+
+    // A new body weight by then counts nothing different.
+    final second = FakeHealth(HealthWriteResult.stored);
+    await open(second, bodyWeightKg: 120);
+    final a = first.writes.single;
+    final b = second.writes.single;
+
+    final ended = (await h.service.getWorkout(id)).workout;
+    expect(a.startedAtMs, startMs);
+    expect(a.endedAtMs, ended.endedAtMs.toInt());
+    expect(a.heartRateAtMs, [startMs + 10, startMs + 20]);
+    expect(a.heartRateBpm, [110, 120]);
+    expect(
+      a.activeKcal,
+      HealthService.estimateActiveCalories(
+        durationMinutes: (a.endedAtMs - a.startedAtMs) / 60000,
+        bodyWeightKg: 80,
+      ),
+    );
+    expect(a.title, isNotEmpty);
+
+    expect(b.workoutId, a.workoutId);
+    expect(b.startedAtMs, a.startedAtMs);
+    expect(b.endedAtMs, a.endedAtMs);
+    expect(b.title, a.title);
+    expect(b.activeKcal, a.activeKcal);
+    expect(b.heartRateAtMs, a.heartRateAtMs);
+    expect(b.heartRateBpm, a.heartRateBpm);
+  });
+
+  test('a refused write is dropped, not asked again', () async {
+    final health = FakeHealth(HealthWriteResult.refused);
+    final (p, saves) = await open(health);
+    await train(p, saves, [10]);
+    expect(await HealthSaves.owed(user), isEmpty);
+    await open(health);
+    expect(health.writes, hasLength(1));
+  });
+
+  test('a write that keeps failing is given up on', () async {
+    final health = FakeHealth(HealthWriteResult.failed);
+    final (p, saves) = await open(health);
+    await train(p, saves, [10]);
+    for (var i = 1; i < saves.maxAttempts; i++) {
+      await saves.flush(user);
+    }
+    expect(health.writes, hasLength(saves.maxAttempts));
+    expect(await HealthSaves.owed(user), isEmpty);
+    await saves.flush(user);
+    expect(health.writes, hasLength(saves.maxAttempts));
+  });
+}

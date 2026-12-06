@@ -2,7 +2,6 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:health/health.dart';
-import '../gen/workout/v1/workout.pb.dart';
 import 'app_logger.dart';
 
 class HeartRateZoneProfile {
@@ -25,6 +24,46 @@ class HealthWeight {
   final double kg;
   final DateTime measuredAt;
   const HealthWeight(this.kg, this.measuredAt);
+}
+
+/// A finished workout as it goes into Health: what
+/// [HealthService.writeCompletedWorkout] writes, built from the workout as
+/// the account records it (`health_saves.dart`).
+class HealthWorkoutRecord {
+  final String workoutId;
+  final int startedAtMs;
+  final int endedAtMs;
+  final String title;
+  final int activeKcal;
+
+  /// The heart rate heard during the workout, in time order: when (unix
+  /// ms) and beats per minute, one entry each.
+  final List<int> heartRateAtMs;
+  final List<int> heartRateBpm;
+
+  const HealthWorkoutRecord({
+    required this.workoutId,
+    required this.startedAtMs,
+    required this.endedAtMs,
+    required this.title,
+    required this.activeKcal,
+    required this.heartRateAtMs,
+    required this.heartRateBpm,
+  });
+}
+
+/// How a write into Health went.
+enum HealthWriteResult {
+  /// Health holds the workout.
+  stored,
+
+  /// Health won't take it however often it's asked: the write was
+  /// declined, there is no Health on this phone, or the workout is one it
+  /// can't hold.
+  refused,
+
+  /// It didn't go this time; it may next time.
+  failed,
 }
 
 class HealthService {
@@ -225,41 +264,43 @@ class HealthService {
   /// The finished workout into Health in one write: the session, the
   /// active calories it burned and every heart-rate sample of it, all or
   /// nothing (HealthKit's workout builder; one Health Connect insert). Its
-  /// records carry [workoutId], so writing it again replaces it. Whether the
-  /// platform stored it.
-  static Future<bool> writeCompletedWorkout({
-    required String workoutId,
-    required DateTime startTime,
-    required DateTime endTime,
-    required String title,
-    required double bodyWeightKg,
-    required List<WorkoutHeartRatePoint> heartRate,
-  }) async {
-    if (!_available) return false;
-    final durationMinutes = endTime.difference(startTime).inSeconds / 60.0;
-    final activeKcal = estimateActiveCalories(
-      durationMinutes: durationMinutes,
-      bodyWeightKg: bodyWeightKg,
-    );
+  /// records carry the workout's id, so writing it again replaces it rather
+  /// than adding a copy: a retry after a write that did land is harmless.
+  static Future<HealthWriteResult> writeCompletedWorkout(
+    HealthWorkoutRecord workout,
+  ) async {
+    if (!_available) return HealthWriteResult.refused;
     AppLogger.instance.info('Health', 'writeCompletedWorkout', {
-      'minutes': durationMinutes.round(),
-      'activeKcal': activeKcal,
-      'heartRateSamples': heartRate.length,
+      'minutes': ((workout.endedAtMs - workout.startedAtMs) / 60000).round(),
+      'activeKcal': workout.activeKcal,
+      'heartRateSamples': workout.heartRateAtMs.length,
     });
-    final stored = await _workoutChannel.invokeMethod<bool>('write', {
-      'workoutId': workoutId,
-      'startMs': startTime.millisecondsSinceEpoch,
-      'endMs': endTime.millisecondsSinceEpoch,
-      'title': title,
-      'activeKcal': activeKcal.toDouble(),
-      'heartRateAtMs': Int64List.fromList([
-        for (final s in heartRate) s.sampledAtMs.toInt(),
-      ]),
-      'heartRateBpm': Int32List.fromList([
-        for (final s in heartRate) s.bpm.round(),
-      ]),
-    });
-    return stored == true;
+    try {
+      final stored = await _workoutChannel.invokeMethod<bool>('write', {
+        'workoutId': workout.workoutId,
+        'startMs': workout.startedAtMs,
+        'endMs': workout.endedAtMs,
+        'title': workout.title,
+        'activeKcal': workout.activeKcal.toDouble(),
+        'heartRateAtMs': Int64List.fromList(workout.heartRateAtMs),
+        'heartRateBpm': Int32List.fromList(workout.heartRateBpm),
+      });
+      return stored == true
+          ? HealthWriteResult.stored
+          : HealthWriteResult.failed;
+    } on PlatformException catch (e) {
+      AppLogger.instance.warn('Health', 'writeCompletedWorkout failed', {
+        'code': e.code,
+        'error': e.message,
+      });
+      // Declined, no Health on this phone, or a workout it won't take:
+      // asking again changes nothing.
+      return const {'denied', 'unavailable', 'invalid_args'}.contains(e.code)
+          ? HealthWriteResult.refused
+          : HealthWriteResult.failed;
+    } on MissingPluginException {
+      return HealthWriteResult.refused;
+    }
   }
 
   static Future<HeartRateZoneProfile?> readHeartRateZoneProfile() async {
