@@ -57,6 +57,9 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
   /// The session under the scanline: held and dragged, or tapped. A pan
   /// or a new span clears it.
   DateTime? _scanned;
+
+  /// Where the finger dragging the scanline's grip is across the chart.
+  double _gripX = 0;
   double _gestureAt = 0;
 
   @override
@@ -310,6 +313,12 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                             to.difference(from).inMinutes,
                         bodyweight: bodyweight,
                         unit: unit,
+                        // The grip moves the line, not the chart.
+                        onGripStart: (x) => _gripX = x,
+                        onGripMove: (dx) {
+                          _gripX += dx;
+                          scan(_gripX);
+                        },
                       ),
                   ],
                 ),
@@ -633,6 +642,9 @@ class _TrendChart extends StatelessWidget {
   /// The left axis's labels' width: the plot starts after it.
   static const _axisWidth = 36.0;
 
+  /// The dates' height under the plot.
+  static const _datesHeight = 20.0;
+
   /// How far across the plot `x` is, on a chart `width` wide: 0 at its
   /// left edge, 1 at its right.
   static double across(double x, double width) =>
@@ -761,7 +773,7 @@ class _TrendChart extends StatelessWidget {
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 20,
+              reservedSize: _datesHeight,
               interval: span / 2,
               getTitlesWidget: (v, meta) {
                 // No date twice: a short span's middle is one of its ends.
@@ -818,12 +830,22 @@ class _ScanReadout extends StatelessWidget {
   final double at;
   final bool bodyweight;
   final WeightUnit unit;
+
+  /// The grip at the line's foot taken, at `x` across the chart; then
+  /// moved by `dx`.
+  final ValueChanged<double> onGripStart;
+  final ValueChanged<double> onGripMove;
   const _ScanReadout({
     required this.session,
     required this.at,
     required this.bodyweight,
     required this.unit,
+    required this.onGripStart,
+    required this.onGripMove,
   });
+
+  /// The grip's touch area, square; its knob is smaller.
+  static const _gripArea = 44.0;
 
   @override
   Widget build(BuildContext context) {
@@ -899,6 +921,39 @@ class _ScanReadout extends StatelessWidget {
               left: left ? x + 8 : null,
               right: left ? null : constraints.maxWidth - x + 8,
               child: IgnorePointer(child: box),
+            ),
+            // The grip, on the line at the plot's foot (above the dates).
+            Positioned(
+              left: x - _gripArea / 2,
+              top:
+                  constraints.maxHeight -
+                  _TrendChart._datesHeight -
+                  _gripArea / 2,
+              width: _gripArea,
+              height: _gripArea,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                // A horizontal drag claims the touch before the chart's
+                // pan does: the line moves, the chart stays.
+                onHorizontalDragStart: (_) => onGripStart(x),
+                onHorizontalDragUpdate: (d) => onGripMove(d.delta.dx),
+                child: Center(
+                  child: Container(
+                    width: 26,
+                    height: 26,
+                    decoration: BoxDecoration(
+                      color: t.panel,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: t.text, width: 1.5),
+                    ),
+                    child: Icon(
+                      AppIcons.drag,
+                      size: t.size.small,
+                      color: t.text,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ],
         );
