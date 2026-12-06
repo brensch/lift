@@ -10,3 +10,5 @@
 - With "Remove animations" on in your phone's accessibility settings, the exercise drawings hold still too.
 - A watch and a phone on different versions of Schlift no longer show wrong rest, set or workout times: until both are updated, the watch asks you to update the one that's behind.
 - Assistants connected to Schlift can follow your workout live as you train.
+- The heart rate line is coloured by the right zone again; it showed red for zone 2.
+- On the Heart page the watch button is its icon alone beside your heart rate, and the number shrinks to fit rather than run under the zone on a narrow phone or with large text.

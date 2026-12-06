@@ -196,14 +196,11 @@ class _OpenWatchButtonState extends State<OpenWatchButton> {
     builder: (context, available) => available.data != true
         ? const SizedBox.shrink()
         : widget.compact
-        ? OutlinedButton.icon(
+        ? IconButton.outlined(
             onPressed: _asking ? null : _open,
-            style: OutlinedButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-            ),
+            visualDensity: VisualDensity.compact,
+            tooltip: copy.workoutPage.openWatchShort,
             icon: const Icon(AppIcons.watch),
-            label: Text(copy.workoutPage.openWatchShort),
           )
         : OutlinedButton.icon(
             onPressed: _asking ? null : _open,
