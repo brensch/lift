@@ -1064,8 +1064,8 @@ mod plan_op_tests {
         assert_eq!(next_calibration_weight(SQUAT, 200.0, unit), 220.0, "10%");
         let raise = "lateral_raise";
         assert_eq!(
-            next_calibration_weight(raise, 20.0, unit),
-            25.0,
+            next_calibration_weight(raise, 10.0, unit),
+            12.5,
             "a dumbbell step"
         );
     }

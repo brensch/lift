@@ -146,6 +146,8 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
       ..['short_name'] = short
       ..['description'] = _description.text.trim()
       ..['weights'] = weights;
+    // Only a dumbbell lift is done with one dumbbell.
+    if (_e['equipment'] != 'dumbbell') _e.remove('one_dumbbell');
     doc.saveExercise(_e);
     setState(() => _busy = true);
     final ok = await saveDocument(context, doc.doc);
@@ -225,6 +227,18 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
                         value: _e['per_side'] == true,
                         onChanged: (v) => setState(() => _e['per_side'] = v),
                       ),
+                      if (_e['equipment'] == 'dumbbell')
+                        SwitchRow(
+                          label: c.oneDumbbell,
+                          value: _e['one_dumbbell'] == true,
+                          onChanged: (v) => setState(() {
+                            if (v) {
+                              _e['one_dumbbell'] = true;
+                            } else {
+                              _e.remove('one_dumbbell');
+                            }
+                          }),
+                        ),
                       ..._classes(doc),
                       TextFieldRow(
                         controller: _description,

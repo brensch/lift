@@ -400,8 +400,11 @@ message ExercisePlan {
   // When it was last done (the session's end), 0 = never.
   int64 last_performed_at_ms = 5;
   // One step of its weight (lb): what it goes up by. 0 for bodyweight,
-  // which goes up in reps.
+  // which goes up in reps. A dumbbell lift's is one dumbbell's.
   float step = 7;
+  // A dumbbell lift done with one dumbbell. Otherwise a dumbbell lift is a
+  // pair, and its weight is each dumbbell's.
+  bool one_dumbbell = 9;
 }
 
 // --- RPC Requests/Responses ---
@@ -1346,6 +1349,8 @@ message ExerciseInfo {
   bool per_side = 11;
   // One of the built-in program's: it can be changed, not removed.
   bool builtin = 12;
+  // A dumbbell lift done with one dumbbell, not a pair.
+  bool one_dumbbell = 14;
 }
 
 message MuscleWeight {

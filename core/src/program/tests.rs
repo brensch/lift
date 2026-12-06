@@ -48,6 +48,27 @@ fn an_unknown_field_is_an_error() {
     );
 }
 
+/// One dumbbell is a dumbbell lift's to say: on a barbell lift it is
+/// warned of and means nothing.
+#[test]
+fn one_dumbbell_is_for_dumbbell_lifts() {
+    let program = Program::builtin();
+    assert!(program.one_dumbbell("goblet_squat"));
+    assert!(!program.one_dumbbell("dumbbell_bench_press"));
+    let mut v = default_json();
+    v["exercises"][0]["one_dumbbell"] = true.into();
+    let problems = problems_of(&v);
+    assert_eq!(errors(&problems), Vec::<String>::new());
+    assert!(
+        problems
+            .iter()
+            .any(|p| !p.error && p.path == "exercises[squat].one_dumbbell"),
+        "{problems:?}"
+    );
+    let squat: Program = serde_json::from_value(v).unwrap();
+    assert!(!squat.one_dumbbell("squat"));
+}
+
 #[test]
 fn names_resolve_and_numbers_are_in_range() {
     let mut v = default_json();

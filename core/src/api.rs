@@ -1754,6 +1754,7 @@ pub fn exercise_info(program: &Program, e: &crate::program::ExerciseDef) -> Exer
         measure: e.measure.to_proto() as i32,
         per_side: e.per_side,
         builtin: Program::builtin().knows(&e.key),
+        one_dumbbell: program.one_dumbbell(&e.key),
     }
 }
 

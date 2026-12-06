@@ -17378,13 +17378,24 @@ public final class WorkoutOuterClass {
     /**
      * <pre>
      * One step of its weight (lb): what it goes up by. 0 for bodyweight,
-     * which goes up in reps.
+     * which goes up in reps. A dumbbell lift's is one dumbbell's.
      * </pre>
      *
      * <code>float step = 7 [json_name = "step"];</code>
      * @return The step.
      */
     float getStep();
+
+    /**
+     * <pre>
+     * A dumbbell lift done with one dumbbell. Otherwise a dumbbell lift is a
+     * pair, and its weight is each dumbbell's.
+     * </pre>
+     *
+     * <code>bool one_dumbbell = 9 [json_name = "oneDumbbell"];</code>
+     * @return The oneDumbbell.
+     */
+    boolean getOneDumbbell();
   }
   /**
    * <pre>
@@ -17570,7 +17581,7 @@ public final class WorkoutOuterClass {
     /**
      * <pre>
      * One step of its weight (lb): what it goes up by. 0 for bodyweight,
-     * which goes up in reps.
+     * which goes up in reps. A dumbbell lift's is one dumbbell's.
      * </pre>
      *
      * <code>float step = 7 [json_name = "step"];</code>
@@ -17583,7 +17594,7 @@ public final class WorkoutOuterClass {
     /**
      * <pre>
      * One step of its weight (lb): what it goes up by. 0 for bodyweight,
-     * which goes up in reps.
+     * which goes up in reps. A dumbbell lift's is one dumbbell's.
      * </pre>
      *
      * <code>float step = 7 [json_name = "step"];</code>
@@ -17596,7 +17607,7 @@ public final class WorkoutOuterClass {
     /**
      * <pre>
      * One step of its weight (lb): what it goes up by. 0 for bodyweight,
-     * which goes up in reps.
+     * which goes up in reps. A dumbbell lift's is one dumbbell's.
      * </pre>
      *
      * <code>float step = 7 [json_name = "step"];</code>
@@ -17604,6 +17615,47 @@ public final class WorkoutOuterClass {
     private void clearStep() {
       
       step_ = 0F;
+    }
+
+    public static final int ONE_DUMBBELL_FIELD_NUMBER = 9;
+    private boolean oneDumbbell_;
+    /**
+     * <pre>
+     * A dumbbell lift done with one dumbbell. Otherwise a dumbbell lift is a
+     * pair, and its weight is each dumbbell's.
+     * </pre>
+     *
+     * <code>bool one_dumbbell = 9 [json_name = "oneDumbbell"];</code>
+     * @return The oneDumbbell.
+     */
+    @java.lang.Override
+    public boolean getOneDumbbell() {
+      return oneDumbbell_;
+    }
+    /**
+     * <pre>
+     * A dumbbell lift done with one dumbbell. Otherwise a dumbbell lift is a
+     * pair, and its weight is each dumbbell's.
+     * </pre>
+     *
+     * <code>bool one_dumbbell = 9 [json_name = "oneDumbbell"];</code>
+     * @param value The oneDumbbell to set.
+     */
+    private void setOneDumbbell(boolean value) {
+      
+      oneDumbbell_ = value;
+    }
+    /**
+     * <pre>
+     * A dumbbell lift done with one dumbbell. Otherwise a dumbbell lift is a
+     * pair, and its weight is each dumbbell's.
+     * </pre>
+     *
+     * <code>bool one_dumbbell = 9 [json_name = "oneDumbbell"];</code>
+     */
+    private void clearOneDumbbell() {
+      
+      oneDumbbell_ = false;
     }
 
     public static workout.v1.WorkoutOuterClass.ExercisePlan parseFrom(
@@ -17882,7 +17934,7 @@ public final class WorkoutOuterClass {
       /**
        * <pre>
        * One step of its weight (lb): what it goes up by. 0 for bodyweight,
-       * which goes up in reps.
+       * which goes up in reps. A dumbbell lift's is one dumbbell's.
        * </pre>
        *
        * <code>float step = 7 [json_name = "step"];</code>
@@ -17895,7 +17947,7 @@ public final class WorkoutOuterClass {
       /**
        * <pre>
        * One step of its weight (lb): what it goes up by. 0 for bodyweight,
-       * which goes up in reps.
+       * which goes up in reps. A dumbbell lift's is one dumbbell's.
        * </pre>
        *
        * <code>float step = 7 [json_name = "step"];</code>
@@ -17910,7 +17962,7 @@ public final class WorkoutOuterClass {
       /**
        * <pre>
        * One step of its weight (lb): what it goes up by. 0 for bodyweight,
-       * which goes up in reps.
+       * which goes up in reps. A dumbbell lift's is one dumbbell's.
        * </pre>
        *
        * <code>float step = 7 [json_name = "step"];</code>
@@ -17919,6 +17971,49 @@ public final class WorkoutOuterClass {
       public Builder clearStep() {
         copyOnWrite();
         instance.clearStep();
+        return this;
+      }
+
+      /**
+       * <pre>
+       * A dumbbell lift done with one dumbbell. Otherwise a dumbbell lift is a
+       * pair, and its weight is each dumbbell's.
+       * </pre>
+       *
+       * <code>bool one_dumbbell = 9 [json_name = "oneDumbbell"];</code>
+       * @return The oneDumbbell.
+       */
+      @java.lang.Override
+      public boolean getOneDumbbell() {
+        return instance.getOneDumbbell();
+      }
+      /**
+       * <pre>
+       * A dumbbell lift done with one dumbbell. Otherwise a dumbbell lift is a
+       * pair, and its weight is each dumbbell's.
+       * </pre>
+       *
+       * <code>bool one_dumbbell = 9 [json_name = "oneDumbbell"];</code>
+       * @param value The oneDumbbell to set.
+       * @return This builder for chaining.
+       */
+      public Builder setOneDumbbell(boolean value) {
+        copyOnWrite();
+        instance.setOneDumbbell(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * A dumbbell lift done with one dumbbell. Otherwise a dumbbell lift is a
+       * pair, and its weight is each dumbbell's.
+       * </pre>
+       *
+       * <code>bool one_dumbbell = 9 [json_name = "oneDumbbell"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearOneDumbbell() {
+        copyOnWrite();
+        instance.clearOneDumbbell();
         return this;
       }
 
@@ -17943,10 +18038,11 @@ public final class WorkoutOuterClass {
               "equipment_",
               "lastPerformedAtMs_",
               "step_",
+              "oneDumbbell_",
             };
             java.lang.String info =
-                "\u0000\u0005\u0000\u0000\u0001\u0007\u0005\u0000\u0000\u0000\u0001\t\u0002\u0007" +
-                "\u0004\f\u0005\u0002\u0007\u0001";
+                "\u0000\u0006\u0000\u0000\u0001\t\u0006\u0000\u0000\u0000\u0001\t\u0002\u0007\u0004" +
+                "\f\u0005\u0002\u0007\u0001\t\u0007";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through
@@ -82538,6 +82634,16 @@ public final class WorkoutOuterClass {
      * @return The builtin.
      */
     boolean getBuiltin();
+
+    /**
+     * <pre>
+     * A dumbbell lift done with one dumbbell, not a pair.
+     * </pre>
+     *
+     * <code>bool one_dumbbell = 14 [json_name = "oneDumbbell"];</code>
+     * @return The oneDumbbell.
+     */
+    boolean getOneDumbbell();
   }
   /**
    * <pre>
@@ -83126,6 +83232,44 @@ public final class WorkoutOuterClass {
     private void clearBuiltin() {
       
       builtin_ = false;
+    }
+
+    public static final int ONE_DUMBBELL_FIELD_NUMBER = 14;
+    private boolean oneDumbbell_;
+    /**
+     * <pre>
+     * A dumbbell lift done with one dumbbell, not a pair.
+     * </pre>
+     *
+     * <code>bool one_dumbbell = 14 [json_name = "oneDumbbell"];</code>
+     * @return The oneDumbbell.
+     */
+    @java.lang.Override
+    public boolean getOneDumbbell() {
+      return oneDumbbell_;
+    }
+    /**
+     * <pre>
+     * A dumbbell lift done with one dumbbell, not a pair.
+     * </pre>
+     *
+     * <code>bool one_dumbbell = 14 [json_name = "oneDumbbell"];</code>
+     * @param value The oneDumbbell to set.
+     */
+    private void setOneDumbbell(boolean value) {
+      
+      oneDumbbell_ = value;
+    }
+    /**
+     * <pre>
+     * A dumbbell lift done with one dumbbell, not a pair.
+     * </pre>
+     *
+     * <code>bool one_dumbbell = 14 [json_name = "oneDumbbell"];</code>
+     */
+    private void clearOneDumbbell() {
+      
+      oneDumbbell_ = false;
     }
 
     public static workout.v1.WorkoutOuterClass.ExerciseInfo parseFrom(
@@ -83831,6 +83975,46 @@ public final class WorkoutOuterClass {
         return this;
       }
 
+      /**
+       * <pre>
+       * A dumbbell lift done with one dumbbell, not a pair.
+       * </pre>
+       *
+       * <code>bool one_dumbbell = 14 [json_name = "oneDumbbell"];</code>
+       * @return The oneDumbbell.
+       */
+      @java.lang.Override
+      public boolean getOneDumbbell() {
+        return instance.getOneDumbbell();
+      }
+      /**
+       * <pre>
+       * A dumbbell lift done with one dumbbell, not a pair.
+       * </pre>
+       *
+       * <code>bool one_dumbbell = 14 [json_name = "oneDumbbell"];</code>
+       * @param value The oneDumbbell to set.
+       * @return This builder for chaining.
+       */
+      public Builder setOneDumbbell(boolean value) {
+        copyOnWrite();
+        instance.setOneDumbbell(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * A dumbbell lift done with one dumbbell, not a pair.
+       * </pre>
+       *
+       * <code>bool one_dumbbell = 14 [json_name = "oneDumbbell"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearOneDumbbell() {
+        copyOnWrite();
+        instance.clearOneDumbbell();
+        return this;
+      }
+
       // @@protoc_insertion_point(builder_scope:workout.v1.ExerciseInfo)
     }
     @java.lang.Override
@@ -83859,11 +84043,12 @@ public final class WorkoutOuterClass {
               "measure_",
               "perSide_",
               "builtin_",
+              "oneDumbbell_",
             };
             java.lang.String info =
-                "\u0000\u000b\u0000\u0000\u0001\f\u000b\u0000\u0001\u0000\u0001\u0208\u0002\u0208" +
-                "\u0003\u0208\u0004\f\u0006\u0208\u0007\u0208\b\u0208\t\u001b\n\f\u000b\u0007\f\u0007" +
-                "";
+                "\u0000\f\u0000\u0000\u0001\u000e\f\u0000\u0001\u0000\u0001\u0208\u0002\u0208\u0003" +
+                "\u0208\u0004\f\u0006\u0208\u0007\u0208\b\u0208\t\u001b\n\f\u000b\u0007\f\u0007\u000e" +
+                "\u0007";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through

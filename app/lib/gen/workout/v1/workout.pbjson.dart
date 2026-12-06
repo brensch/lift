@@ -799,6 +799,7 @@ const ExercisePlan$json = {
       '10': 'lastPerformedAtMs'
     },
     {'1': 'step', '3': 7, '4': 1, '5': 2, '10': 'step'},
+    {'1': 'one_dumbbell', '3': 9, '4': 1, '5': 8, '10': 'oneDumbbell'},
   ],
 };
 
@@ -808,7 +809,7 @@ final $typed_data.Uint8List exercisePlanDescriptor = $convert.base64Decode(
     'VjaXNpb25SCGRlY2lzaW9uEh4KCm92ZXJyaWRkZW4YAiABKAhSCm92ZXJyaWRkZW4SNwoJZXF1'
     'aXBtZW50GAQgASgOMhkud29ya291dC52MS5FcXVpcG1lbnRLaW5kUgllcXVpcG1lbnQSLwoUbG'
     'FzdF9wZXJmb3JtZWRfYXRfbXMYBSABKANSEWxhc3RQZXJmb3JtZWRBdE1zEhIKBHN0ZXAYByAB'
-    'KAJSBHN0ZXA=');
+    'KAJSBHN0ZXASIQoMb25lX2R1bWJiZWxsGAkgASgIUgtvbmVEdW1iYmVsbA==');
 
 @$core.Deprecated('Use startWorkoutRequestDescriptor instead')
 const StartWorkoutRequest$json = {
@@ -3353,6 +3354,7 @@ const ExerciseInfo$json = {
     },
     {'1': 'per_side', '3': 11, '4': 1, '5': 8, '10': 'perSide'},
     {'1': 'builtin', '3': 12, '4': 1, '5': 8, '10': 'builtin'},
+    {'1': 'one_dumbbell', '3': 14, '4': 1, '5': 8, '10': 'oneDumbbell'},
   ],
 };
 
@@ -3365,7 +3367,7 @@ final $typed_data.Uint8List exerciseInfoDescriptor = $convert.base64Decode(
     'IAEoCVILcHJvZ3Jlc3Npb24SMgoHd2VpZ2h0cxgJIAMoCzIYLndvcmtvdXQudjEuTXVzY2xlV2'
     'VpZ2h0Ugd3ZWlnaHRzEi0KB21lYXN1cmUYCiABKA4yEy53b3Jrb3V0LnYxLk1lYXN1cmVSB21l'
     'YXN1cmUSGQoIcGVyX3NpZGUYCyABKAhSB3BlclNpZGUSGAoHYnVpbHRpbhgMIAEoCFIHYnVpbH'
-    'Rpbg==');
+    'RpbhIhCgxvbmVfZHVtYmJlbGwYDiABKAhSC29uZUR1bWJiZWxs');
 
 @$core.Deprecated('Use muscleWeightDescriptor instead')
 const MuscleWeight$json = {

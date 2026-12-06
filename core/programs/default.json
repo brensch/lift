@@ -462,6 +462,7 @@
       "name": "Dumbbell Row",
       "short_name": "DB Row",
       "equipment": "dumbbell",
+      "one_dumbbell": true,
       "weights": {
         "back": 1,
         "biceps": 0.5,
@@ -680,6 +681,7 @@
       "name": "Concentration Curl",
       "short_name": "Conc Curl",
       "equipment": "dumbbell",
+      "one_dumbbell": true,
       "weights": {
         "biceps": 1,
         "forearms": 0.25
@@ -718,6 +720,7 @@
       "name": "Overhead Tricep Extension",
       "short_name": "OH Tri",
       "equipment": "dumbbell",
+      "one_dumbbell": true,
       "weights": {
         "triceps": 1
       },
@@ -837,6 +840,7 @@
       "name": "Goblet Squat",
       "short_name": "Goblet",
       "equipment": "dumbbell",
+      "one_dumbbell": true,
       "weights": {
         "adductors": 0.5,
         "glutes": 0.5,
@@ -960,6 +964,7 @@
       "name": "Sumo Squat",
       "short_name": "Sumo Sq",
       "equipment": "dumbbell",
+      "one_dumbbell": true,
       "weights": {
         "adductors": 0.5,
         "glutes": 1,
@@ -1087,6 +1092,7 @@
       "name": "Russian Twist",
       "short_name": "Twist",
       "equipment": "dumbbell",
+      "one_dumbbell": true,
       "weights": {
         "core": 1
       },
@@ -1373,7 +1379,7 @@
         "kg": 10.0
       },
       "step": {
-        "lb": 5.0,
+        "lb": 2.5,
         "kg": 2.0
       }
     },

@@ -341,6 +341,12 @@ fn check_exercises(p: &Program, c: &mut Checker) {
         if e.tempo.chars().count() > 20 {
             c.err(format!("{at}.tempo"), "at most 20 characters");
         }
+        if e.one_dumbbell && e.equipment != EquipmentStyle::Dumbbell {
+            c.warn(
+                format!("{at}.one_dumbbell"),
+                "only a dumbbell lift is done with one dumbbell: it says nothing here",
+            );
+        }
     }
 }
 
