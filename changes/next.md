@@ -2,3 +2,6 @@
 - Settings has a Permissions section showing whether notifications, Live updates, alarms and Health are on, with a tap to turn each back on.
 - While notifications are off, the workout says so and offers to turn them on; once on, the lock screen shows the workout straight away.
 - Health Connect now lists only what the app asks for and uses: it no longer declares a heart-rate read or a data-history permission that were never used.
+- Import/Export moved from Settings to the menu.
+- Schlift shows up when you share a CSV from another app: share a Hevy or Strong export straight to it and the import opens with that file.
+- iPhone: the Health permission sheet now says what Schlift reads (resting heart rate, body weight and date of birth).

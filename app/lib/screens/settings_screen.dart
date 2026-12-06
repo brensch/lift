@@ -94,12 +94,6 @@ class SettingsScreen extends StatelessWidget {
             subtitle: _syncLabel(context.watch<AccountSync>()),
           ),
           FlatRow(
-            icon: AppIcons.download,
-            label: copy.yourData.settingsRow,
-            subtitle: copy.yourData.settingsRowSub,
-            onTap: () => context.push('/settings/data'),
-          ),
-          FlatRow(
             icon: AppIcons.key,
             label: c.passkeys,
             subtitle: c.passkeysSub,

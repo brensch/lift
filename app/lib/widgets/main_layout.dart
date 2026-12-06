@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
+
 import '../gen/copy.dart';
 import '../providers/auth_provider.dart';
 import '../providers/workout_provider.dart';
@@ -79,6 +80,12 @@ class MainLayout extends StatelessWidget {
                 large: true,
                 label: copy.menu.connectAi,
                 onTap: () => open('/connect-ai'),
+              ),
+              FlatRow(
+                icon: AppIcons.download,
+                large: true,
+                label: copy.menu.importExport,
+                onTap: () => open('/data'),
               ),
               FlatRow(
                 icon: AppIcons.debug,

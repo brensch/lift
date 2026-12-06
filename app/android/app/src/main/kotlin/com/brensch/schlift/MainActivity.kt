@@ -1,11 +1,14 @@
 package com.brensch.schlift
 
+import android.content.Intent
+import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
 import com.brensch.schlift.appicon.AppIcon
 import com.brensch.schlift.health.HealthWorkout
 import com.brensch.schlift.livestatus.LiveStatus
 import com.brensch.schlift.livestatus.LiveStatusPhase
 import com.brensch.schlift.permissions.Permissions
+import com.brensch.schlift.share.SharedFile
 import com.brensch.schlift.wearbridge.WearBridgeManager
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -47,8 +50,38 @@ class MainActivity : FlutterFragmentActivity() {
             }
         }
 
+    // / Tells Dart a shared file came while the app was open.
+    private var sharedFileChannel: MethodChannel? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Before the engine starts: Dart takes it once it is up.
+        if (savedInstanceState == null) SharedFile.receive(applicationContext, intent)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (SharedFile.receive(applicationContext, intent)) {
+            sharedFileChannel?.invokeMethod("shared", null)
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        // A Hevy or Strong export shared to Schlift (share/SharedFile.kt).
+        sharedFileChannel =
+            MethodChannel(
+                flutterEngine.dartExecutor.binaryMessenger,
+                "schlift/shared_file",
+            ).also { channel ->
+                channel.setMethodCallHandler { call, result ->
+                    when (call.method) {
+                        "take" -> result.success(SharedFile.take())
+                        else -> result.notImplemented()
+                    }
+                }
+            }
 
         // What the permission checks can't get from their plugins
         // (permissions/Permissions.kt).

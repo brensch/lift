@@ -151,6 +151,7 @@ class _YourDataScreenState extends State<YourDataScreen> {
                     ),
                   ),
           ),
+          _About(c.otherShare),
         ],
       ),
     );

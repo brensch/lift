@@ -9,5 +9,6 @@ import UIKit
         LiveStatusPlugin.register(with: engineBridge.pluginRegistry.registrar(forPlugin: "LiveStatusPlugin")!)
         AppIconPlugin.register(with: engineBridge.pluginRegistry.registrar(forPlugin: "AppIconPlugin")!)
         HealthWorkoutPlugin.register(with: engineBridge.pluginRegistry.registrar(forPlugin: "HealthWorkoutPlugin")!)
+        SharedFilePlugin.register(with: engineBridge.pluginRegistry.registrar(forPlugin: "SharedFilePlugin")!)
     }
 }
