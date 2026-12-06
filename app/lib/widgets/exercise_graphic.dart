@@ -44,7 +44,19 @@ class _ExerciseGraphicState extends State<ExerciseGraphic>
     );
     // Ease in/out so the movement reads.
     _t = CurvedAnimation(parent: _controller, curve: Curves.easeInOutCubic);
-    _controller.repeat(reverse: true);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Held mid-movement when the phone asks for no animation; moving
+    // otherwise.
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.stop();
+      _controller.value = 0.5;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
   }
 
   @override
