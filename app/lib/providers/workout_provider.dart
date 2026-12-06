@@ -13,6 +13,7 @@ import '../gen/workout/v1/account.pb.dart'
     show ExerciseDraft, ImportFileResponse, PreviewImportResponse;
 import '../gen/workout/v1/workout.pb.dart';
 import '../gen/workout/v1/wearable.pb.dart';
+import '../services/permissions_service.dart';
 import '../services/first_workout.dart';
 import '../services/audio.dart';
 import '../logic/exercise_blocks.dart';
@@ -151,6 +152,20 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
         healthSaves ??
         (sandbox || !HealthService.available ? null : HealthSaves(_service));
     WidgetsBinding.instance.addObserver(this);
+    if (!sandbox) PermissionsService.instance.addListener(_onPermissions);
+  }
+
+  /// Notifications turned on mid-workout (in Settings, or from the notice
+  /// above the workout): the lock screen gets the workout now, not at the
+  /// next set.
+  bool _notificationsOn = false;
+  void _onPermissions() {
+    final on =
+        PermissionsService.instance.stateOf(AppPermission.notifications) ==
+        PermissionState.on;
+    final turnedOn = on && !_notificationsOn;
+    _notificationsOn = on;
+    if (turnedOn && hasActiveWorkout) _showLiveStatus();
   }
 
   final bool _sandbox;
@@ -1609,6 +1624,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    if (!_sandbox) PermissionsService.instance.removeListener(_onPermissions);
     _stopMoments();
     _askedTimer?.cancel();
     _latestBeat.dispose();

@@ -153,6 +153,24 @@ login:
 permissions:
   title: Studies show that people who give this app the permissions it needs get 23% more huge
   button: Grant permissions
+  # Settings' Permissions section: each permission, whether it's on, and a
+  # tap to turn it on (the phone's prompt, or its settings page). Placeholders.
+  heading: Permissions
+  notifications: Notifications
+  notifications_sub: Your workout on the lock screen, and when rest is up
+  live_updates: Live updates
+  live_updates_sub: Your workout in the status bar
+  exact_alarms: Alarms & reminders
+  exact_alarms_sub: Rest alerts on time while the phone sleeps
+  health: Health
+  health_sub: Workouts, heart rate and body weight saved and read
+  "on": "On"
+  "off": Off, tap to turn on
+  # Above the workout while notifications are off: why the lock screen
+  # shows nothing. Placeholders.
+  workout_notice: Notifications are off, so your workout can't show on the lock screen or tell you when rest is up.
+  workout_notice_fix: Turn on
+  workout_notice_dismiss: Not now
 onboarding:
   next: Next
   back: Back

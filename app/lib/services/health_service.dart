@@ -91,17 +91,87 @@ class HealthService {
   static bool get available =>
       !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
+  /// Every Health type the app uses, with the access it wants to each:
+  /// what [requestWorkoutHealthPermissions] asks for.
+  static (List<HealthDataType>, List<HealthDataAccess>) _workoutTypes(
+    Health health,
+  ) {
+    final types = <HealthDataType>[];
+    final access = <HealthDataAccess>[];
+    void want(HealthDataType type, HealthDataAccess accessLevel) {
+      if (health.isDataTypeAvailable(type)) {
+        types.add(type);
+        access.add(accessLevel);
+      }
+    }
+
+    // Live HR from the watch (read) + saving HR samples into the workout (write).
+    want(HealthDataType.HEART_RATE, HealthDataAccess.READ_WRITE);
+    // WRITE-only: we save energy burned onto the workout record but never read
+    // active calories back (no getHealthDataFromTypes for this type anywhere).
+    want(HealthDataType.ACTIVE_ENERGY_BURNED, HealthDataAccess.WRITE);
+    // Saving the completed workout. writeWorkoutData batches the exercise
+    // session together with a TotalCaloriesBurned record in a single insert, so
+    // without the total-calories write grant the WHOLE workout write is rejected
+    // (SecurityException) and nothing reaches Health Connect. Request it here so
+    // the user is actually prompted for it — declaring it in the manifest alone
+    // is not enough.
+    want(HealthDataType.WORKOUT, HealthDataAccess.WRITE);
+    want(HealthDataType.TOTAL_CALORIES_BURNED, HealthDataAccess.WRITE);
+    // Heart-rate zone chart inputs.
+    want(HealthDataType.RESTING_HEART_RATE, HealthDataAccess.READ);
+    if (Platform.isIOS) {
+      want(HealthDataType.BIRTH_DATE, HealthDataAccess.READ);
+    }
+    // Body-weight import for calorie maths.
+    want(HealthDataType.WEIGHT, HealthDataAccess.READ);
+
+    return (types, access);
+  }
+
+  /// Whether Health is set up as the app needs: true when it is, false when
+  /// something is missing, null when it can't be told or there is no Health
+  /// on this phone. Never prompts. iOS hides whether reads were allowed, so
+  /// there it is the workout write alone, the one it does tell.
+  static Future<bool?> workoutPermissionsGranted() async {
+    if (!available) return null;
+    try {
+      final health = Health();
+      await health.configure();
+      if (Platform.isAndroid &&
+          await health.getHealthConnectSdkStatus() !=
+              HealthConnectSdkStatus.sdkAvailable) {
+        return null;
+      }
+      if (Platform.isIOS) {
+        return await health.hasPermissions(
+          [HealthDataType.WORKOUT],
+          permissions: [HealthDataAccess.WRITE],
+        );
+      }
+      final (types, access) = _workoutTypes(health);
+      if (types.isEmpty) return null;
+      return await health.hasPermissions(types, permissions: access);
+    } catch (e) {
+      AppLogger.instance.warn('Health', 'workoutPermissionsGranted failed', {
+        'error': e.toString(),
+      });
+      return null;
+    }
+  }
+
   /// Requests every Health permission the app uses, in a SINGLE system sheet.
   ///
-  /// The ONLY Health prompt, and its only caller is PermissionsService, once
-  /// per install. iOS HealthKit hides read-permission status (`hasPermissions`
+  /// The ONLY Health prompt, and its only caller is PermissionsService: on
+  /// the first-run screen, and when the person taps Health in Settings while
+  /// it is off. Never before a read or write: iOS HealthKit hides read-permission status (`hasPermissions`
   /// returns null for reads), so checking it before each read/write makes the
   /// app re-request forever; and firing several separate authorization
   /// requests (live HR read, HR-sample write, workout write, resting HR, …)
   /// makes iOS present a cascade of sheets that appear to "reset" when you
-  /// grant them. We ask for the full union once, up front, then never prompt
-  /// again: every read/write simply attempts the operation and silently
-  /// no-ops if the user declined.
+  /// grant them. We ask for the full union up front and on request only:
+  /// every read/write simply attempts the operation and silently no-ops if
+  /// the user declined.
   static Future<void> requestWorkoutHealthPermissions() async {
     if (!available) return;
     // Another request is mid-flight; don't stack a competing sheet.
@@ -111,36 +181,7 @@ class HealthService {
       final health = Health();
       await health.configure();
 
-      final types = <HealthDataType>[];
-      final access = <HealthDataAccess>[];
-      void want(HealthDataType type, HealthDataAccess accessLevel) {
-        if (health.isDataTypeAvailable(type)) {
-          types.add(type);
-          access.add(accessLevel);
-        }
-      }
-
-      // Live HR from the watch (read) + saving HR samples into the workout (write).
-      want(HealthDataType.HEART_RATE, HealthDataAccess.READ_WRITE);
-      // WRITE-only: we save energy burned onto the workout record but never read
-      // active calories back (no getHealthDataFromTypes for this type anywhere).
-      want(HealthDataType.ACTIVE_ENERGY_BURNED, HealthDataAccess.WRITE);
-      // Saving the completed workout. writeWorkoutData batches the exercise
-      // session together with a TotalCaloriesBurned record in a single insert, so
-      // without the total-calories write grant the WHOLE workout write is rejected
-      // (SecurityException) and nothing reaches Health Connect. Request it here so
-      // the user is actually prompted for it — declaring it in the manifest alone
-      // is not enough.
-      want(HealthDataType.WORKOUT, HealthDataAccess.WRITE);
-      want(HealthDataType.TOTAL_CALORIES_BURNED, HealthDataAccess.WRITE);
-      // Heart-rate zone chart inputs.
-      want(HealthDataType.RESTING_HEART_RATE, HealthDataAccess.READ);
-      if (Platform.isIOS) {
-        want(HealthDataType.BIRTH_DATE, HealthDataAccess.READ);
-      }
-      // Body-weight import for calorie maths.
-      want(HealthDataType.WEIGHT, HealthDataAccess.READ);
-
+      final (types, access) = _workoutTypes(health);
       if (types.isEmpty) return;
       AppLogger.instance.info('Health', 'requestWorkoutHealthPermissions', {
         'types': types.map((t) => t.name).toList(),

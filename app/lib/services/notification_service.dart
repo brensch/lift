@@ -53,6 +53,32 @@ class NotificationService {
             ?.requestNotificationsPermission();
       });
 
+  /// Whether the app may post notifications at all, or null when the
+  /// phone won't say. Never prompts. iOS's "not asked yet" reads as off.
+  static Future<bool?> notificationsEnabled() async {
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (android != null) return android.areNotificationsEnabled();
+    final ios = _plugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >();
+    if (ios != null) return (await ios.checkPermissions())?.isEnabled;
+    return null;
+  }
+
+  /// Whether rest alerts can be exact (Android 12+'s alarms setting), or
+  /// null off Android, where there is no such setting.
+  static Future<bool?> canScheduleExactAlarms() async {
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    return android?.canScheduleExactNotifications();
+  }
+
   /// Android 14+ denies exact alarms by default, and without them the rest
   /// notification can land minutes late while the phone sleeps. Granting
   /// is a settings page, not a dialog, so this skips it when already held.

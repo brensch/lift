@@ -4,7 +4,8 @@ import '../gen/copy.dart';
 import '../services/permissions_service.dart';
 import '../theme/theme_spec.dart';
 
-/// Shown once, right after sign-in (see PermissionsService). The button runs
+/// Shown right after sign-in while this install hasn't been asked and
+/// something the app needs is off (see PermissionsService). The button runs
 /// every system permission prompt in a row; when they are done the router
 /// moves on by itself.
 class PermissionsScreen extends StatefulWidget {

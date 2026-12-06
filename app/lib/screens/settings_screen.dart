@@ -11,6 +11,7 @@ import '../providers/settings_provider.dart';
 import '../providers/workout_provider.dart';
 
 import '../services/account_sync.dart';
+import '../services/permissions_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common/flat.dart';
 import '../widgets/dialogs/body_weight_sheet.dart';
@@ -85,6 +86,7 @@ class SettingsScreen extends StatelessWidget {
             subtitle: c.programSub,
             onTap: () => context.push('/program'),
           ),
+          const _PermissionRows(),
           FlatHeading(c.accountHeading),
           FlatRow(
             icon: AppIcons.cloud,
@@ -205,5 +207,62 @@ class SettingsScreen extends StatelessWidget {
       // The core plans in the account's unit: replan home in the new one.
       if (context.mounted) await context.read<WorkoutProvider>().refreshHome();
     }
+  }
+}
+
+/// Each permission the phone has a say on, on or off; a tap on one that's
+/// off turns it on (its prompt, or its settings page). Read again whenever
+/// the app comes back to the front.
+class _PermissionRows extends StatelessWidget {
+  const _PermissionRows();
+
+  @override
+  Widget build(BuildContext context) {
+    final permissions = PermissionsService.instance;
+    final c = copy.permissions;
+    return ListenableBuilder(
+      listenable: permissions,
+      builder: (context, _) {
+        final rows = [
+          for (final (p, icon, label, sub) in [
+            (
+              AppPermission.notifications,
+              AppIcons.notifications,
+              c.notifications,
+              c.notificationsSub,
+            ),
+            (
+              AppPermission.liveUpdates,
+              AppIcons.notifications,
+              c.liveUpdates,
+              c.liveUpdatesSub,
+            ),
+            (
+              AppPermission.exactAlarms,
+              AppIcons.timer,
+              c.exactAlarms,
+              c.exactAlarmsSub,
+            ),
+            (AppPermission.health, AppIcons.heart, c.health, c.healthSub),
+          ])
+            if (permissions.stateOf(p) != PermissionState.unknown)
+              FlatRow(
+                icon: icon,
+                label: label,
+                subtitle: permissions.stateOf(p) == PermissionState.on
+                    ? '$sub · ${c.on}'
+                    : '$sub · ${c.off}',
+                onTap: permissions.stateOf(p) == PermissionState.on
+                    ? null
+                    : () => permissions.fix(p),
+              ),
+        ];
+        if (rows.isEmpty) return const SizedBox.shrink();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [FlatHeading(c.heading), ...rows],
+        );
+      },
+    );
   }
 }

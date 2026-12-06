@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 11 and earlier: the same exclusion as data_extraction_rules.xml.
-     The account files are never backed up; the server restores them. -->
+     The account files are never backed up; the server restores them. Nor
+     is install/: what is true of this install only. -->
 <full-backup-content>
     <exclude domain="file" path="accounts/" />
+    <exclude domain="file" path="install/" />
 </full-backup-content>
