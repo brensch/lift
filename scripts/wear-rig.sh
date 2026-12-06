@@ -42,6 +42,9 @@ SDKMANAGER=$SDK/cmdline-tools/latest/bin/sdkmanager
 FLUTTER=${FLUTTER:-$HOME/flutter-sdk/bin/flutter}
 # An adb server this starts never connects to devices it finds on the network.
 export ADB_MDNS_AUTO_CONNECT=0
+# Where avdmanager writes the AVDs and the emulator finds them: said, not
+# left to each tool's default (newer ones differ; CI's runner sets its own).
+export ANDROID_AVD_HOME=${ANDROID_AVD_HOME:-$HOME/.android/avd}
 
 PHONE_PORT=${RIG_PHONE_PORT:-5560}
 WEAR_PORT=${RIG_WEAR_PORT:-5562}
@@ -116,7 +119,8 @@ images() {
 # apps need and no more; the watch gets the emulator's heart-rate sensor.
 avd() {
 	local avd=$1 image=$2 device=$3 data=$4 ram=$5 config
-	config=$HOME/.android/avd/$avd.avd/config.ini
+	config=$ANDROID_AVD_HOME/$avd.avd/config.ini
+	mkdir -p "$ANDROID_AVD_HOME"
 	if ! "$EMULATOR" -list-avds | grep -qx "$avd"; then
 		log "creating AVD $avd"
 		printf 'no\n' | "$AVDMANAGER" create avd -n "$avd" -k "$image" -d "$device" >/dev/null
