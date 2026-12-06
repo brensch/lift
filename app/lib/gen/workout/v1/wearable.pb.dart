@@ -588,33 +588,28 @@ class WearWorkoutSnapshot extends $pb.GeneratedMessage {
     $core.String? workoutId,
     $fixnum.Int64? emittedAtMs,
     $0.WorkoutState? state,
-    $fixnum.Int64? workoutStartedAtMs,
-    $fixnum.Int64? restUntilMs,
     WearStatusCard? youCard,
     $core.Iterable<WearAction>? actions,
     WearCompletionSummary? completionSummary,
-    $fixnum.Int64? liftingStartedAtMs,
-    $fixnum.Int64? lastSetEndedAtMs,
     $core.Iterable<WearSetCircle>? circles,
     $core.String? upNextText,
     WearAmbientCopy? ambientCopy,
     $core.String? upNextEmoji,
     WearQuestion? question,
     $core.int? liftingTargetSeconds,
+    $fixnum.Int64? workoutStartedAtMs,
+    $fixnum.Int64? restUntilMs,
+    $fixnum.Int64? liftingStartedAtMs,
+    $fixnum.Int64? lastSetEndedAtMs,
+    $core.int? wireVersion,
   }) {
     final result = create();
     if (workoutId != null) result.workoutId = workoutId;
     if (emittedAtMs != null) result.emittedAtMs = emittedAtMs;
     if (state != null) result.state = state;
-    if (workoutStartedAtMs != null)
-      result.workoutStartedAtMs = workoutStartedAtMs;
-    if (restUntilMs != null) result.restUntilMs = restUntilMs;
     if (youCard != null) result.youCard = youCard;
     if (actions != null) result.actions.addAll(actions);
     if (completionSummary != null) result.completionSummary = completionSummary;
-    if (liftingStartedAtMs != null)
-      result.liftingStartedAtMs = liftingStartedAtMs;
-    if (lastSetEndedAtMs != null) result.lastSetEndedAtMs = lastSetEndedAtMs;
     if (circles != null) result.circles.addAll(circles);
     if (upNextText != null) result.upNextText = upNextText;
     if (ambientCopy != null) result.ambientCopy = ambientCopy;
@@ -622,6 +617,13 @@ class WearWorkoutSnapshot extends $pb.GeneratedMessage {
     if (question != null) result.question = question;
     if (liftingTargetSeconds != null)
       result.liftingTargetSeconds = liftingTargetSeconds;
+    if (workoutStartedAtMs != null)
+      result.workoutStartedAtMs = workoutStartedAtMs;
+    if (restUntilMs != null) result.restUntilMs = restUntilMs;
+    if (liftingStartedAtMs != null)
+      result.liftingStartedAtMs = liftingStartedAtMs;
+    if (lastSetEndedAtMs != null) result.lastSetEndedAtMs = lastSetEndedAtMs;
+    if (wireVersion != null) result.wireVersion = wireVersion;
     return result;
   }
 
@@ -642,16 +644,12 @@ class WearWorkoutSnapshot extends $pb.GeneratedMessage {
     ..aInt64(2, _omitFieldNames ? '' : 'emittedAtMs')
     ..aE<$0.WorkoutState>(3, _omitFieldNames ? '' : 'state',
         enumValues: $0.WorkoutState.values)
-    ..aInt64(4, _omitFieldNames ? '' : 'workoutStartedAtMs')
-    ..aInt64(6, _omitFieldNames ? '' : 'restUntilMs')
     ..aOM<WearStatusCard>(9, _omitFieldNames ? '' : 'youCard',
         subBuilder: WearStatusCard.create)
     ..pPM<WearAction>(11, _omitFieldNames ? '' : 'actions',
         subBuilder: WearAction.create)
     ..aOM<WearCompletionSummary>(12, _omitFieldNames ? '' : 'completionSummary',
         subBuilder: WearCompletionSummary.create)
-    ..aInt64(15, _omitFieldNames ? '' : 'liftingStartedAtMs')
-    ..aInt64(16, _omitFieldNames ? '' : 'lastSetEndedAtMs')
     ..pPM<WearSetCircle>(17, _omitFieldNames ? '' : 'circles',
         subBuilder: WearSetCircle.create)
     ..aOS(20, _omitFieldNames ? '' : 'upNextText')
@@ -661,6 +659,11 @@ class WearWorkoutSnapshot extends $pb.GeneratedMessage {
     ..aOM<WearQuestion>(23, _omitFieldNames ? '' : 'question',
         subBuilder: WearQuestion.create)
     ..aI(24, _omitFieldNames ? '' : 'liftingTargetSeconds')
+    ..aInt64(25, _omitFieldNames ? '' : 'workoutStartedAtMs')
+    ..aInt64(26, _omitFieldNames ? '' : 'restUntilMs')
+    ..aInt64(27, _omitFieldNames ? '' : 'liftingStartedAtMs')
+    ..aInt64(28, _omitFieldNames ? '' : 'lastSetEndedAtMs')
+    ..aI(29, _omitFieldNames ? '' : 'wireVersion')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -713,100 +716,64 @@ class WearWorkoutSnapshot extends $pb.GeneratedMessage {
   @$pb.TagNumber(3)
   void clearState() => $_clearField(3);
 
-  @$pb.TagNumber(4)
-  $fixnum.Int64 get workoutStartedAtMs => $_getI64(3);
-  @$pb.TagNumber(4)
-  set workoutStartedAtMs($fixnum.Int64 value) => $_setInt64(3, value);
-  @$pb.TagNumber(4)
-  $core.bool hasWorkoutStartedAtMs() => $_has(3);
-  @$pb.TagNumber(4)
-  void clearWorkoutStartedAtMs() => $_clearField(4);
-
-  @$pb.TagNumber(6)
-  $fixnum.Int64 get restUntilMs => $_getI64(4);
-  @$pb.TagNumber(6)
-  set restUntilMs($fixnum.Int64 value) => $_setInt64(4, value);
-  @$pb.TagNumber(6)
-  $core.bool hasRestUntilMs() => $_has(4);
-  @$pb.TagNumber(6)
-  void clearRestUntilMs() => $_clearField(6);
-
   @$pb.TagNumber(9)
-  WearStatusCard get youCard => $_getN(5);
+  WearStatusCard get youCard => $_getN(3);
   @$pb.TagNumber(9)
   set youCard(WearStatusCard value) => $_setField(9, value);
   @$pb.TagNumber(9)
-  $core.bool hasYouCard() => $_has(5);
+  $core.bool hasYouCard() => $_has(3);
   @$pb.TagNumber(9)
   void clearYouCard() => $_clearField(9);
   @$pb.TagNumber(9)
-  WearStatusCard ensureYouCard() => $_ensure(5);
+  WearStatusCard ensureYouCard() => $_ensure(3);
 
   @$pb.TagNumber(11)
-  $pb.PbList<WearAction> get actions => $_getList(6);
+  $pb.PbList<WearAction> get actions => $_getList(4);
 
   @$pb.TagNumber(12)
-  WearCompletionSummary get completionSummary => $_getN(7);
+  WearCompletionSummary get completionSummary => $_getN(5);
   @$pb.TagNumber(12)
   set completionSummary(WearCompletionSummary value) => $_setField(12, value);
   @$pb.TagNumber(12)
-  $core.bool hasCompletionSummary() => $_has(7);
+  $core.bool hasCompletionSummary() => $_has(5);
   @$pb.TagNumber(12)
   void clearCompletionSummary() => $_clearField(12);
   @$pb.TagNumber(12)
-  WearCompletionSummary ensureCompletionSummary() => $_ensure(7);
-
-  @$pb.TagNumber(15)
-  $fixnum.Int64 get liftingStartedAtMs => $_getI64(8);
-  @$pb.TagNumber(15)
-  set liftingStartedAtMs($fixnum.Int64 value) => $_setInt64(8, value);
-  @$pb.TagNumber(15)
-  $core.bool hasLiftingStartedAtMs() => $_has(8);
-  @$pb.TagNumber(15)
-  void clearLiftingStartedAtMs() => $_clearField(15);
-
-  @$pb.TagNumber(16)
-  $fixnum.Int64 get lastSetEndedAtMs => $_getI64(9);
-  @$pb.TagNumber(16)
-  set lastSetEndedAtMs($fixnum.Int64 value) => $_setInt64(9, value);
-  @$pb.TagNumber(16)
-  $core.bool hasLastSetEndedAtMs() => $_has(9);
-  @$pb.TagNumber(16)
-  void clearLastSetEndedAtMs() => $_clearField(16);
+  WearCompletionSummary ensureCompletionSummary() => $_ensure(5);
 
   /// The exercise in hand's sets, in order, warmups first.
   @$pb.TagNumber(17)
-  $pb.PbList<WearSetCircle> get circles => $_getList(10);
+  $pb.PbList<WearSetCircle> get circles => $_getList(6);
 
   /// "Next", when someone in the session lifts next (the wearer or a
   /// partner); empty otherwise (solo, or nobody is). up_next_emoji is theirs.
   @$pb.TagNumber(20)
-  $core.String get upNextText => $_getSZ(11);
+  $core.String get upNextText => $_getSZ(7);
   @$pb.TagNumber(20)
-  set upNextText($core.String value) => $_setString(11, value);
+  set upNextText($core.String value) => $_setString(7, value);
   @$pb.TagNumber(20)
-  $core.bool hasUpNextText() => $_has(11);
+  $core.bool hasUpNextText() => $_has(7);
   @$pb.TagNumber(20)
   void clearUpNextText() => $_clearField(20);
 
   /// The words the dimmed (always-on) face prints around its minute count.
   @$pb.TagNumber(21)
-  WearAmbientCopy get ambientCopy => $_getN(12);
+  WearAmbientCopy get ambientCopy => $_getN(8);
   @$pb.TagNumber(21)
   set ambientCopy(WearAmbientCopy value) => $_setField(21, value);
   @$pb.TagNumber(21)
-  $core.bool hasAmbientCopy() => $_has(12);
+  $core.bool hasAmbientCopy() => $_has(8);
   @$pb.TagNumber(21)
   void clearAmbientCopy() => $_clearField(21);
   @$pb.TagNumber(21)
-  WearAmbientCopy ensureAmbientCopy() => $_ensure(12);
+  WearAmbientCopy ensureAmbientCopy() => $_ensure(8);
 
   @$pb.TagNumber(22)
-  $core.String get upNextEmoji => $_getSZ(13);
+  $core.String get upNextEmoji => $_getSZ(9);
   @$pb.TagNumber(22)
-  set upNextEmoji($core.String value) => $_setString(13, value);
+  set upNextEmoji($core.String value) => $_setString(9, value);
   @$pb.TagNumber(22)
-  $core.bool hasUpNextEmoji() => $_has(13);
+  $core.bool hasUpNextEmoji() => $_has(9);
   @$pb.TagNumber(22)
   void clearUpNextEmoji() => $_clearField(22);
 
@@ -815,26 +782,80 @@ class WearWorkoutSnapshot extends $pb.GeneratedMessage {
   /// shows them as buttons and answers with AnswerQuestionIntent. Unset when
   /// nothing is asked.
   @$pb.TagNumber(23)
-  WearQuestion get question => $_getN(14);
+  WearQuestion get question => $_getN(10);
   @$pb.TagNumber(23)
   set question(WearQuestion value) => $_setField(23, value);
   @$pb.TagNumber(23)
-  $core.bool hasQuestion() => $_has(14);
+  $core.bool hasQuestion() => $_has(10);
   @$pb.TagNumber(23)
   void clearQuestion() => $_clearField(23);
   @$pb.TagNumber(23)
-  WearQuestion ensureQuestion() => $_ensure(14);
+  WearQuestion ensureQuestion() => $_ensure(10);
 
   /// Lifting a timed set: its seconds. The watch counts down from
   /// lifting_started_at_ms + this instead of up. 0 for any other set.
   @$pb.TagNumber(24)
-  $core.int get liftingTargetSeconds => $_getIZ(15);
+  $core.int get liftingTargetSeconds => $_getIZ(11);
   @$pb.TagNumber(24)
-  set liftingTargetSeconds($core.int value) => $_setSignedInt32(15, value);
+  set liftingTargetSeconds($core.int value) => $_setSignedInt32(11, value);
   @$pb.TagNumber(24)
-  $core.bool hasLiftingTargetSeconds() => $_has(15);
+  $core.bool hasLiftingTargetSeconds() => $_has(11);
   @$pb.TagNumber(24)
   void clearLiftingTargetSeconds() => $_clearField(24);
+
+  /// The times are unix ms on the phone's clock. Until 1.0 they were
+  /// seconds at 4, 6, 15 and 16, and 1.0 sent ms at those same numbers, so
+  /// a watch and a phone on either side of it read each other's times 1000
+  /// times off; they moved here, and those numbers are never used again.
+  @$pb.TagNumber(25)
+  $fixnum.Int64 get workoutStartedAtMs => $_getI64(12);
+  @$pb.TagNumber(25)
+  set workoutStartedAtMs($fixnum.Int64 value) => $_setInt64(12, value);
+  @$pb.TagNumber(25)
+  $core.bool hasWorkoutStartedAtMs() => $_has(12);
+  @$pb.TagNumber(25)
+  void clearWorkoutStartedAtMs() => $_clearField(25);
+
+  @$pb.TagNumber(26)
+  $fixnum.Int64 get restUntilMs => $_getI64(13);
+  @$pb.TagNumber(26)
+  set restUntilMs($fixnum.Int64 value) => $_setInt64(13, value);
+  @$pb.TagNumber(26)
+  $core.bool hasRestUntilMs() => $_has(13);
+  @$pb.TagNumber(26)
+  void clearRestUntilMs() => $_clearField(26);
+
+  @$pb.TagNumber(27)
+  $fixnum.Int64 get liftingStartedAtMs => $_getI64(14);
+  @$pb.TagNumber(27)
+  set liftingStartedAtMs($fixnum.Int64 value) => $_setInt64(14, value);
+  @$pb.TagNumber(27)
+  $core.bool hasLiftingStartedAtMs() => $_has(14);
+  @$pb.TagNumber(27)
+  void clearLiftingStartedAtMs() => $_clearField(27);
+
+  @$pb.TagNumber(28)
+  $fixnum.Int64 get lastSetEndedAtMs => $_getI64(15);
+  @$pb.TagNumber(28)
+  set lastSetEndedAtMs($fixnum.Int64 value) => $_setInt64(15, value);
+  @$pb.TagNumber(28)
+  $core.bool hasLastSetEndedAtMs() => $_has(15);
+  @$pb.TagNumber(28)
+  void clearLastSetEndedAtMs() => $_clearField(28);
+
+  /// What this snapshot's fields mean, in the version the phone that sent
+  /// it knows. A watch shows only a snapshot of the version it knows, and
+  /// for any other asks for the phone or the watch app to be updated, rather
+  /// than read a field as something it no longer is. Bumped only when a
+  /// change can't be a new field. 0 (unset): a phone from before it.
+  @$pb.TagNumber(29)
+  $core.int get wireVersion => $_getIZ(16);
+  @$pb.TagNumber(29)
+  set wireVersion($core.int value) => $_setSignedInt32(16, value);
+  @$pb.TagNumber(29)
+  $core.bool hasWireVersion() => $_has(16);
+  @$pb.TagNumber(29)
+  void clearWireVersion() => $_clearField(29);
 }
 
 class WearQuestion extends $pb.GeneratedMessage {
@@ -1104,7 +1125,7 @@ class CompleteSetIntent extends $pb.GeneratedMessage {
     ..aI(3, _omitFieldNames ? '' : 'reps')
     ..aD(4, _omitFieldNames ? '' : 'actualWeight',
         fieldType: $pb.PbFieldType.OF)
-    ..aInt64(5, _omitFieldNames ? '' : 'completedAtMs')
+    ..aInt64(7, _omitFieldNames ? '' : 'completedAtMs')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1162,14 +1183,15 @@ class CompleteSetIntent extends $pb.GeneratedMessage {
   @$pb.TagNumber(4)
   void clearActualWeight() => $_clearField(4);
 
-  @$pb.TagNumber(5)
+  /// The first tap, on the phone's clock. Until 1.0 it was seconds at 5.
+  @$pb.TagNumber(7)
   $fixnum.Int64 get completedAtMs => $_getI64(4);
-  @$pb.TagNumber(5)
+  @$pb.TagNumber(7)
   set completedAtMs($fixnum.Int64 value) => $_setInt64(4, value);
-  @$pb.TagNumber(5)
+  @$pb.TagNumber(7)
   $core.bool hasCompletedAtMs() => $_has(4);
-  @$pb.TagNumber(5)
-  void clearCompletedAtMs() => $_clearField(5);
+  @$pb.TagNumber(7)
+  void clearCompletedAtMs() => $_clearField(7);
 }
 
 class StartSetIntent extends $pb.GeneratedMessage {
@@ -1200,7 +1222,7 @@ class StartSetIntent extends $pb.GeneratedMessage {
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'workoutId')
     ..aOS(2, _omitFieldNames ? '' : 'setId')
-    ..aInt64(3, _omitFieldNames ? '' : 'startedAtMs')
+    ..aInt64(4, _omitFieldNames ? '' : 'startedAtMs')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1240,14 +1262,15 @@ class StartSetIntent extends $pb.GeneratedMessage {
   @$pb.TagNumber(2)
   void clearSetId() => $_clearField(2);
 
-  @$pb.TagNumber(3)
+  /// The tap, on the phone's clock. Until 1.0 it was seconds at 3.
+  @$pb.TagNumber(4)
   $fixnum.Int64 get startedAtMs => $_getI64(2);
-  @$pb.TagNumber(3)
+  @$pb.TagNumber(4)
   set startedAtMs($fixnum.Int64 value) => $_setInt64(2, value);
-  @$pb.TagNumber(3)
+  @$pb.TagNumber(4)
   $core.bool hasStartedAtMs() => $_has(2);
-  @$pb.TagNumber(3)
-  void clearStartedAtMs() => $_clearField(3);
+  @$pb.TagNumber(4)
+  void clearStartedAtMs() => $_clearField(4);
 }
 
 /// A tap on a set's circle on the watch: the phone does what a tap on its own

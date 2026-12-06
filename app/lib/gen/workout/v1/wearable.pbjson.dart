@@ -24,13 +24,29 @@ const WearActionType$json = {
     {'1': 'WEAR_ACTION_TYPE_END_WORKOUT', '2': 4},
     {'1': 'WEAR_ACTION_TYPE_START_SET', '2': 8},
   ],
+  '4': [
+    {'1': 1, '2': 1},
+    {'1': 3, '2': 3},
+    {'1': 5, '2': 5},
+    {'1': 6, '2': 6},
+    {'1': 7, '2': 7},
+  ],
+  '5': [
+    'WEAR_ACTION_TYPE_FEWER_REPS',
+    'WEAR_ACTION_TYPE_SKIP_REST',
+    'WEAR_ACTION_TYPE_RATE_EXERCISE',
+    'WEAR_ACTION_TYPE_SKIP_WARMUP'
+  ],
 };
 
 /// Descriptor for `WearActionType`. Decode as a `google.protobuf.EnumDescriptorProto`.
 final $typed_data.Uint8List wearActionTypeDescriptor = $convert.base64Decode(
     'Cg5XZWFyQWN0aW9uVHlwZRIgChxXRUFSX0FDVElPTl9UWVBFX1VOU1BFQ0lGSUVEEAASIQodV0'
     'VBUl9BQ1RJT05fVFlQRV9DT01QTEVURV9TRVQQAhIgChxXRUFSX0FDVElPTl9UWVBFX0VORF9X'
-    'T1JLT1VUEAQSHgoaV0VBUl9BQ1RJT05fVFlQRV9TVEFSVF9TRVQQCA==');
+    'T1JLT1VUEAQSHgoaV0VBUl9BQ1RJT05fVFlQRV9TVEFSVF9TRVQQCCIECAEQASIECAMQAyIECA'
+    'UQBSIECAYQBiIECAcQByobV0VBUl9BQ1RJT05fVFlQRV9GRVdFUl9SRVBTKhpXRUFSX0FDVElP'
+    'Tl9UWVBFX1NLSVBfUkVTVCoeV0VBUl9BQ1RJT05fVFlQRV9SQVRFX0VYRVJDSVNFKhxXRUFSX0'
+    'FDVElPTl9UWVBFX1NLSVBfV0FSTVVQ');
 
 @$core.Deprecated('Use wearCircleStateDescriptor instead')
 const WearCircleState$json = {
@@ -96,6 +112,28 @@ const WearStatusCard$json = {
     },
     {'1': 'plates_text', '3': 20, '4': 1, '5': 9, '10': 'platesText'},
   ],
+  '9': [
+    {'1': 1, '2': 2},
+    {'1': 2, '2': 3},
+    {'1': 4, '2': 5},
+    {'1': 5, '2': 6},
+    {'1': 6, '2': 7},
+    {'1': 7, '2': 8},
+    {'1': 8, '2': 9},
+    {'1': 13, '2': 14},
+    {'1': 21, '2': 22},
+  ],
+  '10': [
+    'side_label',
+    'header',
+    'timer_text',
+    'is_complete',
+    'display_set',
+    'current_group_set',
+    'total_group_sets',
+    'done_label',
+    'bar_text'
+  ],
 };
 
 /// Descriptor for `WearStatusCard`. Decode as a `google.protobuf.DescriptorProto`.
@@ -107,7 +145,10 @@ final $typed_data.Uint8List wearStatusCardDescriptor = $convert.base64Decode(
     'dBgPIAEoCVIIdW5pdFRleHQSGwoJcmVwc190ZXh0GBAgASgJUghyZXBzVGV4dBIdCgpmaXJzdF'
     '90aW1lGBIgASgIUglmaXJzdFRpbWUSJgoPZmlyc3RfdGltZV90ZXh0GBYgASgJUg1maXJzdFRp'
     'bWVUZXh0Ei0KBnBsYXRlcxgTIAMoCzIVLndvcmtvdXQudjEuV2VhclBsYXRlUgZwbGF0ZXMSHw'
-    'oLcGxhdGVzX3RleHQYFCABKAlSCnBsYXRlc1RleHQ=');
+    'oLcGxhdGVzX3RleHQYFCABKAlSCnBsYXRlc1RleHRKBAgBEAJKBAgCEANKBAgEEAVKBAgFEAZK'
+    'BAgGEAdKBAgHEAhKBAgIEAlKBAgNEA5KBAgVEBZSCnNpZGVfbGFiZWxSBmhlYWRlclIKdGltZX'
+    'JfdGV4dFILaXNfY29tcGxldGVSC2Rpc3BsYXlfc2V0UhFjdXJyZW50X2dyb3VwX3NldFIQdG90'
+    'YWxfZ3JvdXBfc2V0c1IKZG9uZV9sYWJlbFIIYmFyX3RleHQ=');
 
 @$core.Deprecated('Use wearAmbientCopyDescriptor instead')
 const WearAmbientCopy$json = {
@@ -182,18 +223,25 @@ const WearAction$json = {
     {'1': 'reps', '3': 5, '4': 1, '5': 5, '10': 'reps'},
     {'1': 'actual_weight', '3': 6, '4': 1, '5': 2, '10': 'actualWeight'},
   ],
+  '9': [
+    {'1': 2, '2': 3},
+    {'1': 7, '2': 8},
+  ],
+  '10': ['style', 'effort'],
 };
 
 /// Descriptor for `WearAction`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List wearActionDescriptor = $convert.base64Decode(
     'CgpXZWFyQWN0aW9uEi4KBHR5cGUYASABKA4yGi53b3Jrb3V0LnYxLldlYXJBY3Rpb25UeXBlUg'
     'R0eXBlEhQKBWxhYmVsGAMgASgJUgVsYWJlbBIVCgZzZXRfaWQYBCABKAlSBXNldElkEhIKBHJl'
-    'cHMYBSABKAVSBHJlcHMSIwoNYWN0dWFsX3dlaWdodBgGIAEoAlIMYWN0dWFsV2VpZ2h0');
+    'cHMYBSABKAVSBHJlcHMSIwoNYWN0dWFsX3dlaWdodBgGIAEoAlIMYWN0dWFsV2VpZ2h0SgQIAh'
+    'ADSgQIBxAIUgVzdHlsZVIGZWZmb3J0');
 
 @$core.Deprecated('Use wearWorkoutSnapshotDescriptor instead')
 const WearWorkoutSnapshot$json = {
   '1': 'WearWorkoutSnapshot',
   '2': [
+    {'1': 'wire_version', '3': 29, '4': 1, '5': 5, '10': 'wireVersion'},
     {'1': 'workout_id', '3': 1, '4': 1, '5': 9, '10': 'workoutId'},
     {'1': 'emitted_at_ms', '3': 2, '4': 1, '5': 3, '10': 'emittedAtMs'},
     {
@@ -206,15 +254,15 @@ const WearWorkoutSnapshot$json = {
     },
     {
       '1': 'workout_started_at_ms',
-      '3': 4,
+      '3': 25,
       '4': 1,
       '5': 3,
       '10': 'workoutStartedAtMs'
     },
-    {'1': 'rest_until_ms', '3': 6, '4': 1, '5': 3, '10': 'restUntilMs'},
+    {'1': 'rest_until_ms', '3': 26, '4': 1, '5': 3, '10': 'restUntilMs'},
     {
       '1': 'lifting_started_at_ms',
-      '3': 15,
+      '3': 27,
       '4': 1,
       '5': 3,
       '10': 'liftingStartedAtMs'
@@ -245,7 +293,7 @@ const WearWorkoutSnapshot$json = {
     },
     {
       '1': 'last_set_ended_at_ms',
-      '3': 16,
+      '3': 28,
       '4': 1,
       '5': 3,
       '10': 'lastSetEndedAtMs'
@@ -284,25 +332,56 @@ const WearWorkoutSnapshot$json = {
       '10': 'liftingTargetSeconds'
     },
   ],
+  '9': [
+    {'1': 4, '2': 5},
+    {'1': 6, '2': 7},
+    {'1': 15, '2': 16},
+    {'1': 16, '2': 17},
+    {'1': 5, '2': 6},
+    {'1': 7, '2': 8},
+    {'1': 8, '2': 9},
+    {'1': 10, '2': 11},
+    {'1': 13, '2': 14},
+    {'1': 14, '2': 15},
+    {'1': 18, '2': 19},
+    {'1': 19, '2': 20},
+  ],
+  '10': [
+    'workout_start_time',
+    'rest_until',
+    'lifting_started_at',
+    'last_set_ended_at',
+    'active_started_at',
+    'last_rest_end',
+    'elapsed_text',
+    'group_card',
+    'effort_prompt',
+    'next_up_emoji'
+  ],
 };
 
 /// Descriptor for `WearWorkoutSnapshot`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List wearWorkoutSnapshotDescriptor = $convert.base64Decode(
-    'ChNXZWFyV29ya291dFNuYXBzaG90Eh0KCndvcmtvdXRfaWQYASABKAlSCXdvcmtvdXRJZBIiCg'
-    '1lbWl0dGVkX2F0X21zGAIgASgDUgtlbWl0dGVkQXRNcxIuCgVzdGF0ZRgDIAEoDjIYLndvcmtv'
-    'dXQudjEuV29ya291dFN0YXRlUgVzdGF0ZRIxChV3b3Jrb3V0X3N0YXJ0ZWRfYXRfbXMYBCABKA'
-    'NSEndvcmtvdXRTdGFydGVkQXRNcxIiCg1yZXN0X3VudGlsX21zGAYgASgDUgtyZXN0VW50aWxN'
-    'cxIxChVsaWZ0aW5nX3N0YXJ0ZWRfYXRfbXMYDyABKANSEmxpZnRpbmdTdGFydGVkQXRNcxI1Cg'
-    'h5b3VfY2FyZBgJIAEoCzIaLndvcmtvdXQudjEuV2VhclN0YXR1c0NhcmRSB3lvdUNhcmQSMAoH'
-    'YWN0aW9ucxgLIAMoCzIWLndvcmtvdXQudjEuV2VhckFjdGlvblIHYWN0aW9ucxJQChJjb21wbG'
-    'V0aW9uX3N1bW1hcnkYDCABKAsyIS53b3Jrb3V0LnYxLldlYXJDb21wbGV0aW9uU3VtbWFyeVIR'
-    'Y29tcGxldGlvblN1bW1hcnkSLgoUbGFzdF9zZXRfZW5kZWRfYXRfbXMYECABKANSEGxhc3RTZX'
-    'RFbmRlZEF0TXMSMwoHY2lyY2xlcxgRIAMoCzIZLndvcmtvdXQudjEuV2VhclNldENpcmNsZVIH'
-    'Y2lyY2xlcxIgCgx1cF9uZXh0X3RleHQYFCABKAlSCnVwTmV4dFRleHQSIgoNdXBfbmV4dF9lbW'
-    '9qaRgWIAEoCVILdXBOZXh0RW1vamkSPgoMYW1iaWVudF9jb3B5GBUgASgLMhsud29ya291dC52'
-    'MS5XZWFyQW1iaWVudENvcHlSC2FtYmllbnRDb3B5EjQKCHF1ZXN0aW9uGBcgASgLMhgud29ya2'
-    '91dC52MS5XZWFyUXVlc3Rpb25SCHF1ZXN0aW9uEjQKFmxpZnRpbmdfdGFyZ2V0X3NlY29uZHMY'
-    'GCABKAVSFGxpZnRpbmdUYXJnZXRTZWNvbmRz');
+    'ChNXZWFyV29ya291dFNuYXBzaG90EiEKDHdpcmVfdmVyc2lvbhgdIAEoBVILd2lyZVZlcnNpb2'
+    '4SHQoKd29ya291dF9pZBgBIAEoCVIJd29ya291dElkEiIKDWVtaXR0ZWRfYXRfbXMYAiABKANS'
+    'C2VtaXR0ZWRBdE1zEi4KBXN0YXRlGAMgASgOMhgud29ya291dC52MS5Xb3Jrb3V0U3RhdGVSBX'
+    'N0YXRlEjEKFXdvcmtvdXRfc3RhcnRlZF9hdF9tcxgZIAEoA1ISd29ya291dFN0YXJ0ZWRBdE1z'
+    'EiIKDXJlc3RfdW50aWxfbXMYGiABKANSC3Jlc3RVbnRpbE1zEjEKFWxpZnRpbmdfc3RhcnRlZF'
+    '9hdF9tcxgbIAEoA1ISbGlmdGluZ1N0YXJ0ZWRBdE1zEjUKCHlvdV9jYXJkGAkgASgLMhoud29y'
+    'a291dC52MS5XZWFyU3RhdHVzQ2FyZFIHeW91Q2FyZBIwCgdhY3Rpb25zGAsgAygLMhYud29ya2'
+    '91dC52MS5XZWFyQWN0aW9uUgdhY3Rpb25zElAKEmNvbXBsZXRpb25fc3VtbWFyeRgMIAEoCzIh'
+    'LndvcmtvdXQudjEuV2VhckNvbXBsZXRpb25TdW1tYXJ5UhFjb21wbGV0aW9uU3VtbWFyeRIuCh'
+    'RsYXN0X3NldF9lbmRlZF9hdF9tcxgcIAEoA1IQbGFzdFNldEVuZGVkQXRNcxIzCgdjaXJjbGVz'
+    'GBEgAygLMhkud29ya291dC52MS5XZWFyU2V0Q2lyY2xlUgdjaXJjbGVzEiAKDHVwX25leHRfdG'
+    'V4dBgUIAEoCVIKdXBOZXh0VGV4dBIiCg11cF9uZXh0X2Vtb2ppGBYgASgJUgt1cE5leHRFbW9q'
+    'aRI+CgxhbWJpZW50X2NvcHkYFSABKAsyGy53b3Jrb3V0LnYxLldlYXJBbWJpZW50Q29weVILYW'
+    '1iaWVudENvcHkSNAoIcXVlc3Rpb24YFyABKAsyGC53b3Jrb3V0LnYxLldlYXJRdWVzdGlvblII'
+    'cXVlc3Rpb24SNAoWbGlmdGluZ190YXJnZXRfc2Vjb25kcxgYIAEoBVIUbGlmdGluZ1RhcmdldF'
+    'NlY29uZHNKBAgEEAVKBAgGEAdKBAgPEBBKBAgQEBFKBAgFEAZKBAgHEAhKBAgIEAlKBAgKEAtK'
+    'BAgNEA5KBAgOEA9KBAgSEBNKBAgTEBRSEndvcmtvdXRfc3RhcnRfdGltZVIKcmVzdF91bnRpbF'
+    'ISbGlmdGluZ19zdGFydGVkX2F0UhFsYXN0X3NldF9lbmRlZF9hdFIRYWN0aXZlX3N0YXJ0ZWRf'
+    'YXRSDWxhc3RfcmVzdF9lbmRSDGVsYXBzZWRfdGV4dFIKZ3JvdXBfY2FyZFINZWZmb3J0X3Byb2'
+    '1wdFINbmV4dF91cF9lbW9qaQ==');
 
 @$core.Deprecated('Use wearQuestionDescriptor instead')
 const WearQuestion$json = {
@@ -363,13 +442,18 @@ const WearCompletionSummary$json = {
     },
     {'1': 'volume_text', '3': 4, '4': 1, '5': 9, '10': 'volumeText'},
   ],
+  '9': [
+    {'1': 3, '2': 4},
+  ],
+  '10': ['total_volume_lb'],
 };
 
 /// Descriptor for `WearCompletionSummary`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List wearCompletionSummaryDescriptor = $convert.base64Decode(
     'ChVXZWFyQ29tcGxldGlvblN1bW1hcnkSIwoNZHVyYXRpb25fdGV4dBgBIAEoCVIMZHVyYXRpb2'
     '5UZXh0EjQKFmNvbXBsZXRlZF93b3JraW5nX3NldHMYAiABKAVSFGNvbXBsZXRlZFdvcmtpbmdT'
-    'ZXRzEh8KC3ZvbHVtZV90ZXh0GAQgASgJUgp2b2x1bWVUZXh0');
+    'ZXRzEh8KC3ZvbHVtZV90ZXh0GAQgASgJUgp2b2x1bWVUZXh0SgQIAxAEUg90b3RhbF92b2x1bW'
+    'VfbGI=');
 
 @$core.Deprecated('Use completeSetIntentDescriptor instead')
 const CompleteSetIntent$json = {
@@ -379,16 +463,21 @@ const CompleteSetIntent$json = {
     {'1': 'set_id', '3': 2, '4': 1, '5': 9, '10': 'setId'},
     {'1': 'reps', '3': 3, '4': 1, '5': 5, '10': 'reps'},
     {'1': 'actual_weight', '3': 4, '4': 1, '5': 2, '10': 'actualWeight'},
-    {'1': 'completed_at_ms', '3': 5, '4': 1, '5': 3, '10': 'completedAtMs'},
+    {'1': 'completed_at_ms', '3': 7, '4': 1, '5': 3, '10': 'completedAtMs'},
   ],
+  '9': [
+    {'1': 5, '2': 6},
+    {'1': 6, '2': 7},
+  ],
+  '10': ['completed_at', 'effort'],
 };
 
 /// Descriptor for `CompleteSetIntent`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List completeSetIntentDescriptor = $convert.base64Decode(
     'ChFDb21wbGV0ZVNldEludGVudBIdCgp3b3Jrb3V0X2lkGAEgASgJUgl3b3Jrb3V0SWQSFQoGc2'
     'V0X2lkGAIgASgJUgVzZXRJZBISCgRyZXBzGAMgASgFUgRyZXBzEiMKDWFjdHVhbF93ZWlnaHQY'
-    'BCABKAJSDGFjdHVhbFdlaWdodBImCg9jb21wbGV0ZWRfYXRfbXMYBSABKANSDWNvbXBsZXRlZE'
-    'F0TXM=');
+    'BCABKAJSDGFjdHVhbFdlaWdodBImCg9jb21wbGV0ZWRfYXRfbXMYByABKANSDWNvbXBsZXRlZE'
+    'F0TXNKBAgFEAZKBAgGEAdSDGNvbXBsZXRlZF9hdFIGZWZmb3J0');
 
 @$core.Deprecated('Use startSetIntentDescriptor instead')
 const StartSetIntent$json = {
@@ -396,14 +485,19 @@ const StartSetIntent$json = {
   '2': [
     {'1': 'workout_id', '3': 1, '4': 1, '5': 9, '10': 'workoutId'},
     {'1': 'set_id', '3': 2, '4': 1, '5': 9, '10': 'setId'},
-    {'1': 'started_at_ms', '3': 3, '4': 1, '5': 3, '10': 'startedAtMs'},
+    {'1': 'started_at_ms', '3': 4, '4': 1, '5': 3, '10': 'startedAtMs'},
   ],
+  '9': [
+    {'1': 3, '2': 4},
+  ],
+  '10': ['started_at'],
 };
 
 /// Descriptor for `StartSetIntent`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List startSetIntentDescriptor = $convert.base64Decode(
     'Cg5TdGFydFNldEludGVudBIdCgp3b3Jrb3V0X2lkGAEgASgJUgl3b3Jrb3V0SWQSFQoGc2V0X2'
-    'lkGAIgASgJUgVzZXRJZBIiCg1zdGFydGVkX2F0X21zGAMgASgDUgtzdGFydGVkQXRNcw==');
+    'lkGAIgASgJUgVzZXRJZBIiCg1zdGFydGVkX2F0X21zGAQgASgDUgtzdGFydGVkQXRNc0oECAMQ'
+    'BFIKc3RhcnRlZF9hdA==');
 
 @$core.Deprecated('Use tapSetIntentDescriptor instead')
 const TapSetIntent$json = {
@@ -511,6 +605,23 @@ const WearIntent$json = {
   '8': [
     {'1': 'intent'},
   ],
+  '9': [
+    {'1': 2, '2': 3},
+    {'1': 10, '2': 11},
+    {'1': 12, '2': 13},
+    {'1': 14, '2': 15},
+    {'1': 15, '2': 16},
+    {'1': 16, '2': 17},
+    {'1': 18, '2': 19},
+  ],
+  '10': [
+    'sent_at',
+    'fewer_reps',
+    'skip_rest',
+    'rate_exercise',
+    'skip_warmup',
+    'edit_completed_set'
+  ],
 };
 
 /// Descriptor for `WearIntent`. Decode as a `google.protobuf.DescriptorProto`.
@@ -521,7 +632,9 @@ final $typed_data.Uint8List wearIntentDescriptor = $convert.base64Decode(
     'RXb3Jrb3V0EjkKCXN0YXJ0X3NldBgRIAEoCzIaLndvcmtvdXQudjEuU3RhcnRTZXRJbnRlbnRI'
     'AFIIc3RhcnRTZXQSMwoHdGFwX3NldBgTIAEoCzIYLndvcmtvdXQudjEuVGFwU2V0SW50ZW50SA'
     'BSBnRhcFNldBJLCg9hbnN3ZXJfcXVlc3Rpb24YFCABKAsyIC53b3Jrb3V0LnYxLkFuc3dlclF1'
-    'ZXN0aW9uSW50ZW50SABSDmFuc3dlclF1ZXN0aW9uQggKBmludGVudA==');
+    'ZXN0aW9uSW50ZW50SABSDmFuc3dlclF1ZXN0aW9uQggKBmludGVudEoECAIQA0oECAoQC0oECA'
+    'wQDUoECA4QD0oECA8QEEoECBAQEUoECBIQE1IHc2VudF9hdFIKZmV3ZXJfcmVwc1IJc2tpcF9y'
+    'ZXN0Ug1yYXRlX2V4ZXJjaXNlUgtza2lwX3dhcm11cFISZWRpdF9jb21wbGV0ZWRfc2V0');
 
 @$core.Deprecated('Use wearSensorBatchDescriptor instead')
 const WearSensorBatch$json = {
@@ -538,13 +651,18 @@ const WearSensorBatch$json = {
       '10': 'heartRate'
     },
   ],
+  '9': [
+    {'1': 4, '2': 5},
+  ],
+  '10': ['heart_rate_samples'],
 };
 
 /// Descriptor for `WearSensorBatch`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List wearSensorBatchDescriptor = $convert.base64Decode(
     'Cg9XZWFyU2Vuc29yQmF0Y2gSGQoIYmF0Y2hfaWQYASABKAlSB2JhdGNoSWQSHQoKd29ya291dF'
     '9pZBgCIAEoCVIJd29ya291dElkEkAKCmhlYXJ0X3JhdGUYAyADKAsyIS53b3Jrb3V0LnYxLldv'
-    'cmtvdXRIZWFydFJhdGVQb2ludFIJaGVhcnRSYXRl');
+    'cmtvdXRIZWFydFJhdGVQb2ludFIJaGVhcnRSYXRlSgQIBBAFUhJoZWFydF9yYXRlX3NhbXBsZX'
+    'M=');
 
 @$core.Deprecated('Use wearSensorBatchAckDescriptor instead')
 const WearSensorBatchAck$json = {
@@ -553,9 +671,13 @@ const WearSensorBatchAck$json = {
     {'1': 'batch_id', '3': 1, '4': 1, '5': 9, '10': 'batchId'},
     {'1': 'workout_id', '3': 2, '4': 1, '5': 9, '10': 'workoutId'},
   ],
+  '9': [
+    {'1': 3, '2': 4},
+  ],
+  '10': ['received_at'],
 };
 
 /// Descriptor for `WearSensorBatchAck`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List wearSensorBatchAckDescriptor = $convert.base64Decode(
     'ChJXZWFyU2Vuc29yQmF0Y2hBY2sSGQoIYmF0Y2hfaWQYASABKAlSB2JhdGNoSWQSHQoKd29ya2'
-    '91dF9pZBgCIAEoCVIJd29ya291dElk');
+    '91dF9pZBgCIAEoCVIJd29ya291dElkSgQIAxAEUgtyZWNlaXZlZF9hdA==');

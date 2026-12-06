@@ -478,6 +478,9 @@ class MainActivity : ComponentActivity() {
 
     /** Stamp [unsent] with an id, and send it to the phone. */
     private fun send(unsent: Wearable.WearIntent) {
+        // A phone on another version could read the tap's time in another unit.
+        val snapshot = WearDataRepository.snapshot.value ?: return
+        if (WearProtocol.updateNeeded(snapshot) != null) return
         val intent =
             unsent
                 .toBuilder()
@@ -606,6 +609,11 @@ private fun WearApp(
         val data = snapshot
         if (data == null || !showsWorkout) {
             IdleScreen()
+            return@CompositionLocalProvider
+        }
+        val updateNeeded = WearProtocol.updateNeeded(data)
+        if (updateNeeded != null) {
+            UpdateScreen(updateNeeded)
             return@CompositionLocalProvider
         }
         WorkoutScreens(

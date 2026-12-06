@@ -2,6 +2,33 @@ import Foundation
 import WatchConnectivity
 import WatchKit
 
+/// The app to update before this watch can show a phone's snapshot.
+enum UpdateNeeded {
+    case phone
+    case watch
+}
+
+/// What a snapshot's fields mean (`WearWorkoutSnapshot.wire_version`). The phone and the
+/// watch update apart, for hours or days, so either may be the older. A snapshot of
+/// another version is never read as this one: its times could be in another unit (until
+/// 1.0 they were seconds, at the numbers 1.0 put milliseconds in). The watch asks for the
+/// older app to be updated instead, and sends that phone nothing.
+enum WearProtocol {
+    /// The version this watch reads: the phone's `WearableSnapshotBuilder.wireVersion`.
+    static let version: Int32 = 1
+
+    /// Which app to update before `snapshot` can be shown; nil when it can be.
+    static func updateNeeded(_ snapshot: Workout_V1_WearWorkoutSnapshot) -> UpdateNeeded? {
+        if snapshot.wireVersion < version {
+            return .phone
+        }
+        if snapshot.wireVersion > version {
+            return .watch
+        }
+        return nil
+    }
+}
+
 extension PhoneConnector {
     /// Every tap goes through here: one intent per action, deduped by `intentID` on the
     /// phone and gated locally for 2 s or until the next snapshot (`beginPendingAction`).
@@ -16,7 +43,9 @@ extension PhoneConnector {
         }
 
         guard !isActionPending else { return }
-        guard let workoutId = snapshot?.workoutID, !workoutId.isEmpty else { return }
+        guard let snapshot, WearProtocol.updateNeeded(snapshot) == nil else { return }
+        let workoutId = snapshot.workoutID
+        guard !workoutId.isEmpty else { return }
 
         var intent = Workout_V1_WearIntent()
         intent.intentID = UUID().uuidString
@@ -35,7 +64,9 @@ extension PhoneConnector {
     func sendTap(setID: String) {
         let tappedAtMs = phoneNowMs()
         guard !isActionPending else { return }
-        guard let workoutId = snapshot?.workoutID, !workoutId.isEmpty else { return }
+        guard let snapshot, WearProtocol.updateNeeded(snapshot) == nil else { return }
+        let workoutId = snapshot.workoutID
+        guard !workoutId.isEmpty else { return }
         var tap = Workout_V1_TapSetIntent()
         tap.workoutID = workoutId
         tap.setID = setID
@@ -51,7 +82,9 @@ extension PhoneConnector {
     /// An answer to the banner's question: easy, hard or fail. Gated like the other taps.
     func sendAnswer(setID: String, answer: Workout_V1_QuickAnswer) {
         guard !isActionPending else { return }
-        guard let workoutId = snapshot?.workoutID, !workoutId.isEmpty else { return }
+        guard let snapshot, WearProtocol.updateNeeded(snapshot) == nil else { return }
+        let workoutId = snapshot.workoutID
+        guard !workoutId.isEmpty else { return }
         var reply = Workout_V1_AnswerQuestionIntent()
         reply.workoutID = workoutId
         reply.setID = setID
