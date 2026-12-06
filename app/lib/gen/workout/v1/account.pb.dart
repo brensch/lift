@@ -783,6 +783,131 @@ class ImportFileResponse extends $pb.GeneratedMessage {
   void clearAlreadyHere() => $_clearField(3);
 }
 
+/// A lift an import made of its own, sorted out: still a lift of its own
+/// (`into` ""), or one of the account's other lifts, its workouts with it.
+class SortExerciseRequest extends $pb.GeneratedMessage {
+  factory SortExerciseRequest({
+    $core.String? exercise,
+    $core.String? into,
+  }) {
+    final result = create();
+    if (exercise != null) result.exercise = exercise;
+    if (into != null) result.into = into;
+    return result;
+  }
+
+  SortExerciseRequest._();
+
+  factory SortExerciseRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory SortExerciseRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SortExerciseRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'exercise')
+    ..aOS(2, _omitFieldNames ? '' : 'into')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SortExerciseRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SortExerciseRequest copyWith(void Function(SortExerciseRequest) updates) =>
+      super.copyWith((message) => updates(message as SortExerciseRequest))
+          as SortExerciseRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static SortExerciseRequest create() => SortExerciseRequest._();
+  @$core.override
+  SortExerciseRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static SortExerciseRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SortExerciseRequest>(create);
+  static SortExerciseRequest? _defaultInstance;
+
+  /// The lift's key.
+  @$pb.TagNumber(1)
+  $core.String get exercise => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set exercise($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasExercise() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearExercise() => $_clearField(1);
+
+  /// The lift it is, by key; "" to keep it as it is.
+  @$pb.TagNumber(2)
+  $core.String get into => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set into($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasInto() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearInto() => $_clearField(2);
+}
+
+class SortExerciseResponse extends $pb.GeneratedMessage {
+  factory SortExerciseResponse({
+    $core.int? workouts,
+  }) {
+    final result = create();
+    if (workouts != null) result.workouts = workouts;
+    return result;
+  }
+
+  SortExerciseResponse._();
+
+  factory SortExerciseResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory SortExerciseResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SortExerciseResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aI(1, _omitFieldNames ? '' : 'workouts')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SortExerciseResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SortExerciseResponse copyWith(void Function(SortExerciseResponse) updates) =>
+      super.copyWith((message) => updates(message as SortExerciseResponse))
+          as SortExerciseResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static SortExerciseResponse create() => SortExerciseResponse._();
+  @$core.override
+  SortExerciseResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static SortExerciseResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SortExerciseResponse>(create);
+  static SortExerciseResponse? _defaultInstance;
+
+  /// Workouts that now count for `into`.
+  @$pb.TagNumber(1)
+  $core.int get workouts => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set workouts($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasWorkouts() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearWorkouts() => $_clearField(1);
+}
+
 /// A finished workout with everything recorded in it.
 class ImportedWorkout extends $pb.GeneratedMessage {
   factory ImportedWorkout({

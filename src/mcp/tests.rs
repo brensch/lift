@@ -272,6 +272,8 @@ async fn an_assistant_connects_and_sets_a_program() {
             "list_exercises",
             "list_library",
             "get_program_part",
+            "list_unsorted_lifts",
+            "sort_lift",
             "list_people",
             "suggest_change",
             "send_feedback"
@@ -1486,4 +1488,110 @@ async fn revoking_the_grant_or_stopping_ends_the_stream() {
     assert_eq!(mcp.live.count(), 0);
     let (status, _, _) = send(&mcp, listen(Some(&token))).await;
     assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+}
+
+/// An import's lifts of their own wait to be sorted: an assistant lists
+/// them with what was done, says one is another lift after all (its
+/// workouts go with it) and another is its own, with the muscles it trains.
+#[tokio::test]
+async fn an_assistant_sorts_an_imports_lifts() {
+    use schlift_core::api::Call;
+    use schlift_core::pb::{ImportFileRequest, PreviewImportRequest, WeightUnit};
+    let mcp = mcp().await;
+    let csv = "Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes,RPE\n\
+               2024-03-04 18:00:00,Push,1h,Strict Military Press (Barbell),1,95,5,0,0,,,\n\
+               2024-03-04 18:00:00,Push,1h,Kettle bell tilt,1,20,10,0,0,,,\n\
+               2024-03-06 18:00:00,Push,1h,Strict Military Press (Barbell),1,100,5,0,0,,,\n";
+    let mut account = mcp.db.read_account("u1", Clone::clone).await.unwrap();
+    let mut call = Call::new(&mut account, 1_800_000_000_000, "import".to_string());
+    let preview = call
+        .view()
+        .preview_import(PreviewImportRequest {
+            csv: csv.into(),
+            unit: WeightUnit::Lb as i32,
+            utc_offset_seconds: 0,
+        })
+        .unwrap();
+    let drafts: Vec<_> = preview
+        .exercises
+        .iter()
+        .map(|e| e.draft.clone().unwrap())
+        .collect();
+    assert_eq!(drafts.len(), 2, "{preview:?}");
+    let chosen = preview
+        .exercises
+        .iter()
+        .zip(&drafts)
+        .map(|(e, d)| (e.name.clone(), d.key.clone()))
+        .collect();
+    call.import_file(ImportFileRequest {
+        csv: csv.into(),
+        unit: WeightUnit::Lb as i32,
+        utc_offset_seconds: 0,
+        exercises: chosen,
+        new_exercises: drafts,
+    })
+    .unwrap();
+    let events = std::mem::take(&mut call.events);
+    mcp.db.push_events("u1", events).await.unwrap();
+
+    let waiting = tool(&mcp, "list_unsorted_lifts", json!({})).await.unwrap();
+    assert_eq!(waiting["waiting"], 2, "{waiting}");
+    let press = waiting["lifts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|l| l["name"] == "Strict Military Press (Barbell)")
+        .unwrap();
+    assert_eq!(
+        (press["workouts"].clone(), press["sets"].clone()),
+        (json!(2), json!(2))
+    );
+    assert_eq!(press["heaviest"]["weight_lb"], json!(100.0));
+    let press_key = press["key"].as_str().unwrap().to_string();
+    assert!(
+        press["may_be"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|m| m["key"] == "overhead_press"),
+        "{press}"
+    );
+
+    let sorted = tool(
+        &mcp,
+        "sort_lift",
+        json!({ "exercise": press_key, "into": "overhead_press" }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(sorted["workouts_moved"], 2, "{sorted}");
+    let tilt = tool(&mcp, "list_unsorted_lifts", json!({})).await.unwrap()["lifts"][0].clone();
+    let tilt_key = tilt["key"].as_str().unwrap().to_string();
+    tool(
+        &mcp,
+        "sort_lift",
+        json!({ "exercise": tilt_key, "weights": { "shoulders": 1 }, "equipment": "dumbbell" }),
+    )
+    .await
+    .unwrap();
+
+    let account = mcp.db.read_account("u1", Clone::clone).await.unwrap();
+    assert!(!account.program.knows(&press_key));
+    let pressed = account
+        .workouts
+        .iter()
+        .flat_map(|r| &r.proposed_sets)
+        .filter(|s| s.exercise == "overhead_press")
+        .count();
+    assert_eq!(pressed, 2);
+    let tilt = account.program.exercise(&tilt_key).unwrap();
+    assert!(!tilt.unsorted);
+    assert_eq!(tilt.weights.get("shoulders"), Some(&1.0));
+    let none = tool(&mcp, "list_unsorted_lifts", json!({})).await.unwrap();
+    assert_eq!(none["waiting"], 0);
+    assert!(tool(&mcp, "sort_lift", json!({ "exercise": tilt_key }))
+        .await
+        .unwrap_err()
+        .contains("not a lift waiting"));
 }

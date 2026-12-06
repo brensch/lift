@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file workout/v1/account.proto.
  */
 export const file_workout_v1_account: GenFile = /*@__PURE__*/
-  fileDesc("Chh3b3Jrb3V0L3YxL2FjY291bnQucHJvdG8SCndvcmtvdXQudjEidAoNSW1wb3J0SGlzdG9yeRItCgh3b3Jrb3V0cxgBIAMoCzIbLndvcmtvdXQudjEuSW1wb3J0ZWRXb3Jrb3V0EjQKEHN0YXJ0aW5nX3dlaWdodHMYAyADKAsyGi53b3Jrb3V0LnYxLkV4ZXJjaXNlV2VpZ2h0IhcKFUltcG9ydEhpc3RvcnlSZXNwb25zZSJlChRQcmV2aWV3SW1wb3J0UmVxdWVzdBILCgNjc3YYASABKAkSJAoEdW5pdBgCIAEoDjIWLndvcmtvdXQudjEuV2VpZ2h0VW5pdBIaChJ1dGNfb2Zmc2V0X3NlY29uZHMYAyABKAUi3QEKFVByZXZpZXdJbXBvcnRSZXNwb25zZRIOCgZzb3VyY2UYASABKAkSEAoId29ya291dHMYAiABKAUSDAoEc2V0cxgDIAEoBRITCgtmaXJzdF9hdF9tcxgEIAEoAxISCgpsYXN0X2F0X21zGAUgASgDEhQKDGFscmVhZHlfaGVyZRgGIAEoBRIvCglleGVyY2lzZXMYByADKAsyHC53b3Jrb3V0LnYxLkltcG9ydGVkRXhlcmNpc2USEAoIcHJvYmxlbXMYCCADKAkSEgoKdW5pdF9naXZlbhgJIAEoCCJ8ChBJbXBvcnRlZEV4ZXJjaXNlEgwKBG5hbWUYASABKAkSEAoIc2Vzc2lvbnMYAiABKAUSDAoEc2V0cxgDIAEoBRIQCghleGVyY2lzZRgEIAEoCRIoCgVkcmFmdBgFIAEoCzIZLndvcmtvdXQudjEuRXhlcmNpc2VEcmFmdCL4AQoNRXhlcmNpc2VEcmFmdBILCgNrZXkYASABKAkSDAoEbmFtZRgCIAEoCRISCgpzaG9ydF9uYW1lGAMgASgJEiwKCWVxdWlwbWVudBgEIAEoDjIZLndvcmtvdXQudjEuRXF1aXBtZW50S2luZBIkCgdtZWFzdXJlGAUgASgOMhMud29ya291dC52MS5NZWFzdXJlEhIKCmNsYXNzX25hbWUYBiABKAkSKQoHd2VpZ2h0cxgHIAMoCzIYLndvcmtvdXQudjEuTXVzY2xlV2VpZ2h0EhAKCHBlcl9zaWRlGAggASgIEhMKC2Rlc2NyaXB0aW9uGAkgASgJIocCChFJbXBvcnRGaWxlUmVxdWVzdBILCgNjc3YYASABKAkSJAoEdW5pdBgCIAEoDjIWLndvcmtvdXQudjEuV2VpZ2h0VW5pdBIaChJ1dGNfb2Zmc2V0X3NlY29uZHMYAyABKAUSPwoJZXhlcmNpc2VzGAQgAygLMiwud29ya291dC52MS5JbXBvcnRGaWxlUmVxdWVzdC5FeGVyY2lzZXNFbnRyeRIwCg1uZXdfZXhlcmNpc2VzGAUgAygLMhkud29ya291dC52MS5FeGVyY2lzZURyYWZ0GjAKDkV4ZXJjaXNlc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiSgoSSW1wb3J0RmlsZVJlc3BvbnNlEhAKCHdvcmtvdXRzGAEgASgFEgwKBHNldHMYAiABKAUSFAoMYWxyZWFkeV9oZXJlGAMgASgFIoACCg9JbXBvcnRlZFdvcmtvdXQSJAoHd29ya291dBgBIAEoCzITLndvcmtvdXQudjEuV29ya291dBIuCg1wcm9wb3NlZF9zZXRzGAIgAygLMhcud29ya291dC52MS5Qcm9wb3NlZFNldBIwCg5jb21wbGV0ZWRfc2V0cxgDIAMoCzIYLndvcmtvdXQudjEuQ29tcGxldGVkU2V0EjUKCmhlYXJ0X3JhdGUYBCADKAsyIS53b3Jrb3V0LnYxLldvcmtvdXRIZWFydFJhdGVQb2ludBIuCg1leGVyY2lzZV9sb2dzGAUgAygLMhcud29ya291dC52MS5FeGVyY2lzZUxvZyJ5CgtTeW5jUmVxdWVzdBIkCgRvcGVuGAUgASgLMhQud29ya291dC52MS5TeW5jT3BlbkgAEhAKBmV2ZW50cxgEIAEoDEgAEioKCWhlYXJ0YmVhdBgCIAEoCzIVLndvcmtvdXQudjEuSGVhcnRiZWF0SABCBgoEa2luZCILCglIZWFydGJlYXQiUQoIU3luY09wZW4SEQoJYWZ0ZXJfc2VxGAEgASgDEgwKBGZvbGQYAiABKAkSEwoLcGVuZGluZ19pZHMYAyADKAkSDwoHbGFzdF9pZBgEIAEoCSKUAgoMU3luY1Jlc3BvbnNlEiQKBmV2ZW50cxgFIAEoCzISLndvcmtvdXQudjEuRXZlbnRzSAASDgoEaGVhZBgBIAEoA0gAEiYKB3Nlc3Npb24YBiABKAsyEy53b3Jrb3V0LnYxLlNlc3Npb25IABIzCg5wYXJ0bmVyX2V2ZW50cxgHIAEoCzIZLndvcmtvdXQudjEuUGFydG5lckV2ZW50c0gAEjwKDWpvaW5fcmVxdWVzdHMYAyABKAsyIy53b3Jrb3V0LnYxLkdldEpvaW5SZXF1ZXN0c1Jlc3BvbnNlSAASKwoHYWNjb3VudBgIIAEoCzIYLndvcmtvdXQudjEuQWNjb3VudFN0YXRlSABCBgoEa2luZCI/Cg1QYXJ0bmVyRXZlbnRzEg8KB3VzZXJfaWQYASABKAkSDgoGcGFja2VkGAIgASgMEg0KBXdob2xlGAMgASgIIlIKDEFjY291bnRTdGF0ZRIQCghzbmFwc2hvdBgBIAEoDBILCgNzZXEYAiABKAMSEgoKcGxhY2VkX2lkcxgDIAMoCRIPCgdsYXN0X2lkGAQgASgJIiYKBkV2ZW50cxIOCgZwYWNrZWQYASABKAwSDAoEaGVhZBgCIAEoAzJMCgtTeW5jU2VydmljZRI9CgRTeW5jEhcud29ya291dC52MS5TeW5jUmVxdWVzdBoYLndvcmtvdXQudjEuU3luY1Jlc3BvbnNlKAEwAWIGcHJvdG8z", [file_workout_v1_group, file_workout_v1_settings, file_workout_v1_workout]);
+  fileDesc("Chh3b3Jrb3V0L3YxL2FjY291bnQucHJvdG8SCndvcmtvdXQudjEidAoNSW1wb3J0SGlzdG9yeRItCgh3b3Jrb3V0cxgBIAMoCzIbLndvcmtvdXQudjEuSW1wb3J0ZWRXb3Jrb3V0EjQKEHN0YXJ0aW5nX3dlaWdodHMYAyADKAsyGi53b3Jrb3V0LnYxLkV4ZXJjaXNlV2VpZ2h0IhcKFUltcG9ydEhpc3RvcnlSZXNwb25zZSJlChRQcmV2aWV3SW1wb3J0UmVxdWVzdBILCgNjc3YYASABKAkSJAoEdW5pdBgCIAEoDjIWLndvcmtvdXQudjEuV2VpZ2h0VW5pdBIaChJ1dGNfb2Zmc2V0X3NlY29uZHMYAyABKAUi3QEKFVByZXZpZXdJbXBvcnRSZXNwb25zZRIOCgZzb3VyY2UYASABKAkSEAoId29ya291dHMYAiABKAUSDAoEc2V0cxgDIAEoBRITCgtmaXJzdF9hdF9tcxgEIAEoAxISCgpsYXN0X2F0X21zGAUgASgDEhQKDGFscmVhZHlfaGVyZRgGIAEoBRIvCglleGVyY2lzZXMYByADKAsyHC53b3Jrb3V0LnYxLkltcG9ydGVkRXhlcmNpc2USEAoIcHJvYmxlbXMYCCADKAkSEgoKdW5pdF9naXZlbhgJIAEoCCJ8ChBJbXBvcnRlZEV4ZXJjaXNlEgwKBG5hbWUYASABKAkSEAoIc2Vzc2lvbnMYAiABKAUSDAoEc2V0cxgDIAEoBRIQCghleGVyY2lzZRgEIAEoCRIoCgVkcmFmdBgFIAEoCzIZLndvcmtvdXQudjEuRXhlcmNpc2VEcmFmdCL4AQoNRXhlcmNpc2VEcmFmdBILCgNrZXkYASABKAkSDAoEbmFtZRgCIAEoCRISCgpzaG9ydF9uYW1lGAMgASgJEiwKCWVxdWlwbWVudBgEIAEoDjIZLndvcmtvdXQudjEuRXF1aXBtZW50S2luZBIkCgdtZWFzdXJlGAUgASgOMhMud29ya291dC52MS5NZWFzdXJlEhIKCmNsYXNzX25hbWUYBiABKAkSKQoHd2VpZ2h0cxgHIAMoCzIYLndvcmtvdXQudjEuTXVzY2xlV2VpZ2h0EhAKCHBlcl9zaWRlGAggASgIEhMKC2Rlc2NyaXB0aW9uGAkgASgJIocCChFJbXBvcnRGaWxlUmVxdWVzdBILCgNjc3YYASABKAkSJAoEdW5pdBgCIAEoDjIWLndvcmtvdXQudjEuV2VpZ2h0VW5pdBIaChJ1dGNfb2Zmc2V0X3NlY29uZHMYAyABKAUSPwoJZXhlcmNpc2VzGAQgAygLMiwud29ya291dC52MS5JbXBvcnRGaWxlUmVxdWVzdC5FeGVyY2lzZXNFbnRyeRIwCg1uZXdfZXhlcmNpc2VzGAUgAygLMhkud29ya291dC52MS5FeGVyY2lzZURyYWZ0GjAKDkV4ZXJjaXNlc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiSgoSSW1wb3J0RmlsZVJlc3BvbnNlEhAKCHdvcmtvdXRzGAEgASgFEgwKBHNldHMYAiABKAUSFAoMYWxyZWFkeV9oZXJlGAMgASgFIjUKE1NvcnRFeGVyY2lzZVJlcXVlc3QSEAoIZXhlcmNpc2UYASABKAkSDAoEaW50bxgCIAEoCSIoChRTb3J0RXhlcmNpc2VSZXNwb25zZRIQCgh3b3Jrb3V0cxgBIAEoBSKAAgoPSW1wb3J0ZWRXb3Jrb3V0EiQKB3dvcmtvdXQYASABKAsyEy53b3Jrb3V0LnYxLldvcmtvdXQSLgoNcHJvcG9zZWRfc2V0cxgCIAMoCzIXLndvcmtvdXQudjEuUHJvcG9zZWRTZXQSMAoOY29tcGxldGVkX3NldHMYAyADKAsyGC53b3Jrb3V0LnYxLkNvbXBsZXRlZFNldBI1CgpoZWFydF9yYXRlGAQgAygLMiEud29ya291dC52MS5Xb3Jrb3V0SGVhcnRSYXRlUG9pbnQSLgoNZXhlcmNpc2VfbG9ncxgFIAMoCzIXLndvcmtvdXQudjEuRXhlcmNpc2VMb2cieQoLU3luY1JlcXVlc3QSJAoEb3BlbhgFIAEoCzIULndvcmtvdXQudjEuU3luY09wZW5IABIQCgZldmVudHMYBCABKAxIABIqCgloZWFydGJlYXQYAiABKAsyFS53b3Jrb3V0LnYxLkhlYXJ0YmVhdEgAQgYKBGtpbmQiCwoJSGVhcnRiZWF0IlEKCFN5bmNPcGVuEhEKCWFmdGVyX3NlcRgBIAEoAxIMCgRmb2xkGAIgASgJEhMKC3BlbmRpbmdfaWRzGAMgAygJEg8KB2xhc3RfaWQYBCABKAkilAIKDFN5bmNSZXNwb25zZRIkCgZldmVudHMYBSABKAsyEi53b3Jrb3V0LnYxLkV2ZW50c0gAEg4KBGhlYWQYASABKANIABImCgdzZXNzaW9uGAYgASgLMhMud29ya291dC52MS5TZXNzaW9uSAASMwoOcGFydG5lcl9ldmVudHMYByABKAsyGS53b3Jrb3V0LnYxLlBhcnRuZXJFdmVudHNIABI8Cg1qb2luX3JlcXVlc3RzGAMgASgLMiMud29ya291dC52MS5HZXRKb2luUmVxdWVzdHNSZXNwb25zZUgAEisKB2FjY291bnQYCCABKAsyGC53b3Jrb3V0LnYxLkFjY291bnRTdGF0ZUgAQgYKBGtpbmQiPwoNUGFydG5lckV2ZW50cxIPCgd1c2VyX2lkGAEgASgJEg4KBnBhY2tlZBgCIAEoDBINCgV3aG9sZRgDIAEoCCJSCgxBY2NvdW50U3RhdGUSEAoIc25hcHNob3QYASABKAwSCwoDc2VxGAIgASgDEhIKCnBsYWNlZF9pZHMYAyADKAkSDwoHbGFzdF9pZBgEIAEoCSImCgZFdmVudHMSDgoGcGFja2VkGAEgASgMEgwKBGhlYWQYAiABKAMyTAoLU3luY1NlcnZpY2USPQoEU3luYxIXLndvcmtvdXQudjEuU3luY1JlcXVlc3QaGC53b3Jrb3V0LnYxLlN5bmNSZXNwb25zZSgBMAFiBnByb3RvMw", [file_workout_v1_group, file_workout_v1_settings, file_workout_v1_workout]);
 
 /**
  * History brought in from elsewhere, as it was: finished workouts, and the
@@ -332,6 +332,54 @@ export const ImportFileResponseSchema: GenMessage<ImportFileResponse> = /*@__PUR
   messageDesc(file_workout_v1_account, 7);
 
 /**
+ * A lift an import made of its own, sorted out: still a lift of its own
+ * (`into` ""), or one of the account's other lifts, its workouts with it.
+ *
+ * @generated from message workout.v1.SortExerciseRequest
+ */
+export type SortExerciseRequest = Message<"workout.v1.SortExerciseRequest"> & {
+  /**
+   * The lift's key.
+   *
+   * @generated from field: string exercise = 1;
+   */
+  exercise: string;
+
+  /**
+   * The lift it is, by key; "" to keep it as it is.
+   *
+   * @generated from field: string into = 2;
+   */
+  into: string;
+};
+
+/**
+ * Describes the message workout.v1.SortExerciseRequest.
+ * Use `create(SortExerciseRequestSchema)` to create a new message.
+ */
+export const SortExerciseRequestSchema: GenMessage<SortExerciseRequest> = /*@__PURE__*/
+  messageDesc(file_workout_v1_account, 8);
+
+/**
+ * @generated from message workout.v1.SortExerciseResponse
+ */
+export type SortExerciseResponse = Message<"workout.v1.SortExerciseResponse"> & {
+  /**
+   * Workouts that now count for `into`.
+   *
+   * @generated from field: int32 workouts = 1;
+   */
+  workouts: number;
+};
+
+/**
+ * Describes the message workout.v1.SortExerciseResponse.
+ * Use `create(SortExerciseResponseSchema)` to create a new message.
+ */
+export const SortExerciseResponseSchema: GenMessage<SortExerciseResponse> = /*@__PURE__*/
+  messageDesc(file_workout_v1_account, 9);
+
+/**
  * A finished workout with everything recorded in it.
  *
  * @generated from message workout.v1.ImportedWorkout
@@ -368,7 +416,7 @@ export type ImportedWorkout = Message<"workout.v1.ImportedWorkout"> & {
  * Use `create(ImportedWorkoutSchema)` to create a new message.
  */
 export const ImportedWorkoutSchema: GenMessage<ImportedWorkout> = /*@__PURE__*/
-  messageDesc(file_workout_v1_account, 8);
+  messageDesc(file_workout_v1_account, 10);
 
 /**
  * @generated from message workout.v1.SyncRequest
@@ -411,7 +459,7 @@ export type SyncRequest = Message<"workout.v1.SyncRequest"> & {
  * Use `create(SyncRequestSchema)` to create a new message.
  */
 export const SyncRequestSchema: GenMessage<SyncRequest> = /*@__PURE__*/
-  messageDesc(file_workout_v1_account, 9);
+  messageDesc(file_workout_v1_account, 11);
 
 /**
  * @generated from message workout.v1.Heartbeat
@@ -424,7 +472,7 @@ export type Heartbeat = Message<"workout.v1.Heartbeat"> & {
  * Use `create(HeartbeatSchema)` to create a new message.
  */
 export const HeartbeatSchema: GenMessage<Heartbeat> = /*@__PURE__*/
-  messageDesc(file_workout_v1_account, 10);
+  messageDesc(file_workout_v1_account, 12);
 
 /**
  * How a device opens its stream: the last seq it holds, the rules it folds
@@ -474,7 +522,7 @@ export type SyncOpen = Message<"workout.v1.SyncOpen"> & {
  * Use `create(SyncOpenSchema)` to create a new message.
  */
 export const SyncOpenSchema: GenMessage<SyncOpen> = /*@__PURE__*/
-  messageDesc(file_workout_v1_account, 11);
+  messageDesc(file_workout_v1_account, 13);
 
 /**
  * @generated from message workout.v1.SyncResponse
@@ -541,7 +589,7 @@ export type SyncResponse = Message<"workout.v1.SyncResponse"> & {
  * Use `create(SyncResponseSchema)` to create a new message.
  */
 export const SyncResponseSchema: GenMessage<SyncResponse> = /*@__PURE__*/
-  messageDesc(file_workout_v1_account, 12);
+  messageDesc(file_workout_v1_account, 14);
 
 /**
  * @generated from message workout.v1.PartnerEvents
@@ -574,7 +622,7 @@ export type PartnerEvents = Message<"workout.v1.PartnerEvents"> & {
  * Use `create(PartnerEventsSchema)` to create a new message.
  */
 export const PartnerEventsSchema: GenMessage<PartnerEvents> = /*@__PURE__*/
-  messageDesc(file_workout_v1_account, 13);
+  messageDesc(file_workout_v1_account, 15);
 
 /**
  * @generated from message workout.v1.AccountState
@@ -616,7 +664,7 @@ export type AccountState = Message<"workout.v1.AccountState"> & {
  * Use `create(AccountStateSchema)` to create a new message.
  */
 export const AccountStateSchema: GenMessage<AccountState> = /*@__PURE__*/
-  messageDesc(file_workout_v1_account, 14);
+  messageDesc(file_workout_v1_account, 16);
 
 /**
  * @generated from message workout.v1.Events
@@ -642,7 +690,7 @@ export type Events = Message<"workout.v1.Events"> & {
  * Use `create(EventsSchema)` to create a new message.
  */
 export const EventsSchema: GenMessage<Events> = /*@__PURE__*/
-  messageDesc(file_workout_v1_account, 15);
+  messageDesc(file_workout_v1_account, 17);
 
 /**
  * @generated from service workout.v1.SyncService

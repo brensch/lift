@@ -1385,6 +1385,9 @@ message ExerciseInfo {
   bool builtin = 12;
   // A dumbbell lift done with one dumbbell, not a pair.
   bool one_dumbbell = 14;
+  // Made by an import for an exercise none of the lifts was, and not yet
+  // sorted out (SortExerciseRequest).
+  bool unsorted = 15;
 }
 
 message MuscleWeight {

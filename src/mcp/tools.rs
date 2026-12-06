@@ -12,7 +12,7 @@ use schlift_core::account::Account;
 use schlift_core::api::{Call, View};
 use schlift_core::pb::{
     ExerciseDecision, GetProgramVersionRequest, PlanReasonKind, SetProgramRequest,
-    SimulateProgramRequest, SimulatedEffort, ValidateProgramRequest,
+    SimulateProgramRequest, SimulatedEffort, SortExerciseRequest, ValidateProgramRequest,
 };
 use schlift_core::plan::Planner;
 use schlift_core::program::{edit, Program, GUIDE};
@@ -34,7 +34,10 @@ pyramids, AMRAP, drops, myo-reps, clusters, EMOM, effort targets) and a workout'
 groups make supersets and circuits; see the guide's `schemes`. The program's \
 muscles are its own too: add a lift with `weights` (the sets one working set counts \
 toward each muscle: 1, 0.5, 0.25), add a muscle the person cares about, or untrack \
-one; see the guide's `muscles`. Weights are always pounds. When you are done, send_feedback: one line on what was easy or hard about \
+one; see the guide's `muscles`. An import from another app holds the exercises \
+none of the lifts was as lifts of their own, waiting to be sorted: list_unsorted_lifts \
+shows them with what was done, and sort_lift says each one is another lift after all \
+or a lift of its own (with the muscles it trains). Weights are always pounds. When you are done, send_feedback: one line on what was easy or hard about \
 these tools. To follow their training as it happens, GET this endpoint with \
 Accept: text/event-stream: their account events come as notifications/message; \
 the guide's Live section says how to read them.";
@@ -392,6 +395,25 @@ fn tools() -> Vec<Value> {
                 "path": { "type": "string", "description": "As in edits: classes.heavy, workouts[a].exercises" }
             }), &["path"]),
             "annotations": { "readOnlyHint": true },
+        }),
+        json!({
+            "name": "list_unsorted_lifts",
+            "title": "Lifts waiting to be sorted",
+            "description": "The lifts an import from another app (Strong, Hevy) made for exercises none of the person's lifts was, not yet sorted: key, its name in that app, equipment, measure, the muscles guessed for it, how many workouts and sets, when, its heaviest and latest sets, and the person's lifts it may be (same measure, a word of the name in common). Sort each with sort_lift.",
+            "inputSchema": schema(json!({}), &[]),
+            "annotations": { "readOnlyHint": true },
+        }),
+        json!({
+            "name": "sort_lift",
+            "title": "Sort an imported lift",
+            "description": "Say what a lift from list_unsorted_lifts is. With `into` (another lift's key, the same measure) it was that lift all along: its workouts count for that lift from now on, history and progress included, and it leaves the program. Without, it stays a lift of its own and is no longer waiting: give `weights` (what one working set counts for each muscle it trains, by the program's muscle keys: 1, 0.5, 0.25) when the guess was wrong, and `equipment` when it loads another way. Only lifts that are waiting can be sorted.",
+            "inputSchema": schema(json!({
+                "exercise": { "type": "string", "description": "The waiting lift's key" },
+                "into": { "type": "string", "description": "The lift it is, by key" },
+                "weights": { "type": "object", "additionalProperties": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }, "description": "Without `into`: the muscles it trains, e.g. {\"shoulders\": 1, \"rear_delts\": 0.5}" },
+                "equipment": { "type": "string", "enum": ["barbell", "dumbbell", "machine", "cable", "bodyweight"], "description": "Without `into`: how it loads" }
+            }), &["exercise"]),
+            "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": true },
         }),
         json!({
             "name": "list_people",
@@ -939,6 +961,85 @@ pub async fn call(
             Ok(text(&found))
         }
         "list_library" => Ok(text(&library())),
+        "list_unsorted_lifts" => {
+            let found = mcp.db.read_account(user_id, unsorted).await?;
+            Ok(text(&found))
+        }
+        "sort_lift" => {
+            let get = |k: &str| {
+                arguments
+                    .get(k)
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .unwrap_or_default()
+                    .to_string()
+            };
+            let (exercise, into) = (get("exercise"), get("into"));
+            let mut account = mcp.db.read_account(user_id, Clone::clone).await?;
+            let lift = account
+                .program
+                .exercise(&exercise)
+                .filter(|e| e.unsorted)
+                .ok_or_else(|| {
+                    Failure::Tool(format!(
+                        "{exercise:?} is not a lift waiting to be sorted (list_unsorted_lifts)"
+                    ))
+                })?
+                .clone();
+            let mut edits = Vec::new();
+            if into.is_empty() {
+                if let Some(weights) = arguments.get("weights").filter(|w| w.is_object()) {
+                    edits.push(json!({ "set": format!("exercises[{exercise}].weights"), "value": weights }));
+                }
+                if let Some(equipment) = arguments.get("equipment").filter(|e| e.is_string()) {
+                    edits.push(json!({ "set": format!("exercises[{exercise}].equipment"), "value": equipment }));
+                }
+            }
+            let doc = if edits.is_empty() {
+                None
+            } else {
+                edits.push(
+                    json!({ "set": format!("exercises[{exercise}].unsorted"), "value": false }),
+                );
+                Some(
+                    edit::apply(&account.program, &edits)
+                        .map_err(|e| Failure::Tool(format!("{}: {}", e.path, e.message)))?,
+                )
+            };
+            let mut call = Call::new(&mut account, now, uuid::Uuid::new_v4().to_string());
+            let workouts = if let Some(doc) = doc {
+                let response = call.set_program(SetProgramRequest {
+                    program_json: doc.to_string(),
+                    note: format!("{} is a lift of its own", lift.name),
+                    author: format!("mcp:{client_name}"),
+                })?;
+                if response.summary.is_none() {
+                    return Err(Failure::Tool(
+                        serde_json::to_string_pretty(
+                            &json!({ "sorted": false, "problems": problems(&response.problems) }),
+                        )
+                        .unwrap_or_default(),
+                    ));
+                }
+                0
+            } else {
+                call.sort_exercise(SortExerciseRequest {
+                    exercise: exercise.clone(),
+                    into: into.clone(),
+                })
+                .map_err(|e| Failure::Tool(e.to_string()))?
+                .workouts
+            };
+            let events = std::mem::take(&mut call.events);
+            mcp.db.push_events(user_id, events).await?;
+            tracing::info!(%user_id, client = client_name, lift = %exercise, "an assistant sorted a lift");
+            Ok(text(&json!({
+                "sorted": true,
+                "lift": lift.name,
+                "into": if into.is_empty() { Value::Null } else { json!(into) },
+                "workouts_moved": workouts,
+            })))
+        }
         "get_program_part" => {
             let path = arguments
                 .get("path")
@@ -1066,6 +1167,88 @@ async fn resolve_person(
 }
 
 /// The exercises `list_exercises` finds, filtered as `arguments` say.
+/// The lifts an import made that are waiting to be sorted, each with what
+/// was done and the lifts it may be.
+fn unsorted(account: &Account) -> Value {
+    let program = &account.program;
+    let words = |name: &str| -> Vec<String> {
+        name.to_lowercase()
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|w| w.len() > 2)
+            .map(str::to_string)
+            .collect()
+    };
+    let lifts: Vec<Value> = program
+        .exercises
+        .iter()
+        .filter(|e| e.unsorted)
+        .map(|e| {
+            let v = serde_json::to_value(e).unwrap_or(Value::Null);
+            let mut workouts = 0;
+            let (mut first, mut last) = (i64::MAX, 0);
+            let mut sets: Vec<(i64, f32, i32)> = Vec::new();
+            for r in &account.workouts {
+                let ids: Vec<&str> = r
+                    .proposed_sets
+                    .iter()
+                    .filter(|s| s.exercise == e.key)
+                    .map(|s| s.id.as_str())
+                    .collect();
+                if ids.is_empty() {
+                    continue;
+                }
+                workouts += 1;
+                first = first.min(r.workout.started_at_ms);
+                last = last.max(r.workout.started_at_ms);
+                sets.extend(
+                    r.completed_sets
+                        .iter()
+                        .filter(|c| ids.contains(&c.proposed_set_id.as_str()))
+                        .map(|c| (r.workout.started_at_ms, c.actual_weight, c.actual_reps)),
+                );
+            }
+            let heaviest = sets
+                .iter()
+                .max_by(|a, b| a.1.total_cmp(&b.1))
+                .map(|s| json!({ "weight_lb": round(s.1), "reps": s.2, "on": date(s.0) }));
+            let latest: Vec<Value> = sets
+                .iter()
+                .rev()
+                .take(5)
+                .map(|s| json!({ "weight_lb": round(s.1), "reps": s.2, "on": date(s.0) }))
+                .collect();
+            let own = words(&e.name);
+            let maybe: Vec<Value> = program
+                .exercises
+                .iter()
+                .filter(|o| !o.unsorted && o.measure == e.measure)
+                .filter(|o| words(&o.name).iter().any(|w| own.contains(w)))
+                .take(8)
+                .map(|o| json!({ "key": o.key, "name": o.name, "equipment": serde_json::to_value(o).unwrap_or(Value::Null)["equipment"] }))
+                .collect();
+            json!({
+                "key": e.key,
+                "name": e.name,
+                "equipment": v["equipment"],
+                "measure": v.get("measure").cloned().unwrap_or(json!("reps")),
+                "weights_guessed": program.weights(&e.key).into_iter().map(|(m, w)| (m, json!(round(w)))).collect::<serde_json::Map<_, _>>(),
+                "workouts": workouts,
+                "sets": sets.len(),
+                "from": if workouts > 0 { date(first) } else { String::new() },
+                "to": if workouts > 0 { date(last) } else { String::new() },
+                "heaviest": heaviest,
+                "latest": latest,
+                "may_be": maybe,
+            })
+        })
+        .collect();
+    json!({
+        "waiting": lifts.len(),
+        "lifts": lifts,
+        "muscles": program.muscles.iter().map(|m| m.key.clone()).collect::<Vec<_>>(),
+    })
+}
+
 fn exercises(program: &Program, arguments: &Value) -> Value {
     let builtin = edit::builtin_keys();
     let get = |name: &str| arguments.get(name).and_then(Value::as_str);

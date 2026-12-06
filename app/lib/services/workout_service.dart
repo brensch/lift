@@ -275,6 +275,19 @@ class WorkoutServiceWrapper {
     return done;
   }
 
+  /// An imported lift sorted out: it was [into] all along (its workouts
+  /// with it), or with [into] empty, a lift of its own. Returns the
+  /// workouts that moved.
+  Future<int> sortExercise(String exercise, String into) async {
+    final done = await _call(
+      'SortExercise',
+      SortExerciseRequest(exercise: exercise, into: into),
+      SortExerciseResponse.fromBuffer,
+    );
+    await loadExercises();
+    return done.workouts;
+  }
+
   /// Create or update [template], one of the program's workouts.
   Future<WorkoutTemplate> saveTemplate(WorkoutTemplate template) async =>
       (await _call(

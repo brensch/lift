@@ -55,6 +55,10 @@ class CatalogExercise {
   /// One of the built-in program's: it can be changed, not removed.
   final bool builtin;
 
+  /// Made by an import and not yet sorted out: one of the other lifts
+  /// after all, or a lift of its own (the Sort lifts page).
+  final bool unsorted;
+
   const CatalogExercise({
     required this.key,
     required this.name,
@@ -66,6 +70,7 @@ class CatalogExercise {
     this.measure = Measure.MEASURE_UNSPECIFIED,
     this.perSide = false,
     this.builtin = false,
+    this.unsorted = false,
   });
 
   factory CatalogExercise.from(pb.ExerciseInfo proto) => CatalogExercise(
@@ -79,6 +84,7 @@ class CatalogExercise {
     measure: proto.measure,
     perSide: proto.perSide,
     builtin: proto.builtin,
+    unsorted: proto.unsorted,
   );
 
   /// The muscles it trains, most first.
@@ -163,6 +169,12 @@ class ExerciseCatalog {
 
 /// The program's exercises, in the picker's order.
 List<CatalogExercise> get exerciseCatalog => ExerciseCatalog.all;
+
+/// The lifts an import made that are waiting to be sorted out.
+List<CatalogExercise> get unsortedLifts => [
+  for (final e in ExerciseCatalog.all)
+    if (e.unsorted) e,
+];
 
 /// A key made readable when nothing names it: `zercher_squat` → "Zercher Squat".
 String _readable(String key) => key

@@ -561,6 +561,33 @@ your_data:
   other_button: Import from Strong or Hevy
   # Under the button: Schlift is a share target for a CSV.
   other_share: You can also select Schlift as a target for an export directly and we might be able to figure it out
+  # The row to the Sort lifts page while an import's lifts wait; {n} of them.
+  sort_row: Sort imported lifts
+  sort_row_sub: "{n} waiting"
+
+# Sort lifts: an import's exercises that none of the lifts was, each made a
+# lift of its own and held until the person (or their AI) says what it is.
+# Shown after an import, and from Import/Export. Placeholders.
+sort_lifts:
+  title: Sort lifts
+  # {n} lifts waiting.
+  intro: "{n} exercises from your import aren't one of your lifts yet. Say what each one is: one of yours after all, or a lift of its own."
+  ai_hint: Or ask your AI to sort them for you (Connect AI, in the menu).
+  none: Nothing to sort. Every exercise you brought in is one of your lifts.
+  # Under a lift: the muscles guessed for it, like "Shoulders, Triceps".
+  guessed: "Counts for {muscles}"
+  # Lifts of yours it may be, by name.
+  maybe_heading: Maybe
+  is_mine: One of my other lifts…
+  keep: A lift of its own
+  keep_sub: Check what it trains next
+  confirm_title: "Count it as {lift}?"
+  confirm_body: "Every workout with {name} counts for {lift} from now on: its sets, progress and history. {name} leaves your lifts."
+  confirm: Count it
+  cancel: Cancel
+  # {n} workouts now count for {lift}.
+  moved: "{n} workouts now count for {lift}."
+  failed: "Couldn't sort it: {error}"
 
 # Ending a workout: the sheet the End workout buttons slide up first.
 # Placeholders.

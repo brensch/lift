@@ -7,3 +7,6 @@
 - iPhone: the Health permission sheet now says what Schlift reads (resting heart rate, body weight and date of birth).
 - Strong's newer CSV exports import: they had been turned away as not a Strong export.
 - An import no longer fails on an exercise whose name doesn't say what it trains; it counts as core until you change it.
+- After an import, each exercise that isn't one of your lifts waits on a new Sort lifts page (also under Import/Export): say it's one of your lifts, and its workouts count for that lift, or keep it as its own and check what it trains.
+- Your AI assistant can sort those lifts for you too, through Connect AI.
+- Strong's "Strict Military Press" and "Seated Overhead Press (Dumbbell)" now import as Overhead Press and Dumbbell Shoulder Press.

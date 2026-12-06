@@ -34,6 +34,7 @@ import 'providers/settings_provider.dart';
 import 'providers/sound_provider.dart';
 import 'screens/login_screen.dart';
 import 'screens/other_app_import_screen.dart';
+import 'screens/sort_lifts_screen.dart';
 import 'screens/permissions_screen.dart';
 import 'theme/app_theme.dart';
 import 'screens/workout/workout_clock_page.dart';
@@ -492,6 +493,10 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
             // straight away when another app shares a file (its text as the
             // extra).
             _route(path: '/data', builder: (_, __) => const YourDataScreen()),
+            _route(
+              path: '/data/sort',
+              builder: (_, __) => const SortLiftsScreen(),
+            ),
             _route(
               path: '/data/other',
               builder: (_, state) =>
