@@ -7,6 +7,7 @@ import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:schlift/gen/workout/v1/wearable.pb.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
+import 'package:schlift/logic/exercises.dart' show exerciseShortName;
 import 'package:schlift/providers/workout_provider.dart';
 import 'package:schlift/services/health_saves.dart';
 import 'package:schlift/services/health_service.dart';
@@ -72,11 +73,19 @@ void main() {
   Future<(String, int)> train(
     WorkoutProvider p,
     HealthSaves saves,
-    List<int> offsets,
-  ) async {
-    await p.startWorkout('Test', exercises: ['squat']);
+    List<int> offsets, {
+    List<String> exercises = const ['squat'],
+    double Function(int offset)? bpm,
+  }) async {
+    await p.startWorkout('Test', exercises: exercises);
     final workout = p.workout!;
     final startMs = workout.startedAtMs.toInt();
+    // A squat set lifted: the workout is named after it.
+    final set = p.proposedSets.firstWhere(
+      (s) => s.exercise == 'squat' && !s.warmup,
+    );
+    await p.startSet(set.id);
+    await p.completeSet(set.id, set.targetReps, set.targetWeight);
     p.ingestWearHeartRateBatch(
       WearSensorBatch(
         batchId: 'a',
@@ -85,7 +94,7 @@ void main() {
           for (final o in offsets)
             WorkoutHeartRatePoint(
               sampledAtMs: Int64(startMs + o),
-              bpm: 100.0 + o % 50,
+              bpm: bpm?.call(o) ?? 100.0 + o % 50,
             ),
         ],
       ),
@@ -155,6 +164,34 @@ void main() {
     expect(b.activeKcal, a.activeKcal);
     expect(b.heartRateAtMs, a.heartRateAtMs);
     expect(b.heartRateBpm, a.heartRateBpm);
+  });
+
+  test('the title is the lifts done, not every one planned', () async {
+    final health = FakeHealth(HealthWriteResult.stored);
+    final (p, saves) = await open(health);
+    await train(p, saves, [10], exercises: ['squat', 'deadlift']);
+    expect(health.writes.single.title, exerciseShortName('squat'));
+  });
+
+  test('no reading a heart can\'t give is written', () async {
+    final health = FakeHealth(HealthWriteResult.stored);
+    final (p, saves) = await open(health);
+    final (id, startMs) = await train(p, saves, [10, 20]);
+    // An older app stored a watch's 0 with the workout's beats.
+    await h.service.appendWorkoutHeartRate(id, [
+      WorkoutHeartRatePoint(sampledAtMs: Int64(startMs + 15), bpm: 0),
+    ]);
+    expect((await h.service.getWorkoutHeartRate(id)).map((s) => s.bpm), [
+      110,
+      0,
+      120,
+    ]);
+    final record = (await HealthSaves.recordFor(
+      h.service,
+      id,
+      bodyWeightKg: 0,
+    ))!;
+    expect(record.heartRateAtMs, [startMs + 10, startMs + 20]);
   });
 
   test('a workout owed but not yet ended waits, untried', () async {

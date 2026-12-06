@@ -8,6 +8,7 @@ library;
 import 'dart:async';
 
 import 'package:fixnum/fixnum.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:protobuf/protobuf.dart';
 import 'package:schlift/gen/workout/v1/settings.pb.dart';
@@ -133,6 +134,118 @@ void main() {
     await coordinator.signOut();
     expect(bridge.snapshots.length, before);
     expect(bridge.ended, isEmpty);
+  });
+
+  // The phone records an end, then dies before it tells the watch: opened
+  // again it has no workout, and the watch, which asks only when it has
+  // nothing, would go on with one that's over (its sensor on, its heart
+  // rate acked). The phone says what the account has under way.
+  group('a watch left in a workout that is over', () {
+    late WorkoutProvider reopened;
+    late _FakeBridge watch;
+    late WearableSyncCoordinator again;
+
+    setUp(() async {
+      reopened = WorkoutProvider(h.service, h.settings, sandbox: true);
+      watch = _FakeBridge();
+      again = coordinate(reopened, watch);
+      await again.init();
+    });
+
+    tearDown(() async {
+      await again.dispose();
+      reopened.dispose();
+    });
+
+    WearSensorBatch beat(String workoutId, String id) => WearSensorBatch(
+      batchId: id,
+      workoutId: workoutId,
+      heartRate: [WorkoutHeartRatePoint(sampledAtMs: Int64(1), bpm: 120)],
+    );
+
+    test('opened with no workout: the watch is told there is none', () async {
+      expect(watch.snapshots, isEmpty, reason: 'the account not read yet');
+      await reopened.loadActiveWorkout('test');
+      await pumpEventQueue();
+      expect(watch.snapshots, hasLength(1));
+      final none = watch.snapshots.single;
+      expect(none.workoutId, WearableSyncCoordinator.noWorkoutId);
+      expect(none.wireVersion, WearableSnapshotBuilder.wireVersion);
+      expect(endsTheWatch(none), isTrue);
+      expect(watch.ended, isEmpty, reason: 'no workout of its own to end');
+    });
+
+    test('heard on a workout that is over: told it ended, once', () async {
+      // Its heart rate arrives as the app opens, before the account is read.
+      watch.sensors.add(beat('over', 'b1'));
+      await pumpEventQueue();
+      await reopened.loadActiveWorkout('test');
+      await pumpEventQueue();
+      expect(watch.snapshots.last.workoutId, 'over');
+      expect(endsTheWatch(watch.snapshots.last), isTrue);
+      expect(watch.ended, ['over']);
+      expect(reopened.wearHeartRateSamples, isEmpty);
+
+      final before = watch.snapshots.length;
+      watch.sensors.add(beat('over', 'b2'));
+      await pumpEventQueue();
+      expect(watch.snapshots.length, before);
+      expect(watch.ended, ['over']);
+    });
+
+    test('heard on another workout than this one\'s: sent this one', () async {
+      await h.start(['squat']);
+      await reopened.loadActiveWorkout('test');
+      await pumpEventQueue();
+      final before = watch.snapshots.length;
+      watch.sensors.add(beat('another', 'b1'));
+      await pumpEventQueue();
+      expect(watch.snapshots.length, before + 1);
+      expect(watch.snapshots.last.workoutId, reopened.workout!.id);
+      expect(endsTheWatch(watch.snapshots.last), isFalse);
+      expect(watch.ended, isEmpty);
+    });
+
+    test('brought back to the front: told again', () async {
+      await reopened.loadActiveWorkout('test');
+      await pumpEventQueue();
+      final before = watch.snapshots.length;
+      final binding = TestWidgetsFlutterBinding.instance;
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await pumpEventQueue();
+      expect(watch.snapshots.length, before + 1);
+      expect(
+        watch.snapshots.last.workoutId,
+        WearableSyncCoordinator.noWorkoutId,
+      );
+      expect(endsTheWatch(watch.snapshots.last), isTrue);
+    });
+
+    test('a workout ended here: what is said after is that it ended', () async {
+      await h.start(['squat']);
+      await reopened.loadActiveWorkout('test');
+      final workoutId = reopened.workout!.id;
+      await reopened.endWorkout(fireEndedCallback: false);
+      await reopened.dismissEndedWorkout();
+      await pumpEventQueue();
+      final before = watch.snapshots.length;
+      expect(endsTheWatch(watch.snapshots.last), isTrue);
+
+      // Asked again on opening: the ended workout, so an Apple Watch keeps
+      // it locked as ended, rather than no workout.
+      final binding = TestWidgetsFlutterBinding.instance;
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await pumpEventQueue();
+      expect(watch.snapshots.length, before + 1);
+      expect(watch.snapshots.last.workoutId, workoutId);
+      expect(endsTheWatch(watch.snapshots.last), isTrue);
+    });
   });
 
   test('a unit switched mid-workout reaches the watch', () async {

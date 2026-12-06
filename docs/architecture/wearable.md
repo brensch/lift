@@ -111,7 +111,12 @@ it went (a ramp set done in full, or a lift's last set with an effort
 target) puts the phone banner's question on the watch too: the snapshot's
 `question` (its title, Easy and Hard in the phone's words, and the reps
 logged as a one-less button) is a screen of buttons that answer with
-`AnswerQuestionIntent`, and a skip that puts it away on the watch. A rep off
+`AnswerQuestionIntent`, and a skip that puts it away on the watch. While it
+asks, the status card is the asked set's (its lift, circles and reps), not
+the set up next's: on a first workout the next set is often a new lift's
+first, and its "Open phone!" would hide Easy and Hard. Nothing on the watch
+starts a first-time set (the snapshot offers no Start for it), and Wear OS
+puts a question's answers in the weight row even over a first-time card. A rep off
 leaves only the reps button, for five seconds from the last tap. Answered
 with Easy or Hard, that window over, or the next set started, it's gone.
 Done (on `ALL_DONE`, with `END_WORKOUT`) and Idle (no snapshot) are their own
@@ -188,7 +193,14 @@ The outbox (`WatchSensorBatchOutbox.swift`, `WearSensorBatchOutbox.kt`) is
 acked. This is why heart-rate data survives a watch app crash mid-workout.
 
 A batch's readings are `WorkoutHeartRatePoint`s (`sampled_at_ms`, `bpm`),
-each stamped on the phone's clock by the watch. The phone hands heart rate
+each stamped on the phone's clock by the watch. Only readings a heart can
+give, 25 to 250 bpm, are kept (`isPlausibleBpm`, `app/lib/logic/heart_rate.dart`):
+a sensor's first reading of a session is often 0. Both watches drop the
+rest before sending, and the phone drops them again as batches arrive and
+as stored heart rate is read back, so an older watch's 0, or one already
+in the account, is never charted, counted in the lowest or average, or
+written to Health (`HealthSaves.recordFor`, which reads it back from the
+account). The phone hands heart rate
 to its store in 5-second batches, which gathers it in a table of its own
 (`heart_rate`, this device's alone) until the workout ends, then records the
 whole workout's readings as one compact event (`HeartRateRecorded`: the
@@ -240,6 +252,27 @@ already stops tracking reliably this is a no-op.
 This is why the watch keeps a lock so that a late-arriving snapshot cannot
 restart an ended session — a stale snapshot must not resurrect a workout the
 user finished on their phone.
+
+A watch can also miss the end: the phone app killed between recording it
+and telling the watch. Opened again, the phone has no workout under way and
+nothing would tell the watch, which would go on showing the workout with
+its sensor on. So the phone says what its account has, from both sides:
+
+- Once the account is read with no workout under way, and each time the
+  app comes back to the front, the phone publishes an ended snapshot
+  (`ALL_DONE`, no End action): the last workout it told the watch ended,
+  or with none, the id `none` (`WearableSyncCoordinator.noWorkoutId`; not
+  empty, since an Apple Watch before this draws an empty face for an empty
+  id). Both watches read any ended snapshot as the end of the workout they
+  have. It is also what the phone answers a snapshot request with.
+- Heart rate for a workout that isn't the phone's tells the phone the
+  watch is behind: with no workout under way the watch is told that one
+  ended (and gets the end command); with another under way it is sent
+  that one's snapshot. Once per workout id.
+- While tracking, the Wear OS watch's foreground service asks for a
+  snapshot every 15 s; the Apple Watch's heart-rate watchdog already asks
+  every 10 s. The answer, ended or another workout, stops the session and
+  the sensor.
 
 ## Building and running
 

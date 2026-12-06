@@ -16,6 +16,7 @@ import '../gen/workout/v1/wearable.pb.dart';
 import '../services/first_workout.dart';
 import '../services/audio.dart';
 import '../logic/exercise_blocks.dart';
+import '../logic/heart_rate.dart';
 import '../logic/session_state.dart';
 import '../logic/set_labels.dart';
 import '../logic/weight_units.dart' show Dumbbells;
@@ -1485,7 +1486,8 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Samples already in the account, for the chart after a restart.
   void _mergeHeartRate(List<WorkoutHeartRatePoint> stored) {
-    for (final point in stored) {
+    // An older watch's 0 bpm may be in the account: never shown.
+    for (final point in plausibleHeartRate(stored)) {
       if (!_wearHeartRateSampleTimestamps.add(point.sampledAtMs.toInt())) {
         continue;
       }
@@ -1517,7 +1519,9 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
 
     final wasEmpty = _wearHeartRateSamples.isEmpty;
     var insertedAny = false;
-    for (final sample in batch.heartRate) {
+    // Nothing a heart can't give is kept: an older watch sends the sensor's
+    // 0 before its first reading.
+    for (final sample in plausibleHeartRate(batch.heartRate)) {
       if (!_wearHeartRateSampleTimestamps.add(sample.sampledAtMs.toInt())) {
         continue;
       }

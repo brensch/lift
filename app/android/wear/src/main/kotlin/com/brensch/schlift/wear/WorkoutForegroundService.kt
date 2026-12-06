@@ -16,10 +16,20 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.wear.ongoing.OngoingActivity
 import androidx.wear.ongoing.Status
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 class WorkoutForegroundService : Service() {
     private lateinit var heartRateStreamer: HeartRateStreamer
     private lateinit var exerciseSessionManager: WearExerciseSessionManager
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var liveCheck: Job? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -62,6 +72,7 @@ class WorkoutForegroundService : Service() {
     override fun onDestroy() {
         running = false
         stopWorkoutTracking()
+        scope.cancel()
         super.onDestroy()
     }
 
@@ -147,6 +158,9 @@ class WorkoutForegroundService : Service() {
 
     companion object {
         private const val CHANNEL_ID = "workout_tracking"
+
+        // How often a tracked workout is checked with the phone.
+        private const val LIVE_CHECK_MS = 15_000L
         private const val NOTIFICATION_ID = 1001
         private const val EXTRA_WORKOUT_LABEL = "extra_workout_label"
         private const val EXTRA_STATE_LABEL = "extra_state_label"
@@ -217,9 +231,36 @@ class WorkoutForegroundService : Service() {
         Log.i("SchliftWear", "Foreground service tracking workoutId=$workoutId")
         heartRateStreamer.start(workoutId)
         exerciseSessionManager.ensureSessionActive()
+        startLiveCheck()
+    }
+
+    /**
+     * While tracking, asks the phone now and then for its snapshot. The
+     * phone may have ended the workout (or started another) without the
+     * watch hearing: killed between recording the end and saying so. Its
+     * answer, no workout, an ended one or another, stops this one in
+     * PhoneMessages.takeSnapshot, the sensor and the exercise with it.
+     */
+    private fun startLiveCheck() {
+        if (liveCheck?.isActive == true) return
+        liveCheck =
+            scope.launch {
+                while (isActive) {
+                    delay(LIVE_CHECK_MS)
+                    runCatching {
+                        WearTransport.sendToPhone(
+                            applicationContext,
+                            WearTransport.WEAR_TO_PHONE_SNAPSHOT_REQUEST_PATH,
+                            ByteArray(0),
+                        )
+                    }.onFailure { Log.d("SchliftWear", "Live check not delivered", it) }
+                }
+            }
     }
 
     private fun stopWorkoutTracking() {
+        liveCheck?.cancel()
+        liveCheck = null
         heartRateStreamer.stop()
         exerciseSessionManager.endSessionIfActive()
         WearDataRepository.updateLatestBpm(null)

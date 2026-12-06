@@ -4,6 +4,7 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:schlift/gen/copy.dart';
 import 'package:schlift/gen/workout/v1/wearable.pb.dart';
+import 'package:schlift/logic/exercises.dart' show exerciseName;
 import 'package:schlift/providers/multiplayer_provider.dart';
 import 'package:schlift/services/grpc_client.dart';
 import 'package:schlift/services/multiplayer_service.dart';
@@ -96,6 +97,54 @@ void main() {
 
     await h.provider.answerQuick(first.id, QuickAnswer.QUICK_ANSWER_EASY);
     expect(snapshot().hasQuestion(), isFalse);
+  });
+
+  test('the question about a set just done comes before the next lift\'s '
+      'first time', () async {
+    // A new lifter's first workout: two lifts never done. The first's ramp
+    // set done in full asks how it went, while the set up next is the
+    // second lift's first, which waits on the phone.
+    await h.start(['deadlift', 'squat']);
+    final first = h.provider.doneTargetSet!;
+    expect(first.exercise, 'deadlift');
+    await h.provider.startSet(first.id);
+    await h.provider.completeSet(
+      first.id,
+      first.targetReps,
+      first.targetWeight,
+    );
+    expect(h.provider.questionSetId, first.id);
+    final next = h.provider.doneTargetSet!;
+    expect(next.exercise, 'squat');
+    expect(h.provider.firstTimeSetIds, contains(next.id));
+
+    final asking = WearableSnapshotBuilder.build(
+      workoutProvider: h.provider,
+      multiplayerProvider: multiplayer,
+      myUserId: 'me',
+    )!;
+    expect(asking.question.setId, first.id);
+    // The face is the asked set's: no "Open phone!" over its answers.
+    expect(asking.youCard.firstTime, isFalse);
+    expect(asking.youCard.firstTimeText, isEmpty);
+    expect(asking.youCard.exerciseName, exerciseName('deadlift'));
+    expect(asking.youCard.repsText, '${first.targetReps}');
+    expect(asking.circles.map((c) => c.setId), contains(first.id));
+    expect(asking.circles.map((c) => c.setId), isNot(contains(next.id)));
+    // And nothing on the watch starts the new lift's first set.
+    expect(asking.actions.map((a) => a.setId), isNot(contains(next.id)));
+
+    // Answered: the face is the set up next's.
+    await h.provider.answerQuick(first.id, QuickAnswer.QUICK_ANSWER_HARD);
+    final after = WearableSnapshotBuilder.build(
+      workoutProvider: h.provider,
+      multiplayerProvider: multiplayer,
+      myUserId: 'me',
+    )!;
+    expect(after.hasQuestion(), isFalse);
+    final up = h.provider.doneTargetSet!;
+    expect(after.youCard.exerciseName, exerciseName(up.exercise));
+    expect(after.youCard.firstTime, h.provider.firstTimeSetIds.contains(up.id));
   });
 
   test('a missed ramp set or the next set started: the usual card', () async {

@@ -1,12 +1,16 @@
 /// Heart rate from the watch: batches are taken once, samples kept in time
-/// order, and every sample heard while the workout ran reaches the account.
+/// order, every sample heard while the workout ran reaches the account, and
+/// no reading a heart can't give (a sensor's 0) is kept or shown.
 library;
 
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:schlift/gen/workout/v1/wearable.pb.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
+import 'package:schlift/logic/heart_rate.dart';
 import 'package:schlift/providers/workout_provider.dart';
+import 'package:schlift/screens/completed_workout_screen.dart';
+import 'package:schlift/services/grpc_client.dart';
 
 import '../support/provider_harness.dart';
 
@@ -96,5 +100,64 @@ void main() {
     // The watch resends what it never heard acked, with one new sample.
     reloaded.ingestWearHeartRateBatch(batch('a', [10, 20, 30]));
     expect(offsets(reloaded), [10, 20, 30]);
+  });
+
+  group('readings no heart gives', () {
+    WearSensorBatch readings(String id, Map<int, double> bpmAt) =>
+        WearSensorBatch(
+          batchId: id,
+          workoutId: workoutId,
+          heartRate: [
+            for (final MapEntry(key: o, value: bpm) in bpmAt.entries)
+              WorkoutHeartRatePoint(sampledAtMs: Int64(startMs + o), bpm: bpm),
+          ],
+        );
+
+    test('25 to 250 bpm is a heart\'s', () {
+      expect(isPlausibleBpm(0), isFalse);
+      expect(isPlausibleBpm(24.9), isFalse);
+      expect(isPlausibleBpm(25), isTrue);
+      expect(isPlausibleBpm(250), isTrue);
+      expect(isPlausibleBpm(250.1), isFalse);
+      expect(isPlausibleBpm(double.nan), isFalse);
+    });
+
+    test('a watch\'s 0 and nonsense are not taken', () async {
+      // An older watch sends the sensor's first reading, 0.
+      h.provider.ingestWearHeartRateBatch(
+        readings('a', {10: 0, 20: 12, 30: 96, 40: 400, 50: 131}),
+      );
+      expect(h.provider.wearHeartRateSamples.map((s) => s.bpm), [96, 131]);
+      expect(h.provider.latestBeat.value!.bpm, 131);
+      // A batch of nothing but a 0: nothing shown, nothing to save.
+      h.provider.ingestWearHeartRateBatch(readings('b', {60: 0}));
+      expect(h.provider.latestBeat.value!.bpm, 131);
+
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      await h.provider.endWorkout(fireEndedCallback: false);
+      expect(await stored(), [30, 50]);
+    });
+
+    test('a 0 an older app stored is not charted or counted', () async {
+      // Written straight to the account, as an app before this one did.
+      await h.service.appendWorkoutHeartRate(workoutId, [
+        WorkoutHeartRatePoint(sampledAtMs: Int64(startMs + 10), bpm: 0),
+        WorkoutHeartRatePoint(sampledAtMs: Int64(startMs + 20), bpm: 104),
+      ]);
+      final reloaded = WorkoutProvider(h.service, h.settings, sandbox: true);
+      addTearDown(reloaded.dispose);
+      await reloaded.loadActiveWorkout('test');
+      expect(reloaded.wearHeartRateSamples.map((s) => s.bpm), [104]);
+
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      await reloaded.endWorkout(fireEndedCallback: false);
+      // The summary's chart, Min and Avg read these.
+      final loaded = await loadCompletedWorkout(
+        h.service,
+        GrpcClient(host: '127.0.0.1', port: 1),
+        workoutId,
+      );
+      expect(loaded.heartRate.map((s) => s.bpm), [104]);
+    });
   });
 }

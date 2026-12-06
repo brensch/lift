@@ -885,7 +885,10 @@ private fun WorkoutScreens(
             clock = java.text.SimpleDateFormat("H:mm", java.util.Locale.getDefault()).format(java.util.Date(nowTick)),
             hasPlates = card.platesText.isNotEmpty(),
             plates = card.platesList,
-            firstTimeText = card.firstTimeText,
+            // A question about the set just done comes first: its answers
+            // in the weight row, even when the set up next waits on the
+            // phone (an older phone sends that one's card).
+            firstTimeText = if (question != null) "" else card.firstTimeText,
             answers = question?.answersList ?: emptyList(),
             held = question != null || justDone != null,
             ring = if (justDone != null) ringFill else null,
