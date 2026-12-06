@@ -111,6 +111,8 @@ pub struct Export {
     sessions: Vec<Session>,
     pub problems: Vec<String>,
     pub unit_given: bool,
+    /// What weights the file doesn't give a unit for were read as.
+    pub unit: AppWeightUnit,
 }
 
 /// Why an export can't be read at all.
@@ -159,6 +161,7 @@ pub fn read(csv: &str, unit: AppWeightUnit, utc_offset: i64) -> Result<Export, N
         sessions: Vec::new(),
         problems: Vec::new(),
         unit_given: false,
+        unit,
     };
     match source {
         Source::Strong => read_strong(&records, &columns, unit, utc_offset, &mut export),
@@ -1380,7 +1383,26 @@ pub fn preview(
         .filter(|s| !already_held(&held, s.start))
         .map(|s| s.start)
         .collect();
+    // The heaviest set of the workouts coming in, as the file writes it.
+    let heaviest = export
+        .sessions
+        .iter()
+        .filter(|s| !already_held(&held, s.start))
+        .flat_map(|s| &s.rows)
+        .filter(|r| r.reps > 0)
+        .max_by(|a, b| a.weight_lb.total_cmp(&b.weight_lb))
+        .filter(|r| r.weight_lb > 0.0);
+    let written = |lb: f32| {
+        if export.unit_given {
+            lb
+        } else {
+            lb / export.unit.to_lb(1.0)
+        }
+    };
     crate::pb::PreviewImportResponse {
+        heaviest_exercise: heaviest.map_or(String::new(), |r| r.exercise.clone()),
+        heaviest_weight: heaviest.map_or(0.0, |r| (written(r.weight_lb) * 100.0).round() / 100.0),
+        heaviest_reps: heaviest.map_or(0, |r| r.reps),
         source: export.source.key().to_string(),
         workouts: new,
         sets,

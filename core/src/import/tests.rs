@@ -595,6 +595,18 @@ fn stronglifts_through_the_api() {
     assert_eq!(preview.source, "stronglifts");
     assert_eq!((preview.workouts, preview.sets), (2, 14));
     assert!(!preview.unit_given);
+    // The heaviest set as written, whatever unit it was read in.
+    assert_eq!(preview.heaviest_exercise, "Deadlift");
+    assert_eq!((preview.heaviest_weight, preview.heaviest_reps), (155.0, 5));
+    let kg = call(&mut account, 1)
+        .view()
+        .preview_import(PreviewImportRequest {
+            csv: STRONGLIFTS.into(),
+            unit: WeightUnit::Kg as i32,
+            utc_offset_seconds: 0,
+        })
+        .unwrap();
+    assert_eq!(kg.heaviest_weight, 155.0);
     let matched: Vec<(&str, &str)> = preview
         .exercises
         .iter()

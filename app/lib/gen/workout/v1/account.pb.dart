@@ -212,6 +212,9 @@ class PreviewImportResponse extends $pb.GeneratedMessage {
     $core.Iterable<ImportedExercise>? exercises,
     $core.Iterable<$core.String>? problems,
     $core.bool? unitGiven,
+    $core.String? heaviestExercise,
+    $core.double? heaviestWeight,
+    $core.int? heaviestReps,
   }) {
     final result = create();
     if (source != null) result.source = source;
@@ -223,6 +226,9 @@ class PreviewImportResponse extends $pb.GeneratedMessage {
     if (exercises != null) result.exercises.addAll(exercises);
     if (problems != null) result.problems.addAll(problems);
     if (unitGiven != null) result.unitGiven = unitGiven;
+    if (heaviestExercise != null) result.heaviestExercise = heaviestExercise;
+    if (heaviestWeight != null) result.heaviestWeight = heaviestWeight;
+    if (heaviestReps != null) result.heaviestReps = heaviestReps;
     return result;
   }
 
@@ -249,6 +255,10 @@ class PreviewImportResponse extends $pb.GeneratedMessage {
         subBuilder: ImportedExercise.create)
     ..pPS(8, _omitFieldNames ? '' : 'problems')
     ..aOB(9, _omitFieldNames ? '' : 'unitGiven')
+    ..aOS(10, _omitFieldNames ? '' : 'heaviestExercise')
+    ..aD(11, _omitFieldNames ? '' : 'heaviestWeight',
+        fieldType: $pb.PbFieldType.OF)
+    ..aI(12, _omitFieldNames ? '' : 'heaviestReps')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -345,6 +355,35 @@ class PreviewImportResponse extends $pb.GeneratedMessage {
   $core.bool hasUnitGiven() => $_has(8);
   @$pb.TagNumber(9)
   void clearUnitGiven() => $_clearField(9);
+
+  /// Its heaviest set, its weight as the file writes it (in no unit): so
+  /// whoever picks the unit sees what each would make of it.
+  @$pb.TagNumber(10)
+  $core.String get heaviestExercise => $_getSZ(9);
+  @$pb.TagNumber(10)
+  set heaviestExercise($core.String value) => $_setString(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasHeaviestExercise() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearHeaviestExercise() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $core.double get heaviestWeight => $_getN(10);
+  @$pb.TagNumber(11)
+  set heaviestWeight($core.double value) => $_setFloat(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasHeaviestWeight() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearHeaviestWeight() => $_clearField(11);
+
+  @$pb.TagNumber(12)
+  $core.int get heaviestReps => $_getIZ(11);
+  @$pb.TagNumber(12)
+  set heaviestReps($core.int value) => $_setSignedInt32(11, value);
+  @$pb.TagNumber(12)
+  $core.bool hasHeaviestReps() => $_has(11);
+  @$pb.TagNumber(12)
+  void clearHeaviestReps() => $_clearField(12);
 }
 
 class ImportedExercise extends $pb.GeneratedMessage {

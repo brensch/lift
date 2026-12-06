@@ -15,6 +15,7 @@ import '../gen/workout/v1/account.pb.dart';
 import '../gen/workout/v1/settings.pb.dart' show WeightUnit;
 import '../logic/exercises.dart';
 import '../logic/utils.dart' show shortDate;
+import '../logic/weight_units.dart' show formatWeight, kilogramsToPounds;
 import '../providers/settings_provider.dart';
 import '../providers/workout_provider.dart';
 import '../theme/app_icons.dart';
@@ -261,6 +262,26 @@ class _OtherAppImportScreenState extends State<OtherAppImportScreen> {
     );
   }
 
+  /// The file's heaviest set were its weights in [unit], in the unit the
+  /// app shows: the wrong unit makes it plainly wrong.
+  String _heaviestAs(PreviewImportResponse p, WeightUnit unit) {
+    if (p.heaviestWeight <= 0) return '';
+    final pounds = unit == WeightUnit.WEIGHT_UNIT_KG
+        ? kilogramsToPounds(p.heaviestWeight)
+        : p.heaviestWeight;
+    return copy.appImport.unitHeaviest
+        .replaceAll('{exercise}', p.heaviestExercise)
+        .replaceAll(
+          '{weight}',
+          formatWeight(
+            pounds,
+            context.read<SettingsProvider>().weightUnit,
+            includeUnit: true,
+          ),
+        )
+        .replaceAll('{reps}', '${p.heaviestReps}');
+  }
+
   List<Widget> _previewRows(PreviewImportResponse p) {
     final c = copy.appImport;
     final t = context.tokens;
@@ -294,7 +315,7 @@ class _OtherAppImportScreenState extends State<OtherAppImportScreen> {
         ])
           PickRow(
             label: label,
-            sub: '',
+            sub: _heaviestAs(p, unit),
             selected: _unit == unit,
             onTap: _busy
                 ? null
