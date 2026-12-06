@@ -358,7 +358,7 @@ fn tools() -> Vec<Value> {
         json!({
             "name": "list_exercises",
             "title": "Find exercises",
-            "description": "Exercises the program can use, built-in and its own: key, name, equipment, weights (what one working set counts for each muscle it trains, most first: 1 a whole set), class, whether built in, which workouts use it, and any progression, params, scheme, measure, per_side or tempo it sets (left out when it doesn't); and the program's muscles (key, name, whether tracked). Filter by muscle, equipment (one or several), a name fragment or keys.",
+            "description": "Exercises the program can use, built-in and its own: key, name, equipment, weights (what one working set counts for each muscle it trains, most first: 1 a whole set), class, whether built in, which workouts use it, and any progression, params, scheme, measure, per_side, one_dumbbell or tempo it sets (left out when it doesn't); and the program's muscles (key, name, whether tracked). Filter by muscle, equipment (one or several), a name fragment or keys.",
             "inputSchema": schema(json!({
                 "muscle": { "type": "string", "description": "Trains this muscle (a key of the program's muscles, e.g. quads, rear_delts, or one of its own)" },
                 "primary_only": { "type": "boolean", "description": "With muscle: only lifts that train it most" },
@@ -1145,6 +1145,9 @@ fn exercises(program: &Program, arguments: &Value) -> Value {
             }
             if e.per_side {
                 out["per_side"] = json!(true);
+            }
+            if e.one_dumbbell {
+                out["one_dumbbell"] = json!(true);
             }
             if !e.tempo.is_empty() {
                 out["tempo"] = json!(e.tempo);

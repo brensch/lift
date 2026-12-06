@@ -221,6 +221,10 @@ Each one looks like this:
   bodyweight lift: its max is the most it has shown.
 - `per_side` (optional): the number is for each side (single-leg,
   single-arm work). The app says "each side".
+- `one_dumbbell` (optional, dumbbell lifts only): it is done with one
+  dumbbell (a goblet squat, a one-arm row), not a pair. A dumbbell lift's
+  weight is always one dumbbell's: a pair's is each dumbbell's, and the
+  app shows their total beside it; one dumbbell's is just that dumbbell.
 - `tempo` (optional): a short cue such as `"3-1-1"` or `"pause at the
   bottom"`, at most 20 characters. Shown with its sets, never timed.
 - `scheme` (optional): a name in `schemes` that lays out its sets, over its
@@ -676,13 +680,14 @@ The rest between two lifts of a group (`workouts.groups`) inside a round,
 For each of `barbell`, `dumbbell`, `machine`, `cable` and `bodyweight`:
 
 ```json
-"dumbbell": { "opener": { "lb": 20, "kg": 10 }, "step": { "lb": 5, "kg": 2 } }
+"dumbbell": { "opener": { "lb": 20, "kg": 10 }, "step": { "lb": 2.5, "kg": 2 } }
 ```
 
 - `opener`: the weight a lift never done starts the ramp at, in each unit's
   own scale. `null` on `barbell` means the empty bar.
 - `step`: the grid weights snap to and the increment progressions add, in
-  each unit's own scale. It must be over 0 for loaded equipment.
+  each unit's own scale. It must be over 0 for loaded equipment. A
+  dumbbell's opener and step are one dumbbell's.
 
 `plates`: the gym's barbell setup:
 

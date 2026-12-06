@@ -2101,6 +2101,7 @@ class ExercisePlan extends $pb.GeneratedMessage {
     EquipmentKind? equipment,
     $fixnum.Int64? lastPerformedAtMs,
     $core.double? step,
+    $core.bool? oneDumbbell,
   }) {
     final result = create();
     if (decision != null) result.decision = decision;
@@ -2108,6 +2109,7 @@ class ExercisePlan extends $pb.GeneratedMessage {
     if (equipment != null) result.equipment = equipment;
     if (lastPerformedAtMs != null) result.lastPerformedAtMs = lastPerformedAtMs;
     if (step != null) result.step = step;
+    if (oneDumbbell != null) result.oneDumbbell = oneDumbbell;
     return result;
   }
 
@@ -2131,6 +2133,7 @@ class ExercisePlan extends $pb.GeneratedMessage {
         enumValues: EquipmentKind.values)
     ..aInt64(5, _omitFieldNames ? '' : 'lastPerformedAtMs')
     ..aD(7, _omitFieldNames ? '' : 'step', fieldType: $pb.PbFieldType.OF)
+    ..aOB(9, _omitFieldNames ? '' : 'oneDumbbell')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2193,7 +2196,7 @@ class ExercisePlan extends $pb.GeneratedMessage {
   void clearLastPerformedAtMs() => $_clearField(5);
 
   /// One step of its weight (lb): what it goes up by. 0 for bodyweight,
-  /// which goes up in reps.
+  /// which goes up in reps. A dumbbell lift's is one dumbbell's.
   @$pb.TagNumber(7)
   $core.double get step => $_getN(4);
   @$pb.TagNumber(7)
@@ -2202,6 +2205,17 @@ class ExercisePlan extends $pb.GeneratedMessage {
   $core.bool hasStep() => $_has(4);
   @$pb.TagNumber(7)
   void clearStep() => $_clearField(7);
+
+  /// A dumbbell lift done with one dumbbell. Otherwise a dumbbell lift is a
+  /// pair, and its weight is each dumbbell's.
+  @$pb.TagNumber(9)
+  $core.bool get oneDumbbell => $_getBF(5);
+  @$pb.TagNumber(9)
+  set oneDumbbell($core.bool value) => $_setBool(5, value);
+  @$pb.TagNumber(9)
+  $core.bool hasOneDumbbell() => $_has(5);
+  @$pb.TagNumber(9)
+  void clearOneDumbbell() => $_clearField(9);
 }
 
 class StartWorkoutRequest extends $pb.GeneratedMessage {
@@ -10632,6 +10646,7 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     Measure? measure,
     $core.bool? perSide,
     $core.bool? builtin,
+    $core.bool? oneDumbbell,
   }) {
     final result = create();
     if (key != null) result.key = key;
@@ -10645,6 +10660,7 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     if (measure != null) result.measure = measure;
     if (perSide != null) result.perSide = perSide;
     if (builtin != null) result.builtin = builtin;
+    if (oneDumbbell != null) result.oneDumbbell = oneDumbbell;
     return result;
   }
 
@@ -10675,6 +10691,7 @@ class ExerciseInfo extends $pb.GeneratedMessage {
         enumValues: Measure.values)
     ..aOB(11, _omitFieldNames ? '' : 'perSide')
     ..aOB(12, _omitFieldNames ? '' : 'builtin')
+    ..aOB(14, _omitFieldNames ? '' : 'oneDumbbell')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -10790,6 +10807,16 @@ class ExerciseInfo extends $pb.GeneratedMessage {
   $core.bool hasBuiltin() => $_has(10);
   @$pb.TagNumber(12)
   void clearBuiltin() => $_clearField(12);
+
+  /// A dumbbell lift done with one dumbbell, not a pair.
+  @$pb.TagNumber(14)
+  $core.bool get oneDumbbell => $_getBF(11);
+  @$pb.TagNumber(14)
+  set oneDumbbell($core.bool value) => $_setBool(11, value);
+  @$pb.TagNumber(14)
+  $core.bool hasOneDumbbell() => $_has(11);
+  @$pb.TagNumber(14)
+  void clearOneDumbbell() => $_clearField(14);
 }
 
 class MuscleWeight extends $pb.GeneratedMessage {

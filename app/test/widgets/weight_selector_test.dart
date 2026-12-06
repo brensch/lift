@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:schlift/gen/copy.dart';
 import 'package:schlift/gen/workout/v1/settings.pb.dart' show WeightUnit;
 import 'package:schlift/logic/weight_units.dart';
 import 'package:schlift/providers/settings_provider.dart';
@@ -35,6 +36,7 @@ void main() {
     required double weightLb,
     required double stepLb,
     bool barbell = true,
+    Dumbbells dumbbells = Dumbbells.none,
     WeightUnit unit = WeightUnit.WEIGHT_UNIT_LB,
   }) async {
     tester.view.physicalSize = const Size(412 * 3, 900 * 3);
@@ -55,6 +57,7 @@ void main() {
                 weightLb: weight,
                 stepLb: stepLb,
                 barbell: barbell,
+                dumbbells: dumbbells,
                 onChanged: (lb) {
                   given.add(lb);
                   setState(() => weight = lb);
@@ -98,6 +101,42 @@ void main() {
     final given = await pump(tester, weightLb: 10, stepLb: 5, barbell: false);
     await tap(tester, '−25');
     expect(given.last, 0);
+  });
+
+  testWidgets('a pair of dumbbells: each dumbbell\'s weight, stepping 2.5, '
+      'with the pair\'s total', (tester) async {
+    final given = await pump(
+      tester,
+      weightLb: 20,
+      stepLb: 2.5,
+      barbell: false,
+      dumbbells: Dumbbells.pair,
+    );
+    expect(find.text(copy.weightPicker.eachDumbbell), findsOneWidget);
+    expect(find.text(copy.weightPicker.oneDumbbell), findsNothing);
+    expect(find.text('40 lb total'), findsOneWidget);
+    await tap(tester, '+2.5');
+    await tap(tester, '+2.5');
+    await tap(tester, '−2.5');
+    expect(given, [22.5, 25, 22.5]);
+    expect(find.text('22.5'), findsOneWidget);
+    expect(find.text('45 lb total'), findsOneWidget);
+  });
+
+  testWidgets('one dumbbell: its weight, and no total', (tester) async {
+    final given = await pump(
+      tester,
+      weightLb: 35,
+      stepLb: 2.5,
+      barbell: false,
+      dumbbells: Dumbbells.one,
+    );
+    expect(find.text(copy.weightPicker.oneDumbbell), findsOneWidget);
+    expect(find.text(copy.weightPicker.eachDumbbell), findsNothing);
+    expect(find.textContaining('total'), findsNothing);
+    await tap(tester, '+2.5');
+    expect(given, [37.5]);
+    expect(find.text('37.5'), findsOneWidget);
   });
 
   testWidgets('in kilograms it steps kilograms and gives out pounds', (

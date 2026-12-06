@@ -12,3 +12,4 @@
 - Assistants connected to Schlift can follow your workout live as you train.
 - The heart rate line is coloured by the right zone again; it showed red for zone 2.
 - On the Heart page the watch button is its icon alone beside your heart rate, and the number shrinks to fit rather than run under the zone on a narrow phone or with large text.
+- Dumbbell weights step by 2.5 lb instead of 5, and the weight picker says the number is for each dumbbell and shows the pair's total; lifts done with one dumbbell, like a goblet squat or a one-arm row, say so instead.

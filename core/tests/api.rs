@@ -801,6 +801,34 @@ mod the_walk {
         assert!(after.reps < 7 || after.weight < 200.0);
     }
 
+    /// A dumbbell's weight is one dumbbell's, and it steps by 2.5 lb: a
+    /// lift past the top of its range goes up by that, not 5. Each plan
+    /// says whether it is done with one dumbbell or a pair.
+    #[test]
+    fn dumbbells_step_by_two_and_a_half_pounds_each() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let view = |app: &App, exercise| app.view().exercise_plan(exercise);
+        assert_eq!(view(&app, "lateral_raise").step, 2.5);
+        assert_eq!(view(&app, "squat").step, 5.0);
+        import_session(
+            &mut app,
+            "lateral_raise",
+            20.0,
+            12,
+            &[12, 12, 12],
+            NOW - 2 * DAY,
+        );
+        assert_eq!(plan(&app, "lateral_raise").weight, 22.5, "one step up");
+        assert!(
+            view(&app, "goblet_squat").one_dumbbell,
+            "held in both hands"
+        );
+        assert!(view(&app, "dumbbell_row").one_dumbbell, "one arm");
+        assert!(!view(&app, "dumbbell_bench_press").one_dumbbell, "a pair");
+        assert!(!view(&app, "squat").one_dumbbell, "not a dumbbell lift");
+    }
+
     /// Each plan carries the lift's step: the plate pair for a barbell, the
     /// dumbbell rack's step, none for bodyweight.
     #[test]
@@ -3706,6 +3734,7 @@ mod programs {
             name: "Zercher Squat".into(),
             short_name: "Zercher".into(),
             equipment: schlift_core::program::EquipmentStyle::Barbell,
+            one_dumbbell: false,
             weights: [("quads".to_string(), 1.0), ("glutes".to_string(), 0.5)].into(),
             class: "heavy".into(),
             progression: Some("lp".into()),

@@ -12,6 +12,12 @@ impl Program {
         self.exercise_or_unknown(key).equipment
     }
 
+    /// Done with one dumbbell, not a pair (see `ExerciseDef::one_dumbbell`).
+    pub fn one_dumbbell(&self, key: &str) -> bool {
+        let def = self.exercise_or_unknown(key);
+        def.equipment == EquipmentStyle::Dumbbell && def.one_dumbbell
+    }
+
     pub fn is_bodyweight(&self, key: &str) -> bool {
         self.equipment_of(key) == EquipmentStyle::Bodyweight
     }

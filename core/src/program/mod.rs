@@ -107,6 +107,11 @@ pub struct ExerciseDef {
     pub name: String,
     pub short_name: String,
     pub equipment: EquipmentStyle,
+    /// A dumbbell lift done with one dumbbell (a goblet squat, a one-arm
+    /// row), not a pair. Its weight is that dumbbell's either way: a pair's
+    /// is each dumbbell's, so the app shows a pair's total as twice it.
+    #[serde(default, skip_serializing_if = "crate::is_default")]
+    pub one_dumbbell: bool,
     /// What one working set counts for each muscle it trains, by the
     /// muscle's key: 1 is a whole set, 0.5 half of one.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -866,6 +871,7 @@ fn unknown_exercise() -> &'static ExerciseDef {
         name: String::new(),
         short_name: String::new(),
         equipment: EquipmentStyle::Machine,
+        one_dumbbell: false,
         weights: BTreeMap::new(),
         class: String::new(),
         progression: None,
