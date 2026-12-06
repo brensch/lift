@@ -18,9 +18,7 @@ void main() {
       '2024-03-04 18:00:00,Push,1h,Strict Military Press (Barbell),1,95,5,0,0,,,\n'
       '2024-03-04 18:00:00,Push,1h,Kettle bell tilt,1,20,10,0,0,,,\n';
 
-  testWidgets('a waiting lift counted as one of the person\'s', (
-    tester,
-  ) async {
+  testWidgets('a waiting lift counted as one of the person\'s', (tester) async {
     final h = (await tester.runAsync(() async {
       final h = await ProviderHarness.boot();
       final preview = await h.provider.previewImport(

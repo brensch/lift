@@ -52,10 +52,11 @@ class _SortLiftsScreenState extends State<SortLiftsScreen> {
   /// A name's words that say what the lift is: not its equipment, which
   /// the other app puts in brackets.
   static Set<String> _words(String name) => {
-    for (final w in name
-        .toLowerCase()
-        .replaceAll(RegExp(r'\(.*?\)'), ' ')
-        .split(RegExp(r'[^a-z0-9]+')))
+    for (final w
+        in name
+            .toLowerCase()
+            .replaceAll(RegExp(r'\(.*?\)'), ' ')
+            .split(RegExp(r'[^a-z0-9]+')))
       if (w.length > 2 && !_equipmentWords.contains(w)) w,
   };
 
@@ -77,7 +78,6 @@ class _SortLiftsScreenState extends State<SortLiftsScreen> {
   /// Unspecified is reps, so equal measures are equal values.
   static bool _sameMeasure(CatalogExercise a, CatalogExercise b) =>
       a.measure == b.measure;
-
 
   Future<void> _sort(CatalogExercise lift, String into) async {
     final c = copy.sortLifts;
@@ -154,9 +154,7 @@ class _SortLiftsScreenState extends State<SortLiftsScreen> {
                 final key = await pickLift(
                   context,
                   where: (e) =>
-                      !e.unsorted &&
-                      e.key != lift.key &&
-                      _sameMeasure(e, lift),
+                      !e.unsorted && e.key != lift.key && _sameMeasure(e, lift),
                 );
                 if (key != null && context.mounted) {
                   Navigator.pop(context, key);
@@ -211,8 +209,7 @@ class _SortLiftsScreenState extends State<SortLiftsScreen> {
                       '{muscles}',
                       lift.muscles.map(muscleName).join(', '),
                     ),
-                  for (final m in _maybe(lift))
-                    '${c.maybeHeading}: ${m.name}',
+                  for (final m in _maybe(lift)) '${c.maybeHeading}: ${m.name}',
                 ].join('\n'),
                 onTap: _busy ? null : () => _choose(lift),
               ),
