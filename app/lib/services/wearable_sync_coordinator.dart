@@ -243,6 +243,7 @@ class WearableSyncCoordinator {
     _lastPublishedSnapshotKey = null;
     await _bridgeService.publishSnapshot(
       WearWorkoutSnapshot(
+        wireVersion: WearableSnapshotBuilder.wireVersion,
         workoutId: workoutId,
         state: WorkoutState.WORKOUT_STATE_ALL_DONE,
         emittedAtMs: Int64(DateTime.now().millisecondsSinceEpoch),

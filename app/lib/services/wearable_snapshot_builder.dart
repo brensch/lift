@@ -29,6 +29,12 @@ import '../screens/workout/section_workout.dart';
 import '../screens/workout/set_circle.dart';
 
 class WearableSnapshotBuilder {
+  /// What the snapshot's fields mean (`WearWorkoutSnapshot.wire_version`): the
+  /// watches show only a snapshot of the version they know, and ask for an
+  /// update otherwise. Raise it, and the watches' with it, only for a change
+  /// that can't be a new field.
+  static const wireVersion = 1;
+
   static WearWorkoutSnapshot? build({
     required WorkoutProvider workoutProvider,
     required MultiplayerProvider multiplayerProvider,
@@ -58,6 +64,7 @@ class WearableSnapshotBuilder {
     final elapsedSeconds = _elapsedMs(workout, nowMs) ~/ 1000;
 
     final snapshot = WearWorkoutSnapshot(
+      wireVersion: wireVersion,
       workoutId: workout.id,
       emittedAtMs: Int64(nowMs),
       state: isEnded

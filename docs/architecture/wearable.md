@@ -213,6 +213,23 @@ clock that is set or drifts be followed.
 separate diagnostic: the watch's clock reading with the send and receive
 times, and a midpoint estimate of the difference.
 
+## A phone and a watch on different versions
+
+Play ships the phone and Wear OS apps apart, and a watch app can lag its
+iPhone's too, so either side may run the older version for hours or days.
+Each snapshot says what its fields mean (`wire_version`, the phone's
+`WearableSnapshotBuilder.wireVersion`); a watch shows only a snapshot of
+the version it knows (`WearProtocol.kt`, `WearProtocol` in
+`PhoneConnector.swift`). For any other, a workout's screen is "Update
+Schlift on your phone" (or "on this watch"), and the watch sends that phone
+no taps and keeps no rest alert. A field never changes its meaning or unit
+in place: a change is a new field number and the old one is reserved, so an
+older watch reads nothing there rather than something wrong. (Before 1.0
+the times were seconds at 4, 6, 15 and 16, and 1.0 put milliseconds at the
+same numbers, so each side read the other's times 1000 times off; they
+moved to 25 to 28.) Intents' tap times are checked on the phone
+(`_tapMs`): one far from now is taken as now.
+
 ## Ending a workout
 
 Ending from the phone is the awkward case: the phone **cannot** stop the watch's

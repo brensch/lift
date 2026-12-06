@@ -37,6 +37,8 @@ BPM = 141
 # the plate sheet's slide in.
 SETTLE = 6
 WEAR_ACTIVITY = "com.brensch.schlift.debug/com.brensch.schlift.wear.MainActivity"
+# The snapshot version the watches read (WearableSnapshotBuilder.wireVersion).
+WIRE_VERSION = 1
 WEAR_RECEIVER = "com.brensch.schlift.debug/com.brensch.schlift.wear.DebugSnapshotReceiver"
 # The weight on the 454 px round Wear face: a tap there opens the plates.
 WEAR_WEIGHT_TAP = (130, 316)
@@ -69,7 +71,8 @@ def bench(
 ) -> str:
     """Bench Press, set `set_no` of 4: 135 lb for 8, 27 minutes in."""
     fields = "\n".join(f"{k}: {v}" for k, v in times.items())  # unix ms
-    return f"""workout_id: "store"
+    return f"""wire_version: {WIRE_VERSION}
+workout_id: "store"
 emitted_at_ms: {now * 1000}
 state: WORKOUT_STATE_{state}
 workout_started_at_ms: {(now - 27 * 60) * 1000}
@@ -93,7 +96,8 @@ actions {{ type: WEAR_ACTION_TYPE_END_WORKOUT label: "End workout" }}
 
 def squat_plates(now: int) -> str:
     """Squat at 205 lb, the plates open: 45, 25 and 10 a side."""
-    return f"""workout_id: "store"
+    return f"""wire_version: {WIRE_VERSION}
+workout_id: "store"
 emitted_at_ms: {now * 1000}
 state: WORKOUT_STATE_LIFTING
 workout_started_at_ms: {(now - 12 * 60) * 1000}

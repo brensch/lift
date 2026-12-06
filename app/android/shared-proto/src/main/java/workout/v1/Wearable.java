@@ -5533,6 +5533,20 @@ public final class Wearable {
       com.google.protobuf.MessageLiteOrBuilder {
 
     /**
+     * <pre>
+     * What this snapshot's fields mean, in the version the phone that sent
+     * it knows. A watch shows only a snapshot of the version it knows, and
+     * for any other asks for the phone or the watch app to be updated, rather
+     * than read a field as something it no longer is. Bumped only when a
+     * change can't be a new field. 0 (unset): a phone from before it.
+     * </pre>
+     *
+     * <code>int32 wire_version = 29 [json_name = "wireVersion"];</code>
+     * @return The wireVersion.
+     */
+    int getWireVersion();
+
+    /**
      * <code>string workout_id = 1 [json_name = "workoutId"];</code>
      * @return The workoutId.
      */
@@ -5569,7 +5583,14 @@ public final class Wearable {
     workout.v1.WorkoutOuterClass.WorkoutState getState();
 
     /**
-     * <code>int64 workout_started_at_ms = 4 [json_name = "workoutStartedAtMs"];</code>
+     * <pre>
+     * The times are unix ms on the phone's clock. Until 1.0 they were
+     * seconds at 4, 6, 15 and 16, and 1.0 sent ms at those same numbers, so
+     * a watch and a phone on either side of it read each other's times 1000
+     * times off; they moved here, and those numbers are never used again.
+     * </pre>
+     *
+     * <code>int64 workout_started_at_ms = 25 [json_name = "workoutStartedAtMs"];</code>
      * @return The workoutStartedAtMs.
      */
     long getWorkoutStartedAtMs();
@@ -5579,7 +5600,7 @@ public final class Wearable {
      * RESTING counts down to it, YAPPING counts up from it
      * </pre>
      *
-     * <code>int64 rest_until_ms = 6 [json_name = "restUntilMs"];</code>
+     * <code>int64 rest_until_ms = 26 [json_name = "restUntilMs"];</code>
      * @return The restUntilMs.
      */
     long getRestUntilMs();
@@ -5589,7 +5610,7 @@ public final class Wearable {
      * LIFTING counts up from it
      * </pre>
      *
-     * <code>int64 lifting_started_at_ms = 15 [json_name = "liftingStartedAtMs"];</code>
+     * <code>int64 lifting_started_at_ms = 27 [json_name = "liftingStartedAtMs"];</code>
      * @return The liftingStartedAtMs.
      */
     long getLiftingStartedAtMs();
@@ -5640,10 +5661,10 @@ public final class Wearable {
 
     /**
      * <pre>
-     * unix ms: when the latest done set ended; rest drains from it
+     * when the latest done set ended; rest drains from it
      * </pre>
      *
-     * <code>int64 last_set_ended_at_ms = 16 [json_name = "lastSetEndedAtMs"];</code>
+     * <code>int64 last_set_ended_at_ms = 28 [json_name = "lastSetEndedAtMs"];</code>
      * @return The lastSetEndedAtMs.
      */
     long getLastSetEndedAtMs();
@@ -5778,6 +5799,56 @@ public final class Wearable {
       upNextText_ = "";
       upNextEmoji_ = "";
     }
+    public static final int WIRE_VERSION_FIELD_NUMBER = 29;
+    private int wireVersion_;
+    /**
+     * <pre>
+     * What this snapshot's fields mean, in the version the phone that sent
+     * it knows. A watch shows only a snapshot of the version it knows, and
+     * for any other asks for the phone or the watch app to be updated, rather
+     * than read a field as something it no longer is. Bumped only when a
+     * change can't be a new field. 0 (unset): a phone from before it.
+     * </pre>
+     *
+     * <code>int32 wire_version = 29 [json_name = "wireVersion"];</code>
+     * @return The wireVersion.
+     */
+    @java.lang.Override
+    public int getWireVersion() {
+      return wireVersion_;
+    }
+    /**
+     * <pre>
+     * What this snapshot's fields mean, in the version the phone that sent
+     * it knows. A watch shows only a snapshot of the version it knows, and
+     * for any other asks for the phone or the watch app to be updated, rather
+     * than read a field as something it no longer is. Bumped only when a
+     * change can't be a new field. 0 (unset): a phone from before it.
+     * </pre>
+     *
+     * <code>int32 wire_version = 29 [json_name = "wireVersion"];</code>
+     * @param value The wireVersion to set.
+     */
+    private void setWireVersion(int value) {
+      
+      wireVersion_ = value;
+    }
+    /**
+     * <pre>
+     * What this snapshot's fields mean, in the version the phone that sent
+     * it knows. A watch shows only a snapshot of the version it knows, and
+     * for any other asks for the phone or the watch app to be updated, rather
+     * than read a field as something it no longer is. Bumped only when a
+     * change can't be a new field. 0 (unset): a phone from before it.
+     * </pre>
+     *
+     * <code>int32 wire_version = 29 [json_name = "wireVersion"];</code>
+     */
+    private void clearWireVersion() {
+      
+      wireVersion_ = 0;
+    }
+
     public static final int WORKOUT_ID_FIELD_NUMBER = 1;
     private java.lang.String workoutId_;
     /**
@@ -5914,10 +5985,17 @@ public final class Wearable {
       state_ = 0;
     }
 
-    public static final int WORKOUT_STARTED_AT_MS_FIELD_NUMBER = 4;
+    public static final int WORKOUT_STARTED_AT_MS_FIELD_NUMBER = 25;
     private long workoutStartedAtMs_;
     /**
-     * <code>int64 workout_started_at_ms = 4 [json_name = "workoutStartedAtMs"];</code>
+     * <pre>
+     * The times are unix ms on the phone's clock. Until 1.0 they were
+     * seconds at 4, 6, 15 and 16, and 1.0 sent ms at those same numbers, so
+     * a watch and a phone on either side of it read each other's times 1000
+     * times off; they moved here, and those numbers are never used again.
+     * </pre>
+     *
+     * <code>int64 workout_started_at_ms = 25 [json_name = "workoutStartedAtMs"];</code>
      * @return The workoutStartedAtMs.
      */
     @java.lang.Override
@@ -5925,7 +6003,14 @@ public final class Wearable {
       return workoutStartedAtMs_;
     }
     /**
-     * <code>int64 workout_started_at_ms = 4 [json_name = "workoutStartedAtMs"];</code>
+     * <pre>
+     * The times are unix ms on the phone's clock. Until 1.0 they were
+     * seconds at 4, 6, 15 and 16, and 1.0 sent ms at those same numbers, so
+     * a watch and a phone on either side of it read each other's times 1000
+     * times off; they moved here, and those numbers are never used again.
+     * </pre>
+     *
+     * <code>int64 workout_started_at_ms = 25 [json_name = "workoutStartedAtMs"];</code>
      * @param value The workoutStartedAtMs to set.
      */
     private void setWorkoutStartedAtMs(long value) {
@@ -5933,21 +6018,28 @@ public final class Wearable {
       workoutStartedAtMs_ = value;
     }
     /**
-     * <code>int64 workout_started_at_ms = 4 [json_name = "workoutStartedAtMs"];</code>
+     * <pre>
+     * The times are unix ms on the phone's clock. Until 1.0 they were
+     * seconds at 4, 6, 15 and 16, and 1.0 sent ms at those same numbers, so
+     * a watch and a phone on either side of it read each other's times 1000
+     * times off; they moved here, and those numbers are never used again.
+     * </pre>
+     *
+     * <code>int64 workout_started_at_ms = 25 [json_name = "workoutStartedAtMs"];</code>
      */
     private void clearWorkoutStartedAtMs() {
       
       workoutStartedAtMs_ = 0L;
     }
 
-    public static final int REST_UNTIL_MS_FIELD_NUMBER = 6;
+    public static final int REST_UNTIL_MS_FIELD_NUMBER = 26;
     private long restUntilMs_;
     /**
      * <pre>
      * RESTING counts down to it, YAPPING counts up from it
      * </pre>
      *
-     * <code>int64 rest_until_ms = 6 [json_name = "restUntilMs"];</code>
+     * <code>int64 rest_until_ms = 26 [json_name = "restUntilMs"];</code>
      * @return The restUntilMs.
      */
     @java.lang.Override
@@ -5959,7 +6051,7 @@ public final class Wearable {
      * RESTING counts down to it, YAPPING counts up from it
      * </pre>
      *
-     * <code>int64 rest_until_ms = 6 [json_name = "restUntilMs"];</code>
+     * <code>int64 rest_until_ms = 26 [json_name = "restUntilMs"];</code>
      * @param value The restUntilMs to set.
      */
     private void setRestUntilMs(long value) {
@@ -5971,21 +6063,21 @@ public final class Wearable {
      * RESTING counts down to it, YAPPING counts up from it
      * </pre>
      *
-     * <code>int64 rest_until_ms = 6 [json_name = "restUntilMs"];</code>
+     * <code>int64 rest_until_ms = 26 [json_name = "restUntilMs"];</code>
      */
     private void clearRestUntilMs() {
       
       restUntilMs_ = 0L;
     }
 
-    public static final int LIFTING_STARTED_AT_MS_FIELD_NUMBER = 15;
+    public static final int LIFTING_STARTED_AT_MS_FIELD_NUMBER = 27;
     private long liftingStartedAtMs_;
     /**
      * <pre>
      * LIFTING counts up from it
      * </pre>
      *
-     * <code>int64 lifting_started_at_ms = 15 [json_name = "liftingStartedAtMs"];</code>
+     * <code>int64 lifting_started_at_ms = 27 [json_name = "liftingStartedAtMs"];</code>
      * @return The liftingStartedAtMs.
      */
     @java.lang.Override
@@ -5997,7 +6089,7 @@ public final class Wearable {
      * LIFTING counts up from it
      * </pre>
      *
-     * <code>int64 lifting_started_at_ms = 15 [json_name = "liftingStartedAtMs"];</code>
+     * <code>int64 lifting_started_at_ms = 27 [json_name = "liftingStartedAtMs"];</code>
      * @param value The liftingStartedAtMs to set.
      */
     private void setLiftingStartedAtMs(long value) {
@@ -6009,7 +6101,7 @@ public final class Wearable {
      * LIFTING counts up from it
      * </pre>
      *
-     * <code>int64 lifting_started_at_ms = 15 [json_name = "liftingStartedAtMs"];</code>
+     * <code>int64 lifting_started_at_ms = 27 [json_name = "liftingStartedAtMs"];</code>
      */
     private void clearLiftingStartedAtMs() {
       
@@ -6222,14 +6314,14 @@ public final class Wearable {
       
     }
 
-    public static final int LAST_SET_ENDED_AT_MS_FIELD_NUMBER = 16;
+    public static final int LAST_SET_ENDED_AT_MS_FIELD_NUMBER = 28;
     private long lastSetEndedAtMs_;
     /**
      * <pre>
-     * unix ms: when the latest done set ended; rest drains from it
+     * when the latest done set ended; rest drains from it
      * </pre>
      *
-     * <code>int64 last_set_ended_at_ms = 16 [json_name = "lastSetEndedAtMs"];</code>
+     * <code>int64 last_set_ended_at_ms = 28 [json_name = "lastSetEndedAtMs"];</code>
      * @return The lastSetEndedAtMs.
      */
     @java.lang.Override
@@ -6238,10 +6330,10 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * unix ms: when the latest done set ended; rest drains from it
+     * when the latest done set ended; rest drains from it
      * </pre>
      *
-     * <code>int64 last_set_ended_at_ms = 16 [json_name = "lastSetEndedAtMs"];</code>
+     * <code>int64 last_set_ended_at_ms = 28 [json_name = "lastSetEndedAtMs"];</code>
      * @param value The lastSetEndedAtMs to set.
      */
     private void setLastSetEndedAtMs(long value) {
@@ -6250,10 +6342,10 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * unix ms: when the latest done set ended; rest drains from it
+     * when the latest done set ended; rest drains from it
      * </pre>
      *
-     * <code>int64 last_set_ended_at_ms = 16 [json_name = "lastSetEndedAtMs"];</code>
+     * <code>int64 last_set_ended_at_ms = 28 [json_name = "lastSetEndedAtMs"];</code>
      */
     private void clearLastSetEndedAtMs() {
       
@@ -6801,6 +6893,58 @@ public final class Wearable {
 
 
       /**
+       * <pre>
+       * What this snapshot's fields mean, in the version the phone that sent
+       * it knows. A watch shows only a snapshot of the version it knows, and
+       * for any other asks for the phone or the watch app to be updated, rather
+       * than read a field as something it no longer is. Bumped only when a
+       * change can't be a new field. 0 (unset): a phone from before it.
+       * </pre>
+       *
+       * <code>int32 wire_version = 29 [json_name = "wireVersion"];</code>
+       * @return The wireVersion.
+       */
+      @java.lang.Override
+      public int getWireVersion() {
+        return instance.getWireVersion();
+      }
+      /**
+       * <pre>
+       * What this snapshot's fields mean, in the version the phone that sent
+       * it knows. A watch shows only a snapshot of the version it knows, and
+       * for any other asks for the phone or the watch app to be updated, rather
+       * than read a field as something it no longer is. Bumped only when a
+       * change can't be a new field. 0 (unset): a phone from before it.
+       * </pre>
+       *
+       * <code>int32 wire_version = 29 [json_name = "wireVersion"];</code>
+       * @param value The wireVersion to set.
+       * @return This builder for chaining.
+       */
+      public Builder setWireVersion(int value) {
+        copyOnWrite();
+        instance.setWireVersion(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * What this snapshot's fields mean, in the version the phone that sent
+       * it knows. A watch shows only a snapshot of the version it knows, and
+       * for any other asks for the phone or the watch app to be updated, rather
+       * than read a field as something it no longer is. Bumped only when a
+       * change can't be a new field. 0 (unset): a phone from before it.
+       * </pre>
+       *
+       * <code>int32 wire_version = 29 [json_name = "wireVersion"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearWireVersion() {
+        copyOnWrite();
+        instance.clearWireVersion();
+        return this;
+      }
+
+      /**
        * <code>string workout_id = 1 [json_name = "workoutId"];</code>
        * @return The workoutId.
        */
@@ -6945,7 +7089,14 @@ public final class Wearable {
       }
 
       /**
-       * <code>int64 workout_started_at_ms = 4 [json_name = "workoutStartedAtMs"];</code>
+       * <pre>
+       * The times are unix ms on the phone's clock. Until 1.0 they were
+       * seconds at 4, 6, 15 and 16, and 1.0 sent ms at those same numbers, so
+       * a watch and a phone on either side of it read each other's times 1000
+       * times off; they moved here, and those numbers are never used again.
+       * </pre>
+       *
+       * <code>int64 workout_started_at_ms = 25 [json_name = "workoutStartedAtMs"];</code>
        * @return The workoutStartedAtMs.
        */
       @java.lang.Override
@@ -6953,7 +7104,14 @@ public final class Wearable {
         return instance.getWorkoutStartedAtMs();
       }
       /**
-       * <code>int64 workout_started_at_ms = 4 [json_name = "workoutStartedAtMs"];</code>
+       * <pre>
+       * The times are unix ms on the phone's clock. Until 1.0 they were
+       * seconds at 4, 6, 15 and 16, and 1.0 sent ms at those same numbers, so
+       * a watch and a phone on either side of it read each other's times 1000
+       * times off; they moved here, and those numbers are never used again.
+       * </pre>
+       *
+       * <code>int64 workout_started_at_ms = 25 [json_name = "workoutStartedAtMs"];</code>
        * @param value The workoutStartedAtMs to set.
        * @return This builder for chaining.
        */
@@ -6963,7 +7121,14 @@ public final class Wearable {
         return this;
       }
       /**
-       * <code>int64 workout_started_at_ms = 4 [json_name = "workoutStartedAtMs"];</code>
+       * <pre>
+       * The times are unix ms on the phone's clock. Until 1.0 they were
+       * seconds at 4, 6, 15 and 16, and 1.0 sent ms at those same numbers, so
+       * a watch and a phone on either side of it read each other's times 1000
+       * times off; they moved here, and those numbers are never used again.
+       * </pre>
+       *
+       * <code>int64 workout_started_at_ms = 25 [json_name = "workoutStartedAtMs"];</code>
        * @return This builder for chaining.
        */
       public Builder clearWorkoutStartedAtMs() {
@@ -6977,7 +7142,7 @@ public final class Wearable {
        * RESTING counts down to it, YAPPING counts up from it
        * </pre>
        *
-       * <code>int64 rest_until_ms = 6 [json_name = "restUntilMs"];</code>
+       * <code>int64 rest_until_ms = 26 [json_name = "restUntilMs"];</code>
        * @return The restUntilMs.
        */
       @java.lang.Override
@@ -6989,7 +7154,7 @@ public final class Wearable {
        * RESTING counts down to it, YAPPING counts up from it
        * </pre>
        *
-       * <code>int64 rest_until_ms = 6 [json_name = "restUntilMs"];</code>
+       * <code>int64 rest_until_ms = 26 [json_name = "restUntilMs"];</code>
        * @param value The restUntilMs to set.
        * @return This builder for chaining.
        */
@@ -7003,7 +7168,7 @@ public final class Wearable {
        * RESTING counts down to it, YAPPING counts up from it
        * </pre>
        *
-       * <code>int64 rest_until_ms = 6 [json_name = "restUntilMs"];</code>
+       * <code>int64 rest_until_ms = 26 [json_name = "restUntilMs"];</code>
        * @return This builder for chaining.
        */
       public Builder clearRestUntilMs() {
@@ -7017,7 +7182,7 @@ public final class Wearable {
        * LIFTING counts up from it
        * </pre>
        *
-       * <code>int64 lifting_started_at_ms = 15 [json_name = "liftingStartedAtMs"];</code>
+       * <code>int64 lifting_started_at_ms = 27 [json_name = "liftingStartedAtMs"];</code>
        * @return The liftingStartedAtMs.
        */
       @java.lang.Override
@@ -7029,7 +7194,7 @@ public final class Wearable {
        * LIFTING counts up from it
        * </pre>
        *
-       * <code>int64 lifting_started_at_ms = 15 [json_name = "liftingStartedAtMs"];</code>
+       * <code>int64 lifting_started_at_ms = 27 [json_name = "liftingStartedAtMs"];</code>
        * @param value The liftingStartedAtMs to set.
        * @return This builder for chaining.
        */
@@ -7043,7 +7208,7 @@ public final class Wearable {
        * LIFTING counts up from it
        * </pre>
        *
-       * <code>int64 lifting_started_at_ms = 15 [json_name = "liftingStartedAtMs"];</code>
+       * <code>int64 lifting_started_at_ms = 27 [json_name = "liftingStartedAtMs"];</code>
        * @return This builder for chaining.
        */
       public Builder clearLiftingStartedAtMs() {
@@ -7274,10 +7439,10 @@ public final class Wearable {
 
       /**
        * <pre>
-       * unix ms: when the latest done set ended; rest drains from it
+       * when the latest done set ended; rest drains from it
        * </pre>
        *
-       * <code>int64 last_set_ended_at_ms = 16 [json_name = "lastSetEndedAtMs"];</code>
+       * <code>int64 last_set_ended_at_ms = 28 [json_name = "lastSetEndedAtMs"];</code>
        * @return The lastSetEndedAtMs.
        */
       @java.lang.Override
@@ -7286,10 +7451,10 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * unix ms: when the latest done set ended; rest drains from it
+       * when the latest done set ended; rest drains from it
        * </pre>
        *
-       * <code>int64 last_set_ended_at_ms = 16 [json_name = "lastSetEndedAtMs"];</code>
+       * <code>int64 last_set_ended_at_ms = 28 [json_name = "lastSetEndedAtMs"];</code>
        * @param value The lastSetEndedAtMs to set.
        * @return This builder for chaining.
        */
@@ -7300,10 +7465,10 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * unix ms: when the latest done set ended; rest drains from it
+       * when the latest done set ended; rest drains from it
        * </pre>
        *
-       * <code>int64 last_set_ended_at_ms = 16 [json_name = "lastSetEndedAtMs"];</code>
+       * <code>int64 last_set_ended_at_ms = 28 [json_name = "lastSetEndedAtMs"];</code>
        * @return This builder for chaining.
        */
       public Builder clearLastSetEndedAtMs() {
@@ -7807,14 +7972,10 @@ public final class Wearable {
               "workoutId_",
               "emittedAtMs_",
               "state_",
-              "workoutStartedAtMs_",
-              "restUntilMs_",
               "youCard_",
               "actions_",
               workout.v1.Wearable.WearAction.class,
               "completionSummary_",
-              "liftingStartedAtMs_",
-              "lastSetEndedAtMs_",
               "circles_",
               workout.v1.Wearable.WearSetCircle.class,
               "upNextText_",
@@ -7822,11 +7983,16 @@ public final class Wearable {
               "upNextEmoji_",
               "question_",
               "liftingTargetSeconds_",
+              "workoutStartedAtMs_",
+              "restUntilMs_",
+              "liftingStartedAtMs_",
+              "lastSetEndedAtMs_",
+              "wireVersion_",
             };
             java.lang.String info =
-                "\u0000\u0010\u0000\u0000\u0001\u0018\u0010\u0000\u0002\u0000\u0001\u0208\u0002\u0002" +
-                "\u0003\f\u0004\u0002\u0006\u0002\t\t\u000b\u001b\f\t\u000f\u0002\u0010\u0002\u0011" +
-                "\u001b\u0014\u0208\u0015\t\u0016\u0208\u0017\t\u0018\u0004";
+                "\u0000\u0011\u0000\u0000\u0001\u001d\u0011\u0000\u0002\u0000\u0001\u0208\u0002\u0002" +
+                "\u0003\f\t\t\u000b\u001b\f\t\u0011\u001b\u0014\u0208\u0015\t\u0016\u0208\u0017\t" +
+                "\u0018\u0004\u0019\u0002\u001a\u0002\u001b\u0002\u001c\u0002\u001d\u0004";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through
@@ -9698,10 +9864,10 @@ public final class Wearable {
 
     /**
      * <pre>
-     * the first tap, on the phone's clock
+     * The first tap, on the phone's clock. Until 1.0 it was seconds at 5.
      * </pre>
      *
-     * <code>int64 completed_at_ms = 5 [json_name = "completedAtMs"];</code>
+     * <code>int64 completed_at_ms = 7 [json_name = "completedAtMs"];</code>
      * @return The completedAtMs.
      */
     long getCompletedAtMs();
@@ -9864,14 +10030,14 @@ public final class Wearable {
       actualWeight_ = 0F;
     }
 
-    public static final int COMPLETED_AT_MS_FIELD_NUMBER = 5;
+    public static final int COMPLETED_AT_MS_FIELD_NUMBER = 7;
     private long completedAtMs_;
     /**
      * <pre>
-     * the first tap, on the phone's clock
+     * The first tap, on the phone's clock. Until 1.0 it was seconds at 5.
      * </pre>
      *
-     * <code>int64 completed_at_ms = 5 [json_name = "completedAtMs"];</code>
+     * <code>int64 completed_at_ms = 7 [json_name = "completedAtMs"];</code>
      * @return The completedAtMs.
      */
     @java.lang.Override
@@ -9880,10 +10046,10 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * the first tap, on the phone's clock
+     * The first tap, on the phone's clock. Until 1.0 it was seconds at 5.
      * </pre>
      *
-     * <code>int64 completed_at_ms = 5 [json_name = "completedAtMs"];</code>
+     * <code>int64 completed_at_ms = 7 [json_name = "completedAtMs"];</code>
      * @param value The completedAtMs to set.
      */
     private void setCompletedAtMs(long value) {
@@ -9892,10 +10058,10 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * the first tap, on the phone's clock
+     * The first tap, on the phone's clock. Until 1.0 it was seconds at 5.
      * </pre>
      *
-     * <code>int64 completed_at_ms = 5 [json_name = "completedAtMs"];</code>
+     * <code>int64 completed_at_ms = 7 [json_name = "completedAtMs"];</code>
      */
     private void clearCompletedAtMs() {
       
@@ -10153,10 +10319,10 @@ public final class Wearable {
 
       /**
        * <pre>
-       * the first tap, on the phone's clock
+       * The first tap, on the phone's clock. Until 1.0 it was seconds at 5.
        * </pre>
        *
-       * <code>int64 completed_at_ms = 5 [json_name = "completedAtMs"];</code>
+       * <code>int64 completed_at_ms = 7 [json_name = "completedAtMs"];</code>
        * @return The completedAtMs.
        */
       @java.lang.Override
@@ -10165,10 +10331,10 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * the first tap, on the phone's clock
+       * The first tap, on the phone's clock. Until 1.0 it was seconds at 5.
        * </pre>
        *
-       * <code>int64 completed_at_ms = 5 [json_name = "completedAtMs"];</code>
+       * <code>int64 completed_at_ms = 7 [json_name = "completedAtMs"];</code>
        * @param value The completedAtMs to set.
        * @return This builder for chaining.
        */
@@ -10179,10 +10345,10 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * the first tap, on the phone's clock
+       * The first tap, on the phone's clock. Until 1.0 it was seconds at 5.
        * </pre>
        *
-       * <code>int64 completed_at_ms = 5 [json_name = "completedAtMs"];</code>
+       * <code>int64 completed_at_ms = 7 [json_name = "completedAtMs"];</code>
        * @return This builder for chaining.
        */
       public Builder clearCompletedAtMs() {
@@ -10214,8 +10380,8 @@ public final class Wearable {
               "completedAtMs_",
             };
             java.lang.String info =
-                "\u0000\u0005\u0000\u0000\u0001\u0005\u0005\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
-                "\u0003\u0004\u0004\u0001\u0005\u0002";
+                "\u0000\u0005\u0000\u0000\u0001\u0007\u0005\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+                "\u0003\u0004\u0004\u0001\u0007\u0002";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through
@@ -10300,10 +10466,10 @@ public final class Wearable {
 
     /**
      * <pre>
-     * the tap, on the phone's clock
+     * The tap, on the phone's clock. Until 1.0 it was seconds at 3.
      * </pre>
      *
-     * <code>int64 started_at_ms = 3 [json_name = "startedAtMs"];</code>
+     * <code>int64 started_at_ms = 4 [json_name = "startedAtMs"];</code>
      * @return The startedAtMs.
      */
     long getStartedAtMs();
@@ -10414,14 +10580,14 @@ public final class Wearable {
       
     }
 
-    public static final int STARTED_AT_MS_FIELD_NUMBER = 3;
+    public static final int STARTED_AT_MS_FIELD_NUMBER = 4;
     private long startedAtMs_;
     /**
      * <pre>
-     * the tap, on the phone's clock
+     * The tap, on the phone's clock. Until 1.0 it was seconds at 3.
      * </pre>
      *
-     * <code>int64 started_at_ms = 3 [json_name = "startedAtMs"];</code>
+     * <code>int64 started_at_ms = 4 [json_name = "startedAtMs"];</code>
      * @return The startedAtMs.
      */
     @java.lang.Override
@@ -10430,10 +10596,10 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * the tap, on the phone's clock
+     * The tap, on the phone's clock. Until 1.0 it was seconds at 3.
      * </pre>
      *
-     * <code>int64 started_at_ms = 3 [json_name = "startedAtMs"];</code>
+     * <code>int64 started_at_ms = 4 [json_name = "startedAtMs"];</code>
      * @param value The startedAtMs to set.
      */
     private void setStartedAtMs(long value) {
@@ -10442,10 +10608,10 @@ public final class Wearable {
     }
     /**
      * <pre>
-     * the tap, on the phone's clock
+     * The tap, on the phone's clock. Until 1.0 it was seconds at 3.
      * </pre>
      *
-     * <code>int64 started_at_ms = 3 [json_name = "startedAtMs"];</code>
+     * <code>int64 started_at_ms = 4 [json_name = "startedAtMs"];</code>
      */
     private void clearStartedAtMs() {
       
@@ -10647,10 +10813,10 @@ public final class Wearable {
 
       /**
        * <pre>
-       * the tap, on the phone's clock
+       * The tap, on the phone's clock. Until 1.0 it was seconds at 3.
        * </pre>
        *
-       * <code>int64 started_at_ms = 3 [json_name = "startedAtMs"];</code>
+       * <code>int64 started_at_ms = 4 [json_name = "startedAtMs"];</code>
        * @return The startedAtMs.
        */
       @java.lang.Override
@@ -10659,10 +10825,10 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * the tap, on the phone's clock
+       * The tap, on the phone's clock. Until 1.0 it was seconds at 3.
        * </pre>
        *
-       * <code>int64 started_at_ms = 3 [json_name = "startedAtMs"];</code>
+       * <code>int64 started_at_ms = 4 [json_name = "startedAtMs"];</code>
        * @param value The startedAtMs to set.
        * @return This builder for chaining.
        */
@@ -10673,10 +10839,10 @@ public final class Wearable {
       }
       /**
        * <pre>
-       * the tap, on the phone's clock
+       * The tap, on the phone's clock. Until 1.0 it was seconds at 3.
        * </pre>
        *
-       * <code>int64 started_at_ms = 3 [json_name = "startedAtMs"];</code>
+       * <code>int64 started_at_ms = 4 [json_name = "startedAtMs"];</code>
        * @return This builder for chaining.
        */
       public Builder clearStartedAtMs() {
@@ -10706,8 +10872,8 @@ public final class Wearable {
               "startedAtMs_",
             };
             java.lang.String info =
-                "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
-                "\u0003\u0002";
+                "\u0000\u0003\u0000\u0000\u0001\u0004\u0003\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+                "\u0004\u0002";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through

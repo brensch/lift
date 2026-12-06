@@ -8,3 +8,4 @@
 - Signing in on a new phone no longer gets stuck on a spinner before your account appears.
 - History shows how long each workout took; it showed a thousand times too long.
 - With "Remove animations" on in your phone's accessibility settings, the exercise drawings hold still too.
+- A watch and a phone on different versions of Schlift no longer show wrong rest, set or workout times: until both are updated, the watch asks you to update the one that's behind.

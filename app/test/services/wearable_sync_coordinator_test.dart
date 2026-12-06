@@ -9,6 +9,7 @@ import 'dart:async';
 
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:protobuf/protobuf.dart';
 import 'package:schlift/gen/workout/v1/settings.pb.dart';
 import 'package:schlift/gen/workout/v1/wearable.pb.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
@@ -17,6 +18,7 @@ import 'package:schlift/providers/workout_provider.dart';
 import 'package:schlift/services/grpc_client.dart';
 import 'package:schlift/services/multiplayer_service.dart';
 import 'package:schlift/services/wearable_bridge_service.dart';
+import 'package:schlift/services/wearable_snapshot_builder.dart';
 import 'package:schlift/services/wearable_sync_coordinator.dart';
 
 import '../support/provider_harness.dart';
@@ -143,6 +145,56 @@ void main() {
     expect(bridge.snapshots.last.youCard.unitText, 'kg');
   });
 
+  // The phone and the watch update apart, so either may be the older. Before
+  // 1.0 the snapshot's times were seconds at 4, 6, 15 and 16; 1.0 put
+  // milliseconds at those numbers, and each side read the other's 1000
+  // times off. A snapshot says its version, and its times are at numbers no
+  // older watch reads: an older one shows no time rather than a wrong one.
+  group('versions apart', () {
+    test('every snapshot says its version, the one that ends it too', () async {
+      await h.start(['squat']);
+      unawaited(coordinator.signOut());
+      h.provider.clear();
+      await pumpEventQueue();
+      expect(endsTheWatch(bridge.snapshots.last), isTrue);
+      for (final s in bridge.snapshots) {
+        expect(s.wireVersion, WearableSnapshotBuilder.wireVersion);
+      }
+    });
+
+    test('the times are ms, at numbers no older watch reads', () async {
+      await h.start(['squat']);
+      final set = h.working('squat').first;
+      await h.provider.startSet(set.id);
+      await h.provider.completeSet(set.id, set.targetReps, set.targetWeight);
+      await pumpEventQueue();
+      final sent = bridge.snapshots.last;
+      expect(sent.state, WorkoutState.WORKOUT_STATE_RESTING);
+
+      final fields =
+          (UnknownFieldSet()..mergeFromCodedBufferReader(
+                CodedBufferReader(sent.writeToBuffer()),
+              ))
+              .asMap();
+      for (final old in [4, 6, 15, 16]) {
+        expect(fields.containsKey(old), isFalse, reason: 'field $old');
+      }
+      final now = DateTime.now().millisecondsSinceEpoch;
+      for (final (number, name) in [
+        (25, 'workout_started_at_ms'),
+        (26, 'rest_until_ms'),
+        (28, 'last_set_ended_at_ms'),
+      ]) {
+        final ms = fields[number]!.varints.single.toInt();
+        expect(
+          (ms - now).abs(),
+          lessThan(const Duration(hours: 1).inMilliseconds),
+          reason: '$name is a moment in ms',
+        );
+      }
+    });
+  });
+
   group('watch intents', () {
     var n = 0;
     String nextId() => 'intent-${n++}';
@@ -182,6 +234,29 @@ void main() {
     setUp(() => h.start(['squat']));
 
     String firstSet() => h.working('squat').first.id;
+
+    test(
+      'a start from a watch before 1.0, its tap in seconds, is now',
+      () async {
+        final setId = firstSet();
+        final before = DateTime.now().millisecondsSinceEpoch;
+        // As a watch before 1.0 sends it: started_at, unix seconds, at 3.
+        final start = StartSetIntent(
+          workoutId: h.provider.workout!.id,
+          setId: setId,
+        )..unknownFields.mergeVarintField(3, Int64(before ~/ 1000 - 5));
+        await send(
+          WearIntent.fromBuffer(
+            WearIntent(intentId: nextId(), startSet: start).writeToBuffer(),
+          ),
+        );
+        expect(h.provider.workout!.liftingSetId, setId);
+        expect(
+          h.provider.stateSnapshot!.liftingStartedAtMs.toInt(),
+          greaterThanOrEqualTo(before),
+        );
+      },
+    );
 
     test('a complete from the watch completes the set and is acked', () async {
       final setId = firstSet();

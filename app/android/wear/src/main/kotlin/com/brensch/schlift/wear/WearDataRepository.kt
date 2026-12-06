@@ -71,6 +71,11 @@ object WearDataRepository {
         context: Context,
         snapshot: Wearable.WearWorkoutSnapshot,
     ) {
+        // Another version's times aren't read: see WearProtocol.
+        if (WearProtocol.updateNeeded(snapshot) != null) {
+            cancelRestCompletionAlert()
+            return
+        }
         if (snapshot.state == workout.v1.WorkoutOuterClass.WorkoutState.WORKOUT_STATE_RESTING &&
             snapshot.restUntilMs > 0L
         ) {

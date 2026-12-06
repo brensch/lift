@@ -1030,7 +1030,20 @@ private fun ColumnScope.DoneLine(
 
 /** No snapshot, or the workout is over. */
 @Composable
-internal fun IdleScreen() {
+internal fun IdleScreen() = MessageScreen("Open Schlift on your phone")
+
+/** A workout from a phone on another version: the older app wants updating. */
+@Composable
+internal fun UpdateScreen(updateNeeded: UpdateNeeded) =
+    MessageScreen(
+        when (updateNeeded) {
+            UpdateNeeded.PHONE -> "Update Schlift on your phone"
+            UpdateNeeded.WATCH -> "Update Schlift on this watch"
+        },
+    )
+
+@Composable
+private fun MessageScreen(text: String) {
     Box(
         modifier =
             Modifier
@@ -1040,7 +1053,7 @@ internal fun IdleScreen() {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = "Open Schlift on your phone",
+            text = text,
             color = WearPalette.Muted,
             fontSize = 15.sp,
             fontFamily = WearBodyFontFamily,

@@ -9,7 +9,9 @@ extension PhoneConnector {
     func scheduleRestExpiryRequest(for snapshot: Workout_V1_WearWorkoutSnapshot) {
         restExpiryRequest?.cancel()
         restExpiryRequest = nil
-        guard snapshot.state == .resting, snapshot.restUntilMs > 0 else { return }
+        guard WearProtocol.updateNeeded(snapshot) == nil,
+              snapshot.state == .resting, snapshot.restUntilMs > 0
+        else { return }
         let delayMs = max(0, snapshot.restUntilMs - phoneNowMs())
         let workItem = DispatchWorkItem { [weak self] in
             self?.requestSnapshotFromPhone()
@@ -23,7 +25,8 @@ extension PhoneConnector {
     /// once immediately on wake / next snapshot rather than depending on a new push
     /// from the phone to tell us the timer already expired.
     func reconcileRestCompletionAlert() {
-        guard let snapshot else {
+        // Another version's times aren't read: see WearProtocol.
+        guard let snapshot, WearProtocol.updateNeeded(snapshot) == nil else {
             cancelRestCompletionAlert()
             return
         }

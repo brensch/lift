@@ -59,7 +59,11 @@ struct ContentView: View {
         return TimelineView(schedule) { context in
             Group {
                 if let snapshot = connector.snapshot, !endedLocally(snapshot) {
-                    workoutView(snapshot, now: context.date)
+                    if let update = WearProtocol.updateNeeded(snapshot) {
+                        UpdateScreen(updateNeeded: update)
+                    } else {
+                        workoutView(snapshot, now: context.date)
+                    }
                 } else {
                     IdleScreen()
                 }
@@ -114,7 +118,29 @@ struct ContentView: View {
 /// No snapshot: the phone has no workout running, or has not reached us yet.
 struct IdleScreen: View {
     var body: some View {
-        Text("Open Schlift on your phone")
+        MessageScreen(text: "Open Schlift on your phone")
+    }
+}
+
+/// A workout from a phone on another version: the older app wants updating.
+struct UpdateScreen: View {
+    let updateNeeded: UpdateNeeded
+
+    var body: some View {
+        switch updateNeeded {
+        case .phone:
+            MessageScreen(text: "Update Schlift on your phone")
+        case .watch:
+            MessageScreen(text: "Update Schlift on this watch")
+        }
+    }
+}
+
+private struct MessageScreen: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
             .font(textFontName(size: 15))
             .foregroundColor(WatchPalette.muted)
             .watchAutoShrink(lines: 2)
