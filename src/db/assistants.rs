@@ -7,7 +7,7 @@
 //! themselves: the table holds nothing that would let anyone in.
 
 use super::migrate::token_hash;
-use super::{DbResult, ServerDb};
+use super::{Change, DbResult, ServerDb, Topic};
 use crate::time::now_unix;
 use uuid::Uuid;
 
@@ -337,6 +337,22 @@ impl ServerDb {
         Ok(Some((user_id, client_name)))
     }
 
+    /// Whose an access token is and when it expires (Unix seconds), as a
+    /// live stream checks it: None when it is unknown, expired or revoked.
+    /// Only reads, so a stream's checks don't count as use.
+    pub async fn assistant_token(&self, access_token: &str) -> DbResult<Option<(String, i64)>> {
+        Ok(sqlx::query_as(
+            "SELECT g.user_id, t.expires_at
+             FROM assistant_tokens t
+             JOIN assistant_grants g ON g.grant_id = t.grant_id
+             WHERE t.token_hash = ? AND t.kind = 'access' AND t.expires_at > ?",
+        )
+        .bind(token_hash(access_token))
+        .bind(now_unix())
+        .fetch_optional(&self.read_pool)
+        .await?)
+    }
+
     pub async fn assistant_grants(&self, user_id: &str) -> DbResult<Vec<Grant>> {
         let rows: Vec<(String, String, String, i64, i64)> = sqlx::query_as(
             "SELECT g.grant_id, c.client_name, g.scope, g.created_at, g.last_used_at
@@ -369,7 +385,12 @@ impl ServerDb {
             .bind(user_id)
             .execute(&self.write_pool)
             .await?;
-        Ok(done.rows_affected() > 0)
+        let revoked = done.rows_affected() > 0;
+        if revoked {
+            // Its live streams (`src/mcp/live.rs`) check their token now.
+            self.notify(Topic::User(user_id.to_string()), Change::SignedOut);
+        }
+        Ok(revoked)
     }
 
     /// Feedback an assistant sent (`send_feedback`), kept unless the person's

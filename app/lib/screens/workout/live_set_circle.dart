@@ -196,6 +196,7 @@ class _FirstTimeDialogState extends State<_FirstTimeDialog> {
               weightLb: _weightLb,
               stepLb: widget.wp.weightStepOf(widget.set.exercise),
               barbell: _barbell,
+              dumbbells: widget.wp.dumbbellsOf(widget.set.exercise),
               onChanged: (lb) => setState(() => _weightLb = lb),
             ),
             const SizedBox(height: 16),

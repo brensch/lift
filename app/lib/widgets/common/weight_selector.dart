@@ -1,5 +1,7 @@
 /// Picking a weight: the number, big and typeable; for a barbell the bar
-/// drawn loaded, live, and the plates each side; steps down and up the
+/// drawn loaded, live, and the plates each side; for dumbbells that the
+/// number is each dumbbell's and the pair's total, or that it is one
+/// dumbbell; steps down and up the
 /// lift's step or a big plate at a time; and a slider for the long way.
 /// Used wherever a lift's weight is chosen.
 library;
@@ -23,6 +25,10 @@ class WeightSelector extends StatefulWidget {
   /// pair, and it never goes under the empty bar.
   final bool barbell;
 
+  /// A dumbbell lift, done with one dumbbell or a pair: the number is one
+  /// dumbbell's either way, and a pair's total is shown beside it.
+  final Dumbbells dumbbells;
+
   /// The lift's step (lb), as its plan has it: the small step, and the
   /// grid the weight snaps to. 0 (bodyweight) steps a plate pair.
   final double stepLb;
@@ -36,6 +42,7 @@ class WeightSelector extends StatefulWidget {
     required this.onChanged,
     required this.stepLb,
     this.barbell = true,
+    this.dumbbells = Dumbbells.none,
     this.topLine = true,
   });
 
@@ -229,7 +236,13 @@ class _WeightSelectorState extends State<WeightSelector> {
                     ],
                   ),
                 ),
-                if (widget.barbell) PlateSummary(weightLb: widget.weightLb),
+                if (widget.barbell)
+                  PlateSummary(weightLb: widget.weightLb)
+                else if (widget.dumbbells != Dumbbells.none)
+                  DumbbellSummary(
+                    weightLb: widget.weightLb,
+                    dumbbells: widget.dumbbells,
+                  ),
               ],
             ),
           ),

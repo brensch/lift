@@ -269,7 +269,8 @@ class _HeartRateChartState extends State<HeartRateChart> {
         _labelSize(context, formatElapsedHms(maxX.round()), caption).height + 8;
     // Colour the single line by HR zone with a vertical stepped gradient
     // (one series) instead of emitting a separate series per point pair.
-    final gradient = zoneGradient(zones, maxY, context.tokens.heartZones);
+    // It spans the y axis, and the line paints it over the whole plot.
+    final gradient = zoneGradient(zones, minY, maxY, context.tokens.heartZones);
 
     final t = context.tokens;
     // The lines the plot is ruled with: the zones' edges.
@@ -297,25 +298,38 @@ class _HeartRateChartState extends State<HeartRateChart> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(copy.heartRate.title, style: t.label()),
+                    // The action keeps its size; the reading shrinks to
+                    // what is left (narrow phones, large text) rather
+                    // than run under the zone's block.
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
                       children: [
-                        Text(
-                          '${currentBpm.round()}',
-                          style: t.mono(
-                            TextStyle(
-                              fontSize: t.size.giant,
-                              fontWeight: t.weight.bold,
-                              height: 1.05,
-                              color: zoneColor,
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.baseline,
+                              textBaseline: TextBaseline.alphabetic,
+                              children: [
+                                Text(
+                                  '${currentBpm.round()}',
+                                  style: t.mono(
+                                    TextStyle(
+                                      fontSize: t.size.giant,
+                                      fontWeight: t.weight.bold,
+                                      height: 1.05,
+                                      color: zoneColor,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(copy.heartRate.bpm, style: t.label()),
+                              ],
                             ),
                           ),
                         ),
-                        const SizedBox(width: 6),
-                        Text(copy.heartRate.bpm, style: t.label()),
                         if (widget.headerAction != null) ...[
-                          const Spacer(),
+                          const SizedBox(width: 8),
                           widget.headerAction!,
                         ],
                       ],
@@ -545,6 +559,11 @@ class _HeartRateChartState extends State<HeartRateChart> {
                         isCurved: true,
                         curveSmoothness: 0.2,
                         gradient: gradient,
+                        // Over the plot (minY..maxY), as the gradient's
+                        // stops are: the line's own bounds would stretch
+                        // the zones over whatever the window's readings
+                        // span.
+                        gradientArea: LineChartGradientArea.wholeChart,
                         barWidth: 2.0,
                         dotData: const FlDotData(show: false),
                         belowBarData: BarAreaData(show: false),

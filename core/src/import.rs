@@ -1217,6 +1217,7 @@ pub fn exercise_from_draft(draft: &ExerciseDraft) -> ExerciseDef {
         name: draft.name.trim().to_string(),
         short_name: draft.short_name.trim().to_string(),
         equipment,
+        one_dumbbell: false,
         weights: draft
             .weights
             .iter()

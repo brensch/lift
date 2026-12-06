@@ -153,28 +153,101 @@ make android-wear-run-emulator
 
 Creates and boots a Wear AVD, builds the Wear module, installs and launches it.
 This proves the watch app runs and can be screenshotted and tapped over adb. It
-does **not** pair the watch emulator to a phone emulator.
+does **not** connect it to a phone: for that, use the Wear rig below.
 
-### Pairing a Wear emulator to a phone emulator
+### Wear rig: a phone and a watch emulator together
 
-Supported by Android, but the pairing assistant requires a phone running
-Android 11+ **with the Google Play Store**, and Android Studio's Device Manager.
+The rig runs the debug phone app and the debug watch app on two emulators
+of their own, with their messages carried between them, a heart rate on the
+watch's sensor that rises and falls like a lifter's, and checks of what the
+phone wrote to Health Connect. It is for catching phone↔watch bugs before a
+release. `scripts/wear-rig.sh` does the work; the Make targets are in
+`make/wear-rig.mk`.
 
 ```bash
-make android-phone-play-avd-create
-make android-wear-avd-create
-make android-phone-play-emulator-start ANDROID_EMULATOR_WINDOW=1
-make android-emulator-wait
-make android-wear-emulator-start ANDROID_EMULATOR_WINDOW=1
+make wear-rig-start          # AVDs, emulators, a backend, both apps, the relay
+make wear-rig-login          # Dev Name Login on the phone, a new account
+# finish the phone's sign-up (wear-rig.sh texts phone / tap phone <text>)
+make wear-rig-hr &           # the watch's heart rate (HR_SECONDS=<n> to stop)
+make wear-rig-workout        # start home's workout, lift a set on the watch
+make wear-rig-screenshot NAME=lifting   # both screens, under .tmp/wear-rig/screenshots
+# ... end the workout on the phone, or on the watch's Done screen ...
+make wear-rig-health-check   # the latest workout in Health Connect: WHOLE or not
+make wear-rig-health-check KILL=1       # end workouts and kill the app mid-save
+make wear-rig-stop           # emulators, backend, relay and heart rate
 ```
 
-Then in Android Studio: **Device Manager → Pair Wearable**.
+What each piece is:
 
-> Android Studio is not installed in this WSL environment, so there is no fully
-> headless pairing flow here. Command-line automation can boot both emulators,
-> install both apps, screenshot and drive input — the missing piece is the Google
-> Play Services Wear node pairing between emulated phone and emulated watch.
-> Reference: <https://developer.android.com/training/wearables/get-started/connect-phone>
+- **Emulators.** `lift_rig_phone` (Android 14, Google APIs, no Play Store)
+  on `emulator-5560` and `lift_rig_wear` (Wear OS 5, the emulator's
+  heart-rate sensor on) on `emulator-5562`. `RIG_PHONE_PORT` and
+  `RIG_WEAR_PORT` move them. Every adb call names its serial, and the
+  script installs on or kills nothing that isn't running the rig's AVD, so
+  other emulators (and a real phone or watch on adb) are left alone.
+  Animations are turned off on both. The system images take about 8 GB,
+  the AVDs a few more; `make wear-rig-stop` keeps the AVDs, and
+  `avdmanager delete avd -n lift_rig_phone` (and `lift_rig_wear`) removes
+  them.
+- **Backend.** Its own, on `127.0.0.1:50061` (`RIG_BACKEND_PORT`) with its
+  data under `.tmp/wear-rig/data`, so it runs beside `make dev`'s on 50051.
+  The phone's `localhost:50051`, where the debug app looks, is mapped to it
+  with `adb reverse`.
+- **The relay, in place of pairing.** A phone and watch emulator are paired
+  by the Wear OS companion app on the phone, which comes only from the Play
+  Store, so it needs a Google account; the rig uses none. Android Studio's
+  *Pair Wearable* does no more than script that app: it forwards the
+  phone's port 5601 to the watch (`adb forward` / `adb reverse`), refreshes
+  the watch's Play Services (`am broadcast -a
+  com.google.android.gms.wearable.EMULATOR --es operation
+  refresh-emulator-connection`) and starts the companion's
+  `EmulatorActivity`. In its place, the debug builds carry a relay that
+  stands in for Play Services' Data Layer and for nothing else:
+  `DebugWearRelay.kt` on the phone and `DebugRelay.kt` on the watch (in
+  the `debug` source sets, so a release build has none of it). Turned on
+  (the rig does), each app writes what it would send through the Data Layer
+  to logcat under `SchliftRelay`, and `wear-rig.sh relay`, which
+  `wear-rig-start` runs in the background, hands each message to the other
+  app's relay receiver. That receiver gives it to the same handler the
+  Data Layer's listener does (`WearBridgeManager.onWearMessageReceived` on
+  the phone, `PhoneMessages.handle` on the watch). Snapshots, intents,
+  heart-rate batches and their acks, clock syncs and the watch's launch all
+  go through the real code. What it doesn't cover: Play Services itself
+  (node discovery, the capability query, delivery when the watch is out of
+  reach). `.tmp/wear-rig/relay.log` has a line per message, the snapshots
+  and heart-rate batches decoded (`scripts/wear_rig_proto.py`).
+- **Heart rate.** The watch app reads the platform heart-rate sensor
+  (`HeartRateStreamer`), which on the emulator is the emulator's own:
+  `wear-rig.sh hr` sets it each second (`adb emu sensor set heart-rate`),
+  up to about 150 over each 40 s set and back down to about 100 over the
+  rest after. Health Services' synthetic data does not reach the app: on
+  Wear OS 4 and later it is generated for an exercise's own metrics, which
+  the app does not read (it starts the exercise only to keep the sensor
+  and its service alive), and the `whs.USE_SYNTHETIC_PROVIDERS` broadcasts
+  are Wear OS 3's.
+- **Health Connect.** Android 14 has it built in, and the rig grants the
+  debug app its permissions with `pm grant`. `wear-rig.sh health-check`
+  opens `DebugHealthCheckActivity` (debug builds only), which reads back
+  every session, active-calories record and heart-rate record the app
+  wrote and saves them as JSON (`.tmp/wear-rig/health-check.json`). The
+  check passes (`WHOLE`) when the latest workout has one strength-training
+  session with a title, one active-calories record over the same range,
+  and heart-rate samples all inside the session. The activity starts no
+  Flutter, so reading never runs the app's own code.
+- **Killed mid-save.** `make wear-rig-health-check KILL=1` (or
+  `wear-rig-kill-check`) does, for each delay in `RIG_KILL_DELAYS` (ms,
+  default `60 90 120 150 200`): starts a workout and lifts a set from the
+  watch, ends it as the watch's End does, kills the phone app that many ms
+  later (`RIG_KILL=force-stop`, or `remove-task` as a swipe away in Recents
+  does), reads Health Connect, opens the app again and reads it again
+  after `RIG_RELAUNCH_WAIT` seconds. The save takes the phone well under a
+  second, so only some delays land inside it.
+
+Driving the screens: `wear-rig.sh texts phone` lists what is on screen with
+where to tap it, and `wear-rig.sh tap phone "Dev Login"` taps it (the watch
+works the same). `uiautomator` can't read a screen with a running timer
+(the phone's lifting and resting clocks); tap by position there, as
+`wear-rig.sh workout` does on the watch.
 
 ### Physical watch (wireless debugging)
 
@@ -284,4 +357,4 @@ make check-android-java
 | Gradle: Java lacks `JAVA_COMPILER` | `JAVA_HOME` points at a JRE — run `make check-android-java` |
 | No visible emulator | Expected when started with `-no-window`; use `ANDROID_EMULATOR_WINDOW=1` |
 | Watch not listed under WSL2 | Re-run `adb pair …` **then** `adb connect …` in the WSL shell |
-| Watch app installs but phone can't see it | Wear emulator is not paired via the Wear OS pairing assistant |
+| Watch app installs but phone can't see it | The emulators aren't paired: use the Wear rig's relay (`make wear-rig-start`) |

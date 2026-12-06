@@ -1,5 +1,6 @@
 package com.brensch.schlift.wear
 
+import android.content.Context
 import android.content.Intent
 import android.util.Log
 import com.google.android.gms.wearable.MessageEvent
@@ -11,53 +12,86 @@ import kotlinx.coroutines.launch
 import workout.v1.Wearable
 
 class PhoneMessageListenerService : WearableListenerService() {
+    override fun onMessageReceived(messageEvent: MessageEvent) {
+        if (!PhoneMessages.handle(this, messageEvent.path, messageEvent.data)) {
+            super.onMessageReceived(messageEvent)
+        }
+    }
+}
+
+/**
+ * What the watch does with a message from the phone, whichever way it came:
+ * the Data Layer (PhoneMessageListenerService) or, in a debug build on an
+ * emulator, the test rig's relay (src/debug, DebugRelay.kt).
+ */
+object PhoneMessages {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    override fun onMessageReceived(messageEvent: MessageEvent) {
-        Log.d("SchliftWear", "Wear message received path=${messageEvent.path} bytes=${messageEvent.data.size}")
-        if (messageEvent.path == WearTransport.PHONE_TO_WEAR_LAUNCH_PATH) {
-            Log.i("SchliftWear", "Phone requested watch activity launch")
-            val intent =
-                Intent(this, MainActivity::class.java).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                }
-            runCatching { startActivity(intent) }
-                .onFailure { Log.e("SchliftWear", "Failed to launch watch activity from phone request", it) }
-            return
+    /** Whether [path] is one of the phone's; the message is handled if so. */
+    fun handle(
+        context: Context,
+        path: String,
+        data: ByteArray,
+    ): Boolean {
+        Log.d("SchliftWear", "Wear message received path=$path bytes=${data.size}")
+        when (path) {
+            WearTransport.PHONE_TO_WEAR_LAUNCH_PATH -> launch(context)
+            WearTransport.PHONE_TO_WEAR_CLOCK_SYNC_PATH -> replyClockSync(context, data)
+            WearTransport.PHONE_TO_WEAR_SENSOR_BATCH_ACK_PATH -> acknowledge(context, data)
+            WearTransport.PHONE_TO_WEAR_SNAPSHOT_PATH -> takeSnapshot(context, data)
+            else -> return false
         }
-        if (messageEvent.path == WearTransport.PHONE_TO_WEAR_CLOCK_SYNC_PATH) {
-            val requestId = messageEvent.data.decodeToString()
-            val payload = "$requestId:${System.currentTimeMillis()}".toByteArray()
-            scope.launch {
-                runCatching {
-                    WearTransport.sendToPhone(this@PhoneMessageListenerService, WearTransport.WEAR_TO_PHONE_CLOCK_SYNC_PATH, payload)
-                }.onFailure {
-                    Log.e("SchliftWear", "Failed clock sync reply", it)
-                }
-            }
-            return
-        }
-        if (messageEvent.path == WearTransport.PHONE_TO_WEAR_SENSOR_BATCH_ACK_PATH) {
-            runCatching {
-                val ack = Wearable.WearSensorBatchAck.parseFrom(messageEvent.data)
-                WearSensorBatchOutbox.acknowledge(this, ack)
-            }.onFailure {
-                Log.e("SchliftWear", "Failed to parse sensor batch ack", it)
-            }
-            return
-        }
-        if (messageEvent.path != WearTransport.PHONE_TO_WEAR_SNAPSHOT_PATH) {
-            super.onMessageReceived(messageEvent)
-            return
-        }
+        return true
+    }
 
+    private fun launch(context: Context) {
+        Log.i("SchliftWear", "Phone requested watch activity launch")
+        val intent =
+            Intent(context, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            }
+        runCatching { context.startActivity(intent) }
+            .onFailure { Log.e("SchliftWear", "Failed to launch watch activity from phone request", it) }
+    }
+
+    private fun replyClockSync(
+        context: Context,
+        data: ByteArray,
+    ) {
+        val requestId = data.decodeToString()
+        val payload = "$requestId:${System.currentTimeMillis()}".toByteArray()
+        scope.launch {
+            runCatching {
+                WearTransport.sendToPhone(context, WearTransport.WEAR_TO_PHONE_CLOCK_SYNC_PATH, payload)
+            }.onFailure {
+                Log.e("SchliftWear", "Failed clock sync reply", it)
+            }
+        }
+    }
+
+    private fun acknowledge(
+        context: Context,
+        data: ByteArray,
+    ) {
         runCatching {
-            val snapshot = Wearable.WearWorkoutSnapshot.parseFrom(messageEvent.data)
+            val ack = Wearable.WearSensorBatchAck.parseFrom(data)
+            WearSensorBatchOutbox.acknowledge(context, ack)
+        }.onFailure {
+            Log.e("SchliftWear", "Failed to parse sensor batch ack", it)
+        }
+    }
+
+    private fun takeSnapshot(
+        context: Context,
+        data: ByteArray,
+    ) {
+        runCatching {
+            val snapshot = Wearable.WearWorkoutSnapshot.parseFrom(data)
             Log.d(
                 "SchliftWear",
                 "Parsed phone snapshot workoutId=${snapshot.workoutId} state=${snapshot.state} actions=${snapshot.actionsList.size}",
             )
-            WearDataRepository.updateSnapshot(this, snapshot)
+            WearDataRepository.updateSnapshot(context, snapshot)
             val hasEndWorkoutAction =
                 snapshot.actionsList.any {
                     it.type == Wearable.WearActionType.WEAR_ACTION_TYPE_END_WORKOUT
@@ -74,7 +108,7 @@ class PhoneMessageListenerService : WearableListenerService() {
                 // every few seconds.
                 if (WorkoutForegroundService.isRunning()) {
                     WorkoutForegroundService.startOrUpdate(
-                        this,
+                        context,
                         workoutLabel = "Workout in progress",
                         stateLabel = snapshot.youCard.stateLabel,
                         workoutId = snapshot.workoutId,
@@ -82,9 +116,9 @@ class PhoneMessageListenerService : WearableListenerService() {
                     )
                 }
             } else {
-                WorkoutForegroundService.stop(this)
+                WorkoutForegroundService.stop(context)
             }
-            WearSensorBatchOutbox.flush(this)
+            WearSensorBatchOutbox.flush(context)
         }.onFailure { Log.e("SchliftWear", "Failed to parse phone snapshot", it) }
     }
 }

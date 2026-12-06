@@ -185,6 +185,7 @@ pub enum Fact {
     WorkoutDiscarded(WorkoutDiscarded),
     WorkoutEndMoved(WorkoutEndMoved),
     WorkoutNoted(WorkoutNoted),
+    BodyWeightMeasured(BodyWeightMeasured),
     /// Of a kind this version doesn't know: kept, folded as nothing.
     #[serde(skip)]
     Unknown(UnknownFact),
@@ -219,6 +220,7 @@ impl Fact {
         "WorkoutDiscarded",
         "WorkoutEndMoved",
         "WorkoutNoted",
+        "BodyWeightMeasured",
     ];
 
     /// The fact's name: its key in the event's JSON.
@@ -250,6 +252,7 @@ impl Fact {
             Fact::WorkoutDiscarded(_) => "WorkoutDiscarded",
             Fact::WorkoutEndMoved(_) => "WorkoutEndMoved",
             Fact::WorkoutNoted(_) => "WorkoutNoted",
+            Fact::BodyWeightMeasured(_) => "BodyWeightMeasured",
             Fact::Unknown(unknown) => &unknown.name,
         }
     }
@@ -474,6 +477,21 @@ pub struct WorkoutNoted {
     pub text: String,
     #[serde(skip_serializing_if = "crate::is_default")]
     pub set_id: String,
+}
+
+/// A body weight: one the person entered, at the tap's time, or one read
+/// from Health, at when Health measured it. The account keeps every one;
+/// the latest measured is the person's weight. Not a workout's, so it
+/// stays off what session partners get.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(default)]
+pub struct BodyWeightMeasured {
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub weight_kg: f32,
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub measured_at_ms: i64,
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub from_health: bool,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]

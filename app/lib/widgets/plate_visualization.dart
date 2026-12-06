@@ -115,6 +115,58 @@ class PlateSummary extends StatelessWidget {
   }
 }
 
+/// A dumbbell lift's load beside its weight, which is one dumbbell's: a
+/// dumbbell drawn, then for a pair that the weight is each dumbbell's and
+/// the two together, or that it is one dumbbell. As tall as
+/// [PlateSummary], so the picker is the same size either way.
+class DumbbellSummary extends StatelessWidget {
+  /// One dumbbell's weight (stored pounds).
+  final double weightLb;
+  final Dumbbells dumbbells;
+
+  const DumbbellSummary({
+    super.key,
+    required this.weightLb,
+    required this.dumbbells,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final unit = context.watch<SettingsProvider>().weightUnit;
+    final c = copy.weightPicker;
+    final pair = dumbbells == Dumbbells.pair;
+    TextStyle style(Color color) => t.mono(
+      TextStyle(
+        fontSize: t.size.body,
+        fontWeight: t.weight.bold,
+        color: color,
+        height: 1.2,
+      ),
+    );
+    return SizedBox(
+      height: PlateSummary.height,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          const DumbbellShape(),
+          const SizedBox(height: 6),
+          Text(pair ? c.eachDumbbell : c.oneDumbbell, style: style(t.muted)),
+          if (pair)
+            Text(
+              c.dumbbellTotal.replaceAll(
+                '{total}',
+                formatWeight(weightLb * 2, unit, includeUnit: true),
+              ),
+              style: style(t.text),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// The plate calculator for [weightLb] (stored pounds): the whole bar as it
 /// is loaded, on the light backdrop from edge to edge, and under it the
 /// plates for each side in loading order.
@@ -327,7 +379,7 @@ class PlateVisualization extends StatelessWidget {
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: weight < standardBarWeight(unit)
-          ? _buildDumbbell(context.tokens)
+          ? const DumbbellShape()
           : _buildBarbell(context, plates, unit),
     );
   }
@@ -383,8 +435,15 @@ class PlateVisualization extends StatelessWidget {
       ],
     );
   }
+}
 
-  Widget _buildDumbbell(ThemeSpec t) {
+/// A small dumbbell: a plate each end of a short handle.
+class DumbbellShape extends StatelessWidget {
+  const DumbbellShape({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

@@ -100,6 +100,18 @@ server or a tool writes one into accounts — require the app that knows it
 removes it, so it is gone from history, plans and maxes as if it never
 happened, while its events stay in the log.
 
+`BodyWeightMeasured { weight_kg, measured_at_ms, from_health }` is one body
+weight: entered (at the tap's time) or read from Health (at when Health
+measured it). The fold keeps every one, by when it was measured
+(`Account::body_weights`); the last is the person's weight, shown first on
+Progress and counted in a workout's calories. The core records Health's
+only when it was measured after the latest (`RecordBodyWeight` with
+`if_newer`), so reading Health on every open and every workout's start
+writes nothing until it changes. It isn't a workout's, so session partners
+never get it. The server's `users.body_weight_kg` still holds the latest
+for apps from before the account kept them: the app writes a weight there
+too, and carries one set there by such an app into the account.
+
 So `Account::fold(events)` is deterministic: the phone and the server build
 the same account from the same history, ids and times included. Every test
 in `core/tests/api.rs` and every user in the fuzzer (`core/examples/fuzz.rs`)

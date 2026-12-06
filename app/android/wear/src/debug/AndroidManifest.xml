@@ -1,10 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Debug builds only: a snapshot fed over adb (store screenshots on an
-     emulator with no phone paired). Never in a release build. -->
+<!-- Debug builds only, never in a release build: a snapshot fed over adb
+     (store screenshots on an emulator with no phone paired), and the
+     emulator test rig's relay that stands in for Play Services' Data Layer
+     (DebugRelay.kt, "Wear rig" in docs/android_dev.md). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <receiver
             android:name="com.brensch.schlift.wear.DebugSnapshotReceiver"
             android:exported="true" />
+        <receiver
+            android:name="com.brensch.schlift.wear.DebugRelayReceiver"
+            android:exported="true" />
+        <provider
+            android:name="com.brensch.schlift.wear.DebugRelayInstaller"
+            android:authorities="${applicationId}.debugrelay"
+            android:exported="false" />
     </application>
 </manifest>

@@ -7,6 +7,7 @@ library;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:schlift/gen/workout/v1/wearable.pb.dart' show QuickAnswer;
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
+import 'package:schlift/logic/weight_units.dart' show Dumbbells;
 
 import '../support/provider_harness.dart';
 
@@ -117,6 +118,7 @@ void main() {
     await h.start([raise]);
     final started = h.provider.planFor(raise)!.lastPerformedAtMs;
     final maxBefore = h.provider.planFor(raise)!.decision.max;
+    final weightBefore = h.working(raise).last.targetWeight;
     for (final set in h.working(raise)) {
       await h.provider.completeSet(set.id, 15, set.targetWeight);
     }
@@ -131,16 +133,19 @@ void main() {
     expect(
       plan.decision.reasons.map((r) => r.kind),
       containsAllInOrder([
-        PlanReasonKind.PLAN_REASON_KIND_REPS_UP,
+        PlanReasonKind.PLAN_REASON_KIND_WEIGHT_UP,
         PlanReasonKind.PLAN_REASON_KIND_MAX_UP,
       ]),
     );
     expect(plan.decision.max, greaterThan(maxBefore), reason: 'every rep hit');
     expect(
-      plan.decision.reps,
-      16,
-      reason: 'past the top, while the next dumbbell is out of reach',
+      plan.decision.weight,
+      weightBefore + 2.5,
+      reason: 'past the top: the next dumbbell, 2.5 lb up',
     );
+    expect(h.provider.dumbbellsOf(raise), Dumbbells.pair);
+    expect(h.provider.dumbbellsOf('goblet_squat'), Dumbbells.one);
+    expect(h.provider.dumbbellsOf(squat), Dumbbells.none);
   });
 
   test('a template workout with a lift added offers the template', () async {

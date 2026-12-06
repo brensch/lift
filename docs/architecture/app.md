@@ -305,7 +305,9 @@ Health, a workout it can't hold) is dropped with a log; one that fails is
 given up on after ten tries.
 
 Calorie estimation uses a MET-based formula (`_strengthTrainingMet = 3.5`) with a
-flat `_fallbackKcalPerMin = 5.0` when body weight is unknown. Derivation is in
+flat `_fallbackKcalPerMin = 5.0` when body weight is unknown. The body weight is
+`BodyWeightProvider`'s: the account's latest reading, Health's taken when it is
+newer (on opening the account, signing in and each workout's start). Derivation is in
 [`docs/calorie_maths.md`](../calorie_maths.md).
 
 ## Theming

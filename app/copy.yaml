@@ -744,6 +744,15 @@ adjust_weight:
   remove_confirm: Remove
   remove_cancel: Cancel
 
+# Beside the weight in the weight picker for a dumbbell lift, whose number
+# is one dumbbell's. For a pair: that it is each dumbbell's, and the two
+# together ({total}, with its unit). For a lift done with one dumbbell
+# (a goblet squat, a one-arm row): that it is one dumbbell. Placeholders.
+weight_picker:
+  each_dumbbell: each dumbbell
+  dumbbell_total: "{total} total"
+  one_dumbbell: one dumbbell
+
 # After a workout: offered when it was new (save it as a template) or
 # didn't match its template (update it). {…} are substituted. Placeholders.
 template_update:
@@ -852,6 +861,13 @@ progress:
   best: Best
   empty: No workout history yet
   empty_body: Finish a workout and your progress shows up here.
+  # The body-weight row at the top: its name, when the latest was weighed
+  # ({date} is the day, as the charts say it), and with no weight yet.
+  # Tapping it enters one.
+  bodyweight: Bodyweight
+  bodyweight_measured: "weighed {date}"
+  bodyweight_none: No weight yet
+  bodyweight_add: Tap to add your weight
 
 # Home: the chips and the workout cards. {…} are substituted by the code.
 # Placeholders.
@@ -1437,6 +1453,8 @@ exercise_editor:
     seconds: Seconds
     metres: Metres
   per_side: The number is per side
+  # Shown for a dumbbell lift: on, it is done with one dumbbell, not a pair.
+  one_dumbbell: Done with one dumbbell
   class_heading: Class
   # {low}–{high} reps, {rest} seconds' rest.
   class_sub: "{low}–{high} reps · {rest}s rest"

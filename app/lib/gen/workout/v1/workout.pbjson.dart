@@ -799,6 +799,7 @@ const ExercisePlan$json = {
       '10': 'lastPerformedAtMs'
     },
     {'1': 'step', '3': 7, '4': 1, '5': 2, '10': 'step'},
+    {'1': 'one_dumbbell', '3': 9, '4': 1, '5': 8, '10': 'oneDumbbell'},
   ],
 };
 
@@ -808,7 +809,7 @@ final $typed_data.Uint8List exercisePlanDescriptor = $convert.base64Decode(
     'VjaXNpb25SCGRlY2lzaW9uEh4KCm92ZXJyaWRkZW4YAiABKAhSCm92ZXJyaWRkZW4SNwoJZXF1'
     'aXBtZW50GAQgASgOMhkud29ya291dC52MS5FcXVpcG1lbnRLaW5kUgllcXVpcG1lbnQSLwoUbG'
     'FzdF9wZXJmb3JtZWRfYXRfbXMYBSABKANSEWxhc3RQZXJmb3JtZWRBdE1zEhIKBHN0ZXAYByAB'
-    'KAJSBHN0ZXA=');
+    'KAJSBHN0ZXASIQoMb25lX2R1bWJiZWxsGAkgASgIUgtvbmVEdW1iYmVsbA==');
 
 @$core.Deprecated('Use startWorkoutRequestDescriptor instead')
 const StartWorkoutRequest$json = {
@@ -2478,6 +2479,81 @@ final $typed_data.Uint8List writeWorkoutNoteRequestDescriptor = $convert.base64D
     'QSFwoHbm90ZV9pZBgCIAEoCVIGbm90ZUlkEhIKBHRleHQYAyABKAlSBHRleHQSFQoGc2V0X2lk'
     'GAUgASgJUgVzZXRJZA==');
 
+@$core.Deprecated('Use bodyWeightReadingDescriptor instead')
+const BodyWeightReading$json = {
+  '1': 'BodyWeightReading',
+  '2': [
+    {'1': 'weight_kg', '3': 1, '4': 1, '5': 2, '10': 'weightKg'},
+    {'1': 'measured_at_ms', '3': 2, '4': 1, '5': 3, '10': 'measuredAtMs'},
+    {'1': 'from_health', '3': 3, '4': 1, '5': 8, '10': 'fromHealth'},
+  ],
+};
+
+/// Descriptor for `BodyWeightReading`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List bodyWeightReadingDescriptor = $convert.base64Decode(
+    'ChFCb2R5V2VpZ2h0UmVhZGluZxIbCgl3ZWlnaHRfa2cYASABKAJSCHdlaWdodEtnEiQKDm1lYX'
+    'N1cmVkX2F0X21zGAIgASgDUgxtZWFzdXJlZEF0TXMSHwoLZnJvbV9oZWFsdGgYAyABKAhSCmZy'
+    'b21IZWFsdGg=');
+
+@$core.Deprecated('Use recordBodyWeightRequestDescriptor instead')
+const RecordBodyWeightRequest$json = {
+  '1': 'RecordBodyWeightRequest',
+  '2': [
+    {'1': 'weight_kg', '3': 1, '4': 1, '5': 2, '10': 'weightKg'},
+    {'1': 'measured_at_ms', '3': 2, '4': 1, '5': 3, '10': 'measuredAtMs'},
+    {'1': 'from_health', '3': 3, '4': 1, '5': 8, '10': 'fromHealth'},
+    {'1': 'if_newer', '3': 4, '4': 1, '5': 8, '10': 'ifNewer'},
+  ],
+};
+
+/// Descriptor for `RecordBodyWeightRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List recordBodyWeightRequestDescriptor = $convert.base64Decode(
+    'ChdSZWNvcmRCb2R5V2VpZ2h0UmVxdWVzdBIbCgl3ZWlnaHRfa2cYASABKAJSCHdlaWdodEtnEi'
+    'QKDm1lYXN1cmVkX2F0X21zGAIgASgDUgxtZWFzdXJlZEF0TXMSHwoLZnJvbV9oZWFsdGgYAyAB'
+    'KAhSCmZyb21IZWFsdGgSGQoIaWZfbmV3ZXIYBCABKAhSB2lmTmV3ZXI=');
+
+@$core.Deprecated('Use recordBodyWeightResponseDescriptor instead')
+const RecordBodyWeightResponse$json = {
+  '1': 'RecordBodyWeightResponse',
+  '2': [
+    {'1': 'recorded', '3': 1, '4': 1, '5': 8, '10': 'recorded'},
+  ],
+};
+
+/// Descriptor for `RecordBodyWeightResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List recordBodyWeightResponseDescriptor =
+    $convert.base64Decode(
+        'ChhSZWNvcmRCb2R5V2VpZ2h0UmVzcG9uc2USGgoIcmVjb3JkZWQYASABKAhSCHJlY29yZGVk');
+
+@$core.Deprecated('Use getBodyWeightRequestDescriptor instead')
+const GetBodyWeightRequest$json = {
+  '1': 'GetBodyWeightRequest',
+};
+
+/// Descriptor for `GetBodyWeightRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getBodyWeightRequestDescriptor =
+    $convert.base64Decode('ChRHZXRCb2R5V2VpZ2h0UmVxdWVzdA==');
+
+@$core.Deprecated('Use getBodyWeightResponseDescriptor instead')
+const GetBodyWeightResponse$json = {
+  '1': 'GetBodyWeightResponse',
+  '2': [
+    {
+      '1': 'readings',
+      '3': 1,
+      '4': 3,
+      '5': 11,
+      '6': '.workout.v1.BodyWeightReading',
+      '10': 'readings'
+    },
+  ],
+};
+
+/// Descriptor for `GetBodyWeightResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getBodyWeightResponseDescriptor = $convert.base64Decode(
+    'ChVHZXRCb2R5V2VpZ2h0UmVzcG9uc2USOQoIcmVhZGluZ3MYASADKAsyHS53b3Jrb3V0LnYxLk'
+    'JvZHlXZWlnaHRSZWFkaW5nUghyZWFkaW5ncw==');
+
 @$core.Deprecated('Use workoutMutationDescriptor instead')
 const WorkoutMutation$json = {
   '1': 'WorkoutMutation',
@@ -3353,6 +3429,7 @@ const ExerciseInfo$json = {
     },
     {'1': 'per_side', '3': 11, '4': 1, '5': 8, '10': 'perSide'},
     {'1': 'builtin', '3': 12, '4': 1, '5': 8, '10': 'builtin'},
+    {'1': 'one_dumbbell', '3': 14, '4': 1, '5': 8, '10': 'oneDumbbell'},
   ],
 };
 
@@ -3365,7 +3442,7 @@ final $typed_data.Uint8List exerciseInfoDescriptor = $convert.base64Decode(
     'IAEoCVILcHJvZ3Jlc3Npb24SMgoHd2VpZ2h0cxgJIAMoCzIYLndvcmtvdXQudjEuTXVzY2xlV2'
     'VpZ2h0Ugd3ZWlnaHRzEi0KB21lYXN1cmUYCiABKA4yEy53b3Jrb3V0LnYxLk1lYXN1cmVSB21l'
     'YXN1cmUSGQoIcGVyX3NpZGUYCyABKAhSB3BlclNpZGUSGAoHYnVpbHRpbhgMIAEoCFIHYnVpbH'
-    'Rpbg==');
+    'RpbhIhCgxvbmVfZHVtYmJlbGwYDiABKAhSC29uZUR1bWJiZWxs');
 
 @$core.Deprecated('Use muscleWeightDescriptor instead')
 const MuscleWeight$json = {

@@ -41,7 +41,7 @@
           "template": "A",
           "note": "",
           "estimated_minutes": 52,
-          "actual_minutes": 56.5,
+          "actual_minutes": 57.2,
           "sets": [3, 3, 3, 3],
           "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
@@ -188,19 +188,21 @@
               "warmups_done": 0,
               "done": [
                 {"kind": "rung", "n": 1, "target_reps": 5, "target_weight": 20, "reps": 5, "weight": 20, "hit": true, "reps_left": "2–4"},
-                {"kind": "rung", "n": 2, "target_reps": 5, "target_weight": 25, "reps": 5, "weight": 25, "hit": true, "reps_left": "2–4"},
-                {"kind": "rung", "n": 3, "target_reps": 5, "target_weight": 30, "reps": 0, "weight": 30, "hit": false, "too_heavy": true},
+                {"kind": "rung", "n": 2, "target_reps": 5, "target_weight": 22.5, "reps": 5, "weight": 22.5, "hit": true, "reps_left": "2–4"},
+                {"kind": "rung", "n": 3, "target_reps": 5, "target_weight": 25, "reps": 5, "weight": 25, "hit": true, "reps_left": "2–4"},
+                {"kind": "rung", "n": 4, "target_reps": 5, "target_weight": 27.5, "reps": 2, "weight": 27.5, "hit": false, "too_heavy": true},
                 {"kind": "work", "n": 1, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true},
                 {"kind": "work", "n": 2, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true},
                 {"kind": "work", "n": 3, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true}
               ],
               "changes": [
-                {"cause": "CALIBRATION_STEP", "before": 20, "after": 25, "minute": 46},
-                {"cause": "CALIBRATION_STEP", "before": 25, "after": 30, "minute": 47},
-                {"cause": "CALIBRATION_SETTLED", "before": 30, "after": 20, "minute": 48}
+                {"cause": "CALIBRATION_STEP", "before": 20, "after": 22.5, "minute": 46},
+                {"cause": "CALIBRATION_STEP", "before": 22.5, "after": 25, "minute": 47},
+                {"cause": "CALIBRATION_STEP", "before": 25, "after": 27.5, "minute": 48},
+                {"cause": "CALIBRATION_SETTLED", "before": 27.5, "after": 20, "minute": 48}
               ],
               "outcome": null,
-              "max_after": 31,
+              "max_after": 30,
               "top_weight": 20
             }
           ]
@@ -457,30 +459,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 14,
-                "weight": 20,
+                "reps": 8,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 31,
+                "max": 30,
                 "estimated_seconds": 480,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×12 last time, 3×14 now"},
-                  {"kind": "HELD", "before": 0, "after": 31, "detail": "from session 1"}
+                  {"kind": "WEIGHT_UP", "before": 20, "after": 22.5, "detail": "HIT; 3×12 last time, 3×8 now"},
+                  {"kind": "MAX_UP", "before": 0, "after": 30, "detail": "from session 1"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 31.3,
-              "top_weight": 20
+              "max_after": 30.8,
+              "top_weight": 22.5
             }
           ]
         },
@@ -715,30 +717,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 15,
-                "weight": 20,
+                "reps": 9,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 31.3,
+                "max": 30.8,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×14 last time, 3×15 now"},
-                  {"kind": "MAX_UP", "before": 31, "after": 31.3, "detail": "from session 3"}
+                  {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×8 last time, 3×9 now"},
+                  {"kind": "MAX_UP", "before": 30, "after": 30.8, "detail": "from session 3"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 32,
-              "top_weight": 20
+              "max_after": 31.5,
+              "top_weight": 22.5
             }
           ]
         },
@@ -973,30 +975,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 16,
-                "weight": 20,
+                "reps": 10,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 32,
+                "max": 31.5,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×15 last time, 3×16 now"},
-                  {"kind": "MAX_UP", "before": 31.3, "after": 32, "detail": "from session 5"}
+                  {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×9 last time, 3×10 now"},
+                  {"kind": "MAX_UP", "before": 30.8, "after": 31.5, "detail": "from session 5"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 16, "target_weight": 20, "reps": 16, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 16, "target_weight": 20, "reps": 16, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 16, "target_weight": 20, "reps": 16, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 10, "target_weight": 22.5, "reps": 10, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 10, "target_weight": 22.5, "reps": 10, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 10, "target_weight": 22.5, "reps": 10, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 32.7,
-              "top_weight": 20
+              "max_after": 32.3,
+              "top_weight": 22.5
             }
           ]
         },
@@ -1231,30 +1233,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 17,
-                "weight": 20,
+                "reps": 11,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 32.7,
+                "max": 32.3,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×16 last time, 3×17 now"},
-                  {"kind": "MAX_UP", "before": 32, "after": 32.7, "detail": "from session 7"}
+                  {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×10 last time, 3×11 now"},
+                  {"kind": "MAX_UP", "before": 31.5, "after": 32.3, "detail": "from session 7"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 17, "target_weight": 20, "reps": 17, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 17, "target_weight": 20, "reps": 17, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 17, "target_weight": 20, "reps": 17, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 11, "target_weight": 22.5, "reps": 11, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 11, "target_weight": 22.5, "reps": 11, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 11, "target_weight": 22.5, "reps": 11, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 33.3,
-              "top_weight": 20
+              "max_after": 33,
+              "top_weight": 22.5
             }
           ]
         },
@@ -1489,30 +1491,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 8,
-                "weight": 25,
+                "reps": 12,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 33.3,
+                "max": 33,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "WEIGHT_UP", "before": 20, "after": 25, "detail": "HIT; 3×17 last time, 3×8 now"},
-                  {"kind": "MAX_UP", "before": 32.7, "after": 33.3, "detail": "from session 9"}
+                  {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×11 last time, 3×12 now"},
+                  {"kind": "MAX_UP", "before": 32.3, "after": 33, "detail": "from session 9"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 12, "target_weight": 22.5, "reps": 12, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 12, "target_weight": 22.5, "reps": 12, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 12, "target_weight": 22.5, "reps": 12, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 34.2,
-              "top_weight": 25
+              "max_after": 33.8,
+              "top_weight": 22.5
             }
           ]
         },
@@ -1747,29 +1749,29 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 9,
+                "reps": 8,
                 "weight": 25,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 34.2,
+                "max": 33.8,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 25, "after": 25, "detail": "HIT; 3×8 last time, 3×9 now"},
-                  {"kind": "MAX_UP", "before": 33.3, "after": 34.2, "detail": "from session 11"}
+                  {"kind": "WEIGHT_UP", "before": 22.5, "after": 25, "detail": "HIT; 3×12 last time, 3×8 now"},
+                  {"kind": "MAX_UP", "before": 33, "after": 33.8, "detail": "from session 11"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 9, "target_weight": 25, "reps": 9, "weight": 25, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 9, "target_weight": 25, "reps": 9, "weight": 25, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 9, "target_weight": 25, "reps": 9, "weight": 25, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 35,
+              "max_after": 34.2,
               "top_weight": 25
             }
           ]
@@ -2005,29 +2007,29 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 10,
+                "reps": 9,
                 "weight": 25,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 35,
+                "max": 34.2,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 25, "after": 25, "detail": "HIT; 3×9 last time, 3×10 now"},
-                  {"kind": "MAX_UP", "before": 34.2, "after": 35, "detail": "from session 13"}
+                  {"kind": "REPS_UP", "before": 25, "after": 25, "detail": "HIT; 3×8 last time, 3×9 now"},
+                  {"kind": "MAX_UP", "before": 33.8, "after": 34.2, "detail": "from session 13"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 10, "target_weight": 25, "reps": 10, "weight": 25, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 10, "target_weight": 25, "reps": 10, "weight": 25, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 10, "target_weight": 25, "reps": 10, "weight": 25, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 9, "target_weight": 25, "reps": 9, "weight": 25, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 9, "target_weight": 25, "reps": 9, "weight": 25, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 9, "target_weight": 25, "reps": 9, "weight": 25, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 35.8,
+              "max_after": 35,
               "top_weight": 25
             }
           ]
@@ -2263,29 +2265,29 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 11,
+                "reps": 10,
                 "weight": 25,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 35.8,
+                "max": 35,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 25, "after": 25, "detail": "HIT; 3×10 last time, 3×11 now"},
-                  {"kind": "MAX_UP", "before": 35, "after": 35.8, "detail": "from session 15"}
+                  {"kind": "REPS_UP", "before": 25, "after": 25, "detail": "HIT; 3×9 last time, 3×10 now"},
+                  {"kind": "MAX_UP", "before": 34.2, "after": 35, "detail": "from session 15"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 11, "target_weight": 25, "reps": 11, "weight": 25, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 11, "target_weight": 25, "reps": 11, "weight": 25, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 11, "target_weight": 25, "reps": 11, "weight": 25, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 10, "target_weight": 25, "reps": 10, "weight": 25, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 10, "target_weight": 25, "reps": 10, "weight": 25, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 10, "target_weight": 25, "reps": 10, "weight": 25, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 36.7,
+              "max_after": 35.8,
               "top_weight": 25
             }
           ]
@@ -2464,7 +2466,7 @@
           "template": "A",
           "note": "",
           "estimated_minutes": 52,
-          "actual_minutes": 53,
+          "actual_minutes": 53.7,
           "sets": [3, 3, 3, 3],
           "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
@@ -2605,19 +2607,21 @@
               "warmups_done": 0,
               "done": [
                 {"kind": "rung", "n": 1, "target_reps": 5, "target_weight": 20, "reps": 5, "weight": 20, "hit": true, "reps_left": "2–4"},
-                {"kind": "rung", "n": 2, "target_reps": 5, "target_weight": 25, "reps": 5, "weight": 25, "hit": true, "reps_left": "2–4"},
-                {"kind": "rung", "n": 3, "target_reps": 5, "target_weight": 30, "reps": 0, "weight": 30, "hit": false, "too_heavy": true},
+                {"kind": "rung", "n": 2, "target_reps": 5, "target_weight": 22.5, "reps": 5, "weight": 22.5, "hit": true, "reps_left": "2–4"},
+                {"kind": "rung", "n": 3, "target_reps": 5, "target_weight": 25, "reps": 5, "weight": 25, "hit": true, "reps_left": "2–4"},
+                {"kind": "rung", "n": 4, "target_reps": 5, "target_weight": 27.5, "reps": 2, "weight": 27.5, "hit": false, "too_heavy": true},
                 {"kind": "work", "n": 1, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true},
                 {"kind": "work", "n": 2, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true},
                 {"kind": "work", "n": 3, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true}
               ],
               "changes": [
-                {"cause": "CALIBRATION_STEP", "before": 20, "after": 25, "minute": 43},
-                {"cause": "CALIBRATION_STEP", "before": 25, "after": 30, "minute": 43},
-                {"cause": "CALIBRATION_SETTLED", "before": 30, "after": 20, "minute": 44}
+                {"cause": "CALIBRATION_STEP", "before": 20, "after": 22.5, "minute": 43},
+                {"cause": "CALIBRATION_STEP", "before": 22.5, "after": 25, "minute": 43},
+                {"cause": "CALIBRATION_STEP", "before": 25, "after": 27.5, "minute": 44},
+                {"cause": "CALIBRATION_SETTLED", "before": 27.5, "after": 20, "minute": 45}
               ],
               "outcome": null,
-              "max_after": 31,
+              "max_after": 30,
               "top_weight": 20
             }
           ]
@@ -2872,30 +2876,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 14,
-                "weight": 20,
+                "reps": 8,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 31,
+                "max": 30,
                 "estimated_seconds": 480,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×12 last time, 3×14 now"},
-                  {"kind": "HELD", "before": 0, "after": 31, "detail": "from session 1"}
+                  {"kind": "WEIGHT_UP", "before": 20, "after": 22.5, "detail": "HIT; 3×12 last time, 3×8 now"},
+                  {"kind": "MAX_UP", "before": 0, "after": 30, "detail": "from session 1"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 14, "target_weight": 20, "reps": 12, "weight": 20, "hit": false}
+                {"kind": "work", "n": 1, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 8, "target_weight": 22.5, "reps": 6, "weight": 22.5, "hit": false}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 30.3,
-              "top_weight": 20
+              "max_after": 29.6,
+              "top_weight": 22.5
             }
           ]
         },
@@ -3130,29 +3134,29 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 13,
+                "reps": 12,
                 "weight": 20,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 30.3,
+                "max": 29.6,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_DOWN", "before": 20, "after": 20, "detail": "MISSED; 3×14 last time, 3×13 now"},
-                  {"kind": "MAX_FROM_MISS", "before": 31, "after": 30.3, "detail": "from session 3; shown by session 3 set 2"}
+                  {"kind": "WEIGHT_DOWN", "before": 22.5, "after": 20, "detail": "MISSED; 3×8 last time, 3×12 now"},
+                  {"kind": "MAX_FROM_MISS", "before": 30, "after": 29.6, "detail": "from session 3; shown by session 3 set 2"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 13, "target_weight": 20, "reps": 13, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 13, "target_weight": 20, "reps": 13, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 13, "target_weight": 20, "reps": 13, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 30.7,
+              "max_after": 30,
               "top_weight": 20
             }
           ]
@@ -3388,30 +3392,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 14,
-                "weight": 20,
+                "reps": 8,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 30.7,
+                "max": 30,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×13 last time, 3×14 now"},
-                  {"kind": "MAX_UP", "before": 30.3, "after": 30.7, "detail": "from session 5"}
+                  {"kind": "WEIGHT_UP", "before": 20, "after": 22.5, "detail": "HIT; 3×12 last time, 3×8 now"},
+                  {"kind": "MAX_UP", "before": 29.6, "after": 30, "detail": "from session 5"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 31.3,
-              "top_weight": 20
+              "max_after": 30.8,
+              "top_weight": 22.5
             }
           ]
         },
@@ -3646,30 +3650,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 15,
-                "weight": 20,
+                "reps": 9,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 31.3,
+                "max": 30.8,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×14 last time, 3×15 now"},
-                  {"kind": "MAX_UP", "before": 30.7, "after": 31.3, "detail": "from session 7"}
+                  {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×8 last time, 3×9 now"},
+                  {"kind": "MAX_UP", "before": 30, "after": 30.8, "detail": "from session 7"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 15, "target_weight": 20, "reps": 13, "weight": 20, "hit": false}
+                {"kind": "work", "n": 1, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 9, "target_weight": 22.5, "reps": 7, "weight": 22.5, "hit": false}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 31,
-              "top_weight": 20
+              "max_after": 30.4,
+              "top_weight": 22.5
             }
           ]
         },
@@ -3904,30 +3908,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 14,
-                "weight": 20,
+                "reps": 8,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 31,
+                "max": 30.4,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_DOWN", "before": 20, "after": 20, "detail": "MISSED; 3×15 last time, 3×14 now"},
-                  {"kind": "MAX_FROM_MISS", "before": 31.3, "after": 31, "detail": "from session 9; shown by session 9 set 2"}
+                  {"kind": "REPS_DOWN", "before": 22.5, "after": 22.5, "detail": "MISSED; 3×9 last time, 3×8 now"},
+                  {"kind": "MAX_FROM_MISS", "before": 30.8, "after": 30.4, "detail": "from session 9; shown by session 9 set 2"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 31.3,
-              "top_weight": 20
+              "max_after": 30.8,
+              "top_weight": 22.5
             }
           ]
         },
@@ -4162,30 +4166,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 15,
-                "weight": 20,
+                "reps": 9,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 31.3,
+                "max": 30.8,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×14 last time, 3×15 now"},
-                  {"kind": "MAX_UP", "before": 31, "after": 31.3, "detail": "from session 11"}
+                  {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×8 last time, 3×9 now"},
+                  {"kind": "MAX_UP", "before": 30.4, "after": 30.8, "detail": "from session 11"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 32,
-              "top_weight": 20
+              "max_after": 31.5,
+              "top_weight": 22.5
             }
           ]
         },
@@ -4420,30 +4424,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 16,
-                "weight": 20,
+                "reps": 10,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 32,
+                "max": 31.5,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×15 last time, 3×16 now"},
-                  {"kind": "MAX_UP", "before": 31.3, "after": 32, "detail": "from session 13"}
+                  {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×9 last time, 3×10 now"},
+                  {"kind": "MAX_UP", "before": 30.8, "after": 31.5, "detail": "from session 13"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 16, "target_weight": 20, "reps": 16, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 16, "target_weight": 20, "reps": 16, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 16, "target_weight": 20, "reps": 14, "weight": 20, "hit": false}
+                {"kind": "work", "n": 1, "target_reps": 10, "target_weight": 22.5, "reps": 10, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 10, "target_weight": 22.5, "reps": 10, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 10, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": false}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 31.7,
-              "top_weight": 20
+              "max_after": 31.1,
+              "top_weight": 22.5
             }
           ]
         },
@@ -4678,30 +4682,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 15,
-                "weight": 20,
+                "reps": 9,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 31.7,
+                "max": 31.1,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_DOWN", "before": 20, "after": 20, "detail": "MISSED; 3×16 last time, 3×15 now"},
-                  {"kind": "MAX_FROM_MISS", "before": 32, "after": 31.7, "detail": "from session 15; shown by session 15 set 2"}
+                  {"kind": "REPS_DOWN", "before": 22.5, "after": 22.5, "detail": "MISSED; 3×10 last time, 3×9 now"},
+                  {"kind": "MAX_FROM_MISS", "before": 31.5, "after": 31.1, "detail": "from session 15; shown by session 15 set 2"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 32,
-              "top_weight": 20
+              "max_after": 31.5,
+              "top_weight": 22.5
             }
           ]
         },
@@ -4872,7 +4876,7 @@
           "template": "A",
           "note": "",
           "estimated_minutes": 52,
-          "actual_minutes": 55.2,
+          "actual_minutes": 55.8,
           "sets": [3, 3, 3, 3],
           "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
@@ -5015,19 +5019,21 @@
               "warmups_done": 0,
               "done": [
                 {"kind": "rung", "n": 1, "target_reps": 5, "target_weight": 20, "reps": 5, "weight": 20, "hit": true, "reps_left": "2–4"},
-                {"kind": "rung", "n": 2, "target_reps": 5, "target_weight": 25, "reps": 5, "weight": 25, "hit": true, "reps_left": "2–4"},
-                {"kind": "rung", "n": 3, "target_reps": 5, "target_weight": 30, "reps": 0, "weight": 30, "hit": false, "too_heavy": true},
+                {"kind": "rung", "n": 2, "target_reps": 5, "target_weight": 22.5, "reps": 5, "weight": 22.5, "hit": true, "reps_left": "2–4"},
+                {"kind": "rung", "n": 3, "target_reps": 5, "target_weight": 25, "reps": 5, "weight": 25, "hit": true, "reps_left": "2–4"},
+                {"kind": "rung", "n": 4, "target_reps": 5, "target_weight": 27.5, "reps": 2, "weight": 27.5, "hit": false, "too_heavy": true},
                 {"kind": "work", "n": 1, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true},
                 {"kind": "work", "n": 2, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true},
                 {"kind": "work", "n": 3, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true}
               ],
               "changes": [
-                {"cause": "CALIBRATION_STEP", "before": 20, "after": 25, "minute": 45},
-                {"cause": "CALIBRATION_STEP", "before": 25, "after": 30, "minute": 46},
-                {"cause": "CALIBRATION_SETTLED", "before": 30, "after": 20, "minute": 46}
+                {"cause": "CALIBRATION_STEP", "before": 20, "after": 22.5, "minute": 45},
+                {"cause": "CALIBRATION_STEP", "before": 22.5, "after": 25, "minute": 46},
+                {"cause": "CALIBRATION_STEP", "before": 25, "after": 27.5, "minute": 46},
+                {"cause": "CALIBRATION_SETTLED", "before": 27.5, "after": 20, "minute": 47}
               ],
               "outcome": null,
-              "max_after": 31,
+              "max_after": 30,
               "top_weight": 20
             }
           ]
@@ -5284,30 +5290,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 14,
-                "weight": 20,
+                "reps": 8,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 31,
+                "max": 30,
                 "estimated_seconds": 480,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×12 last time, 3×14 now"},
-                  {"kind": "HELD", "before": 0, "after": 31, "detail": "from session 1"}
+                  {"kind": "WEIGHT_UP", "before": 20, "after": 22.5, "detail": "HIT; 3×12 last time, 3×8 now"},
+                  {"kind": "MAX_UP", "before": 0, "after": 30, "detail": "from session 1"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 31.3,
-              "top_weight": 20
+              "max_after": 30.8,
+              "top_weight": 22.5
             }
           ]
         },
@@ -5542,30 +5548,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 15,
-                "weight": 20,
+                "reps": 9,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 31.3,
+                "max": 30.8,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×14 last time, 3×15 now"},
-                  {"kind": "MAX_UP", "before": 31, "after": 31.3, "detail": "from session 3"}
+                  {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×8 last time, 3×9 now"},
+                  {"kind": "MAX_UP", "before": 30, "after": 30.8, "detail": "from session 3"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 32,
-              "top_weight": 20
+              "max_after": 31.5,
+              "top_weight": 22.5
             }
           ]
         },
@@ -5803,30 +5809,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 11,
+                "reps": 10,
                 "weight": 20,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 28.8,
+                "max": 28.3,
                 "estimated_seconds": 480,
                 "reasons": [
-                  {"kind": "REPS_DOWN", "before": 20, "after": 20, "detail": "TIME_OFF; 3×15 last time, 3×11 now; 31 days off"},
-                  {"kind": "MAX_UP", "before": 31.3, "after": 32, "detail": "from session 5"},
-                  {"kind": "TIME_OFF", "before": 32, "after": 28.8, "detail": "31 days off"}
+                  {"kind": "WEIGHT_DOWN", "before": 22.5, "after": 20, "detail": "TIME_OFF; 3×9 last time, 3×10 now; 31 days off"},
+                  {"kind": "MAX_UP", "before": 30.8, "after": 31.5, "detail": "from session 5"},
+                  {"kind": "TIME_OFF", "before": 31.5, "after": 28.3, "detail": "31 days off"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 11, "target_weight": 20, "reps": 11, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 11, "target_weight": 20, "reps": 11, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 11, "target_weight": 20, "reps": 11, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 10, "target_weight": 20, "reps": 10, "weight": 20, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 10, "target_weight": 20, "reps": 10, "weight": 20, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 10, "target_weight": 20, "reps": 10, "weight": 20, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 29.3,
+              "max_after": 28.7,
               "top_weight": 20
             }
           ]
@@ -6061,29 +6067,29 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 12,
+                "reps": 11,
                 "weight": 20,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 29.3,
+                "max": 28.7,
                 "estimated_seconds": 480,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×11 last time, 3×12 now"},
-                  {"kind": "MAX_UP", "before": 28.8, "after": 29.3, "detail": "from session 7"}
+                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×10 last time, 3×11 now"},
+                  {"kind": "MAX_UP", "before": 28.3, "after": 28.7, "detail": "from session 7"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 11, "target_weight": 20, "reps": 11, "weight": 20, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 11, "target_weight": 20, "reps": 11, "weight": 20, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 11, "target_weight": 20, "reps": 11, "weight": 20, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 30,
+              "max_after": 29.3,
               "top_weight": 20
             }
           ]
@@ -6316,29 +6322,29 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 13,
+                "reps": 12,
                 "weight": 20,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 30,
+                "max": 29.3,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×12 last time, 3×13 now"},
-                  {"kind": "MAX_UP", "before": 29.3, "after": 30, "detail": "from session 9"}
+                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×11 last time, 3×12 now"},
+                  {"kind": "MAX_UP", "before": 28.7, "after": 29.3, "detail": "from session 9"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 13, "target_weight": 20, "reps": 13, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 13, "target_weight": 20, "reps": 13, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 13, "target_weight": 20, "reps": 13, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 30.7,
+              "max_after": 30,
               "top_weight": 20
             }
           ]
@@ -6574,31 +6580,31 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 12,
-                "weight": 15,
+                "reps": 9,
+                "weight": 17.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 24.5,
+                "max": 24,
                 "estimated_seconds": 480,
                 "reasons": [
-                  {"kind": "WEIGHT_DOWN", "before": 20, "after": 15, "detail": "TIME_OFF; 3×13 last time, 3×12 now; 52 days off"},
-                  {"kind": "MAX_UP", "before": 30, "after": 30.7, "detail": "from session 11"},
-                  {"kind": "TIME_OFF", "before": 30.7, "after": 24.5, "detail": "52 days off"}
+                  {"kind": "WEIGHT_DOWN", "before": 20, "after": 17.5, "detail": "TIME_OFF; 3×12 last time, 3×9 now; 52 days off"},
+                  {"kind": "MAX_UP", "before": 29.3, "after": 30, "detail": "from session 11"},
+                  {"kind": "TIME_OFF", "before": 30, "after": 24, "detail": "52 days off"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 12, "target_weight": 15, "reps": 12, "weight": 15, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 12, "target_weight": 15, "reps": 12, "weight": 15, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 12, "target_weight": 15, "reps": 12, "weight": 15, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 9, "target_weight": 17.5, "reps": 9, "weight": 17.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 9, "target_weight": 17.5, "reps": 9, "weight": 17.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 9, "target_weight": 17.5, "reps": 9, "weight": 17.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
               "max_after": 24.5,
-              "top_weight": 15
+              "top_weight": 17.5
             }
           ]
         },
@@ -6836,30 +6842,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 17,
-                "weight": 15,
+                "reps": 10,
+                "weight": 17.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
                 "max": 24.5,
                 "estimated_seconds": 480,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 15, "after": 15, "detail": "HIT; 3×12 last time, 3×17 now"},
-                  {"kind": "HELD", "before": 24.5, "after": 24.5, "detail": "from session 13"}
+                  {"kind": "REPS_UP", "before": 17.5, "after": 17.5, "detail": "HIT; 3×9 last time, 3×10 now"},
+                  {"kind": "MAX_UP", "before": 24, "after": 24.5, "detail": "from session 13"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 17, "target_weight": 15, "reps": 17, "weight": 15, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 17, "target_weight": 15, "reps": 17, "weight": 15, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 17, "target_weight": 15, "reps": 17, "weight": 15, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 10, "target_weight": 17.5, "reps": 10, "weight": 17.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 10, "target_weight": 17.5, "reps": 10, "weight": 17.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 10, "target_weight": 17.5, "reps": 10, "weight": 17.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 25,
-              "top_weight": 15
+              "max_after": 25.1,
+              "top_weight": 17.5
             }
           ]
         },
@@ -7094,30 +7100,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 18,
-                "weight": 15,
+                "reps": 11,
+                "weight": 17.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 25,
+                "max": 25.1,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 15, "after": 15, "detail": "HIT; 3×17 last time, 3×18 now"},
-                  {"kind": "MAX_UP", "before": 24.5, "after": 25, "detail": "from session 15"}
+                  {"kind": "REPS_UP", "before": 17.5, "after": 17.5, "detail": "HIT; 3×10 last time, 3×11 now"},
+                  {"kind": "MAX_UP", "before": 24.5, "after": 25.1, "detail": "from session 15"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 18, "target_weight": 15, "reps": 18, "weight": 15, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 18, "target_weight": 15, "reps": 18, "weight": 15, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 18, "target_weight": 15, "reps": 18, "weight": 15, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 11, "target_weight": 17.5, "reps": 11, "weight": 17.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 11, "target_weight": 17.5, "reps": 11, "weight": 17.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 11, "target_weight": 17.5, "reps": 11, "weight": 17.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 25.5,
-              "top_weight": 15
+              "max_after": 25.7,
+              "top_weight": 17.5
             }
           ]
         },
@@ -7285,7 +7291,7 @@
           "template": "A",
           "note": "",
           "estimated_minutes": 52,
-          "actual_minutes": 50.2,
+          "actual_minutes": 50.8,
           "sets": [3, 3, 3, 3],
           "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
@@ -7421,19 +7427,21 @@
               "warmups_done": 0,
               "done": [
                 {"kind": "rung", "n": 1, "target_reps": 5, "target_weight": 20, "reps": 5, "weight": 20, "hit": true, "reps_left": "2–4"},
-                {"kind": "rung", "n": 2, "target_reps": 5, "target_weight": 25, "reps": 5, "weight": 25, "hit": true, "reps_left": "2–4"},
-                {"kind": "rung", "n": 3, "target_reps": 5, "target_weight": 30, "reps": 0, "weight": 30, "hit": false, "too_heavy": true},
+                {"kind": "rung", "n": 2, "target_reps": 5, "target_weight": 22.5, "reps": 5, "weight": 22.5, "hit": true, "reps_left": "2–4"},
+                {"kind": "rung", "n": 3, "target_reps": 5, "target_weight": 25, "reps": 5, "weight": 25, "hit": true, "reps_left": "2–4"},
+                {"kind": "rung", "n": 4, "target_reps": 5, "target_weight": 27.5, "reps": 2, "weight": 27.5, "hit": false, "too_heavy": true},
                 {"kind": "work", "n": 1, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true},
                 {"kind": "work", "n": 2, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true},
                 {"kind": "work", "n": 3, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true}
               ],
               "changes": [
-                {"cause": "CALIBRATION_STEP", "before": 20, "after": 25, "minute": 40},
-                {"cause": "CALIBRATION_STEP", "before": 25, "after": 30, "minute": 41},
-                {"cause": "CALIBRATION_SETTLED", "before": 30, "after": 20, "minute": 41}
+                {"cause": "CALIBRATION_STEP", "before": 20, "after": 22.5, "minute": 40},
+                {"cause": "CALIBRATION_STEP", "before": 22.5, "after": 25, "minute": 41},
+                {"cause": "CALIBRATION_STEP", "before": 25, "after": 27.5, "minute": 41},
+                {"cause": "CALIBRATION_SETTLED", "before": 27.5, "after": 20, "minute": 42}
               ],
               "outcome": null,
-              "max_after": 31,
+              "max_after": 30,
               "top_weight": 20
             }
           ]
@@ -7688,30 +7696,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 14,
-                "weight": 20,
+                "reps": 8,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 31,
+                "max": 30,
                 "estimated_seconds": 480,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×12 last time, 3×14 now"},
-                  {"kind": "HELD", "before": 0, "after": 31, "detail": "from session 1"}
+                  {"kind": "WEIGHT_UP", "before": 20, "after": 22.5, "detail": "HIT; 3×12 last time, 3×8 now"},
+                  {"kind": "MAX_UP", "before": 0, "after": 30, "detail": "from session 1"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 31.3,
-              "top_weight": 20
+              "max_after": 30.8,
+              "top_weight": 22.5
             }
           ]
         },
@@ -7946,30 +7954,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 15,
-                "weight": 20,
+                "reps": 9,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 31.3,
+                "max": 30.8,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×14 last time, 3×15 now"},
-                  {"kind": "MAX_UP", "before": 31, "after": 31.3, "detail": "from session 3"}
+                  {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×8 last time, 3×9 now"},
+                  {"kind": "MAX_UP", "before": 30, "after": 30.8, "detail": "from session 3"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 32,
-              "top_weight": 20
+              "max_after": 31.5,
+              "top_weight": 22.5
             }
           ]
         },
@@ -8204,30 +8212,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 16,
-                "weight": 20,
+                "reps": 10,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 32,
+                "max": 31.5,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×15 last time, 3×16 now"},
-                  {"kind": "MAX_UP", "before": 31.3, "after": 32, "detail": "from session 5"}
+                  {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×9 last time, 3×10 now"},
+                  {"kind": "MAX_UP", "before": 30.8, "after": 31.5, "detail": "from session 5"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 16, "target_weight": 20, "reps": 16, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 16, "target_weight": 20, "reps": 16, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 16, "target_weight": 20, "reps": 16, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 10, "target_weight": 22.5, "reps": 10, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 10, "target_weight": 22.5, "reps": 10, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 10, "target_weight": 22.5, "reps": 10, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 32.7,
-              "top_weight": 20
+              "max_after": 32.3,
+              "top_weight": 22.5
             }
           ]
         },
@@ -8403,7 +8411,7 @@
           "template": "A",
           "note": "",
           "estimated_minutes": 52,
-          "actual_minutes": 55.2,
+          "actual_minutes": 55.8,
           "sets": [3, 3, 3, 3],
           "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
@@ -8546,19 +8554,21 @@
               "warmups_done": 0,
               "done": [
                 {"kind": "rung", "n": 1, "target_reps": 5, "target_weight": 20, "reps": 5, "weight": 20, "hit": true, "reps_left": "2–4"},
-                {"kind": "rung", "n": 2, "target_reps": 5, "target_weight": 25, "reps": 5, "weight": 25, "hit": true, "reps_left": "2–4"},
-                {"kind": "rung", "n": 3, "target_reps": 5, "target_weight": 30, "reps": 0, "weight": 30, "hit": false, "too_heavy": true},
+                {"kind": "rung", "n": 2, "target_reps": 5, "target_weight": 22.5, "reps": 5, "weight": 22.5, "hit": true, "reps_left": "2–4"},
+                {"kind": "rung", "n": 3, "target_reps": 5, "target_weight": 25, "reps": 5, "weight": 25, "hit": true, "reps_left": "2–4"},
+                {"kind": "rung", "n": 4, "target_reps": 5, "target_weight": 27.5, "reps": 2, "weight": 27.5, "hit": false, "too_heavy": true},
                 {"kind": "work", "n": 1, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true},
                 {"kind": "work", "n": 2, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true},
                 {"kind": "work", "n": 3, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true}
               ],
               "changes": [
-                {"cause": "CALIBRATION_STEP", "before": 20, "after": 25, "minute": 45},
-                {"cause": "CALIBRATION_STEP", "before": 25, "after": 30, "minute": 46},
-                {"cause": "CALIBRATION_SETTLED", "before": 30, "after": 20, "minute": 46}
+                {"cause": "CALIBRATION_STEP", "before": 20, "after": 22.5, "minute": 45},
+                {"cause": "CALIBRATION_STEP", "before": 22.5, "after": 25, "minute": 46},
+                {"cause": "CALIBRATION_STEP", "before": 25, "after": 27.5, "minute": 46},
+                {"cause": "CALIBRATION_SETTLED", "before": 27.5, "after": 20, "minute": 47}
               ],
               "outcome": null,
-              "max_after": 31,
+              "max_after": 30,
               "top_weight": 20
             }
           ]
@@ -8815,30 +8825,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 14,
-                "weight": 20,
+                "reps": 8,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 31,
+                "max": 30,
                 "estimated_seconds": 480,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×12 last time, 3×14 now"},
-                  {"kind": "HELD", "before": 0, "after": 31, "detail": "from session 1"}
+                  {"kind": "WEIGHT_UP", "before": 20, "after": 22.5, "detail": "HIT; 3×12 last time, 3×8 now"},
+                  {"kind": "MAX_UP", "before": 0, "after": 30, "detail": "from session 1"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 31.3,
-              "top_weight": 20
+              "max_after": 30.8,
+              "top_weight": 22.5
             }
           ]
         },
@@ -9073,30 +9083,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 15,
-                "weight": 20,
+                "reps": 9,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 31.3,
+                "max": 30.8,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×14 last time, 3×15 now"},
-                  {"kind": "MAX_UP", "before": 31, "after": 31.3, "detail": "from session 3"}
+                  {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×8 last time, 3×9 now"},
+                  {"kind": "MAX_UP", "before": 30, "after": 30.8, "detail": "from session 3"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 32,
-              "top_weight": 20
+              "max_after": 31.5,
+              "top_weight": 22.5
             }
           ]
         },
@@ -9330,30 +9340,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 16,
-                "weight": 20,
+                "reps": 10,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 32,
+                "max": 31.5,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×15 last time, 3×16 now"},
-                  {"kind": "MAX_UP", "before": 31.3, "after": 32, "detail": "from session 5"}
+                  {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×9 last time, 3×10 now"},
+                  {"kind": "MAX_UP", "before": 30.8, "after": 31.5, "detail": "from session 5"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 16, "target_weight": 20, "reps": 16, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 16, "target_weight": 20, "reps": 16, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 16, "target_weight": 20, "reps": 16, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 10, "target_weight": 22.5, "reps": 10, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 10, "target_weight": 22.5, "reps": 10, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 10, "target_weight": 22.5, "reps": 10, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 32.7,
-              "top_weight": 20
+              "max_after": 32.3,
+              "top_weight": 22.5
             }
           ]
         },
@@ -9596,7 +9606,7 @@
                 "max": 37.1,
                 "estimated_seconds": 580,
                 "reasons": [
-                  {"kind": "USER_SET", "before": 32.7, "after": 37.1, "detail": "set 2026-01-23"}
+                  {"kind": "USER_SET", "before": 32.3, "after": 37.1, "detail": "set 2026-01-23"}
                 ]
               },
               "removed": false,
@@ -9846,15 +9856,15 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 4,
-                "reps": 13,
-                "weight": 25,
+                "reps": 8,
+                "weight": 27.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
                 "max": 37.9,
                 "estimated_seconds": 580,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 25, "after": 25, "detail": "HIT; 4×12 last time, 4×13 now"},
+                  {"kind": "WEIGHT_UP", "before": 25, "after": 27.5, "detail": "HIT; 4×12 last time, 4×8 now"},
                   {"kind": "MAX_UP", "before": 37.1, "after": 37.9, "detail": "from session 9"}
                 ]
               },
@@ -9862,15 +9872,15 @@
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 13, "target_weight": 25, "reps": 13, "weight": 25, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 13, "target_weight": 25, "reps": 13, "weight": 25, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 13, "target_weight": 25, "reps": 13, "weight": 25, "hit": true},
-                {"kind": "work", "n": 4, "target_reps": 13, "target_weight": 25, "reps": 13, "weight": 25, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 8, "target_weight": 27.5, "reps": 8, "weight": 27.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 8, "target_weight": 27.5, "reps": 8, "weight": 27.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 8, "target_weight": 27.5, "reps": 8, "weight": 27.5, "hit": true},
+                {"kind": "work", "n": 4, "target_reps": 8, "target_weight": 27.5, "reps": 8, "weight": 27.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 38.8,
-              "top_weight": 25
+              "max_after": 38,
+              "top_weight": 27.5
             }
           ]
         },
@@ -10105,31 +10115,31 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 4,
-                "reps": 14,
-                "weight": 25,
+                "reps": 9,
+                "weight": 27.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 38.8,
+                "max": 38,
                 "estimated_seconds": 580,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 25, "after": 25, "detail": "HIT; 4×13 last time, 4×14 now"},
-                  {"kind": "MAX_UP", "before": 37.9, "after": 38.8, "detail": "from session 11"}
+                  {"kind": "REPS_UP", "before": 27.5, "after": 27.5, "detail": "HIT; 4×8 last time, 4×9 now"},
+                  {"kind": "MAX_UP", "before": 37.9, "after": 38, "detail": "from session 11"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 14, "target_weight": 25, "reps": 14, "weight": 25, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 14, "target_weight": 25, "reps": 14, "weight": 25, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 14, "target_weight": 25, "reps": 14, "weight": 25, "hit": true},
-                {"kind": "work", "n": 4, "target_reps": 14, "target_weight": 25, "reps": 14, "weight": 25, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 9, "target_weight": 27.5, "reps": 9, "weight": 27.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 9, "target_weight": 27.5, "reps": 9, "weight": 27.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 9, "target_weight": 27.5, "reps": 9, "weight": 27.5, "hit": true},
+                {"kind": "work", "n": 4, "target_reps": 9, "target_weight": 27.5, "reps": 9, "weight": 27.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 39.6,
-              "top_weight": 25
+              "max_after": 39,
+              "top_weight": 27.5
             }
           ]
         },
@@ -10364,31 +10374,31 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 4,
-                "reps": 15,
-                "weight": 25,
+                "reps": 10,
+                "weight": 27.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 39.6,
+                "max": 39,
                 "estimated_seconds": 580,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 25, "after": 25, "detail": "HIT; 4×14 last time, 4×15 now"},
-                  {"kind": "MAX_UP", "before": 38.8, "after": 39.6, "detail": "from session 13"}
+                  {"kind": "REPS_UP", "before": 27.5, "after": 27.5, "detail": "HIT; 4×9 last time, 4×10 now"},
+                  {"kind": "MAX_UP", "before": 38, "after": 39, "detail": "from session 13"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 15, "target_weight": 25, "reps": 15, "weight": 25, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 15, "target_weight": 25, "reps": 15, "weight": 25, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 15, "target_weight": 25, "reps": 15, "weight": 25, "hit": true},
-                {"kind": "work", "n": 4, "target_reps": 15, "target_weight": 25, "reps": 15, "weight": 25, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 10, "target_weight": 27.5, "reps": 10, "weight": 27.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 10, "target_weight": 27.5, "reps": 10, "weight": 27.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 10, "target_weight": 27.5, "reps": 10, "weight": 27.5, "hit": true},
+                {"kind": "work", "n": 4, "target_reps": 10, "target_weight": 27.5, "reps": 10, "weight": 27.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 40.4,
-              "top_weight": 25
+              "max_after": 39.9,
+              "top_weight": 27.5
             }
           ]
         },
@@ -10564,7 +10574,7 @@
           "template": "A",
           "note": "",
           "estimated_minutes": 52,
-          "actual_minutes": 55.2,
+          "actual_minutes": 55.8,
           "sets": [3, 3, 3, 3],
           "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
@@ -10707,19 +10717,21 @@
               "warmups_done": 0,
               "done": [
                 {"kind": "rung", "n": 1, "target_reps": 5, "target_weight": 20, "reps": 5, "weight": 20, "hit": true, "reps_left": "2–4"},
-                {"kind": "rung", "n": 2, "target_reps": 5, "target_weight": 25, "reps": 5, "weight": 25, "hit": true, "reps_left": "2–4"},
-                {"kind": "rung", "n": 3, "target_reps": 5, "target_weight": 30, "reps": 0, "weight": 30, "hit": false, "too_heavy": true},
+                {"kind": "rung", "n": 2, "target_reps": 5, "target_weight": 22.5, "reps": 5, "weight": 22.5, "hit": true, "reps_left": "2–4"},
+                {"kind": "rung", "n": 3, "target_reps": 5, "target_weight": 25, "reps": 5, "weight": 25, "hit": true, "reps_left": "2–4"},
+                {"kind": "rung", "n": 4, "target_reps": 5, "target_weight": 27.5, "reps": 2, "weight": 27.5, "hit": false, "too_heavy": true},
                 {"kind": "work", "n": 1, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true},
                 {"kind": "work", "n": 2, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true},
                 {"kind": "work", "n": 3, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true}
               ],
               "changes": [
-                {"cause": "CALIBRATION_STEP", "before": 20, "after": 25, "minute": 45},
-                {"cause": "CALIBRATION_STEP", "before": 25, "after": 30, "minute": 46},
-                {"cause": "CALIBRATION_SETTLED", "before": 30, "after": 20, "minute": 46}
+                {"cause": "CALIBRATION_STEP", "before": 20, "after": 22.5, "minute": 45},
+                {"cause": "CALIBRATION_STEP", "before": 22.5, "after": 25, "minute": 46},
+                {"cause": "CALIBRATION_STEP", "before": 25, "after": 27.5, "minute": 46},
+                {"cause": "CALIBRATION_SETTLED", "before": 27.5, "after": 20, "minute": 47}
               ],
               "outcome": null,
-              "max_after": 31,
+              "max_after": 30,
               "top_weight": 20
             }
           ]
@@ -10974,30 +10986,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 14,
-                "weight": 20,
+                "reps": 8,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 31,
+                "max": 30,
                 "estimated_seconds": 480,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×12 last time, 3×14 now"},
-                  {"kind": "HELD", "before": 0, "after": 31, "detail": "from session 1"}
+                  {"kind": "WEIGHT_UP", "before": 20, "after": 22.5, "detail": "HIT; 3×12 last time, 3×8 now"},
+                  {"kind": "MAX_UP", "before": 0, "after": 30, "detail": "from session 1"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 31.3,
-              "top_weight": 20
+              "max_after": 30.8,
+              "top_weight": 22.5
             }
           ]
         },
@@ -11234,30 +11246,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 15,
-                "weight": 20,
+                "reps": 9,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 31.3,
+                "max": 30.8,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×14 last time, 3×15 now"},
-                  {"kind": "MAX_UP", "before": 31, "after": 31.3, "detail": "from session 3"}
+                  {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×8 last time, 3×9 now"},
+                  {"kind": "MAX_UP", "before": 30, "after": 30.8, "detail": "from session 3"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 32,
-              "top_weight": 20
+              "max_after": 31.5,
+              "top_weight": 22.5
             }
           ]
         },
@@ -11492,30 +11504,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 16,
-                "weight": 20,
+                "reps": 10,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 32,
+                "max": 31.5,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×15 last time, 3×16 now"},
-                  {"kind": "MAX_UP", "before": 31.3, "after": 32, "detail": "from session 5"}
+                  {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×9 last time, 3×10 now"},
+                  {"kind": "MAX_UP", "before": 30.8, "after": 31.5, "detail": "from session 5"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 16, "target_weight": 20, "reps": 16, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 16, "target_weight": 20, "reps": 16, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 16, "target_weight": 20, "reps": 16, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 10, "target_weight": 22.5, "reps": 10, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 10, "target_weight": 22.5, "reps": 10, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 10, "target_weight": 22.5, "reps": 10, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 32.7,
-              "top_weight": 20
+              "max_after": 32.3,
+              "top_weight": 22.5
             }
           ]
         },
@@ -11752,30 +11764,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 17,
-                "weight": 20,
+                "reps": 11,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 32.7,
+                "max": 32.3,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×16 last time, 3×17 now"},
-                  {"kind": "MAX_UP", "before": 32, "after": 32.7, "detail": "from session 7"}
+                  {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×10 last time, 3×11 now"},
+                  {"kind": "MAX_UP", "before": 31.5, "after": 32.3, "detail": "from session 7"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 17, "target_weight": 20, "reps": 17, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 17, "target_weight": 20, "reps": 17, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 17, "target_weight": 20, "reps": 17, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 11, "target_weight": 22.5, "reps": 11, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 11, "target_weight": 22.5, "reps": 11, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 11, "target_weight": 22.5, "reps": 11, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 33.3,
-              "top_weight": 20
+              "max_after": 33,
+              "top_weight": 22.5
             }
           ]
         },
@@ -12010,30 +12022,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 8,
-                "weight": 25,
+                "reps": 12,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 33.3,
+                "max": 33,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "WEIGHT_UP", "before": 20, "after": 25, "detail": "HIT; 3×17 last time, 3×8 now"},
-                  {"kind": "MAX_UP", "before": 32.7, "after": 33.3, "detail": "from session 9"}
+                  {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×11 last time, 3×12 now"},
+                  {"kind": "MAX_UP", "before": 32.3, "after": 33, "detail": "from session 9"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 12, "target_weight": 22.5, "reps": 12, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 12, "target_weight": 22.5, "reps": 12, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 12, "target_weight": 22.5, "reps": 12, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 34.2,
-              "top_weight": 25
+              "max_after": 33.8,
+              "top_weight": 22.5
             }
           ]
         },
@@ -12270,29 +12282,29 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 9,
+                "reps": 8,
                 "weight": 25,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 34.2,
+                "max": 33.8,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 25, "after": 25, "detail": "HIT; 3×8 last time, 3×9 now"},
-                  {"kind": "MAX_UP", "before": 33.3, "after": 34.2, "detail": "from session 11"}
+                  {"kind": "WEIGHT_UP", "before": 22.5, "after": 25, "detail": "HIT; 3×12 last time, 3×8 now"},
+                  {"kind": "MAX_UP", "before": 33, "after": 33.8, "detail": "from session 11"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 9, "target_weight": 25, "reps": 9, "weight": 25, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 9, "target_weight": 25, "reps": 9, "weight": 25, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 9, "target_weight": 25, "reps": 9, "weight": 25, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 35,
+              "max_after": 34.2,
               "top_weight": 25
             }
           ]
@@ -12528,29 +12540,29 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 10,
+                "reps": 9,
                 "weight": 25,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 35,
+                "max": 34.2,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 25, "after": 25, "detail": "HIT; 3×9 last time, 3×10 now"},
-                  {"kind": "MAX_UP", "before": 34.2, "after": 35, "detail": "from session 13"}
+                  {"kind": "REPS_UP", "before": 25, "after": 25, "detail": "HIT; 3×8 last time, 3×9 now"},
+                  {"kind": "MAX_UP", "before": 33.8, "after": 34.2, "detail": "from session 13"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 10, "target_weight": 25, "reps": 10, "weight": 25, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 10, "target_weight": 25, "reps": 10, "weight": 25, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 10, "target_weight": 25, "reps": 10, "weight": 25, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 9, "target_weight": 25, "reps": 9, "weight": 25, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 9, "target_weight": 25, "reps": 9, "weight": 25, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 9, "target_weight": 25, "reps": 9, "weight": 25, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 35.8,
+              "max_after": 35,
               "top_weight": 25
             }
           ]
@@ -12724,7 +12736,7 @@
           "template": "A",
           "note": "",
           "estimated_minutes": 52,
-          "actual_minutes": 55.2,
+          "actual_minutes": 55.8,
           "sets": [3, 3, 3, 3],
           "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
@@ -12867,19 +12879,21 @@
               "warmups_done": 0,
               "done": [
                 {"kind": "rung", "n": 1, "target_reps": 5, "target_weight": 20, "reps": 5, "weight": 20, "hit": true, "reps_left": "2–4"},
-                {"kind": "rung", "n": 2, "target_reps": 5, "target_weight": 25, "reps": 5, "weight": 25, "hit": true, "reps_left": "2–4"},
-                {"kind": "rung", "n": 3, "target_reps": 5, "target_weight": 30, "reps": 0, "weight": 30, "hit": false, "too_heavy": true},
+                {"kind": "rung", "n": 2, "target_reps": 5, "target_weight": 22.5, "reps": 5, "weight": 22.5, "hit": true, "reps_left": "2–4"},
+                {"kind": "rung", "n": 3, "target_reps": 5, "target_weight": 25, "reps": 5, "weight": 25, "hit": true, "reps_left": "2–4"},
+                {"kind": "rung", "n": 4, "target_reps": 5, "target_weight": 27.5, "reps": 2, "weight": 27.5, "hit": false, "too_heavy": true},
                 {"kind": "work", "n": 1, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true},
                 {"kind": "work", "n": 2, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true},
                 {"kind": "work", "n": 3, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true}
               ],
               "changes": [
-                {"cause": "CALIBRATION_STEP", "before": 20, "after": 25, "minute": 45},
-                {"cause": "CALIBRATION_STEP", "before": 25, "after": 30, "minute": 46},
-                {"cause": "CALIBRATION_SETTLED", "before": 30, "after": 20, "minute": 46}
+                {"cause": "CALIBRATION_STEP", "before": 20, "after": 22.5, "minute": 45},
+                {"cause": "CALIBRATION_STEP", "before": 22.5, "after": 25, "minute": 46},
+                {"cause": "CALIBRATION_STEP", "before": 25, "after": 27.5, "minute": 46},
+                {"cause": "CALIBRATION_SETTLED", "before": 27.5, "after": 20, "minute": 47}
               ],
               "outcome": null,
-              "max_after": 31,
+              "max_after": 30,
               "top_weight": 20
             }
           ]
@@ -13136,30 +13150,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 14,
-                "weight": 20,
+                "reps": 8,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 31,
+                "max": 30,
                 "estimated_seconds": 480,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×12 last time, 3×14 now"},
-                  {"kind": "HELD", "before": 0, "after": 31, "detail": "from session 1"}
+                  {"kind": "WEIGHT_UP", "before": 20, "after": 22.5, "detail": "HIT; 3×12 last time, 3×8 now"},
+                  {"kind": "MAX_UP", "before": 0, "after": 30, "detail": "from session 1"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 31.3,
-              "top_weight": 20
+              "max_after": 30.8,
+              "top_weight": 22.5
             }
           ]
         },
@@ -13384,30 +13398,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 15,
-                "weight": 20,
+                "reps": 9,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 31.3,
+                "max": 30.8,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×14 last time, 3×15 now"},
-                  {"kind": "MAX_UP", "before": 31, "after": 31.3, "detail": "from session 3"}
+                  {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×8 last time, 3×9 now"},
+                  {"kind": "MAX_UP", "before": 30, "after": 30.8, "detail": "from session 3"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 32,
-              "top_weight": 20
+              "max_after": 31.5,
+              "top_weight": 22.5
             }
           ]
         },
@@ -13640,30 +13654,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 16,
-                "weight": 20,
+                "reps": 10,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 32,
+                "max": 31.5,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×15 last time, 3×16 now"},
-                  {"kind": "MAX_UP", "before": 31.3, "after": 32, "detail": "from session 5"}
+                  {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×9 last time, 3×10 now"},
+                  {"kind": "MAX_UP", "before": 30.8, "after": 31.5, "detail": "from session 5"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 16, "target_weight": 20, "reps": 16, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 16, "target_weight": 20, "reps": 16, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 16, "target_weight": 20, "reps": 16, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 10, "target_weight": 22.5, "reps": 10, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 10, "target_weight": 22.5, "reps": 10, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 10, "target_weight": 22.5, "reps": 10, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 32.7,
-              "top_weight": 20
+              "max_after": 32.3,
+              "top_weight": 22.5
             }
           ]
         },
@@ -13898,30 +13912,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 17,
-                "weight": 20,
+                "reps": 11,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 32.7,
+                "max": 32.3,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×16 last time, 3×17 now"},
-                  {"kind": "MAX_UP", "before": 32, "after": 32.7, "detail": "from session 7"}
+                  {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×10 last time, 3×11 now"},
+                  {"kind": "MAX_UP", "before": 31.5, "after": 32.3, "detail": "from session 7"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 17, "target_weight": 20, "reps": 17, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 17, "target_weight": 20, "reps": 17, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 17, "target_weight": 20, "reps": 17, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 11, "target_weight": 22.5, "reps": 11, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 11, "target_weight": 22.5, "reps": 11, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 11, "target_weight": 22.5, "reps": 11, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 33.3,
-              "top_weight": 20
+              "max_after": 33,
+              "top_weight": 22.5
             }
           ]
         },
@@ -14156,30 +14170,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 8,
-                "weight": 25,
+                "reps": 12,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 33.3,
+                "max": 33,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "WEIGHT_UP", "before": 20, "after": 25, "detail": "HIT; 3×17 last time, 3×8 now"},
-                  {"kind": "MAX_UP", "before": 32.7, "after": 33.3, "detail": "from session 9"}
+                  {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×11 last time, 3×12 now"},
+                  {"kind": "MAX_UP", "before": 32.3, "after": 33, "detail": "from session 9"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 12, "target_weight": 22.5, "reps": 12, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 12, "target_weight": 22.5, "reps": 12, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 12, "target_weight": 22.5, "reps": 12, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 34.2,
-              "top_weight": 25
+              "max_after": 33.8,
+              "top_weight": 22.5
             }
           ]
         },
@@ -14402,29 +14416,29 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 9,
+                "reps": 8,
                 "weight": 25,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 34.2,
+                "max": 33.8,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 25, "after": 25, "detail": "HIT; 3×8 last time, 3×9 now"},
-                  {"kind": "MAX_UP", "before": 33.3, "after": 34.2, "detail": "from session 11"}
+                  {"kind": "WEIGHT_UP", "before": 22.5, "after": 25, "detail": "HIT; 3×12 last time, 3×8 now"},
+                  {"kind": "MAX_UP", "before": 33, "after": 33.8, "detail": "from session 11"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 9, "target_weight": 25, "reps": 9, "weight": 25, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 9, "target_weight": 25, "reps": 9, "weight": 25, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 9, "target_weight": 25, "reps": 9, "weight": 25, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 35,
+              "max_after": 34.2,
               "top_weight": 25
             }
           ]
@@ -14660,29 +14674,29 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 10,
+                "reps": 9,
                 "weight": 25,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 35,
+                "max": 34.2,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 25, "after": 25, "detail": "HIT; 3×9 last time, 3×10 now"},
-                  {"kind": "MAX_UP", "before": 34.2, "after": 35, "detail": "from session 13"}
+                  {"kind": "REPS_UP", "before": 25, "after": 25, "detail": "HIT; 3×8 last time, 3×9 now"},
+                  {"kind": "MAX_UP", "before": 33.8, "after": 34.2, "detail": "from session 13"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 10, "target_weight": 25, "reps": 10, "weight": 25, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 10, "target_weight": 25, "reps": 10, "weight": 25, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 10, "target_weight": 25, "reps": 10, "weight": 25, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 9, "target_weight": 25, "reps": 9, "weight": 25, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 9, "target_weight": 25, "reps": 9, "weight": 25, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 9, "target_weight": 25, "reps": 9, "weight": 25, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 35.8,
+              "max_after": 35,
               "top_weight": 25
             }
           ]
@@ -14859,7 +14873,7 @@
           "template": "A",
           "note": "",
           "estimated_minutes": 52,
-          "actual_minutes": 55.2,
+          "actual_minutes": 55.8,
           "sets": [3, 3, 3, 3],
           "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
@@ -15002,19 +15016,21 @@
               "warmups_done": 0,
               "done": [
                 {"kind": "rung", "n": 1, "target_reps": 5, "target_weight": 20, "reps": 5, "weight": 20, "hit": true, "reps_left": "2–4"},
-                {"kind": "rung", "n": 2, "target_reps": 5, "target_weight": 25, "reps": 5, "weight": 25, "hit": true, "reps_left": "2–4"},
-                {"kind": "rung", "n": 3, "target_reps": 5, "target_weight": 30, "reps": 0, "weight": 30, "hit": false, "too_heavy": true},
+                {"kind": "rung", "n": 2, "target_reps": 5, "target_weight": 22.5, "reps": 5, "weight": 22.5, "hit": true, "reps_left": "2–4"},
+                {"kind": "rung", "n": 3, "target_reps": 5, "target_weight": 25, "reps": 5, "weight": 25, "hit": true, "reps_left": "2–4"},
+                {"kind": "rung", "n": 4, "target_reps": 5, "target_weight": 27.5, "reps": 2, "weight": 27.5, "hit": false, "too_heavy": true},
                 {"kind": "work", "n": 1, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true},
                 {"kind": "work", "n": 2, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true},
                 {"kind": "work", "n": 3, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true}
               ],
               "changes": [
-                {"cause": "CALIBRATION_STEP", "before": 20, "after": 25, "minute": 45},
-                {"cause": "CALIBRATION_STEP", "before": 25, "after": 30, "minute": 46},
-                {"cause": "CALIBRATION_SETTLED", "before": 30, "after": 20, "minute": 46}
+                {"cause": "CALIBRATION_STEP", "before": 20, "after": 22.5, "minute": 45},
+                {"cause": "CALIBRATION_STEP", "before": 22.5, "after": 25, "minute": 46},
+                {"cause": "CALIBRATION_STEP", "before": 25, "after": 27.5, "minute": 46},
+                {"cause": "CALIBRATION_SETTLED", "before": 27.5, "after": 20, "minute": 47}
               ],
               "outcome": null,
-              "max_after": 31,
+              "max_after": 30,
               "top_weight": 20
             }
           ]
@@ -15271,30 +15287,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 14,
-                "weight": 20,
+                "reps": 8,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 31,
+                "max": 30,
                 "estimated_seconds": 480,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×12 last time, 3×14 now"},
-                  {"kind": "HELD", "before": 0, "after": 31, "detail": "from session 1"}
+                  {"kind": "WEIGHT_UP", "before": 20, "after": 22.5, "detail": "HIT; 3×12 last time, 3×8 now"},
+                  {"kind": "MAX_UP", "before": 0, "after": 30, "detail": "from session 1"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 31.3,
-              "top_weight": 20
+              "max_after": 30.8,
+              "top_weight": 22.5
             }
           ]
         },
@@ -15529,30 +15545,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 15,
-                "weight": 20,
+                "reps": 9,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 31.3,
+                "max": 30.8,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×14 last time, 3×15 now"},
-                  {"kind": "MAX_UP", "before": 31, "after": 31.3, "detail": "from session 3"}
+                  {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×8 last time, 3×9 now"},
+                  {"kind": "MAX_UP", "before": 30, "after": 30.8, "detail": "from session 3"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 32,
-              "top_weight": 20
+              "max_after": 31.5,
+              "top_weight": 22.5
             }
           ]
         },
@@ -15787,30 +15803,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 16,
-                "weight": 20,
+                "reps": 10,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 32,
+                "max": 31.5,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×15 last time, 3×16 now"},
-                  {"kind": "MAX_UP", "before": 31.3, "after": 32, "detail": "from session 5"}
+                  {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×9 last time, 3×10 now"},
+                  {"kind": "MAX_UP", "before": 30.8, "after": 31.5, "detail": "from session 5"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 16, "target_weight": 20, "reps": 16, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 16, "target_weight": 20, "reps": 16, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 16, "target_weight": 20, "reps": 16, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 10, "target_weight": 22.5, "reps": 10, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 10, "target_weight": 22.5, "reps": 10, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 10, "target_weight": 22.5, "reps": 10, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 32.7,
-              "top_weight": 20
+              "max_after": 32.3,
+              "top_weight": 22.5
             }
           ]
         },
@@ -16045,30 +16061,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 17,
-                "weight": 20,
+                "reps": 11,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 32.7,
+                "max": 32.3,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×16 last time, 3×17 now"},
-                  {"kind": "MAX_UP", "before": 32, "after": 32.7, "detail": "from session 7"}
+                  {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×10 last time, 3×11 now"},
+                  {"kind": "MAX_UP", "before": 31.5, "after": 32.3, "detail": "from session 7"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 17, "target_weight": 20, "reps": 17, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 17, "target_weight": 20, "reps": 17, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 17, "target_weight": 20, "reps": 17, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 11, "target_weight": 22.5, "reps": 11, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 11, "target_weight": 22.5, "reps": 11, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 11, "target_weight": 22.5, "reps": 11, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 33.3,
-              "top_weight": 20
+              "max_after": 33,
+              "top_weight": 22.5
             }
           ]
         },
@@ -16303,30 +16319,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 8,
-                "weight": 25,
+                "reps": 12,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 33.3,
+                "max": 33,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "WEIGHT_UP", "before": 20, "after": 25, "detail": "HIT; 3×17 last time, 3×8 now"},
-                  {"kind": "MAX_UP", "before": 32.7, "after": 33.3, "detail": "from session 9"}
+                  {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×11 last time, 3×12 now"},
+                  {"kind": "MAX_UP", "before": 32.3, "after": 33, "detail": "from session 9"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 12, "target_weight": 22.5, "reps": 12, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 12, "target_weight": 22.5, "reps": 12, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 12, "target_weight": 22.5, "reps": 12, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 34.2,
-              "top_weight": 25
+              "max_after": 33.8,
+              "top_weight": 22.5
             }
           ]
         },
@@ -16561,29 +16577,29 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 9,
+                "reps": 8,
                 "weight": 25,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 34.2,
+                "max": 33.8,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 25, "after": 25, "detail": "HIT; 3×8 last time, 3×9 now"},
-                  {"kind": "MAX_UP", "before": 33.3, "after": 34.2, "detail": "from session 11"}
+                  {"kind": "WEIGHT_UP", "before": 22.5, "after": 25, "detail": "HIT; 3×12 last time, 3×8 now"},
+                  {"kind": "MAX_UP", "before": 33, "after": 33.8, "detail": "from session 11"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 9, "target_weight": 25, "reps": 9, "weight": 25, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 9, "target_weight": 25, "reps": 9, "weight": 25, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 9, "target_weight": 25, "reps": 9, "weight": 25, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 35,
+              "max_after": 34.2,
               "top_weight": 25
             }
           ]
@@ -16819,29 +16835,29 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 10,
+                "reps": 9,
                 "weight": 25,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 35,
+                "max": 34.2,
                 "estimated_seconds": 420,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 25, "after": 25, "detail": "HIT; 3×9 last time, 3×10 now"},
-                  {"kind": "MAX_UP", "before": 34.2, "after": 35, "detail": "from session 13"}
+                  {"kind": "REPS_UP", "before": 25, "after": 25, "detail": "HIT; 3×8 last time, 3×9 now"},
+                  {"kind": "MAX_UP", "before": 33.8, "after": 34.2, "detail": "from session 13"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 10, "target_weight": 25, "reps": 10, "weight": 25, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 10, "target_weight": 25, "reps": 10, "weight": 25, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 10, "target_weight": 25, "reps": 10, "weight": 25, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 9, "target_weight": 25, "reps": 9, "weight": 25, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 9, "target_weight": 25, "reps": 9, "weight": 25, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 9, "target_weight": 25, "reps": 9, "weight": 25, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 35.8,
+              "max_after": 35,
               "top_weight": 25
             }
           ]
@@ -16984,7 +17000,7 @@
             {"exercise": "SQUAT", "sets": 3, "reps": 8, "weight": 155, "estimated_seconds": 730},
             {"exercise": "BARBELL_ROW", "sets": 3, "reps": 7, "weight": 110, "estimated_seconds": 790},
             {"exercise": "BENCH_PRESS", "sets": 3, "reps": 8, "weight": 95, "estimated_seconds": 790},
-            {"exercise": "LATERAL_RAISE", "sets": 3, "reps": 11, "weight": 25, "estimated_seconds": 420}
+            {"exercise": "LATERAL_RAISE", "sets": 3, "reps": 10, "weight": 25, "estimated_seconds": 420}
           ]
         },
         {
@@ -17048,7 +17064,7 @@
           "template": "A",
           "note": "",
           "estimated_minutes": 52,
-          "actual_minutes": 81.2,
+          "actual_minutes": 81.8,
           "sets": [3, 3, 3, 3],
           "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
@@ -17191,19 +17207,21 @@
               "warmups_done": 0,
               "done": [
                 {"kind": "rung", "n": 1, "target_reps": 5, "target_weight": 20, "reps": 5, "weight": 20, "hit": true, "reps_left": "2–4"},
-                {"kind": "rung", "n": 2, "target_reps": 5, "target_weight": 25, "reps": 5, "weight": 25, "hit": true, "reps_left": "2–4"},
-                {"kind": "rung", "n": 3, "target_reps": 5, "target_weight": 30, "reps": 0, "weight": 30, "hit": false, "too_heavy": true},
+                {"kind": "rung", "n": 2, "target_reps": 5, "target_weight": 22.5, "reps": 5, "weight": 22.5, "hit": true, "reps_left": "2–4"},
+                {"kind": "rung", "n": 3, "target_reps": 5, "target_weight": 25, "reps": 5, "weight": 25, "hit": true, "reps_left": "2–4"},
+                {"kind": "rung", "n": 4, "target_reps": 5, "target_weight": 27.5, "reps": 2, "weight": 27.5, "hit": false, "too_heavy": true},
                 {"kind": "work", "n": 1, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true},
                 {"kind": "work", "n": 2, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true},
                 {"kind": "work", "n": 3, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true}
               ],
               "changes": [
-                {"cause": "CALIBRATION_STEP", "before": 20, "after": 25, "minute": 66},
-                {"cause": "CALIBRATION_STEP", "before": 25, "after": 30, "minute": 67},
-                {"cause": "CALIBRATION_SETTLED", "before": 30, "after": 20, "minute": 67}
+                {"cause": "CALIBRATION_STEP", "before": 20, "after": 22.5, "minute": 66},
+                {"cause": "CALIBRATION_STEP", "before": 22.5, "after": 25, "minute": 67},
+                {"cause": "CALIBRATION_STEP", "before": 25, "after": 27.5, "minute": 67},
+                {"cause": "CALIBRATION_SETTLED", "before": 27.5, "after": 20, "minute": 68}
               ],
               "outcome": null,
-              "max_after": 31,
+              "max_after": 30,
               "top_weight": 20
             }
           ]
@@ -17460,30 +17478,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 14,
-                "weight": 20,
+                "reps": 8,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 31,
+                "max": 30,
                 "estimated_seconds": 480,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×12 last time, 3×14 now"},
-                  {"kind": "HELD", "before": 0, "after": 31, "detail": "from session 1"}
+                  {"kind": "WEIGHT_UP", "before": 20, "after": 22.5, "detail": "HIT; 3×12 last time, 3×8 now"},
+                  {"kind": "MAX_UP", "before": 0, "after": 30, "detail": "from session 1"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 14, "target_weight": 20, "reps": 14, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 31.3,
-              "top_weight": 20
+              "max_after": 30.8,
+              "top_weight": 22.5
             }
           ]
         },
@@ -17718,30 +17736,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 15,
-                "weight": 20,
+                "reps": 9,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 31.3,
+                "max": 30.8,
                 "estimated_seconds": 480,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×14 last time, 3×15 now"},
-                  {"kind": "MAX_UP", "before": 31, "after": 31.3, "detail": "from session 3"}
+                  {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×8 last time, 3×9 now"},
+                  {"kind": "MAX_UP", "before": 30, "after": 30.8, "detail": "from session 3"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 15, "target_weight": 20, "reps": 15, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 9, "target_weight": 22.5, "reps": 9, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 32,
-              "top_weight": 20
+              "max_after": 31.5,
+              "top_weight": 22.5
             }
           ]
         },
@@ -17976,30 +17994,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 16,
-                "weight": 20,
+                "reps": 10,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 32,
+                "max": 31.5,
                 "estimated_seconds": 480,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×15 last time, 3×16 now"},
-                  {"kind": "MAX_UP", "before": 31.3, "after": 32, "detail": "from session 5"}
+                  {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×9 last time, 3×10 now"},
+                  {"kind": "MAX_UP", "before": 30.8, "after": 31.5, "detail": "from session 5"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 16, "target_weight": 20, "reps": 16, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 16, "target_weight": 20, "reps": 16, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 16, "target_weight": 20, "reps": 16, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 10, "target_weight": 22.5, "reps": 10, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 10, "target_weight": 22.5, "reps": 10, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 10, "target_weight": 22.5, "reps": 10, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 32.7,
-              "top_weight": 20
+              "max_after": 32.3,
+              "top_weight": 22.5
             }
           ]
         },
@@ -18234,30 +18252,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 17,
-                "weight": 20,
+                "reps": 11,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 32.7,
+                "max": 32.3,
                 "estimated_seconds": 480,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×16 last time, 3×17 now"},
-                  {"kind": "MAX_UP", "before": 32, "after": 32.7, "detail": "from session 7"}
+                  {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×10 last time, 3×11 now"},
+                  {"kind": "MAX_UP", "before": 31.5, "after": 32.3, "detail": "from session 7"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 17, "target_weight": 20, "reps": 17, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 17, "target_weight": 20, "reps": 17, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 17, "target_weight": 20, "reps": 17, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 11, "target_weight": 22.5, "reps": 11, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 11, "target_weight": 22.5, "reps": 11, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 11, "target_weight": 22.5, "reps": 11, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 33.3,
-              "top_weight": 20
+              "max_after": 33,
+              "top_weight": 22.5
             }
           ]
         },
@@ -18492,30 +18510,30 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 8,
-                "weight": 25,
+                "reps": 12,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 33.3,
+                "max": 33,
                 "estimated_seconds": 720,
                 "reasons": [
-                  {"kind": "WEIGHT_UP", "before": 20, "after": 25, "detail": "HIT; 3×17 last time, 3×8 now"},
-                  {"kind": "MAX_UP", "before": 32.7, "after": 33.3, "detail": "from session 9"}
+                  {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×11 last time, 3×12 now"},
+                  {"kind": "MAX_UP", "before": 32.3, "after": 33, "detail": "from session 9"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 12, "target_weight": 22.5, "reps": 12, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 12, "target_weight": 22.5, "reps": 12, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 12, "target_weight": 22.5, "reps": 12, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 34.2,
-              "top_weight": 25
+              "max_after": 33.8,
+              "top_weight": 22.5
             }
           ]
         },
@@ -18750,29 +18768,29 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 9,
+                "reps": 8,
                 "weight": 25,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
-                "max": 34.2,
+                "max": 33.8,
                 "estimated_seconds": 720,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 25, "after": 25, "detail": "HIT; 3×8 last time, 3×9 now"},
-                  {"kind": "MAX_UP", "before": 33.3, "after": 34.2, "detail": "from session 11"}
+                  {"kind": "WEIGHT_UP", "before": 22.5, "after": 25, "detail": "HIT; 3×12 last time, 3×8 now"},
+                  {"kind": "MAX_UP", "before": 33, "after": 33.8, "detail": "from session 11"}
                 ]
               },
               "removed": false,
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 9, "target_weight": 25, "reps": 9, "weight": 25, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 9, "target_weight": 25, "reps": 9, "weight": 25, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 9, "target_weight": 25, "reps": 9, "weight": 25, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 8, "target_weight": 25, "reps": 8, "weight": 25, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 35,
+              "max_after": 34.2,
               "top_weight": 25
             }
           ]
@@ -18937,7 +18955,7 @@
           "template": "A",
           "note": "",
           "estimated_minutes": 52,
-          "actual_minutes": 47.3,
+          "actual_minutes": 48,
           "sets": [3, 3, 3, 3],
           "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
@@ -19072,14 +19090,16 @@
               "warmups_done": 0,
               "done": [
                 {"kind": "rung", "n": 1, "target_reps": 5, "target_weight": 20, "reps": 5, "weight": 20, "hit": true, "reps_left": "5+"},
-                {"kind": "rung", "n": 2, "target_reps": 5, "target_weight": 25, "reps": 5, "weight": 25, "hit": true, "reps_left": "0–1"},
+                {"kind": "rung", "n": 2, "target_reps": 5, "target_weight": 22.5, "reps": 5, "weight": 22.5, "hit": true, "reps_left": "5+"},
+                {"kind": "rung", "n": 3, "target_reps": 5, "target_weight": 25, "reps": 5, "weight": 25, "hit": true, "reps_left": "0–1"},
                 {"kind": "work", "n": 1, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true},
                 {"kind": "work", "n": 2, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true},
                 {"kind": "work", "n": 3, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true}
               ],
               "changes": [
-                {"cause": "CALIBRATION_STEP", "before": 20, "after": 25, "minute": 39},
-                {"cause": "CALIBRATION_SETTLED", "before": 25, "after": 20, "minute": 40}
+                {"cause": "CALIBRATION_STEP", "before": 20, "after": 22.5, "minute": 39},
+                {"cause": "CALIBRATION_STEP", "before": 22.5, "after": 25, "minute": 40},
+                {"cause": "CALIBRATION_SETTLED", "before": 25, "after": 20, "minute": 41}
               ],
               "outcome": null,
               "max_after": 30,
@@ -19331,15 +19351,15 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 13,
-                "weight": 20,
+                "reps": 8,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
                 "max": 30,
                 "estimated_seconds": 480,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×12 last time, 3×13 now"},
+                  {"kind": "WEIGHT_UP", "before": 20, "after": 22.5, "detail": "HIT; 3×12 last time, 3×8 now"},
                   {"kind": "MAX_UP", "before": 0, "after": 30, "detail": "from session 1"}
                 ]
               },
@@ -19347,14 +19367,14 @@
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 13, "target_weight": 20, "reps": 13, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 13, "target_weight": 20, "reps": 13, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 13, "target_weight": 20, "reps": 13, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 30.7,
-              "top_weight": 20
+              "max_after": 30.8,
+              "top_weight": 22.5
             }
           ]
         },
@@ -19959,7 +19979,7 @@
           "template": "A",
           "note": "ramp started too heavy: squat 130%, bench 115%",
           "estimated_minutes": 52,
-          "actual_minutes": 48.3,
+          "actual_minutes": 49,
           "sets": [3, 3, 3, 3],
           "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
@@ -20090,14 +20110,16 @@
               "warmups_done": 0,
               "done": [
                 {"kind": "rung", "n": 1, "target_reps": 5, "target_weight": 20, "reps": 5, "weight": 20, "hit": true, "reps_left": "5+"},
-                {"kind": "rung", "n": 2, "target_reps": 5, "target_weight": 25, "reps": 5, "weight": 25, "hit": true, "reps_left": "0–1"},
+                {"kind": "rung", "n": 2, "target_reps": 5, "target_weight": 22.5, "reps": 5, "weight": 22.5, "hit": true, "reps_left": "5+"},
+                {"kind": "rung", "n": 3, "target_reps": 5, "target_weight": 25, "reps": 5, "weight": 25, "hit": true, "reps_left": "0–1"},
                 {"kind": "work", "n": 1, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true},
                 {"kind": "work", "n": 2, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true},
                 {"kind": "work", "n": 3, "target_reps": 12, "target_weight": 20, "reps": 12, "weight": 20, "hit": true}
               ],
               "changes": [
-                {"cause": "CALIBRATION_STEP", "before": 20, "after": 25, "minute": 40},
-                {"cause": "CALIBRATION_SETTLED", "before": 25, "after": 20, "minute": 41}
+                {"cause": "CALIBRATION_STEP", "before": 20, "after": 22.5, "minute": 40},
+                {"cause": "CALIBRATION_STEP", "before": 22.5, "after": 25, "minute": 41},
+                {"cause": "CALIBRATION_SETTLED", "before": 25, "after": 20, "minute": 42}
               ],
               "outcome": null,
               "max_after": 30,
@@ -20350,15 +20372,15 @@
               "exercise": "LATERAL_RAISE",
               "decision": {
                 "sets": 3,
-                "reps": 13,
-                "weight": 20,
+                "reps": 8,
+                "weight": 22.5,
                 "rest_seconds": 120,
                 "warmups": false,
                 "calibration": false,
                 "max": 30,
                 "estimated_seconds": 480,
                 "reasons": [
-                  {"kind": "REPS_UP", "before": 20, "after": 20, "detail": "HIT; 3×12 last time, 3×13 now"},
+                  {"kind": "WEIGHT_UP", "before": 20, "after": 22.5, "detail": "HIT; 3×12 last time, 3×8 now"},
                   {"kind": "MAX_UP", "before": 0, "after": 30, "detail": "from session 1"}
                 ]
               },
@@ -20366,14 +20388,14 @@
               "undone": 0,
               "warmups_done": 0,
               "done": [
-                {"kind": "work", "n": 1, "target_reps": 13, "target_weight": 20, "reps": 13, "weight": 20, "hit": true},
-                {"kind": "work", "n": 2, "target_reps": 13, "target_weight": 20, "reps": 13, "weight": 20, "hit": true},
-                {"kind": "work", "n": 3, "target_reps": 13, "target_weight": 20, "reps": 13, "weight": 20, "hit": true}
+                {"kind": "work", "n": 1, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 2, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true},
+                {"kind": "work", "n": 3, "target_reps": 8, "target_weight": 22.5, "reps": 8, "weight": 22.5, "hit": true}
               ],
               "changes": [],
               "outcome": null,
-              "max_after": 30.7,
-              "top_weight": 20
+              "max_after": 30.8,
+              "top_weight": 22.5
             }
           ]
         },

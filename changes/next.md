@@ -10,3 +10,9 @@
 - With "Remove animations" on in your phone's accessibility settings, the exercise drawings hold still too.
 - A watch and a phone on different versions of Schlift no longer show wrong rest, set or workout times: until both are updated, the watch asks you to update the one that's behind.
 - A workout still reaches Apple Health or Health Connect if you close the app right after ending it: the app saves it the next time it opens, without making a second copy.
+- Assistants connected to Schlift can follow your workout live as you train.
+- The heart rate line is coloured by the right zone again; it showed red for zone 2.
+- On the Heart page the watch button is its icon alone beside your heart rate, and the number shrinks to fit rather than run under the zone on a narrow phone or with large text.
+- Dumbbell weights step by 2.5 lb instead of 5, and the weight picker says the number is for each dumbbell and shows the pair's total; lifts done with one dumbbell, like a goblet squat or a one-arm row, say so instead.
+- Progress opens with your bodyweight: the latest, when you weighed in and how it has moved over the span you pick; tap it to enter today's. Each weight you enter, and each new one from Health, is kept, not only the last.
+- Behind the scenes: the phone and Wear OS apps are now tested together on a computer, heart rate and Health Connect included, so problems between them are caught before a release.

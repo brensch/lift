@@ -176,6 +176,16 @@ fn record_every_fact() -> Vec<Event> {
     })
     .unwrap();
     events.append(&mut call.events);
+    // A body weight read from Health, measured a little before.
+    let mut call = Call::new(&mut account, ended + 7_400_000, "golden-body-weight");
+    call.record_body_weight(schlift_core::pb::RecordBodyWeightRequest {
+        weight_kg: 84.5,
+        measured_at_ms: ended + 7_000_000,
+        from_health: true,
+        if_newer: true,
+    })
+    .unwrap();
+    events.append(&mut call.events);
     for (n, event) in events.iter_mut().enumerate() {
         event.seq = n as i64 + 1;
     }
@@ -205,6 +215,7 @@ fn views_full(account: &Account) -> Value {
         "templates": account.program.workouts,
         "starting_weights": account.starting_weights,
         "overrides": format!("{:?}", account.overrides),
+        "body_weight": view.get_body_weight(),
     })
 }
 

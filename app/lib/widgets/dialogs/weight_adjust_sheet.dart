@@ -153,6 +153,9 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
       context.read<WorkoutProvider>().equipmentOf(widget.block.exercise) ==
       EquipmentKind.EQUIPMENT_KIND_BARBELL;
 
+  Dumbbells get _dumbbells =>
+      context.read<WorkoutProvider>().dumbbellsOf(widget.block.exercise);
+
   bool get _dirty =>
       (_startWeight - _weight).abs() > 0.01 ||
       _startReps != _reps ||
@@ -308,7 +311,12 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
                       ),
                     ),
                     if (_barbell && warmupLb > 0)
-                      PlateSummary(weightLb: warmupLb),
+                      PlateSummary(weightLb: warmupLb)
+                    else if (_dumbbells != Dumbbells.none && warmupLb > 0)
+                      DumbbellSummary(
+                        weightLb: warmupLb,
+                        dumbbells: _dumbbells,
+                      ),
                   ],
                 ),
               ),
@@ -320,6 +328,7 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
                 widget.block.exercise,
               ),
               barbell: _barbell,
+              dumbbells: _dumbbells,
               topLine: warmupNow == null,
               onChanged: _setWeight,
             ),

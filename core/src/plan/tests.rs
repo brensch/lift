@@ -904,7 +904,7 @@ fn double_climbs_reps_then_weight() {
         3,
         2 * DAY_MS,
     );
-    assert_eq!((d.weight, d.reps), (25.0, 8));
+    assert_eq!((d.weight, d.reps), (22.5, 8));
     let miss = session(
         "w1",
         1,

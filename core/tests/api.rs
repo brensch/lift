@@ -801,6 +801,34 @@ mod the_walk {
         assert!(after.reps < 7 || after.weight < 200.0);
     }
 
+    /// A dumbbell's weight is one dumbbell's, and it steps by 2.5 lb: a
+    /// lift past the top of its range goes up by that, not 5. Each plan
+    /// says whether it is done with one dumbbell or a pair.
+    #[test]
+    fn dumbbells_step_by_two_and_a_half_pounds_each() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let view = |app: &App, exercise| app.view().exercise_plan(exercise);
+        assert_eq!(view(&app, "lateral_raise").step, 2.5);
+        assert_eq!(view(&app, "squat").step, 5.0);
+        import_session(
+            &mut app,
+            "lateral_raise",
+            20.0,
+            12,
+            &[12, 12, 12],
+            NOW - 2 * DAY,
+        );
+        assert_eq!(plan(&app, "lateral_raise").weight, 22.5, "one step up");
+        assert!(
+            view(&app, "goblet_squat").one_dumbbell,
+            "held in both hands"
+        );
+        assert!(view(&app, "dumbbell_row").one_dumbbell, "one arm");
+        assert!(!view(&app, "dumbbell_bench_press").one_dumbbell, "a pair");
+        assert!(!view(&app, "squat").one_dumbbell, "not a dumbbell lift");
+    }
+
     /// Each plan carries the lift's step: the plate pair for a barbell, the
     /// dumbbell rack's step, none for bodyweight.
     #[test]
@@ -3706,6 +3734,7 @@ mod programs {
             name: "Zercher Squat".into(),
             short_name: "Zercher".into(),
             equipment: schlift_core::program::EquipmentStyle::Barbell,
+            one_dumbbell: false,
             weights: [("quads".to_string(), 1.0), ("glutes".to_string(), 0.5)].into(),
             class: "heavy".into(),
             progression: Some("lp".into()),
@@ -4935,5 +4964,116 @@ mod suggestions {
             .unwrap();
         assert!(!answer.problem.is_empty());
         assert_eq!(app.log.len(), logged, "nothing recorded");
+    }
+}
+
+mod body_weight {
+    use super::*;
+
+    fn record(
+        app: &mut App,
+        weight_kg: f32,
+        measured_at_ms: i64,
+        from_health: bool,
+    ) -> Result<bool, CoreError> {
+        app.call()
+            .record_body_weight(RecordBodyWeightRequest {
+                weight_kg,
+                measured_at_ms,
+                from_health,
+                if_newer: from_health,
+            })
+            .map(|r| r.recorded)
+    }
+
+    fn readings(app: &App) -> Vec<(f32, i64, bool)> {
+        app.view()
+            .get_body_weight()
+            .readings
+            .iter()
+            .map(|r| (r.weight_kg, r.measured_at_ms, r.from_health))
+            .collect()
+    }
+
+    /// Every weight is kept, by when it was measured; the last is the
+    /// person's weight, and the account folds the same from its events.
+    #[test]
+    fn every_weight_is_kept_by_when_it_was_measured() {
+        let mut app = App::new();
+        assert!(readings(&app).is_empty());
+        assert_eq!(record(&mut app, 82.0, NOW - DAY, false), Ok(true));
+        assert_eq!(record(&mut app, 81.5, NOW, true), Ok(true));
+        // Entered for a time before the latest: it goes in its place.
+        assert_eq!(record(&mut app, 83.0, NOW - 2 * DAY, false), Ok(true));
+        assert_eq!(
+            readings(&app),
+            vec![
+                (83.0, NOW - 2 * DAY, false),
+                (82.0, NOW - DAY, false),
+                (81.5, NOW, true),
+            ]
+        );
+        // No time given: now.
+        app.now_ms = NOW + DAY;
+        assert_eq!(record(&mut app, 81.0, 0, false), Ok(true));
+        assert_eq!(readings(&app).last(), Some(&(81.0, NOW + DAY, false)));
+        // A snapshot keeps them.
+        let written = schlift_core::snapshot::snapshot(&app.account, 4);
+        let (restored, _) = schlift_core::snapshot::restore(&written).unwrap();
+        assert_eq!(restored, app.account);
+    }
+
+    /// Health's weight, read on every open and at every workout's start, is
+    /// recorded only when it was measured after the latest one.
+    #[test]
+    fn healths_weight_is_recorded_only_when_newer() {
+        let mut app = App::new();
+        assert_eq!(record(&mut app, 80.0, NOW - DAY, true), Ok(true));
+        assert_eq!(record(&mut app, 80.0, NOW - DAY, true), Ok(false), "again");
+        let logged = app.log.len();
+        // The person entered one since: Health's older one doesn't count.
+        assert_eq!(record(&mut app, 79.0, NOW, false), Ok(true));
+        assert_eq!(record(&mut app, 80.5, NOW - DAY / 2, true), Ok(false));
+        assert_eq!(app.log.len(), logged + 1, "only the one entered");
+        assert_eq!(record(&mut app, 78.5, NOW + 1, true), Ok(true));
+        assert_eq!(readings(&app).last(), Some(&(78.5, NOW + 1, true)));
+    }
+
+    /// The same weight at the same time is kept once, from this phone or
+    /// (folded) from two.
+    #[test]
+    fn the_same_reading_is_kept_once() {
+        let mut app = App::new();
+        assert_eq!(record(&mut app, 90.0, NOW, false), Ok(true));
+        assert_eq!(record(&mut app, 90.0, NOW, false), Ok(false));
+        let twice: Vec<Event> = [app.log[0].clone(), app.log[0].clone()]
+            .into_iter()
+            .enumerate()
+            .map(|(n, mut e)| {
+                e.id = format!("phone-{n}");
+                e
+            })
+            .collect();
+        assert_eq!(Account::fold(&twice).body_weights.len(), 1);
+    }
+
+    #[test]
+    fn a_weight_out_of_range_is_refused() {
+        let mut app = App::new();
+        for kg in [0.0, -70.0, 651.0, f32::NAN, f32::INFINITY] {
+            assert!(record(&mut app, kg, NOW, false).is_err(), "{kg}");
+        }
+        assert!(app.log.is_empty());
+    }
+
+    /// A weight is the person's own: never sent to whoever they train with.
+    #[test]
+    fn a_weight_is_not_shared_with_partners() {
+        let mut app = App::new();
+        record(&mut app, 75.0, NOW, false).unwrap();
+        assert!(matches!(app.log[0].fact, Fact::BodyWeightMeasured(_)));
+        assert!(!schlift_core::session::shared_with_partners(
+            &app.log[0].fact
+        ));
     }
 }

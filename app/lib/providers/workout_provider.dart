@@ -18,6 +18,7 @@ import '../services/audio.dart';
 import '../logic/exercise_blocks.dart';
 import '../logic/session_state.dart';
 import '../logic/set_labels.dart';
+import '../logic/weight_units.dart' show Dumbbells;
 import '../providers/settings_provider.dart';
 import '../services/live_status.dart';
 import '../services/workout_service.dart';
@@ -588,6 +589,17 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// One step of [exercise]'s weight (lb); 0 for bodyweight.
   double weightStepOf(String exercise) => planFor(exercise)?.step ?? 0;
+
+  /// Whether [exercise] is a dumbbell lift, done with one or a pair. Its
+  /// weight is one dumbbell's either way.
+  Dumbbells dumbbellsOf(String exercise) {
+    final plan = planFor(exercise);
+    if (plan == null ||
+        plan.equipment != EquipmentKind.EQUIPMENT_KIND_DUMBBELL) {
+      return Dumbbells.none;
+    }
+    return plan.oneDumbbell ? Dumbbells.one : Dumbbells.pair;
+  }
 
   /// A template's lifts planned now: what starting it records.
   TemplatePlan? templatePlanFor(String templateId) {

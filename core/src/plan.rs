@@ -1627,6 +1627,7 @@ impl<'a> Planner<'a> {
             overridden: self.account.overrides.contains_key(ex),
             equipment: self.program.equipment_of(ex).to_proto() as i32,
             step: self.program.step_lb(ex, self.account.unit()),
+            one_dumbbell: self.program.one_dumbbell(ex),
             last_performed_at_ms: self.sessions(ex).last().map(|s| s.at_ms).unwrap_or(0),
             decision: Some(decision),
         }

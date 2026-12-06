@@ -4934,5 +4934,15 @@
       "note_id": "corpus-36",
       "text": "Felt strong today"
     }
+  },
+  {
+    "seq": 37,
+    "id": "since-1-0-1",
+    "at_ms": 1793601004000,
+    "BodyWeightMeasured": {
+      "weight_kg": 82.5,
+      "measured_at_ms": 1793590000000,
+      "from_health": true
+    }
   }
 ]

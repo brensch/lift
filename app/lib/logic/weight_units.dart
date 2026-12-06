@@ -27,6 +27,19 @@ String formatWeight(
   return '$rounded ${weightUnitSuffix(unit)}';
 }
 
+/// How a lift is held, for the weight picker: a dumbbell lift's weight is
+/// always one dumbbell's, so a pair weighs twice it.
+enum Dumbbells {
+  /// Not a dumbbell lift.
+  none,
+
+  /// One dumbbell (a goblet squat, a one-arm row).
+  one,
+
+  /// A pair: the weight is each dumbbell's.
+  pair,
+}
+
 /// A plate or bar as its weight is printed on it: "20", "2.5".
 String plateLabel(double weight) =>
     weight % 1 == 0 ? '${weight.toInt()}' : '$weight';
@@ -55,3 +68,10 @@ String compactVolume(double pounds, WeightUnit unit) {
 /// when blank or not a number.
 double? parseDisplayWeight(String text) =>
     double.tryParse(text.trim().replaceAll(',', '.'));
+
+/// A body weight, from kg, in the unit the user picked: "81.2 kg",
+/// "179.0 lb".
+String bodyWeightText(double kg, WeightUnit unit) {
+  final value = isMetricUnit(unit) ? kg : kilogramsToPounds(kg);
+  return '${value.toStringAsFixed(1)} ${weightUnitSuffix(unit)}';
+}
