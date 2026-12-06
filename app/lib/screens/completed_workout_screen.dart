@@ -261,25 +261,37 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
             FlatSection(
               label: copy.summary.session,
               flush: true,
-              child: FlatMetricGrid(
-                metrics: [
-                  (copy.summary.duration, summary.durationLabel, null),
-                  (copy.summary.volume, summary.volumeLabel, null),
-                  (copy.summary.sets, '${summary.workingSets}', null),
-                  (
-                    copy.workout.lifting,
-                    summary.liftingTimeLabel,
-                    context.tokens.lifting,
+              // The session's totals two by two, then where its time went.
+              child: Column(
+                children: [
+                  FlatMetricGrid(
+                    columns: 2,
+                    metrics: [
+                      (copy.summary.duration, summary.durationLabel, null),
+                      (copy.summary.calories, summary.caloriesLabel, null),
+                      (copy.summary.volume, summary.volumeLabel, null),
+                      (copy.summary.sets, '${summary.workingSets}', null),
+                    ],
                   ),
-                  (
-                    copy.workout.resting,
-                    summary.restingTimeLabel,
-                    context.tokens.resting,
-                  ),
-                  (
-                    copy.workout.yapping,
-                    summary.yappingTimeLabel,
-                    context.tokens.yapping,
+                  FlatMetricGrid(
+                    topLine: true,
+                    metrics: [
+                      (
+                        copy.workout.lifting,
+                        summary.liftingTimeLabel,
+                        context.tokens.lifting,
+                      ),
+                      (
+                        copy.workout.resting,
+                        summary.restingTimeLabel,
+                        context.tokens.resting,
+                      ),
+                      (
+                        copy.workout.yapping,
+                        summary.yappingTimeLabel,
+                        context.tokens.yapping,
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -598,6 +610,10 @@ class WorkoutSummaryData {
       formatDurationSummary(_s.restingMs.toInt() ~/ 1000);
   String get yappingTimeLabel =>
       formatDurationSummary(_s.yappingMs.toInt() ~/ 1000);
+
+  /// The calories it burned, estimated by the core (Calorie maths).
+  String get caloriesLabel =>
+      copy.summary.kcal.replaceAll('{kcal}', _s.kcal.round().toString());
   int get workingSets => _s.workingSets;
   List<ExerciseSummaryView> get exerciseSummaries =>
       _s.exercises.map((e) => ExerciseSummaryView(e, unit)).toList();

@@ -11,3 +11,5 @@
 - Your AI assistant can sort those lifts for you too, through Connect AI.
 - Strong's "Strict Military Press" and "Seated Overhead Press (Dumbbell)" now import as Overhead Press and Dumbbell Shoulder Press.
 - A workout ended before any lift was done reaches Health under the workout's name, not nameless.
+- A finished workout's summary shows the calories it burned, and the menu shows your lifetime calories, both worked out as Settings → How it works → Calorie maths explains.
+- Learn has left the menu: the Tutorial and Calorie maths are in Settings, under How it works.

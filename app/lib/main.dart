@@ -43,7 +43,6 @@ import 'screens/workout_tab.dart';
 import 'screens/completed_workout_screen.dart';
 import 'screens/progress_screen.dart';
 import 'screens/history_screen.dart';
-import 'screens/learn_screen.dart';
 import 'screens/exercise_detail_screen.dart';
 import 'screens/exercise_notes_screen.dart';
 import 'screens/sound_settings_screen.dart';
@@ -425,7 +424,6 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
               builder: (_, __) => const ProgressScreen(),
             ),
             _route(path: '/history', builder: (_, __) => const HistoryScreen()),
-            _route(path: '/learn', builder: (_, __) => const LearnScreen()),
             _route(
               path: '/connect-ai',
               builder: (_, __) => const ConnectAiScreen(),

@@ -1250,6 +1250,13 @@ impl<'a> View<'a> {
         // Cancelled rows mark a lift stopped early for the plan; the app
         // never shows them.
         response.proposed_sets.retain(|s| !s.cancelled);
+        if let Some(summary) = response.summary.as_mut() {
+            summary.kcal = crate::progress::workout_kcal(
+                record.workout.ended_at_ms,
+                summary.duration_ms,
+                &self.account.body_weights,
+            );
+        }
         // A lift's max moves only once its workout is finished.
         if let Some(summary) = response
             .summary
@@ -1405,6 +1412,11 @@ impl<'a> View<'a> {
                     let mut summary =
                         compute_workout_summary(&r.workout, &r.proposed_sets, &r.completed_sets);
                     name_lifts(&mut summary, &r.program);
+                    summary.kcal = crate::progress::workout_kcal(
+                        r.workout.ended_at_ms,
+                        summary.duration_ms,
+                        &self.account.body_weights,
+                    );
                     WorkoutWithSummary {
                         summary: Some(summary),
                         workout: Some(r.workout.clone()),

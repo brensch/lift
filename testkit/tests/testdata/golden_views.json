@@ -3362,6 +3362,7 @@
               "total_volume": 1050.0
             }
           ],
+          "kcal": 272.0,
           "lifting_ms": 680000,
           "resting_ms": 2100000,
           "total_volume": 5765.0,
@@ -3404,6 +3405,7 @@
               "total_volume": 1400.0
             }
           ],
+          "kcal": 278.0,
           "lifting_ms": 720000,
           "resting_ms": 2130000,
           "total_volume": 5050.0,
@@ -3446,6 +3448,7 @@
               "total_volume": 1000.0
             }
           ],
+          "kcal": 272.0,
           "lifting_ms": 680000,
           "resting_ms": 2100000,
           "total_volume": 5490.0,
@@ -3488,6 +3491,7 @@
               "total_volume": 1190.0
             }
           ],
+          "kcal": 278.0,
           "lifting_ms": 720000,
           "resting_ms": 2130000,
           "total_volume": 4690.0,
@@ -3530,6 +3534,7 @@
               "total_volume": 900.0
             }
           ],
+          "kcal": 272.0,
           "lifting_ms": 680000,
           "resting_ms": 2100000,
           "total_volume": 4800.0,
@@ -3572,6 +3577,7 @@
               "total_volume": 1260.0
             }
           ],
+          "kcal": 278.0,
           "lifting_ms": 720000,
           "resting_ms": 2130000,
           "total_volume": 4570.0,
@@ -3614,6 +3620,7 @@
               "total_volume": 850.0
             }
           ],
+          "kcal": 272.0,
           "lifting_ms": 680000,
           "resting_ms": 2100000,
           "total_volume": 5355.0,
@@ -3656,6 +3663,7 @@
               "total_volume": 1080.0
             }
           ],
+          "kcal": 278.0,
           "lifting_ms": 720000,
           "resting_ms": 2130000,
           "total_volume": 4995.0,
@@ -3698,6 +3706,7 @@
               "total_volume": 1100.0
             }
           ],
+          "kcal": 272.0,
           "lifting_ms": 680000,
           "resting_ms": 2100000,
           "total_volume": 5070.0,
@@ -3740,6 +3749,7 @@
               "total_volume": 1170.0
             }
           ],
+          "kcal": 278.0,
           "lifting_ms": 720000,
           "resting_ms": 2130000,
           "total_volume": 5060.0,
@@ -3782,6 +3792,7 @@
               "total_volume": 900.0
             }
           ],
+          "kcal": 272.0,
           "lifting_ms": 680000,
           "resting_ms": 2100000,
           "total_volume": 4940.0,
@@ -3824,6 +3835,7 @@
               "total_volume": 1080.0
             }
           ],
+          "kcal": 278.0,
           "lifting_ms": 720000,
           "resting_ms": 2130000,
           "total_volume": 5600.0,
@@ -3866,6 +3878,7 @@
               "total_volume": 750.0
             }
           ],
+          "kcal": 272.0,
           "lifting_ms": 680000,
           "resting_ms": 2100000,
           "total_volume": 4575.0,
@@ -3908,6 +3921,7 @@
               "total_volume": 1360.0
             }
           ],
+          "kcal": 278.0,
           "lifting_ms": 720000,
           "resting_ms": 2130000,
           "total_volume": 5495.0,
@@ -3950,6 +3964,7 @@
               "total_volume": 1120.0
             }
           ],
+          "kcal": 289.0,
           "lifting_ms": 800000,
           "resting_ms": 2190000,
           "total_volume": 5125.0,
@@ -3992,6 +4007,7 @@
               "total_volume": 960.0
             }
           ],
+          "kcal": 278.0,
           "lifting_ms": 720000,
           "resting_ms": 2130000,
           "total_volume": 5280.0,
@@ -4034,6 +4050,7 @@
               "total_volume": 700.0
             }
           ],
+          "kcal": 272.0,
           "lifting_ms": 680000,
           "resting_ms": 2100000,
           "total_volume": 4955.0,
@@ -4076,6 +4093,7 @@
               "total_volume": 1530.0
             }
           ],
+          "kcal": 296.0,
           "lifting_ms": 760000,
           "resting_ms": 2310000,
           "total_volume": 5605.0,
@@ -4118,6 +4136,7 @@
               "total_volume": 1440.0
             }
           ],
+          "kcal": 308.0,
           "lifting_ms": 840000,
           "resting_ms": 2370000,
           "total_volume": 5895.0,
@@ -4160,6 +4179,7 @@
               "total_volume": 1350.0
             }
           ],
+          "kcal": 296.0,
           "lifting_ms": 760000,
           "resting_ms": 2310000,
           "total_volume": 5220.0,
@@ -4202,6 +4222,7 @@
               "total_volume": 1170.0
             }
           ],
+          "kcal": 302.0,
           "lifting_ms": 800000,
           "resting_ms": 2340000,
           "total_volume": 6060.0,
@@ -4244,6 +4265,7 @@
               "total_volume": 1280.0
             }
           ],
+          "kcal": 290.0,
           "lifting_ms": 720000,
           "resting_ms": 2280000,
           "total_volume": 5145.0,
@@ -4286,6 +4308,7 @@
               "total_volume": 1120.0
             }
           ],
+          "kcal": 302.0,
           "lifting_ms": 800000,
           "resting_ms": 2340000,
           "total_volume": 5395.0,
@@ -4328,6 +4351,7 @@
               "total_volume": 1470.0
             }
           ],
+          "kcal": 290.0,
           "lifting_ms": 720000,
           "resting_ms": 2280000,
           "total_volume": 4710.0,
@@ -4370,6 +4394,7 @@
               "total_volume": 550.0
             }
           ],
+          "kcal": 284.0,
           "lifting_ms": 680000,
           "resting_ms": 2250000,
           "total_volume": 4740.0,
@@ -4412,6 +4437,7 @@
               "total_volume": 1120.0
             }
           ],
+          "kcal": 290.0,
           "lifting_ms": 720000,
           "resting_ms": 2280000,
           "total_volume": 4430.0,
@@ -4454,6 +4480,7 @@
               "total_volume": 980.0
             }
           ],
+          "kcal": 302.0,
           "lifting_ms": 800000,
           "resting_ms": 2340000,
           "total_volume": 4585.0,
@@ -4496,6 +4523,7 @@
               "total_volume": 1260.0
             }
           ],
+          "kcal": 290.0,
           "lifting_ms": 720000,
           "resting_ms": 2280000,
           "total_volume": 4260.0,
@@ -4538,6 +4566,7 @@
               "total_volume": 550.0
             }
           ],
+          "kcal": 284.0,
           "lifting_ms": 680000,
           "resting_ms": 2250000,
           "total_volume": 5010.0,
@@ -4580,6 +4609,7 @@
               "total_volume": 960.0
             }
           ],
+          "kcal": 290.0,
           "lifting_ms": 720000,
           "resting_ms": 2280000,
           "total_volume": 4340.0,
@@ -4622,6 +4652,7 @@
               "total_volume": 910.0
             }
           ],
+          "kcal": 284.0,
           "lifting_ms": 680000,
           "resting_ms": 2250000,
           "total_volume": 4295.0,
@@ -4664,6 +4695,7 @@
               "total_volume": 780.0
             }
           ],
+          "kcal": 272.0,
           "lifting_ms": 680000,
           "resting_ms": 2100000,
           "total_volume": 3700.0,
@@ -4706,6 +4738,7 @@
               "total_volume": 650.0
             }
           ],
+          "kcal": 266.0,
           "lifting_ms": 640000,
           "resting_ms": 2070000,
           "total_volume": 3920.0,
@@ -4748,6 +4781,7 @@
               "total_volume": 1040.0
             }
           ],
+          "kcal": 272.0,
           "lifting_ms": 680000,
           "resting_ms": 2100000,
           "total_volume": 3835.0,
@@ -4790,6 +4824,7 @@
               "total_volume": 840.0
             }
           ],
+          "kcal": 261.0,
           "lifting_ms": 640000,
           "resting_ms": 1950000,
           "total_volume": 3715.0,
@@ -4832,6 +4867,7 @@
               "total_volume": 1235.0
             }
           ],
+          "kcal": 280.0,
           "lifting_ms": 720000,
           "resting_ms": 1980000,
           "total_volume": 4075.0,

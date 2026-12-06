@@ -463,6 +463,10 @@ message WorkoutSummary {
   // Start to Done, summed over every set that was started: LIFTING.
   int64 lifting_ms = 10;
   repeated ExerciseSummary exercises = 8; // sorted by volume, heaviest first
+  // The calories it burned, estimated (kcal): the Calorie maths page's MET
+  // formula over its duration, for the person's weight then. 0 for a
+  // workout with no duration.
+  float kcal = 11;
 }
 
 message GetWorkoutResponse {
