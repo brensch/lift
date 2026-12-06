@@ -4,13 +4,20 @@ name: Wear Rig
 # "Wear rig" in docs/android_dev.md): a new account signed up, a workout
 # with the watch's heart rate flowing, ended from the watch and checked in
 # Health Connect, then ended again with the app killed mid-save. Runs on a
-# release tag and by hand; screenshots and logs are kept as an artifact.
+# release tag, by hand, and on a pull request that changes the rig;
+# screenshots and logs are kept as an artifact.
 
 on:
   workflow_dispatch:
   push:
     tags:
       - "v*"
+  pull_request:
+    paths:
+      - scripts/wear-rig.sh
+      - scripts/wear_rig_proto.py
+      - make/wear-rig.mk
+      - .github/workflows/wear-rig.yml
 
 permissions:
   contents: read
