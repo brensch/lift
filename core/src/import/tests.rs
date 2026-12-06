@@ -146,7 +146,8 @@ Date (yyyy/mm/dd),Workout,Workout Name,Program Name,Body Weight (KG),Exercise,Se
 fn stronglifts_reads() {
     let export = read(STRONGLIFTS, lb(), 0).unwrap();
     assert_eq!(export.source, Source::StrongLifts);
-    assert!(export.unit_given);
+    // Its header says KG whatever the weights are: the person says.
+    assert!(!export.unit_given);
     assert!(export.problems.is_empty(), "{:?}", export.problems);
     assert_eq!(export.sessions.len(), 2);
     let a = &export.sessions[0];
@@ -158,7 +159,9 @@ fn stronglifts_reads() {
     assert_eq!(a.rows.len(), 10);
     assert!(a.rows.iter().all(|r| r.exercise != "Dips"));
     assert_eq!(a.rows[0].exercise, "Squat");
-    assert!((a.rows[0].weight_lb - 145.0 * KG_LB).abs() < 0.01);
+    assert_eq!(a.rows[0].weight_lb, 145.0);
+    let kg = read(STRONGLIFTS, AppWeightUnit::Kg, 0).unwrap();
+    assert!((kg.sessions[0].rows[0].weight_lb - 145.0 * KG_LB).abs() < 0.01);
     let reps: Vec<i32> = a.rows[5..].iter().map(|r| r.reps).collect();
     assert_eq!(reps, [5, 5, 5, 4, 3]);
     let b = &export.sessions[1];
@@ -591,7 +594,7 @@ fn stronglifts_through_the_api() {
         .unwrap();
     assert_eq!(preview.source, "stronglifts");
     assert_eq!((preview.workouts, preview.sets), (2, 14));
-    assert!(preview.unit_given);
+    assert!(!preview.unit_given);
     let matched: Vec<(&str, &str)> = preview
         .exercises
         .iter()

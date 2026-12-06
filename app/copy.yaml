@@ -520,6 +520,11 @@ exercise:
   # The headline: the estimated max now, and the heaviest set last time.
   estimated_max: estimated max
   heaviest_last_time: heaviest set last time
+  # Under the chart: which line is which. Placeholders.
+  legend_max: Estimated max
+  legend_heaviest: Heaviest set each session
+  # A bodyweight lift's lower line.
+  legend_reps: Most reps each session
   # A bodyweight lift's heaviest set.
   reps: "{n} reps"
   # Totals over the span.

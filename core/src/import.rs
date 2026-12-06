@@ -339,20 +339,19 @@ fn read_stronglifts(
     utc_offset: i64,
     export: &mut Export,
 ) {
-    // Each set's columns, and pounds per unit of its weight.
-    let mut sets: Vec<(usize, Option<usize>, f32)> = Vec::new();
+    // Each set's columns. The weights' header says KG over an account's
+    // pounds (130, 140, 145: its 5 lb steps), so the unit is the one the
+    // person picks, never the header's.
+    let to_lb = unit.to_lb(1.0);
+    let mut sets: Vec<(usize, Option<usize>)> = Vec::new();
     for n in 1.. {
         let Some(reps) = c.index(&format!("Set {n} (Reps)")) else {
             break;
         };
-        let weight = [("KG", KG_LB), ("LB", 1.0), ("LBS", 1.0)]
+        let weight = ["KG", "LB", "LBS"]
             .iter()
-            .find_map(|(u, to_lb)| Some((c.index(&format!("Set {n} ({u})"))?, *to_lb)));
-        if weight.is_some() {
-            export.unit_given = true;
-        }
-        let (weight, to_lb) = weight.map_or((None, unit.to_lb(1.0)), |(i, l)| (Some(i), l));
-        sets.push((reps, weight, to_lb));
+            .find_map(|u| c.index(&format!("Set {n} ({u})")));
+        sets.push((reps, weight));
     }
     // `Date (yyyy/mm/dd)` and its like: the first column that is a date.
     let date_col =
@@ -400,7 +399,7 @@ fn read_stronglifts(
             });
             export.sessions.len() - 1
         });
-        for (reps, weight, to_lb) in &sets {
+        for (reps, weight) in &sets {
             let cell = |i: &usize| r.get(*i).map_or("", |v| v.trim());
             let (Some(n), Some(w)) = (number(cell(reps)), number(weight.as_ref().map_or("", cell)))
             else {

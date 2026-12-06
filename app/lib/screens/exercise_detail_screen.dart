@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../widgets/heart_rate/legend.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -239,36 +240,59 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
         }),
       ),
       FlatSection(
-        child: SizedBox(
-          height: 200,
-          child: LayoutBuilder(
-            builder: (context, constraints) => GestureDetector(
-              onScaleStart: (d) => _gestureBegan(
-                d.localFocalPoint.dx,
-                constraints.maxWidth,
-                (from: from, to: to),
-              ),
-              onScaleUpdate: (d) => _gestureMoved(
-                d.localFocalPoint.dx,
-                d.horizontalScale,
-                constraints.maxWidth,
-                sessions.first.date,
-              ),
-              onScaleEnd: (_) => setState(() => _gestureSpan = null),
-              child: _TrendChart(
-                sessions: sessions,
-                inSpan: inSpan,
-                from: from,
-                to: to,
-                animate: _gestureSpan == null,
-                bodyweight: bodyweight,
-                unit: unit,
-                maxColor: context.tokens.series.first,
-                liftedColor: context.tokens.series[1],
-                cs: cs,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              height: 200,
+              child: LayoutBuilder(
+                builder: (context, constraints) => GestureDetector(
+                  onScaleStart: (d) => _gestureBegan(
+                    d.localFocalPoint.dx,
+                    constraints.maxWidth,
+                    (from: from, to: to),
+                  ),
+                  onScaleUpdate: (d) => _gestureMoved(
+                    d.localFocalPoint.dx,
+                    d.horizontalScale,
+                    constraints.maxWidth,
+                    sessions.first.date,
+                  ),
+                  onScaleEnd: (_) => setState(() => _gestureSpan = null),
+                  child: _TrendChart(
+                    sessions: sessions,
+                    inSpan: inSpan,
+                    from: from,
+                    to: to,
+                    animate: _gestureSpan == null,
+                    bodyweight: bodyweight,
+                    unit: unit,
+                    maxColor: context.tokens.series.first,
+                    liftedColor: context.tokens.series[1],
+                    cs: cs,
+                  ),
+                ),
               ),
             ),
-          ),
+            // Which line is which.
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 12,
+              runSpacing: 4,
+              children: [
+                HeartRateLegendItem(
+                  label: copy.exercise.legendMax,
+                  color: context.tokens.series.first,
+                ),
+                HeartRateLegendItem(
+                  label: bodyweight
+                      ? copy.exercise.legendReps
+                      : copy.exercise.legendHeaviest,
+                  color: context.tokens.series[1],
+                ),
+              ],
+            ),
+          ],
         ),
       ),
       if (inSpan.isEmpty)
