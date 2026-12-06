@@ -555,10 +555,10 @@ your_data:
   # {error} is what went wrong.
   export_failed: "Export failed: {error}"
   import_failed: "Import failed: {error}"
-  # Another app's history: a Strong or Hevy export.
+  # Another app's history: a Strong, Hevy or StrongLifts export.
   other_heading: From another app
-  other_body: Bring in your history from Strong or Hevy. Export it as a CSV in that app, then pick the file here.
-  other_button: Import from Strong or Hevy
+  other_body: Bring in your history from Strong, Hevy or StrongLifts. Export it as a CSV in that app, then pick the file here.
+  other_button: Import from Strong, Hevy or StrongLifts
   # Under the button: Schlift is a share target for a CSV.
   other_share: You can also select Schlift as a target for an export directly and we might be able to figure it out
   # The row to the Sort lifts page while an import's lifts wait; {n} of them.
@@ -1521,13 +1521,13 @@ exercise_editor:
   # On a lift's page: what a set counts.
   counts_heading: Each set counts for
 
-# Bringing in a Strong or Hevy export: what it holds, then each of its
+# Bringing in a Strong, Hevy or StrongLifts export: what it holds, then each of its
 # exercises matched to one of yours or made one of your own.
 # Placeholders.
 app_import:
   title: Import history
   reading: Reading the file…
-  # {source} is Strong or Hevy; {workouts}, {sets}; {from} and {to} dates.
+  # {source} is Strong, Hevy or StrongLifts; {workouts}, {sets}; {from} and {to} dates.
   summary: "{source}: {workouts} workouts and {sets} sets, {from} to {to}"
   already: "{n} workouts you have already are left out."
   nothing_new: Every workout in this file is here already.

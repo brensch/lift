@@ -1,4 +1,4 @@
-/// Your data → From another app: a Strong or Hevy export brought in. The
+/// Your data → From another app: a Strong, Hevy or StrongLifts export brought in. The
 /// file is read on the phone; the core says what it holds and which of
 /// the person's lifts each of its exercises is, the person changes what
 /// they like, and its workouts join the history.
@@ -274,10 +274,11 @@ class _OtherAppImportScreenState extends State<OtherAppImportScreen> {
         p.workouts == 0
             ? c.nothingNew
             : c.summary
-                  .replaceAll(
-                    '{source}',
-                    p.source == 'hevy' ? 'Hevy' : 'Strong',
-                  )
+                  .replaceAll('{source}', switch (p.source) {
+                    'hevy' => 'Hevy',
+                    'stronglifts' => 'StrongLifts',
+                    _ => 'Strong',
+                  })
                   .replaceAll('{workouts}', '${p.workouts}')
                   .replaceAll('{sets}', '${p.sets}')
                   .replaceAll('{from}', date(p.firstAtMs.toInt()))

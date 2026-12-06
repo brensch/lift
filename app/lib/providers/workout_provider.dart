@@ -968,12 +968,12 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   Future<GetProgramVersionResponse> getProgramVersion(String id) =>
       _service.getProgramVersion(id);
 
-  /// What a Strong or Hevy export holds, its weights read in [unit] when
+  /// What a Strong, Hevy or StrongLifts export holds, its weights read in [unit] when
   /// it doesn't say.
   Future<PreviewImportResponse> previewImport(String csv, WeightUnit unit) =>
       _service.previewImport(csv, unit);
 
-  /// Bring in a Strong or Hevy export, then plan Home again.
+  /// Bring in a Strong, Hevy or StrongLifts export, then plan Home again.
   Future<ImportFileResponse> importFile(
     String csv,
     WeightUnit unit,

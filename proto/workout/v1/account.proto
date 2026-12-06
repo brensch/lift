@@ -38,7 +38,7 @@ message PreviewImportRequest {
 }
 
 message PreviewImportResponse {
-  // "strong" or "hevy".
+  // "strong", "hevy" or "stronglifts".
   string source = 1;
   int32 workouts = 2;
   int32 sets = 3;

@@ -94,7 +94,7 @@ export const PreviewImportRequestSchema: GenMessage<PreviewImportRequest> = /*@_
  */
 export type PreviewImportResponse = Message<"workout.v1.PreviewImportResponse"> & {
   /**
-   * "strong" or "hevy".
+   * "strong", "hevy" or "stronglifts".
    *
    * @generated from field: string source = 1;
    */

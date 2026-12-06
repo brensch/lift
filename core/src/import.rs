@@ -54,6 +54,7 @@ const MAX_PROBLEMS: usize = 10;
 pub enum Source {
     Strong,
     Hevy,
+    StrongLifts,
 }
 
 impl Source {
@@ -61,6 +62,7 @@ impl Source {
         match self {
             Source::Strong => "strong",
             Source::Hevy => "hevy",
+            Source::StrongLifts => "stronglifts",
         }
     }
 
@@ -68,6 +70,7 @@ impl Source {
         match self {
             Source::Strong => "Strong",
             Source::Hevy => "Hevy",
+            Source::StrongLifts => "StrongLifts",
         }
     }
 }
@@ -114,7 +117,7 @@ pub struct Export {
 #[derive(Clone, Debug, PartialEq)]
 pub struct NotAnExport(pub String);
 
-/// Read `csv`, a Strong or Hevy export. Weights an export doesn't give a
+/// Read `csv`, a Strong, Hevy or StrongLifts export. Weights an export doesn't give a
 /// unit for are `unit`; its local times are `utc_offset` seconds east of
 /// UTC.
 pub fn read(csv: &str, unit: AppWeightUnit, utc_offset: i64) -> Result<Export, NotAnExport> {
@@ -137,11 +140,14 @@ pub fn read(csv: &str, unit: AppWeightUnit, utc_offset: i64) -> Result<Export, N
     let has = |name: &str| header.iter().any(|h| h.eq_ignore_ascii_case(name));
     let source = if has("exercise_title") && has("set_index") {
         Source::Hevy
+    } else if has("Exercise") && has("Set 1 (Reps)") {
+        Source::StrongLifts
     } else if (has("Exercise Name") || has("Exercise")) && (has("Set Order") || has("Set")) {
         Source::Strong
     } else {
         return Err(NotAnExport(
-            "not a Strong or Hevy export: its first line names none of their columns".into(),
+            "not a Strong, Hevy or StrongLifts export: its first line names none of their columns"
+                .into(),
         ));
     };
     if records.len() > MAX_ROWS {
@@ -157,6 +163,7 @@ pub fn read(csv: &str, unit: AppWeightUnit, utc_offset: i64) -> Result<Export, N
     match source {
         Source::Strong => read_strong(&records, &columns, unit, utc_offset, &mut export),
         Source::Hevy => read_hevy(&records, &columns, unit, utc_offset, &mut export),
+        Source::StrongLifts => read_stronglifts(&records, &columns, unit, utc_offset, &mut export),
     }
     export.sessions.retain(|s| !s.rows.is_empty());
     export.sessions.sort_by_key(|s| s.start);
@@ -319,6 +326,102 @@ fn read_strong(
                 metres: dist * to_metres,
             },
         );
+    }
+}
+
+/// A StrongLifts export: a row per exercise of a workout, its sets across
+/// the row as `Set 1 (Reps)`, `Set 1 (KG)` (or `(LB)`), `Set 2 (Reps)`…,
+/// the workout's local date and its start and end times on every row.
+fn read_stronglifts(
+    records: &[Vec<String>],
+    c: &Columns,
+    unit: AppWeightUnit,
+    utc_offset: i64,
+    export: &mut Export,
+) {
+    // Each set's columns, and pounds per unit of its weight.
+    let mut sets: Vec<(usize, Option<usize>, f32)> = Vec::new();
+    for n in 1.. {
+        let Some(reps) = c.index(&format!("Set {n} (Reps)")) else {
+            break;
+        };
+        let weight = [("KG", KG_LB), ("LB", 1.0), ("LBS", 1.0)]
+            .iter()
+            .find_map(|(u, to_lb)| Some((c.index(&format!("Set {n} ({u})"))?, *to_lb)));
+        if weight.is_some() {
+            export.unit_given = true;
+        }
+        let (weight, to_lb) = weight.map_or((None, unit.to_lb(1.0)), |(i, l)| (Some(i), l));
+        sets.push((reps, weight, to_lb));
+    }
+    // `Date (yyyy/mm/dd)` and its like: the first column that is a date.
+    let date_col =
+        c.0.iter()
+            .filter(|(name, _)| name.starts_with("date"))
+            .min_by_key(|(_, i)| **i)
+            .map(|(_, i)| *i);
+    let time = |r: &[String], prefix: &str| -> String {
+        c.0.iter()
+            .filter(|(name, _)| name.starts_with(prefix))
+            .min_by_key(|(_, i)| **i)
+            .and_then(|(_, i)| r.get(*i))
+            .map_or(String::new(), |v| v.trim().to_string())
+    };
+    let mut by_start: BTreeMap<(i64, String), usize> = BTreeMap::new();
+    for (line, r) in records.iter().enumerate() {
+        if r.iter().all(|v| v.trim().is_empty()) {
+            continue;
+        }
+        let date = date_col.and_then(|i| r.get(i)).map_or("", |v| v.trim());
+        let started = time(r, "start time");
+        let Some(start) = local_time(&format!("{date} {started}"), utc_offset)
+            .or_else(|| local_time(&format!("{date} 12:00"), utc_offset))
+        else {
+            problem(export, line, format!("no date in {date:?}"));
+            continue;
+        };
+        // The end, on the day it started or, past midnight, the next.
+        let end = local_time(&format!("{date} {}", time(r, "end time")), utc_offset)
+            .map(|e| if e <= start { e + 86_400 } else { e })
+            .filter(|e| e - start <= 86_400)
+            .unwrap_or(0);
+        let exercise = c.get(r, "Exercise").to_string();
+        if exercise.is_empty() {
+            problem(export, line, "no exercise");
+            continue;
+        }
+        let name = c.get(r, "Workout Name").to_string();
+        let at = *by_start.entry((start, name.clone())).or_insert_with(|| {
+            export.sessions.push(Session {
+                name,
+                start: start * 1000,
+                end: end * 1000,
+                rows: Vec::new(),
+            });
+            export.sessions.len() - 1
+        });
+        for (reps, weight, to_lb) in &sets {
+            let cell = |i: &usize| r.get(*i).map_or("", |v| v.trim());
+            let (Some(n), Some(w)) = (number(cell(reps)), number(weight.as_ref().map_or("", cell)))
+            else {
+                problem(export, line, "a number that doesn't read");
+                continue;
+            };
+            // A set left blank is one not done.
+            push_row(
+                export,
+                at,
+                line,
+                Read {
+                    exercise: exercise.clone(),
+                    kind: Kind::Working,
+                    weight_lb: w * to_lb,
+                    reps: n,
+                    seconds: 0.0,
+                    metres: 0.0,
+                },
+            );
+        }
     }
 }
 
@@ -903,6 +1006,33 @@ fn measure_of(rows: &[&Row]) -> LiftMeasure {
 /// another way (equipment) or counts something else (reps, seconds,
 /// metres) isn't it.
 fn match_exercise(program: &Program, name: &str, measure: LiftMeasure) -> Option<String> {
+    match_name(program, name, measure).or_else(|| {
+        // "Pull Ups", "Calf Raises", "shrugs": each said once.
+        let one = singular(name);
+        (one != name)
+            .then(|| match_name(program, &one, measure))
+            .flatten()
+    })
+}
+
+/// `name` with each word's plural `s` off ("ups", "raises"): not where
+/// the s is the word's own ("press", "abs", "bus").
+fn singular(name: &str) -> String {
+    name.split(' ')
+        .map(|w| {
+            let lower = w.to_ascii_lowercase();
+            let own = lower.ends_with("ss") || lower.ends_with("us") || lower == "abs";
+            if w.len() >= 3 && lower.ends_with('s') && !own {
+                &w[..w.len() - 1]
+            } else {
+                w
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn match_name(program: &Program, name: &str, measure: LiftMeasure) -> Option<String> {
     let (base, equip) = split_name(name);
     if equip == Some(Equip::Assisted) {
         return None;

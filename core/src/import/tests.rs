@@ -131,6 +131,69 @@ fn strongs_other_names_for_presses() {
     );
 }
 
+/// StrongLifts 5x5: a row per exercise, its sets across the row; a set not
+/// done is blank, and a workout can run past midnight.
+const STRONGLIFTS: &str = "\
+Date (yyyy/mm/dd),Workout,Workout Name,Program Name,Body Weight (KG),Exercise,SetsxReps,SetsxTime,Top Set Reps x KG,e1RM  (KG),Reps,Volume (KG),Workout Volume (KG),Duration (hours),Start Time (h:mm),End Time (h:mm),Notes,Set 1 (Reps), Set 1 (KG),Set 2 (Reps), Set 2 (KG),Set 3 (Reps), Set 3 (KG),Set 4 (Reps), Set 4 (KG),Set 5 (Reps), Set 5 (KG)
+\"2017/01/09\",\"3\",\"Workout A\",\"\",\"75\",\"Squat\",\"5×5\",\"\",\"5x145\",\"178.8\",\"25\",\"3625\",\"9675\",\"1\",\"11:30 PM\",\"12:30 AM\",\"\",\"5\",\"145\",\"5\",\"145\",\"5\",\"145\",\"5\",\"145\",\"5\",\"145\"
+\"2017/01/09\",\"3\",\"Workout A\",\"\",\"75\",\"Bench Press\",\"5/5/5/4/3\",\"\",\"5x150\",\"173.8\",\"22\",\"3300\",\"9675\",\"1\",\"11:30 PM\",\"12:30 AM\",\"\",\"5\",\"150\",\"5\",\"150\",\"5\",\"150\",\"4\",\"150\",\"3\",\"150\"
+\"2017/01/09\",\"3\",\"Workout A\",\"\",\"75\",\"Dips\",\"0/0/0\",\"\",\"0x0\",\"\",\"0\",\"0\",\"9675\",\"1\",\"11:30 PM\",\"12:30 AM\",\"\",\"\",\"0\",\"\",\"0\",\"\",\"0\",\"\",\"\",\"\",\"\"
+\"2017/01/10\",\"4\",\"Workout B\",\"\",\"75\",\"Deadlift\",\"1×5\",\"\",\"5x155\",\"191.1\",\"5\",\"775\",\"6275\",\"1\",\"12:54 AM\",\"1:54 AM\",\"\",\"5\",\"155\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"
+\"2017/01/10\",\"4\",\"Workout B\",\"\",\"75\",\"Chinups\",\"3×10\",\"\",\"10x0\",\"0\",\"30\",\"0\",\"6275\",\"1\",\"12:54 AM\",\"1:54 AM\",\"\",\"10\",\"0\",\"10\",\"0\",\"10\",\"0\",\"\",\"\",\"\",\"\"
+";
+
+#[test]
+fn stronglifts_reads() {
+    let export = read(STRONGLIFTS, lb(), 0).unwrap();
+    assert_eq!(export.source, Source::StrongLifts);
+    assert!(export.unit_given);
+    assert!(export.problems.is_empty(), "{:?}", export.problems);
+    assert_eq!(export.sessions.len(), 2);
+    let a = &export.sessions[0];
+    assert_eq!(a.name, "Workout A");
+    assert_eq!(a.start, local_time("2017-01-09 23:30", 0).unwrap() * 1000);
+    // Past midnight: the next day's half past twelve, an hour on.
+    assert_eq!(a.end - a.start, 3_600_000);
+    // Five squats, five benches (the last two short), no dips: none done.
+    assert_eq!(a.rows.len(), 10);
+    assert!(a.rows.iter().all(|r| r.exercise != "Dips"));
+    assert_eq!(a.rows[0].exercise, "Squat");
+    assert!((a.rows[0].weight_lb - 145.0 * KG_LB).abs() < 0.01);
+    let reps: Vec<i32> = a.rows[5..].iter().map(|r| r.reps).collect();
+    assert_eq!(reps, [5, 5, 5, 4, 3]);
+    let b = &export.sessions[1];
+    assert_eq!(b.end - b.start, 3_600_000);
+    // One deadlift set; three chin-ups of bodyweight.
+    assert_eq!(b.rows.len(), 4);
+    assert_eq!(b.rows[1].exercise, "Chinups");
+    assert_eq!(b.rows[1].weight_lb, 0.0);
+}
+
+/// What StrongLifts calls the lifts of its programs and their extras.
+#[test]
+fn stronglifts_names() {
+    let p = Program::builtin();
+    let m = |name: &str| match_exercise(&p, name, LiftMeasure::Reps);
+    for (name, key) in [
+        ("Squat", "squat"),
+        ("Bench Press", "bench_press"),
+        ("Barbell Row", "barbell_row"),
+        ("Overhead Press", "overhead_press"),
+        ("Deadlift", "deadlift"),
+        ("Pull Ups", "pull_up"),
+        ("Chinups", "chin_up"),
+        ("Dips", "chest_dip"),
+        ("Standing Calf Raises", "calf_raise"),
+        ("Seated Calf Raises", "seated_calf_raise"),
+        ("shrugs", "shrug"),
+    ] {
+        assert_eq!(m(name).as_deref(), Some(key), "{name}");
+    }
+    // A name's own s stays: still the press, not a "pres".
+    assert_eq!(singular("Biceps Curls (Dumbbell)"), "Bicep Curl (Dumbbell)");
+    assert_eq!(singular("Overhead Press"), "Overhead Press");
+}
+
 #[test]
 fn strong_zone_offsets() {
     assert_eq!(
@@ -513,4 +576,34 @@ fn a_new_lift_with_an_error_records_nothing() {
     assert!(c.events.is_empty());
     drop(c);
     assert!(account.workouts.is_empty());
+}
+
+#[test]
+fn stronglifts_through_the_api() {
+    let mut account = Account::default();
+    let preview = call(&mut account, 0)
+        .view()
+        .preview_import(PreviewImportRequest {
+            csv: STRONGLIFTS.into(),
+            unit: WeightUnit::Lb as i32,
+            utc_offset_seconds: 0,
+        })
+        .unwrap();
+    assert_eq!(preview.source, "stronglifts");
+    assert_eq!((preview.workouts, preview.sets), (2, 14));
+    assert!(preview.unit_given);
+    let matched: Vec<(&str, &str)> = preview
+        .exercises
+        .iter()
+        .map(|e| (e.name.as_str(), e.exercise.as_str()))
+        .collect();
+    assert_eq!(
+        matched,
+        [
+            ("Squat", "squat"),
+            ("Bench Press", "bench_press"),
+            ("Deadlift", "deadlift"),
+            ("Chinups", "chin_up"),
+        ]
+    );
 }

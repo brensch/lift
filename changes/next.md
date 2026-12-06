@@ -13,3 +13,5 @@
 - A workout ended before any lift was done reaches Health under the workout's name, not nameless.
 - A finished workout's summary shows the calories it burned, and the menu shows your lifetime calories, both worked out as Settings → How it works → Calorie maths explains.
 - Learn has left the menu: the Tutorial and Calorie maths are in Settings, under How it works.
+- StrongLifts 5×5 exports import too, alongside Strong and Hevy.
+- Imports now recognise plural exercise names like "Pull Ups", "Dips" and "Calf Raises" as your lifts.

@@ -399,7 +399,7 @@ fn tools() -> Vec<Value> {
         json!({
             "name": "list_unsorted_lifts",
             "title": "Lifts waiting to be sorted",
-            "description": "The lifts an import from another app (Strong, Hevy) made for exercises none of the person's lifts was, not yet sorted: key, its name in that app, equipment, measure, the muscles guessed for it, how many workouts and sets, when, its heaviest and latest sets, and the person's lifts it may be (same measure, a word of the name in common). Sort each with sort_lift.",
+            "description": "The lifts an import from another app (Strong, Hevy, StrongLifts) made for exercises none of the person's lifts was, not yet sorted: key, its name in that app, equipment, measure, the muscles guessed for it, how many workouts and sets, when, its heaviest and latest sets, and the person's lifts it may be (same measure, a word of the name in common). Sort each with sort_lift.",
             "inputSchema": schema(json!({}), &[]),
             "annotations": { "readOnlyHint": true },
         }),

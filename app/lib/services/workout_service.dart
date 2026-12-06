@@ -239,7 +239,7 @@ class WorkoutServiceWrapper {
   /// The program's classes, as last listed with the exercises.
   List<ClassInfo> get classes => _classes;
 
-  /// What a Strong or Hevy export holds, and which lift each of its
+  /// What a Strong, Hevy or StrongLifts export holds, and which lift each of its
   /// exercises is.
   Future<PreviewImportResponse> previewImport(String csv, WeightUnit unit) =>
       _call(
@@ -252,7 +252,7 @@ class WorkoutServiceWrapper {
         PreviewImportResponse.fromBuffer,
       );
 
-  /// Bring in a Strong or Hevy export: [exercises] names each of its
+  /// Bring in a Strong, Hevy or StrongLifts export: [exercises] names each of its
   /// exercises' lift (empty: left out), [newExercises] are added first.
   Future<ImportFileResponse> importFile(
     String csv,

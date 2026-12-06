@@ -271,7 +271,7 @@ class PreviewImportResponse extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<PreviewImportResponse>(create);
   static PreviewImportResponse? _defaultInstance;
 
-  /// "strong" or "hevy".
+  /// "strong", "hevy" or "stronglifts".
   @$pb.TagNumber(1)
   $core.String get source => $_getSZ(0);
   @$pb.TagNumber(1)
