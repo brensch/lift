@@ -343,8 +343,9 @@ class _BodyWeightCard extends StatelessWidget {
                   ),
                 )
               else
+                // Like a lift's row: the chart, then beside it what it
+                // stands for, level with the dots rather than the dates.
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Expanded(
                       child: points.isEmpty
@@ -364,6 +365,7 @@ class _BodyWeightCard extends StatelessWidget {
                       const SizedBox(width: 16),
                       Text(
                         measured,
+                        key: const ValueKey('progress-bodyweight-measured'),
                         style: TextStyle(
                           fontSize: context.tokens.size.caption,
                           fontWeight: context.tokens.weight.heavy,
@@ -606,6 +608,9 @@ class _Chart extends StatelessWidget {
   static double _x(DateTime d) =>
       d.millisecondsSinceEpoch / Duration.millisecondsPerDay;
 
+  /// The latest dot's radius: the largest drawn.
+  static const _dotRadius = 3.5;
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -620,73 +625,87 @@ class _Chart extends StatelessWidget {
           _x(all[i].date),
           all[i].weight,
           dotPainter: FlDotCirclePainter(
-            radius: i == all.length - 1 ? 3.5 : 2,
+            radius: i == all.length - 1 ? _dotRadius : 2,
             color: color,
             strokeWidth: 0,
           ),
         ),
     ];
-    final minX = _x(from);
-    final maxX = _x(to);
-    final span = maxX - minX;
+    final start = _x(from);
+    final end = _x(to);
+    final span = end - start;
     final minW = pts.map((p) => p.weight).reduce((a, b) => a < b ? a : b);
     final maxW = pts.map((p) => p.weight).reduce((a, b) => a > b ? a : b);
     final pad = ((maxW - minW) * 0.25).clamp(2.0, double.infinity);
     final withYear = span > 330;
+    final labels = spanAxisLabels(from, to, withYear: withYear);
 
-    return ScatterChart(
-      duration: const Duration(milliseconds: 350),
-      curve: Curves.easeInOutCubic,
-      ScatterChartData(
-        scatterSpots: spots,
-        minX: minX,
-        maxX: maxX,
-        // The dates count from the left edge: one there, mid-span, the right.
-        baselineX: minX,
-        clipData: const FlClipData.all(),
-        minY: minW - pad,
-        maxY: maxW + pad,
-        gridData: const FlGridData(show: false),
-        titlesData: FlTitlesData(
-          leftTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
-          ),
-          rightTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
-          ),
-          topTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
-          ),
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 16,
-              interval: span / 2,
-              getTitlesWidget: (v, meta) => SideTitleWidget(
-                meta: meta,
-                space: 2,
-                fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
-                child: Text(
-                  axisDate(
-                    DateTime.fromMillisecondsSinceEpoch(
-                      (v * Duration.millisecondsPerDay).round(),
-                    ),
-                    withYear: withYear,
-                  ),
-                  maxLines: 1,
-                  softWrap: false,
-                  style: TextStyle(
-                    fontSize: context.tokens.size.caption,
-                    color: cs.tertiary,
-                  ),
+    return LayoutBuilder(
+      builder: (context, box) {
+        // A dot's width of room past each end, so one weighed just now
+        // (at the right edge) is drawn whole rather than cut in half.
+        const room = _dotRadius + 1;
+        final padX = box.maxWidth > 2 * room
+            ? span * room / (box.maxWidth - 2 * room)
+            : 0.0;
+        return ScatterChart(
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeInOutCubic,
+          ScatterChartData(
+            scatterSpots: spots,
+            minX: start - padX,
+            maxX: end + padX,
+            // The dates count from the span's start: one there, mid-span,
+            // the end. None at the padded edges.
+            baselineX: start,
+            clipData: const FlClipData.all(),
+            minY: minW - pad,
+            maxY: maxW + pad,
+            gridData: const FlGridData(show: false),
+            titlesData: FlTitlesData(
+              leftTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+              rightTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+              topTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+              bottomTitles: AxisTitles(
+                sideTitles: SideTitles(
+                  showTitles: true,
+                  reservedSize: 16,
+                  interval: span / 2,
+                  minIncluded: false,
+                  maxIncluded: false,
+                  getTitlesWidget: (v, meta) {
+                    final i = ((v - start) / (span / 2)).round().clamp(0, 2);
+                    final label = labels[i];
+                    if (label == null) return const SizedBox.shrink();
+                    return SideTitleWidget(
+                      meta: meta,
+                      space: 2,
+                      fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: TextStyle(
+                          fontSize: context.tokens.size.caption,
+                          color: cs.tertiary,
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ),
             ),
+            borderData: FlBorderData(show: false),
+            scatterTouchData: ScatterTouchData(enabled: false),
           ),
-        ),
-        borderData: FlBorderData(show: false),
-        scatterTouchData: ScatterTouchData(enabled: false),
-      ),
+        );
+      },
     );
   }
 }

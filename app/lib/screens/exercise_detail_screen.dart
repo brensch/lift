@@ -663,6 +663,7 @@ class _TrendChart extends StatelessWidget {
     final maxX = _x(to);
     final span = maxX - minX;
     final withYear = span > 330;
+    final labels = spanAxisLabels(from, to, withYear: withYear);
 
     return LineChart(
       duration: animate ? const Duration(milliseconds: 350) : Duration.zero,
@@ -708,25 +709,26 @@ class _TrendChart extends StatelessWidget {
               showTitles: true,
               reservedSize: 20,
               interval: span / 2,
-              getTitlesWidget: (v, meta) => SideTitleWidget(
-                meta: meta,
-                space: 4,
-                fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
-                child: Text(
-                  axisDate(
-                    sessions.first.date.add(
-                      Duration(minutes: (v * Duration.minutesPerDay).round()),
+              getTitlesWidget: (v, meta) {
+                // No date twice: a short span's middle is one of its ends.
+                final i = ((v - minX) / (span / 2)).round().clamp(0, 2);
+                final label = labels[i];
+                if (label == null) return const SizedBox.shrink();
+                return SideTitleWidget(
+                  meta: meta,
+                  space: 4,
+                  fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: TextStyle(
+                      fontSize: context.tokens.size.caption,
+                      color: cs.tertiary,
                     ),
-                    withYear: withYear,
                   ),
-                  maxLines: 1,
-                  softWrap: false,
-                  style: TextStyle(
-                    fontSize: context.tokens.size.caption,
-                    color: cs.tertiary,
-                  ),
-                ),
-              ),
+                );
+              },
             ),
           ),
         ),

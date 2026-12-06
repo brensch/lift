@@ -1,0 +1,82 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:schlift/gen/copy.dart';
+import 'package:schlift/logic/exercise_blocks.dart';
+import 'package:schlift/widgets/dialogs/weight_adjust_sheet.dart';
+import 'package:schlift/theme/app_theme.dart';
+
+import '../support/provider_harness.dart';
+
+/// The pencil's sheet says the reps the row says: the working sets'. A
+/// lift still ramping has no working sets yet, so no reps to change: the
+/// rung keeps its own and the ramp decides what follows.
+void main() {
+  const lift = 'deadlift';
+
+  Future<ProviderHarness> open(
+    WidgetTester tester, {
+    required bool history,
+  }) async {
+    final h = (await tester.runAsync(() async {
+      final h = await ProviderHarness.boot();
+      if (history) await h.seedHistory({lift: (185, 5)});
+      await h.settings.load();
+      await h.start([lift]);
+      return h;
+    }))!;
+    addTearDown(h.dispose);
+    final block = blocksFromSets(
+      h.provider.proposedSets.where((s) => !s.cancelled),
+    ).firstWhere((b) => b.exercise == lift);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: h.provider),
+          ChangeNotifierProvider.value(value: h.settings),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.theme,
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showWeightAdjustSheet(
+                context,
+                block: block,
+                provider: h.provider,
+                onDelete: () {},
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    return h;
+  }
+
+  testWidgets('a lift with working sets edits their reps', (tester) async {
+    final h = await open(tester, history: true);
+    final working = h.working(lift).where(isWorkingSet).toList();
+    expect(working, isNotEmpty);
+
+    expect(find.text(copy.adjustWeight.reps), findsOneWidget);
+    expect(find.text(copy.adjustWeight.sets), findsOneWidget);
+    expect(find.text('${working.last.targetReps}'), findsWidgets);
+  });
+
+  testWidgets('a lift still ramping shows no reps it would not keep', (
+    tester,
+  ) async {
+    final h = await open(tester, history: false);
+    expect(h.working(lift).where(isWorkingSet), isEmpty);
+    expect(h.working(lift).any((s) => s.calibration), isTrue);
+
+    // Only the weight: the row's "× 5" is the rung's, the working sets'
+    // reps come from where the ramp settles.
+    expect(find.text(copy.adjustWeight.reps), findsNothing);
+    expect(find.text(copy.adjustWeight.sets), findsNothing);
+  });
+}

@@ -20,3 +20,6 @@
 - On your first workout, the watch asks "How was that?" with Easy and Hard after the first set of a lift that is new to you, instead of telling you to open your phone because the next lift is new too.
 - Heart rate no longer starts at 0: readings no heart gives are left out of the chart, its lowest and average, and what goes to Apple Health and Health Connect.
 - Apple Health and Health Connect name a workout after the lifts you did, not every lift that was planned.
+- Progress's bodyweight chart reads right with only a reading or two: the latest dot is drawn whole, no date shows twice along the bottom, and "weighed" sits beside the dots instead of among the dates.
+- A short workout's lifting, resting and yapping times show seconds ("55s", "2m 48s") instead of 0m.
+- Editing a lift that is still ramping (your first time with it) no longer shows reps the ramp would ignore: the ramp sets them once it finds your weight.
