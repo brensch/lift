@@ -14,7 +14,7 @@ use prost::Message;
 use rusqlite::{params, Connection, OptionalExtension};
 use schlift_core::account::Account;
 use schlift_core::api::{self, Call};
-use schlift_core::events::Event;
+use schlift_core::events::{Event, Fact};
 use schlift_core::pb::{
     AppendWorkoutHeartRateRequest, AppendWorkoutHeartRateResponse, GetWorkoutHeartRateRequest,
     GetWorkoutHeartRateResponse, WorkoutHeartRatePoint,
@@ -811,6 +811,29 @@ impl Store {
         let (mut account, _) = schlift_core::snapshot::restore(snapshot)
             .map_err(|e| format!("failed_precondition: the account doesn't read: {e}"))?;
         account.without_heart_rate = false;
+        // The server's account leaves heart rate out: a workout's heart
+        // rate this phone recorded and the server holds already (its ack
+        // lost, the app closed straight after the end) would go with the
+        // event. Gathered again instead, it is recorded again, whole, on the
+        // next call, and shown meanwhile.
+        let letting_go: HashSet<&str> = placed_ids.iter().map(String::as_str).collect();
+        let heart_rate: Vec<(String, WorkoutHeartRatePoint)> = self
+            .pending()?
+            .into_iter()
+            .filter(|e| letting_go.contains(e.id.as_str()))
+            .filter_map(|e| match e.fact {
+                Fact::HeartRateRecorded(recorded) => {
+                    let samples = recorded.samples().unwrap_or_default();
+                    Some(
+                        samples
+                            .into_iter()
+                            .map(move |s| (recorded.workout_id.clone(), s)),
+                    )
+                }
+                _ => None,
+            })
+            .flatten()
+            .collect();
         let tx = self.conn.transaction().map_err(storage)?;
         write_base(&tx, seq, snapshot)?;
         write_last_id(&tx, last_id)?;
@@ -818,6 +841,13 @@ impl Store {
         for id in placed_ids {
             tx.execute("DELETE FROM pending WHERE id = ?", [id])
                 .map_err(storage)?;
+        }
+        for (workout_id, sample) in &heart_rate {
+            tx.execute(
+                "INSERT OR IGNORE INTO heart_rate (workout_id, sampled_at_ms, bpm) VALUES (?, ?, ?)",
+                params![workout_id, sample.sampled_at_ms, sample.bpm],
+            )
+            .map_err(storage)?;
         }
         tx.commit().map_err(storage)?;
         self.confirmed = account;
@@ -1609,6 +1639,52 @@ mod tests {
         sync(&mut phone, &mut server);
         assert!(phone.pending().unwrap().is_empty());
         assert_eq!(phone.confirmed_account(), &Account::fold(&server));
+    }
+
+    /// A workout's heart rate the server placed while the app was closed
+    /// (the end pushed, the app gone before it came back) isn't lost with
+    /// the account whole, which leaves heart rate out: it is gathered again
+    /// and recorded again.
+    #[test]
+    fn heart_rate_the_server_holds_survives_the_account_whole() {
+        let mut server = Vec::new();
+        let path = temp("hr-whole");
+        let mut phone = Store::open(&path, U1, "").unwrap();
+        let home = onboard(&mut phone);
+        let started = start(&mut phone, &home.templates[0].id);
+        heart_rate(&mut phone, &started.id, &[1_000, 3_000], 2_001_000);
+        end(&mut phone, &started.id, 2_010_000);
+        // Pushed and written; the app closed before they came back.
+        let waiting = phone.pending().unwrap();
+        push(&mut server, waiting.clone());
+        let mut phone = Store::open(&path, U1, "").unwrap();
+        let snapshot = schlift_core::snapshot::snapshot(
+            &Account::fold_without_heart_rate(&server),
+            server.len() as i64,
+        );
+        let held: Vec<String> = waiting.iter().map(|e| e.id.clone()).collect();
+        phone
+            .receive_account(
+                &snapshot,
+                server.len() as i64,
+                &server.last().unwrap().id,
+                &held,
+            )
+            .unwrap();
+        assert_eq!(
+            shown_heart_rate(&mut phone, &started.id),
+            vec![1_000, 3_000]
+        );
+        // Recorded again on the next call, and kept once placed.
+        any_call(&mut phone);
+        assert_eq!(phone.pending().unwrap().len(), 1);
+        sync(&mut phone, &mut server);
+        assert!(phone.pending().unwrap().is_empty());
+        let mut phone = Store::open(&path, U1, "").unwrap();
+        assert_eq!(
+            shown_heart_rate(&mut phone, &started.id),
+            vec![1_000, 3_000]
+        );
     }
 
     /// A file from before 1.0 keeps who it's for and its events not yet

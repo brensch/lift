@@ -5,7 +5,6 @@ import 'dart:io' show Platform;
 import 'dart:math' show min;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
-import '../services/toast.dart';
 import 'package:fixnum/fixnum.dart';
 import '../gen/copy.dart';
 import '../logic/motivation.dart';
@@ -25,6 +24,7 @@ import '../services/live_status.dart';
 import '../services/workout_service.dart';
 import '../providers/sound_provider.dart';
 import '../services/notification_service.dart';
+import '../services/health_saves.dart';
 import '../services/health_service.dart' show HealthService;
 import '../services/error_modal_service.dart';
 import '../logic/exercises.dart';
@@ -38,9 +38,6 @@ import '../theme/schlift_spec.dart';
 /// copy of the rules here, and nothing waits on the network.
 class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   static const int _maxWearHeartRateSamplesInMemory = 50000;
-
-  /// Heart rate is written to the account in batches this far apart.
-  static const _heartRateBatchEvery = Duration(seconds: 5);
 
   final WorkoutServiceWrapper _service;
   final SettingsProvider _settingsProvider;
@@ -112,8 +109,9 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   final Set<String> _wearHeartRateBatchIds = <String>{};
   final Set<int> _wearHeartRateSampleTimestamps = <int>{};
   final List<WorkoutHeartRatePoint> _unsavedHeartRate = [];
-  DateTime? _lastHeartRateSave;
-  Future<void>? _heartRateSaveInFlight;
+
+  /// The heart rate being written, until nothing heard is left unwritten.
+  Future<void>? _heartRateSaving;
 
   bool _wasResting = false;
   // Who gives the rest-end cue: the app while it is on screen (resumed, or
@@ -129,7 +127,6 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// The next moment the workout turns over by itself ([_scheduleMoment]).
   Timer? _moment;
-  Timer? _heartRateSaveLater;
   final ValueNotifier<WorkoutHeartRatePoint?> _latestBeat = ValueNotifier(null);
   final List<ExerciseBlock> _blocksCache = [];
   late final UnmodifiableListView<WorkoutHeartRatePoint>
@@ -139,12 +136,24 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// and nothing real in front. It never schedules or cancels OS
   /// notifications, plays no sound, writes nothing to the health platform
   /// and leaves the notification tap handler to the real provider.
-  WorkoutProvider(this._service, this._settingsProvider, {bool sandbox = false})
-    : _sandbox = sandbox {
+  ///
+  /// [healthSaves] keeps the finished workouts owed to Health; by default
+  /// the real one, and none in a sandbox or where there is no Health (the
+  /// desktop build).
+  WorkoutProvider(
+    this._service,
+    this._settingsProvider, {
+    bool sandbox = false,
+    HealthSaves? healthSaves,
+  }) : _sandbox = sandbox {
+    _healthSaves =
+        healthSaves ??
+        (sandbox || !HealthService.available ? null : HealthSaves(_service));
     WidgetsBinding.instance.addObserver(this);
   }
 
   final bool _sandbox;
+  late final HealthSaves? _healthSaves;
 
   int get _nowMs => DateTime.now().millisecondsSinceEpoch;
 
@@ -171,6 +180,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
         // An iPhone starts a Live Activity only with the app in front: a
         // workout begun from the watch gets its status now.
         if (hasActiveWorkout) _showLiveStatus();
+        _flushHealthSaves();
       }
     }
     final notifying = _wantsNotification(state);
@@ -473,8 +483,6 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   void _stopMoments() {
     _moment?.cancel();
     _moment = null;
-    _heartRateSaveLater?.cancel();
-    _heartRateSaveLater = null;
   }
 
   // ── Reads ──
@@ -866,12 +874,23 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
         if (!_sandbox) unawaited(LiveStatus.cancel());
       }
       _setHome(await _service.getHome());
+      // A workout ended before the app was last closed may still owe Health.
+      _flushHealthSaves();
     } catch (e) {
       if (e is! StaleAccountError) _lastLoadError = cleanErrorMessage(e);
       _handleError(e);
     } finally {
       notifyListeners();
     }
+  }
+
+  /// Write the finished workouts this account still owes Health.
+  /// [announce] is one just ended: its failure is said on screen.
+  void _flushHealthSaves({String? announce}) {
+    final saves = _healthSaves;
+    final userId = _userId;
+    if (saves == null || userId == null) return;
+    unawaited(saves.flush(userId, announce: announce));
   }
 
   void _clearWorkout() {
@@ -1342,7 +1361,8 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     );
   }
 
-  /// End the workout. The health write happens in the background.
+  /// End the workout. The health write happens in the background, owed
+  /// until it is done ([HealthSaves]).
   ///
   /// [fireEndedCallback] controls whether [onWorkoutEnded] is called after
   /// completion. Pass false when nothing should open (tests, scenarios).
@@ -1353,11 +1373,21 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (_workout == null) return;
     final at = endedAtMs ?? DateTime.now().millisecondsSinceEpoch;
     try {
-      // Samples heard while a save was in flight are written after it.
-      await _heartRateSaveInFlight;
-      await _saveHeartRate(force: true);
+      // Every sample heard is written before the end, which records them.
+      await _saveHeartRate();
       if (!_sandbox) await NotificationService.cancelAll();
       _wasResting = false;
+      final userId = _userId;
+      // Owed before the end is recorded, so there is no moment the app can
+      // close with the workout ended and nothing owed. Until the end is in
+      // the account, a retry leaves it owed and writes nothing.
+      if (userId != null) {
+        await _healthSaves?.owe(
+          userId,
+          _workoutId,
+          bodyWeightKg: _bodyWeightKg,
+        );
+      }
       final response = await _service.endWorkout(_workoutId, endedAtMs: at);
       final ended = response.workout;
       final endedWorkout = await _service.getWorkout(ended.id);
@@ -1365,7 +1395,6 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
           ? response.templateOffer
           : null;
       _stopMoments();
-      final userId = _userId;
       if (!_sandbox && userId != null) {
         _firstWorkoutDone = true;
         unawaited(FirstWorkout.markDone(userId));
@@ -1378,7 +1407,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       _applyWorkoutResponse(endedWorkout);
       notifyListeners();
 
-      if (!_sandbox) _writeToHealthPlatform(ended);
+      _flushHealthSaves(announce: ended.id);
     } catch (e) {
       _handleError(e);
     }
@@ -1403,55 +1432,6 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     } catch (e) {
       _handleError(e);
       return false;
-    }
-  }
-
-  void _writeToHealthPlatform(Workout workout) async {
-    // Only what falls within the workout: its end may have been trimmed to
-    // shortly after the last set.
-    final endMs = workout.endedAtMs.toInt();
-    final heartRate = _wearHeartRateSamples
-        .where((s) => s.sampledAtMs.toInt() <= endMs)
-        .toList();
-    final healthStore = Platform.isAndroid
-        ? copy.health.storeAndroid
-        : copy.health.storeIos;
-    try {
-      final startTime = DateTime.fromMillisecondsSinceEpoch(
-        workout.startedAtMs.toInt(),
-      );
-      final endTime = DateTime.fromMillisecondsSinceEpoch(
-        workout.endedAtMs.toInt(),
-      );
-
-      // Title from the exercise names, in order.
-      final title = exerciseBlocks
-          .where((b) => b.sets.any((s) => !s.warmup))
-          .map((b) => exerciseShortName(b.exercise))
-          .join(', ');
-
-      final stored = await HealthService.writeCompletedWorkout(
-        workoutId: workout.id,
-        startTime: startTime,
-        endTime: endTime,
-        title: title,
-        bodyWeightKg: _bodyWeightKg,
-        heartRate: heartRate,
-      );
-      if (stored) {
-        showToast(
-          msg: copy.health.uploaded.replaceAll('{store}', healthStore),
-          backgroundColor: schliftSpec.success,
-          textColor: schliftSpec.onPrimary,
-        );
-      }
-    } catch (e, st) {
-      debugPrint('Health: write failed: $e\n$st');
-      showToast(
-        msg: copy.health.uploadFailed.replaceAll('{store}', healthStore),
-        backgroundColor: schliftSpec.error,
-        textColor: schliftSpec.onPrimary,
-      );
     }
   }
 
@@ -1496,8 +1476,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _wearHeartRateBatchIds.clear();
     _wearHeartRateSampleTimestamps.clear();
     _unsavedHeartRate.clear();
-    _lastHeartRateSave = null;
-    _heartRateSaveInFlight = null;
+    _heartRateSaving = null;
   }
 
   void _resetWearHeartRateBufferIfWorkoutChanged(String? nextWorkoutId) {
@@ -1577,43 +1556,49 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     samples.insert(lo, sample);
   }
 
-  /// Write the heart rate heard since the last save into the account, in
-  /// batches rather than an event per sample.
-  Future<void> _saveHeartRate({bool force = false}) async {
-    if (_heartRateSaveInFlight != null || _unsavedHeartRate.isEmpty) return;
-    final workout = _workout;
-    if (workout == null || workout.endedAtMs != Int64.ZERO) return;
-    final now = DateTime.now();
-    final last = _lastHeartRateSave;
-    if (!force && last != null && now.difference(last) < _heartRateBatchEvery) {
-      // The rest of the batch when its time comes, if no sample asks first.
-      _heartRateSaveLater ??= Timer(
-        _heartRateBatchEvery - now.difference(last),
-        () {
-          _heartRateSaveLater = null;
-          unawaited(_saveHeartRate());
-        },
-      );
-      return;
-    }
-    _lastHeartRateSave = now;
-    final batch = List<WorkoutHeartRatePoint>.of(_unsavedHeartRate);
-    _unsavedHeartRate.clear();
-    final save = _appendHeartRate(workout.id, batch);
-    _heartRateSaveInFlight = save;
-    await save;
-    if (identical(_heartRateSaveInFlight, save)) _heartRateSaveInFlight = null;
+  /// Write the heart rate heard into the account's store as it comes. The
+  /// watch counts a batch delivered once the app has it and won't send it
+  /// again, so it is on disk within a call, not held here for later (the
+  /// store gathers it and records it as one event when the workout ends).
+  /// One write at a time; what arrives meanwhile goes in the next.
+  Future<void> _saveHeartRate() {
+    final saving = _heartRateSaving;
+    if (saving != null) return saving;
+    if (!_heartRateToSave) return Future.value();
+    return _heartRateSaving = _drainHeartRate();
   }
 
-  Future<void> _appendHeartRate(
+  bool get _heartRateToSave {
+    final workout = _workout;
+    return _unsavedHeartRate.isNotEmpty &&
+        workout != null &&
+        workout.endedAtMs == Int64.ZERO;
+  }
+
+  Future<void> _drainHeartRate() async {
+    try {
+      while (_heartRateToSave) {
+        final batch = List<WorkoutHeartRatePoint>.of(_unsavedHeartRate);
+        _unsavedHeartRate.clear();
+        if (!await _appendHeartRate(_workout!.id, batch)) break;
+      }
+    } finally {
+      _heartRateSaving = null;
+    }
+  }
+
+  /// Whether [batch] was written; if not it waits for the next save.
+  Future<bool> _appendHeartRate(
     String workoutId,
     List<WorkoutHeartRatePoint> batch,
   ) async {
     try {
       await _service.appendWorkoutHeartRate(workoutId, batch);
+      return true;
     } catch (e) {
       _unsavedHeartRate.insertAll(0, batch);
       debugPrint('Heart rate save failed: $e');
+      return false;
     }
   }
 

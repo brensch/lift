@@ -9,6 +9,9 @@ import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.metadata.Device
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.units.Energy
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import java.time.Instant
 import java.time.ZoneId
 
@@ -23,11 +26,21 @@ import java.time.ZoneId
  * records of many samples each, not a record per beat.
  *
  * Every record has a client id from the workout's, so writing the workout
- * again replaces it rather than adding a copy.
+ * again replaces it rather than adding a copy: the app retries a write it
+ * never heard back from (lib/services/health_saves.dart).
  */
 object HealthWorkout {
     /** At most this long per heart-rate record: a session is a few of them. */
     private const val HEART_RATE_RECORD_MS = 10 * 60 * 1000L
+
+    /**
+     * Where writes run: the app's process, not the activity, so a write
+     * under way finishes if the activity goes first.
+     */
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Health Connect can't be written here: not installed, or too old. */
+    class Unavailable : Exception("Health Connect is not available")
 
     suspend fun write(
         context: Context,
@@ -41,6 +54,9 @@ object HealthWorkout {
     ) {
         require(endMs > startMs) { "a workout ends after it starts" }
         require(heartRateAtMs.size == heartRateBpm.size) { "a time for each beat" }
+        if (HealthConnectClient.getSdkStatus(context) != HealthConnectClient.SDK_AVAILABLE) {
+            throw Unavailable()
+        }
         val zone = ZoneId.systemDefault().rules
         val start = Instant.ofEpochMilli(startMs)
         val end = Instant.ofEpochMilli(endMs)
@@ -84,7 +100,7 @@ object HealthWorkout {
         // The beats in time order, cut into records of at most ten minutes.
         val order =
             heartRateAtMs.indices
-                .filter { heartRateBpm[it] > 0 && heartRateAtMs[it] in startMs..endMs }
+                .filter { heartRateBpm[it] > 0 && heartRateAtMs[it] in startMs until endMs }
                 .sortedBy { heartRateAtMs[it] }
         var chunk = 0
         var from = 0
@@ -100,8 +116,9 @@ object HealthWorkout {
                     )
                 }
             val recordStart = samples.first().time
-            // A record ends after it starts: a second past its last beat.
-            val recordEnd = samples.last().time.plusMillis(1000)
+            // A record ends after it starts: a second past its last beat,
+            // but never past the session's end (every beat is before it).
+            val recordEnd = minOf(samples.last().time.plusMillis(1000), end)
             records.add(
                 HeartRateRecord(
                     startTime = recordStart,
