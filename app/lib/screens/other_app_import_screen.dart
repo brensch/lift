@@ -42,6 +42,11 @@ class OtherAppImportScreen extends StatefulWidget {
 class _OtherAppImportScreenState extends State<OtherAppImportScreen> {
   String? _csv;
   late WeightUnit _unit;
+
+  /// The person picked [_unit] (it holds whatever the file says), and the
+  /// unit the file itself says, if it says one.
+  bool _unitChosen = false;
+  WeightUnit? _stated;
   PreviewImportResponse? _preview;
 
   /// Each exercise's choice, by its name in the export: a lift's key,
@@ -95,7 +100,8 @@ class _OtherAppImportScreenState extends State<OtherAppImportScreen> {
     await _read();
   }
 
-  /// What the file holds, read in [_unit].
+  /// What the file holds: its weights in [_unit] once picked, until then
+  /// in the unit the file says (or [_unit]).
   Future<void> _read() async {
     setState(() {
       _busy = true;
@@ -105,11 +111,13 @@ class _OtherAppImportScreenState extends State<OtherAppImportScreen> {
       final preview = await context.read<WorkoutProvider>().previewImport(
         _csv!,
         _unit,
+        unitChosen: _unitChosen,
       );
       if (!mounted) return;
       setState(() {
         _busy = false;
         _preview = preview;
+        if (!_unitChosen && preview.unitGiven) _stated = preview.unit;
         for (final e in preview.exercises) {
           _choice.putIfAbsent(
             e.name,
@@ -157,9 +165,11 @@ class _OtherAppImportScreenState extends State<OtherAppImportScreen> {
     try {
       final done = await context.read<WorkoutProvider>().importFile(
         _csv!,
-        _unit,
+        preview.unit,
         exercises,
         drafts,
+        // In the unit the preview showed, whatever the file says.
+        unitChosen: true,
       );
       if (!mounted) return;
       final said = copy.appImport.done
@@ -307,24 +317,29 @@ class _OtherAppImportScreenState extends State<OtherAppImportScreen> {
       ),
       if (p.alreadyHere > 0)
         _Note(c.already.replaceAll('{n}', '${p.alreadyHere}')),
-      if (!p.unitGiven) ...[
-        FlatHeading(c.unitHeading),
-        for (final (unit, label) in [
-          (WeightUnit.WEIGHT_UNIT_LB, c.unitLb),
-          (WeightUnit.WEIGHT_UNIT_KG, c.unitKg),
-        ])
-          PickRow(
-            label: label,
-            sub: _heaviestAs(p, unit),
-            selected: _unit == unit,
-            onTap: _busy
-                ? null
-                : () {
-                    setState(() => _unit = unit);
-                    _read();
-                  },
-          ),
-      ],
+      // Every file: what it says can be wrong (StrongLifts' always says
+      // kilograms), and the heaviest set under each shows which is.
+      FlatHeading(c.unitHeading),
+      for (final (unit, label) in [
+        (WeightUnit.WEIGHT_UNIT_LB, c.unitLb),
+        (WeightUnit.WEIGHT_UNIT_KG, c.unitKg),
+      ])
+        PickRow(
+          label: unit == _stated
+              ? c.unitStated.replaceAll('{unit}', label)
+              : label,
+          sub: _heaviestAs(p, unit),
+          selected: p.unit == unit,
+          onTap: _busy
+              ? null
+              : () {
+                  setState(() {
+                    _unit = unit;
+                    _unitChosen = true;
+                  });
+                  _read();
+                },
+        ),
       if (p.exercises.isNotEmpty) ...[
         FlatHeading(c.exercisesHeading),
         Padding(

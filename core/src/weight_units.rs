@@ -42,6 +42,14 @@ pub fn unit_from_proto(unit: i32) -> AppWeightUnit {
     }
 }
 
+/// The proto's name for `unit`.
+pub fn unit_to_proto(unit: AppWeightUnit) -> crate::pb::WeightUnit {
+    match unit {
+        AppWeightUnit::Lb => crate::pb::WeightUnit::Lb,
+        AppWeightUnit::Kg => crate::pb::WeightUnit::Kg,
+    }
+}
+
 pub fn pounds_to_kg(lb: f32) -> f32 {
     lb * LB_TO_KG
 }

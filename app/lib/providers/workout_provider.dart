@@ -968,19 +968,28 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   Future<GetProgramVersionResponse> getProgramVersion(String id) =>
       _service.getProgramVersion(id);
 
-  /// What a Strong, Hevy or StrongLifts export holds, its weights read in [unit] when
-  /// it doesn't say.
-  Future<PreviewImportResponse> previewImport(String csv, WeightUnit unit) =>
-      _service.previewImport(csv, unit);
+  /// What another app's export holds (see the service's).
+  Future<PreviewImportResponse> previewImport(
+    String csv,
+    WeightUnit unit, {
+    bool unitChosen = false,
+  }) => _service.previewImport(csv, unit, unitChosen: unitChosen);
 
-  /// Bring in a Strong, Hevy or StrongLifts export, then plan Home again.
+  /// Bring in another app's export, then plan Home again.
   Future<ImportFileResponse> importFile(
     String csv,
     WeightUnit unit,
     Map<String, String> exercises,
-    List<ExerciseDraft> newExercises,
-  ) async {
-    final done = await _service.importFile(csv, unit, exercises, newExercises);
+    List<ExerciseDraft> newExercises, {
+    bool unitChosen = false,
+  }) async {
+    final done = await _service.importFile(
+      csv,
+      unit,
+      exercises,
+      newExercises,
+      unitChosen: unitChosen,
+    );
     await refreshHome();
     return done;
   }

@@ -124,11 +124,13 @@ class PreviewImportRequest extends $pb.GeneratedMessage {
     $core.String? csv,
     $3.WeightUnit? unit,
     $core.int? utcOffsetSeconds,
+    $core.bool? unitChosen,
   }) {
     final result = create();
     if (csv != null) result.csv = csv;
     if (unit != null) result.unit = unit;
     if (utcOffsetSeconds != null) result.utcOffsetSeconds = utcOffsetSeconds;
+    if (unitChosen != null) result.unitChosen = unitChosen;
     return result;
   }
 
@@ -149,6 +151,7 @@ class PreviewImportRequest extends $pb.GeneratedMessage {
     ..aE<$3.WeightUnit>(2, _omitFieldNames ? '' : 'unit',
         enumValues: $3.WeightUnit.values)
     ..aI(3, _omitFieldNames ? '' : 'utcOffsetSeconds')
+    ..aOB(4, _omitFieldNames ? '' : 'unitChosen')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -199,6 +202,17 @@ class PreviewImportRequest extends $pb.GeneratedMessage {
   $core.bool hasUtcOffsetSeconds() => $_has(2);
   @$pb.TagNumber(3)
   void clearUtcOffsetSeconds() => $_clearField(3);
+
+  /// The person picked `unit`: the weights are in it, whatever the file
+  /// says.
+  @$pb.TagNumber(4)
+  $core.bool get unitChosen => $_getBF(3);
+  @$pb.TagNumber(4)
+  set unitChosen($core.bool value) => $_setBool(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasUnitChosen() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearUnitChosen() => $_clearField(4);
 }
 
 class PreviewImportResponse extends $pb.GeneratedMessage {
@@ -215,6 +229,7 @@ class PreviewImportResponse extends $pb.GeneratedMessage {
     $core.String? heaviestExercise,
     $core.double? heaviestWeight,
     $core.int? heaviestReps,
+    $3.WeightUnit? unit,
   }) {
     final result = create();
     if (source != null) result.source = source;
@@ -229,6 +244,7 @@ class PreviewImportResponse extends $pb.GeneratedMessage {
     if (heaviestExercise != null) result.heaviestExercise = heaviestExercise;
     if (heaviestWeight != null) result.heaviestWeight = heaviestWeight;
     if (heaviestReps != null) result.heaviestReps = heaviestReps;
+    if (unit != null) result.unit = unit;
     return result;
   }
 
@@ -259,6 +275,8 @@ class PreviewImportResponse extends $pb.GeneratedMessage {
     ..aD(11, _omitFieldNames ? '' : 'heaviestWeight',
         fieldType: $pb.PbFieldType.OF)
     ..aI(12, _omitFieldNames ? '' : 'heaviestReps')
+    ..aE<$3.WeightUnit>(13, _omitFieldNames ? '' : 'unit',
+        enumValues: $3.WeightUnit.values)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -384,6 +402,17 @@ class PreviewImportResponse extends $pb.GeneratedMessage {
   $core.bool hasHeaviestReps() => $_has(11);
   @$pb.TagNumber(12)
   void clearHeaviestReps() => $_clearField(12);
+
+  /// The unit its weights were read in: the one picked, or the one the
+  /// file says, or `unit`.
+  @$pb.TagNumber(13)
+  $3.WeightUnit get unit => $_getN(12);
+  @$pb.TagNumber(13)
+  set unit($3.WeightUnit value) => $_setField(13, value);
+  @$pb.TagNumber(13)
+  $core.bool hasUnit() => $_has(12);
+  @$pb.TagNumber(13)
+  void clearUnit() => $_clearField(13);
 }
 
 class ImportedExercise extends $pb.GeneratedMessage {
@@ -651,6 +680,7 @@ class ImportFileRequest extends $pb.GeneratedMessage {
     $core.int? utcOffsetSeconds,
     $core.Iterable<$core.MapEntry<$core.String, $core.String>>? exercises,
     $core.Iterable<ExerciseDraft>? newExercises,
+    $core.bool? unitChosen,
   }) {
     final result = create();
     if (csv != null) result.csv = csv;
@@ -658,6 +688,7 @@ class ImportFileRequest extends $pb.GeneratedMessage {
     if (utcOffsetSeconds != null) result.utcOffsetSeconds = utcOffsetSeconds;
     if (exercises != null) result.exercises.addEntries(exercises);
     if (newExercises != null) result.newExercises.addAll(newExercises);
+    if (unitChosen != null) result.unitChosen = unitChosen;
     return result;
   }
 
@@ -685,6 +716,7 @@ class ImportFileRequest extends $pb.GeneratedMessage {
         packageName: const $pb.PackageName('workout.v1'))
     ..pPM<ExerciseDraft>(5, _omitFieldNames ? '' : 'newExercises',
         subBuilder: ExerciseDraft.create)
+    ..aOB(6, _omitFieldNames ? '' : 'unitChosen')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -742,6 +774,16 @@ class ImportFileRequest extends $pb.GeneratedMessage {
   /// Lifts of the account's own to add first.
   @$pb.TagNumber(5)
   $pb.PbList<ExerciseDraft> get newExercises => $_getList(4);
+
+  /// As in PreviewImportRequest: `unit` holds whatever the file says.
+  @$pb.TagNumber(6)
+  $core.bool get unitChosen => $_getBF(5);
+  @$pb.TagNumber(6)
+  set unitChosen($core.bool value) => $_setBool(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasUnitChosen() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearUnitChosen() => $_clearField(6);
 }
 
 class ImportFileResponse extends $pb.GeneratedMessage {

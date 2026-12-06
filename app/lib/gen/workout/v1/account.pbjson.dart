@@ -73,6 +73,7 @@ const PreviewImportRequest$json = {
       '5': 5,
       '10': 'utcOffsetSeconds'
     },
+    {'1': 'unit_chosen', '3': 4, '4': 1, '5': 8, '10': 'unitChosen'},
   ],
 };
 
@@ -80,7 +81,7 @@ const PreviewImportRequest$json = {
 final $typed_data.Uint8List previewImportRequestDescriptor = $convert.base64Decode(
     'ChRQcmV2aWV3SW1wb3J0UmVxdWVzdBIQCgNjc3YYASABKAlSA2NzdhIqCgR1bml0GAIgASgOMh'
     'Yud29ya291dC52MS5XZWlnaHRVbml0UgR1bml0EiwKEnV0Y19vZmZzZXRfc2Vjb25kcxgDIAEo'
-    'BVIQdXRjT2Zmc2V0U2Vjb25kcw==');
+    'BVIQdXRjT2Zmc2V0U2Vjb25kcxIfCgt1bml0X2Nob3NlbhgEIAEoCFIKdW5pdENob3Nlbg==');
 
 @$core.Deprecated('Use previewImportResponseDescriptor instead')
 const PreviewImportResponse$json = {
@@ -111,6 +112,14 @@ const PreviewImportResponse$json = {
     },
     {'1': 'heaviest_weight', '3': 11, '4': 1, '5': 2, '10': 'heaviestWeight'},
     {'1': 'heaviest_reps', '3': 12, '4': 1, '5': 5, '10': 'heaviestReps'},
+    {
+      '1': 'unit',
+      '3': 13,
+      '4': 1,
+      '5': 14,
+      '6': '.workout.v1.WeightUnit',
+      '10': 'unit'
+    },
   ],
 };
 
@@ -123,7 +132,8 @@ final $typed_data.Uint8List previewImportResponseDescriptor = $convert.base64Dec
     'djEuSW1wb3J0ZWRFeGVyY2lzZVIJZXhlcmNpc2VzEhoKCHByb2JsZW1zGAggAygJUghwcm9ibG'
     'VtcxIdCgp1bml0X2dpdmVuGAkgASgIUgl1bml0R2l2ZW4SKwoRaGVhdmllc3RfZXhlcmNpc2UY'
     'CiABKAlSEGhlYXZpZXN0RXhlcmNpc2USJwoPaGVhdmllc3Rfd2VpZ2h0GAsgASgCUg5oZWF2aW'
-    'VzdFdlaWdodBIjCg1oZWF2aWVzdF9yZXBzGAwgASgFUgxoZWF2aWVzdFJlcHM=');
+    'VzdFdlaWdodBIjCg1oZWF2aWVzdF9yZXBzGAwgASgFUgxoZWF2aWVzdFJlcHMSKgoEdW5pdBgN'
+    'IAEoDjIWLndvcmtvdXQudjEuV2VpZ2h0VW5pdFIEdW5pdA==');
 
 @$core.Deprecated('Use importedExerciseDescriptor instead')
 const ImportedExercise$json = {
@@ -232,6 +242,7 @@ const ImportFileRequest$json = {
       '6': '.workout.v1.ExerciseDraft',
       '10': 'newExercises'
     },
+    {'1': 'unit_chosen', '3': 6, '4': 1, '5': 8, '10': 'unitChosen'},
   ],
   '3': [ImportFileRequest_ExercisesEntry$json],
 };
@@ -252,8 +263,9 @@ final $typed_data.Uint8List importFileRequestDescriptor = $convert.base64Decode(
     '9ya291dC52MS5XZWlnaHRVbml0UgR1bml0EiwKEnV0Y19vZmZzZXRfc2Vjb25kcxgDIAEoBVIQ'
     'dXRjT2Zmc2V0U2Vjb25kcxJKCglleGVyY2lzZXMYBCADKAsyLC53b3Jrb3V0LnYxLkltcG9ydE'
     'ZpbGVSZXF1ZXN0LkV4ZXJjaXNlc0VudHJ5UglleGVyY2lzZXMSPgoNbmV3X2V4ZXJjaXNlcxgF'
-    'IAMoCzIZLndvcmtvdXQudjEuRXhlcmNpc2VEcmFmdFIMbmV3RXhlcmNpc2VzGjwKDkV4ZXJjaX'
-    'Nlc0VudHJ5EhAKA2tleRgBIAEoCVIDa2V5EhQKBXZhbHVlGAIgASgJUgV2YWx1ZToCOAE=');
+    'IAMoCzIZLndvcmtvdXQudjEuRXhlcmNpc2VEcmFmdFIMbmV3RXhlcmNpc2VzEh8KC3VuaXRfY2'
+    'hvc2VuGAYgASgIUgp1bml0Q2hvc2VuGjwKDkV4ZXJjaXNlc0VudHJ5EhAKA2tleRgBIAEoCVID'
+    'a2V5EhQKBXZhbHVlGAIgASgJUgV2YWx1ZToCOAE=');
 
 @$core.Deprecated('Use importFileResponseDescriptor instead')
 const ImportFileResponse$json = {

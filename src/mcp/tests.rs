@@ -1510,6 +1510,7 @@ async fn an_assistant_sorts_an_imports_lifts() {
             csv: csv.into(),
             unit: WeightUnit::Lb as i32,
             utc_offset_seconds: 0,
+            unit_chosen: false,
         })
         .unwrap();
     let drafts: Vec<_> = preview
@@ -1530,6 +1531,7 @@ async fn an_assistant_sorts_an_imports_lifts() {
         utc_offset_seconds: 0,
         exercises: chosen,
         new_exercises: drafts,
+        unit_chosen: false,
     })
     .unwrap();
     let events = std::mem::take(&mut call.events);

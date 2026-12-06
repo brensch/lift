@@ -239,32 +239,40 @@ class WorkoutServiceWrapper {
   /// The program's classes, as last listed with the exercises.
   List<ClassInfo> get classes => _classes;
 
-  /// What a Strong, Hevy or StrongLifts export holds, and which lift each of its
-  /// exercises is.
-  Future<PreviewImportResponse> previewImport(String csv, WeightUnit unit) =>
-      _call(
-        'PreviewImport',
-        PreviewImportRequest(
-          csv: csv,
-          unit: unit,
-          utcOffsetSeconds: DateTime.now().timeZoneOffset.inSeconds,
-        ),
-        PreviewImportResponse.fromBuffer,
-      );
+  /// What another app's export holds, and which lift each of its
+  /// exercises is: its weights in [unit] if [unitChosen], else in the unit
+  /// the file says, or [unit] when it says none.
+  Future<PreviewImportResponse> previewImport(
+    String csv,
+    WeightUnit unit, {
+    bool unitChosen = false,
+  }) => _call(
+    'PreviewImport',
+    PreviewImportRequest(
+      csv: csv,
+      unit: unit,
+      unitChosen: unitChosen,
+      utcOffsetSeconds: DateTime.now().timeZoneOffset.inSeconds,
+    ),
+    PreviewImportResponse.fromBuffer,
+  );
 
-  /// Bring in a Strong, Hevy or StrongLifts export: [exercises] names each of its
-  /// exercises' lift (empty: left out), [newExercises] are added first.
+  /// Bring in another app's export, its weights as for [previewImport]:
+  /// [exercises] names each of its exercises' lift (empty: left out),
+  /// [newExercises] are added first.
   Future<ImportFileResponse> importFile(
     String csv,
     WeightUnit unit,
     Map<String, String> exercises,
-    List<ExerciseDraft> newExercises,
-  ) async {
+    List<ExerciseDraft> newExercises, {
+    bool unitChosen = false,
+  }) async {
     final done = await _call(
       'ImportFile',
       ImportFileRequest(
         csv: csv,
         unit: unit,
+        unitChosen: unitChosen,
         utcOffsetSeconds: DateTime.now().timeZoneOffset.inSeconds,
         exercises: exercises.entries,
         newExercises: newExercises,
