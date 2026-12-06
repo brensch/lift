@@ -19,6 +19,10 @@
 //! The tools (`tools.rs`) read through the core's `View` and write through
 //! its `Call`, as the phone does: a program set here is a `ProgramSet`
 //! placed in the account's log and streamed to the person's phones.
+//!
+//! `GET /api/mcp` with `Accept: text/event-stream` is the live stream
+//! (`live.rs`): the person's account events as they happen, for an
+//! assistant that follows along.
 
 use axum::body::Bytes;
 use axum::extract::{DefaultBodyLimit, State};
@@ -32,6 +36,7 @@ use sha2::{Digest, Sha256};
 use crate::db::{Client, ServerDb};
 
 pub mod cimd;
+pub mod live;
 mod tools;
 
 /// The only scope: read the person's training, set their program.
@@ -60,6 +65,8 @@ pub struct Mcp {
     pub drafts: std::sync::Arc<tools::Drafts>,
     /// Client ID metadata documents: fetched, checked and kept a while.
     pub cimd: std::sync::Arc<cimd::Cimd>,
+    /// The live streams open (`live.rs`).
+    pub live: std::sync::Arc<live::Streams>,
 }
 
 /// Registrations from one address: a few at once, then one a minute.
@@ -94,6 +101,7 @@ impl Mcp {
             )),
             drafts: Default::default(),
             cimd: std::sync::Arc::new(cimd::Cimd::https()),
+            live: Default::default(),
         }
     }
 
@@ -123,7 +131,7 @@ pub fn router(mcp: Mcp) -> Router {
         )
         .route("/api/oauth/register", post(register))
         .route("/api/oauth/token", post(token))
-        .route("/api/mcp", post(endpoint).get(no_stream).delete(no_stream))
+        .route("/api/mcp", post(endpoint).get(listen).delete(no_stream))
         // Anything else here is a 404, as a client probing for discovery
         // documents (`/.well-known/openid-configuration`, the path-suffixed
         // forms) expects. Without these it fell through to the gRPC
@@ -484,24 +492,47 @@ async fn not_found() -> Response {
     StatusCode::NOT_FOUND.into_response()
 }
 
+/// A GET that doesn't accept an event stream, or a DELETE (there are no
+/// sessions to end): 405, as the transport says for a stream not offered.
 async fn no_stream() -> Response {
     (
         StatusCode::METHOD_NOT_ALLOWED,
-        [(header::ALLOW, "POST")],
-        "This server answers each request; it opens no stream.",
+        [(header::ALLOW, "GET, POST")],
+        "POST a request; GET with Accept: text/event-stream opens the live stream.",
     )
         .into_response()
+}
+
+/// The live stream (`live.rs`), for a GET that accepts one. Signed in as
+/// a POST is.
+async fn listen(State(mcp): State<Mcp>, headers: HeaderMap) -> Response {
+    if !live::wants_stream(&headers) {
+        return no_stream().await;
+    }
+    let (Some(token), Some((user_id, _))) = (bearer_token(&headers), bearer(&mcp, &headers).await)
+    else {
+        return unauthorized(&mcp);
+    };
+    live::open(&mcp, user_id, token).await
+}
+
+/// The bearer token a request carries.
+fn bearer_token(headers: &HeaderMap) -> Option<&str> {
+    headers
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+        .map(str::trim)
 }
 
 /// Who a request comes from: the person and the assistant's name, from
 /// its bearer token; None when it has none that works.
 async fn bearer(mcp: &Mcp, headers: &HeaderMap) -> Option<(String, String)> {
-    let token = headers
-        .get(header::AUTHORIZATION)
-        .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.strip_prefix("Bearer "))
-        .map(str::trim)?;
-    mcp.db.assistant_access(token).await.ok().flatten()
+    mcp.db
+        .assistant_access(bearer_token(headers)?)
+        .await
+        .ok()
+        .flatten()
 }
 
 /// 401, with where to sign in.
@@ -565,13 +596,18 @@ async fn endpoint(State(mcp): State<Mcp>, headers: HeaderMap, body: Bytes) -> Re
                 &id,
                 json!({
                     "protocolVersion": version,
-                    "capabilities": { "tools": { "listChanged": false } },
+                    "capabilities": {
+                        "tools": { "listChanged": false },
+                        // The live stream's events are log messages.
+                        "logging": {},
+                    },
                     "serverInfo": { "name": "schlift", "version": env!("CARGO_PKG_VERSION") },
                     "instructions": tools::INSTRUCTIONS,
                 }),
             )
         }
-        "ping" => rpc_result(&id, json!({})),
+        // Every live event is `info`; the level asked for changes nothing.
+        "ping" | "logging/setLevel" => rpc_result(&id, json!({})),
         "tools/list" => rpc_result(&id, json!({ "tools": tools::list() })),
         "tools/call" => {
             let name = params.get("name").and_then(Value::as_str).unwrap_or("");

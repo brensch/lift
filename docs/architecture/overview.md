@@ -40,7 +40,7 @@ graph TB
     watchos <-->|"WatchConnectivity<br/>protobuf envelopes"| phone
     phone <-->|"gRPC: Sync stream,<br/>auth, multiplayer"| grpc
     webapp -->|"gRPC-Web: reads,<br/>assistant consent"| grpc
-    assistant -->|"HTTP JSON-RPC<br/>/api/mcp"| mcp
+    assistant -->|"HTTP JSON-RPC, SSE<br/>/api/mcp"| mcp
     grpc --> handlers
     handlers --> core
     handlers --> dbl

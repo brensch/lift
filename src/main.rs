@@ -104,6 +104,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         ]);
 
     let mcp = mcp::Mcp::new(server_db.clone());
+    let live_streams = mcp.live.clone();
     let grpc_router =
         tonic::service::Routes::new(WorkoutServiceServer::new(ServerWorkoutService {
             db: server_db.clone(),
@@ -174,6 +175,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let (stopping, mut stop) = tokio::sync::watch::channel(false);
     tokio::spawn(async move {
         shutdown_signal().await;
+        // Assistants' live streams end at once (they reconnect to the next
+        // process); the phones' Sync streams are cut after the drain.
+        live_streams.stop();
         let _ = stopping.send(true);
     });
     // The apps' own listener (src/tls.rs), when TLS_PORT is set. Not bound
