@@ -7,10 +7,9 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 
+import '../services/build_hash.dart';
 import '../services/wearable_bridge_service.dart';
 import '../theme/theme_spec.dart';
-
-const _gitHash = String.fromEnvironment('GIT_HASH', defaultValue: 'dev');
 
 class BuildInfoScreen extends StatefulWidget {
   const BuildInfoScreen({super.key});
@@ -86,7 +85,7 @@ class _BuildInfoScreenState extends State<BuildInfoScreen> {
                   entries: {
                     'Version':
                         '${_packageInfo?.version ?? '?'} (${_packageInfo?.buildNumber ?? '?'})',
-                    'Git hash': _gitHash,
+                    'Git hash': buildHash,
                     'Package': _packageInfo?.packageName ?? '?',
                     'Server': _serverInfo,
                   },
@@ -111,7 +110,7 @@ class _BuildInfoScreenState extends State<BuildInfoScreen> {
                       buf.writeln(
                         'Version: ${_packageInfo?.version} (${_packageInfo?.buildNumber})',
                       );
-                      buf.writeln('Git: $_gitHash');
+                      buf.writeln('Git: $buildHash');
                       buf.writeln('Package: ${_packageInfo?.packageName}');
                       buf.writeln('Server: $_serverInfo');
                       for (final e in _deviceInfo.entries) {

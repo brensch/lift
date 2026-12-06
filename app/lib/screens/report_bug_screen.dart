@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import '../gen/copy.dart';
 import '../services/app_logger.dart';
+import '../services/build_hash.dart';
 import '../services/grpc_client.dart';
 import '../services/toast.dart';
 import '../services/user_service.dart';
@@ -20,8 +21,6 @@ const reportBodyChars = 250;
 
 /// How far back the log sent goes.
 const reportLogWindow = Duration(minutes: 5);
-
-const _gitHash = String.fromEnvironment('GIT_HASH', defaultValue: 'dev');
 
 class ReportBugScreen extends StatefulWidget {
   const ReportBugScreen({super.key});
@@ -58,7 +57,7 @@ class _ReportBugScreenState extends State<ReportBugScreen> {
       await service.reportBug(
         title: _what.text.trim(),
         body: _more.text.trim(),
-        logs: 'build $_gitHash\n$logs',
+        logs: 'build $buildHash\n$logs',
       );
       showToast(
         msg: copy.reportBug.sent,

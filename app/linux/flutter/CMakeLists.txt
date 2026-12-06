@@ -76,8 +76,10 @@ add_dependencies(flutter flutter_assemble)
 add_custom_command(
   OUTPUT ${FLUTTER_LIBRARY} ${FLUTTER_LIBRARY_HEADERS}
     ${CMAKE_CURRENT_BINARY_DIR}/_phony_
+  # with_git_hash.sh adds the commit to DART_DEFINES, so every build shows it.
   COMMAND ${CMAKE_COMMAND} -E env
     ${FLUTTER_TOOL_ENVIRONMENT}
+    /bin/sh "${CMAKE_CURRENT_SOURCE_DIR}/../../../scripts/with_git_hash.sh"
     "${FLUTTER_ROOT}/packages/flutter_tools/bin/tool_backend.sh"
       ${FLUTTER_TARGET_PLATFORM} ${CMAKE_BUILD_TYPE}
   VERBATIM

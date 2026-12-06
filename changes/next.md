@@ -1,5 +1,5 @@
 - ChatGPT can now connect to your Schlift account; signing in from ChatGPT used to fail with an error.
-- On Android, the menu shows which build you have under Settings; it was blank.
+- The menu shows which build you have under Settings, whichever way the app was built; on Android it was blank.
 - Connecting to the server costs it about a third of what it did, so it keeps up when lots of phones connect at once, like right after an update.
 - Coming back to the app (unlocking your phone between sets, switching apps, pulling down notifications) carries on with the connection it had instead of making a new one, so it's up to date at once; a connection that did drop is noticed within seconds and replaced.
 - The train-together sheet can always be dragged closed: by its handle, or by pulling its content down from the top, even when it's taller than the screen (as on a smaller iPhone), and it no longer reaches up under the status bar.

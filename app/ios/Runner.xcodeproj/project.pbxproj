@@ -608,7 +608,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "/bin/sh \"$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh\" build\n";
+			shellScript = "# with_git_hash.sh adds the commit to DART_DEFINES, so every build shows it.\n/bin/sh \"$SRCROOT/../../scripts/with_git_hash.sh\" /bin/sh \"$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh\" build\n";
 		};
 		EE278657219F7FCB934DC8BF /* Thin Binary */ = {
 			isa = PBXShellScriptBuildPhase;

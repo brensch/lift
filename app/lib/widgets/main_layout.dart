@@ -6,6 +6,7 @@ import '../gen/copy.dart';
 import '../providers/auth_provider.dart';
 import '../providers/workout_provider.dart';
 import '../providers/multiplayer_provider.dart';
+import '../services/build_hash.dart';
 import 'common/flat.dart';
 import 'dialogs/confirm_dialog.dart';
 import 'join_request_banner.dart';
@@ -199,10 +200,6 @@ class _VersionLine extends StatelessWidget {
 
   const _VersionLine({required this.onTap});
 
-  static const _gitHash = String.fromEnvironment(
-    'GIT_HASH',
-    defaultValue: 'dev',
-  );
   static final _info = PackageInfo.fromPlatform();
 
   @override
@@ -219,7 +216,7 @@ class _VersionLine extends StatelessWidget {
             child: Text(
               copy.menu.version
                   .replaceAll('{version}', version)
-                  .replaceAll('{hash}', _gitHash),
+                  .replaceAll('{hash}', buildHash),
               style: t.mono(TextStyle(fontSize: t.size.small, color: t.muted)),
             ),
           ),

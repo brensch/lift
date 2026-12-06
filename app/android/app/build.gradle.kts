@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -17,6 +18,40 @@ if (keystorePropertiesFile.exists()) {
 // "Schlift Dev" in the launcher) so it installs alongside the prod app. Prod
 // builds leave the env unset and are byte-for-byte unaffected.
 val isDevChannel = System.getenv("SCHLIFT_DEV") == "1"
+
+// Every build knows the commit it was made from (the menu's version line,
+// Build Info, bug reports), whoever starts it: CI, make, flutter run, Android
+// Studio. The Flutter plugin reads the dart-defines property when it sets up
+// the Dart compile, after this script, so GIT_HASH is added to it here. A
+// non-empty --dart-define=GIT_HASH=... wins; an empty one is replaced (git in
+// the CI container refused the checkout and Play's 1.0.0 shipped blank).
+// GITHUB_SHA first for that reason. iOS and Linux: scripts/with_git_hash.sh.
+val gitHash: String =
+    System.getenv("GITHUB_SHA")?.take(7)?.takeIf { it.isNotEmpty() }
+        ?: runCatching {
+            providers
+                .exec {
+                    commandLine("git", "rev-parse", "--short=7", "HEAD")
+                    isIgnoreExitValue = true
+                }.standardOutput.asText
+                .get()
+                .trim()
+        }.getOrDefault("")
+
+run {
+    val entries =
+        (findProperty("dart-defines") as String?)
+            .orEmpty()
+            .split(",")
+            .filter { it.isNotEmpty() }
+    val decoded = entries.associateWith { String(Base64.getDecoder().decode(it)) }
+    val given = decoded.values.firstOrNull { it.startsWith("GIT_HASH=") }
+    if ((given == null || given == "GIT_HASH=") && gitHash.isNotEmpty()) {
+        val kept = entries.filter { !decoded.getValue(it).startsWith("GIT_HASH=") }
+        val hashEntry = Base64.getEncoder().encodeToString("GIT_HASH=$gitHash".toByteArray())
+        extra["dart-defines"] = (kept + hashEntry).joinToString(",")
+    }
+}
 
 val isReleaseTask = gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }
 if (isReleaseTask && !keystorePropertiesFile.exists()) {
