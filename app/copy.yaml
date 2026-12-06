@@ -531,10 +531,9 @@ exercise:
 
 # Settings → Your data: taking a copy of the account (an export) and
 # bringing one back (an import). Placeholders.
+# Import/Export, from the menu.
 your_data:
-  settings_row: Your data
-  settings_row_sub: Take a copy, or bring one back
-  title: Your data
+  title: Import/Export
   export_heading: Take a copy
   export_body: Everything this phone knows about your training, as one SQLite file, gzipped. Any SQLite tool opens it once it's unzipped.
   # Android: save it where you pick (Downloads, a drive). iPhone: the share
@@ -560,6 +559,8 @@ your_data:
   other_heading: From another app
   other_body: Bring in your history from Strong or Hevy. Export it as a CSV in that app, then pick the file here.
   other_button: Import from Strong or Hevy
+  # Under the button: Schlift is a share target for a CSV.
+  other_share: You can also select Schlift as a target for an export directly and we might be able to figure it out
 
 # Ending a workout: the sheet the End workout buttons slide up first.
 # Placeholders.
@@ -658,6 +659,7 @@ menu:
   # The app's version, above Settings; tap for the build info. Placeholder.
   version: "v{version} · {hash}"
   connect_ai: Connect AI
+  import_export: Import/Export
   report_bug: Report a bug
   # The tooltip of the multiplayer button (home and the workout's top row).
   multiplayer: Multiplayer

@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +12,7 @@ import 'gen/copy.dart';
 import 'services/app_logger.dart';
 import 'services/notification_service.dart';
 import 'services/permissions_service.dart';
+import 'services/shared_file_service.dart';
 import 'services/toast.dart';
 import 'services/page_tracker.dart';
 import 'services/grpc_client.dart';
@@ -31,6 +33,7 @@ import 'providers/multiplayer_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/sound_provider.dart';
 import 'screens/login_screen.dart';
+import 'screens/other_app_import_screen.dart';
 import 'screens/permissions_screen.dart';
 import 'theme/app_theme.dart';
 import 'screens/workout/workout_clock_page.dart';
@@ -121,6 +124,11 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
   // then completed. Lets an invite work on a cold first open, not just when
   // already signed in.
   String? _pendingJoinToken;
+
+  /// A CSV another app shared to Schlift (SharedFileService), waiting for an
+  /// open account and the permissions screen to be done before it opens in
+  /// the Strong/Hevy import.
+  String? _pendingShared;
 
   /// The account open on this phone, and whether the server knows us.
   String? _openUserId;
@@ -293,6 +301,8 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
       // Signed in to the server (at the start, or again after the session
       // lapsed): sync and multiplayer can run.
       final hasServerSession = _authProvider.hasServerSession;
+      // A file shared before the account was open.
+      _openShared();
       if (userId != null && hasServerSession && !_hadServerSession) {
         PageTracker.instance.onLogin();
         _accountSync.redial();
@@ -478,14 +488,28 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
               path: '/settings/app-icon',
               builder: (_, __) => const AppIconScreen(),
             ),
+            // Import/Export, from the menu; and the Strong/Hevy import
+            // straight away when another app shares a file (its text as the
+            // extra).
+            _route(path: '/data', builder: (_, __) => const YourDataScreen()),
             _route(
-              path: '/settings/data',
-              builder: (_, __) => const YourDataScreen(),
+              path: '/data/other',
+              builder: (_, state) =>
+                  OtherAppImportScreen(csv: state.extra as String?),
             ),
           ],
         ),
       ],
     );
+
+    // A Hevy or Strong export shared to Schlift: into the import.
+    unawaited(
+      SharedFileService.instance.start((text) {
+        _pendingShared = text;
+        _openShared();
+      }),
+    );
+    PermissionsService.instance.addListener(_openShared);
 
     // Initial deep link
     app_links.AppLinks().getInitialLink().then((uri) {
@@ -498,6 +522,22 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
     _linkSubscription = app_links.AppLinks().uriLinkStream.listen((uri) {
       _handleDeepLink(uri);
     });
+  }
+
+  /// Opens the shared file in the import once an account is open and
+  /// nothing comes first (the permissions screen).
+  void _openShared() {
+    final text = _pendingShared;
+    if (text == null ||
+        !_authProvider.sessionLoaded ||
+        !_authProvider.isLoggedIn ||
+        PermissionsService.instance.needsRequest) {
+      return;
+    }
+    _pendingShared = null;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _router.push('/data/other', extra: text),
+    );
   }
 
   void _handleDeepLink(Uri uri) {
@@ -529,6 +569,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     PageTracker.instance.detach();
     _linkSubscription?.cancel();
+    PermissionsService.instance.removeListener(_openShared);
     unawaited(_wearableSyncCoordinator.dispose());
     _grpcClient.shutdown();
     _authProvider.dispose();

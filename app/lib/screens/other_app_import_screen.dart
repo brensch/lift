@@ -27,7 +27,11 @@ const _skip = '';
 const _new = '+new';
 
 class OtherAppImportScreen extends StatefulWidget {
-  const OtherAppImportScreen({super.key});
+  /// The export's text when another app shared it to Schlift; null to
+  /// pick the file here.
+  final String? csv;
+
+  const OtherAppImportScreen({super.key, this.csv});
 
   @override
   State<OtherAppImportScreen> createState() => _OtherAppImportScreenState();
@@ -49,7 +53,15 @@ class _OtherAppImportScreenState extends State<OtherAppImportScreen> {
   void initState() {
     super.initState();
     _unit = context.read<SettingsProvider>().weightUnit;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _pick());
+    final shared = widget.csv;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (shared == null) {
+        _pick();
+      } else {
+        _csv = shared;
+        _read();
+      }
+    });
   }
 
   Future<void> _pick() async {

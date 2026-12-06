@@ -89,6 +89,44 @@ fn strong_on_android_and_with_units() {
     assert!((s.rows[0].weight_lb - 220.462).abs() < 0.01);
 }
 
+/// Strong's export since 2025: other column names, the workout's length
+/// in seconds, a set's time in `Duration (s)`, each row's own offset.
+#[test]
+fn strong_since_2025() {
+    let csv = "Date,Timezone,Workout,Workout Duration (s),Group,Exercise,Set,Weight (lb),Reps,RPE,Distance (m),Duration (s),Rest Timer (s),Workout Notes,Exercise Notes\r\n\
+               2018-08-22 01:28:49,America/Los_Angeles (-07:00) [device],Back and Biceps,3027,,Deadlift (Barbell),W,88.18,6,,,,,,\r\n\
+               2018-08-22 01:28:49,America/Los_Angeles (-07:00) [device],Back and Biceps,3027,A,Deadlift (Barbell),1,176.37,5,,,,120,,On machine\r\n\
+               2018-11-13 19:06:31,America/Los_Angeles (-08:00) [device],Evening Workout,4054,,Plank,1,,,,,108,,,\r\n";
+    // The phone's own offset is not the one used.
+    let export = read(csv, AppWeightUnit::Kg, 3600).unwrap();
+    assert_eq!(export.source, Source::Strong);
+    assert!(export.unit_given);
+    assert_eq!(export.sessions.len(), 2);
+    let back = &export.sessions[0];
+    assert_eq!(back.name, "Back and Biceps");
+    // 2018-08-22 01:28:49 at -07:00 is 08:28:49 UTC.
+    assert_eq!(back.start, 1_534_926_529_000);
+    assert_eq!(back.end - back.start, 3_027_000);
+    assert_eq!(back.rows.len(), 2);
+    assert_eq!(back.rows[0].kind, Kind::Warmup);
+    assert_eq!(back.rows[1].weight_lb, 176.37);
+    let plank = &export.sessions[1];
+    // 19:06:31 at -08:00 is 03:06:31 UTC the next day.
+    assert_eq!(plank.start, 1_542_164_791_000);
+    assert_eq!(plank.rows[0].seconds, 108);
+}
+
+#[test]
+fn strong_zone_offsets() {
+    assert_eq!(
+        zone_offset("America/Los_Angeles (-07:00) [device]"),
+        Some(-25_200)
+    );
+    assert_eq!(zone_offset("Asia/Kolkata (+05:30)"), Some(19_800));
+    assert_eq!(zone_offset("Europe/London"), None);
+    assert_eq!(zone_offset(""), None);
+}
+
 #[test]
 fn hevy_reads() {
     let export = read(HEVY, lb(), 0).unwrap();
@@ -139,6 +177,42 @@ fn names_match_the_builtin_lifts() {
     // A plank held for time is the plank only if the plank is timed.
     let plank = p.exercise("plank").unwrap().measure;
     assert_eq!(match_exercise(&p, "Plank", plank).as_deref(), Some("plank"));
+}
+
+/// A name that says nothing about what it trains still makes a lift the
+/// program takes: one without muscles turned a whole Strong import away.
+#[test]
+fn a_draft_for_a_name_that_says_nothing() {
+    let p = Program::builtin();
+    for name in [
+        "Kettle bell tilt",
+        "prayo",
+        "Side step",
+        "21",
+        "Rotator cuff cable",
+    ] {
+        let row = Row {
+            exercise: name.into(),
+            kind: Kind::Working,
+            weight_lb: 20.0,
+            reps: 10,
+            seconds: 0,
+            metres: 0,
+        };
+        let d = draft_for(&p, name, &[&row], &HashSet::new());
+        assert!(!d.weights.is_empty(), "{name}");
+        let mut program = (*p).clone();
+        program.exercises.push(exercise_from_draft(&d));
+        let errors: Vec<_> = crate::program::check(&program)
+            .into_iter()
+            .filter(|p| p.error)
+            .collect();
+        assert!(errors.is_empty(), "{name}: {errors:?}");
+    }
+    let curls = draft_for(&p, "21", &[], &HashSet::new());
+    assert_eq!(curls.weights[0].muscle, "biceps");
+    let cuff = draft_for(&p, "Rotator cuff cable", &[], &HashSet::new());
+    assert_eq!(cuff.weights[0].muscle, "shoulders");
 }
 
 #[test]
