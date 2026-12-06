@@ -17,6 +17,9 @@
 #                              what is on the screen, with where to tap it
 #   wear-rig.sh tap phone|watch <text>
 #   wear-rig.sh status | screenshot [name] | stop
+#   wear-rig.sh ci             start, sign up, a workout with heart rate
+#                              ended from the watch and checked in Health
+#                              Connect, then kill-check: what CI runs
 #
 # The phone and the watch are not paired: that needs Play Services and the
 # Wear OS companion app, so a Google account. The debug builds' relay
@@ -39,6 +42,9 @@ SDKMANAGER=$SDK/cmdline-tools/latest/bin/sdkmanager
 FLUTTER=${FLUTTER:-$HOME/flutter-sdk/bin/flutter}
 # An adb server this starts never connects to devices it finds on the network.
 export ADB_MDNS_AUTO_CONNECT=0
+# Where avdmanager writes the AVDs and the emulator finds them: said, not
+# left to each tool's default (newer ones differ; CI's runner sets its own).
+export ANDROID_AVD_HOME=${ANDROID_AVD_HOME:-$HOME/.android/avd}
 
 PHONE_PORT=${RIG_PHONE_PORT:-5560}
 WEAR_PORT=${RIG_WEAR_PORT:-5562}
@@ -103,7 +109,8 @@ images() {
 	for image in "$PHONE_IMAGE" "$WEAR_IMAGE"; do
 		if [ ! -d "$SDK/${image//;//}" ]; then
 			log "installing $image"
-			yes | "$SDKMANAGER" "$image" >/dev/null
+			# yes dies of SIGPIPE once sdkmanager stops reading: not a failure.
+			{ yes || true; } | "$SDKMANAGER" "$image" >/dev/null
 		fi
 	done
 }
@@ -112,7 +119,8 @@ images() {
 # apps need and no more; the watch gets the emulator's heart-rate sensor.
 avd() {
 	local avd=$1 image=$2 device=$3 data=$4 ram=$5 config
-	config=$HOME/.android/avd/$avd.avd/config.ini
+	config=$ANDROID_AVD_HOME/$avd.avd/config.ini
+	mkdir -p "$ANDROID_AVD_HOME"
 	if ! "$EMULATOR" -list-avds | grep -qx "$avd"; then
 		log "creating AVD $avd"
 		printf 'no\n' | "$AVDMANAGER" create avd -n "$avd" -k "$image" -d "$device" >/dev/null
@@ -137,8 +145,11 @@ boot() {
 	fi
 	mkdir -p "$STATE"
 	log "booting $avd as $serial"
+	# RIG_WIPE=1: as if new, apps and accounts gone (ci on a reused AVD).
+	local wipe=()
+	[ "${RIG_WIPE:-0}" = 1 ] && wipe=(-wipe-data)
 	nohup "$EMULATOR" @"$avd" -port "$port" -no-window -no-audio -no-boot-anim \
-		-no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none \
+		"${wipe[@]}" -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none \
 		>"$STATE/$avd.log" 2>&1 &
 	echo $! >"$STATE/$avd.pid"
 }
@@ -402,7 +413,7 @@ kill_app() {
 workout() {
 	local size x y
 	ours "$WEAR" "$WEAR_AVD"
-	tap phone Start
+	tap_scrolling Start
 	sleep 6
 	size=$(on "$WEAR" shell wm size | tr -d '\r' | sed 's/.* //')
 	x=$((${size%x*} * 79 / 100))
@@ -550,15 +561,164 @@ tap() {
 
 # Dev Name Login as NAME, a new account each time by default.
 login() {
-	local name=${1:-rig$(date +%m%d%H%M%S)}
+	local name=${1:-rig$(date +%m%d%H%M%S)} x y
 	ours "$PHONE" "$PHONE_AVD"
-	tap phone Username
+	# The last text field on the sign-in screen is Dev Name Login's.
+	read -r x y <<<"$(fields | tail -n 1)"
+	[ -n "$y" ] || die "no text field on the phone's screen"
+	on "$PHONE" shell input tap "$x" "$y"
 	sleep 1
 	on "$PHONE" shell input text "$name"
 	on "$PHONE" shell input keyevent KEYCODE_ESCAPE
 	sleep 1
 	tap phone "Dev Login"
 	log "signed in as $name"
+}
+
+# The centre of each text field on the phone's screen, `x y`, top to bottom.
+fields() {
+	on "$PHONE" exec-out uiautomator dump /dev/tty |
+		grep -o '<node [^>]*class="android.widget.EditText"[^>]*>' |
+		sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' |
+		awk '{ print int(($1 + $3) / 2), int(($2 + $4) / 2) }'
+}
+
+# Whether the phone's screen has something whose whole text is TEXT.
+has() { grep -qE -- " $1\$" <<<"$2"; }
+
+# Taps what on the phone's screen reads exactly TEXT, the last one if there
+# are several.
+tap_exact() {
+	local x y _
+	read -r x y _ <<<"$(texts phone | grep -E -- " $1\$" | tail -n 1)"
+	[ -n "$y" ] || die "no \"$1\" on the phone's screen"
+	on "$PHONE" shell input tap "$x" "$y"
+}
+
+# tap_exact, scrolling the phone's screen down until TEXT is on it.
+tap_scrolling() {
+	local text=$1 i
+	for i in 1 2 3 4 5 6; do
+		if texts phone | grep -qE -- " $text\$"; then
+			tap_exact "$text"
+			return
+		fi
+		on "$PHONE" shell input swipe 540 1800 540 900 300
+		sleep 1
+	done
+	die "no \"$text\" on the phone's screen, scrolled to the end"
+}
+
+# A new account's first run, from the sign-in screen to home: a name, an
+# icon, the intro pages, a program picked, the home tour skipped.
+onboard() {
+	local i t x y _ logins=0
+	# From wherever sign-up is, the app maybe still starting (a CI runner is
+	# slow): signed in whenever the sign-in screen shows, a few times at most.
+	for i in $(seq 1 "${RIG_ONBOARD_TRIES:-60}"); do
+		sleep 3
+		t=$(texts phone)
+		if has "Blank workout" "$t" && ! has Skip "$t"; then
+			log "onboarded: on home"
+			return
+		elif has "Dev Login" "$t" && [ "$logins" -lt 3 ]; then
+			logins=$((logins + 1))
+			login "${1:-}"
+			sleep 5
+		elif grep -q "How do you identify" <<<"$t"; then
+			# Any icon will do: the first one below the heading.
+			read -r x y _ <<<"$(grep -vE "identify|hardest question" <<<"$t" | sed -n 2p)"
+			on "$PHONE" shell input tap "$x" "$y"
+			sleep 1
+			tap_exact Next
+		elif has "Start lifting" "$t"; then
+			tap_exact "Full Body"
+			sleep 1
+			tap_exact "Start lifting"
+		elif has "Grant permissions" "$t"; then
+			tap_exact "Grant permissions"
+		elif has "Allow setting alarms and reminders" "$t"; then
+			# Android's exact-alarm page (rest timers): on, then the app.
+			tap_exact "Allow setting alarms and reminders"
+			sleep 1
+			on "$PHONE" shell am start -n "$PHONE_ACTIVITY" >/dev/null
+		elif has "Get started" "$t"; then
+			tap_exact "Get started"
+		elif has "Allow all" "$t"; then
+			# Health Connect's own screen: everything, then Allow.
+			tap_exact "Allow all"
+			sleep 1
+			tap_exact Allow
+		elif has "While using the app" "$t"; then
+			tap_exact "While using the app"
+		elif has Allow "$t"; then
+			tap_exact Allow
+		elif has "I'll pick my own" "$t"; then
+			tap_exact "I'll pick my own"
+		elif has Skip "$t"; then
+			tap_exact Skip
+		elif has Next "$t"; then
+			tap_exact Next
+		fi
+	done
+	screenshot onboard-stuck >/dev/null
+	die "sign-up did not reach home: $STATE/screenshots/onboard-stuck-phone.png"
+}
+
+# Ends the workout under way as the watch's End button does.
+end_from_watch() {
+	local workout=$1
+	on "$PHONE" shell am broadcast -n "$PHONE_RELAY" --es path /schlift/wear/intent \
+		--es data "$("${PROTO[@]}" end-intent "$workout" "$(now_ms)")" >/dev/null
+}
+
+# What CI runs on a release: the rig started on fresh emulators, a new
+# account, a workout with the watch's heart rate flowing for HR_SECONDS,
+# ended from the watch, the summary's heart chart screenshotted and the
+# save checked in Health Connect, then kill-check. Screenshots and logs are
+# left in $STATE for CI to keep.
+ci() {
+	start
+	sleep 10
+	onboard
+	checks
+}
+
+# ci's checks, from home on a rig already signed up.
+checks() {
+	local snapshot workout started seconds=${RIG_CI_HR_SECONDS:-90} failed=0
+	screenshot home >/dev/null
+	setsid nohup "$0" hr 0 >"$STATE/hr.log" 2>&1 </dev/null &
+	workout >/dev/null
+	snapshot=$(current_snapshot)
+	workout=$(jq -r .workout_id <<<"$snapshot")
+	started=$(jq -r '.workout_started_at_ms // 0' <<<"$snapshot")
+	log "workout $workout under way; heart rate for ${seconds}s"
+	sleep "$seconds"
+	screenshot during >/dev/null
+	grep -q /schlift/wear/sensor_batch "$STATE/relay.log" ||
+		{
+			log "FAIL: no heart rate reached the phone"
+			failed=1
+		}
+	end_from_watch "$workout"
+	sleep 8
+	screenshot summary >/dev/null
+	log "Health Connect after ending from the watch"
+	health_check "$((started - 60000))" || {
+		log "FAIL: the workout is not whole in Health Connect"
+		failed=1
+	}
+	on "$PHONE" shell input keyevent KEYCODE_BACK
+	sleep 3
+	log "kill-check"
+	kill_check || {
+		log "FAIL: kill-check"
+		failed=1
+	}
+	screenshot end >/dev/null
+	[ "$failed" = 0 ] && log "PASS"
+	return "$failed"
 }
 
 stop_pid() {
@@ -585,6 +745,13 @@ start() {
 	images
 	avd "$PHONE_AVD" "$PHONE_IMAGE" pixel_6 6G 3072M
 	avd "$WEAR_AVD" "$WEAR_IMAGE" wearos_large_round 2G 2048
+	# Everything compiled before the emulators boot, and Gradle's daemons
+	# gone after: both at once starved CI's four cores until the runner
+	# stopped answering.
+	build
+	log "building the backend"
+	(cd "$ROOT" && cargo build -q --bin schlift --features test-auth) || die "backend build failed"
+	(cd "$ROOT/app/android" && ./gradlew --stop >/dev/null 2>&1) || true
 	boot "$PHONE_AVD" "$PHONE_PORT"
 	boot "$WEAR_AVD" "$WEAR_PORT"
 	wait_boot "$PHONE"
@@ -592,7 +759,6 @@ start() {
 	settle "$PHONE"
 	settle "$WEAR"
 	backend
-	build
 	install
 	launch
 	relay_background
@@ -612,8 +778,11 @@ texts) texts "${2:-phone}" ;;
 tap) tap "${2:-}" "${3:-}" ;;
 login) login "${2:-}" ;;
 stop) stop ;;
+ci) ci ;;
+onboard) onboard "${2:-}" ;;
+checks) checks ;;
 *)
-	sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'
+	sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'
 	exit 2
 	;;
 esac

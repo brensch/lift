@@ -226,7 +226,8 @@ class HealthSaves {
   }
 
   /// A workout's name in Health: the lifts done in it, in order; not those
-  /// planned and never lifted.
+  /// planned and never lifted. Nothing lifted, the workout's own name: a
+  /// session in Health is never nameless.
   static String liftedTitle(GetWorkoutResponse response) {
     final done = {
       for (final c in response.completedSets)
@@ -234,10 +235,11 @@ class HealthSaves {
     };
     final sets = List<ProposedSet>.of(response.proposedSets)
       ..sort((a, b) => a.workoutOrder.compareTo(b.workoutOrder));
-    return blocksFromSets(sets)
+    final lifted = blocksFromSets(sets)
         .where((b) => b.sets.any((s) => done.contains(s.id)))
         .map((b) => exerciseShortName(b.exercise))
         .join(', ');
+    return lifted.isNotEmpty ? lifted : response.workout.name;
   }
 
   /// [workoutId] as Health is given it, from the account: its start and

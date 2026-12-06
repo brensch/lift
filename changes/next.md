@@ -10,3 +10,4 @@
 - After an import, each exercise that isn't one of your lifts waits on a new Sort lifts page (also under Import/Export): say it's one of your lifts, and its workouts count for that lift, or keep it as its own and check what it trains.
 - Your AI assistant can sort those lifts for you too, through Connect AI.
 - Strong's "Strict Military Press" and "Seated Overhead Press (Dumbbell)" now import as Overhead Press and Dumbbell Shoulder Press.
+- A workout ended before any lift was done reaches Health under the workout's name, not nameless.

@@ -76,16 +76,19 @@ void main() {
     List<int> offsets, {
     List<String> exercises = const ['squat'],
     double Function(int offset)? bpm,
+    bool lift = true,
   }) async {
     await p.startWorkout('Test', exercises: exercises);
     final workout = p.workout!;
     final startMs = workout.startedAtMs.toInt();
     // A squat set lifted: the workout is named after it.
-    final set = p.proposedSets.firstWhere(
-      (s) => s.exercise == 'squat' && !s.warmup,
-    );
-    await p.startSet(set.id);
-    await p.completeSet(set.id, set.targetReps, set.targetWeight);
+    if (lift) {
+      final set = p.proposedSets.firstWhere(
+        (s) => s.exercise == 'squat' && !s.warmup,
+      );
+      await p.startSet(set.id);
+      await p.completeSet(set.id, set.targetReps, set.targetWeight);
+    }
     p.ingestWearHeartRateBatch(
       WearSensorBatch(
         batchId: 'a',
@@ -171,6 +174,13 @@ void main() {
     final (p, saves) = await open(health);
     await train(p, saves, [10], exercises: ['squat', 'deadlift']);
     expect(health.writes.single.title, exerciseShortName('squat'));
+  });
+
+  test('a workout ended with nothing lifted keeps its own name', () async {
+    final health = FakeHealth(HealthWriteResult.stored);
+    final (p, saves) = await open(health);
+    await train(p, saves, [10], lift: false);
+    expect(health.writes.single.title, 'Test');
   });
 
   test('no reading a heart can\'t give is written', () async {

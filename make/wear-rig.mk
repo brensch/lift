@@ -6,7 +6,7 @@
 
 .PHONY: wear-rig-start wear-rig-login wear-rig-workout wear-rig-hr \
 	wear-rig-health-check wear-rig-kill-check wear-rig-screenshot \
-	wear-rig-status wear-rig-stop
+	wear-rig-status wear-rig-stop wear-rig-ci
 
 WEAR_RIG = scripts/wear-rig.sh
 
@@ -39,6 +39,11 @@ wear-rig-screenshot:
 
 wear-rig-status:
 	$(WEAR_RIG) status
+
+# Everything CI checks on a release (.github/workflows/wear-rig.yml), from
+# start to kill-check. RIG_WIPE=1 to start the AVDs as new.
+wear-rig-ci:
+	$(BACKEND_DEV_ENV) $(WEAR_RIG) ci
 
 wear-rig-stop:
 	$(WEAR_RIG) stop

@@ -177,6 +177,16 @@ make wear-rig-health-check KILL=1       # end workouts and kill the app mid-save
 make wear-rig-stop           # emulators, backend, relay and heart rate
 ```
 
+Or all of it unattended, as CI does on every release tag
+(`.github/workflows/wear-rig.yml`, also run by hand from Actions): a new
+account signed up, a workout with heart rate ended from the watch and
+checked in Health Connect, then `kill-check`. `RIG_WIPE=1` starts reused
+AVDs as new; screenshots of each step land in `.tmp/wear-rig/screenshots`.
+
+```bash
+RIG_WIPE=1 make wear-rig-ci
+```
+
 What each piece is:
 
 - **Emulators.** `lift_rig_phone` (Android 14, Google APIs, no Play Store)

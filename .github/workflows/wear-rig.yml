@@ -1,0 +1,115 @@
+name: Wear Rig
+
+# The phone and watch apps together on two emulators (scripts/wear-rig.sh;
+# "Wear rig" in docs/android_dev.md): a new account signed up, a workout
+# with the watch's heart rate flowing, ended from the watch and checked in
+# Health Connect, then ended again with the app killed mid-save. Runs on a
+# release tag, by hand, and on a pull request that changes the rig;
+# screenshots and logs are kept as an artifact.
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+  pull_request:
+    paths:
+      - scripts/wear-rig.sh
+      - scripts/wear_rig_proto.py
+      - make/wear-rig.mk
+      - .github/workflows/wear-rig.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wear-rig-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Keep equal to FLUTTER_VERSION in .github/workflows/tests.yml.
+  FLUTTER_VERSION: "3.50.1"
+
+jobs:
+  rig:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      # Two emulators, two Android builds and a Rust backend need more than
+      # the runner leaves free.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift \
+            /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+
+      - name: Install Protoc
+        uses: arduino/setup-protoc@c65c819552d16ad3c9b72d9dfd5ba5237b9c906b # v3.0.0
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Cache Gradle dependencies
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('app/android/**/*.gradle*', 'app/android/**/gradle-wrapper.properties') }}
+          restore-keys: gradle-
+
+      - name: Install Flutter dependencies
+        working-directory: app
+        run: flutter pub get
+
+      - name: Install the emulator
+        run: |
+          # yes dies of SIGPIPE once sdkmanager stops reading: not a failure.
+          { yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" emulator platform-tools >/dev/null
+
+      - name: Run the rig
+        run: |
+          export ANDROID_SDK="$ANDROID_HOME"
+          # The wear app's build wants a JDK 21; the runner's default is older.
+          export PATH="$JAVA_HOME_21_X64/bin:$PATH"
+          make wear-rig-ci FLUTTER="$(command -v flutter)"
+
+      - name: Keep screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: wear-rig
+          path: |
+            .tmp/wear-rig/screenshots/
+            .tmp/wear-rig/*.log
+            .tmp/wear-rig/health-check.json
+          if-no-files-found: warn
+
+      - name: Stop the rig
+        if: always()
+        run: ANDROID_SDK="$ANDROID_HOME" scripts/wear-rig.sh stop || true
