@@ -21,6 +21,7 @@ import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
 import 'program/rule_fields.dart';
+import 'sort_lifts_screen.dart';
 
 /// What one of the export's exercises becomes.
 const _skip = '';
@@ -160,11 +161,19 @@ class _OtherAppImportScreenState extends State<OtherAppImportScreen> {
         drafts,
       );
       if (!mounted) return;
+      final said = copy.appImport.done
+          .replaceAll('{workouts}', '${done.workouts}')
+          .replaceAll('{sets}', '${done.sets}');
+      // Its lifts of their own, one by one, while it is fresh.
+      if (unsortedLifts.isNotEmpty) {
+        await Navigator.of(context).pushReplacement(
+          MaterialPageRoute<void>(builder: (_) => SortLiftsScreen(done: said)),
+        );
+        return;
+      }
       setState(() {
         _busy = false;
-        _done = copy.appImport.done
-            .replaceAll('{workouts}', '${done.workouts}')
-            .replaceAll('{sets}', '${done.sets}');
+        _done = said;
       });
     } catch (e) {
       if (!mounted) return;
@@ -196,7 +205,7 @@ class _OtherAppImportScreenState extends State<OtherAppImportScreen> {
             FlatRow(
               label: c.chooseOther,
               onTap: () async {
-                final key = await _pickLift(context);
+                final key = await pickLift(context);
                 if (key != null && context.mounted) {
                   Navigator.pop(context, key);
                 }
@@ -323,15 +332,21 @@ class _OtherAppImportScreenState extends State<OtherAppImportScreen> {
   }
 }
 
-/// One of the person's lifts, picked from a searchable list.
-Future<String?> _pickLift(BuildContext context) => showModalBottomSheet<String>(
+/// One of the person's lifts, picked from a searchable list: any, or
+/// those [where] keeps.
+Future<String?> pickLift(
+  BuildContext context, {
+  bool Function(CatalogExercise)? where,
+}) => showModalBottomSheet<String>(
   context: context,
   isScrollControlled: true,
-  builder: (context) => const _LiftList(),
+  builder: (context) => _LiftList(where: where),
 );
 
 class _LiftList extends StatefulWidget {
-  const _LiftList();
+  final bool Function(CatalogExercise)? where;
+
+  const _LiftList({this.where});
 
   @override
   State<_LiftList> createState() => _LiftListState();
@@ -345,7 +360,9 @@ class _LiftListState extends State<_LiftList> {
     final q = _query.trim().toLowerCase();
     final lifts = [
       for (final e in exerciseCatalog)
-        if (q.isEmpty || e.name.toLowerCase().contains(q)) e,
+        if ((widget.where?.call(e) ?? true) &&
+            (q.isEmpty || e.name.toLowerCase().contains(q)))
+          e,
     ];
     return SafeArea(
       child: SizedBox(

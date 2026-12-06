@@ -259,6 +259,33 @@ final $typed_data.Uint8List importFileResponseDescriptor = $convert.base64Decode
     'ChJJbXBvcnRGaWxlUmVzcG9uc2USGgoId29ya291dHMYASABKAVSCHdvcmtvdXRzEhIKBHNldH'
     'MYAiABKAVSBHNldHMSIQoMYWxyZWFkeV9oZXJlGAMgASgFUgthbHJlYWR5SGVyZQ==');
 
+@$core.Deprecated('Use sortExerciseRequestDescriptor instead')
+const SortExerciseRequest$json = {
+  '1': 'SortExerciseRequest',
+  '2': [
+    {'1': 'exercise', '3': 1, '4': 1, '5': 9, '10': 'exercise'},
+    {'1': 'into', '3': 2, '4': 1, '5': 9, '10': 'into'},
+  ],
+};
+
+/// Descriptor for `SortExerciseRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List sortExerciseRequestDescriptor = $convert.base64Decode(
+    'ChNTb3J0RXhlcmNpc2VSZXF1ZXN0EhoKCGV4ZXJjaXNlGAEgASgJUghleGVyY2lzZRISCgRpbn'
+    'RvGAIgASgJUgRpbnRv');
+
+@$core.Deprecated('Use sortExerciseResponseDescriptor instead')
+const SortExerciseResponse$json = {
+  '1': 'SortExerciseResponse',
+  '2': [
+    {'1': 'workouts', '3': 1, '4': 1, '5': 5, '10': 'workouts'},
+  ],
+};
+
+/// Descriptor for `SortExerciseResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List sortExerciseResponseDescriptor =
+    $convert.base64Decode(
+        'ChRTb3J0RXhlcmNpc2VSZXNwb25zZRIaCgh3b3Jrb3V0cxgBIAEoBVIId29ya291dHM=');
+
 @$core.Deprecated('Use importedWorkoutDescriptor instead')
 const ImportedWorkout$json = {
   '1': 'ImportedWorkout',

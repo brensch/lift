@@ -10968,6 +10968,7 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     $core.bool? perSide,
     $core.bool? builtin,
     $core.bool? oneDumbbell,
+    $core.bool? unsorted,
   }) {
     final result = create();
     if (key != null) result.key = key;
@@ -10982,6 +10983,7 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     if (perSide != null) result.perSide = perSide;
     if (builtin != null) result.builtin = builtin;
     if (oneDumbbell != null) result.oneDumbbell = oneDumbbell;
+    if (unsorted != null) result.unsorted = unsorted;
     return result;
   }
 
@@ -11013,6 +11015,7 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     ..aOB(11, _omitFieldNames ? '' : 'perSide')
     ..aOB(12, _omitFieldNames ? '' : 'builtin')
     ..aOB(14, _omitFieldNames ? '' : 'oneDumbbell')
+    ..aOB(15, _omitFieldNames ? '' : 'unsorted')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -11138,6 +11141,17 @@ class ExerciseInfo extends $pb.GeneratedMessage {
   $core.bool hasOneDumbbell() => $_has(11);
   @$pb.TagNumber(14)
   void clearOneDumbbell() => $_clearField(14);
+
+  /// Made by an import for an exercise none of the lifts was, and not yet
+  /// sorted out (SortExerciseRequest).
+  @$pb.TagNumber(15)
+  $core.bool get unsorted => $_getBF(12);
+  @$pb.TagNumber(15)
+  set unsorted($core.bool value) => $_setBool(12, value);
+  @$pb.TagNumber(15)
+  $core.bool hasUnsorted() => $_has(12);
+  @$pb.TagNumber(15)
+  void clearUnsorted() => $_clearField(15);
 }
 
 class MuscleWeight extends $pb.GeneratedMessage {

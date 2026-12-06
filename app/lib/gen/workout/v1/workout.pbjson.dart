@@ -3430,6 +3430,7 @@ const ExerciseInfo$json = {
     {'1': 'per_side', '3': 11, '4': 1, '5': 8, '10': 'perSide'},
     {'1': 'builtin', '3': 12, '4': 1, '5': 8, '10': 'builtin'},
     {'1': 'one_dumbbell', '3': 14, '4': 1, '5': 8, '10': 'oneDumbbell'},
+    {'1': 'unsorted', '3': 15, '4': 1, '5': 8, '10': 'unsorted'},
   ],
 };
 
@@ -3442,7 +3443,8 @@ final $typed_data.Uint8List exerciseInfoDescriptor = $convert.base64Decode(
     'IAEoCVILcHJvZ3Jlc3Npb24SMgoHd2VpZ2h0cxgJIAMoCzIYLndvcmtvdXQudjEuTXVzY2xlV2'
     'VpZ2h0Ugd3ZWlnaHRzEi0KB21lYXN1cmUYCiABKA4yEy53b3Jrb3V0LnYxLk1lYXN1cmVSB21l'
     'YXN1cmUSGQoIcGVyX3NpZGUYCyABKAhSB3BlclNpZGUSGAoHYnVpbHRpbhgMIAEoCFIHYnVpbH'
-    'RpbhIhCgxvbmVfZHVtYmJlbGwYDiABKAhSC29uZUR1bWJiZWxs');
+    'RpbhIhCgxvbmVfZHVtYmJlbGwYDiABKAhSC29uZUR1bWJiZWxsEhoKCHVuc29ydGVkGA8gASgI'
+    'Ugh1bnNvcnRlZA==');
 
 @$core.Deprecated('Use muscleWeightDescriptor instead')
 const MuscleWeight$json = {

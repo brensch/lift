@@ -99,6 +99,20 @@ message ImportFileResponse {
   int32 already_here = 3;
 }
 
+// A lift an import made of its own, sorted out: still a lift of its own
+// (`into` ""), or one of the account's other lifts, its workouts with it.
+message SortExerciseRequest {
+  // The lift's key.
+  string exercise = 1;
+  // The lift it is, by key; "" to keep it as it is.
+  string into = 2;
+}
+
+message SortExerciseResponse {
+  // Workouts that now count for `into`.
+  int32 workouts = 1;
+}
+
 // A finished workout with everything recorded in it.
 message ImportedWorkout {
   Workout workout = 1;

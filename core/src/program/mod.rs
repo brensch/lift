@@ -139,6 +139,11 @@ pub struct ExerciseDef {
     /// Its own scheme, over its class's.
     #[serde(default, skip_serializing_if = "crate::is_default")]
     pub scheme: Option<String>,
+    /// Made by an import for an exercise none of the lifts was, and not yet
+    /// looked at: the person, or their assistant, says whether it is one of
+    /// the other lifts or a lift of its own (`Call::sort_exercise`).
+    #[serde(default, skip_serializing_if = "crate::is_default")]
+    pub unsorted: bool,
 }
 
 /// What a lift's number counts.
@@ -881,6 +886,7 @@ fn unknown_exercise() -> &'static ExerciseDef {
         per_side: false,
         tempo: String::new(),
         scheme: None,
+        unsorted: false,
     })
 }
 

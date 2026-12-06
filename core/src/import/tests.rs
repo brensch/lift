@@ -2,7 +2,7 @@ use super::*;
 use crate::account::Account;
 use crate::api::Call;
 use crate::events::Event;
-use crate::pb::{ImportFileRequest, PreviewImportRequest, WeightUnit};
+use crate::pb::{ImportFileRequest, PreviewImportRequest, SortExerciseRequest, WeightUnit};
 
 /// Strong, as an iPhone writes it: no units, durations in words, a warmup,
 /// a rest timer row and a note row, an exercise of its own.
@@ -114,6 +114,21 @@ fn strong_since_2025() {
     // 19:06:31 at -08:00 is 03:06:31 UTC the next day.
     assert_eq!(plank.start, 1_542_164_791_000);
     assert_eq!(plank.rows[0].seconds, 108);
+}
+
+/// Names Strong uses that are a built-in lift.
+#[test]
+fn strongs_other_names_for_presses() {
+    let p = Program::builtin();
+    let reps = LiftMeasure::Reps;
+    assert_eq!(
+        match_exercise(&p, "Strict Military Press (Barbell)", reps).as_deref(),
+        Some("overhead_press")
+    );
+    assert_eq!(
+        match_exercise(&p, "Seated Overhead Press (Dumbbell)", reps).as_deref(),
+        Some("dumbbell_shoulder_press")
+    );
 }
 
 #[test]
@@ -354,6 +369,116 @@ fn import_through_the_api() {
     let done = call(&mut account, 3).import_file(request).unwrap();
     assert_eq!((done.workouts, done.already_here), (0, 2));
     assert_eq!(account.workouts.len(), 2);
+}
+
+/// The STRONG export brought in with the landmine press as a lift of its
+/// own: the account, and every event it took.
+fn with_landmine() -> (Account, Vec<Event>, String) {
+    let mut account = Account::default();
+    let preview = call(&mut account, 0)
+        .view()
+        .preview_import(PreviewImportRequest {
+            csv: STRONG.into(),
+            unit: WeightUnit::Lb as i32,
+            utc_offset_seconds: 0,
+        })
+        .unwrap();
+    let landmine = preview.exercises[2].draft.clone().unwrap();
+    let mut chosen: HashMap<String, String> = preview
+        .exercises
+        .iter()
+        .filter(|e| !e.exercise.is_empty())
+        .map(|e| (e.name.clone(), e.exercise.clone()))
+        .collect();
+    chosen.insert("Landmine Press".into(), landmine.key.clone());
+    let mut c = call(&mut account, 1);
+    c.import_file(ImportFileRequest {
+        csv: STRONG.into(),
+        unit: WeightUnit::Lb as i32,
+        utc_offset_seconds: 0,
+        exercises: chosen,
+        new_exercises: vec![landmine.clone()],
+    })
+    .unwrap();
+    let events = std::mem::take(&mut c.events);
+    (account, events, landmine.key)
+}
+
+fn fold(events: &[Event]) -> Account {
+    let mut account = Account::default();
+    for (i, e) in events.iter().enumerate() {
+        let mut e = e.clone();
+        e.seq = i as i64 + 1;
+        account.apply(&e).unwrap();
+    }
+    account
+}
+
+/// An import's own lift is held until sorted; kept, it is held no more.
+#[test]
+fn an_imported_lift_kept_as_its_own() {
+    let (mut account, mut events, key) = with_landmine();
+    assert!(account.program.exercise(&key).unwrap().unsorted);
+    let listed = call(&mut account, 2).view().list_exercises();
+    assert!(listed.exercises.iter().any(|e| e.key == key && e.unsorted));
+    assert!(!listed
+        .exercises
+        .iter()
+        .any(|e| e.key == "squat" && e.unsorted));
+    let mut c = call(&mut account, 3);
+    let done = c
+        .sort_exercise(SortExerciseRequest {
+            exercise: key.clone(),
+            into: String::new(),
+        })
+        .unwrap();
+    events.append(&mut c.events);
+    assert_eq!(done.workouts, 0);
+    assert!(!account.program.exercise(&key).unwrap().unsorted);
+    assert!(!fold(&events).program.exercise(&key).unwrap().unsorted);
+}
+
+/// Sorted into another lift, its workouts count for that lift, on every
+/// phone that folds them, and it leaves the program.
+#[test]
+fn an_imported_lift_sorted_into_another() {
+    let (mut account, mut events, key) = with_landmine();
+    let before = account.workouts.len();
+    let sets = account.workouts[0].completed_sets.len();
+    let mut c = call(&mut account, 2);
+    let done = c
+        .sort_exercise(SortExerciseRequest {
+            exercise: key.clone(),
+            into: "overhead_press".into(),
+        })
+        .unwrap();
+    events.append(&mut c.events);
+    assert_eq!(done.workouts, 1);
+    for account in [&account, &fold(&events)] {
+        assert!(!account.program.knows(&key));
+        assert_eq!(account.workouts.len(), before);
+        let push = &account.workouts[0];
+        assert_eq!(push.workout.name, "Push, heavy");
+        assert!(!push.proposed_sets.iter().any(|s| s.exercise == key));
+        let pressed: Vec<_> = push
+            .proposed_sets
+            .iter()
+            .filter(|s| s.exercise == "overhead_press")
+            .collect();
+        assert_eq!(pressed.len(), 1);
+        assert_eq!(pressed[0].target_weight, 70.0);
+        assert_eq!(push.completed_sets.len(), sets);
+        assert!(!account.exercises_used().contains(&key));
+    }
+    // A lift that counts something else isn't it; nor is one not there.
+    let (mut account, _, key) = with_landmine();
+    assert!(call(&mut account, 4)
+        .sort_exercise(SortExerciseRequest {
+            exercise: key.clone(),
+            into: "nope".into(),
+        })
+        .is_err());
+    assert!(account.program.knows(&key));
 }
 
 #[test]

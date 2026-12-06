@@ -865,7 +865,11 @@ impl<'a> Call<'a> {
                         draft.key
                     )));
                 }
-                program.exercises.push(import::exercise_from_draft(draft));
+                // Held for the person (or an assistant) to sort out: one of
+                // their lifts after all, or a lift of its own.
+                let mut lift = import::exercise_from_draft(draft);
+                lift.unsorted = true;
+                program.exercises.push(lift);
             }
             let note = format!("Lifts from {}", export.source.name());
             let problems = self.record_program(program, AUTHOR_APP, &note)?;
@@ -896,6 +900,121 @@ impl<'a> Call<'a> {
             sets,
             already_here,
         })
+    }
+
+    /// A lift an import made of its own, sorted out. With no `into` it
+    /// stays a lift of its own and is no longer held. With `into`, it was
+    /// that lift all along: each finished workout with it is recorded again
+    /// (thrown away, then brought back whole as `HistoryImported`, so every
+    /// app folds it) with its sets as `into`'s, and it leaves the program.
+    /// Refused, recording nothing, for a lift that counts something else,
+    /// is in the workout under way, or that the program can't do without.
+    pub fn sort_exercise(
+        &mut self,
+        req: SortExerciseRequest,
+    ) -> Result<SortExerciseResponse, CoreError> {
+        let program = self.account.program.clone();
+        let index = program
+            .exercises
+            .iter()
+            .position(|e| e.key == req.exercise)
+            .ok_or_else(|| CoreError::NotFound(format!("no lift {:?}", req.exercise)))?;
+        let lift = &program.exercises[index];
+        let into = req.into.trim();
+        let mut next = (*program).clone();
+        if into.is_empty() {
+            if !lift.unsorted {
+                return Ok(SortExerciseResponse { workouts: 0 });
+            }
+            next.exercises[index].unsorted = false;
+            let note = format!("{} is a lift of its own", lift.name);
+            self.program_or_refused(next, &note)?;
+            return Ok(SortExerciseResponse { workouts: 0 });
+        }
+        let target = program
+            .exercises
+            .iter()
+            .find(|e| e.key == into && e.key != lift.key)
+            .ok_or_else(|| CoreError::InvalidArgument(format!("no other lift {into:?}")))?;
+        if target.measure != lift.measure {
+            return Err(CoreError::InvalidArgument(format!(
+                "{} and {} count different things",
+                lift.name, target.name
+            )));
+        }
+        let key = lift.key.clone();
+        let uses = |r: &WorkoutRecord| r.proposed_sets.iter().any(|s| s.exercise == key);
+        if self
+            .account
+            .workouts
+            .iter()
+            .any(|r| r.workout.ended_at_ms == 0 && uses(r))
+        {
+            return Err(CoreError::InvalidArgument(format!(
+                "{} is in the workout under way: sort it once it ends",
+                lift.name
+            )));
+        }
+        if self.account.overrides.contains_key(&key)
+            || self.account.starting_weights.contains_key(&key)
+        {
+            return Err(CoreError::InvalidArgument(format!(
+                "{} has a weight of its own set: sort it in its lift's page",
+                lift.name
+            )));
+        }
+        next.exercises.remove(index);
+        // The program without it, checked against the workouts as they will
+        // be, before anything is recorded.
+        let mut used = self.account.exercises_used();
+        used.remove(&key);
+        let mut problems = program::check(&next);
+        problems.extend(program::validate_for_account(&next, &used));
+        if let Some(p) = problems.iter().find(|p| p.error) {
+            return Err(CoreError::InvalidArgument(format!(
+                "{}: {}",
+                p.path, p.message
+            )));
+        }
+        let moved: Vec<ImportedWorkout> = self
+            .account
+            .workouts
+            .iter()
+            .filter(|r| uses(r))
+            .map(|r| import::renamed(r, &key, &target.key))
+            .collect();
+        for workout in &moved {
+            self.record(Fact::WorkoutDiscarded(WorkoutDiscarded {
+                workout_id: workout
+                    .workout
+                    .as_ref()
+                    .map(|w| w.id.clone())
+                    .unwrap_or_default(),
+            }))?;
+        }
+        for chunk in moved.chunks(import::WORKOUTS_PER_EVENT) {
+            self.record(Fact::HistoryImported(HistoryImported {
+                workouts: chunk.to_vec(),
+                starting_weights: Vec::new(),
+            }))?;
+        }
+        let note = format!("{} is {}", lift.name, target.name);
+        self.program_or_refused(next, &note)?;
+        Ok(SortExerciseResponse {
+            workouts: moved.len() as i32,
+        })
+    }
+
+    /// `program` recorded as the app's, or the first error it has.
+    fn program_or_refused(&mut self, program: Program, note: &str) -> Result<(), CoreError> {
+        let problems = self.record_program(program, AUTHOR_APP, note)?;
+        match problems.iter().find(|p| p.error) {
+            Some(p) => Err(CoreError::InvalidArgument(format!(
+                "{}: {}",
+                p.path, p.message
+            ))),
+            None => Ok(()),
+        }
     }
 
     // ── Body weight ──
@@ -1806,6 +1925,7 @@ pub fn exercise_info(program: &Program, e: &crate::program::ExerciseDef) -> Exer
         per_side: e.per_side,
         builtin: Program::builtin().knows(&e.key),
         one_dumbbell: program.one_dumbbell(&e.key),
+        unsorted: e.unsorted,
     }
 }
 
@@ -1984,6 +2104,7 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "ResetProgram" => reset_program,
             "AnswerSuggestion" => answer_suggestion,
             "RecordBodyWeight" => record_body_weight,
+            "SortExercise" => sort_exercise,
         }
         reads {
             "GetWorkout" => get_workout,

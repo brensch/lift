@@ -1,8 +1,10 @@
 import 'package:file_selector/file_selector.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../gen/copy.dart';
+import '../logic/exercises.dart' show unsortedLifts;
 import '../providers/auth_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/workout_provider.dart';
@@ -113,6 +115,8 @@ class _YourDataScreenState extends State<YourDataScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // The Sort row comes and goes with the lifts waiting.
+    context.watch<WorkoutProvider>();
     final c = copy.yourData;
     return Scaffold(
       appBar: AppBar(title: PageTitle(c.title)),
@@ -139,6 +143,16 @@ class _YourDataScreenState extends State<YourDataScreen> {
             onTap: _busy ? null : _import,
           ),
           FlatHeading(c.otherHeading),
+          if (unsortedLifts.isNotEmpty)
+            FlatRow(
+              icon: AppIcons.history,
+              label: c.sortRow,
+              subtitle: c.sortRowSub.replaceAll(
+                '{n}',
+                '${unsortedLifts.length}',
+              ),
+              onTap: () => context.push('/data/sort'),
+            ),
           _About(c.otherBody),
           FlatRow(
             icon: AppIcons.history,

@@ -748,6 +748,12 @@ const ALIASES: &[(&str, Option<EquipmentStyle>, &str)] = {
             "dumbbell_shoulder_press",
         ),
         ("military press", None, "overhead_press"),
+        ("strict military press", None, "overhead_press"),
+        (
+            "seated overhead press",
+            Some(Dumbbell),
+            "dumbbell_shoulder_press",
+        ),
         ("strict press", None, "overhead_press"),
         ("arnold press", None, "arnold_press"),
         ("bent over row", Some(Dumbbell), "dumbbell_row"),
@@ -1292,6 +1298,31 @@ pub fn exercise_from_draft(draft: &ExerciseDraft) -> ExerciseDef {
         per_side: draft.per_side,
         tempo: String::new(),
         scheme: None,
+        unsorted: false,
+    }
+}
+
+/// A finished workout as it would be brought in whole, with `from`'s sets
+/// and plan as `into`'s.
+pub fn renamed(record: &WorkoutRecord, from: &str, into: &str) -> ImportedWorkout {
+    let mut proposed_sets = record.proposed_sets.clone();
+    for set in &mut proposed_sets {
+        if set.exercise == from {
+            set.exercise = into.to_string();
+        }
+    }
+    let mut exercise_logs = record.exercise_logs.clone();
+    for log in &mut exercise_logs {
+        if let Some(decision) = log.decision.as_mut().filter(|d| d.exercise == from) {
+            decision.exercise = into.to_string();
+        }
+    }
+    ImportedWorkout {
+        workout: Some(record.workout.clone()),
+        proposed_sets,
+        completed_sets: record.completed_sets.clone(),
+        heart_rate: record.heart_rate.clone(),
+        exercise_logs,
     }
 }
 

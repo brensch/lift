@@ -3744,6 +3744,7 @@ mod programs {
             per_side: false,
             tempo: String::new(),
             scheme: None,
+            unsorted: false,
         }
     }
 

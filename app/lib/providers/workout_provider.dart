@@ -992,6 +992,14 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     await refreshHome();
   }
 
+  /// An imported lift sorted out (see [WorkoutService.sortExercise]),
+  /// then Home planned again.
+  Future<int> sortExercise(String exercise, String into) async {
+    final moved = await _service.sortExercise(exercise, into);
+    await refreshHome();
+    return moved;
+  }
+
   /// Create or update [template], one of the program's workouts.
   Future<void> saveTemplate(WorkoutTemplate template) async {
     await _service.saveTemplate(template);
