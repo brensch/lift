@@ -18,3 +18,4 @@
 - A StrongLifts import asks what unit its weights are in: StrongLifts labels them kilograms even when they're pounds.
 - Slide a finger along a lift's chart to see each session's estimated max and heaviest set; move it with two fingers, pinching to zoom.
 - When an import asks what unit its weights are in, each choice shows what your heaviest set would come in as.
+- Every import now asks what unit its weights are in, set to what the file says, with your heaviest set under each choice: a file can say the wrong one.

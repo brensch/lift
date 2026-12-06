@@ -852,7 +852,7 @@ impl<'a> Call<'a> {
     pub fn import_file(&mut self, req: ImportFileRequest) -> Result<ImportFileResponse, CoreError> {
         let export = import::read(
             &req.csv,
-            unit_from_proto(req.unit),
+            import_weights(req.unit, req.unit_chosen),
             req.utc_offset_seconds.into(),
         )
         .map_err(|e| CoreError::InvalidArgument(e.0))?;
@@ -871,7 +871,7 @@ impl<'a> Call<'a> {
                 lift.unsorted = true;
                 program.exercises.push(lift);
             }
-            let note = format!("Lifts from {}", export.source.name());
+            let note = format!("Lifts from {}", export.source.name);
             let problems = self.record_program(program, AUTHOR_APP, &note)?;
             if let Some(p) = problems.iter().find(|p| p.error) {
                 return Err(CoreError::InvalidArgument(format!(
@@ -1680,7 +1680,7 @@ impl<'a> View<'a> {
     ) -> Result<PreviewImportResponse, CoreError> {
         let export = import::read(
             &req.csv,
-            unit_from_proto(req.unit),
+            import_weights(req.unit, req.unit_chosen),
             req.utc_offset_seconds.into(),
         )
         .map_err(|e| CoreError::InvalidArgument(e.0))?;
@@ -2399,4 +2399,15 @@ fn number_changes(before: &Program, after: &Program) -> Vec<NumberChange> {
     walk("", &strip(before), &strip(after), &mut out);
     out.truncate(20);
     out
+}
+
+/// How an import request reads an export's weights: in `unit` whatever
+/// the file says when the person picked it, else as the file says.
+fn import_weights(unit: i32, chosen: bool) -> import::Weights {
+    let unit = unit_from_proto(unit);
+    if chosen {
+        import::Weights::In(unit)
+    } else {
+        import::Weights::AsStated(unit)
+    }
 }

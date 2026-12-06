@@ -1540,6 +1540,8 @@ app_import:
   unit_heading: Its weights are in
   unit_lb: Pounds
   unit_kg: Kilograms
+  # The unit the file says its weights are in. Placeholder.
+  unit_stated: "{unit} (the file says)"
   # Under each unit: the file's heaviest set were it in that unit, in the
   # app's unit, so the wrong one looks wrong. Placeholder.
   unit_heaviest: "Heaviest set: {exercise} {weight} × {reps}"

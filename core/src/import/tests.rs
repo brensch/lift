@@ -1,8 +1,11 @@
+use super::formats::strong::zone_offset;
 use super::*;
 use crate::account::Account;
 use crate::api::Call;
 use crate::events::Event;
-use crate::pb::{ImportFileRequest, PreviewImportRequest, SortExerciseRequest, WeightUnit};
+use crate::pb::{
+    ImportFileRequest, MuscleWeight, PreviewImportRequest, SortExerciseRequest, WeightUnit,
+};
 
 /// Strong, as an iPhone writes it: no units, durations in words, a warmup,
 /// a rest timer row and a note row, an exercise of its own.
@@ -63,9 +66,9 @@ fn times_as_the_exports_write_them() {
 
 #[test]
 fn strong_reads() {
-    let export = read(STRONG, lb(), 0).unwrap();
-    assert_eq!(export.source, Source::Strong);
-    assert!(!export.unit_given);
+    let export = read(STRONG, Weights::AsStated(lb()), 0).unwrap();
+    assert_eq!(export.source.key, "strong");
+    assert!(export.stated_unit.is_none());
     assert_eq!(export.sessions.len(), 2);
     let push = &export.sessions[0];
     assert_eq!(push.name, "Push, heavy");
@@ -82,8 +85,8 @@ fn strong_reads() {
 fn strong_on_android_and_with_units() {
     let csv = "Date;Workout Name;Duration (sec);Exercise Name;Set Order;Weight (kg);Reps;Distance (m);Seconds;Notes;Workout Notes;RPE\n\
                2024-03-04 18:00:00;Push;3900;Bench Press (Barbell);1;100;5;0;0;;;\n";
-    let export = read(csv, lb(), 0).unwrap();
-    assert!(export.unit_given);
+    let export = read(csv, Weights::AsStated(lb()), 0).unwrap();
+    assert!(export.stated_unit.is_some());
     let s = &export.sessions[0];
     assert_eq!(s.end - s.start, 3_900_000);
     assert!((s.rows[0].weight_lb - 220.462).abs() < 0.01);
@@ -98,9 +101,9 @@ fn strong_since_2025() {
                2018-08-22 01:28:49,America/Los_Angeles (-07:00) [device],Back and Biceps,3027,A,Deadlift (Barbell),1,176.37,5,,,,120,,On machine\r\n\
                2018-11-13 19:06:31,America/Los_Angeles (-08:00) [device],Evening Workout,4054,,Plank,1,,,,,108,,,\r\n";
     // The phone's own offset is not the one used.
-    let export = read(csv, AppWeightUnit::Kg, 3600).unwrap();
-    assert_eq!(export.source, Source::Strong);
-    assert!(export.unit_given);
+    let export = read(csv, Weights::AsStated(AppWeightUnit::Kg), 3600).unwrap();
+    assert_eq!(export.source.key, "strong");
+    assert!(export.stated_unit.is_some());
     assert_eq!(export.sessions.len(), 2);
     let back = &export.sessions[0];
     assert_eq!(back.name, "Back and Biceps");
@@ -144,10 +147,10 @@ Date (yyyy/mm/dd),Workout,Workout Name,Program Name,Body Weight (KG),Exercise,Se
 
 #[test]
 fn stronglifts_reads() {
-    let export = read(STRONGLIFTS, lb(), 0).unwrap();
-    assert_eq!(export.source, Source::StrongLifts);
+    let export = read(STRONGLIFTS, Weights::AsStated(lb()), 0).unwrap();
+    assert_eq!(export.source.key, "stronglifts");
     // Its header says KG whatever the weights are: the person says.
-    assert!(!export.unit_given);
+    assert!(export.stated_unit.is_none());
     assert!(export.problems.is_empty(), "{:?}", export.problems);
     assert_eq!(export.sessions.len(), 2);
     let a = &export.sessions[0];
@@ -160,8 +163,8 @@ fn stronglifts_reads() {
     assert!(a.rows.iter().all(|r| r.exercise != "Dips"));
     assert_eq!(a.rows[0].exercise, "Squat");
     assert_eq!(a.rows[0].weight_lb, 145.0);
-    let kg = read(STRONGLIFTS, AppWeightUnit::Kg, 0).unwrap();
-    assert!((kg.sessions[0].rows[0].weight_lb - 145.0 * KG_LB).abs() < 0.01);
+    let kg = read(STRONGLIFTS, Weights::AsStated(AppWeightUnit::Kg), 0).unwrap();
+    assert!((kg.sessions[0].rows[0].weight_lb - 145.0 * AppWeightUnit::Kg.to_lb(1.0)).abs() < 0.01);
     let reps: Vec<i32> = a.rows[5..].iter().map(|r| r.reps).collect();
     assert_eq!(reps, [5, 5, 5, 4, 3]);
     let b = &export.sessions[1];
@@ -197,6 +200,48 @@ fn stronglifts_names() {
     assert_eq!(singular("Overhead Press"), "Overhead Press");
 }
 
+/// Each app's export is read by its own format and no other's, and no
+/// two formats share a key.
+#[test]
+fn each_export_is_its_own_apps() {
+    for (csv, key) in [
+        (STRONG, "strong"),
+        (HEVY, "hevy"),
+        (STRONGLIFTS, "stronglifts"),
+    ] {
+        let header: Vec<String> = parse_csv(csv, ',')[0]
+            .iter()
+            .map(|h| h.trim().to_string())
+            .collect();
+        let columns = Columns::new(&header);
+        let readers: Vec<&str> = formats::FORMATS
+            .iter()
+            .filter(|f| f.reads(&columns))
+            .map(|f| f.source().key)
+            .collect();
+        assert_eq!(readers, [key]);
+    }
+    let mut keys: Vec<&str> = formats::FORMATS.iter().map(|f| f.source().key).collect();
+    keys.sort_unstable();
+    keys.dedup();
+    assert_eq!(keys.len(), formats::FORMATS.len());
+}
+
+/// What the file says is only what the weights start in: the person's
+/// pick holds over it, as for Hevy's kilograms read as pounds.
+#[test]
+fn the_unit_picked_holds_over_the_files() {
+    let stated = read(HEVY, Weights::AsStated(lb()), 0).unwrap();
+    assert_eq!(stated.stated_unit, Some(AppWeightUnit::Kg));
+    assert_eq!(stated.unit, AppWeightUnit::Kg);
+    let bench = |e: &Export| e.sessions[0].rows[1].weight_lb;
+    assert!((bench(&stated) - 100.0 * AppWeightUnit::Kg.to_lb(1.0)).abs() < 0.01);
+    let picked = read(HEVY, Weights::In(lb()), 0).unwrap();
+    assert_eq!(picked.stated_unit, Some(AppWeightUnit::Kg));
+    assert_eq!(picked.unit, AppWeightUnit::Lb);
+    assert_eq!(bench(&picked), 100.0);
+}
+
 #[test]
 fn strong_zone_offsets() {
     assert_eq!(
@@ -210,9 +255,9 @@ fn strong_zone_offsets() {
 
 #[test]
 fn hevy_reads() {
-    let export = read(HEVY, lb(), 0).unwrap();
-    assert_eq!(export.source, Source::Hevy);
-    assert!(export.unit_given);
+    let export = read(HEVY, Weights::AsStated(lb()), 0).unwrap();
+    assert_eq!(export.source.key, "hevy");
+    assert!(export.stated_unit.is_some());
     let s = &export.sessions[0];
     assert_eq!(s.end - s.start, 67 * 60_000);
     assert_eq!(s.rows.len(), 5);
@@ -224,11 +269,11 @@ fn hevy_reads() {
 
 #[test]
 fn not_an_export() {
-    assert!(read("", lb(), 0).is_err());
-    assert!(read("a,b,c\n1,2,3\n", lb(), 0).is_err());
+    assert!(read("", Weights::AsStated(lb()), 0).is_err());
+    assert!(read("a,b,c\n1,2,3\n", Weights::AsStated(lb()), 0).is_err());
     let only_bad =
         "Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps\nnope,A,1h,Squat,1,100,5\n";
-    let err = read(only_bad, lb(), 0).unwrap_err();
+    let err = read(only_bad, Weights::AsStated(lb()), 0).unwrap_err();
     assert!(err.0.contains("line 2"), "{err:?}");
 }
 
@@ -343,6 +388,7 @@ fn import_through_the_api() {
             csv: STRONG.into(),
             unit: WeightUnit::Lb as i32,
             utc_offset_seconds: 0,
+            unit_chosen: false,
         })
         .unwrap();
     assert_eq!(preview.source, "strong");
@@ -383,6 +429,7 @@ fn import_through_the_api() {
         csv: STRONG.into(),
         unit: WeightUnit::Lb as i32,
         utc_offset_seconds: 0,
+        unit_chosen: false,
         exercises: chosen,
         new_exercises: vec![landmine.clone()],
     };
@@ -426,6 +473,7 @@ fn import_through_the_api() {
             csv: STRONG.into(),
             unit: WeightUnit::Lb as i32,
             utc_offset_seconds: 0,
+            unit_chosen: false,
         })
         .unwrap();
     assert_eq!(preview.workouts, 0);
@@ -447,6 +495,7 @@ fn with_landmine() -> (Account, Vec<Event>, String) {
             csv: STRONG.into(),
             unit: WeightUnit::Lb as i32,
             utc_offset_seconds: 0,
+            unit_chosen: false,
         })
         .unwrap();
     let landmine = preview.exercises[2].draft.clone().unwrap();
@@ -462,6 +511,7 @@ fn with_landmine() -> (Account, Vec<Event>, String) {
         csv: STRONG.into(),
         unit: WeightUnit::Lb as i32,
         utc_offset_seconds: 0,
+        unit_chosen: false,
         exercises: chosen,
         new_exercises: vec![landmine.clone()],
     })
@@ -572,6 +622,7 @@ fn a_new_lift_with_an_error_records_nothing() {
         csv: STRONG.into(),
         unit: WeightUnit::Lb as i32,
         utc_offset_seconds: 0,
+        unit_chosen: false,
         exercises: [("Landmine Press".to_string(), bad.key.clone())].into(),
         new_exercises: vec![bad],
     });
@@ -590,6 +641,7 @@ fn stronglifts_through_the_api() {
             csv: STRONGLIFTS.into(),
             unit: WeightUnit::Lb as i32,
             utc_offset_seconds: 0,
+            unit_chosen: false,
         })
         .unwrap();
     assert_eq!(preview.source, "stronglifts");
@@ -604,9 +656,34 @@ fn stronglifts_through_the_api() {
             csv: STRONGLIFTS.into(),
             unit: WeightUnit::Kg as i32,
             utc_offset_seconds: 0,
+            unit_chosen: false,
         })
         .unwrap();
     assert_eq!(kg.heaviest_weight, 155.0);
+    // Picked, the unit holds and the preview says it.
+    assert_eq!(preview.unit, WeightUnit::Lb as i32);
+    let chosen = call(&mut account, 2)
+        .view()
+        .preview_import(PreviewImportRequest {
+            csv: HEVY.into(),
+            unit: WeightUnit::Lb as i32,
+            utc_offset_seconds: 0,
+            unit_chosen: true,
+        })
+        .unwrap();
+    assert!(chosen.unit_given);
+    assert_eq!(chosen.unit, WeightUnit::Lb as i32);
+    assert_eq!(chosen.heaviest_weight, 100.0);
+    let stated = call(&mut account, 3)
+        .view()
+        .preview_import(PreviewImportRequest {
+            csv: HEVY.into(),
+            unit: WeightUnit::Lb as i32,
+            utc_offset_seconds: 0,
+            unit_chosen: false,
+        })
+        .unwrap();
+    assert_eq!(stated.unit, WeightUnit::Kg as i32);
     let matched: Vec<(&str, &str)> = preview
         .exercises
         .iter()

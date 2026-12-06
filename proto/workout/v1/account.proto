@@ -35,6 +35,9 @@ message PreviewImportRequest {
   // The phone's offset from UTC, in seconds east: exports write local
   // times.
   int32 utc_offset_seconds = 3;
+  // The person picked `unit`: the weights are in it, whatever the file
+  // says.
+  bool unit_chosen = 4;
 }
 
 message PreviewImportResponse {
@@ -58,6 +61,9 @@ message PreviewImportResponse {
   string heaviest_exercise = 10;
   float heaviest_weight = 11;
   int32 heaviest_reps = 12;
+  // The unit its weights were read in: the one picked, or the one the
+  // file says, or `unit`.
+  WeightUnit unit = 13;
 }
 
 message ImportedExercise {
@@ -96,6 +102,8 @@ message ImportFileRequest {
   map<string, string> exercises = 4;
   // Lifts of the account's own to add first.
   repeated ExerciseDraft new_exercises = 5;
+  // As in PreviewImportRequest: `unit` holds whatever the file says.
+  bool unit_chosen = 6;
 }
 
 message ImportFileResponse {
