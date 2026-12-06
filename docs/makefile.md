@@ -171,7 +171,13 @@ uploading to the stores is tag-driven CI — [`releasing.md`](releasing.md).
 
 `run-wear`, `run-wear-logs`, `run-wear-debug`, `build-wear-release`,
 `deploy-wear` (never uninstalls, like `deploy-android`), `android-wear-avd-create`, `android-wear-emulator-start`,
-`android-wear-run-emulator`, `android-wear-pairing-notes`; and on macOS
+`android-wear-run-emulator`, `android-wear-pairing-notes`; the Wear rig
+(a phone and a watch emulator with the debug apps talking, heart rate and
+Health Connect checks: `wear-rig-start`, `wear-rig-login`,
+`wear-rig-workout`, `wear-rig-hr`, `wear-rig-health-check` (`KILL=1` for
+the killed-mid-save check), `wear-rig-kill-check`, `wear-rig-screenshot`,
+`wear-rig-status`, `wear-rig-stop`; see "Wear rig" in
+[`android_dev.md`](android_dev.md)); and on macOS
 `watch-setup`, `watch-build`, `watch-build-release`,
 `watch-sim`, `watch-sim-list`.
 

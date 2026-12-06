@@ -30,6 +30,9 @@ object WearBridgeManager {
     const val WEAR_TO_PHONE_CLOCK_SYNC_PATH = "/schlift/wear/clock_sync"
     const val WEAR_TO_PHONE_SNAPSHOT_REQUEST_PATH = "/schlift/wear/snapshot_request"
     const val WEAR_APP_CAPABILITY = "lift_wear_companion"
+
+    /** The watch's node id in messages the debug relay brings. */
+    const val RELAY_NODE_ID = "debug-relay"
     private const val WATCH_UI_HEARTBEAT_TTL_MS = 8_000L
 
     // The backlog held for a Dart listener is bounded: a watch (or anything
@@ -55,6 +58,16 @@ object WearBridgeManager {
     // thread: one lock keeps a message from landing in a queue just flushed.
     private val sinkLock = Any()
 
+    /**
+     * Stands in for Play Services' Data Layer while it is set: the emulator
+     * test rig's relay (src/debug, DebugWearRelay.kt) sets it, and a script
+     * on the computer carries each message to the watch emulator. Only the
+     * debug build has code that sets it, so a release build always sends
+     * through the Data Layer.
+     */
+    @Volatile
+    var relay: ((path: String, bytes: ByteArray) -> Unit)? = null
+
     fun setIntentSink(sink: EventChannel.EventSink?) {
         synchronized(sinkLock) {
             intentSinkRef.set(sink)
@@ -78,6 +91,10 @@ object WearBridgeManager {
         bytes: ByteArray,
     ) {
         lastSnapshotBytes.set(bytes)
+        relay?.let {
+            it(PHONE_TO_WEAR_SNAPSHOT_PATH, bytes)
+            return
+        }
         scope.launch {
             val nodeClient = Wearable.getNodeClient(context)
             val messageClient = Wearable.getMessageClient(context)
@@ -104,6 +121,10 @@ object WearBridgeManager {
     }
 
     suspend fun requestWatchAppOpen(context: Context): Int {
+        relay?.let {
+            it(PHONE_TO_WEAR_LAUNCH_PATH, ByteArray(0))
+            return 1
+        }
         val nodeClient = Wearable.getNodeClient(context)
         val messageClient = Wearable.getMessageClient(context)
         val nodes = runCatching { nodeClient.connectedNodes.await() }.getOrDefault(emptyList())
@@ -121,16 +142,19 @@ object WearBridgeManager {
     }
 
     suspend fun requestWatchClockSync(context: Context): Map<String, Long>? {
-        val nodeClient = Wearable.getNodeClient(context)
-        val messageClient = Wearable.getMessageClient(context)
-        val nodes = runCatching { nodeClient.connectedNodes.await() }.getOrDefault(emptyList())
-        val node = nodes.firstOrNull() ?: return null
+        val nodeId =
+            if (relay != null) {
+                RELAY_NODE_ID
+            } else {
+                val nodes = runCatching { Wearable.getNodeClient(context).connectedNodes.await() }.getOrDefault(emptyList())
+                nodes.firstOrNull()?.id ?: return null
+            }
         val requestId = System.currentTimeMillis().toString()
         val deferred = CompletableDeferred<Long>()
         pendingClockSyncs[requestId] = deferred
         val sentAtMs = System.currentTimeMillis()
         return try {
-            messageClient.sendMessage(node.id, PHONE_TO_WEAR_CLOCK_SYNC_PATH, requestId.toByteArray()).await()
+            sendTo(context, nodeId, PHONE_TO_WEAR_CLOCK_SYNC_PATH, requestId.toByteArray())
             val watchTimeMs = withTimeoutOrNull(3000) { deferred.await() } ?: return null
             val receivedAtMs = System.currentTimeMillis()
             mapOf(
@@ -144,6 +168,7 @@ object WearBridgeManager {
     }
 
     suspend fun isWatchAppAvailable(context: Context): Boolean {
+        if (relay != null) return true
         val capabilityClient = Wearable.getCapabilityClient(context)
         val capability =
             runCatching {
@@ -176,10 +201,7 @@ object WearBridgeManager {
             val snapshotBytes = lastSnapshotBytes.get() ?: return
             scope.launch {
                 runCatching {
-                    Wearable
-                        .getMessageClient(context)
-                        .sendMessage(sourceNodeId, PHONE_TO_WEAR_SNAPSHOT_PATH, snapshotBytes)
-                        .await()
+                    sendTo(context, sourceNodeId, PHONE_TO_WEAR_SNAPSHOT_PATH, snapshotBytes)
                 }.onFailure { Log.e("SchliftWearBridge", "Failed snapshot reply to node=$sourceNodeId", it) }
             }
             return
@@ -222,6 +244,24 @@ object WearBridgeManager {
         }
     }
 
+    /** One message to one watch, through the relay while it is set. */
+    private suspend fun sendTo(
+        context: Context,
+        nodeId: String,
+        path: String,
+        bytes: ByteArray,
+    ) {
+        val relay = relay
+        if (relay != null) {
+            relay(path, bytes)
+            return
+        }
+        Wearable
+            .getMessageClient(context)
+            .sendMessage(nodeId, path, bytes)
+            .await()
+    }
+
     private fun sendSensorBatchAck(
         context: Context,
         sourceNodeId: String,
@@ -235,12 +275,7 @@ object WearBridgeManager {
                 .setWorkoutId(batch.workoutId)
                 .build()
         scope.launch {
-            runCatching {
-                Wearable
-                    .getMessageClient(context)
-                    .sendMessage(sourceNodeId, PHONE_TO_WEAR_SENSOR_BATCH_ACK_PATH, ack.toByteArray())
-                    .await()
-            }.onFailure {
+            runCatching { sendTo(context, sourceNodeId, PHONE_TO_WEAR_SENSOR_BATCH_ACK_PATH, ack.toByteArray()) }.onFailure {
                 Log.e("SchliftWearBridge", "Failed sensor batch ack id=${batch.batchId}", it)
             }
         }

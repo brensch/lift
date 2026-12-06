@@ -92,17 +92,11 @@ android-wear-pairing-notes:
 	@printf '%s\n' \
 		'Wear OS emulator pairing status:' \
 		'' \
-		'- Yes, Android supports pairing a Wear emulator with a phone device/emulator.' \
-		'- Current Android docs require a phone on Android 11+ with the Google Play Store' \
-		'  for the Wear OS emulator pairing assistant.' \
-		'- This repo can create:' \
-		'    make android-phone-play-avd-create' \
-		'    make android-wear-avd-create' \
-		'- To pair those two AVDs, use Android Studio Device Manager -> Pair Wearable.' \
-		'  Android Studio is not installed in this WSL environment right now.' \
-		'- Command-line-only automation can still boot both emulators, install both APKs,' \
-		'  screenshot them, and tap/type through adb. It does not establish the official' \
-		'  Google Play Services Wear node connection by itself.' \
+		'- Pairing a Wear emulator to a phone emulator needs the Wear OS companion' \
+		'  app on the phone, from the Play Store, so a Google account.' \
+		'- The Wear rig needs neither: the debug builds carry a relay that stands in' \
+		'  for the Play Services Data Layer. make wear-rig-start, and "Wear rig" in' \
+		'  docs/android_dev.md.' \
 		'- For a physical watch, use wireless debugging:' \
 		'    adb pair <watch_ip>:<pair_port>' \
 		'    adb connect <watch_ip>:<debug_port>' \
