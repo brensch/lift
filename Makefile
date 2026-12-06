@@ -118,6 +118,7 @@ include make/app.mk
 include make/android-emulator.mk
 include make/store.mk
 include make/wear.mk
+include make/wear-rig.mk
 include make/watch.mk
 include make/release.mk
 include make/proto.mk

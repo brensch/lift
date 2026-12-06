@@ -17,11 +17,25 @@ object WearTransport {
     const val WEAR_TO_PHONE_CLOCK_SYNC_PATH = "/schlift/wear/clock_sync"
     const val WEAR_TO_PHONE_SNAPSHOT_REQUEST_PATH = "/schlift/wear/snapshot_request"
 
+    /**
+     * Stands in for Play Services' Data Layer while it is set: the emulator
+     * test rig's relay (src/debug, DebugRelay.kt) sets it, and a script on
+     * the computer carries each message to the phone emulator. Only the
+     * debug build has code that sets it, so a release build always sends
+     * through the Data Layer.
+     */
+    @Volatile
+    var relay: ((path: String, payload: ByteArray) -> Unit)? = null
+
     suspend fun sendToPhone(
         context: Context,
         path: String,
         payload: ByteArray,
     ): Int {
+        relay?.let {
+            it(path, payload)
+            return 1
+        }
         val nodeClient = Wearable.getNodeClient(context)
         val messageClient = Wearable.getMessageClient(context)
         val nodes = nodeClient.connectedNodes.await()

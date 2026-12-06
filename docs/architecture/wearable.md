@@ -251,8 +251,10 @@ make run-wear           # Wear OS on a connected device/emulator
 make run-wear-logs      # tail Wear OS logs
 ```
 
-Wear OS emulator pairing is fiddly under WSL2 — see
-[`docs/android_dev.md`](../android_dev.md).
+A phone and a watch emulator need no pairing for testing: the debug builds
+carry a relay that stands in for Play Services' Data Layer, carrying each
+message to the same handler (`make wear-rig-start`; "Wear rig" in
+[`docs/android_dev.md`](../android_dev.md)).
 
 Regenerate wearable protos for the native sides after editing the proto:
 

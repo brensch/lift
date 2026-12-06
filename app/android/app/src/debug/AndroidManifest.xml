@@ -4,4 +4,26 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- The emulator test rig reads back what the app wrote to Health
+         Connect (DebugHealthCheckActivity). Debug builds only. -->
+    <uses-permission android:name="android.permission.health.READ_EXERCISE"/>
+    <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED"/>
+    <application>
+        <!-- Debug builds only, never in a release build: the emulator test
+             rig's relay that stands in for Play Services' Data Layer
+             (DebugWearRelay.kt), and its Health Connect reader. See
+             "Wear rig" in docs/android_dev.md. -->
+        <receiver
+            android:name="com.brensch.schlift.wearbridge.DebugWearRelayReceiver"
+            android:exported="true"/>
+        <provider
+            android:name="com.brensch.schlift.wearbridge.DebugWearRelayInstaller"
+            android:authorities="${applicationId}.debugrelay"
+            android:exported="false"/>
+        <activity
+            android:name="com.brensch.schlift.health.DebugHealthCheckActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"/>
+    </application>
 </manifest>
