@@ -1016,7 +1016,14 @@ fn guess_weights(base: &str) -> Vec<(&'static str, f32)> {
             &[("back", 1.0), ("biceps", 0.5), ("rear_delts", 0.5)],
         ),
         (
-            has("lateral raise") || has("front raise") || has("upright"),
+            has("lateral raise")
+                || has("front raise")
+                || has("upright")
+                || has("rotator")
+                || has("rotation")
+                || has("full can")
+                || has("raise to face")
+                || has("side lying"),
             &[("shoulders", 1.0)],
         ),
         (
@@ -1031,7 +1038,11 @@ fn guess_weights(base: &str) -> Vec<(&'static str, f32)> {
             has("tricep") || has("skull") || has("pushdown") || has("close grip"),
             &[("triceps", 1.0)],
         ),
-        (has("curl"), &[("biceps", 1.0)]),
+        // `21`/`21s`: curls in sevens.
+        (
+            has("curl") || base == "21" || base == "21s",
+            &[("biceps", 1.0)],
+        ),
         (has("fly") || has("pec"), &[("chest", 1.0)]),
         (
             has("bench") || has("chest") || has("push up") || has("dip") || has("press"),
@@ -1110,6 +1121,22 @@ fn draft_for(
             weights.push(MuscleWeight {
                 muscle: muscle.to_string(),
                 sets,
+            });
+        }
+    }
+    // A program's lift trains something: a name that says nothing is core,
+    // a guess the person can change, rather than a lift the program refuses
+    // (and the whole import with it).
+    if weights.is_empty() {
+        let fallback = if known("core") {
+            Some("core")
+        } else {
+            list.first().map(|m| m.key.as_str())
+        };
+        if let Some(muscle) = fallback {
+            weights.push(MuscleWeight {
+                muscle: muscle.to_string(),
+                sets: 1.0,
             });
         }
     }
