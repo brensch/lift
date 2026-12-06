@@ -3,19 +3,22 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../gen/workout/v1/settings.pbenum.dart';
+import '../gen/workout/v1/workout.pb.dart' show BodyWeightReading;
 import '../logic/exercises.dart';
 import '../logic/utils.dart';
 import '../logic/weight_units.dart';
+import '../providers/body_weight_provider.dart';
 import '../providers/settings_provider.dart';
 import '../gen/copy.dart';
 import '../services/workout_service.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
+import '../widgets/dialogs/body_weight_sheet.dart';
 import 'reload_on_account_change.dart';
 
-/// Progress: one card per exercise showing the top working-set weight actually
-/// lifted over time, with the current weight, the gain since you started, and a
-/// coloured trend chart.
+/// Progress: the person's body weight first, then one card per exercise
+/// showing the top working-set weight actually lifted over time, with the
+/// current weight, the gain since you started, and a coloured trend chart.
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({super.key});
 
@@ -63,7 +66,10 @@ class _ProgressScreenState extends State<ProgressScreen>
   }
 
   @override
-  void reload() => _loadData();
+  void reload() {
+    _loadData();
+    context.read<BodyWeightProvider>().load();
+  }
 
   Future<void> _loadData() async {
     final service = context.read<WorkoutServiceWrapper>();
@@ -109,6 +115,7 @@ class _ProgressScreenState extends State<ProgressScreen>
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final unit = context.watch<SettingsProvider>().weightUnit;
+    final bodyWeight = context.watch<BodyWeightProvider>();
 
     Widget scaffold(Widget body) => Scaffold(
       appBar: AppBar(title: PageTitle(copy.progress.title)),
@@ -119,19 +126,34 @@ class _ProgressScreenState extends State<ProgressScreen>
       return scaffold(const Center(child: CircularProgressIndicator()));
     }
     if (_series == null || _series!.isEmpty) {
-      return scaffold(_EmptyState(cs: cs));
+      // The body weight still goes first: it needs no workout.
+      final (:from, :to) = chartSpan(_windowIdx, _firstWeighed(bodyWeight));
+      return scaffold(
+        Column(
+          children: [
+            _BodyWeightCard(
+              bodyWeight: bodyWeight,
+              unit: unit,
+              cs: cs,
+              from: from,
+              to: to,
+            ),
+            Expanded(child: _EmptyState(cs: cs)),
+          ],
+        ),
+      );
     }
 
     final shown = _windowed(_series!);
     // One span for every chart: the window, or for all time from the
-    // first lift shown.
+    // first lift shown (or weight, if that came first).
+    final firsts = [
+      for (final s in shown) s.points.first.date,
+      ?_firstWeighed(bodyWeight),
+    ];
     final (:from, :to) = chartSpan(
       _windowIdx,
-      shown.isEmpty
-          ? null
-          : shown
-                .map((s) => s.points.first.date)
-                .reduce((a, b) => a.isBefore(b) ? a : b),
+      firsts.isEmpty ? null : firsts.reduce((a, b) => a.isBefore(b) ? a : b),
     );
 
     return scaffold(
@@ -151,6 +173,13 @@ class _ProgressScreenState extends State<ProgressScreen>
             labels: [for (final w in chartWindows) w.label],
             selected: _windowIdx,
             onSelect: (i) => setState(() => _windowIdx = i),
+          ),
+          _BodyWeightCard(
+            bodyWeight: bodyWeight,
+            unit: unit,
+            cs: cs,
+            from: from,
+            to: to,
           ),
           if (shown.isEmpty)
             Padding(
@@ -181,6 +210,172 @@ class _ProgressScreenState extends State<ProgressScreen>
                 to: to,
               ),
         ],
+      ),
+    );
+  }
+}
+
+/// When the first body weight was measured, if there is one.
+DateTime? _firstWeighed(BodyWeightProvider bodyWeight) =>
+    bodyWeight.readings.isEmpty
+    ? null
+    : DateTime.fromMillisecondsSinceEpoch(
+        bodyWeight.readings.first.measuredAtMs.toInt(),
+      );
+
+/// The body weight: the latest, when it was weighed, the change over the
+/// span and its trend, or a nudge to enter one. A tap enters one now.
+class _BodyWeightCard extends StatelessWidget {
+  final BodyWeightProvider bodyWeight;
+  final WeightUnit unit;
+  final ColorScheme cs;
+  final DateTime from;
+  final DateTime to;
+  const _BodyWeightCard({
+    required this.bodyWeight,
+    required this.unit,
+    required this.cs,
+    required this.from,
+    required this.to,
+  });
+
+  /// [kg] in the user's unit.
+  double _display(double kg) => isMetricUnit(unit) ? kg : kilogramsToPounds(kg);
+
+  @override
+  Widget build(BuildContext context) {
+    final kg = bodyWeight.kg;
+    final has = kg > 0;
+    final history = [
+      for (final BodyWeightReading r in bodyWeight.readings)
+        _Point(
+          DateTime.fromMillisecondsSinceEpoch(r.measuredAtMs.toInt()),
+          _display(r.weightKg),
+          0,
+        ),
+    ];
+    final points = history
+        .where((p) => !p.date.isBefore(from) && !p.date.isAfter(to))
+        .toList();
+    final change = points.length < 2
+        ? 0.0
+        : points.last.weight - points.first.weight;
+    final changeText = change.abs() < 0.05
+        ? ''
+        : '${change > 0 ? '+' : '−'}${change.abs().toStringAsFixed(1)}';
+    final measuredAtMs = bodyWeight.measuredAtMs;
+    final measured = measuredAtMs > 0
+        ? copy.progress.bodyweightMeasured.replaceAll(
+            '{date}',
+            dayDate(DateTime.fromMillisecondsSinceEpoch(measuredAtMs)),
+          )
+        : '';
+    final color = context.tokens.series.first;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: const ValueKey('progress-bodyweight'),
+        onTap: () => enterBodyWeight(context),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: context.tokens.hairline)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Expanded(
+                    child: Text(
+                      copy.progress.bodyweight,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: context.tokens.weight.bold,
+                        fontSize: context.tokens.size.bodyLg,
+                        color: cs.onSurface,
+                      ),
+                    ),
+                  ),
+                  if (changeText.isNotEmpty) ...[
+                    Text(
+                      changeText,
+                      style: context.tokens.mono(
+                        TextStyle(
+                          color: cs.tertiary,
+                          fontSize: context.tokens.size.small,
+                          fontWeight: context.tokens.weight.bold,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Text(
+                    has
+                        ? bodyWeightText(kg, unit)
+                        : copy.progress.bodyweightNone,
+                    style: has
+                        ? context.tokens.mono(
+                            TextStyle(
+                              fontWeight: context.tokens.weight.bold,
+                              fontSize: context.tokens.size.title,
+                              color: color,
+                            ),
+                          )
+                        : TextStyle(
+                            fontSize: context.tokens.size.body,
+                            color: cs.tertiary,
+                          ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              if (!has)
+                Text(
+                  copy.progress.bodyweightAdd,
+                  style: TextStyle(
+                    fontSize: context.tokens.size.small,
+                    color: cs.tertiary,
+                  ),
+                )
+              else
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: points.isEmpty
+                          ? const SizedBox.shrink()
+                          : SizedBox(
+                              height: 56,
+                              child: _Chart(
+                                points: points,
+                                history: history,
+                                color: color,
+                                from: from,
+                                to: to,
+                              ),
+                            ),
+                    ),
+                    if (measured.isNotEmpty) ...[
+                      const SizedBox(width: 16),
+                      Text(
+                        measured,
+                        style: TextStyle(
+                          fontSize: context.tokens.size.caption,
+                          fontWeight: context.tokens.weight.heavy,
+                          color: cs.tertiary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -316,7 +511,13 @@ class _ExerciseCard extends StatelessWidget {
                   Expanded(
                     child: SizedBox(
                       height: 56,
-                      child: _Chart(series: series, from: from, to: to),
+                      child: _Chart(
+                        points: series.points,
+                        history: series.history,
+                        color: series.colorIn(context.tokens),
+                        from: from,
+                        to: to,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -381,14 +582,25 @@ class _ExerciseCard extends StatelessWidget {
   );
 }
 
-/// One exercise's top weights, a dot each, placed by date between [from] and [to], the
-/// same span for every card, with dates along the bottom. The card's InkWell
-/// owns the tap.
+/// One exercise's top weights (or the body weights), a dot each, placed by
+/// date between [from] and [to], the same span for every card, with dates
+/// along the bottom. The card's InkWell owns the tap.
 class _Chart extends StatelessWidget {
-  final _ExerciseProgress series;
+  /// The span's points: they fit the y axis.
+  final List<_Point> points;
+
+  /// Every point, whatever the span: what is plotted.
+  final List<_Point> history;
+  final Color color;
   final DateTime from;
   final DateTime to;
-  const _Chart({required this.series, required this.from, required this.to});
+  const _Chart({
+    required this.points,
+    required this.history,
+    required this.color,
+    required this.from,
+    required this.to,
+  });
 
   /// Days since the epoch: the x axis, the same for every span and card.
   static double _x(DateTime d) =>
@@ -397,11 +609,10 @@ class _Chart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final color = series.colorIn(context.tokens);
     // The span's points fit the y axis; every session is plotted, so a new
     // span pans and zooms the same dots rather than morphing them.
-    final pts = series.points;
-    final all = series.history;
+    final pts = points;
+    final all = history;
     // A dot a session: the gaps between them are the time off.
     final spots = [
       for (var i = 0; i < all.length; i++)

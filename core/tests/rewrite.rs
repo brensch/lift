@@ -1,9 +1,10 @@
 //! The move to 1.0 (`schlift_core::rewrite`): the events stored before it,
 //! one of every fact (`testdata/stored_events_before_1_0.json`, never
-//! changed), move to exactly `testdata/stored_events.json`, the 1.0 events
-//! that every later core must keep reading (`stored_events.rs`).
-//! `GOLDEN=rewrite` writes that file again from the move, to review in the
-//! diff.
+//! changed), move to exactly the start of `testdata/stored_events.json`,
+//! the 1.0 events that every later core must keep reading
+//! (`stored_events.rs`); after them come the kinds of fact added since,
+//! which no rewrite made. `GOLDEN=rewrite` writes the start of that file
+//! again from the move, to review in the diff.
 
 use schlift_core::events::{Event, Fact};
 use serde_json::Value;
@@ -18,15 +19,31 @@ fn moved() -> Vec<Event> {
 #[test]
 fn the_events_stored_before_move_to_the_1_0_events() {
     let moved = moved();
-    let written = format!("{}\n", serde_json::to_string_pretty(&moved).unwrap());
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/tests/testdata/stored_events.json"
     );
+    let stored: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    // The facts added since 1.0 follow the moved ones.
+    let since: Vec<Value> = stored.iter().skip(moved.len()).cloned().collect();
+    let mut written: Vec<Value> = moved
+        .iter()
+        // Through text, as it is stored: a value would widen each f32.
+        .map(|e| serde_json::from_str(&serde_json::to_string(e).unwrap()).unwrap())
+        .collect();
     if std::env::var("GOLDEN").is_ok_and(|g| g == "rewrite") {
-        std::fs::write(path, &written).unwrap();
+        // As events, which keep their fields in order.
+        let mut whole = moved;
+        whole.extend(
+            since
+                .into_iter()
+                .map(|v| serde_json::from_value::<Event>(v).unwrap()),
+        );
+        let text = format!("{}\n", serde_json::to_string_pretty(&whole).unwrap());
+        std::fs::write(path, text).unwrap();
+        return;
     }
-    let stored = std::fs::read_to_string(path).unwrap();
+    written.extend(since);
     assert_eq!(written, stored, "GOLDEN=rewrite writes it again");
 }
 

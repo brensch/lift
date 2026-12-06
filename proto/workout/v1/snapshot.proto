@@ -33,6 +33,8 @@ message AccountSnapshot {
   string active_workout_id = 11;
   bool onboarded = 12;
   bool without_heart_rate = 13;
+  // Oldest first.
+  repeated BodyWeightReading body_weights = 14;
 }
 
 message SnapshotProgramVersion {

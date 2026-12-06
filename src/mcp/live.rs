@@ -513,6 +513,11 @@ fn text(fact: &Fact) -> Option<String> {
         Fact::SettingUpdated(_) => "A setting changed".into(),
         Fact::HistoryImported(f) => format!("{} workouts imported", f.workouts.len()),
         Fact::Onboarded(_) => "Signed up".into(),
+        Fact::BodyWeightMeasured(f) => format!(
+            "Body weight {} kg{}",
+            (f.weight_kg * 10.0).round() / 10.0,
+            if f.from_health { ", from Health" } else { "" }
+        ),
         Fact::Unknown(_) => return None,
     })
 }

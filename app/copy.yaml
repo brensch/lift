@@ -861,6 +861,13 @@ progress:
   best: Best
   empty: No workout history yet
   empty_body: Finish a workout and your progress shows up here.
+  # The body-weight row at the top: its name, when the latest was weighed
+  # ({date} is the day, as the charts say it), and with no weight yet.
+  # Tapping it enters one.
+  bodyweight: Bodyweight
+  bodyweight_measured: "weighed {date}"
+  bodyweight_none: No weight yet
+  bodyweight_add: Tap to add your weight
 
 # Home: the chips and the workout cards. {…} are substituted by the code.
 # Placeholders.

@@ -1,4 +1,13 @@
 {
+  "body_weight": {
+    "readings": [
+      {
+        "from_health": true,
+        "measured_at_ms": 1787768040000,
+        "weight_kg": 84.5
+      }
+    ]
+  },
   "overrides": "{\"bench_press\": Override { at_ms: 1787494400000, weight: 115.0, reps: 6, sets: Some(4) }}",
   "starting_weights": {
     "barbell_row": 105.0,
