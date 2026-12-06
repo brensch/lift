@@ -157,6 +157,26 @@ void main() {
     expect(b.heartRateBpm, a.heartRateBpm);
   });
 
+  test('a workout owed but not yet ended waits, untried', () async {
+    final health = FakeHealth(HealthWriteResult.stored);
+    final (p, saves) = await open(health);
+    await p.startWorkout('Test', exercises: ['squat']);
+    final id = p.workout!.id;
+    // The app closed between owing it and recording the end.
+    await saves.owe(user, id, bodyWeightKg: 80);
+    await saves.flush(user);
+    expect(health.writes, isEmpty);
+    final owed = await HealthSaves.owed(user);
+    expect(owed.map((o) => o.workoutId), [id]);
+    expect(owed.single.attempts, 0);
+    // Ended later, it is written.
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    await p.endWorkout(fireEndedCallback: false);
+    await saves.settled;
+    expect(health.writes.map((w) => w.workoutId), [id]);
+    expect(await HealthSaves.owed(user), isEmpty);
+  });
+
   test('a refused write is dropped, not asked again', () async {
     final health = FakeHealth(HealthWriteResult.refused);
     final (p, saves) = await open(health);

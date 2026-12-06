@@ -179,7 +179,7 @@ sequenceDiagram
         O->>O: drop batch
     end
     P->>P: dedupe by batch_id and timestamp, buffer
-    P->>K: AppendWorkoutHeartRate (every 5 s, and at the end): gathered
+    P->>K: AppendWorkoutHeartRate (each batch as it arrives): gathered
     K->>K: workout ends: recorded whole, one HeartRateRecorded
 ```
 

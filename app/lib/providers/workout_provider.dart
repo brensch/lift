@@ -39,9 +39,6 @@ import '../theme/schlift_spec.dart';
 class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   static const int _maxWearHeartRateSamplesInMemory = 50000;
 
-  /// Heart rate is written to the account in batches this far apart.
-  static const _heartRateBatchEvery = Duration(seconds: 5);
-
   final WorkoutServiceWrapper _service;
   final SettingsProvider _settingsProvider;
   SoundProvider? _soundProvider;
@@ -112,8 +109,9 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   final Set<String> _wearHeartRateBatchIds = <String>{};
   final Set<int> _wearHeartRateSampleTimestamps = <int>{};
   final List<WorkoutHeartRatePoint> _unsavedHeartRate = [];
-  DateTime? _lastHeartRateSave;
-  Future<void>? _heartRateSaveInFlight;
+
+  /// The heart rate being written, until nothing heard is left unwritten.
+  Future<void>? _heartRateSaving;
 
   bool _wasResting = false;
   // Who gives the rest-end cue: the app while it is on screen (resumed, or
@@ -129,7 +127,6 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// The next moment the workout turns over by itself ([_scheduleMoment]).
   Timer? _moment;
-  Timer? _heartRateSaveLater;
   final ValueNotifier<WorkoutHeartRatePoint?> _latestBeat = ValueNotifier(null);
   final List<ExerciseBlock> _blocksCache = [];
   late final UnmodifiableListView<WorkoutHeartRatePoint>
@@ -486,8 +483,6 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   void _stopMoments() {
     _moment?.cancel();
     _moment = null;
-    _heartRateSaveLater?.cancel();
-    _heartRateSaveLater = null;
   }
 
   // ── Reads ──
@@ -1378,18 +1373,23 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (_workout == null) return;
     final at = endedAtMs ?? DateTime.now().millisecondsSinceEpoch;
     try {
-      // Samples heard while a save was in flight are written after it.
-      await _heartRateSaveInFlight;
-      await _saveHeartRate(force: true);
+      // Every sample heard is written before the end, which records them.
+      await _saveHeartRate();
       if (!_sandbox) await NotificationService.cancelAll();
       _wasResting = false;
+      final userId = _userId;
+      // Owed before the end is recorded, so there is no moment the app can
+      // close with the workout ended and nothing owed. Until the end is in
+      // the account, a retry leaves it owed and writes nothing.
+      if (userId != null) {
+        await _healthSaves?.owe(
+          userId,
+          _workoutId,
+          bodyWeightKg: _bodyWeightKg,
+        );
+      }
       final response = await _service.endWorkout(_workoutId, endedAtMs: at);
       final ended = response.workout;
-      final userId = _userId;
-      // Owed before it's tried: a write the app closes on is tried again.
-      if (userId != null) {
-        await _healthSaves?.owe(userId, ended.id, bodyWeightKg: _bodyWeightKg);
-      }
       final endedWorkout = await _service.getWorkout(ended.id);
       _pendingTemplateOffer = response.hasTemplateOffer()
           ? response.templateOffer
@@ -1476,8 +1476,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _wearHeartRateBatchIds.clear();
     _wearHeartRateSampleTimestamps.clear();
     _unsavedHeartRate.clear();
-    _lastHeartRateSave = null;
-    _heartRateSaveInFlight = null;
+    _heartRateSaving = null;
   }
 
   void _resetWearHeartRateBufferIfWorkoutChanged(String? nextWorkoutId) {
@@ -1557,43 +1556,49 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     samples.insert(lo, sample);
   }
 
-  /// Write the heart rate heard since the last save into the account, in
-  /// batches rather than an event per sample.
-  Future<void> _saveHeartRate({bool force = false}) async {
-    if (_heartRateSaveInFlight != null || _unsavedHeartRate.isEmpty) return;
-    final workout = _workout;
-    if (workout == null || workout.endedAtMs != Int64.ZERO) return;
-    final now = DateTime.now();
-    final last = _lastHeartRateSave;
-    if (!force && last != null && now.difference(last) < _heartRateBatchEvery) {
-      // The rest of the batch when its time comes, if no sample asks first.
-      _heartRateSaveLater ??= Timer(
-        _heartRateBatchEvery - now.difference(last),
-        () {
-          _heartRateSaveLater = null;
-          unawaited(_saveHeartRate());
-        },
-      );
-      return;
-    }
-    _lastHeartRateSave = now;
-    final batch = List<WorkoutHeartRatePoint>.of(_unsavedHeartRate);
-    _unsavedHeartRate.clear();
-    final save = _appendHeartRate(workout.id, batch);
-    _heartRateSaveInFlight = save;
-    await save;
-    if (identical(_heartRateSaveInFlight, save)) _heartRateSaveInFlight = null;
+  /// Write the heart rate heard into the account's store as it comes. The
+  /// watch counts a batch delivered once the app has it and won't send it
+  /// again, so it is on disk within a call, not held here for later (the
+  /// store gathers it and records it as one event when the workout ends).
+  /// One write at a time; what arrives meanwhile goes in the next.
+  Future<void> _saveHeartRate() {
+    final saving = _heartRateSaving;
+    if (saving != null) return saving;
+    if (!_heartRateToSave) return Future.value();
+    return _heartRateSaving = _drainHeartRate();
   }
 
-  Future<void> _appendHeartRate(
+  bool get _heartRateToSave {
+    final workout = _workout;
+    return _unsavedHeartRate.isNotEmpty &&
+        workout != null &&
+        workout.endedAtMs == Int64.ZERO;
+  }
+
+  Future<void> _drainHeartRate() async {
+    try {
+      while (_heartRateToSave) {
+        final batch = List<WorkoutHeartRatePoint>.of(_unsavedHeartRate);
+        _unsavedHeartRate.clear();
+        if (!await _appendHeartRate(_workout!.id, batch)) break;
+      }
+    } finally {
+      _heartRateSaving = null;
+    }
+  }
+
+  /// Whether [batch] was written; if not it waits for the next save.
+  Future<bool> _appendHeartRate(
     String workoutId,
     List<WorkoutHeartRatePoint> batch,
   ) async {
     try {
       await _service.appendWorkoutHeartRate(workoutId, batch);
+      return true;
     } catch (e) {
       _unsavedHeartRate.insertAll(0, batch);
       debugPrint('Heart rate save failed: $e');
+      return false;
     }
   }
 

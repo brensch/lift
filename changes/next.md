@@ -9,7 +9,7 @@
 - History shows how long each workout took; it showed a thousand times too long.
 - With "Remove animations" on in your phone's accessibility settings, the exercise drawings hold still too.
 - A watch and a phone on different versions of Schlift no longer show wrong rest, set or workout times: until both are updated, the watch asks you to update the one that's behind.
-- A workout still reaches Apple Health or Health Connect if you close the app right after ending it: the app saves it the next time it opens, without making a second copy.
+- A workout still reaches Apple Health or Health Connect, heart rate and all, if you close the app right after ending it: the app saves it the next time it opens, without making a second copy. Heart rate from your watch is kept on the phone as it arrives, so closing the app mid-workout loses none of it.
 - Assistants connected to Schlift can follow your workout live as you train.
 - The heart rate line is coloured by the right zone again; it showed red for zone 2.
 - On the Heart page the watch button is its icon alone beside your heart rate, and the number shrinks to fit rather than run under the zone on a narrow phone or with large text.

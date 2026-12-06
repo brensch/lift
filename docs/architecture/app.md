@@ -125,7 +125,7 @@ one mutation, `EndWorkout`, …) and the response is the new state. There is
 no optimistic layer, no mutation queue and no copy of the reducer: the core
 answers in-process, offline or not. The provider keeps the derived view
 (exercise blocks), the rest timer and its sound, lifecycle observation,
-heart-rate batching (handed to the store every 5 s, recorded in the
+heart-rate buffering (handed to the store as each batch arrives, recorded in the
 account once the workout ends) and the wearable
 snapshot. When a rest runs out it asks the core again rather than deriving
 the next state itself. Nothing ticks once a second: a clock on screen is a
@@ -292,10 +292,11 @@ request, for the full union of types.
 
 Ending a workout writes it into Health in one native call (Android
 `health/HealthWorkout.kt`, iOS `HealthWorkoutPlugin.swift`). It is owed
-before it is tried: `HealthSaves` (`lib/services/health_saves.dart`) keeps
-the ended workouts this phone still owes Health in device storage, per
-account, and `WorkoutProvider` tries them again each time the account opens
-and the app comes back on screen, until the write lands. Each try builds the
+before its end is even recorded: `HealthSaves`
+(`lib/services/health_saves.dart`) keeps the workouts this phone still owes
+Health in device storage, per account, and `WorkoutProvider` tries them
+again each time the account opens and the app comes back on screen, until
+the write lands (one not yet ended waits, untried). Each try builds the
 write from the workout as the account records it (its times, its lifts, the
 heart rate saved with it) and the body weight it ended with, so a retry
 writes what the first would have; the records carry the workout's id
@@ -303,6 +304,15 @@ writes what the first would have; the records carry the workout's id
 a write that did land adds no copy. A write Health refuses (declined, no
 Health, a workout it can't hold) is dropped with a log; one that fails is
 given up on after ten tries.
+
+The heart rate it writes is the store's (`app/native/src/store.rs`): the
+watch's batches are appended there as each arrives (the bridge acks a batch
+once Dart has it, so nothing waits in memory), gathered until the end and
+then recorded as one `HeartRateRecorded`. The account whole the server
+sends leaves heart rate out, so when it names a pending `HeartRateRecorded`
+as already held (pushed, then the app closed before it came back), the
+store gathers its readings again and records them again rather than lose
+them.
 
 Calorie estimation uses a MET-based formula (`_strengthTrainingMet = 3.5`) with a
 flat `_fallbackKcalPerMin = 5.0` when body weight is unknown. The body weight is

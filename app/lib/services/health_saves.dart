@@ -128,7 +128,7 @@ class HealthSaves {
     }
   }
 
-  /// Record that [workoutId], just ended, owes Health its write.
+  /// Record that [workoutId], ending, owes Health its write.
   Future<void> owe(
     String userId,
     String workoutId, {
@@ -166,9 +166,10 @@ class HealthSaves {
           owed.workoutId,
           bodyWeightKg: owed.bodyWeightKg,
         );
-        result = record == null
-            ? HealthWriteResult.refused
-            : await _write(record);
+        // Not ended yet: owed from just before its end, which comes (or
+        // the app closed first, and the workout is still under way).
+        if (record == null) continue;
+        result = await _write(record);
       } catch (e) {
         AppLogger.instance.warn('Health', 'owed save failed', {
           'workoutId': owed.workoutId,
@@ -226,7 +227,7 @@ class HealthSaves {
   /// [workoutId] as Health is given it, from the account: its start and
   /// end, its lifts for a title, the calories [bodyWeightKg] burned over
   /// it and the heart rate saved with it that falls inside it. Null when
-  /// the account has it but not ended: there is nothing to write.
+  /// the account has it but not ended: there is nothing to write yet.
   static Future<HealthWorkoutRecord?> recordFor(
     WorkoutServiceWrapper service,
     String workoutId, {
