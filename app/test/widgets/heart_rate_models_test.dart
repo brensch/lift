@@ -4,7 +4,9 @@ library;
 
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
+import 'package:schlift/theme/schlift_spec.dart';
 import 'package:schlift/widgets/heart_rate/models.dart';
 
 void main() {
@@ -207,6 +209,91 @@ void main() {
           maxX: 2600,
         ).map((s) => s.bpm),
         [120],
+      );
+    });
+  });
+
+  group('zoneGradient', () {
+    final colors = schliftSpec.heartZones;
+
+    /// The gradient's colour [t] of the way from its bottom to its top, as
+    /// 8-bit ARGB (a blend of a colour with itself drifts in the last
+    /// float bit).
+    int colorAt(LinearGradient g, double t) {
+      final stops = g.stops!;
+      if (t <= stops.first) return g.colors.first.toARGB32();
+      for (var i = 0; i + 1 < stops.length; i++) {
+        if (t >= stops[i] && t < stops[i + 1]) {
+          final f = (t - stops[i]) / (stops[i + 1] - stops[i]);
+          return Color.lerp(g.colors[i], g.colors[i + 1], f)!.toARGB32();
+        }
+      }
+      return g.colors.last.toARGB32();
+    }
+
+    // The chart paints the line with the gradient over the whole plot
+    // (LineChartGradientArea.wholeChart), whose bottom is minY and top
+    // maxY, however much of it the readings in the window cover. So a
+    // reading's place in the gradient is its place on the y axis.
+    double place(double bpm, double minY, double maxY) =>
+        (bpm - minY) / (maxY - minY);
+
+    for (final (name, zones) in [
+      ('by max', zonesForMaxHr(200)),
+      ('by reserve', zonesForConfig(maxHr: 185, restingHr: 60)),
+    ]) {
+      for (final (minY, maxY) in [(0.0, 200.0), (60.0, 200.0), (80.0, 220.0)]) {
+        test('$name, axis $minY..$maxY: each zone gets its own colour', () {
+          final g = zoneGradient(zones, minY, maxY, colors);
+          for (final z in zones) {
+            // Just inside each edge, and the middle.
+            for (final bpm in [
+              z.low + 0.5,
+              (z.low + z.high) / 2,
+              z.high - 0.5,
+            ]) {
+              if (bpm < minY || bpm > maxY) continue;
+              expect(
+                colorAt(g, place(bpm, minY, maxY)),
+                zoneColorByName(z.name, colors).toARGB32(),
+                reason: '$bpm bpm is ${z.name}',
+              );
+            }
+          }
+          // Under the first zone it is still Z1's colour, not a blend.
+          final under = zones.first.low - 5.0;
+          if (under > minY) {
+            expect(colorAt(g, place(under, minY, maxY)), colors[0].toARGB32());
+          }
+        });
+      }
+    }
+
+    test('the reading on the owner\'s phone: 127 in Z2 is Z2 on a 60..200 '
+        'axis, whatever part of it the window\'s readings span', () {
+      // Max 190: Z1 95-114, Z2 114-133 (60-70%), Z3 from 133.
+      final zones = zonesForMaxHr(190);
+      expect(zoneFor(127, zones)!.name, 'Z2');
+      final g = zoneGradient(zones, 60, 200, colors);
+      // The window's readings run 100..130 only: the zones stay where the
+      // axis puts them, since the gradient spans the axis, not the line.
+      for (final bpm in [100.0, 110.0, 120.0, 127.0, 130.0]) {
+        expect(
+          colorAt(g, place(bpm, 60, 200)),
+          zoneColorByName(zoneFor(bpm, zones)!.name, colors).toARGB32(),
+          reason: '$bpm bpm',
+        );
+      }
+      expect(colorAt(g, place(127, 60, 200)), colors[1].toARGB32());
+    });
+
+    test('no zones, or an axis with no height, is one colour', () {
+      expect(zoneGradient(const [], 60, 200, colors).colors.toSet(), {
+        colors[0],
+      });
+      expect(
+        zoneGradient(zonesForMaxHr(200), 200, 200, colors).colors.toSet(),
+        {colors[0]},
       );
     });
   });

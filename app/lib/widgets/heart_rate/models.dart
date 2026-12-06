@@ -233,31 +233,36 @@ List<PhaseBand> phaseBands(
 }
 
 /// Vertical gradient colouring the trend line by heart-rate zone, in
-/// [zoneColors] (the theme's heartZones).
+/// [zoneColors] (the theme's heartZones), with a hard step at each zone's
+/// edge. It runs bottom to top over [minY]..[maxY]: the chart's own y axis,
+/// so the line must be painted with the gradient over the whole plot
+/// (`LineChartGradientArea.wholeChart`), not over the line's own bounds,
+/// which move with the readings in the window.
 LinearGradient zoneGradient(
   List<HeartRateZone> zones,
+  double minY,
   double maxY,
   List<Color> zoneColors,
 ) {
   final colors = <Color>[];
   final stops = <double>[];
-  if (zones.isEmpty || maxY <= 0) {
+  if (zones.isEmpty || maxY <= minY) {
     return LinearGradient(colors: [zoneColors.first, zoneColors.first]);
   }
-  void add(Color c, double stop) {
-    final s = stop.clamp(0.0, 1.0);
+  void add(Color c, double bpm) {
+    final s = ((bpm - minY) / (maxY - minY)).clamp(0.0, 1.0);
     // Keep stops non-decreasing (LinearGradient requires ascending order).
     colors.add(c);
     stops.add(stops.isEmpty ? s : (s < stops.last ? stops.last : s));
   }
 
-  add(zoneColorByName(zones.first.name, zoneColors), 0.0);
+  add(zoneColorByName(zones.first.name, zoneColors), minY);
   for (final z in zones) {
     final c = zoneColorByName(z.name, zoneColors);
-    add(c, z.low / maxY);
-    add(c, z.high / maxY);
+    add(c, z.low.toDouble());
+    add(c, z.high.toDouble());
   }
-  add(zoneColorByName(zones.last.name, zoneColors), 1.0);
+  add(zoneColorByName(zones.last.name, zoneColors), maxY);
 
   return LinearGradient(
     begin: Alignment.bottomCenter,
