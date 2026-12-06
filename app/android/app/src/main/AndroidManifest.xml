@@ -5,12 +5,16 @@
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
+    <!-- Health Connect: exactly what HealthService.requestWorkoutHealthPermissions
+         asks for, so its page lists nothing left unasked. Written: the workout,
+         its heart rate and calories. Read: resting heart rate (the zones) and
+         weight (calories). The phone never reads heart rate back (the watch's
+         comes over the Data Layer) and asks for no history: Health Connect
+         already lets an app read from 30 days before it was first allowed. -->
     <uses-permission android:name="android.permission.health.WRITE_EXERCISE"/>
-    <uses-permission android:name="android.permission.health.READ_HEART_RATE"/>
     <uses-permission android:name="android.permission.health.WRITE_HEART_RATE"/>
     <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE"/>
     <uses-permission android:name="android.permission.health.READ_WEIGHT"/>
-    <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_HISTORY"/>
     <!-- Calorie burn: the app only WRITES energy burned onto the workout record; it
          never reads calories back (see health_service.dart). Without the write
          declarations Health Connect rejects the workout write (SecurityException on

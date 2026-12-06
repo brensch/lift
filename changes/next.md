@@ -1,3 +1,4 @@
 - After reinstalling the app, or moving to a new phone, it asks for notifications, Health and alarms again instead of assuming it already had them, so the workout shows on the lock screen again.
 - Settings has a Permissions section showing whether notifications, Live updates, alarms and Health are on, with a tap to turn each back on.
 - While notifications are off, the workout says so and offers to turn them on; once on, the lock screen shows the workout straight away.
+- Health Connect now lists only what the app asks for and uses: it no longer declares a heart-rate read or a data-history permission that were never used.
