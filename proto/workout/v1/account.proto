@@ -38,7 +38,7 @@ message PreviewImportRequest {
 }
 
 message PreviewImportResponse {
-  // "strong" or "hevy".
+  // "strong", "hevy" or "stronglifts".
   string source = 1;
   int32 workouts = 2;
   int32 sets = 3;
@@ -53,6 +53,11 @@ message PreviewImportResponse {
   repeated string problems = 8;
   // The export says its unit; otherwise its weights are read as `unit`.
   bool unit_given = 9;
+  // Its heaviest set, its weight as the file writes it (in no unit): so
+  // whoever picks the unit sees what each would make of it.
+  string heaviest_exercise = 10;
+  float heaviest_weight = 11;
+  int32 heaviest_reps = 12;
 }
 
 message ImportedExercise {

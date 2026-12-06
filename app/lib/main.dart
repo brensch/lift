@@ -505,7 +505,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
       ],
     );
 
-    // A Hevy or Strong export shared to Schlift: into the import.
+    // A Hevy, Strong or StrongLifts export shared to Schlift: into the import.
     unawaited(
       SharedFileService.instance.start((text) {
         _pendingShared = text;

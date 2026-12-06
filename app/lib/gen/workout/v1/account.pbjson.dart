@@ -102,6 +102,15 @@ const PreviewImportResponse$json = {
     },
     {'1': 'problems', '3': 8, '4': 3, '5': 9, '10': 'problems'},
     {'1': 'unit_given', '3': 9, '4': 1, '5': 8, '10': 'unitGiven'},
+    {
+      '1': 'heaviest_exercise',
+      '3': 10,
+      '4': 1,
+      '5': 9,
+      '10': 'heaviestExercise'
+    },
+    {'1': 'heaviest_weight', '3': 11, '4': 1, '5': 2, '10': 'heaviestWeight'},
+    {'1': 'heaviest_reps', '3': 12, '4': 1, '5': 5, '10': 'heaviestReps'},
   ],
 };
 
@@ -112,7 +121,9 @@ final $typed_data.Uint8List previewImportResponseDescriptor = $convert.base64Dec
     'BCABKANSCWZpcnN0QXRNcxIcCgpsYXN0X2F0X21zGAUgASgDUghsYXN0QXRNcxIhCgxhbHJlYW'
     'R5X2hlcmUYBiABKAVSC2FscmVhZHlIZXJlEjoKCWV4ZXJjaXNlcxgHIAMoCzIcLndvcmtvdXQu'
     'djEuSW1wb3J0ZWRFeGVyY2lzZVIJZXhlcmNpc2VzEhoKCHByb2JsZW1zGAggAygJUghwcm9ibG'
-    'VtcxIdCgp1bml0X2dpdmVuGAkgASgIUgl1bml0R2l2ZW4=');
+    'VtcxIdCgp1bml0X2dpdmVuGAkgASgIUgl1bml0R2l2ZW4SKwoRaGVhdmllc3RfZXhlcmNpc2UY'
+    'CiABKAlSEGhlYXZpZXN0RXhlcmNpc2USJwoPaGVhdmllc3Rfd2VpZ2h0GAsgASgCUg5oZWF2aW'
+    'VzdFdlaWdodBIjCg1oZWF2aWVzdF9yZXBzGAwgASgFUgxoZWF2aWVzdFJlcHM=');
 
 @$core.Deprecated('Use importedExerciseDescriptor instead')
 const ImportedExercise$json = {

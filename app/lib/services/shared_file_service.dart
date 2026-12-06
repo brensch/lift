@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 
 import 'app_logger.dart';
 
-/// A file another app gave Schlift: a Hevy or Strong export sent with
+/// A file another app gave Schlift: a Hevy, Strong or StrongLifts export sent with
 /// Share (Android) or the share sheet (iPhone), as its text. The phone side
 /// (MainActivity.kt's and AppDelegate.swift's "schlift/shared_file") reads
 /// the file and keeps it until asked; one that comes while the app is open
