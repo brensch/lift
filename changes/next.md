@@ -5,3 +5,5 @@
 - The train-together sheet can always be dragged closed: by its handle, or by pulling its content down from the top, even when it's taller than the screen (as on a smaller iPhone), and it no longer reaches up under the status bar.
 - Workouts reach Apple Health and Health Connect whole: the session, its calories and every heartbeat in one save, with the calories as active energy so Health shows them on the workout. Each workout also takes your weight from Health when Health's is newer than the one you entered, and a weight you enter always counts.
 - Right after an update, setting up your training on a new device is quick again: the server rebuilds your account's saved copy once and keeps it, instead of rebuilding it from your whole history every time.
+- Signing in on a new phone no longer gets stuck on a spinner before your account appears.
+- History shows how long each workout took; it showed a thousand times too long.

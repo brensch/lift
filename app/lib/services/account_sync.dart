@@ -420,6 +420,7 @@ class AccountSync extends ChangeNotifier
   /// from its seq follow.
   Future<void> _receivedAccount(AccountState state) async {
     final core = _core;
+    final up = _up;
     if (core == null) return;
     try {
       await core.receiveAccount(
@@ -433,8 +434,18 @@ class AccountSync extends ChangeNotifier
       _lost(e);
       return;
     }
+    // The account whole is the server's head: this phone has caught up,
+    // and this stream may send. Not left to the events after it, which a
+    // server before 1.0.1 never sent on the account alone, so a new
+    // phone's first open waited until the stream was opened again.
+    if (identical(_core, core) && identical(_up, up)) _sentUpTo ??= 0;
+    if (!_ready.isCompleted && identical(_core, core)) {
+      _ready.complete(core);
+      notifyListeners();
+    }
     _changed();
     await _refreshUnsynced();
+    await _push();
   }
 
   /// Events placed by the server: this phone's own coming back, or another

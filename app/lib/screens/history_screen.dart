@@ -384,5 +384,5 @@ class _HistoryItem {
   DateTime get date =>
       DateTime.fromMillisecondsSinceEpoch(workout.startedAtMs.toInt());
   Duration get duration =>
-      Duration(seconds: (workout.endedAtMs - workout.startedAtMs).toInt());
+      Duration(milliseconds: (workout.endedAtMs - workout.startedAtMs).toInt());
 }

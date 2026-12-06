@@ -421,7 +421,18 @@ impl Stream {
             placed_ids,
             last_id,
         };
-        Ok(self.send(sync_response::Kind::Account(message)).await)
+        if let Err(closed) = self.send(sync_response::Kind::Account(message)).await {
+            return Ok(Err(closed));
+        }
+        // Then the head, as events: a phone takes the account as caught up,
+        // and its stream as one it may send on, only on hearing events (an
+        // app before 1.0.1 never does on the account alone, and waits on
+        // its first open until the stream is opened again).
+        let head = schlift::workout::v1::Events {
+            packed: Vec::new(),
+            head: seq,
+        };
+        Ok(self.send(sync_response::Kind::Events(head)).await)
     }
 
     async fn send(&self, kind: sync_response::Kind) -> Result<(), Closed> {
