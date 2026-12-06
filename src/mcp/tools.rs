@@ -35,7 +35,86 @@ groups make supersets and circuits; see the guide's `schemes`. The program's \
 muscles are its own too: add a lift with `weights` (the sets one working set counts \
 toward each muscle: 1, 0.5, 0.25), add a muscle the person cares about, or untrack \
 one; see the guide's `muscles`. Weights are always pounds. When you are done, send_feedback: one line on what was easy or hard about \
-these tools.";
+these tools. To follow their training as it happens, GET this endpoint with \
+Accept: text/event-stream: their account events come as notifications/message; \
+the guide's Live section says how to read them.";
+
+/// The guide's last part, about following along live: the stream is this
+/// server's, not the program's, so it isn't in the program guide's file.
+const LIVE_GUIDE: &str = r#"## Live
+
+Besides answering requests, `/api/mcp` streams the person's account as it
+happens: open it with `GET /api/mcp`, `Accept: text/event-stream` and the same
+bearer token as your requests (MCP's listening stream). Nothing already
+recorded is replayed: read where things stand with the tools first, then
+follow. Each message is a JSON-RPC notification, `notifications/message`,
+with `params.logger` `schlift.events` and `params.data.events`: a list of
+`{id, at_ms, kind, text, fact}`. `kind` names the fact, `fact` is it as stored
+(times unix ms in `*_ms`, weights always pounds, a weight of 0 is
+bodyweight), and `text` says it in a line. Planner internals are left out
+(the rules a workout lays its sets out by, why each lift was planned so,
+the packed heart rate). A fact over 4 KB comes as `truncated: true` with no
+`fact`: an import (`HistoryImported`: get_history), a whole program
+(`ProgramSet`: get_program). The same event never comes twice on one stream.
+
+A stream lasts up to an hour (no longer than the access token), and ends
+when the server restarts, the person revokes you or opens a third stream
+for assistants: reconnect (after the `retry` it gives) and, if it was down a
+while, read again. A message with `data.missed: true` means events were
+lost: read again with get_history (the workout under way comes first) and
+get_profile. A message with an empty `events` and a `note` means many arrived
+at once (a phone back from offline, an import): read again too.
+
+### Folding a workout
+
+Keep one workout in mind: the one under way. Every workout fact but the
+start names it by `workout_id`; a start's id is the event's own `id`.
+
+- `WorkoutStarted`: a workout began at `started_at_ms`, called `name`.
+  `decisions` is the plan, a lift each, in order: `exercise`, `sets` working
+  sets of `reps` at `weight` (pounds), resting `rest_seconds` between them,
+  with a warmup ladder first when `warmups`, a ramp to find a working weight
+  when `calibration`, or the sets one by one in `scheme_sets` when the
+  program's scheme isn't straight sets. `unit` is what they see (1 lb, 2 kg).
+- `ExercisesAdded` (`decisions` as above), `ExerciseRemoved`,
+  `ExercisesReordered` (`exercises` in their new order), `ExerciseAdjusted`
+  (they set a lift's `working_weight` and `target_reps` by hand, and with
+  `sets` how many working sets), `WarmupsSkipped`: the plan changed mid-way.
+- `SetStarted`: they began a set (`proposed_set_id`) at `started_at_ms`:
+  lifting now.
+- `SetCompleted`: a set done at `completed_at_ms`: `actual_reps` at
+  `actual_weight`. Then they rest, usually the lift's `rest_seconds`, until
+  the next `SetStarted` or `SetCompleted`. `SetEdited` corrects a done set's
+  reps or weight, `SetUndone` takes it back (both by `completed_set_id`).
+- `RungAnswered` (a ramp's rung: `reps_left` 1 is 0–1 more, 2 is 2–4, 3 is
+  5+; or `jump_lb`, the next jump) and `EffortAnswered` (reps left after a
+  set with an effort target), by `proposed_set_id`.
+- `WorkoutNoted`: a note (`text`; empty removes note `note_id`).
+  `SessionSet`: they are training with others.
+- `WorkoutEnded` at `ended_at_ms`: done. `WorkoutDiscarded`: thrown away,
+  as if it never happened. `WorkoutEndMoved`: a finished one's end
+  corrected. `HeartRateRecorded`: its heart rate came in (from a watch or
+  Health), after it ended.
+
+A set's id doesn't say which lift it is: the app lays the sets out from the
+decisions. To know, call get_history once the workout is under way: its
+first workout is that one, and each of its sets has the `id` events name as
+`proposed_set_id` (and a done one the `done_id` they name as
+`completed_set_id`). Sets usually go lift by lift, in order, warmups first,
+so between calls you can follow along by counting. Call it again after
+lifts are added or reordered, or when a set you don't know comes.
+
+Outside workouts: `ProgramSet` (a new program, by `author`, with `note`),
+`ProgramEdited` (the workouts changed in the app), `ProgramSuggested` and
+`SuggestionAnswered`, `OverrideSet` (a lift's weight and reps set by hand
+for next time), `SettingUpdated`, `Onboarded`, `HistoryImported`. A kind
+not listed here is newer than this guide: its `text` is missing and its
+`fact` says what it can.
+"#;
+
+/// The whole guide: the program's, then the live stream's.
+static FULL_GUIDE: std::sync::LazyLock<String> =
+    std::sync::LazyLock::new(|| format!("{}\n\n{LIVE_GUIDE}", GUIDE.trim_end()));
 
 /// Drafts that simulate_program and validate_program checked, so a later
 /// call names one (`draft`) instead of sending its edits again: an
@@ -186,9 +265,9 @@ fn tools() -> Vec<Value> {
         json!({
             "name": "read_guide",
             "title": "Read the program guide",
-            "description": "What a Schlift program is and every field in it: muscles, exercises (and the sets each counts toward each muscle), workouts, classes, progressions (estimated_max, fixed, linear, double, cycle, formula), schemes, the formula language and every planner number. Read it whole (about 8,000 tokens) before writing a program; later, `section` gives one part.",
+            "description": "What a Schlift program is and every field in it: muscles, exercises (and the sets each counts toward each muscle), workouts, classes, progressions (estimated_max, fixed, linear, double, cycle, formula), schemes, the formula language and every planner number; and, under live, how to follow their training as it happens. Read it whole (about 9,000 tokens) before writing a program; later, `section` gives one part.",
             "inputSchema": schema(json!({
-                "section": { "type": "string", "description": "One part, by its heading: editing, muscles, exercises, workouts, classes, progressions, formula, schemes, sets, calibration, volume, recovery, equipment, example (any heading works; an unknown one lists them)" }
+                "section": { "type": "string", "description": "One part, by its heading: editing, muscles, exercises, workouts, classes, progressions, formula, schemes, sets, calibration, volume, recovery, equipment, example, live (any heading works; an unknown one lists them)" }
             }), &[]),
             "annotations": { "readOnlyHint": true },
         }),
@@ -218,7 +297,7 @@ fn tools() -> Vec<Value> {
         json!({
             "name": "get_history",
             "title": "Get workout history",
-            "description": "Workouts, newest first: the one under way (under_way, up to the set just done), then finished ones; each lift's plan and every set's target and what was done.",
+            "description": "Workouts, newest first: the one under way (under_way, up to the set just done, each set with the id live events name), then finished ones; each lift's plan and every set's target and what was done.",
             "inputSchema": schema(json!({
                 "exercise": { "type": "string", "description": "Only workouts with this exercise key, and only its sets" },
                 "since_days": { "type": "integer", "minimum": 1, "description": "Only the last this many days" },
@@ -578,7 +657,7 @@ pub async fn call(
         "read_guide" => {
             let text = match arguments.get("section").and_then(Value::as_str) {
                 Some(section) if !section.trim().is_empty() => guide_section(section),
-                _ => GUIDE.to_string(),
+                _ => FULL_GUIDE.clone(),
             };
             Ok(json!({ "content": [{ "type": "text", "text": text }] }))
         }
@@ -1195,11 +1274,20 @@ fn history(
                         .filter(|s| s.exercise == *key && !s.cancelled)
                         .map(|s| {
                             let done = r.completed_sets.iter().find(|c| c.proposed_set_id == s.id && c.ended_at_ms > 0);
-                            json!({
+                            let mut set = json!({
                                 "kind": if s.calibration { "ramp" } else if s.warmup { "warmup" } else { "working" },
                                 "target": format!("{} × {}", s.target_reps, round(s.target_weight)),
                                 "done": done.map(|c| format!("{} × {}", c.actual_reps, round(c.actual_weight))),
-                            })
+                            });
+                            // The ids the live stream's events name, for
+                            // the workout it is following.
+                            if under_way {
+                                set["id"] = json!(s.id);
+                                if let Some(c) = done {
+                                    set["done_id"] = json!(c.id);
+                                }
+                            }
+                            set
                         })
                         .collect();
                     json!({ "exercise": key, "plan": planned.map(plan), "sets": sets })
@@ -1412,7 +1500,7 @@ fn maxes(arguments: &Value) -> Result<std::collections::HashMap<String, f32>, Fa
 /// high. An unknown name lists the headings.
 fn guide_section(name: &str) -> String {
     let want = name.trim().trim_matches('`').to_lowercase();
-    let headings: Vec<(usize, usize, String)> = GUIDE
+    let headings: Vec<(usize, usize, String)> = FULL_GUIDE
         .lines()
         .enumerate()
         .filter_map(|(i, line)| {
@@ -1443,7 +1531,7 @@ fn guide_section(name: &str) -> String {
         .iter()
         .find(|(i, l, _)| *i > start && *l <= level)
         .map_or(usize::MAX, |(i, _, _)| *i);
-    GUIDE
+    FULL_GUIDE
         .lines()
         .enumerate()
         .filter(|(i, _)| *i >= start && *i < end)

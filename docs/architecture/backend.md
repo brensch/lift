@@ -240,8 +240,9 @@ them.
 
 An assistant (an LLM client such as Claude) reads a person's training and
 sets their program over MCP (`src/mcp/`), Streamable HTTP with JSON-RPC 2.0
-at `POST /api/mcp` (`initialize`, `ping`, `tools/list`, `tools/call`; no
-server-sent stream). It signs in the way the MCP authorization spec
+at `POST /api/mcp` (`initialize`, `ping`, `logging/setLevel`, `tools/list`,
+`tools/call`), and a live stream of the person's events at `GET /api/mcp`
+(below). It signs in the way the MCP authorization spec
 describes, OAuth 2.1:
 
 | Endpoint | |
@@ -264,17 +265,62 @@ The tools (`mcp/tools.rs`):
 
 | Tool | Does |
 |---|---|
-| `read_guide` | `core/programs/GUIDE.md`: what a program is, every field; whole, or one `section` by heading |
+| `read_guide` | `core/programs/GUIDE.md`: what a program is, every field; then the Live section (`tools::LIVE_GUIDE`), how to follow the stream; whole, or one `section` by heading |
 | `get_program` | The current document, who set it and why, the earlier ones |
 | `get_earlier_program` | One earlier program's document (`GetProgramVersion`) |
 | `get_profile` | Unit, the workouts and the rotation's suggestion, starting weights, overrides, this week's volume, what is recovering, and per lift its estimated max, last session and next plan |
-| `get_history` | Finished workouts, each lift's planned and done sets (by lift, since, limit) |
+| `get_history` | The workout under way (each set with the ids live events name) and finished ones, each lift's planned and done sets (by lift, since, limit) |
 | `validate_program` | A draft's problems, each with its path; a clean one is kept as a `draft` id |
 | `simulate_program` | A draft over the recorded history and forward (`SimulateProgram`): the rotation's suggestion, a workout, or the lifts named; with no workout, the last one's lifts. `maxes` makes the scripted lifter's ramp settle where a lifter of that max would; `summary` gives each set as done and each workout's minutes (`simulate_detailed`). A clean run is kept as a `draft` id |
 | `set_program` | A `draft` id, edits or a whole document: `SetProgram` with author `mcp:<client name>` and the assistant's note, then the event placed with `push_events` and streamed to the phones |
 
 Reads fold the account as the website's do. The only write is
 `set_program`: an assistant can't record or delete training.
+
+### The live stream
+
+An always-on assistant follows the person's training as it happens
+(`mcp/live.rs`): `GET /api/mcp` with `Accept: text/event-stream` and its
+bearer token opens MCP's listening stream (a GET without that Accept is
+405, as the transport says for a stream not offered; no token, 401 as for a
+POST). It watches `Topic::User`, as the person's phones' Sync streams do,
+and forwards what multiplayer forwards: `Change::Live` (events as a phone
+pushes them) and `Change::Account` (placed), each event id once (a stream
+remembers the hashes of the last 256 it sent). Each batch, up to 20 events,
+is a `notifications/message` (MCP logging; `initialize` advertises
+`logging: {}`):
+
+```json
+{"jsonrpc":"2.0","method":"notifications/message","params":{"level":"info",
+ "logger":"schlift.events","data":{"events":[{"id":"…","at_ms":1800000000000,
+ "kind":"SetCompleted","text":"Set done: 5 reps @ 185 lb",
+ "fact":{"workout_id":"…","proposed_set_id":"…","actual_reps":5,
+ "actual_weight":185.0,"completed_at_ms":1800000000000}}]}}}
+```
+
+`fact` is the fact as stored, less what only the planner reads (a start's
+`rules`, each decision's `reasons`, added lifts' `definitions`, the packed
+heart rate); past 4 KB it is left out and `truncated: true` says so (an
+import, a whole program: the guide names the tool). `text` is a line made
+from the fact alone. The server folds nothing for the stream and replays
+nothing: the guide's Live section tells the assistant how to fold the
+events into "what's happening now", and to read with the tools when it
+connects, when told it fell behind (a lagged receiver sends one
+`data.missed` message) or when more than 100 events come at once (one
+`note` instead of the events).
+
+Limits: two streams per person (a third ends the oldest), 10,000 in all
+(503 past it), a keepalive comment every 25 s (how a client gone quietly is
+noticed), and an hour at most, no longer than the access token; the client
+reconnects (the stream's first comment carries `retry`). The token is
+checked again every five minutes and at once on `Change::SignedOut`, which
+revoking a grant now sends, as signing out does. Stopping the server ends
+every stream at once (`Streams::stop`), before the Sync streams' drain. A
+stream is a task, a broadcast receiver, an 8-slot channel and its 256 id
+hashes: a few KB, waking only for its person's changes. Responses carry
+`Cache-Control: no-cache, no-transform`, so Caddy's `encode` leaves them
+alone, and the `/api/*` proxy's `flush_interval -1` passes each message on
+as it comes.
 
 Drafts (`tools::Drafts`) are only in memory, like everything that matters
 only while the server runs: the last few per person and account for two
@@ -317,7 +363,10 @@ and message before unwinding.
   registers, is allowed, exchanges and refreshes its tokens, and sets a
   program through the tools; one connects by its metadata document (served
   from a table), and a document for another id, a redirect it doesn't
-  list or an address not to fetch is refused.
+  list or an address not to fetch is refused. The live stream: 401
+  without a token, an event sent once though heard live and placed, only
+  the person's, a big fact truncated, a third stream ending the first,
+  revoking the grant or stopping the server ending it.
 - `src/mcp/cimd.rs` — only public addresses are fetched (private,
   loopback, link-local, CGNAT, reserved, IPv4 inside IPv6), a name with
   any private address is refused, only plain https URLs are client ids, a

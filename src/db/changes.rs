@@ -30,8 +30,9 @@ pub enum Change {
     JoinRequests,
     /// The session's members or their progress.
     Session,
-    /// One of the user's logins was signed out, or the account deleted:
-    /// each of their streams checks it is still signed in.
+    /// One of the user's logins was signed out, an assistant's grant
+    /// revoked, or the account deleted: each of their streams checks it is
+    /// still signed in.
     SignedOut,
 }
 
