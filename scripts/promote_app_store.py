@@ -44,8 +44,12 @@ WHATS_NEW_LIMIT = 4000
 DEFAULT_LOCALE = "en-US"
 
 # appStoreVersion states we can still attach a build to and submit.
+# READY_FOR_REVIEW is one prepared but not yet submitted: a run whose submit
+# Apple refused ("not ready to be submitted yet") leaves it there, and the
+# next run must take it up rather than try to create the version again.
 EDITABLE_STATES = {
     "PREPARE_FOR_SUBMISSION",
+    "READY_FOR_REVIEW",
     "DEVELOPER_REJECTED",
     "REJECTED",
     "METADATA_REJECTED",
