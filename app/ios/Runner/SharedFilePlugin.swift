@@ -42,7 +42,9 @@ public class SharedFilePlugin: NSObject, FlutterPlugin {
         guard url.isFileURL else { return }
         let scoped = url.startAccessingSecurityScopedResource()
         defer {
-            if scoped { url.stopAccessingSecurityScopedResource() }
+            if scoped {
+                url.stopAccessingSecurityScopedResource()
+            }
         }
         guard let data = try? Data(contentsOf: url),
               data.count <= maxBytes,

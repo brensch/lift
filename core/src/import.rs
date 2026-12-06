@@ -11,7 +11,13 @@
 //!   `01:02:00`. Newer exports name the units (`Weight (kg)`, `Distance
 //!   (m)`); older ones don't, and the person says. `Set Order` is the set's
 //!   number, or `W` (warmup), `D` (drop) or `F` (to failure); `Rest Timer`
-//!   and `Note` rows aren't sets.
+//!   and `Note` rows aren't sets. Exports since 2025 name it
+//!   `Date,Timezone,Workout,Workout Duration (s),Group,Exercise,Set,
+//!   Weight (lb),Reps,RPE,Distance (m),Duration (s),Rest Timer (s),
+//!   Workout Notes,Exercise Notes`: the same with other names, the
+//!   workout's length in seconds, a set's own time in `Duration (s)`, and
+//!   each row's offset in `Timezone` (`America/Los_Angeles (-07:00)
+//!   [device]`), read in place of the phone's.
 //! - **Hevy**: `title,start_time,end_time,description,exercise_title,
 //!   superset_id,exercise_notes,set_index,set_type,weight_kg (or
 //!   weight_lbs),reps,distance_km (or distance_miles),duration_seconds,
@@ -131,7 +137,7 @@ pub fn read(csv: &str, unit: AppWeightUnit, utc_offset: i64) -> Result<Export, N
     let has = |name: &str| header.iter().any(|h| h.eq_ignore_ascii_case(name));
     let source = if has("exercise_title") && has("set_index") {
         Source::Hevy
-    } else if has("Exercise Name") && has("Set Order") {
+    } else if (has("Exercise Name") || has("Exercise")) && (has("Set Order") || has("Set")) {
         Source::Strong
     } else {
         return Err(NotAnExport(
@@ -242,13 +248,22 @@ fn read_strong(
         Some("Distance") if unit == AppWeightUnit::Lb => MILE_METRES,
         _ => 1.0,
     };
-    let duration = c.first_of(&["Duration (sec)", "Duration"]);
+    // The workout's length; `Duration (s)` is a set's own.
+    let duration = c.first_of(&["Workout Duration (s)", "Duration (sec)", "Duration"]);
+    let set_seconds = c.first_of(&["Seconds", "Duration (s)"]);
+    let exercise_col = c
+        .first_of(&["Exercise Name", "Exercise"])
+        .unwrap_or("Exercise Name");
+    let order_col = c.first_of(&["Set Order", "Set"]).unwrap_or("Set Order");
+    let workout_col = c
+        .first_of(&["Workout Name", "Workout"])
+        .unwrap_or("Workout Name");
     let mut by_start: BTreeMap<(i64, String), usize> = BTreeMap::new();
     for (line, r) in records.iter().enumerate() {
         if r.iter().all(|v| v.trim().is_empty()) {
             continue;
         }
-        let order = c.get(r, "Set Order");
+        let order = c.get(r, order_col);
         if order.eq_ignore_ascii_case("Rest Timer") || order.eq_ignore_ascii_case("Note") {
             continue;
         }
@@ -257,11 +272,12 @@ fn read_strong(
             "D" => Kind::Drop,
             _ => Kind::Working,
         };
-        let Some(start) = local_time(c.get(r, "Date"), utc_offset) else {
+        let offset = zone_offset(c.get(r, "Timezone")).unwrap_or(utc_offset);
+        let Some(start) = local_time(c.get(r, "Date"), offset) else {
             problem(export, line, format!("no date in {:?}", c.get(r, "Date")));
             continue;
         };
-        let exercise = c.get(r, "Exercise Name").to_string();
+        let exercise = c.get(r, exercise_col).to_string();
         if exercise.is_empty() {
             problem(export, line, "no exercise");
             continue;
@@ -269,13 +285,13 @@ fn read_strong(
         let (Some(w), Some(reps), Some(seconds), Some(dist)) = (
             number(weight.map_or("", |n| c.get(r, n))),
             number(c.get(r, "Reps")),
-            number(c.get(r, "Seconds")),
+            number(set_seconds.map_or("", |n| c.get(r, n))),
             number(distance.map_or("", |n| c.get(r, n))),
         ) else {
             problem(export, line, "a number that doesn't read");
             continue;
         };
-        let name = c.get(r, "Workout Name").to_string();
+        let name = c.get(r, workout_col).to_string();
         let length = duration.map_or(0, |d| seconds_of(c.get(r, d)));
         let at = *by_start.entry((start, name.clone())).or_insert_with(|| {
             export.sessions.push(Session {
@@ -304,6 +320,23 @@ fn read_strong(
             },
         );
     }
+}
+
+/// The offset in a Strong `Timezone`, `America/Los_Angeles (-07:00)
+/// [device]`: seconds east of UTC.
+fn zone_offset(text: &str) -> Option<i64> {
+    let inner = text.split_once('(')?.1.split_once(')')?.0.trim();
+    let sign = match inner.chars().next()? {
+        '+' => 1,
+        '-' | '\u{2212}' => -1,
+        _ => return None,
+    };
+    let (h, m) = inner[inner.chars().next()?.len_utf8()..].split_once(':')?;
+    let (h, m) = (h.parse::<i64>().ok()?, m.parse::<i64>().ok()?);
+    if h > 14 || m > 59 {
+        return None;
+    }
+    Some(sign * (h * 3600 + m * 60))
 }
 
 fn read_hevy(

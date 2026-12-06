@@ -31,9 +31,7 @@ class SharedFileService {
     try {
       final text = await _channel.invokeMethod<String>('take');
       if (text == null || text.isEmpty) return;
-      AppLogger.instance.info('SharedFile', 'received', {
-        'chars': text.length,
-      });
+      AppLogger.instance.info('SharedFile', 'received', {'chars': text.length});
       _onFile?.call(text);
     } on MissingPluginException {
       // Desktop and tests: nothing shares to them.

@@ -5,3 +5,4 @@
 - Import/Export moved from Settings to the menu.
 - Schlift shows up when you share a CSV from another app: share a Hevy or Strong export straight to it and the import opens with that file.
 - iPhone: the Health permission sheet now says what Schlift reads (resting heart rate, body weight and date of birth).
+- Strong's newer CSV exports import: they had been turned away as not a Strong export.
