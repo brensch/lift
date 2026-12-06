@@ -741,6 +741,13 @@ start() {
 	images
 	avd "$PHONE_AVD" "$PHONE_IMAGE" pixel_6 6G 3072M
 	avd "$WEAR_AVD" "$WEAR_IMAGE" wearos_large_round 2G 2048
+	# Everything compiled before the emulators boot, and Gradle's daemons
+	# gone after: both at once starved CI's four cores until the runner
+	# stopped answering.
+	build
+	log "building the backend"
+	(cd "$ROOT" && cargo build -q --bin schlift --features test-auth) || die "backend build failed"
+	(cd "$ROOT/app/android" && ./gradlew --stop >/dev/null 2>&1) || true
 	boot "$PHONE_AVD" "$PHONE_PORT"
 	boot "$WEAR_AVD" "$WEAR_PORT"
 	wait_boot "$PHONE"
@@ -748,7 +755,6 @@ start() {
 	settle "$PHONE"
 	settle "$WEAR"
 	backend
-	build
 	install
 	launch
 	relay_background
