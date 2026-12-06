@@ -179,6 +179,13 @@ class WorkoutSessionManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBu
         // handleSnapshot, which calls ensureSessionActive.
     }
 
+    /// The lowest and highest bpm a heart gives: the phone's own bounds.
+    static let plausibleBpm: ClosedRange<Double> = 25 ... 250
+
+    static func isPlausibleBpm(_ bpm: Double) -> Bool {
+        plausibleBpm.contains(bpm)
+    }
+
     // MARK: - HKLiveWorkoutBuilderDelegate
 
     func workoutBuilderDidCollectEvent(_: HKLiveWorkoutBuilder) {}
@@ -192,6 +199,8 @@ class WorkoutSessionManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBu
             return
         }
         let bpm = quantity.doubleValue(for: HKUnit.count().unitDivided(by: .minute()))
+        // 0 before the sensor has a reading, and nonsense off the wrist: never sent or shown.
+        guard WorkoutSessionManager.isPlausibleBpm(bpm) else { return }
 
         let sampledAt = statistics.mostRecentQuantityDateInterval()?.start ?? Date()
         onHeartRateSample?(sampledAt, bpm)

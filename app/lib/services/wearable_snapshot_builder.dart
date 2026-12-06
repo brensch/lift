@@ -79,11 +79,14 @@ class WearableSnapshotBuilder {
 
     final actions = <WearAction>[];
 
-    WearStatusCard card(ProposedSet set, {String stateLabel = ''}) {
+    WearStatusCard card(
+      ProposedSet set, {
+      String stateLabel = '',
+      bool asked = false,
+    }) {
       // Until it is started: the phone asks for the weight, or tests you.
-      // Or a ramp set just done in full: the phone asks how many more you
-      // could have done (only ever open with nothing being lifted).
-      final firstTime = w.isFirstTime(set);
+      // A set just done that asks how it went is answered on the watch.
+      final firstTime = !asked && w.isFirstTime(set);
       final barbell =
           workoutProvider.equipmentOf(set.exercise) ==
           EquipmentKind.EQUIPMENT_KIND_BARBELL;
@@ -131,6 +134,8 @@ class WearableSnapshotBuilder {
         target,
         stateLabel: stageOf(stateSnapshot, nowMs).label,
       );
+      // A first time's set is started on the phone, which asks first:
+      // nothing on the watch starts it.
       if (lifting) {
         actions.add(
           WearAction(
@@ -141,7 +146,7 @@ class WearableSnapshotBuilder {
             actualWeight: target.targetWeight,
           ),
         );
-      } else {
+      } else if (!w.isFirstTime(target)) {
         actions.add(
           WearAction(
             type: WearActionType.WEAR_ACTION_TYPE_START_SET,
@@ -169,19 +174,25 @@ class WearableSnapshotBuilder {
     }
 
     snapshot.actions.addAll(actions);
-    // The set a question asks about, when the workout reads all done: a
-    // ramp's next rung only loads once it's answered, so a workout of one
-    // new lift (an Empty one, say) is all done until then. The watch asks on its face,
-    // so it gets that set's lift, circles and reps all the same.
+    // The set a question asks about is the face until it is answered: its
+    // lift, circles and reps, and Easy and Hard where its weight is. It
+    // comes before the set up next, which may be a new lift's first,
+    // waiting on the phone: that one's "Open phone!" would hide the
+    // answers. A ramp's next rung only loads once it's answered, so a
+    // workout of one new lift (an Empty one, say) reads all done until
+    // then; the face is the asked set's all the same.
     final asking = workoutProvider.questionSetId;
     final asked = asking.isEmpty || isEnded
         ? null
         : proposedSets.where((p) => p.id == asking).firstOrNull;
-    if (allDone && asked != null) {
-      snapshot.youCard = card(asked)
-        ..repsText = '${workoutProvider.askingReps}';
+    if (asked != null) {
+      snapshot.youCard = card(
+        asked,
+        stateLabel: allDone ? '' : stageOf(stateSnapshot, nowMs).label,
+        asked: true,
+      )..repsText = '${workoutProvider.askingReps}';
     }
-    final shown = allDone && asked != null ? asked : target;
+    final shown = asked ?? target;
     if (shown != null) {
       snapshot.circles.addAll(_circles(workoutProvider, w, shown));
     }

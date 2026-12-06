@@ -16,3 +16,7 @@
 - Dumbbell weights step by 2.5 lb instead of 5, and the weight picker says the number is for each dumbbell and shows the pair's total; lifts done with one dumbbell, like a goblet squat or a one-arm row, say so instead.
 - Progress opens with your bodyweight: the latest, when you weighed in and how it has moved over the span you pick; tap it to enter today's. Each weight you enter, and each new one from Health, is kept, not only the last.
 - Behind the scenes: the phone and Wear OS apps are now tested together on a computer, heart rate and Health Connect included, so problems between them are caught before a release.
+- A watch no longer stays in a workout you already finished on your phone (if the app closed before it could tell the watch): opening the app again ends it there, and the watch checks with your phone every so often too.
+- On your first workout, the watch asks "How was that?" with Easy and Hard after the first set of a lift that is new to you, instead of telling you to open your phone because the next lift is new too.
+- Heart rate no longer starts at 0: readings no heart gives are left out of the chart, its lowest and average, and what goes to Apple Health and Health Connect.
+- Apple Health and Health Connect name a workout after the lifts you did, not every lift that was planned.

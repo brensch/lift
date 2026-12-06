@@ -25,6 +25,7 @@ import '../gen/copy.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import '../logic/exercise_blocks.dart';
 import '../logic/exercises.dart';
+import '../logic/heart_rate.dart';
 import '../theme/schlift_spec.dart';
 import 'app_logger.dart';
 import 'health_service.dart';
@@ -224,6 +225,21 @@ class HealthSaves {
     );
   }
 
+  /// A workout's name in Health: the lifts done in it, in order; not those
+  /// planned and never lifted.
+  static String liftedTitle(GetWorkoutResponse response) {
+    final done = {
+      for (final c in response.completedSets)
+        if (c.endedAtMs != Int64.ZERO) c.proposedSetId,
+    };
+    final sets = List<ProposedSet>.of(response.proposedSets)
+      ..sort((a, b) => a.workoutOrder.compareTo(b.workoutOrder));
+    return blocksFromSets(sets)
+        .where((b) => b.sets.any((s) => done.contains(s.id)))
+        .map((b) => exerciseShortName(b.exercise))
+        .join(', ');
+  }
+
   /// [workoutId] as Health is given it, from the account: its start and
   /// end, its lifts for a title, the calories [bodyWeightKg] burned over
   /// it and the heart rate saved with it that falls inside it. Null when
@@ -240,13 +256,7 @@ class HealthSaves {
     final startMs = workout.startedAtMs.toInt();
     final endMs = workout.endedAtMs.toInt();
 
-    // Title from the lifts with working sets, in order.
-    final sets = List<ProposedSet>.of(response.proposedSets)
-      ..sort((a, b) => a.workoutOrder.compareTo(b.workoutOrder));
-    final title = blocksFromSets(sets)
-        .where((b) => b.sets.any((s) => !s.warmup))
-        .map((b) => exerciseShortName(b.exercise))
-        .join(', ');
+    final title = liftedTitle(response);
 
     // The beats within the workout, once each, in time order: its end may
     // have been trimmed to shortly after the last set.
@@ -254,7 +264,10 @@ class HealthSaves {
     for (final s in await service.getWorkoutHeartRate(workoutId)) {
       final at = s.sampledAtMs.toInt();
       final bpm = s.bpm.round();
-      if (at >= startMs && at < endMs && bpm > 0) beats[at] = bpm;
+      // No reading a heart can't give: an older watch's 0 may be stored.
+      if (at >= startMs && at < endMs && isPlausibleBpm(s.bpm)) {
+        beats[at] = bpm;
+      }
     }
     final times = beats.keys.toList()..sort();
 

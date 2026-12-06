@@ -7,6 +7,7 @@ import '../gen/workout/v1/workout.pb.dart';
 import '../logic/exercise_blocks.dart';
 import '../logic/exercises.dart';
 import '../logic/plan_text.dart';
+import '../logic/heart_rate.dart';
 import '../logic/session_state.dart';
 import '../logic/user_profile.dart';
 import '../logic/weight_units.dart';
@@ -55,8 +56,9 @@ Future<CompletedWorkoutData> loadCompletedWorkout(
   }
   return (
     response: response,
+    // Only readings a heart gives: an older watch stored its sensor's 0.
     heartRate: [
-      for (final point in heartRate)
+      for (final point in plausibleHeartRate(heartRate))
         WorkoutHeartRatePoint()
           ..sampledAtMs = point.sampledAtMs
           ..bpm = point.bpm,

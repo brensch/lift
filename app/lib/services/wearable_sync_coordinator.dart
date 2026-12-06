@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 
 import 'package:fixnum/fixnum.dart';
 
@@ -24,14 +25,38 @@ class WearableSyncCoordinator {
 
   StreamSubscription? _intentSub;
   StreamSubscription? _sensorSub;
+  AppLifecycleListener? _lifecycle;
 
   /// Intents that arrived before the workout was loaded.
   final List<WearIntent> _pendingIntents = [];
 
-  /// Heart-rate batches that arrived before the workout first loaded (a cold
+  /// Heart-rate batches that arrived before the account was read (a cold
   /// start mid-workout), by batch id: the bridge has already acked them, so
   /// the watch will not send them again.
   final Map<String, WearSensorBatch> _pendingSensorBatches = {};
+
+  /// What the watch is told while no workout is under way (nor one just
+  /// ended on show): the last workout it was told ended, ended, so a watch
+  /// still on it stops (and an Apple Watch keeps it locked as ended); with
+  /// none told yet, [noWorkoutId] ended. A watch reads any ended snapshot
+  /// (all done, nothing left to end) as the end of the workout it has,
+  /// whatever its id, so a watch left in a workout that is over ends it.
+  WearWorkoutSnapshot _noWorkout = _ended(noWorkoutId);
+
+  /// The workout id of the ended snapshot sent when no workout this phone
+  /// knows of has ended. Not empty: an Apple Watch from before it draws an
+  /// empty face for a snapshot with no workout id, not its idle screen.
+  @visibleForTesting
+  static const noWorkoutId = 'none';
+
+  /// Workouts a watch was heard on (its heart rate) while the phone had
+  /// another or none, and so told are over: once each.
+  final Set<String> _toldOver = <String>{};
+
+  /// Whether the last thing the watch was sent says no workout is under
+  /// way on it: an ended one, or none. Saying it again waits for a reason
+  /// (the app opened again, a watch heard on a workout that's over).
+  bool _watchToldNone = false;
   final Set<String> _handledIntentIds = <String>{};
   bool _workoutEverLoaded = false;
   Uint8List? _lastPublishedSnapshotKey;
@@ -66,19 +91,51 @@ class WearableSyncCoordinator {
     });
 
     _sensorSub = _bridgeService.sensorBatchStream.listen((batch) {
-      if (!_workoutProvider.hasActiveWorkout) {
-        if (!_workoutEverLoaded) _pendingSensorBatches[batch.batchId] = batch;
+      if (!_accountRead) {
+        _pendingSensorBatches[batch.batchId] = batch;
         return;
       }
-      final workoutId = _workoutProvider.workout?.id;
-      if (workoutId == null || batch.workoutId != workoutId) return;
-      _workoutProvider.ingestWearHeartRateBatch(batch);
+      _takeSensorBatch(batch);
     });
 
     _workoutProvider.addListener(_onWorkoutChanged);
     _multiplayerProvider.addListener(_publishSnapshot);
     _settingsProvider.addListener(_publishSnapshot);
+    // Opened again: the watch may have gone on with a workout this phone
+    // ended, or never heard of (the app killed before it told the watch).
+    // It hears what the account has under way, or that nothing is.
+    _lifecycle = AppLifecycleListener(
+      onResume: () => _publishSnapshot(force: true),
+    );
     _publishSnapshot();
+  }
+
+  /// Whether the account has been read: until then, no workout under way
+  /// means nothing yet, not that there is none.
+  bool get _accountRead => _workoutProvider.home != null;
+
+  /// Heart rate for the workout under way is kept. For any other (one that
+  /// is over, or another than this phone's), the watch is still tracking
+  /// a workout that isn't: it is told what is under way, so it stops.
+  void _takeSensorBatch(WearSensorBatch batch) {
+    final workout = _workoutProvider.workout;
+    if (workout != null && batch.workoutId == workout.id) {
+      if (_workoutProvider.hasActiveWorkout) {
+        _workoutProvider.ingestWearHeartRateBatch(batch);
+      }
+      return;
+    }
+    if (batch.workoutId.isEmpty ||
+        batch.workoutId == _endCommandSentForWorkoutId ||
+        !_toldOver.add(batch.workoutId)) {
+      return;
+    }
+    if (workout != null) {
+      // Another workout is on show: the watch moves on to it.
+      _publishSnapshot(force: true);
+    } else {
+      unawaited(_tellWatchEnded(batch.workoutId));
+    }
   }
 
   void _onWorkoutChanged() {
@@ -96,9 +153,9 @@ class WearableSyncCoordinator {
         _endCommandSentForWorkoutId != previousId) {
       unawaited(_tellWatchEnded(previousId));
     }
+    if (_accountRead) _replayPendingSensorBatches();
     if (!_workoutEverLoaded && _workoutProvider.hasActiveWorkout) {
       _workoutEverLoaded = true;
-      _replayPendingSensorBatches();
       unawaited(_replayPendingIntents());
     }
     // When the workout becomes ended, tell the watch to stop its HK session (exactly once).
@@ -108,6 +165,7 @@ class WearableSyncCoordinator {
         workoutId != null &&
         _endCommandSentForWorkoutId != workoutId) {
       _endCommandSentForWorkoutId = workoutId;
+      _noWorkout = _ended(workoutId);
       unawaited(_bridgeService.endWatchWorkout(workoutId));
     }
     _publishSnapshot();
@@ -133,13 +191,11 @@ class WearableSyncCoordinator {
   }
 
   void _replayPendingSensorBatches() {
+    if (_pendingSensorBatches.isEmpty) return;
     final batches = _pendingSensorBatches.values.toList();
     _pendingSensorBatches.clear();
-    final workoutId = _workoutProvider.workout?.id;
     for (final batch in batches) {
-      if (batch.workoutId == workoutId) {
-        _workoutProvider.ingestWearHeartRateBatch(batch);
-      }
+      _takeSensorBatch(batch);
     }
   }
 
@@ -231,6 +287,9 @@ class WearableSyncCoordinator {
     if (workoutId != null) {
       await _tellWatchEnded(workoutId);
     }
+    // The next account tells the watch of its own, not of this one's.
+    _noWorkout = _ended(noWorkoutId);
+    _toldOver.clear();
     _lastPublishedSnapshotKey = null;
     await _bridgeService.clearSnapshot();
   }
@@ -240,19 +299,31 @@ class WearableSyncCoordinator {
   /// session. Recorded first, so it is sent once per workout.
   Future<void> _tellWatchEnded(String workoutId) async {
     _endCommandSentForWorkoutId = workoutId;
-    _lastPublishedSnapshotKey = null;
-    await _bridgeService.publishSnapshot(
-      WearWorkoutSnapshot(
-        wireVersion: WearableSnapshotBuilder.wireVersion,
-        workoutId: workoutId,
-        state: WorkoutState.WORKOUT_STATE_ALL_DONE,
-        emittedAtMs: Int64(DateTime.now().millisecondsSinceEpoch),
-      ),
-    );
+    _noWorkout = _ended(workoutId);
+    final ended = _noWorkout.deepCopy()
+      ..emittedAtMs = Int64(DateTime.now().millisecondsSinceEpoch);
+    _lastPublishedSnapshotKey = _snapshotPublishKey(ended);
+    _watchToldNone = true;
+    await _bridgeService.publishSnapshot(ended);
     await _bridgeService.endWatchWorkout(workoutId);
   }
 
+  static WearWorkoutSnapshot _ended(String workoutId) => WearWorkoutSnapshot(
+    wireVersion: WearableSnapshotBuilder.wireVersion,
+    workoutId: workoutId,
+    state: WorkoutState.WORKOUT_STATE_ALL_DONE,
+  );
+
+  /// Whether [snapshot] leaves a watch with no workout under way: an ended
+  /// one (all done, nothing left to end).
+  static bool _saysNone(WearWorkoutSnapshot snapshot) =>
+      snapshot.state == WorkoutState.WORKOUT_STATE_ALL_DONE &&
+      !snapshot.actions.any(
+        (a) => a.type == WearActionType.WEAR_ACTION_TYPE_END_WORKOUT,
+      );
+
   Future<void> dispose() async {
+    _lifecycle?.dispose();
     _workoutProvider.removeListener(_onWorkoutChanged);
     _multiplayerProvider.removeListener(_publishSnapshot);
     _settingsProvider.removeListener(_publishSnapshot);
@@ -267,26 +338,33 @@ class WearableSyncCoordinator {
     // watch would treat as the reply and clear its pending state on stale data.
     if (!force && _inFlightIntents > 0) return;
 
-    if (!_workoutProvider.hasActiveWorkout &&
-        !_workoutProvider.isWorkoutEnded) {
-      return;
-    }
-
     final userId = _myUserId();
     if (userId.isEmpty) return;
 
-    final snapshot = WearableSnapshotBuilder.build(
-      workoutProvider: _workoutProvider,
-      multiplayerProvider: _multiplayerProvider,
-      myUserId: userId,
-      myEmoji: _myEmoji(),
-    );
+    final WearWorkoutSnapshot? snapshot;
+    if (_workoutProvider.hasActiveWorkout || _workoutProvider.isWorkoutEnded) {
+      snapshot = WearableSnapshotBuilder.build(
+        workoutProvider: _workoutProvider,
+        multiplayerProvider: _multiplayerProvider,
+        myUserId: userId,
+        myEmoji: _myEmoji(),
+      );
+    } else if (_accountRead) {
+      // No workout under way, in the account itself: a watch still in one
+      // ends it, and asking again is answered the same.
+      if (!force && _watchToldNone) return;
+      snapshot = _noWorkout.deepCopy()
+        ..emittedAtMs = Int64(DateTime.now().millisecondsSinceEpoch);
+    } else {
+      return;
+    }
 
     if (snapshot == null) return;
     final snapshotKey = _snapshotPublishKey(snapshot);
     final last = _lastPublishedSnapshotKey;
     if (!force && last != null && listEquals(last, snapshotKey)) return;
     _lastPublishedSnapshotKey = snapshotKey;
+    _watchToldNone = _saysNone(snapshot);
     unawaited(_bridgeService.publishSnapshot(snapshot));
   }
 

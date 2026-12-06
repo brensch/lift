@@ -71,6 +71,9 @@ class HeartRateStreamer(
     override fun onSensorChanged(event: SensorEvent?) {
         workoutId ?: return
         val bpm = event?.values?.firstOrNull() ?: return
+        // The sensor gives 0 until it has a reading (the first of each
+        // session, often) and nonsense off the wrist: never sent or shown.
+        if (!isPlausibleBpm(bpm)) return
         // Readings arrive in bursts, so each is stamped from its own sensor
         // timestamp (elapsed-realtime nanoseconds), not the delivery time,
         // on the phone's clock like everything the watch sends.
@@ -129,6 +132,12 @@ class HeartRateStreamer(
     }
 
     private companion object {
+        /** The lowest and highest bpm a heart gives: the phone's own bounds. */
+        const val MIN_PLAUSIBLE_BPM = 25f
+        const val MAX_PLAUSIBLE_BPM = 250f
+
+        fun isPlausibleBpm(bpm: Float): Boolean = bpm in MIN_PLAUSIBLE_BPM..MAX_PLAUSIBLE_BPM
+
         const val FLUSH_INTERVAL_MS = 5_000L
         const val REPORT_LATENCY_US = 2_500_000
 
