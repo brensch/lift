@@ -105,8 +105,9 @@ class HealthService {
       }
     }
 
-    // Live HR from the watch (read) + saving HR samples into the workout (write).
-    want(HealthDataType.HEART_RATE, HealthDataAccess.READ_WRITE);
+    // The workout's heart rate, saved with it. Never read back: the watch's
+    // live heart rate comes over the Data Layer, not Health.
+    want(HealthDataType.HEART_RATE, HealthDataAccess.WRITE);
     // WRITE-only: we save energy burned onto the workout record but never read
     // active calories back (no getHealthDataFromTypes for this type anywhere).
     want(HealthDataType.ACTIVE_ENERGY_BURNED, HealthDataAccess.WRITE);
@@ -397,9 +398,9 @@ class HealthService {
           HealthDataType.RESTING_HEART_RATE,
         );
         if (restingHr == null && Platform.isAndroid) {
-          // Some users only have occasional resting HR summaries older than 30d.
-          // Try a longer window; if Health Connect blocks it without history access,
-          // this will fail and we silently keep the fallback behavior.
+          // Nothing in the last 30 days: a year back. Health Connect hands
+          // over what is from up to 30 days before the app was first allowed
+          // in, and nothing older (the app asks for no history).
           try {
             final olderPoints = await health.getHealthDataFromTypes(
               types: [HealthDataType.RESTING_HEART_RATE],

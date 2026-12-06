@@ -5,8 +5,11 @@
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- The emulator test rig reads back what the app wrote to Health
-         Connect (DebugHealthCheckActivity). Debug builds only. -->
+         Connect (DebugHealthCheckActivity). Debug builds only, and never
+         asked for by the app: the rig grants them (wear-rig.sh), so on a
+         phone they show off in Health Connect's page for the debug app. -->
     <uses-permission android:name="android.permission.health.READ_EXERCISE"/>
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE"/>
     <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED"/>
     <application>
         <!-- Debug builds only, never in a release build: the emulator test
