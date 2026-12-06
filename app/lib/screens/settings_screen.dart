@@ -15,6 +15,8 @@ import '../services/permissions_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common/flat.dart';
 import '../widgets/dialogs/body_weight_sheet.dart';
+import 'maths_screen.dart';
+import 'tutorial_screen.dart';
 import '../theme/app_icons.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -87,6 +89,21 @@ class SettingsScreen extends StatelessWidget {
             onTap: () => context.push('/program'),
           ),
           const _PermissionRows(),
+          // How the app works: the walkthrough again, and how a workout's
+          // calories are counted.
+          FlatHeading(copy.learn.heading),
+          FlatRow(
+            icon: AppIcons.tutorial,
+            label: copy.learn.tutorial,
+            subtitle: copy.learn.tutorialSub,
+            onTap: () => _push(context, 'tutorial', const TutorialScreen()),
+          ),
+          FlatRow(
+            icon: AppIcons.maths,
+            label: copy.learn.maths,
+            subtitle: copy.learn.mathsSub,
+            onTap: () => _push(context, 'maths', const MathsScreen()),
+          ),
           FlatHeading(c.accountHeading),
           FlatRow(
             icon: AppIcons.cloud,
@@ -119,6 +136,16 @@ class SettingsScreen extends StatelessWidget {
             onTap: () => context.push('/build-info'),
           ),
         ],
+      ),
+    );
+  }
+
+  /// [page] over everything, named [name] for the page tracker.
+  static void _push(BuildContext context, String name, Widget page) {
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        settings: RouteSettings(name: name),
+        builder: (_) => page,
       ),
     );
   }

@@ -670,7 +670,6 @@ multiplayer:
 menu:
   progress: Progress
   history: History
-  learn: Learn
   logout: Logout
   # The prompt before logging out; its confirm button is `logout`.
   # Placeholders.
@@ -683,6 +682,9 @@ menu:
   lifetime: Lifetime stats
   workouts: Workouts
   time: Time
+  # Every workout's estimated calories added up (the Calorie maths page's
+  # formula). Placeholder.
+  calories: Calories
   # The app's version, above Settings; tap for the build info. Placeholder.
   version: "v{version} · {hash}"
   connect_ai: Connect AI
@@ -977,6 +979,10 @@ summary:
   session: Session
   duration: Duration
   volume: Volume
+  # The calories it burned, estimated (Settings → How it works → Calorie
+  # maths). Placeholders.
+  calories: Calories
+  kcal: "{kcal} kcal"
   sets: Sets
   reps: Reps
   max: Max
@@ -1159,15 +1165,15 @@ plate_colours:
   # A colour that isn't one of these.
   custom: Custom
 
-# The Learn page on the menu. Placeholders.
+# Settings → How it works: the walkthrough again, and the calorie maths.
 learn:
-  title: Learn
+  heading: How it works
   tutorial: Tutorial
   tutorial_sub: The walkthrough again
   maths: Calorie maths
   maths_sub: How burn is worked out
 
-# Learn → Calorie maths: how a workout's burn is worked out. {…} are
+# Settings → How it works → Calorie maths: how a workout's burn is worked out. {…} are
 # substituted by the code; the formula's symbols stay in the code.
 # Placeholders.
 maths:

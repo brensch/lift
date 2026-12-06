@@ -2642,6 +2642,7 @@ class WorkoutSummary extends $pb.GeneratedMessage {
     $core.Iterable<ExerciseSummary>? exercises,
     $fixnum.Int64? yappingMs,
     $fixnum.Int64? liftingMs,
+    $core.double? kcal,
   }) {
     final result = create();
     if (totalVolume != null) result.totalVolume = totalVolume;
@@ -2650,6 +2651,7 @@ class WorkoutSummary extends $pb.GeneratedMessage {
     if (exercises != null) result.exercises.addAll(exercises);
     if (yappingMs != null) result.yappingMs = yappingMs;
     if (liftingMs != null) result.liftingMs = liftingMs;
+    if (kcal != null) result.kcal = kcal;
     return result;
   }
 
@@ -2673,6 +2675,7 @@ class WorkoutSummary extends $pb.GeneratedMessage {
         subBuilder: ExerciseSummary.create)
     ..aInt64(9, _omitFieldNames ? '' : 'yappingMs')
     ..aInt64(10, _omitFieldNames ? '' : 'liftingMs')
+    ..aD(11, _omitFieldNames ? '' : 'kcal', fieldType: $pb.PbFieldType.OF)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2745,6 +2748,18 @@ class WorkoutSummary extends $pb.GeneratedMessage {
   $core.bool hasLiftingMs() => $_has(5);
   @$pb.TagNumber(10)
   void clearLiftingMs() => $_clearField(10);
+
+  /// The calories it burned, estimated (kcal): the Calorie maths page's MET
+  /// formula over its duration, for the person's weight then. 0 for a
+  /// workout with no duration.
+  @$pb.TagNumber(11)
+  $core.double get kcal => $_getN(6);
+  @$pb.TagNumber(11)
+  set kcal($core.double value) => $_setFloat(6, value);
+  @$pb.TagNumber(11)
+  $core.bool hasKcal() => $_has(6);
+  @$pb.TagNumber(11)
+  void clearKcal() => $_clearField(11);
 }
 
 class GetWorkoutResponse extends $pb.GeneratedMessage {

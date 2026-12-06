@@ -94,6 +94,7 @@ class _Totals {
   final int lifting;
   final int resting;
   final int yapping;
+  final int kcal;
 
   const _Totals(
     this.workouts,
@@ -101,6 +102,7 @@ class _Totals {
     this.lifting,
     this.resting,
     this.yapping,
+    this.kcal,
   );
 }
 
@@ -127,11 +129,13 @@ class _MenuLifetimeState extends State<MenuLifetime> {
           .listWorkoutSummaries();
       // Summed in ms, kept in whole seconds.
       var duration = 0, lifting = 0, resting = 0, yapping = 0;
+      var kcal = 0.0;
       for (final w in all) {
         duration += w.summary.durationMs.toInt();
         lifting += w.summary.liftingMs.toInt();
         resting += w.summary.restingMs.toInt();
         yapping += w.summary.yappingMs.toInt();
+        kcal += w.summary.kcal;
       }
       final totals = _Totals(
         all.length,
@@ -139,6 +143,7 @@ class _MenuLifetimeState extends State<MenuLifetime> {
         lifting ~/ 1000,
         resting ~/ 1000,
         yapping ~/ 1000,
+        kcal.round(),
       );
       _cached = (userId, totals);
       if (mounted) setState(() => _totals = totals);
@@ -227,6 +232,7 @@ class _MenuLifetimeState extends State<MenuLifetime> {
             last: true,
           ),
         ]),
+        row([cell(copy.menu.calories, show((x) => x.kcal, _kcal), last: true)]),
         SplitBar(
           parts: [
             (copy.workout.lifting, totals?.lifting ?? 0, t.lifting),
@@ -238,4 +244,15 @@ class _MenuLifetimeState extends State<MenuLifetime> {
       ],
     );
   }
+}
+
+/// A lifetime's calories, grouped in thousands: "123,456 kcal".
+String _kcal(int kcal) {
+  final digits = '$kcal';
+  final grouped = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) grouped.write(',');
+    grouped.write(digits[i]);
+  }
+  return copy.summary.kcal.replaceAll('{kcal}', '$grouped');
 }

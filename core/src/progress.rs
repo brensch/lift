@@ -1,7 +1,7 @@
 use crate::history::WorkoutRecord;
 use crate::pb::{
-    CompletedSet, ExerciseProgress, ExerciseProgressPoint, ExerciseSummary, ProposedSet, Workout,
-    WorkoutSummary,
+    BodyWeightReading, CompletedSet, ExerciseProgress, ExerciseProgressPoint, ExerciseSummary,
+    ProposedSet, Workout, WorkoutSummary,
 };
 use crate::program::Program;
 use std::collections::{BTreeMap, HashMap};
@@ -125,7 +125,40 @@ pub fn compute_workout_summary(
         yapping_ms,
         lifting_ms,
         exercises,
+        // Needs the person's weight: filled in where the account is.
+        kcal: 0.0,
     }
+}
+
+/// Traditional strength training's MET, from the 2011 Compendium of
+/// Physical Activities (Ainsworth et al., Med Sci Sports Exerc
+/// 43(8):1575-81): the app's Calorie maths page explains it.
+pub const STRENGTH_TRAINING_MET: f64 = 3.5;
+/// Calories a minute with no body weight known: midway in what studies of
+/// strength training find.
+pub const FALLBACK_KCAL_PER_MINUTE: f64 = 5.0;
+
+/// The calories `duration_ms` of strength training burned, estimated:
+/// MET × 3.5 × kg × minutes ÷ 200, for the person's weight when it ended
+/// (the latest reading by then; for a workout before any, the first one),
+/// or a flat rate with no weight at all. `body_weights` oldest first.
+pub fn workout_kcal(ended_at_ms: i64, duration_ms: i64, body_weights: &[BodyWeightReading]) -> f32 {
+    if duration_ms <= 0 {
+        return 0.0;
+    }
+    let minutes = duration_ms as f64 / 60_000.0;
+    let kg = body_weights
+        .iter()
+        .rev()
+        .find(|r| ended_at_ms <= 0 || r.measured_at_ms <= ended_at_ms)
+        .or_else(|| body_weights.first())
+        .map(|r| f64::from(r.weight_kg))
+        .filter(|kg| *kg > 0.0);
+    let kcal = match kg {
+        Some(kg) => STRENGTH_TRAINING_MET * 3.5 * kg * minutes / 200.0,
+        None => FALLBACK_KCAL_PER_MINUTE * minutes,
+    };
+    kcal.round() as f32
 }
 
 /// The summary's lifts named as `program` calls them (a lift it doesn't
@@ -539,5 +572,39 @@ mod summary_tests {
         assert_eq!((last.top_weight, last.top_reps), (200.0, 5));
         assert_eq!(last.sets, 3, "working sets only");
         assert_eq!(last.volume, 5.0 * 200.0 + 3.0 * 200.0 + 8.0 * 180.0);
+    }
+}
+
+#[cfg(test)]
+mod kcal_tests {
+    use super::*;
+
+    fn weighed(kg: f32, at_ms: i64) -> BodyWeightReading {
+        BodyWeightReading {
+            weight_kg: kg,
+            measured_at_ms: at_ms,
+            from_health: false,
+        }
+    }
+
+    const HOUR: i64 = 3_600_000;
+
+    /// 3.5 MET × 3.5 × 80 kg × 60 min ÷ 200 = 294 kcal; with no weight,
+    /// 5 a minute.
+    #[test]
+    fn an_hour_by_the_met_formula() {
+        assert_eq!(workout_kcal(10 * HOUR, HOUR, &[weighed(80.0, 0)]), 294.0);
+        assert_eq!(workout_kcal(10 * HOUR, HOUR, &[]), 300.0);
+        assert_eq!(workout_kcal(10 * HOUR, 0, &[weighed(80.0, 0)]), 0.0);
+    }
+
+    /// The weight then: the latest reading by its end, or for a workout
+    /// before any reading, the first.
+    #[test]
+    fn the_weight_when_it_ended() {
+        let weights = [weighed(100.0, 5 * HOUR), weighed(80.0, 20 * HOUR)];
+        assert_eq!(workout_kcal(10 * HOUR, HOUR, &weights), 368.0);
+        assert_eq!(workout_kcal(30 * HOUR, HOUR, &weights), 294.0);
+        assert_eq!(workout_kcal(HOUR, HOUR, &weights), 368.0);
     }
 }

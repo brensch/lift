@@ -969,6 +969,7 @@ const WorkoutSummary$json = {
       '6': '.workout.v1.ExerciseSummary',
       '10': 'exercises'
     },
+    {'1': 'kcal', '3': 11, '4': 1, '5': 2, '10': 'kcal'},
   ],
 };
 
@@ -978,7 +979,7 @@ final $typed_data.Uint8List workoutSummaryDescriptor = $convert.base64Decode(
     'R1cmF0aW9uX21zGAIgASgDUgpkdXJhdGlvbk1zEh0KCnJlc3RpbmdfbXMYBCABKANSCXJlc3Rp'
     'bmdNcxIdCgp5YXBwaW5nX21zGAkgASgDUgl5YXBwaW5nTXMSHQoKbGlmdGluZ19tcxgKIAEoA1'
     'IJbGlmdGluZ01zEjkKCWV4ZXJjaXNlcxgIIAMoCzIbLndvcmtvdXQudjEuRXhlcmNpc2VTdW1t'
-    'YXJ5UglleGVyY2lzZXM=');
+    'YXJ5UglleGVyY2lzZXMSEgoEa2NhbBgLIAEoAlIEa2NhbA==');
 
 @$core.Deprecated('Use getWorkoutResponseDescriptor instead')
 const GetWorkoutResponse$json = {
