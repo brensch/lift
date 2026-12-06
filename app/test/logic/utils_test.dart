@@ -6,6 +6,45 @@ import 'package:schlift/logic/utils.dart';
 import 'package:schlift/providers/auth_provider.dart' show formatAuthError;
 
 void main() {
+  test('a date axis never says a date twice', () {
+    // A day: the ends differ, the middle is one of them.
+    expect(
+      spanAxisLabels(
+        DateTime(2026, 12, 4, 18),
+        DateTime(2026, 12, 5, 18),
+        withYear: false,
+      ),
+      ['Dec 4', null, 'Dec 5'],
+    );
+    // Two days: all three.
+    expect(
+      spanAxisLabels(
+        DateTime(2026, 12, 3, 18),
+        DateTime(2026, 12, 5, 18),
+        withYear: false,
+      ),
+      ['Dec 3', 'Dec 4', 'Dec 5'],
+    );
+    // Hours, inside a day: the one date.
+    expect(
+      spanAxisLabels(
+        DateTime(2026, 12, 5, 8),
+        DateTime(2026, 12, 5, 18),
+        withYear: false,
+      ),
+      ['Dec 5', null, null],
+    );
+    // Over a year: months, none repeated.
+    expect(
+      spanAxisLabels(
+        DateTime(2025, 1, 10),
+        DateTime(2026, 12, 5),
+        withYear: true,
+      ),
+      ["Jan '25", "Dec '25", "Dec '26"],
+    );
+  });
+
   test('formatPasskeyError includes native passkey code', () {
     final message = formatPasskeyError(
       DomainNotAssociatedException(

@@ -128,13 +128,10 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
     final sets = _workingSets;
     _weight = sets.isEmpty ? 0 : sets.last.targetWeight.toDouble();
     final working = widget.block.workingSets.toList();
-    final decision = context
-        .read<WorkoutProvider>()
-        .logFor(widget.block.exercise)
-        ?.decision;
-    _reps = working.isNotEmpty
-        ? working.last.targetReps
-        : (decision != null && decision.reps > 0 ? decision.reps : 5);
+    // The reps the row shows: the working sets', or mid-ramp the rung's.
+    // A ramp's reps are its own and the working sets' come from where it
+    // settles, so this sheet shows no reps to change until then.
+    _reps = sets.isEmpty ? 0 : sets.last.targetReps;
     _startWeight = _weight;
     _startReps = _reps;
     final wp = context.read<WorkoutProvider>();
@@ -174,7 +171,8 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
       await wp.adjustExerciseWeight(
         exercise,
         _weight,
-        targetReps: _reps,
+        // Mid-ramp there are no working sets' reps to give.
+        targetReps: _startSets > 0 ? _reps : 0,
         sets: _sets == _startSets ? 0 : _sets,
       );
       if (mounted) Navigator.pop(context);
@@ -333,14 +331,15 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
               onChanged: _setWeight,
             ),
             // Straight under the selector, whose last line is the one over
-            // these: no second line, no gap.
-            Container(
-              decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: t.hairline)),
-              ),
-              child: Row(
-                children: [
-                  if (_startSets > 0)
+            // these: no second line, no gap. Not while ramping: the core
+            // keeps a rung's reps, and the ramp decides the working sets'.
+            if (_startSets > 0)
+              Container(
+                decoration: BoxDecoration(
+                  border: Border(bottom: BorderSide(color: t.hairline)),
+                ),
+                child: Row(
+                  children: [
                     stepper(
                       copy.adjustWeight.sets,
                       '$_sets',
@@ -351,16 +350,16 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
                         () => _sets = (_sets + 1).clamp(_minSets, _maxSets),
                       ),
                     ),
-                  stepper(
-                    copy.adjustWeight.reps,
-                    '$_reps',
-                    () => setState(() => _reps = (_reps - 1).clamp(1, 100)),
-                    () => setState(() => _reps = (_reps + 1).clamp(1, 100)),
-                    last: true,
-                  ),
-                ],
+                    stepper(
+                      copy.adjustWeight.reps,
+                      '$_reps',
+                      () => setState(() => _reps = (_reps - 1).clamp(1, 100)),
+                      () => setState(() => _reps = (_reps + 1).clamp(1, 100)),
+                      last: true,
+                    ),
+                  ],
+                ),
               ),
-            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
               child: SizedBox(

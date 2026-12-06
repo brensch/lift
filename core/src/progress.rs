@@ -382,6 +382,54 @@ mod summary_tests {
         assert_eq!(s.yapping_ms, 10);
     }
 
+    /// A workout whose only set is a ramp rung: no volume and no working
+    /// sets (the rung is a warmup to them), but its lift and its rest are
+    /// time spent, the same bands the heart chart draws.
+    #[test]
+    fn a_ramp_set_alone_counts_its_lifting_and_rest() {
+        let workout = Workout {
+            started_at_ms: 1_000,
+            ended_at_ms: 169_000,
+            ..Default::default()
+        };
+        let proposed_sets = vec![ProposedSet {
+            calibration: true,
+            ..proposed("r", "barbell_curl", false)
+        }];
+        // From 1 s: lifted 111 s .. 114 s, rest to 211 s, cut at the end, 169 s.
+        let completed_sets = vec![CompletedSet {
+            started_at_ms: 111_000,
+            ..completed("r", 4, 45.0, 114_000, 211_000)
+        }];
+        let s = compute_workout_summary(&workout, &proposed_sets, &completed_sets);
+        assert_eq!(s.total_volume, 0.0);
+        assert!(s.exercises.is_empty());
+        assert_eq!(s.lifting_ms, 3_000);
+        assert_eq!(s.resting_ms, 55_000);
+        assert_eq!(s.yapping_ms, 0);
+        assert_eq!(s.duration_ms, 168_000);
+    }
+
+    /// The same with a working set: its time counts just the same.
+    #[test]
+    fn a_working_set_alone_counts_its_lifting_and_rest() {
+        let workout = Workout {
+            started_at_ms: 1_000,
+            ended_at_ms: 169_000,
+            ..Default::default()
+        };
+        let proposed_sets = vec![proposed("a", "barbell_curl", false)];
+        let completed_sets = vec![CompletedSet {
+            started_at_ms: 111_000,
+            ..completed("a", 8, 45.0, 114_000, 211_000)
+        }];
+        let s = compute_workout_summary(&workout, &proposed_sets, &completed_sets);
+        assert_eq!(s.total_volume, 360.0);
+        assert_eq!(s.exercises[0].total_sets, 1);
+        assert_eq!(s.lifting_ms, 3_000);
+        assert_eq!(s.resting_ms, 55_000);
+    }
+
     #[test]
     fn yapping_stops_at_workout_end() {
         // Rest ends at 1060; the next set's done time (1500) is after the

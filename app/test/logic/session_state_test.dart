@@ -125,6 +125,17 @@ void main() {
     expect(formatRestClock(-75), '1:15');
   });
 
+  test('a short workout\'s times keep their seconds', () {
+    expect(formatDurationSummary(0), '0s');
+    expect(formatDurationSummary(3), '3s');
+    expect(formatDurationSummary(55), '55s');
+    expect(formatDurationSummary(120), '2m');
+    expect(formatDurationSummary(168), '2m 48s');
+    expect(formatDurationSummary(599), '9m 59s');
+    expect(formatDurationSummary(2700), '45m');
+    expect(formatDurationSummary(3900), '1h 5m');
+  });
+
   test('clocks count whole seconds from the moment, not the second', () {
     // Rest ends 30.4 s from now: 0:31 shows until 30 s are left.
     final rest = WorkoutStateSnapshot(

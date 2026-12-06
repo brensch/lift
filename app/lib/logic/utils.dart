@@ -124,6 +124,26 @@ String axisDate(DateTime d, {required bool withYear}) => withYear
     ? "${_months[d.month - 1]} '${(d.year % 100).toString().padLeft(2, '0')}"
     : shortDate(d);
 
+/// A date axis's labels, at [from], halfway and [to]: null where one would
+/// repeat its neighbour's, as on a span of a day or two ("Dec 4, Dec 5,
+/// Dec 5"). The ends always show; the middle only when it says something
+/// neither end does.
+List<String?> spanAxisLabels(
+  DateTime from,
+  DateTime to, {
+  required bool withYear,
+}) {
+  final mid = from.add(to.difference(from) ~/ 2);
+  final first = axisDate(from, withYear: withYear);
+  final middle = axisDate(mid, withYear: withYear);
+  final last = axisDate(to, withYear: withYear);
+  return [
+    first,
+    middle == first || middle == last ? null : middle,
+    last == first ? null : last,
+  ];
+}
+
 /// The spans a progress chart can show, longest first; null days is all
 /// of it.
 const chartWindows = <({String label, int? days})>[

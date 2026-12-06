@@ -222,7 +222,7 @@ class _MenuLifetimeState extends State<MenuLifetime> {
           ),
           cell(
             copy.menu.time,
-            show((x) => x.seconds, formatDurationShort),
+            show((x) => x.seconds, formatDurationSummary),
             big: true,
             last: true,
           ),
@@ -233,7 +233,7 @@ class _MenuLifetimeState extends State<MenuLifetime> {
             (copy.workout.resting, totals?.resting ?? 0, t.resting),
             (copy.workout.yapping, totals?.yapping ?? 0, t.yapping),
           ],
-          format: formatDurationShort,
+          format: formatDurationSummary,
         ),
       ],
     );

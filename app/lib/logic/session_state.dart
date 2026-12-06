@@ -67,6 +67,17 @@ String formatDurationShort(int totalSeconds) {
   return '${minutes}m';
 }
 
+/// A workout's time, or a part of it, to the second while it is short:
+/// "48s", "2m 48s"; from ten minutes on as [formatDurationShort] has it.
+/// A short session's lifting and rest never read "0m".
+String formatDurationSummary(int totalSeconds) {
+  if (totalSeconds >= 600) return formatDurationShort(totalSeconds);
+  final minutes = totalSeconds ~/ 60;
+  final seconds = totalSeconds % 60;
+  if (minutes == 0) return '${seconds}s';
+  return seconds == 0 ? '${minutes}m' : '${minutes}m ${seconds}s';
+}
+
 /// A snapshot's state on this clock. The snapshot is from the last change,
 /// so a rest it says is running may have run out since: that is yapping.
 WorkoutState stateAt(WorkoutStateSnapshot? snapshot, int nowMs) {

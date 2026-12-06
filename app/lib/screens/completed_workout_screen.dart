@@ -589,15 +589,15 @@ class WorkoutSummaryData {
   WorkoutSummaryData(this._s, this.unit);
 
   String get durationLabel =>
-      formatDurationShort(_s.durationMs.toInt() ~/ 1000);
+      formatDurationSummary(_s.durationMs.toInt() ~/ 1000);
   String get volumeLabel =>
       '${compactVolume(_s.totalVolume, unit)} ${weightUnitSuffix(unit)}';
   String get liftingTimeLabel =>
-      formatDurationShort(_s.liftingMs.toInt() ~/ 1000);
+      formatDurationSummary(_s.liftingMs.toInt() ~/ 1000);
   String get restingTimeLabel =>
-      formatDurationShort(_s.restingMs.toInt() ~/ 1000);
+      formatDurationSummary(_s.restingMs.toInt() ~/ 1000);
   String get yappingTimeLabel =>
-      formatDurationShort(_s.yappingMs.toInt() ~/ 1000);
+      formatDurationSummary(_s.yappingMs.toInt() ~/ 1000);
   int get workingSets => _s.workingSets;
   List<ExerciseSummaryView> get exerciseSummaries =>
       _s.exercises.map((e) => ExerciseSummaryView(e, unit)).toList();
