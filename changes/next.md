@@ -7,3 +7,4 @@
 - Right after an update, setting up your training on a new device is quick again: the server rebuilds your account's saved copy once and keeps it, instead of rebuilding it from your whole history every time.
 - Signing in on a new phone no longer gets stuck on a spinner before your account appears.
 - History shows how long each workout took; it showed a thousand times too long.
+- With "Remove animations" on in your phone's accessibility settings, the exercise drawings hold still too.

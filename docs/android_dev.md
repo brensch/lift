@@ -214,6 +214,21 @@ make android-tap X=540 Y=1300
 make android-text TEXT=codex
 ```
 
+Turn the emulator's animations off before driving it. The app holds its
+moving parts still (the wordmark, exercise drawings) when the phone asks for
+no animation, so the screen settles. `uiautomator dump`, which finds
+elements by their text, otherwise fails with "could not get idle state":
+
+```bash
+for k in window_animation_scale transition_animation_scale animator_duration_scale; do
+  $ADB -s emulator-5554 shell settings put global $k 0
+done
+$ADB -s emulator-5554 shell uiautomator dump /sdcard/ui.xml   # text + bounds of every element
+```
+
+A real phone with wireless debugging on can join adb by itself (mDNS):
+start the adb server with `ADB_MDNS_AUTO_CONNECT=0` and always pass `-s`.
+
 Useful raw adb:
 
 ```bash
