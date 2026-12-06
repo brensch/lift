@@ -5,6 +5,7 @@ import com.brensch.schlift.appicon.AppIcon
 import com.brensch.schlift.health.HealthWorkout
 import com.brensch.schlift.livestatus.LiveStatus
 import com.brensch.schlift.livestatus.LiveStatusPhase
+import com.brensch.schlift.permissions.Permissions
 import com.brensch.schlift.wearbridge.WearBridgeManager
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -48,6 +49,21 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        // What the permission checks can't get from their plugins
+        // (permissions/Permissions.kt).
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "schlift/permissions",
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "liveUpdatesEnabled" -> result.success(Permissions.liveUpdatesEnabled(this))
+                "openNotificationSettings" -> result.success(Permissions.openNotificationSettings(this))
+                "openLiveUpdatesSettings" -> result.success(Permissions.openLiveUpdatesSettings(this))
+                "openHealthSettings" -> result.success(Permissions.openHealthSettings(this))
+                else -> result.notImplemented()
+            }
+        }
 
         // Save a file the app made where the person chooses: true when
         // saved, false when they backed out.

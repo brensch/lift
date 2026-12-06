@@ -3,12 +3,17 @@
      which is the app's files dir, then accounts/<user>.sqlite with its WAL
      and journal) are never backed up or moved to a new phone: the account
      comes from the server on sign-in, and a restored file could bring back
-     a log the server no longer holds. -->
+     a log the server no longer holds. Nor is install/: what is true of
+     this install only (that its permissions were asked for), which a
+     reinstall or a new phone must not inherit, since Android restores the
+     app's files but not the permissions they speak of. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="accounts/" />
+        <exclude domain="file" path="install/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="accounts/" />
+        <exclude domain="file" path="install/" />
     </device-transfer>
 </data-extraction-rules>

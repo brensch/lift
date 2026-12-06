@@ -13,6 +13,7 @@ import '../../widgets/dialogs/discard_workout_dialog.dart';
 import '../../widgets/dialogs/end_workout_sheet.dart';
 import '../../widgets/dialogs/weight_adjust_sheet.dart';
 import '../../widgets/exercise_picker.dart';
+import '../../widgets/notifications_off_notice.dart';
 import '../../widgets/workout_bar/workout_focus.dart';
 import 'exercise_section.dart';
 import 'section_workout.dart';
@@ -175,6 +176,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           backgroundColor: context.tokens.hairline,
           valueColor: AlwaysStoppedAnimation(context.tokens.primary),
         ),
+        // Notifications off: nothing on the lock screen, and why.
+        const NotificationsOffNotice(),
 
         // ── The workout: every exercise, full width ──
         Expanded(
