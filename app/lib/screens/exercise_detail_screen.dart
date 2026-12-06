@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import '../widgets/heart_rate/legend.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -54,6 +53,10 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
   /// Where a pan or pinch began: the span then, and the finger's place on
   /// the chart (0 left, 1 right).
   ({DateTime from, DateTime to})? _gestureSpan;
+
+  /// The session under the scanline: held and dragged, or tapped. A pan
+  /// or a new span clears it.
+  DateTime? _scanned;
   double _gestureAt = 0;
 
   @override
@@ -240,59 +243,79 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
         }),
       ),
       FlatSection(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              height: 200,
-              child: LayoutBuilder(
-                builder: (context, constraints) => GestureDetector(
-                  onScaleStart: (d) => _gestureBegan(
-                    d.localFocalPoint.dx,
-                    constraints.maxWidth,
-                    (from: from, to: to),
-                  ),
-                  onScaleUpdate: (d) => _gestureMoved(
-                    d.localFocalPoint.dx,
-                    d.horizontalScale,
-                    constraints.maxWidth,
-                    sessions.first.date,
-                  ),
-                  onScaleEnd: (_) => setState(() => _gestureSpan = null),
-                  child: _TrendChart(
-                    sessions: sessions,
-                    inSpan: inSpan,
-                    from: from,
-                    to: to,
-                    animate: _gestureSpan == null,
-                    bodyweight: bodyweight,
-                    unit: unit,
-                    maxColor: context.tokens.series.first,
-                    liftedColor: context.tokens.series[1],
-                    cs: cs,
-                  ),
+        child: SizedBox(
+          height: 200,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              // The session nearest the finger at `x`, within the span.
+              void scan(double x) {
+                if (inSpan.isEmpty) return;
+                final at = from.add(
+                  to.difference(from) *
+                      _TrendChart.across(x, constraints.maxWidth),
+                );
+                final nearest = inSpan.reduce(
+                  (a, b) =>
+                      a.date.difference(at).abs() <= b.date.difference(at).abs()
+                      ? a
+                      : b,
+                );
+                if (nearest.date != _scanned) {
+                  setState(() => _scanned = nearest.date);
+                }
+              }
+
+              final scanned = inSpan
+                  .where((s) => s.date == _scanned)
+                  .firstOrNull;
+              return GestureDetector(
+                onTapUp: (d) => scan(d.localPosition.dx),
+                onLongPressStart: (d) => scan(d.localPosition.dx),
+                onLongPressMoveUpdate: (d) => scan(d.localPosition.dx),
+                onScaleStart: (d) => _gestureBegan(
+                  d.localFocalPoint.dx,
+                  constraints.maxWidth,
+                  (from: from, to: to),
                 ),
-              ),
-            ),
-            // Which line is which.
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 12,
-              runSpacing: 4,
-              children: [
-                HeartRateLegendItem(
-                  label: copy.exercise.legendMax,
-                  color: context.tokens.series.first,
+                onScaleUpdate: (d) => _gestureMoved(
+                  d.localFocalPoint.dx,
+                  d.horizontalScale,
+                  constraints.maxWidth,
+                  sessions.first.date,
                 ),
-                HeartRateLegendItem(
-                  label: bodyweight
-                      ? copy.exercise.legendReps
-                      : copy.exercise.legendHeaviest,
-                  color: context.tokens.series[1],
+                onScaleEnd: (_) => setState(() => _gestureSpan = null),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: _TrendChart(
+                        sessions: sessions,
+                        inSpan: inSpan,
+                        from: from,
+                        to: to,
+                        animate: _gestureSpan == null,
+                        bodyweight: bodyweight,
+                        unit: unit,
+                        maxColor: context.tokens.series.first,
+                        liftedColor: context.tokens.series[1],
+                        cs: cs,
+                        scanned: scanned,
+                      ),
+                    ),
+                    if (scanned != null)
+                      _ScanReadout(
+                        session: scanned,
+                        // Where the line is across the chart, 0 to 1.
+                        at:
+                            scanned.date.difference(from).inMinutes /
+                            to.difference(from).inMinutes,
+                        bodyweight: bodyweight,
+                        unit: unit,
+                      ),
+                  ],
                 ),
-              ],
-            ),
-          ],
+              );
+            },
+          ),
         ),
       ),
       if (inSpan.isEmpty)
@@ -394,6 +417,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
     ({DateTime from, DateTime to}) span,
   ) {
     _gestureSpan = span;
+    _scanned = null;
     _gestureAt = _TrendChart.across(x, width);
   }
 
@@ -589,6 +613,9 @@ class _TrendChart extends StatelessWidget {
   final Color maxColor;
   final Color liftedColor;
   final ColorScheme cs;
+
+  /// The session under the scanline, if one is.
+  final _Session? scanned;
   const _TrendChart({
     required this.sessions,
     required this.inSpan,
@@ -600,6 +627,7 @@ class _TrendChart extends StatelessWidget {
     required this.maxColor,
     required this.liftedColor,
     required this.cs,
+    this.scanned,
   });
 
   /// The left axis's labels' width: the plot starts after it.
@@ -654,7 +682,9 @@ class _TrendChart extends StatelessWidget {
     barWidth: 2.5,
     dotData: FlDotData(
       show: true,
-      checkToShowDot: (spot, bar) => spot == spots.last,
+      checkToShowDot: (spot, bar) =>
+          spot == spots.last ||
+          (scanned != null && spot.x == _x(scanned!.date)),
       getDotPainter: (spot, pct, bar, i) => FlDotCirclePainter(
         radius: 4,
         color: color,
@@ -757,13 +787,122 @@ class _TrendChart extends StatelessWidget {
           ),
         ),
         borderData: FlBorderData(show: false),
-        // No tooltips: a touch on the chart pans and pinches it.
+        extraLinesData: ExtraLinesData(
+          verticalLines: [
+            if (scanned case final s?)
+              VerticalLine(
+                x: _x(s.date),
+                color: cs.onSurface.withValues(alpha: 0.5),
+                strokeWidth: 1,
+              ),
+          ],
+        ),
+        // Its own touches off: a drag pans, a pinch zooms, and a hold or a
+        // tap puts the scanline down (above).
         lineTouchData: const LineTouchData(enabled: false),
         lineBarsData: [
           _line(liftedSpots, liftedColor),
           _line(maxSpots, maxColor),
         ],
       ),
+    );
+  }
+}
+
+/// What the scanline crosses: the session's date, and each line's value
+/// named, in its colour. Beside the line, on whichever side has room.
+class _ScanReadout extends StatelessWidget {
+  final _Session session;
+
+  /// How far across the chart the line is, 0 to 1.
+  final double at;
+  final bool bodyweight;
+  final WeightUnit unit;
+  const _ScanReadout({
+    required this.session,
+    required this.at,
+    required this.bodyweight,
+    required this.unit,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final c = copy.exercise;
+    Widget line(Color color, String label, String value) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          '$label  ',
+          style: TextStyle(fontSize: t.size.caption, color: t.muted),
+        ),
+        Text(
+          value,
+          style: t.mono(
+            TextStyle(
+              fontSize: t.size.small,
+              fontWeight: t.weight.bold,
+              color: t.text,
+            ),
+          ),
+        ),
+      ],
+    );
+    final box = Container(
+      padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+      decoration: BoxDecoration(
+        color: t.panel,
+        border: Border.all(color: t.hairline),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${shortDate(session.date)} ${session.date.year}',
+            style: t.label(),
+          ),
+          const SizedBox(height: 4),
+          if (session.estimatedMax > 0)
+            line(
+              t.series.first,
+              c.legendMax,
+              maxText(session.estimatedMax, unit, bodyweight: bodyweight),
+            ),
+          line(
+            t.series[1],
+            bodyweight ? c.legendReps : c.legendHeaviest,
+            bodyweight
+                ? '${session.topReps}'
+                : '${formatWeight(session.topWeight, unit, includeUnit: true)}'
+                      ' × ${session.topReps}',
+          ),
+        ],
+      ),
+    );
+    // Right of a line in the left half, left of one in the right half.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final plot = constraints.maxWidth - _TrendChart._axisWidth;
+        final x = _TrendChart._axisWidth + at.clamp(0.0, 1.0) * plot;
+        final left = at < 0.5;
+        return Stack(
+          children: [
+            Positioned(
+              top: 0,
+              left: left ? x + 8 : null,
+              right: left ? null : constraints.maxWidth - x + 8,
+              child: IgnorePointer(child: box),
+            ),
+          ],
+        );
+      },
     );
   }
 }
