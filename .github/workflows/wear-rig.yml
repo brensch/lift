@@ -88,7 +88,9 @@ jobs:
         run: flutter pub get
 
       - name: Install the emulator
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" emulator platform-tools >/dev/null
+        run: |
+          # yes dies of SIGPIPE once sdkmanager stops reading: not a failure.
+          { yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" emulator platform-tools >/dev/null
 
       - name: Run the rig
         run: |

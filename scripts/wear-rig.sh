@@ -106,7 +106,8 @@ images() {
 	for image in "$PHONE_IMAGE" "$WEAR_IMAGE"; do
 		if [ ! -d "$SDK/${image//;//}" ]; then
 			log "installing $image"
-			yes | "$SDKMANAGER" "$image" >/dev/null
+			# yes dies of SIGPIPE once sdkmanager stops reading: not a failure.
+			{ yes || true; } | "$SDKMANAGER" "$image" >/dev/null
 		fi
 	done
 }
