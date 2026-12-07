@@ -76,7 +76,9 @@ def png_size(path: Path) -> tuple[int, int]:
 # status bar is drawn over it, Android's on Play and the iPhone's on the App
 # Store (store/art/status_*.svg; the website uses the Android one).
 STATUS_BAR = 128
-CROP_TOP = 0
+# A real status bar is shorter than the band: its top is cut off and the
+# bar drawn in the rest (scripts/status_bars.py, CROP_TOP).
+CROP_TOP = 38
 
 
 def status_bar(target: Target) -> str:
@@ -207,7 +209,8 @@ def page_html(target: Target, raw_png: Path, title: str, whole: bool = False) ->
   display: block; width: {phone_w}px; height: auto; margin-top: -{int(CROP_TOP * scale)}px;
 }}
 .status {{
-  position: absolute; left: 0; top: 0; width: {phone_w}px; height: {STATUS_BAR * scale}px;
+  position: absolute; left: 0; top: 0; width: {phone_w}px;
+  height: {(STATUS_BAR - CROP_TOP) * scale}px;
 }}
 .status svg {{ display: block; width: 100%; height: 100%; }}""",
         )
@@ -339,7 +342,7 @@ def chat_html(target: Target, slide: dict) -> str:
   width: {phone_w}px; height: {phone_h}px; border-radius: {radius}px; overflow: hidden;
   background: #FFFFFF; box-shadow: {shadow}; font-family: {sans}; color: #0D0D0D;
 }}
-.status {{ height: {STATUS_BAR * phone_w / 1080}px; }}
+.status {{ height: {(STATUS_BAR - CROP_TOP) * phone_w / 1080}px; }}
 .status svg {{ display: block; width: 100%; height: 100%; }}
 .bar {{
   height: {int(120 * k)}px; display: flex; align-items: center; justify-content: space-between;

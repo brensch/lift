@@ -8,7 +8,7 @@ STORE_BACKEND_PID ?= .tmp/store-backend/backend.pid
 STORE_RAW_DIR ?= store/screenshots/raw
 STORE_VENV ?= .tmp/store-venv
 
-.PHONY: store-capture store-shoot store-backend-start store-backend-stop store-frame store-check web-preview cut-release
+.PHONY: store-capture store-shoot store-backend-start store-backend-stop store-frame store-check web-preview status-bars cut-release
 
 STORE_SCENES ?= store/scenes.yaml
 
@@ -58,6 +58,13 @@ store-shoot:
 store-frame:
 	@[ -x "$(STORE_VENV)/bin/python" ] || { python3 -m venv "$(STORE_VENV)" && "$(STORE_VENV)/bin/pip" install --quiet playwright pyyaml && "$(STORE_VENV)/bin/python" -m playwright install chromium; }
 	"$(STORE_VENV)/bin/python" scripts/frame_store_screenshots.py
+
+# status-bars: redraw store/art/status_*.svg (scripts/status_bars.py), the
+# status bars over the store captures' top band.
+status-bars:
+	@[ -x "$(STORE_VENV)/bin/python" ] || python3 -m venv "$(STORE_VENV)"
+	@"$(STORE_VENV)/bin/python" -c "import fontTools" 2>/dev/null || "$(STORE_VENV)/bin/pip" install --quiet fonttools
+	"$(STORE_VENV)/bin/python" scripts/status_bars.py
 
 # web-preview: retake the picture of the dashboard the home page shows
 # (web/public/dashboard-preview.png) from a running `make run-frontend`.

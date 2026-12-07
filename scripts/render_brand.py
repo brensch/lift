@@ -162,6 +162,9 @@ def feature_graphic(screen: str) -> str:
     phone_x = 1024 - SAFE_X - phone_w
     phone_y = SAFE_Y
     screen_x, screen_y = phone_x + bezel, phone_y + bezel
+    # The top of the capture's status bar band, cut off as on the slides
+    # (scripts/status_bars.py, CROP_TOP).
+    crop = SCREEN_W * 38 / 1080
     word_size = 98
     word_y = 168
     # The promotional text in two lines, split at the space nearest its
@@ -189,10 +192,10 @@ def feature_graphic(screen: str) -> str:
  fill="{INK}" dominant-baseline="central">{escape(promo_lines[1])}</text>
 <rect x="{phone_x}" y="{phone_y}" width="{phone_w}" height="{SCREEN_H + 2 * bezel}"
  rx="38" fill="{PANEL}" stroke="{HAIRLINE}" stroke-width="1.5" filter="url(#shadow)"/>
-<image href="{screen}" x="{screen_x}" y="{screen_y}" width="{SCREEN_W}" height="{SCREEN_H}"
- clip-path="url(#screen)"/>
-<svg x="{screen_x}" y="{screen_y}" width="{SCREEN_W}" height="{SCREEN_W * 128 / 1080:.1f}"
- viewBox="0 0 1080 128">{STATUS_BAR}</svg>"""
+<image href="{screen}" x="{screen_x}" y="{screen_y - crop:.1f}" width="{SCREEN_W}"
+ height="{SCREEN_H}" clip-path="url(#screen)"/>
+<svg x="{screen_x}" y="{screen_y}" width="{SCREEN_W}" height="{SCREEN_W * (128 - 38) / 1080:.1f}"
+ viewBox="0 38 1080 90">{STATUS_BAR}</svg>"""
 
 
 def render() -> list[Path]:

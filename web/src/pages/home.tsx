@@ -197,14 +197,15 @@ export function HomePage() {
                     </div>
                   ) : (
                     <div className="rounded-[2rem] border border-border bg-surface p-2 shadow-[0_24px_64px_rgba(17,17,17,0.18)]">
-                      {/* The capture leaves its top for a status bar: the
-                          Android one the Play slides have, drawn over it. */}
-                      <div className="relative">
+                      {/* The capture leaves its top for a status bar: the top
+                          38 of its 1080 wide cut off (as the slides do), and the
+                          Android one the Play slides have drawn over the rest. */}
+                      <div className="relative overflow-hidden rounded-[1.6rem]">
                         <img
                           src={s.src}
                           alt={s.title}
                           loading="lazy"
-                          className="block w-full h-auto rounded-[1.6rem]"
+                          className="block w-full h-auto mt-[-3.5185%]"
                         />
                         <img
                           src="/generated/status-android.svg"

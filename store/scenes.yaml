@@ -127,7 +127,7 @@ shots:
     open: plates
     pieces:
       # The weight and its plates: the picker's top line, over its steps.
-      plates: {widget: weight_selector, weight_lb: 255, width: 330, above: "−45"}
+      plates: {widget: weight_selector, weight_lb: 255, width: 412, above: "−45"}
   - name: motivation
     account: demo-solo
     route: /
