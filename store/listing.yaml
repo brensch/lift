@@ -172,6 +172,8 @@ screenshots:
     apple_file: apple_watch_01_active_set.png
     device: watch
     title: Watch app
+    # The website shows both watches, one over the other, under this.
+    site_title: Watch apps
   # An assistant's chat in a phone: `you` and `bot` are messages, `tool` a
   # call to one of Schlift's tools, drawn as a chip.
   - layout: chat

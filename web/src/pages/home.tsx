@@ -179,15 +179,23 @@ export function HomePage() {
                     )}
                   </figcaption>
                   {s.device === "watch" ? (
-                    // A round Wear OS capture: no phone frame, centred in
-                    // the height the phone slides take.
-                    <div className="flex-1 flex items-center">
+                    // The watches one over the other, no frames: the round
+                    // Wear OS capture, then the Apple Watch's rounded square.
+                    <div className="flex-1 flex flex-col items-center justify-center gap-6">
                       <img
                         src={s.src}
-                        alt={s.title}
+                        alt={`${s.title}: Wear OS`}
                         loading="lazy"
-                        className="block w-full h-auto rounded-full shadow-[0_24px_64px_rgba(17,17,17,0.18)]"
+                        className="block w-[72%] h-auto rounded-full shadow-[0_24px_64px_rgba(17,17,17,0.18)]"
                       />
+                      {s.appleSrc && (
+                        <img
+                          src={s.appleSrc}
+                          alt={`${s.title}: Apple Watch`}
+                          loading="lazy"
+                          className="block w-[62%] h-auto rounded-[22%/18%] shadow-[0_24px_64px_rgba(17,17,17,0.18)]"
+                        />
+                      )}
                     </div>
                   ) : (
                     <div className="rounded-[2rem] border border-border bg-surface p-2 shadow-[0_24px_64px_rgba(17,17,17,0.18)]">

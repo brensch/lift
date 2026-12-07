@@ -6,6 +6,8 @@ import content from "./generated/content.json";
 export type Testimonial = { quote: string; name: string };
 export type Screenshot = {
   src: string;
+  /** A watch slide's Apple Watch capture; empty when there is none. */
+  appleSrc: string;
   title: string;
   subtitle: string;
   device: "phone" | "watch";

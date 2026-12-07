@@ -104,7 +104,9 @@ const content = {
   // grid of features) are only for the stores.
   screenshots: shots.map((s) => ({
     src: `/generated/screens/${s.file}`,
-    title: s.title,
+    // A watch slide's Apple Watch capture, which the site shows under it.
+    appleSrc: s.apple_file ? `/generated/screens/${s.apple_file}` : "",
+    title: s.site_title ?? s.title,
     subtitle: s.subtitle ?? "",
     device: s.device ?? "phone",
   })),
@@ -119,7 +121,9 @@ writeFileSync(resolve(web, "src/generated/content.json"), JSON.stringify(content
 const gen = resolve(web, "public/generated");
 mkdirSync(resolve(gen, "screens"), { recursive: true });
 for (const s of shots) {
-  copyFileSync(resolve(repo, "store/screenshots/raw", s.file), resolve(gen, "screens", s.file));
+  for (const file of [s.file, s.apple_file].filter(Boolean)) {
+    copyFileSync(resolve(repo, "store/screenshots/raw", file), resolve(gen, "screens", file));
+  }
 }
 copyFileSync(resolve(repo, "marketing/schlift-square-512.png"), resolve(gen, "icon-512.png"));
 
