@@ -162,7 +162,7 @@ struct QuestionScreen: View {
                         onAnswer(answer.answer)
                     } label: {
                         Text(answer.label)
-                            .font(monoFontName(size: 17))
+                            .font(textFontName(size: 17, weight: .bold))
                             .foregroundColor(WatchPalette.onDark)
                             .frame(maxWidth: .infinity, minHeight: 36)
                             .background(WatchPalette.ready)
