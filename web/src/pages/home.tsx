@@ -9,6 +9,7 @@ import { CONTENT, site } from "@/content";
 import { FeatureArt } from "@/components/feature-art";
 import { MuscleTracker } from "@/components/muscle-tracker";
 import { BotChat } from "@/components/bot-chat";
+import { ScrollStrip } from "@/components/scroll-strip";
 
 // The page has no copy of its own: every string is store/listing.yaml (see
 // src/content.ts). Layout only.
@@ -145,7 +146,7 @@ export function HomePage() {
       {screenshots.length > 0 && (
         <section className="mt-16 border-y border-border/50 bg-surface/30 pt-20">
           <Reveal delay={100}>
-            <div
+            <ScrollStrip
               // Room below for the pictures' shadows, which the scroller
               // would otherwise clip; the section's rule is where they end.
               className="flex gap-6 overflow-x-auto snap-x snap-mandatory pb-20"
@@ -208,7 +209,7 @@ export function HomePage() {
                   )}
                 </figure>
               ))}
-            </div>
+            </ScrollStrip>
           </Reveal>
         </section>
       )}
