@@ -2,7 +2,8 @@
 """Write store/art/status_android.svg and status_ios.svg, the status bars
 drawn over the store captures' empty top band (`make status-bars`).
 
-The time is the app's Space Grotesk as outlines, so it looks the same
+The time is Google Sans Flex, the Pixel's own face (open, OFL; fetched by
+`make status-bars` to .tmp/fonts), as outlines, so it looks the same
 wherever the drawing goes (the framer, the website, the feature graphic);
 the icons are drawn to a Pixel 9 Pro's and an iPhone's proportions on the
 capture's 1080 px wide band. Needs fonttools.
@@ -23,6 +24,8 @@ ROOT = Path(__file__).resolve().parent.parent
 BAND = 128
 CROP_TOP = 38
 INK = "#111111"
+# Google Sans Flex, variable: the status bar's clock is drawn from it.
+FONT = ROOT / ".tmp" / "fonts" / "GoogleSansFlex.ttf"
 # The middle of the bar's icons and time, on the band.
 MID = 88
 
@@ -37,10 +40,12 @@ def el(tag: str, **attrs: object) -> str:
     return f"<{tag} {body}/>"
 
 
-def text_path(text: str, size: float, x: float, baseline: float, middle: bool = False) -> str:
-    """[text] in Space Grotesk SemiBold as one path's outline."""
-    font = TTFont(ROOT / "app" / "assets" / "google_fonts" / "SpaceGrotesk-SemiBold.ttf")
-    glyphs = font.getGlyphSet()
+def text_path(
+    text: str, size: float, x: float, baseline: float, weight: int, middle: bool = False
+) -> str:
+    """[text] in Google Sans Flex at [weight], as one path's outline."""
+    font = TTFont(FONT)
+    glyphs = font.getGlyphSet(location={"wght": weight, "opsz": 18})
     cmap = font.getBestCmap()
     scale = size / font["head"].unitsPerEm
     names = [cmap[ord(c)] for c in text]
@@ -91,7 +96,7 @@ def android() -> list[str]:
     wifi, battery at the right, the icons as tall as the time's capitals,
     the same gap between each."""
     cap = 29
-    parts = [text_path("9:41", 41, 96, MID + 14.5)]
+    parts = [text_path("9:41", 42, 96, MID + 15, weight=500)]
     gap = 22
     right = 990.0
     # Battery, on its side: a rounded block three quarters full, its nub at
@@ -130,7 +135,8 @@ def ios() -> list[str]:
     middle, signal, wifi and battery in the right ear, as tall as each
     other, the same gap between each."""
     cap = 27
-    parts = [text_path("9:41", 42, 200, MID + 15, middle=True)]
+    # (The iPhone's own face isn't open: its clock is the Pixel's, bolder.)
+    parts = [text_path("9:41", 43, 200, MID + 15.5, weight=620, middle=True)]
     parts.append(el("rect", x=438, y=MID - 28, width=204, height=56, rx=28, fill="#000000"))
     gap = 14
     right = 976.0
