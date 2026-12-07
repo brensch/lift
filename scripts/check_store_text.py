@@ -40,13 +40,10 @@ def feature_text(item) -> str:
     return str(item.get("text", "") if isinstance(item, dict) else item).strip()
 
 
-def compose_description(listing: dict, promo: bool = False) -> str:
+def compose_description(listing: dict) -> str:
     """The store description, built from the typed pieces in a fixed order:
-    about, the testimonials under their heading, then other_features. With
-    [promo], the promotional text first: for Play, whose listing has no box
-    of its own for it above the description (the App Store's does)."""
-    parts = [str(listing.get("promotional_text", "")).strip()] if promo else []
-    parts.append(str(listing.get("about", "")).strip())
+    about, the testimonials under their heading, then other_features."""
+    parts = [str(listing.get("about", "")).strip()]
     testimonials = listing.get("testimonials") or []
     if testimonials:
         parts.append(str(listing.get("testimonials_heading", "Testimonials:")).strip())
@@ -119,8 +116,7 @@ def check(listing: dict, raw_dir: Path = RAW_DIR) -> list[str]:
     for i, item in enumerate((other.get("items") if isinstance(other, dict) else None) or []):
         if not feature_text(item):
             problems.append(f"other_features.items[{i}]: needs text")
-    # Play's, the longer: the promotional text opens it.
-    description = compose_description(listing, promo=True)
+    description = compose_description(listing)
     if len(description) > DESCRIPTION_LIMIT:
         problems.append(
             f"composed description: {len(description)} characters, "
@@ -240,7 +236,7 @@ def main() -> int:
         print(f"ok  Play one-liner: {len(play_short_description(listing))}/{PLAY_SHORT_LIMIT}")
         testimonials = listing.get("testimonials") or []
         other_items = (listing.get("other_features") or {}).get("items") or []
-        composed = compose_description(listing, promo=True)
+        composed = compose_description(listing)
         print(
             f"ok  composed description: {len(composed)}/{DESCRIPTION_LIMIT} "
             f"({len(testimonials)} testimonials, {len(other_items)} other features)"
