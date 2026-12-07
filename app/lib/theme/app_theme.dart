@@ -106,6 +106,18 @@ class AppTheme {
       ),
       dividerColor: s.hairline,
       dividerTheme: DividerThemeData(color: s.hairline, thickness: 1, space: 1),
+      // Android without the predictive back pages (Flutter's default there),
+      // and the same FadeForwards opening it falls back to otherwise. Pages
+      // live on two navigators (the shell's, and the root's over it), and a
+      // predictive back swipe pops the top page of each at once: Connect AI
+      // over the Programme page went back to home. Without it, the swipe
+      // goes the way the back button and the back arrow do, one page.
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          ...const PageTransitionsTheme().builders,
+          TargetPlatform.android: const FadeForwardsPageTransitionsBuilder(),
+        },
+      ),
       // Every page's back arrow is the same one, drawn for it by its title
       // bar: no page builds its own.
       actionIconTheme: ActionIconThemeData(
