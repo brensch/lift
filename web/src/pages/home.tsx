@@ -6,7 +6,6 @@ import { useReveal } from "@/lib/useReveal";
 import { formatReleaseDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CONTENT, site } from "@/content";
-import { FeatureArt } from "@/components/feature-art";
 import { BotChat } from "@/components/bot-chat";
 import { ScrollStrip } from "@/components/scroll-strip";
 
@@ -305,20 +304,25 @@ export function HomePage() {
                 {otherFeatures.heading}
               </h2>
             </Reveal>
-            {/* A box each: the picture edge to edge on the left, a rule, the words. */}
-            <ul className="list-none p-0 m-0 grid grid-cols-1 md:grid-cols-2 gap-5">
+            {/* A box each, as on the store's "Much more" slide: the same
+                picture, a rule, the name and what it does. */}
+            <ul className="list-none p-0 m-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {otherFeatures.items.map((item, i) => (
                 <li key={i} className="min-w-0">
                   <Reveal
-                    delay={i * 80}
-                    className="h-full min-h-44 flex border border-border rounded-2xl bg-surface overflow-hidden"
+                    delay={(i % 4) * 80}
+                    className="h-full flex flex-col border border-border rounded-2xl bg-surface overflow-hidden"
                   >
-                    {item.picture && (
-                      <div className="relative shrink-0 w-[38%] max-w-52 bg-background border-r border-border overflow-hidden">
-                        <FeatureArt picture={item.picture} />
-                      </div>
-                    )}
-                    <p className="m-0 p-6 self-center leading-relaxed">{item.text}</p>
+                    <img
+                      src={item.src}
+                      alt=""
+                      loading="lazy"
+                      className="block w-full aspect-[960/760] object-contain border-b border-border"
+                    />
+                    <div className="p-5">
+                      <h3 className="font-display text-lg font-bold m-0">{item.label}</h3>
+                      <p className="m-0 mt-2 text-muted leading-relaxed">{item.text}</p>
+                    </div>
                   </Reveal>
                 </li>
               ))}

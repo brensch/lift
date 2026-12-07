@@ -6,6 +6,8 @@
 //   core/programs/default.json   -> content.json (exerciseNames, for the library)
 //   changes/<version>.md         -> content.json (changelog)
 //   store/screenshots/raw/*.png  -> public/generated/screens/
+//   store/screenshots/features/  -> public/generated/features/ (the "Much
+//                                   more" slide's pictures, one a feature)
 //   marketing/schlift-square-512 -> public/generated/icon-512.png (apple-touch-icon)
 //   marketing/feature_graphic    -> public/generated/og.png
 // Runs before `vite dev` and `vite build` (see package.json). Generated
@@ -23,6 +25,15 @@ const listing = parse(readFileSync(resolve(repo, "store/listing.yaml"), "utf8"))
 
 // The template library, as the core embeds it. Exercises are the built-in
 // program's keys; the page names them from core/programs/default.json.
+// A feature's picture, as the store framer names it
+// (scripts/frame_store_screenshots.py, feature_slug).
+const featureSlug = (label) =>
+  label
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "_")
+    .replace(/^_+|_+$/g, "");
+const features = listing.other_features?.items ?? [];
+
 const libraryYaml = parse(readFileSync(resolve(repo, "templates/library.yaml"), "utf8"));
 const library = {
   groups: (libraryYaml.groups ?? []).map((g) => ({ key: String(g.key), label: String(g.label) })),
@@ -83,11 +94,11 @@ const content = {
   })),
   otherFeatures: {
     heading: listing.other_features?.heading ?? "",
-    items: (listing.other_features?.items ?? []).map((i) =>
-      typeof i === "string"
-        ? { picture: "", text: i }
-        : { picture: String(i.picture ?? ""), text: String(i.text ?? "") },
-    ),
+    items: features.map((i) => ({
+      label: String(i.label),
+      text: String(i.text),
+      src: `/generated/features/${featureSlug(String(i.label))}.png`,
+    })),
   },
   website: listing.website ?? {},
   botDemo: {
@@ -124,6 +135,11 @@ for (const s of shots) {
   for (const file of [s.file, s.apple_file].filter(Boolean)) {
     copyFileSync(resolve(repo, "store/screenshots/raw", file), resolve(gen, "screens", file));
   }
+}
+mkdirSync(resolve(gen, "features"), { recursive: true });
+for (const f of features) {
+  const file = `${featureSlug(String(f.label))}.png`;
+  copyFileSync(resolve(repo, "store/screenshots/features", file), resolve(gen, "features", file));
 }
 copyFileSync(resolve(repo, "marketing/schlift-square-512.png"), resolve(gen, "icon-512.png"));
 

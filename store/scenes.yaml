@@ -64,7 +64,7 @@ accounts:
 # Each shot: the account it is signed in as, then where it goes:
 # `route` (one of the app's routes), or `open` (workouts: the rotation's
 # pencil on Home; import: a Strong export shared to the app; plates: the
-# lift in hand's weight sheet). `scroll_to` scrolls the list item holding
+# lift in hand's weight sheet; motivation: the workout's quote). `scroll_to` scrolls the list item holding
 # the first text that says it (a section, a month, a block) to the top
 # (`align`: 0 top, 0.5 middle; `nudge`: points more, less to back up);
 # `wait_gone` waits for a text to go (what shows until partners are heard).
@@ -111,6 +111,12 @@ shots:
     open: plates
     regions:
       sheet: {around: [for the rest of this workout, Reps]}
+  - name: motivation
+    account: demo-solo
+    route: /
+    open: motivation
+    regions:
+      dialog: {around: [this is your motivational quote, Close]}
   - name: solo
     account: demo-solo
     route: /

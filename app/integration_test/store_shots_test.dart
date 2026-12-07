@@ -402,6 +402,9 @@ void main() {
             await s.settle(seconds: 2);
           case 'plates':
             await s.openEdit();
+          case 'motivation':
+            await s.tap(find.text(copy.motivation.button));
+            await s.settle(seconds: 1);
           case null:
             break;
           default:

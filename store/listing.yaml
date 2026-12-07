@@ -63,24 +63,40 @@ testimonials:
 # website, with the heading above the bullets
 other_features:
   heading: "If that wasn't enough reason to use it, it also has:"
-  # The text goes in the store description as a bullet, and on the website
-  # in a box beside its picture. `picture` names a drawing in
-  # web/src/components/feature-art.tsx (multiplayer, history, saved,
-  # heart_rate, motivation, live_status); an item without one is a box of
-  # text.
+  # One list for three places: the store description's closing bullets
+  # (`label - text`), the "Much more" slide (a tile each: the picture and
+  # the label) and the website (the picture, the label and the text). The
+  # framer (`make store-frame`) renders each picture once to
+  # store/screenshots/features/<label>.png, and the slide and the website
+  # both use that file. The picture: `region` (`<shot>.<name>`, a part of
+  # a store shot measured in store/scenes.yaml), `apps` (the names of the
+  # apps it imports from) or `art` (a drawing in store/art/<art>.svg, for
+  # what the desktop app cannot show). At most 8: the slide's grid.
   items:
-    - picture: multiplayer
-      text: Multiplayer workouts - good for tracking who is yapping and who should do their bench press next
-    - picture: history
-      text: History (the people yearn for progress charts)
-    - picture: saved
-      text: Save your own workouts to easily do that sick workout your friend showed you again later
-    - picture: heart_rate
-      text: Heartrate monitoring and an accompanying watch app that works really well (it was really hard to get that to work tbh so please use the watch app)
-    - picture: live_status
-      text: Live status - see your rest time in your notification bar while you scroll instagram
-    - picture: motivation
-      text: Motivation - sometimes you need motivation. These motivations probably won't help but they're there so that's nice
+    - label: Plate calculator
+      text: works out what goes on each side of the bar so you don't have to do maths between sets
+      region: plates.sheet
+    - label: Heart rate
+      text: heartrate monitoring and an accompanying watch app that works really well (it was really hard to get that to work tbh so please use the watch app)
+      region: heart.chart
+    - label: Import
+      text: bring your history over from Hevy, Strong or StrongLifts
+      apps: [Hevy, Strong, StrongLifts]
+    - label: 1 rep max
+      text: an estimated max for every lift, so you know how strong you are without having to find out
+      region: one_rep_max.chart
+    - label: Timers
+      text: rest and workout timers, so you know how long you've been yapping
+      region: timers.clock
+    - label: Group workouts
+      text: good for tracking who is yapping and who should do their bench press next
+      region: together.group
+    - label: Live status
+      text: see your rest time in your notification bar while you scroll instagram
+      art: live_status
+    - label: Motivation
+      text: sometimes you need motivation. These motivations probably won't help but they're there so that's nice
+      region: motivation.dialog
 
 # schlift.com — the only lines on the landing page that are not already a
 # store field above. The hero is the tagline with promotional_text under it;
@@ -213,19 +229,7 @@ screenshots:
   # bottom as shares of the capture), fitted whole into its tile.
   - layout: features
     title: Much more
-    features:
-      - label: Plate calculator
-        region: plates.sheet
-      - label: Heart rate
-        region: heart.chart
-      - label: Import
-        apps: [Hevy, Strong, StrongLifts]
-      - label: 1 rep max
-        region: one_rep_max.chart
-      - label: Timers
-        region: timers.clock
-      - label: Group workouts
-        region: together.group
+    # The tiles are other_features.items, above.
 # Watch slides. Play needs square Wear OS captures; the App Store needs Apple
 # Watch captures. Both are placed on a plain dark background, no caption.
 wear_screenshots:
