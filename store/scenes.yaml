@@ -33,6 +33,7 @@ accounts:
       workout: big_three
       sets_done: 5
       lifting_for_seconds: 6
+      motivation: if you can't lift the weight, then try harder so that you can lift that weight.
 
   # The same lifter mid-session with two friends: squats done, resting
   # into the bench.
@@ -127,7 +128,7 @@ shots:
     open: plates
     pieces:
       # The weight and its plates: the picker's top line, over its steps.
-      plates: {widget: weight_selector, weight_lb: 255, width: 412, above: "−45"}
+      plates: {widget: weight_selector, weight_lb: 255, width: 338, above: "−45"}
   - name: motivation
     account: demo-solo
     route: /
