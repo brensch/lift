@@ -157,7 +157,7 @@ def feature_graphic(screen: str) -> str:
     on into the cutoff zones."""
     listing = yaml.safe_load(LISTING.read_text(encoding="utf-8"))
     # The App Store's tagline: no "free", which reads as a price on a banner.
-    tagline, promo = listing["tagline_apple"], listing["promotional_text"]
+    tagline, promo = listing["feature_byline"], listing["promotional_text"]
     band_y = 318
     bezel = 11
     phone_w = SCREEN_W + 2 * bezel

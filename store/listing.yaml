@@ -16,10 +16,12 @@ name: Schlift - Gym Workout Log
 # website only — one line: the byline under the wordmark
 tagline: Free Gym Workout Log
 
-# The tagline without a price: the App Store's subtitle under the name (30)
-# and the byline on Play's feature graphic. Apple rejects any price in it,
-# "free" included (guideline 2.3.7); CI checks for price words.
-tagline_apple: Gym Workout Log
+# App Store only — the subtitle under the name (30). Apple rejects any
+# price in it, "free" included (guideline 2.3.7); CI checks for price words.
+tagline_apple: Hugeness guaranteed
+
+# The byline on Play's feature graphic, under the wordmark (30, no price).
+feature_byline: Gym Workout Log
 
 # both — App Store promotional text above the description (170) and Play's
 # one-liner (80). The website's line under the tagline.
