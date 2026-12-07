@@ -106,9 +106,9 @@ struct FaceScreen: View {
             // digits, and down to half the bottom inset, leaving a gap of
             // ground above the screen's rounded corners. The five lines
             // first.
-            let up = geo.safeAreaInsets.top * 0.4
+            let raise = geo.safeAreaInsets.top * 0.4
             let down = geo.safeAreaInsets.bottom * 0.5
-            let total = geo.size.height + up + down
+            let total = geo.size.height + raise + down
             let height = max(total - 5, 0)
             VStack(spacing: 0) {
                 setRow(stage: stage, height: height * 0.20)
@@ -127,7 +127,7 @@ struct FaceScreen: View {
                 line(colors.hairline)
             }
             .frame(height: total, alignment: .top)
-            .offset(y: -up)
+            .offset(y: -raise)
         }
         // Rows and lines run to the screen's sides; the text keeps its own
         // padding.
