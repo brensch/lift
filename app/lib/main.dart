@@ -417,6 +417,11 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
               builder: (_, state) => CompletedWorkoutScreen(
                 workoutId: state.pathParameters['id']!,
                 isHistory: state.uri.queryParameters['isHistory'] == 'true',
+                // Loaded before it opens (openPastWorkout): whole from the
+                // first frame.
+                loaded: state.extra is CompletedWorkoutData
+                    ? state.extra as CompletedWorkoutData
+                    : null,
               ),
             ),
             _route(

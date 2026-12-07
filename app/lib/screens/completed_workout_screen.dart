@@ -48,6 +48,27 @@ Future<CompletedWorkoutData> loadCompletedWorkout(
   return (response: response, heartRate: _plausible(heartRate));
 }
 
+/// Open a finished workout's summary from the list it is in (History, a
+/// lift's sessions, its notes). It is on this phone: loaded first, in a few
+/// ms, so the page comes in whole rather than as a spinner that fills in
+/// once it has slid in. True when it was thrown away from there.
+Future<bool?> openPastWorkout(BuildContext context, String workoutId) async {
+  CompletedWorkoutData? loaded;
+  try {
+    loaded = await loadCompletedWorkout(
+      context.read<WorkoutServiceWrapper>(),
+      workoutId,
+    );
+  } catch (_) {
+    // The page loads it itself, and says if it can't.
+  }
+  if (!context.mounted) return null;
+  return context.push<bool>(
+    '/workout/$workoutId/completed?isHistory=true',
+    extra: loaded,
+  );
+}
+
 /// Only readings a heart gives: an older watch stored its sensor's 0.
 List<WorkoutHeartRatePoint> _plausible(List<WorkoutHeartRatePoint> samples) => [
   for (final point in plausibleHeartRate(samples))
