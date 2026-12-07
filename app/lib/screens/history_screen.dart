@@ -18,11 +18,20 @@ import '../widgets/common/flat.dart';
 import '../theme/theme_spec.dart';
 import '../theme/app_icons.dart';
 import 'completed_workout_screen.dart';
+import 'open_loaded.dart';
 
-/// History: past workouts as rich cards — date, the lifts you did, and totals
-/// (volume, sets, duration) — instead of a bare list.
+/// Open History loaded ([openLoaded]).
+Future<void> openHistory(BuildContext context) => openLoaded(
+  context,
+  '/history',
+  context.read<WorkoutServiceWrapper>().listWorkoutSummaries,
+);
+
 class HistoryScreen extends StatefulWidget {
-  const HistoryScreen({super.key});
+  /// The workouts, loaded before the page opened (see [openHistory]).
+  final List<WorkoutWithSummary>? loaded;
+
+  const HistoryScreen({super.key, this.loaded});
 
   @override
   State<HistoryScreen> createState() => _HistoryScreenState();
@@ -37,39 +46,53 @@ class _HistoryScreenState extends State<HistoryScreen>
   @override
   void initState() {
     super.initState();
-    _load();
+    final loaded = widget.loaded;
+    if (loaded == null) {
+      _load();
+    } else {
+      _loadPartners(_show(loaded));
+    }
   }
 
   @override
   void reload() => _load();
 
   Future<void> _load() async {
-    final grpc = context.read<GrpcClient>();
     final service = context.read<WorkoutServiceWrapper>();
-    final List<_HistoryItem> items;
+    final List<WorkoutWithSummary> summaries;
     try {
       // Each finished workout with its summary (volume, working sets,
       // exercises), from the core. Newest first already.
-      final summaries = await service.listWorkoutSummaries();
-      items = [
-        for (final ws in summaries)
-          _HistoryItem(
-            workout: ws.workout,
-            volume: ws.summary.totalVolume,
-            workingSets: ws.summary.workingSets,
-            exercises: ws.summary.exercises.map((e) => e.exercise).toList(),
-          ),
-      ];
+      summaries = await service.listWorkoutSummaries();
     } catch (e) {
       debugPrint('Error loading history: $e');
       if (mounted) setState(() => _isLoading = false);
       return;
     }
     if (!mounted) return;
-    setState(() {
-      _items = items;
-      _isLoading = false;
-    });
+    List<_HistoryItem> items = const [];
+    setState(() => items = _show(summaries));
+    await _loadPartners(items);
+  }
+
+  /// [summaries] as the page's items; the items.
+  List<_HistoryItem> _show(List<WorkoutWithSummary> summaries) {
+    final items = [
+      for (final ws in summaries)
+        _HistoryItem(
+          workout: ws.workout,
+          volume: ws.summary.totalVolume,
+          workingSets: ws.summary.workingSets,
+          exercises: ws.summary.exercises.map((e) => e.exercise).toList(),
+        ),
+    ];
+    _items = items;
+    _isLoading = false;
+    return items;
+  }
+
+  Future<void> _loadPartners(List<_HistoryItem> items) async {
+    final grpc = context.read<GrpcClient>();
 
     // Who you trained with, for group sessions (durable roster, minus you),
     // asked of the server in one call once the list is up.

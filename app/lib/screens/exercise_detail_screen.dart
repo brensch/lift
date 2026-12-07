@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -20,6 +19,8 @@ import 'program/muscles_screen.dart' show shareText;
 import '../theme/theme_spec.dart';
 import 'reload_on_account_change.dart';
 import 'completed_workout_screen.dart';
+import 'exercise_notes_screen.dart';
+import 'open_loaded.dart';
 
 /// One lift, in depth: tap a card on Progress to see its history over the
 /// span picked — the estimated max after each session with the heaviest set
@@ -29,8 +30,8 @@ import 'completed_workout_screen.dart';
 class ExerciseDetailScreen extends StatefulWidget {
   final String exercise;
 
-  /// Every lift's progress, already loaded (by Progress): the page shows
-  /// it from the first frame.
+  /// Every lift's progress, loaded before the page opened (see
+  /// [openExercise]): the page shows it from the first frame.
   final GetExerciseProgressResponse? loaded;
 
   const ExerciseDetailScreen({super.key, required this.exercise, this.loaded});
@@ -38,6 +39,13 @@ class ExerciseDetailScreen extends StatefulWidget {
   @override
   State<ExerciseDetailScreen> createState() => _ExerciseDetailScreenState();
 }
+
+/// Open a lift's page loaded ([openLoaded]).
+Future<void> openExercise(BuildContext context, String exercise) => openLoaded(
+  context,
+  '/exercise/$exercise',
+  context.read<WorkoutServiceWrapper>().getExerciseProgress,
+);
 
 /// The least the chart zooms in to.
 const _shortestSpan = Duration(days: 7);
@@ -172,7 +180,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
     final notes = FlatRow(
       icon: AppIcons.note,
       label: copy.workoutNotes.allNotes,
-      onTap: () => context.push('/exercise/${widget.exercise}/notes'),
+      onTap: () => openExerciseNotes(context, widget.exercise),
     );
 
     Widget scaffold(Widget body) => Scaffold(

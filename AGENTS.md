@@ -109,6 +109,9 @@ ship it, and [`docs/linting.md`](docs/linting.md) for formatting and linting. Th
 - **A table with a `user_id` column references `users(id) ON DELETE
   CASCADE`**: deleting the user deletes their rows. A test fails if one does
   not.
+- **A page opens whole: read, then open** (`openLoaded`), never a page
+  that opens on a spinner and reads in `initState`. See "Pages open
+  whole" in [`docs/architecture/app.md`](docs/architecture/app.md).
 - **No hard-coded colours, fonts, text sizes, weights or radii in widgets.**
   Read them from the theme (`context.tokens`, the colour scheme); new tokens
   go in `ThemeSpec`, values in `schlift_spec.dart`.

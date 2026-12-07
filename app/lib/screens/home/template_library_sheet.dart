@@ -168,18 +168,27 @@ class _LibrarySheetState extends State<TemplateLibraryPage> {
 
   /// The library's workouts, or its plans, to add from; back here once
   /// one is in.
-  Future<void> _openAddPage(WorkoutProvider wp, {bool plans = false}) =>
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          settings: RouteSettings(
-            name: plans ? 'page/plans' : 'page/add-workout',
-          ),
-          builder: (_) => ChangeNotifierProvider.value(
-            value: wp,
-            child: AddWorkoutPage(plans: plans),
-          ),
+  /// Read first, so the page comes in whole rather than as a spinner.
+  Future<void> _openAddPage(WorkoutProvider wp, {bool plans = false}) async {
+    ListTemplateLibraryResponse? loaded;
+    try {
+      loaded = await wp.service.templateLibrary();
+    } catch (_) {
+      // The page reads it itself, and says if it can't.
+    }
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        settings: RouteSettings(
+          name: plans ? 'page/plans' : 'page/add-workout',
         ),
-      );
+        builder: (_) => ChangeNotifierProvider.value(
+          value: wp,
+          child: AddWorkoutPage(plans: plans, loaded: loaded),
+        ),
+      ),
+    );
+  }
 
   /// A library copy goes straight (it can be added again); one the user
   /// made is asked about first.
@@ -346,7 +355,10 @@ class AddWorkoutPage extends StatefulWidget {
   /// The ready-made plans instead: each a whole rotation, to use.
   final bool plans;
 
-  const AddWorkoutPage({super.key, this.plans = false});
+  /// The library, read before the page opened: shown from the first frame.
+  final ListTemplateLibraryResponse? loaded;
+
+  const AddWorkoutPage({super.key, this.plans = false, this.loaded});
 
   @override
   State<AddWorkoutPage> createState() => _AddWorkoutPageState();
@@ -407,6 +419,7 @@ class _AddWorkoutPageState extends State<AddWorkoutPage> {
     final l = copy.library;
     return FutureBuilder<ListTemplateLibraryResponse>(
       future: _library,
+      initialData: widget.loaded,
       builder: (context, snap) {
         final library = snap.data;
         if (snap.hasError) return _Note(l.loadingFailed);

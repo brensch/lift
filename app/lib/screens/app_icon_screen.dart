@@ -10,13 +10,21 @@ import '../gen/copy.dart';
 import '../services/app_icon.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
+import 'open_loaded.dart';
 
 class AppIconScreen extends StatefulWidget {
-  const AppIconScreen({super.key});
+  /// The phone's icon now, read before the page opened ([openAppIcon]).
+  final AppIconChoice? loaded;
+
+  const AppIconScreen({super.key, this.loaded});
 
   @override
   State<AppIconScreen> createState() => _AppIconScreenState();
 }
+
+/// Open the icon page loaded ([openLoaded]).
+Future<void> openAppIcon(BuildContext context) =>
+    openLoaded(context, '/settings/app-icon', AppIconService.current);
 
 class _AppIconScreenState extends State<AppIconScreen> {
   /// The phone's icon now (null until it has been asked), and the one
@@ -28,6 +36,12 @@ class _AppIconScreenState extends State<AppIconScreen> {
   @override
   void initState() {
     super.initState();
+    final loaded = widget.loaded;
+    if (loaded != null) {
+      _current = loaded;
+      _picked = loaded;
+      return;
+    }
     AppIconService.current().then((current) {
       if (!mounted) return;
       setState(() {

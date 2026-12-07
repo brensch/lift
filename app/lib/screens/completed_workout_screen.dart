@@ -28,6 +28,7 @@ import '../widgets/template_offer_section.dart';
 import '../theme/theme_spec.dart';
 import '../theme/app_icons.dart';
 import '../gen/copy.dart';
+import 'open_loaded.dart';
 
 /// What a workout's summary shows: the workout and its heart rate.
 typedef CompletedWorkoutData = ({
@@ -47,24 +48,13 @@ Future<CompletedWorkoutData> loadCompletedWorkout(
   return (response: response, heartRate: _plausible(heartRate));
 }
 
-/// Open a finished workout's summary from the list it is in (History, a
-/// lift's sessions, its notes). It is on this phone: loaded first, in a few
-/// ms, so the page comes in whole rather than as a spinner that fills in
-/// once it has slid in. True when it was thrown away from there.
-Future<bool?> openPastWorkout(BuildContext context, String workoutId) async {
-  CompletedWorkoutData? loaded;
-  try {
-    loaded = await loadCompletedWorkout(
-      context.read<WorkoutServiceWrapper>(),
-      workoutId,
-    );
-  } catch (_) {
-    // The page loads it itself, and says if it can't.
-  }
-  if (!context.mounted) return null;
-  return context.push<bool>(
+/// Open a finished workout loaded ([openLoaded]); whether it changed.
+Future<bool?> openPastWorkout(BuildContext context, String workoutId) {
+  final service = context.read<WorkoutServiceWrapper>();
+  return openLoaded<bool>(
+    context,
     '/workout/$workoutId/completed?isHistory=true',
-    extra: loaded,
+    () => loadCompletedWorkout(service, workoutId),
   );
 }
 

@@ -31,7 +31,11 @@ String regionName(String key) {
 }
 
 class MusclesScreen extends StatefulWidget {
-  const MusclesScreen({super.key});
+  /// The program's document, read before this opened
+  /// ([documentForEditor]): shown from the first frame.
+  final Json? loaded;
+
+  const MusclesScreen({super.key, this.loaded});
 
   @override
   State<MusclesScreen> createState() => _MusclesScreenState();
@@ -43,17 +47,28 @@ class _MusclesScreenState extends State<MusclesScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    final loaded = widget.loaded;
+    if (loaded == null) {
+      _load();
+    } else {
+      _show(loaded);
+    }
   }
 
   Future<void> _load() async {
     final doc = await context.read<WorkoutProvider>().programDocument();
-    if (mounted) setState(() => _doc = ProgramDoc(doc));
+    if (mounted) setState(() => _show(doc));
   }
 
+  void _show(Json doc) => _doc = ProgramDoc(doc);
+
   Future<void> _open(String? key) async {
+    final loaded = await documentForEditor(context);
+    if (!mounted) return;
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => MuscleScreen(muscleKey: key)),
+      MaterialPageRoute<void>(
+        builder: (_) => MuscleScreen(muscleKey: key, loaded: loaded),
+      ),
     );
     if (mounted) await _load();
   }
@@ -121,7 +136,11 @@ int muscleHours(ProgramDoc doc, Json m) =>
 class MuscleScreen extends StatefulWidget {
   final String? muscleKey;
 
-  const MuscleScreen({super.key, required this.muscleKey});
+  /// The program's document, read before this opened
+  /// ([documentForEditor]): shown from the first frame.
+  final Json? loaded;
+
+  const MuscleScreen({super.key, required this.muscleKey, this.loaded});
 
   @override
   State<MuscleScreen> createState() => _MuscleScreenState();
@@ -139,7 +158,12 @@ class _MuscleScreenState extends State<MuscleScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    final loaded = widget.loaded;
+    if (loaded == null) {
+      _load();
+    } else {
+      _show(loaded);
+    }
   }
 
   @override
@@ -150,19 +174,20 @@ class _MuscleScreenState extends State<MuscleScreen> {
   }
 
   Future<void> _load() async {
-    final doc = ProgramDoc(
-      await context.read<WorkoutProvider>().programDocument(),
-    );
+    final doc = await context.read<WorkoutProvider>().programDocument();
+    if (mounted) setState(() => _show(doc));
+  }
+
+  void _show(Json raw) {
+    final doc = ProgramDoc(raw);
     final m = widget.muscleKey == null
         ? <String, dynamic>{'region': 'arms', 'tracked': true}
         : doc.muscle(widget.muscleKey!);
-    if (!mounted || m == null) return;
-    setState(() {
-      _doc = doc;
-      _m = m;
-      _name.text = m['name'] as String? ?? '';
-      _short.text = m['short_name'] as String? ?? '';
-    });
+    if (m == null) return;
+    _doc = doc;
+    _m = m;
+    _name.text = m['name'] as String? ?? '';
+    _short.text = m['short_name'] as String? ?? '';
   }
 
   void _tell(String text) => ScaffoldMessenger.of(context)

@@ -19,11 +19,25 @@ import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
 import 'reload_on_account_change.dart';
 import 'completed_workout_screen.dart';
+import 'open_loaded.dart';
+
+/// Open a lift's notes loaded ([openLoaded]).
+Future<void> openExerciseNotes(BuildContext context, String exercise) {
+  final service = context.read<WorkoutServiceWrapper>();
+  return openLoaded(
+    context,
+    '/exercise/$exercise/notes',
+    () => service.listExerciseNotes(exercise),
+  );
+}
 
 class ExerciseNotesScreen extends StatefulWidget {
   final String exercise;
 
-  const ExerciseNotesScreen({super.key, required this.exercise});
+  /// The notes, read before the page opened ([openExerciseNotes]).
+  final List<PastNote>? loaded;
+
+  const ExerciseNotesScreen({super.key, required this.exercise, this.loaded});
 
   @override
   State<ExerciseNotesScreen> createState() => _ExerciseNotesScreenState();
@@ -31,12 +45,12 @@ class ExerciseNotesScreen extends StatefulWidget {
 
 class _ExerciseNotesScreenState extends State<ExerciseNotesScreen>
     with ReloadOnAccountChange {
-  List<PastNote>? _notes;
+  late List<PastNote>? _notes = widget.loaded;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    if (_notes == null) _load();
   }
 
   @override

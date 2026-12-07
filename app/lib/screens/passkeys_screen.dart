@@ -16,9 +16,29 @@ class PasskeysScreen extends StatefulWidget {
   State<PasskeysScreen> createState() => _PasskeysScreenState();
 }
 
+/// The passkeys as the server last listed them: the server's, so the page
+/// opens on these and has them again when it answers.
+List<PasskeyInfo>? _lastPasskeys;
+
+/// Open the passkeys. The first time, they're read first (briefly: a slow
+/// server opens the page reading them); after, it opens on the last list.
+Future<void> openPasskeys(BuildContext context) async {
+  if (_lastPasskeys == null) {
+    try {
+      _lastPasskeys = await context.read<AuthService>().listPasskeys().timeout(
+        const Duration(milliseconds: 500),
+      );
+    } catch (_) {
+      // The page reads them itself, and says if it can't.
+    }
+    if (!context.mounted) return;
+  }
+  await context.push('/passkeys');
+}
+
 class _PasskeysScreenState extends State<PasskeysScreen> {
-  List<PasskeyInfo>? _passkeys;
-  bool _loading = true;
+  List<PasskeyInfo>? _passkeys = _lastPasskeys;
+  bool _loading = _lastPasskeys == null;
   String? _deletingId;
   String? _error;
 
@@ -33,12 +53,13 @@ class _PasskeysScreenState extends State<PasskeysScreen> {
   Future<void> _loadPasskeys() async {
     if (!mounted) return;
     setState(() {
-      _loading = true;
+      _loading = _passkeys == null;
       _error = null;
     });
     try {
       final authService = context.read<AuthService>();
       final passkeys = await authService.listPasskeys();
+      _lastPasskeys = passkeys;
       if (mounted) setState(() => _passkeys = passkeys);
     } catch (e) {
       if (mounted) setState(() => _error = copy.passkeys.loadFailed);

@@ -9,7 +9,13 @@ import 'package:provider/provider.dart';
 import 'package:app_links/app_links.dart' as app_links;
 
 import 'gen/copy.dart';
-import 'gen/workout/v1/workout.pb.dart' show GetExerciseProgressResponse;
+import 'gen/workout/v1/workout.pb.dart'
+    show
+        GetExerciseProgressResponse,
+        GetProgramResponse,
+        PastNote,
+        WorkoutWithSummary;
+import 'services/app_icon.dart' show AppIconChoice;
 import 'services/app_logger.dart';
 import 'services/notification_service.dart';
 import 'services/permissions_service.dart';
@@ -42,6 +48,7 @@ import 'screens/workout/workout_clock_page.dart';
 import 'screens/workout/workout_pages.dart';
 import 'screens/workout_tab.dart';
 import 'screens/completed_workout_screen.dart';
+import 'screens/open_loaded.dart';
 import 'screens/progress_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/exercise_detail_screen.dart';
@@ -420,20 +427,21 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
                 isHistory: state.uri.queryParameters['isHistory'] == 'true',
                 // Loaded before it opens (openPastWorkout): whole from the
                 // first frame.
-                loaded: state.extra is CompletedWorkoutData
-                    ? state.extra as CompletedWorkoutData
-                    : null,
+                loaded: loadedAs<CompletedWorkoutData>(state),
               ),
             ),
             _route(
               path: '/progress',
               builder: (_, state) => ProgressScreen(
-                loaded: state.extra is GetExerciseProgressResponse
-                    ? state.extra as GetExerciseProgressResponse
-                    : null,
+                loaded: loadedAs<GetExerciseProgressResponse>(state),
               ),
             ),
-            _route(path: '/history', builder: (_, __) => const HistoryScreen()),
+            _route(
+              path: '/history',
+              builder: (_, state) => HistoryScreen(
+                loaded: loadedAs<List<WorkoutWithSummary>>(state),
+              ),
+            ),
             _route(
               path: '/connect-ai',
               builder: (_, __) => const ConnectAiScreen(),
@@ -442,6 +450,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
               path: '/exercise/:ex/notes',
               builder: (_, state) => ExerciseNotesScreen(
                 exercise: state.pathParameters['ex'] ?? '',
+                loaded: loadedAs<List<PastNote>>(state),
               ),
             ),
             _route(
@@ -449,9 +458,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
               builder: (_, state) {
                 return ExerciseDetailScreen(
                   exercise: state.pathParameters['ex'] ?? '',
-                  loaded: state.extra is GetExerciseProgressResponse
-                      ? state.extra as GetExerciseProgressResponse
-                      : null,
+                  loaded: loadedAs<GetExerciseProgressResponse>(state),
                 );
               },
             ),
@@ -459,7 +466,11 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
               path: '/sound-settings',
               builder: (_, __) => const SoundSettingsScreen(),
             ),
-            _route(path: '/program', builder: (_, __) => const ProgramScreen()),
+            _route(
+              path: '/program',
+              builder: (_, state) =>
+                  ProgramScreen(loaded: loadedAs<GetProgramResponse>(state)),
+            ),
             _route(
               path: '/passkeys',
               builder: (_, __) => const PasskeysScreen(),
@@ -470,11 +481,14 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
             ),
             _route(
               path: '/debug-notifications',
-              builder: (_, __) => const DebugNotificationsScreen(),
+              builder: (_, state) => DebugNotificationsScreen(
+                loaded: loadedAs<Notifications>(state),
+              ),
             ),
             _route(
               path: '/debug-logs',
-              builder: (_, __) => const DebugLogsScreen(),
+              builder: (_, state) =>
+                  DebugLogsScreen(loaded: loadedAs<List<LogEntry>>(state)),
             ),
             _route(
               path: '/report-bug',
@@ -482,7 +496,8 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
             ),
             _route(
               path: '/build-info',
-              builder: (_, __) => const BuildInfoScreen(),
+              builder: (_, state) =>
+                  BuildInfoScreen(loaded: loadedAs<BuildInfo>(state)),
             ),
             _route(
               path: '/settings',
@@ -498,7 +513,8 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
             ),
             _route(
               path: '/settings/app-icon',
-              builder: (_, __) => const AppIconScreen(),
+              builder: (_, state) =>
+                  AppIconScreen(loaded: loadedAs<AppIconChoice>(state)),
             ),
             // Import/Export, from the menu; and the Strong/Hevy import
             // straight away when another app shares a file (its text as the

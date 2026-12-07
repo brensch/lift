@@ -15,7 +15,10 @@ import 'menu_button.dart';
 import 'workout_bar/workout_bottom_bar.dart';
 import '../theme/theme_spec.dart';
 import '../theme/app_icons.dart';
+import '../screens/history_screen.dart';
+import '../screens/program_screen.dart';
 import '../screens/progress_screen.dart';
+import '../screens/build_info_screen.dart';
 
 /// The shell every signed-in page sits in: the menu (a drawer from the
 /// right), the banner for a join request, and the workout's status box along
@@ -81,13 +84,19 @@ class MainLayout extends StatelessWidget {
                           icon: AppIcons.history,
                           large: true,
                           label: copy.menu.history,
-                          onTap: () => open('/history'),
+                          onTap: () {
+                            Navigator.pop(context);
+                            openHistory(context);
+                          },
                         ),
                         FlatRow(
                           icon: AppIcons.maths,
                           large: true,
                           label: copy.menu.programme,
-                          onTap: () => open('/program'),
+                          onTap: () {
+                            Navigator.pop(context);
+                            openProgram(context);
+                          },
                         ),
                         FlatRow(
                           icon: AppIcons.bot,
@@ -154,7 +163,12 @@ class MainLayout extends StatelessWidget {
                               ),
                             ],
                           ),
-                          _VersionLine(onTap: () => open('/build-info')),
+                          _VersionLine(
+                            onTap: () {
+                              Navigator.pop(context);
+                              openBuildInfo(context);
+                            },
+                          ),
                         ],
                       ),
                     ),
@@ -228,13 +242,17 @@ class _VersionLine extends StatelessWidget {
     'GIT_HASH',
     defaultValue: 'dev',
   );
-  static final _info = PackageInfo.fromPlatform();
+  static final _info = PackageInfo.fromPlatform()..then((i) => _read = i);
+
+  /// The version once read: each opening of the menu shows it at once.
+  static PackageInfo? _read;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     return FutureBuilder<PackageInfo>(
       future: _info,
+      initialData: _read,
       builder: (context, snapshot) {
         final version = snapshot.data?.version ?? '…';
         return InkWell(

@@ -16,14 +16,16 @@ import '../../widgets/common/flat.dart';
 import '../../widgets/connect_ai.dart';
 import 'rule_fields.dart';
 
-Future<void> showSupersets(BuildContext context, String workoutId) {
+Future<void> showSupersets(BuildContext context, String workoutId) async {
   final wp = context.read<WorkoutProvider>();
-  return Navigator.of(context, rootNavigator: true).push(
+  final loaded = await documentForEditor(context);
+  if (!context.mounted) return;
+  await Navigator.of(context, rootNavigator: true).push(
     MaterialPageRoute<void>(
       settings: const RouteSettings(name: '/supersets'),
       builder: (_) => ChangeNotifierProvider.value(
         value: wp,
-        child: SupersetsScreen(workoutId: workoutId),
+        child: SupersetsScreen(workoutId: workoutId, loaded: loaded),
       ),
     ),
   );
@@ -31,7 +33,12 @@ Future<void> showSupersets(BuildContext context, String workoutId) {
 
 class SupersetsScreen extends StatefulWidget {
   final String workoutId;
-  const SupersetsScreen({super.key, required this.workoutId});
+
+  /// The program's document, read before this opened
+  /// ([documentForEditor]): shown from the first frame.
+  final Json? loaded;
+
+  const SupersetsScreen({super.key, required this.workoutId, this.loaded});
 
   @override
   State<SupersetsScreen> createState() => _SupersetsScreenState();
@@ -49,21 +56,26 @@ class _SupersetsScreenState extends State<SupersetsScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    final loaded = widget.loaded;
+    if (loaded == null) {
+      _load();
+    } else {
+      _show(loaded);
+    }
   }
 
   Future<void> _load() async {
-    final doc = ProgramDoc(
-      await context.read<WorkoutProvider>().programDocument(),
-    );
-    if (!mounted) return;
-    setState(() {
-      _doc = doc;
-      _workout = doc.workouts
-          .where((w) => w['id'] == widget.workoutId)
-          .firstOrNull;
-      _workout?['groups'] ??= <dynamic>[];
-    });
+    final doc = await context.read<WorkoutProvider>().programDocument();
+    if (mounted) setState(() => _show(doc));
+  }
+
+  void _show(Json raw) {
+    final doc = ProgramDoc(raw);
+    _doc = doc;
+    _workout = doc.workouts
+        .where((w) => w['id'] == widget.workoutId)
+        .firstOrNull;
+    _workout?['groups'] ??= <dynamic>[];
   }
 
   List<Json> get _groups => (_workout!['groups'] as List).cast<Json>();

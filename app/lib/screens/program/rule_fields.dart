@@ -240,6 +240,17 @@ class SaveBar extends StatelessWidget {
   }
 }
 
+/// The program's document, read before an editor opens so the editor comes
+/// in whole on its first frame; null when it can't be read (the editor
+/// reads it itself, and shows why).
+Future<Map<String, dynamic>?> documentForEditor(BuildContext context) async {
+  try {
+    return await context.read<WorkoutProvider>().programDocument();
+  } catch (_) {
+    return null;
+  }
+}
+
 /// Set [doc] as the program; true when it was. The core's problems, or
 /// what went wrong, are shown when it wasn't.
 Future<bool> saveDocument(

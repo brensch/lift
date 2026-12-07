@@ -26,14 +26,20 @@ Future<void> showLiftRules(
   BuildContext context, {
   required String exercise,
   VoidCallback? onOverride,
-}) {
+}) async {
   final wp = context.read<WorkoutProvider>();
-  return Navigator.of(context, rootNavigator: true).push(
+  final loaded = await documentForEditor(context);
+  if (!context.mounted) return;
+  await Navigator.of(context, rootNavigator: true).push(
     MaterialPageRoute<void>(
       settings: const RouteSettings(name: '/lift-rules'),
       builder: (_) => ChangeNotifierProvider.value(
         value: wp,
-        child: LiftRulesScreen(exercise: exercise, onOverride: onOverride),
+        child: LiftRulesScreen(
+          exercise: exercise,
+          onOverride: onOverride,
+          loaded: loaded,
+        ),
       ),
     ),
   );
@@ -45,7 +51,16 @@ class LiftRulesScreen extends StatefulWidget {
   /// Set this lift's own next numbers (the override sheet); no row if null.
   final VoidCallback? onOverride;
 
-  const LiftRulesScreen({super.key, required this.exercise, this.onOverride});
+  /// The program's document, read before this opened
+  /// ([documentForEditor]): shown from the first frame.
+  final Json? loaded;
+
+  const LiftRulesScreen({
+    super.key,
+    required this.exercise,
+    this.onOverride,
+    this.loaded,
+  });
 
   @override
   State<LiftRulesScreen> createState() => _LiftRulesScreenState();
@@ -70,7 +85,12 @@ class _LiftRulesScreenState extends State<LiftRulesScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    final loaded = widget.loaded;
+    if (loaded == null) {
+      _load();
+    } else {
+      _show(loaded);
+    }
   }
 
   @override
@@ -80,22 +100,23 @@ class _LiftRulesScreenState extends State<LiftRulesScreen> {
   }
 
   Future<void> _load() async {
-    final doc = ProgramDoc(
-      await context.read<WorkoutProvider>().programDocument(),
-    );
+    final doc = await context.read<WorkoutProvider>().programDocument();
+    if (mounted) setState(() => _show(doc));
+  }
+
+  void _show(Json raw) {
+    final doc = ProgramDoc(raw);
     final ex = doc.exercise(_key);
-    if (!mounted || ex == null) return;
-    setState(() {
-      _doc = doc;
-      _groupDef = Map.of(doc.group(doc.groupOf(_key)));
-      if (doc.hasOwnRule(_key)) {
-        _rule = _copy(doc.rule(_key));
-        _kind = _rule['kind'] as String;
-      }
-      _scheme = ex['scheme'] as String?;
-      _tempo.text = ex['tempo'] as String? ?? '';
-      _perSide = ex['per_side'] as bool? ?? false;
-    });
+    if (ex == null) return;
+    _doc = doc;
+    _groupDef = Map.of(doc.group(doc.groupOf(_key)));
+    if (doc.hasOwnRule(_key)) {
+      _rule = _copy(doc.rule(_key));
+      _kind = _rule['kind'] as String;
+    }
+    _scheme = ex['scheme'] as String?;
+    _tempo.text = ex['tempo'] as String? ?? '';
+    _perSide = ex['per_side'] as bool? ?? false;
   }
 
   static Json _copy(Json j) => {

@@ -16,7 +16,11 @@ import '../../widgets/connect_ai.dart';
 import 'rule_fields.dart';
 
 class ProgramRulesScreen extends StatefulWidget {
-  const ProgramRulesScreen({super.key});
+  /// The program's document, read before this opened
+  /// ([documentForEditor]): shown from the first frame.
+  final Json? loaded;
+
+  const ProgramRulesScreen({super.key, this.loaded});
 
   @override
   State<ProgramRulesScreen> createState() => _ProgramRulesScreenState();
@@ -29,13 +33,20 @@ class _ProgramRulesScreenState extends State<ProgramRulesScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    final loaded = widget.loaded;
+    if (loaded == null) {
+      _load();
+    } else {
+      _show(loaded);
+    }
   }
 
   Future<void> _load() async {
     final doc = await context.read<WorkoutProvider>().programDocument();
-    if (mounted) setState(() => _doc = ProgramDoc(doc));
+    if (mounted) setState(() => _show(doc));
   }
+
+  void _show(Json doc) => _doc = ProgramDoc(doc);
 
   Json get _d => _doc!.doc;
   Json get _volume => _d['volume'] as Json;
