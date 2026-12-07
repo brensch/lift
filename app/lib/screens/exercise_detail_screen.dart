@@ -19,6 +19,7 @@ import 'program/exercise_edit_screen.dart';
 import 'program/muscles_screen.dart' show shareText;
 import '../theme/theme_spec.dart';
 import 'reload_on_account_change.dart';
+import 'completed_workout_screen.dart';
 
 /// One lift, in depth: tap a card on Progress to see its history over the
 /// span picked — the estimated max after each session with the heaviest set
@@ -447,9 +448,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
           return InkWell(
             onTap: session.workoutId.isEmpty
                 ? null
-                : () => context.push(
-                    '/workout/${session.workoutId}/completed?isHistory=true',
-                  ),
+                : () => openPastWorkout(context, session.workoutId),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               decoration: BoxDecoration(

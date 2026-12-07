@@ -1,2 +1,3 @@
 - Connections to Schlift use TLS 1.3 only, and the app connects with post-quantum key exchange (X25519MLKEM768) only.
 - On newer Android phones, swiping back from a page opened over another (Connect AI from Programme) goes back one page, not all the way home.
+- Opening a past workout (from History, or a lift's sessions or notes) is instant: the page comes in already filled, and a heart-rate chart the phone has to fetch joins it when it arrives.

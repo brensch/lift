@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import '../gen/workout/v1/settings.pbenum.dart';
@@ -18,6 +17,7 @@ import '../services/workout_service.dart';
 import '../widgets/common/flat.dart';
 import '../theme/theme_spec.dart';
 import '../theme/app_icons.dart';
+import 'completed_workout_screen.dart';
 
 /// History: past workouts as rich cards — date, the lifts you did, and totals
 /// (volume, sets, duration) — instead of a bare list.
@@ -230,9 +230,7 @@ class _HistoryCard extends StatelessWidget {
       child: InkWell(
         onTap: () async {
           // A workout thrown away from its summary leaves the list.
-          final discarded = await context.push<bool>(
-            '/workout/${item.workout.id}/completed?isHistory=true',
-          );
+          final discarded = await openPastWorkout(context, item.workout.id);
           if (discarded == true) onDiscarded();
         },
         child: Container(

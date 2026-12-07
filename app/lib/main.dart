@@ -249,7 +249,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
       // swapped for it mid-way.
       CompletedWorkoutData? loaded;
       try {
-        loaded = await loadCompletedWorkout(_account, _grpcClient, workoutId);
+        loaded = await loadCompletedWorkout(_account, workoutId);
       } catch (_) {
         // The page loads it itself, and says if it can't.
       }
@@ -417,6 +417,11 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
               builder: (_, state) => CompletedWorkoutScreen(
                 workoutId: state.pathParameters['id']!,
                 isHistory: state.uri.queryParameters['isHistory'] == 'true',
+                // Loaded before it opens (openPastWorkout): whole from the
+                // first frame.
+                loaded: state.extra is CompletedWorkoutData
+                    ? state.extra as CompletedWorkoutData
+                    : null,
               ),
             ),
             _route(

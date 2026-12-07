@@ -3,7 +3,6 @@
 /// from a finished workout opens that workout.
 library;
 
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -19,6 +18,7 @@ import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
 import 'reload_on_account_change.dart';
+import 'completed_workout_screen.dart';
 
 class ExerciseNotesScreen extends StatefulWidget {
   final String exercise;
@@ -127,11 +127,7 @@ class _NoteRow extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: finished
-            ? () => context.push(
-                '/workout/${note.workoutId}/completed?isHistory=true',
-              )
-            : null,
+        onTap: finished ? () => openPastWorkout(context, note.workoutId) : null,
         child: Container(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           decoration: BoxDecoration(
