@@ -1,7 +1,7 @@
 # Backend: run, agent background instance, the fuzz harness.
 # Split from the top-level Makefile; variables live there.
 
-.PHONY: run-backend run-backend-release run-backend-scratch seed-workouts agent-backend-start agent-backend-stop \
+.PHONY: run-backend run-backend-release run-backend-scratch seed-workouts ask agent-backend-start agent-backend-stop \
 	fuzz-api fuzz-api-ci progression-explorer check
 
 STOP_LOCAL_BACKENDS = pkill -f "[t]arget/(debug|release)/schlift" || true
@@ -38,6 +38,10 @@ seed-workouts:
 	cargo run -q -p schlift-load --bin seed -- --user "$(ACCOUNT)" \
 		--weeks $(or $(WEEKS),16) --per-week $(or $(PER_WEEK),3) --seed $(or $(SEED),1) \
 		--utc-offset "$$(date +%z)" $(if $(REPLACE),--replace)
+
+ask:
+	@test -n "$(TO)" -a -n "$(STEP)" || { echo "usage: make ask STEP=pair|ask|answer TO=<account> [FROM=ask_friend] [ACCEPT=1]"; exit 1; }
+	cargo run -q -p schlift-load --bin ask -- $(STEP) --to "$(TO)" --from "$(or $(FROM),ask_friend)" $(if $(ACCEPT),--accept)
 
 agent-backend-start:
 	@bash -ec '\

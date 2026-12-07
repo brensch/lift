@@ -12,6 +12,11 @@ publish = false
 name = "seed"
 path = "src/seed.rs"
 
+# `make ask-test`: a friend asking someone on a dev backend to train.
+[[bin]]
+name = "ask"
+path = "src/ask.rs"
+
 # `seed-population`: a million accounts written into a throwaway server's
 # data directory, for `schlift-population`.
 [[bin]]
