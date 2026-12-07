@@ -31,6 +31,44 @@ pub struct ServerUserService {
 
 #[tonic::async_trait]
 impl UserService for ServerUserService {
+    async fn register_push_token(
+        &self,
+        request: Request<RegisterPushTokenRequest>,
+    ) -> Result<Response<RegisterPushTokenResponse>, Status> {
+        let user_id = authed_user_id(&request, &self.db).await?;
+        let req = request.into_inner();
+        let platform = match PushPlatform::try_from(req.platform) {
+            Ok(PushPlatform::Apns) => crate::push::Platform::Apns,
+            Ok(PushPlatform::ApnsSandbox) => crate::push::Platform::ApnsSandbox,
+            Ok(PushPlatform::Fcm) => crate::push::Platform::Fcm,
+            _ => return Err(Status::invalid_argument("which push service?")),
+        };
+        let token = req.token.trim();
+        if token.is_empty() || token.len() > 4096 {
+            return Err(Status::invalid_argument("not a push token"));
+        }
+        info!(rpc = "RegisterPushToken", %user_id, platform = platform.as_str(), "request");
+        self.db
+            .save_push_token(&user_id, platform.as_str(), token)
+            .await
+            .map_err(internal_error)?;
+        Ok(Response::new(RegisterPushTokenResponse {}))
+    }
+
+    async fn unregister_push_token(
+        &self,
+        request: Request<UnregisterPushTokenRequest>,
+    ) -> Result<Response<UnregisterPushTokenResponse>, Status> {
+        let user_id = authed_user_id(&request, &self.db).await?;
+        let req = request.into_inner();
+        info!(rpc = "UnregisterPushToken", %user_id, "request");
+        self.db
+            .delete_push_token(&user_id, req.token.trim())
+            .await
+            .map_err(internal_error)?;
+        Ok(Response::new(UnregisterPushTokenResponse {}))
+    }
+
     async fn get_user(
         &self,
         request: Request<GetUserRequest>,

@@ -15,9 +15,131 @@ import 'dart:core' as $core;
 import 'package:fixnum/fixnum.dart' as $fixnum;
 import 'package:protobuf/protobuf.dart' as $pb;
 
+import 'group.pbenum.dart';
 import 'workout.pb.dart' as $1;
 
 export 'package:protobuf/protobuf.dart' show GeneratedMessageGenericExtensions;
+
+export 'group.pbenum.dart';
+
+class SetFriendAlertRequest extends $pb.GeneratedMessage {
+  factory SetFriendAlertRequest({
+    $core.String? userId,
+    FriendAlert? alert,
+    $core.bool? on,
+  }) {
+    final result = create();
+    if (userId != null) result.userId = userId;
+    if (alert != null) result.alert = alert;
+    if (on != null) result.on = on;
+    return result;
+  }
+
+  SetFriendAlertRequest._();
+
+  factory SetFriendAlertRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory SetFriendAlertRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SetFriendAlertRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'userId')
+    ..aE<FriendAlert>(2, _omitFieldNames ? '' : 'alert',
+        enumValues: FriendAlert.values)
+    ..aOB(3, _omitFieldNames ? '' : 'on')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SetFriendAlertRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SetFriendAlertRequest copyWith(
+          void Function(SetFriendAlertRequest) updates) =>
+      super.copyWith((message) => updates(message as SetFriendAlertRequest))
+          as SetFriendAlertRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static SetFriendAlertRequest create() => SetFriendAlertRequest._();
+  @$core.override
+  SetFriendAlertRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static SetFriendAlertRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SetFriendAlertRequest>(create);
+  static SetFriendAlertRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get userId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set userId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasUserId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearUserId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  FriendAlert get alert => $_getN(1);
+  @$pb.TagNumber(2)
+  set alert(FriendAlert value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasAlert() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearAlert() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.bool get on => $_getBF(2);
+  @$pb.TagNumber(3)
+  set on($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasOn() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearOn() => $_clearField(3);
+}
+
+class SetFriendAlertResponse extends $pb.GeneratedMessage {
+  factory SetFriendAlertResponse() => create();
+
+  SetFriendAlertResponse._();
+
+  factory SetFriendAlertResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory SetFriendAlertResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SetFriendAlertResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SetFriendAlertResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SetFriendAlertResponse copyWith(
+          void Function(SetFriendAlertResponse) updates) =>
+      super.copyWith((message) => updates(message as SetFriendAlertResponse))
+          as SetFriendAlertResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static SetFriendAlertResponse create() => SetFriendAlertResponse._();
+  @$core.override
+  SetFriendAlertResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static SetFriendAlertResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SetFriendAlertResponse>(create);
+  static SetFriendAlertResponse? _defaultInstance;
+}
 
 class SetCanSuggestRequest extends $pb.GeneratedMessage {
   factory SetCanSuggestRequest({
@@ -1001,6 +1123,7 @@ class TrainingPartner extends $pb.GeneratedMessage {
     $fixnum.Int64? lastTrainedAtMs,
     $core.bool? canSuggestToMe,
     $core.bool? letsMeSuggest,
+    $core.Iterable<FriendAlert>? alerts,
   }) {
     final result = create();
     if (user != null) result.user = user;
@@ -1008,6 +1131,7 @@ class TrainingPartner extends $pb.GeneratedMessage {
     if (lastTrainedAtMs != null) result.lastTrainedAtMs = lastTrainedAtMs;
     if (canSuggestToMe != null) result.canSuggestToMe = canSuggestToMe;
     if (letsMeSuggest != null) result.letsMeSuggest = letsMeSuggest;
+    if (alerts != null) result.alerts.addAll(alerts);
     return result;
   }
 
@@ -1029,6 +1153,10 @@ class TrainingPartner extends $pb.GeneratedMessage {
     ..aInt64(3, _omitFieldNames ? '' : 'lastTrainedAtMs')
     ..aOB(4, _omitFieldNames ? '' : 'canSuggestToMe')
     ..aOB(5, _omitFieldNames ? '' : 'letsMeSuggest')
+    ..pc<FriendAlert>(6, _omitFieldNames ? '' : 'alerts', $pb.PbFieldType.KE,
+        valueOf: FriendAlert.valueOf,
+        enumValues: FriendAlert.values,
+        defaultEnumValue: FriendAlert.FRIEND_ALERT_UNSPECIFIED)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1098,6 +1226,10 @@ class TrainingPartner extends $pb.GeneratedMessage {
   $core.bool hasLetsMeSuggest() => $_has(4);
   @$pb.TagNumber(5)
   void clearLetsMeSuggest() => $_clearField(5);
+
+  /// What the caller is told of them.
+  @$pb.TagNumber(6)
+  $pb.PbList<FriendAlert> get alerts => $_getList(5);
 }
 
 class GetTrainingPartnersRequest extends $pb.GeneratedMessage {

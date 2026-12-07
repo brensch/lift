@@ -180,6 +180,31 @@ account): they record who trained together and back `GetTrainingPartners`
 the historical rosters of `GetSessionRosters`. A past workout shows who you
 trained with, not what they did: their workouts stay in their own accounts.
 
+## Told when a friend starts
+
+Each training partner has a bell (`SetFriendAlert`; a row in
+`friend_alerts`, kind `started`, only for someone you've trained with).
+When a phone's `WorkoutStarted` is taken (`buffer_events` →
+`push::events_taken`), everyone who rang that bell is sent a notification on
+each of their phones, unless they're in a session with them right now or the
+start is older than 15 minutes (a phone that was offline catching up).
+
+The server sends straight to each platform's push service (`src/push`):
+Apple's APNs over HTTP/2 with a token signed by the app's .p8 key, and
+Google's FCM HTTP v1 API with a service account's OAuth token. Phones give
+their token on each sign-in (`RegisterPushToken`, a row in `push_tokens`;
+`lib/services/push_service.dart`, from `PushPlugin.swift` and
+`push/Push.kt`) and take it back on sign-out. A token the service says is
+gone is dropped. Android has to use Google's service: it is the one
+connection a phone keeps open for every app; the app carries only the
+messaging library, set up in code from `app/android/fcm.properties` (the
+schlift Firebase project's public ids, one app id per package), no
+Analytics, no google-services plugin. The keys are in the server's env
+(`deploy/schlift.env.example`).
+
+A new kind of notification is a `push::Notification` variant and what
+decides to send it; a new platform is a `push::Channel`.
+
 ## Failure modes to know
 
 - **A partner who goes offline stops updating** where they were, until they

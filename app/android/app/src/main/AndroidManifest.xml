@@ -184,6 +184,24 @@
                     tools:ignore="WearableBindListener" />
             </intent-filter>
         </service>
+        <!-- How Google's library shows a notification the server sends while
+             the app isn't open: the app's status-bar icon, in the friends
+             channel unless the message names another. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_schlift" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="friends" />
+        <!-- Notifications the server sends while the app is open; Google's
+             library shows them itself while it isn't (push/Push.kt). -->
+        <service
+            android:name=".push.PushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

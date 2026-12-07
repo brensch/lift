@@ -22,6 +22,7 @@ mod db;
 mod demo_seed;
 mod discord;
 mod mcp;
+mod push;
 mod rate;
 mod server;
 mod time;
@@ -67,6 +68,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     }));
 
     discord::init();
+    push::init();
     let data_dir = std::env::var("DATA_DIR").unwrap_or_else(|_| "data".to_string());
     let server_db = ServerDb::new_in_dir(data_dir).await?;
 

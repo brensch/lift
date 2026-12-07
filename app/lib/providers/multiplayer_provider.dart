@@ -175,6 +175,40 @@ class MultiplayerProvider extends ChangeNotifier {
     }
   }
 
+  /// Whether you're told when [partner] starts a workout.
+  static bool toldOfStart(TrainingPartner partner) =>
+      partner.alerts.contains(FriendAlert.FRIEND_ALERT_STARTED);
+
+  /// Be told, or not, when [userId] starts a workout. Shown at once, and
+  /// put back if the server refuses. Null when set, else why not.
+  Future<String?> setStartAlert(String userId, bool on) async {
+    void show(bool value) {
+      _trainingPartners = [
+        for (final p in _trainingPartners)
+          if (p.user.id != userId)
+            p
+          else
+            (p.deepCopy()
+              ..alerts.remove(FriendAlert.FRIEND_ALERT_STARTED)
+              ..alerts.addAll([if (value) FriendAlert.FRIEND_ALERT_STARTED])),
+      ];
+      notifyListeners();
+    }
+
+    show(on);
+    try {
+      await _service.setFriendAlert(
+        userId,
+        FriendAlert.FRIEND_ALERT_STARTED,
+        on,
+      );
+      return null;
+    } catch (e) {
+      show(!on);
+      return cleanErrorMessage(e);
+    }
+  }
+
   /// Suggest one of your workouts to a partner. Null when sent, else why not.
   Future<String?> suggestWorkout(String userId, String templateId) async {
     try {

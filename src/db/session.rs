@@ -447,6 +447,15 @@ impl ServerDb {
         )
     }
 
+    /// Whether `a` and `b` are in the same session now (a read: no one
+    /// idle is moved out by it).
+    pub async fn in_same_session(&self, a: &str, b: &str) -> DbResult<bool> {
+        let (Some(a), Some(b)) = (self.membership(a).await?, self.membership(b).await?) else {
+            return Ok(false);
+        };
+        Ok(a.session_id == b.session_id)
+    }
+
     pub async fn have_trained_together(&self, a: &str, b: &str) -> DbResult<bool> {
         let together: bool = sqlx::query_scalar(
             "SELECT COUNT(*) > 0 FROM session_members m1

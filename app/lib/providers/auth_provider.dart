@@ -12,6 +12,7 @@ import '../services/auth_service.dart';
 import '../services/app_logger.dart';
 import '../services/grpc_client.dart';
 import '../services/health_service.dart';
+import '../services/push_service.dart';
 import '../services/user_service.dart';
 import '../logic/utils.dart';
 
@@ -204,6 +205,8 @@ class AuthProvider extends ChangeNotifier {
   /// Signs out of this phone at once; the server is told after, best
   /// effort, so a bad connection doesn't hold it up.
   Future<void> logout() async {
+    // While the session still lets the server hear it.
+    if (_sessionToken != null) await PushService.unregister(_grpcClient);
     final token = _sessionToken;
     _sessionToken = null;
     _userId = null;

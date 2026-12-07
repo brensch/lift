@@ -546,5 +546,37 @@ class SimulatedEffort extends $pb.ProtobufEnum {
   const SimulatedEffort._(super.value, super.name);
 }
 
+/// A platform's push service, which a phone's token is from.
+class PushPlatform extends $pb.ProtobufEnum {
+  static const PushPlatform PUSH_PLATFORM_UNSPECIFIED =
+      PushPlatform._(0, _omitEnumNames ? '' : 'PUSH_PLATFORM_UNSPECIFIED');
+
+  /// Apple's (APNs), for an App Store or TestFlight build.
+  static const PushPlatform PUSH_PLATFORM_APNS =
+      PushPlatform._(1, _omitEnumNames ? '' : 'PUSH_PLATFORM_APNS');
+
+  /// Apple's development service, for a build run from Xcode.
+  static const PushPlatform PUSH_PLATFORM_APNS_SANDBOX =
+      PushPlatform._(2, _omitEnumNames ? '' : 'PUSH_PLATFORM_APNS_SANDBOX');
+
+  /// Google's (FCM), for Android.
+  static const PushPlatform PUSH_PLATFORM_FCM =
+      PushPlatform._(3, _omitEnumNames ? '' : 'PUSH_PLATFORM_FCM');
+
+  static const $core.List<PushPlatform> values = <PushPlatform>[
+    PUSH_PLATFORM_UNSPECIFIED,
+    PUSH_PLATFORM_APNS,
+    PUSH_PLATFORM_APNS_SANDBOX,
+    PUSH_PLATFORM_FCM,
+  ];
+
+  static final $core.List<PushPlatform?> _byValue =
+      $pb.ProtobufEnum.$_initByValueList(values, 3);
+  static PushPlatform? valueOf($core.int value) =>
+      value < 0 || value >= _byValue.length ? null : _byValue[value];
+
+  const PushPlatform._(super.value, super.name);
+}
+
 const $core.bool _omitEnumNames =
     $core.bool.fromEnvironment('protobuf.omit_enum_names');

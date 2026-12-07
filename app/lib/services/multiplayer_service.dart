@@ -55,6 +55,14 @@ class MultiplayerServiceWrapper {
     );
   }
 
+  /// Be told, or no longer, when [userId] does [alert].
+  Future<void> setFriendAlert(String userId, FriendAlert alert, bool on) async {
+    await _client.multiplayerService.setFriendAlert(
+      SetFriendAlertRequest(userId: userId, alert: alert, on: on),
+      options: _defaultCallOptions,
+    );
+  }
+
   /// Suggest one of your workouts to a partner who lets you.
   Future<void> suggestWorkout(String userId, String templateId) async {
     await _client.multiplayerService.suggestWorkout(

@@ -61,6 +61,7 @@
 		C1339C2588354BDC8EBCD812 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A421681FD4BE14DDF968D0D /* AppDelegate.swift */; };
 		0784C3109BBE9D098914959B /* AppIconPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9200BF0E324C7832A0E0FDC7 /* AppIconPlugin.swift */; };
 		10DF1AF21708E123F816BC8D /* SharedFilePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD9702406F05107077D78945 /* SharedFilePlugin.swift */; };
+		4C815DA7B6B55F6E2C828DF0 /* PushPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEE9CA5F8754C9141A71CCBC /* PushPlugin.swift */; };
 		788B46BA36369D2DCE00F0E9 /* HealthWorkoutPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFBDEC19A65CD5B93ED17336 /* HealthWorkoutPlugin.swift */; };
 		D4ACA80581E92FA704C98F33 /* workout.pb.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BA101BC039C30FFF53AA926 /* workout.pb.swift */; };
 		D8921136B08DFCBD3448BE62 /* wearable.pb.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BFFD28DDBB97D71080156CC /* wearable.pb.swift */; };
@@ -171,6 +172,7 @@
 		9A421681FD4BE14DDF968D0D /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		9200BF0E324C7832A0E0FDC7 /* AppIconPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppIconPlugin.swift"; sourceTree = "<group>"; };
 		CD9702406F05107077D78945 /* SharedFilePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SharedFilePlugin.swift"; sourceTree = "<group>"; };
+		DEE9CA5F8754C9141A71CCBC /* PushPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PushPlugin.swift"; sourceTree = "<group>"; };
 		AFBDEC19A65CD5B93ED17336 /* HealthWorkoutPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HealthWorkoutPlugin.swift"; sourceTree = "<group>"; };
 		9BFFD28DDBB97D71080156CC /* wearable.pb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = wearable.pb.swift; sourceTree = "<group>"; };
 		B08EBB33CC5BDA24AB12D6DB /* WatchSensorBatchOutbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSensorBatchOutbox.swift; sourceTree = "<group>"; };
@@ -242,6 +244,7 @@
 				9A421681FD4BE14DDF968D0D /* AppDelegate.swift */,
 				9200BF0E324C7832A0E0FDC7 /* AppIconPlugin.swift */,
 				CD9702406F05107077D78945 /* SharedFilePlugin.swift */,
+				DEE9CA5F8754C9141A71CCBC /* PushPlugin.swift */,
 				AFBDEC19A65CD5B93ED17336 /* HealthWorkoutPlugin.swift */,
 				510043DBEC3442DBC23147B8 /* Assets.xcassets */,
 				DCDD2D76CA41D41D9DE02D8F /* GeneratedPluginRegistrant.h */,
@@ -678,6 +681,7 @@
 				C1339C2588354BDC8EBCD812 /* AppDelegate.swift in Sources */,
 				0784C3109BBE9D098914959B /* AppIconPlugin.swift in Sources */,
 				10DF1AF21708E123F816BC8D /* SharedFilePlugin.swift in Sources */,
+				4C815DA7B6B55F6E2C828DF0 /* PushPlugin.swift in Sources */,
 				788B46BA36369D2DCE00F0E9 /* HealthWorkoutPlugin.swift in Sources */,
 				A27A64FA676461FA515E6F61 /* GeneratedPluginRegistrant.m in Sources */,
 				5D4F83BF151F548ED942EB42 /* SceneDelegate.swift in Sources */,

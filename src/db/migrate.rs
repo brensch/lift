@@ -16,7 +16,7 @@ use sha2::{Digest, Sha256};
 use sqlx::{Pool, Sqlite};
 
 /// The version [BASELINE] and the steps below bring a database to.
-const LATEST: i64 = 16;
+const LATEST: i64 = 17;
 
 /// The oldest version a step here starts from.
 const OLDEST: i64 = 13;
@@ -62,6 +62,14 @@ pub(super) async fn migrate(pool: &Pool<Sqlite>) -> DbResult<()> {
         let mut tx = pool.begin().await?;
         sqlx::raw_sql(V16).execute(&mut *tx).await?;
         sqlx::query("PRAGMA user_version = 16")
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+    }
+    if version < 17 {
+        let mut tx = pool.begin().await?;
+        sqlx::raw_sql(V17).execute(&mut *tx).await?;
+        sqlx::query("PRAGMA user_version = 17")
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
@@ -119,6 +127,32 @@ CREATE INDEX bug_reports_user ON bug_reports(user_id, created_at_ms);
 /// this counts as set at 0: any reading from Health is newer.
 const V16: &str = r#"
 ALTER TABLE users ADD COLUMN body_weight_set_at_ms INTEGER NOT NULL DEFAULT 0;
+"#;
+
+/// Notifications pushed to phones: their tokens, and what each person is
+/// told of which friend.
+const V17: &str = r#"
+-- The phones a person is sent notifications on: each one's token from its
+-- platform's push service (`push`), and which service: 'apns', 'apns-sandbox'
+-- (a development build) or 'fcm'. A token the service says is gone is dropped.
+CREATE TABLE push_tokens (
+    token TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    platform TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+CREATE INDEX push_tokens_user ON push_tokens(user_id);
+
+-- What a person is told of a friend: user_id hears when friend_id does
+-- `kind` ('started': starts a workout). Off unless asked for.
+CREATE TABLE friend_alerts (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    friend_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, friend_id, kind)
+);
+CREATE INDEX friend_alerts_friend ON friend_alerts(friend_id, kind);
 "#;
 
 /// A new database, at [LATEST].
@@ -354,6 +388,28 @@ CREATE TABLE bug_reports (
     created_at_ms INTEGER NOT NULL
 );
 CREATE INDEX bug_reports_user ON bug_reports(user_id, created_at_ms);
+
+-- The phones a person is sent notifications on: each one's token from its
+-- platform's push service (`push`), and which service: 'apns', 'apns-sandbox'
+-- (a development build) or 'fcm'. A token the service says is gone is dropped.
+CREATE TABLE push_tokens (
+    token TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    platform TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+CREATE INDEX push_tokens_user ON push_tokens(user_id);
+
+-- What a person is told of a friend: user_id hears when friend_id does
+-- `kind` ('started': starts a workout). Off unless asked for.
+CREATE TABLE friend_alerts (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    friend_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, friend_id, kind)
+);
+CREATE INDEX friend_alerts_friend ON friend_alerts(friend_id, kind);
 "#;
 
 #[cfg(test)]

@@ -41,7 +41,9 @@ hyper-util = { version = "0.1", features = ["server-auto", "tokio", "service"] }
 # Fetching an assistant's client metadata document (src/mcp/cimd.rs): one
 # GET over a connection to an address checked first, so no HTTP client
 # that resolves names itself.
-hyper = { version = "1", features = ["client", "http1"] }
+hyper = { version = "1", features = ["client", "http1", "http2"] }
+# Signing the tokens push services take (src/push): the crypto rustls uses.
+aws-lc-rs = "1"
 http-body-util = "0.1"
 webpki-roots = "1"
 tower = { version = "0.5", features = ["util"] }

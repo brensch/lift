@@ -203,6 +203,13 @@ impl MultiplayerService for ServerMultiplayerService {
             .map_err(internal_error)?
             .into_iter()
             .collect();
+        let started: std::collections::HashSet<String> = self
+            .db
+            .alerted_about(&caller_id, crate::push::Alert::Started.as_str())
+            .await
+            .map_err(internal_error)?
+            .into_iter()
+            .collect();
         let mut partners = Vec::with_capacity(rows.len());
         for (partner_id, sessions_together, last_trained_at_ms) in rows {
             if let Some(user) = self
@@ -217,6 +224,11 @@ impl MultiplayerService for ServerMultiplayerService {
                     last_trained_at_ms,
                     can_suggest_to_me: mine.contains(&partner_id),
                     lets_me_suggest: theirs.contains(&partner_id),
+                    alerts: if started.contains(&partner_id) {
+                        vec![FriendAlert::Started as i32]
+                    } else {
+                        vec![]
+                    },
                 });
             }
         }
@@ -248,6 +260,36 @@ impl MultiplayerService for ServerMultiplayerService {
             .await
             .map_err(internal_error)?;
         Ok(Response::new(SetCanSuggestResponse {}))
+    }
+
+    async fn set_friend_alert(
+        &self,
+        request: Request<SetFriendAlertRequest>,
+    ) -> Result<Response<SetFriendAlertResponse>, Status> {
+        let caller_id = authed_user_id(&request, &self.db).await?;
+        let req = request.into_inner();
+        let alert = match FriendAlert::try_from(req.alert) {
+            Ok(FriendAlert::Started) => crate::push::Alert::Started,
+            _ => return Err(Status::invalid_argument("which alert?")),
+        };
+        info!(rpc = "SetFriendAlert", %caller_id, friend = %req.user_id, alert = alert.as_str(), on = req.on, "request");
+        // Only of someone the caller has trained with; anyone may be let go.
+        if req.on
+            && !self
+                .db
+                .have_trained_together(&caller_id, &req.user_id)
+                .await
+                .map_err(internal_error)?
+        {
+            return Err(Status::failed_precondition(
+                "only someone you've trained with",
+            ));
+        }
+        self.db
+            .set_friend_alert(&caller_id, &req.user_id, alert.as_str(), req.on)
+            .await
+            .map_err(internal_error)?;
+        Ok(Response::new(SetFriendAlertResponse {}))
     }
 
     async fn suggest_workout(

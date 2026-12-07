@@ -8,6 +8,7 @@ import com.brensch.schlift.health.HealthWorkout
 import com.brensch.schlift.livestatus.LiveStatus
 import com.brensch.schlift.livestatus.LiveStatusPhase
 import com.brensch.schlift.permissions.Permissions
+import com.brensch.schlift.push.Push
 import com.brensch.schlift.share.SharedFile
 import com.brensch.schlift.wearbridge.WearBridgeManager
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -175,6 +176,29 @@ class MainActivity : FlutterFragmentActivity() {
                                 result.error(error.first, error.second.message, null)
                             }
                         }
+                    }
+                }
+
+                else -> {
+                    result.notImplemented()
+                }
+            }
+        }
+
+        // This phone's push token, for the server's notifications (push/Push.kt).
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "schlift/push",
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "token" -> {
+                    Push.ensureChannel(
+                        this,
+                        call.argument<String>("channelName").orEmpty(),
+                        call.argument<String>("channelDescription").orEmpty(),
+                    )
+                    Push.token(this) { token, error ->
+                        if (error != null) result.error("push", error, null) else result.success(token)
                     }
                 }
 

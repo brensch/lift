@@ -2,3 +2,4 @@
 - On newer Android phones, swiping back from a page opened over another (Connect AI from Programme) goes back one page, not all the way home.
 - Opening a past workout (from History, or a lift's sessions or notes) is instant: the page comes in already filled, and a heart-rate chart the phone has to fetch joins it when it arrives.
 - Every page opens already filled, with no spinner: Progress, History, a lift and its notes, Programme and each of its editors, the template library, the tutorial, and the Settings pages. Passkeys and connected assistants show what they showed last time while the server answers.
+- Ring the bell beside a friend on the Multiplayer page and your phone tells you when they start a workout. Scanning, your code and the share link now sit in one row, so more of your friends fit on the page.

@@ -12081,6 +12081,211 @@ class ReportBugResponse extends $pb.GeneratedMessage {
   static ReportBugResponse? _defaultInstance;
 }
 
+class RegisterPushTokenRequest extends $pb.GeneratedMessage {
+  factory RegisterPushTokenRequest({
+    PushPlatform? platform,
+    $core.String? token,
+  }) {
+    final result = create();
+    if (platform != null) result.platform = platform;
+    if (token != null) result.token = token;
+    return result;
+  }
+
+  RegisterPushTokenRequest._();
+
+  factory RegisterPushTokenRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory RegisterPushTokenRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'RegisterPushTokenRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aE<PushPlatform>(1, _omitFieldNames ? '' : 'platform',
+        enumValues: PushPlatform.values)
+    ..aOS(2, _omitFieldNames ? '' : 'token')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RegisterPushTokenRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RegisterPushTokenRequest copyWith(
+          void Function(RegisterPushTokenRequest) updates) =>
+      super.copyWith((message) => updates(message as RegisterPushTokenRequest))
+          as RegisterPushTokenRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static RegisterPushTokenRequest create() => RegisterPushTokenRequest._();
+  @$core.override
+  RegisterPushTokenRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static RegisterPushTokenRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<RegisterPushTokenRequest>(create);
+  static RegisterPushTokenRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  PushPlatform get platform => $_getN(0);
+  @$pb.TagNumber(1)
+  set platform(PushPlatform value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasPlatform() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearPlatform() => $_clearField(1);
+
+  /// The phone's token from that service.
+  @$pb.TagNumber(2)
+  $core.String get token => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set token($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasToken() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearToken() => $_clearField(2);
+}
+
+class RegisterPushTokenResponse extends $pb.GeneratedMessage {
+  factory RegisterPushTokenResponse() => create();
+
+  RegisterPushTokenResponse._();
+
+  factory RegisterPushTokenResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory RegisterPushTokenResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'RegisterPushTokenResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RegisterPushTokenResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RegisterPushTokenResponse copyWith(
+          void Function(RegisterPushTokenResponse) updates) =>
+      super.copyWith((message) => updates(message as RegisterPushTokenResponse))
+          as RegisterPushTokenResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static RegisterPushTokenResponse create() => RegisterPushTokenResponse._();
+  @$core.override
+  RegisterPushTokenResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static RegisterPushTokenResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<RegisterPushTokenResponse>(create);
+  static RegisterPushTokenResponse? _defaultInstance;
+}
+
+class UnregisterPushTokenRequest extends $pb.GeneratedMessage {
+  factory UnregisterPushTokenRequest({
+    $core.String? token,
+  }) {
+    final result = create();
+    if (token != null) result.token = token;
+    return result;
+  }
+
+  UnregisterPushTokenRequest._();
+
+  factory UnregisterPushTokenRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory UnregisterPushTokenRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'UnregisterPushTokenRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'token')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UnregisterPushTokenRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UnregisterPushTokenRequest copyWith(
+          void Function(UnregisterPushTokenRequest) updates) =>
+      super.copyWith(
+              (message) => updates(message as UnregisterPushTokenRequest))
+          as UnregisterPushTokenRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static UnregisterPushTokenRequest create() => UnregisterPushTokenRequest._();
+  @$core.override
+  UnregisterPushTokenRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static UnregisterPushTokenRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<UnregisterPushTokenRequest>(create);
+  static UnregisterPushTokenRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get token => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set token($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasToken() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearToken() => $_clearField(1);
+}
+
+class UnregisterPushTokenResponse extends $pb.GeneratedMessage {
+  factory UnregisterPushTokenResponse() => create();
+
+  UnregisterPushTokenResponse._();
+
+  factory UnregisterPushTokenResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory UnregisterPushTokenResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'UnregisterPushTokenResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UnregisterPushTokenResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UnregisterPushTokenResponse copyWith(
+          void Function(UnregisterPushTokenResponse) updates) =>
+      super.copyWith(
+              (message) => updates(message as UnregisterPushTokenResponse))
+          as UnregisterPushTokenResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static UnregisterPushTokenResponse create() =>
+      UnregisterPushTokenResponse._();
+  @$core.override
+  UnregisterPushTokenResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static UnregisterPushTokenResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<UnregisterPushTokenResponse>(create);
+  static UnregisterPushTokenResponse? _defaultInstance;
+}
+
 const $core.bool _omitFieldNames =
     $core.bool.fromEnvironment('protobuf.omit_field_names');
 const $core.bool _omitMessageNames =
