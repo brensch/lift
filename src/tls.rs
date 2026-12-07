@@ -20,7 +20,7 @@ use hyper_util::server::conn::auto::Builder;
 use hyper_util::service::TowerToHyperService;
 use tokio::net::TcpListener;
 use tokio::sync::watch;
-use tokio_rustls::rustls::crypto::ring::sign::any_supported_type;
+use tokio_rustls::rustls::crypto::aws_lc_rs::sign::any_supported_type;
 use tokio_rustls::rustls::server::{ClientHello, ResolvesServerCert};
 use tokio_rustls::rustls::sign::CertifiedKey;
 use tokio_rustls::rustls::ServerConfig;
@@ -131,7 +131,15 @@ pub async fn bind(config: Config) -> io::Result<Listener> {
             }
         });
     }
-    let mut tls = ServerConfig::builder()
+    // TLS 1.3 only, and only the post-quantum key exchange, X25519MLKEM768
+    // (ML-KEM with X25519 alongside): no plain X25519. Every app the server
+    // takes (MIN_APP_VERSION 1.0.2 on) is built with Flutter 3.50.1, whose
+    // BoringSSL offers it; a client that doesn't gets a handshake failure.
+    let mut provider = tokio_rustls::rustls::crypto::aws_lc_rs::default_provider();
+    provider.kx_groups = vec![tokio_rustls::rustls::crypto::aws_lc_rs::kx_group::X25519MLKEM768];
+    let mut tls = ServerConfig::builder_with_provider(Arc::new(provider))
+        .with_protocol_versions(&[&tokio_rustls::rustls::version::TLS13])
+        .map_err(io::Error::other)?
         .with_no_client_auth()
         .with_cert_resolver(current);
     tls.alpn_protocols = vec![b"h2".to_vec(), b"http/1.1".to_vec()];
