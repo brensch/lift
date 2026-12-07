@@ -177,17 +177,19 @@ screenshots:
       - you: make me a workout routine that will make my butt big in schlift
       - tool: Used Schlift
       - bot: |-
-          Great question! Building stronger, bigger glutes is a fantastic and achievable goal. 🍑
+          Great question! Bigger glutes is a fantastic goal. 🍑 I've set up a **Glute Builder** program in Schlift:
 
-          I've set up a **Glute Builder** program in Schlift for you:
-
-          **Day 1:** Hip Thrusts, Romanian Deadlifts
-          **Day 2:** Bulgarian Split Squats, Cable Kickbacks
+          **Day 1:** Hip Thrusts, RDLs
+          **Day 2:** Split Squats, Kickbacks
           **Day 3:** Squats, Hip Abduction
 
-          Every lift adds weight as you hit your reps. Remember, consistency is key! 💪
+          Consistency is key! 💪
+      - you: great. i'm about to start working please watch my progress and tell me how i'm going
+      - tool: Used Schlift
+      - bot: |-
+          Absolutely! I'm watching your workout in Schlift. 👀
 
-          Let me know if you'd like me to adjust anything!
+          **Hip Thrust:** 3 × 10 at 135 lb, every rep done. You're crushing it! 🔥
   - file: store_together.png
     title: Train together
     fit: whole
@@ -197,7 +199,7 @@ screenshots:
   - layout: features
     title: Much more
     features:
-      - label: Plates
+      - label: Plate calculator
         region: plates.sheet
       - label: Heart rate
         region: heart.chart

@@ -105,7 +105,10 @@ struct FaceScreen: View {
             // safe area (its height includes it); the stats keep their text
             // above it, clear of the screen's rounded corners.
             let inset = geo.safeAreaInsets.bottom
-            let height = max(geo.size.height - 5, 0)
+            // The top: just under the system clock's digits, not the whole
+            // strip it sits in.
+            let top = geo.safeAreaInsets.top * 0.6
+            let height = max(geo.size.height - top - 5, 0)
             VStack(spacing: 0) {
                 setRow(stage: stage, height: height * 0.20)
                 line(colors.hairline)
@@ -122,10 +125,11 @@ struct FaceScreen: View {
                 stats(height: height * 0.15, bottom: inset * 0.7)
                 line(colors.hairline)
             }
+            .padding(.top, top)
         }
-        // Rows and lines run to the screen's sides and bottom; the text keeps
-        // its own padding.
-        .ignoresSafeArea(edges: [.horizontal, .bottom])
+        // Rows and lines run to the screen's edges; the text keeps its own
+        // padding.
+        .ignoresSafeArea(edges: .all)
         .background(colors.ground.ignoresSafeArea())
     }
 
