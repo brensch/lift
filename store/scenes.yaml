@@ -74,7 +74,8 @@ accounts:
 # with what else it takes), `width` its width in points, `height` a page's
 # height (else as tall as it is), `scroll_to` a text a page is scrolled to,
 # `below` a widget (`{widget: <class>}`) or the list item holding a text that
-# everything above is cut off at (a page's title bar). The "Much more" tiles are these.
+# everything above is cut off at (a page's title bar), `above` one that
+# everything from its top down is cut off at. The "Much more" tiles are these.
 # `widths` also saves the screen drawn at those pixel widths, as
 # store_<name>_w<width>.png: drawn, not scaled, so its text stays sharp
 # small (the feature graphic's phone, scripts/render_brand.py).
@@ -125,7 +126,8 @@ shots:
     account: demo-solo
     open: plates
     pieces:
-      plates: {widget: plate_summary, weight_lb: 255, width: 200}
+      # The weight and its plates: the picker's top line, over its steps.
+      plates: {widget: weight_selector, weight_lb: 255, width: 330, above: "−45"}
   - name: motivation
     account: demo-solo
     route: /

@@ -30,6 +30,7 @@ import 'package:schlift/screens/tutorial_screen.dart';
 import 'package:schlift/theme/app_icons.dart';
 import 'package:schlift/widgets/common/flat.dart';
 import 'package:yaml/yaml.dart';
+import 'package:schlift/widgets/common/weight_selector.dart';
 import 'package:schlift/logic/motivation.dart';
 import 'package:schlift/widgets/dialogs/motivation_dialog.dart';
 import 'package:schlift/widgets/workout_bar/workout_bottom_bar.dart';
@@ -235,10 +236,15 @@ Future<void> waitOutShake(WidgetTester tester) async {
 /// signed-in account as the app builds them; [spec] is the piece's line in
 /// store/scenes.yaml.
 final Map<String, Widget Function(BuildContext, YamlMap)> pieceWidgets = {
-  // The weight sheet's plates for `weight_lb`: the end of the bar with
-  // them on, and each size listed beside it.
-  'plate_summary': (context, spec) =>
-      PlateSummary(weightLb: (spec['weight_lb'] as num).toDouble()),
+  // The weight sheet's weight picker at `weight_lb`: the weight, the end
+  // of the bar with its plates, each size listed beside it, and under
+  // them the steps and the slider.
+  'weight_selector': (context, spec) => WeightSelector(
+    weightLb: (spec['weight_lb'] as num).toDouble(),
+    stepLb: 5,
+    topLine: false,
+    onChanged: (_) {},
+  ),
   // The workout's heart rate, as its page shows it, `plot_height` tall.
   'heart_rate_chart': (context, spec) {
     final wp = context.read<WorkoutProvider>();
@@ -266,8 +272,8 @@ final Map<String, Widget Function(BuildContext, YamlMap)> pieceWidgets = {
 };
 
 /// Draw one of [pieceWidgets] alone, `width` points wide (and `height`
-/// tall, for a page, scrolled to `scroll_to` and cut below `below`; else as
-/// tall as it is) on the app's background, over the screen in the running app (so with its theme and
+/// tall, for a page, scrolled to `scroll_to`; else as tall as it is), cut
+/// under `below` and over `above`, on the app's background, over the screen in the running app (so with its theme and
 /// its account), and write it to `<file>.png` four times over, sharp at
 /// any size the framer shows it.
 Future<void> drawPiece(
@@ -330,41 +336,48 @@ Future<void> drawPiece(
   await waitOutShake(tester);
   final render =
       boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-  // `below`: only what is under that widget (a page's title bar) or the
-  // list item holding that text, measured where it was drawn.
-  var cut = 0.0;
-  final below = spec['below'] as Object?;
-  if (below != null) {
+  // Where that widget, or the list item holding that text, starts and
+  // ends, measured where it was drawn: what `below` and `above` cut at.
+  ({double top, double bottom}) edges(Object spec) {
     final within = find.descendant(
       of: find.byKey(boundary),
-      matching: below is YamlMap
+      matching: spec is YamlMap
           ? find.byWidgetPredicate(
-              (w) => w.runtimeType.toString() == below['widget'],
+              (w) => w.runtimeType.toString() == spec['widget'],
             )
-          : find.textContaining(below as String),
+          : find.textContaining(spec as String),
     );
-    if (within.evaluate().isEmpty) throw StateError('$file: no $below');
+    if (within.evaluate().isEmpty) throw StateError('$file: no $spec');
     final element = tester.element(within.first);
     final box =
-        (below is YamlMap ? element : listItem(element)).renderObject!
+        (spec is YamlMap ? element : listItem(element)).renderObject!
             as RenderBox;
-    cut = render
-        .globalToLocal(box.localToGlobal(Offset(0, box.size.height)))
-        .dy;
+    final top = render.globalToLocal(box.localToGlobal(Offset.zero)).dy;
+    return (top: top, bottom: top + box.size.height);
   }
+
+  // `below`: only what is under it (a page's title bar); `above`: only
+  // what is over it.
+  final below = spec['below'] as Object?;
+  final above = spec['above'] as Object?;
   const ratio = 4.0;
   final whole = await render.toImage(pixelRatio: ratio);
-  final top = (cut * ratio).roundToDouble();
+  final top = below == null
+      ? 0.0
+      : (edges(below).bottom * ratio).roundToDouble();
+  final bottom = above == null
+      ? whole.height.toDouble()
+      : (edges(above).top * ratio).roundToDouble();
   final recorder = ui.PictureRecorder();
   Canvas(recorder).drawImageRect(
     whole,
-    Rect.fromLTWH(0, top, whole.width.toDouble(), whole.height - top),
-    Rect.fromLTWH(0, 0, whole.width.toDouble(), whole.height - top),
+    Rect.fromLTRB(0, top, whole.width.toDouble(), bottom),
+    Rect.fromLTRB(0, 0, whole.width.toDouble(), bottom - top),
     Paint()..filterQuality = FilterQuality.none,
   );
   final image = await recorder.endRecording().toImage(
     whole.width,
-    (whole.height - top).toInt(),
+    (bottom - top).toInt(),
   );
   whole.dispose();
   final png = await image.toByteData(format: ui.ImageByteFormat.png);
