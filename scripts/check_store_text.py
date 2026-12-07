@@ -38,7 +38,7 @@ PRICE_WORDS = ("free", "price", "discount", "sale", "$", "cheap")
 # The "Much more" slide's grid holds this many tiles, one per feature.
 FEATURE_LIMIT = 8
 # What an other_features item's picture is drawn from: one of these.
-FEATURE_PICTURES = ("region", "apps", "art")
+FEATURE_PICTURES = ("piece", "region", "apps", "art")
 
 
 def feature_text(item: dict) -> str:

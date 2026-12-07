@@ -400,6 +400,19 @@ def feature_picture_html(item: dict) -> str:
             '<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/>'
             '<path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></div>'
         )
+    elif "piece" in item:
+        # One of the app's widgets drawn alone (store/scenes.yaml's
+        # `pieces`): whole, as big as it fits.
+        shot_name, piece = item["piece"].split(".", 1)
+        raw = RAW / f"store_{shot_name}__{piece}.png"
+        if not raw.is_file():
+            raise SystemExit(f"{item['label']}: no {raw.name}; run make store-shoot")
+        pw, ph = png_size(raw)
+        scale = min(w / pw, h / ph)
+        body = (
+            f'<img style="width:{int(pw * scale)}px; height:{int(ph * scale)}px; display:block"'
+            f' src="data:image/png;base64,{base64.b64encode(raw.read_bytes()).decode()}">'
+        )
     elif "art" in item:
         svg = (ART / f"{item['art']}.svg").read_text(encoding="utf-8")
         body = f'<div class="art">{svg}</div>'

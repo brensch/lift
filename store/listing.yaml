@@ -68,35 +68,36 @@ other_features:
   # the label) and the website (the picture, the label and the text). The
   # framer (`make store-frame`) renders each picture once to
   # store/screenshots/features/<label>.png, and the slide and the website
-  # both use that file. The picture: `region` (`<shot>.<name>`, a part of
-  # a store shot measured in store/scenes.yaml), `apps` (the names of the
-  # apps it imports from) or `art` (a drawing in store/art/<art>.svg, for
-  # what the desktop app cannot show). At most 8: the slide's grid.
+  # both use that file. The picture: `piece` (`<shot>.<name>`, one of the
+  # app's widgets drawn alone by the capture: store/scenes.yaml's
+  # `pieces`), `region` (a part of a store shot, measured there), `apps`
+  # (the names of the apps it imports from) or `art` (a drawing in
+  # store/art/<art>.svg, for what the desktop app cannot show). At most 8: the slide's grid.
   items:
     - label: Plate calculator
       text: works out what goes on each side of the bar so you don't have to do maths between sets
-      region: plates.sheet
+      piece: plates.plates
     - label: Heart rate
       text: heartrate monitoring and an accompanying watch app that works really well (it was really hard to get that to work tbh so please use the watch app)
-      region: heart.chart
+      piece: heart.chart
     - label: Import
       text: bring your history over from Hevy, Strong or StrongLifts
       apps: [Hevy, Strong, StrongLifts]
     - label: 1 rep max
       text: an estimated max for every lift, so you know how strong you are without having to find out
-      region: one_rep_max.chart
+      piece: one_rep_max.page
     - label: Timers
       text: rest and workout timers, so you know how long you've been yapping
-      region: timers.clock
+      piece: timers.clock
     - label: Group workouts
       text: good for tracking who is yapping and who should do their bench press next
-      region: together.group
+      piece: together.bar
     - label: Live status
       text: see your rest time in your notification bar while you scroll instagram
       art: live_status
     - label: Motivation
       text: sometimes you need motivation. These motivations probably won't help but they're there so that's nice
-      region: motivation.dialog
+      piece: motivation.dialog
 
 # schlift.com — the only lines on the landing page that are not already a
 # store field above. The hero is the tagline with promotional_text under it;
