@@ -341,9 +341,12 @@ export function HomePage() {
               <Reveal>
                 {/* And the rest, in words: the description's bullets after
                     the pictured ones. */}
-                <ul className="mt-10 m-0 pl-5 grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-3 max-w-5xl text-lg leading-relaxed list-disc marker:text-primary">
+                {/* Two columns that each run down on their own, not rows. */}
+                <ul className="mt-10 m-0 pl-5 md:columns-2 gap-x-14 max-w-5xl text-lg leading-relaxed list-disc marker:text-primary">
                   {otherFeatures.more.map((line, i) => (
-                    <li key={i}>{line}</li>
+                    <li key={i} className="mb-3 break-inside-avoid">
+                      {line}
+                    </li>
                   ))}
                 </ul>
               </Reveal>
