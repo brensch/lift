@@ -646,6 +646,14 @@ join_request:
   # was taken back).
   expired: Request expired, they may not like you any more.
 
+# A notification from the server, tapped. Placeholders.
+push:
+  # It was about something that's over now (a request to train that ran
+  # out).
+  expired: That's over now.
+  # The one button on a prompt with nothing else to offer.
+  ok: OK
+
 # The multiplayer sheet: scan a friend's code, show yours, and ask people
 # you've trained with. {…} are substituted. Placeholders.
 multiplayer:

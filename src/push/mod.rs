@@ -8,6 +8,32 @@
 //! to send it (like [events_taken] for a friend starting); a new platform
 //! is a new [Channel].
 //!
+//! Each notification carries one JSON payload the app reads when it is
+//! tapped (`app/lib/services/push_service.dart` reads it), so a new kind
+//! can be built from what the app already does, without a new app:
+//!
+//! ```json
+//! {
+//!   "v": 1,
+//!   "kind": "join_request",          // what it is about (for logs)
+//!   "group": "join-…",               // the notification it is on the phone
+//!   "expires_at_ms": 1765100000000,  // after this, opening it says it's over
+//!   "show_in_app": false,            // not shown while the app is open
+//!   "open": "/route",                // a page to open when tapped
+//!   "prompt": {                      // or a question to ask when tapped
+//!     "title": "…", "body": "…",
+//!     "actions": [{"label": "Join", "do": "respond_join_request",
+//!                  "args": {"request_id": "…", "accept": true},
+//!                  "primary": true}]
+//!   },
+//!   "dismiss": ["join-…"]            // a silent message: take these away
+//! }
+//! ```
+//!
+//! Every field but `v` may be left out. An action's `do` is one the app
+//! knows: `respond_join_request`, `join_invite` (`token`), `open` (`path`),
+//! `dismiss`. One it doesn't know is left off the prompt.
+//!
 //! Each platform is set up from the environment at startup ([init]):
 //! `APNS_KEY_PATH`, `APNS_KEY_ID` and `APNS_TEAM_ID` for Apple (and
 //! `APNS_TOPIC`, the app's bundle id); `FCM_SERVICE_ACCOUNT`, a Google
@@ -86,6 +112,22 @@ pub enum Notification {
         workout_id: String,
         workout: String,
     },
+    /// A friend asks them to train together: tapped, it asks whether to
+    /// join, until `expires_at_ms`.
+    JoinRequest {
+        request_id: String,
+        from_id: String,
+        from: String,
+        expires_at_ms: i64,
+    },
+    /// Take these notifications away (answered, or over): a silent
+    /// message, which only the app hears.
+    Dismiss { groups: Vec<String> },
+}
+
+/// The group a request to join shows in on the phone.
+pub fn join_group(request_id: &str) -> String {
+    format!("join-{request_id}")
 }
 
 impl Notification {
@@ -97,28 +139,79 @@ impl Notification {
                 friend,
                 workout_id,
                 workout,
-            } => Message {
-                title: format!("{friend} is training"),
-                body: if workout.is_empty() {
-                    format!("{friend} just started a workout.")
-                } else {
-                    format!("{friend} just started {workout}.")
-                },
+            } => {
                 // One a friend at a time: a newer start replaces theirs.
-                group: format!("started-{friend_id}"),
+                let group = format!("started-{friend_id}");
+                Message {
+                    title: format!("{friend} is training"),
+                    body: if workout.is_empty() {
+                        format!("{friend} just started a workout.")
+                    } else {
+                        format!("{friend} just started {workout}.")
+                    },
+                    channel: "friends",
+                    silent: false,
+                    payload: serde_json::json!({
+                        "v": 1,
+                        "kind": "friend_started",
+                        "group": group,
+                        "friend_id": friend_id,
+                        "workout_id": workout_id,
+                    }),
+                    group,
+                }
+            }
+            Notification::JoinRequest {
+                request_id,
+                from_id,
+                from,
+                expires_at_ms,
+            } => {
+                let group = join_group(request_id);
+                let answer = |label: &str, accept: bool| {
+                    serde_json::json!({
+                        "label": label,
+                        "do": "respond_join_request",
+                        "args": { "request_id": request_id, "accept": accept },
+                        "primary": accept,
+                    })
+                };
+                Message {
+                    title: format!("{from} wants to train"),
+                    body: "Tap to join their workout.".into(),
+                    channel: "friends",
+                    silent: false,
+                    payload: serde_json::json!({
+                        "v": 1,
+                        "kind": "join_request",
+                        "group": group,
+                        "from_id": from_id,
+                        "expires_at_ms": expires_at_ms,
+                        // The app shows its own banner while it's open.
+                        "show_in_app": false,
+                        "prompt": {
+                            "title": format!("Train with {from}?"),
+                            "body": format!("{from} asked you to join their workout."),
+                            "actions": [answer("Not now", false), answer("Join", true)],
+                        },
+                    }),
+                    group,
+                }
+            }
+            Notification::Dismiss { groups } => Message {
+                title: String::new(),
+                body: String::new(),
+                group: String::new(),
                 channel: "friends",
-                data: vec![
-                    ("kind".into(), "friend_started".into()),
-                    ("friend_id".into(), friend_id.clone()),
-                    ("workout_id".into(), workout_id.clone()),
-                ],
+                silent: true,
+                payload: serde_json::json!({ "v": 1, "kind": "dismiss", "dismiss": groups }),
             },
         }
     }
 }
 
-/// A notification as sent: what the phone shows, and what the app reads
-/// when it is tapped.
+/// A notification as sent: what the phone shows, and the payload the app
+/// reads (the module's doc says its fields).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Message {
     pub title: String,
@@ -127,7 +220,10 @@ pub struct Message {
     pub group: String,
     /// The Android notification channel it shows in.
     pub channel: &'static str,
-    pub data: Vec<(String, String)>,
+    /// Nothing is shown: only the app hears it (to take notifications
+    /// away).
+    pub silent: bool,
+    pub payload: serde_json::Value,
 }
 
 /// Why a phone wasn't sent a notification.
@@ -295,4 +391,96 @@ pub async fn friend_started(
         }
         notifier.tell(db, &watcher, &notification).await;
     }
+}
+
+/// `from_id` asked `to_id` to train (`request_id`, answerable until
+/// `expires_at_ms`): tell them, and once it runs out unanswered, take it
+/// away again.
+pub fn join_requested(
+    db: &ServerDb,
+    request_id: &str,
+    from_id: &str,
+    to_id: &str,
+    expires_at_ms: i64,
+) {
+    let Some(notifier) = NOTIFIER.get().filter(|n| !n.channels.is_empty()) else {
+        return;
+    };
+    let (db, notifier) = (db.clone(), notifier.clone());
+    let (request_id, from_id, to_id) = (
+        request_id.to_string(),
+        from_id.to_string(),
+        to_id.to_string(),
+    );
+    tokio::spawn(async move {
+        tell_join_request(&db, &notifier, &request_id, &from_id, &to_id, expires_at_ms).await;
+        let wait = (expires_at_ms - crate::time::now_ms()).max(0) as u64;
+        tokio::time::sleep(std::time::Duration::from_millis(wait)).await;
+        expire_join_request(&db, &notifier, &request_id, &to_id).await;
+    });
+}
+
+/// `to_id` answered `request_id`: take it off each of their phones.
+pub fn join_request_closed(db: &ServerDb, to_id: &str, request_id: &str) {
+    let Some(notifier) = NOTIFIER.get().filter(|n| !n.channels.is_empty()) else {
+        return;
+    };
+    let (db, notifier) = (db.clone(), notifier.clone());
+    let (to_id, request_id) = (to_id.to_string(), request_id.to_string());
+    tokio::spawn(async move {
+        dismiss_join_request(&db, &notifier, &to_id, &request_id).await;
+    });
+}
+
+pub async fn tell_join_request(
+    db: &ServerDb,
+    notifier: &Notifier,
+    request_id: &str,
+    from_id: &str,
+    to_id: &str,
+    expires_at_ms: i64,
+) {
+    let from = match db.get_user(from_id).await {
+        Ok(Some(user)) if !user.name.is_empty() => user.name,
+        Ok(Some(_)) => "A friend".into(),
+        _ => return,
+    };
+    let notification = Notification::JoinRequest {
+        request_id: request_id.to_string(),
+        from_id: from_id.to_string(),
+        from,
+        expires_at_ms,
+    };
+    notifier.tell(db, to_id, &notification).await;
+}
+
+/// `request_id`'s time is up: if no one answered it, it goes, from the
+/// server and from the phones.
+pub async fn expire_join_request(
+    db: &ServerDb,
+    notifier: &Notifier,
+    request_id: &str,
+    to_id: &str,
+) {
+    match db.get_join_request(request_id, i64::MIN).await {
+        Ok(Some(_)) => {}
+        // Answered (and so already taken away), or gone.
+        _ => return,
+    }
+    if let Err(error) = db.delete_join_request(request_id).await {
+        tracing::warn!(%error, "dropping an expired join request");
+    }
+    dismiss_join_request(db, notifier, to_id, request_id).await;
+}
+
+pub async fn dismiss_join_request(
+    db: &ServerDb,
+    notifier: &Notifier,
+    to_id: &str,
+    request_id: &str,
+) {
+    let notification = Notification::Dismiss {
+        groups: vec![join_group(request_id)],
+    };
+    notifier.tell(db, to_id, &notification).await;
 }

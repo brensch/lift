@@ -3,6 +3,8 @@ package com.brensch.schlift.push
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
+import androidx.core.app.NotificationManagerCompat
 import com.brensch.schlift.R
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
@@ -17,6 +19,34 @@ object Push {
     // / The channel the server's notifications of friends show in
     // / (`src/push`: `channel: "friends"`).
     const val FRIENDS_CHANNEL = "friends"
+
+    // / The key the server's payload is under (`src/push`): in a message's
+    // / data, and in the intent a tapped notification opens the app with.
+    const val PAYLOAD = "payload"
+
+    // / A tapped notification's payload, until Dart takes it.
+    private var opened: String? = null
+
+    // / The app was opened by tapping a notification: [intent]'s payload is
+    // / kept for Dart. True when there was one.
+    fun tapped(intent: Intent?): Boolean {
+        val payload = intent?.getStringExtra(PAYLOAD) ?: return false
+        intent.removeExtra(PAYLOAD)
+        opened = payload
+        return true
+    }
+
+    // / The tapped notification's payload, once.
+    fun takeOpened(): String? = opened.also { opened = null }
+
+    // / Take the notification of [group] off the phone.
+    fun dismiss(
+        context: Context,
+        group: String,
+    ) {
+        if (group.isEmpty()) return
+        NotificationManagerCompat.from(context).cancel(group, 0)
+    }
 
     // / The channel, named as the person's settings show it.
     fun ensureChannel(

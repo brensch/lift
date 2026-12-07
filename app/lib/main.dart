@@ -30,6 +30,7 @@ import 'services/multiplayer_service.dart';
 import 'services/error_modal_service.dart';
 import 'services/platform_wearable_bridge_service.dart';
 import 'services/push_service.dart';
+import 'widgets/push_prompt.dart';
 import 'services/wearable_bridge_service.dart';
 import 'services/wearable_sync_coordinator.dart';
 import 'providers/auth_provider.dart';
@@ -536,6 +537,9 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
       ],
     );
 
+    // A notification tapped, the one that opened the app included.
+    PushService.listen(_openedNotification);
+
     // A Hevy, Strong or StrongLifts export shared to Schlift: into the import.
     unawaited(
       SharedFileService.instance.start((text) {
@@ -566,6 +570,31 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
 
   /// Opens the shared file in the import once an account is open and
   /// nothing comes first (the permissions screen).
+  /// A tapped notification: its prompt asked, or its page opened, once the
+  /// app has a page to show it over.
+  void _openedNotification(PushPayload payload, [int tries = 0]) {
+    final context = ErrorModalService.rootNavigatorKey.currentContext;
+    if (context == null) {
+      if (tries < 100) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _openedNotification(payload, tries + 1),
+        );
+      }
+      return;
+    }
+    unawaited(
+      openPushPayload(
+        context,
+        payload,
+        PushActions(
+          respondJoinRequest: _multiplayerProvider.respondToJoinRequest,
+          joinInvite: (token) => _multiplayerProvider.joinViaInvite(token),
+          open: (path) => unawaited(_router.push(path)),
+        ),
+      ),
+    );
+  }
+
   void _openShared() {
     final text = _pendingShared;
     if (text == null ||

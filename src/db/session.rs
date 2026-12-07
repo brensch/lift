@@ -17,10 +17,28 @@ struct Membership {
 /// How long a request to join stays answerable.
 pub const JOIN_REQUEST_TTL_MS: i64 = 120_000;
 
+/// How often one person may ask another to train: once in this long.
+pub const ASK_INTERVAL_MS: i64 = 30 * 60 * 1000;
+
 /// Requests to join someone. They are answerable for two minutes, so they
 /// live in memory: a restart drops at most a question someone asks again.
+/// Beside them, when each person last asked each other one (for
+/// [ASK_INTERVAL_MS]).
 #[derive(Default)]
-pub(super) struct JoinRequests(Mutex<HashMap<String, JoinRequest>>);
+pub(super) struct JoinRequests(
+    Mutex<HashMap<String, JoinRequest>>,
+    Mutex<HashMap<(String, String), i64>>,
+);
+
+/// Why someone can't ask another to train just now.
+#[derive(Debug, PartialEq, Eq)]
+pub enum AskRefused {
+    /// Their last ask is still waiting for an answer.
+    Waiting,
+    /// They asked within [ASK_INTERVAL_MS]: they may again at this time
+    /// (unix ms).
+    TooSoon { again_at_ms: i64 },
+}
 
 struct JoinRequest {
     from: String,
@@ -31,6 +49,10 @@ struct JoinRequest {
 impl JoinRequests {
     fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<String, JoinRequest>> {
         self.0.lock().expect("join requests lock")
+    }
+
+    fn asked(&self) -> std::sync::MutexGuard<'_, HashMap<(String, String), i64>> {
+        self.1.lock().expect("join asks lock")
     }
 }
 
@@ -471,20 +493,32 @@ impl ServerDb {
 
     // ── Join requests (request / approve to train together) ──
 
-    /// A request from `from` to `to`, replacing any earlier one in that
-    /// direction (one live ask per direction).
+    /// A request from `from` to `to`, unless one of theirs is still
+    /// waiting or they asked within [ASK_INTERVAL_MS]. Returns when it was
+    /// made (unix ms).
     pub async fn create_join_request(
         &self,
         request_id: &str,
         from: &str,
         to: &str,
-    ) -> DbResult<()> {
+    ) -> DbResult<Result<i64, AskRefused>> {
         let now = now_ms();
         let mut requests = self.join_requests.lock();
-        // An earlier ask in this direction is replaced; expired ones go.
-        requests.retain(|_, r| {
-            !(r.from == from && r.to == to) && r.created_at_ms >= now - JOIN_REQUEST_TTL_MS
-        });
+        // Expired ones go.
+        requests.retain(|_, r| r.created_at_ms >= now - JOIN_REQUEST_TTL_MS);
+        if requests.values().any(|r| r.from == from && r.to == to) {
+            return Ok(Err(AskRefused::Waiting));
+        }
+        let mut asked = self.join_requests.asked();
+        asked.retain(|_, at| *at >= now - ASK_INTERVAL_MS);
+        let pair = (from.to_string(), to.to_string());
+        if let Some(at) = asked.get(&pair) {
+            return Ok(Err(AskRefused::TooSoon {
+                again_at_ms: at + ASK_INTERVAL_MS,
+            }));
+        }
+        asked.insert(pair, now);
+        drop(asked);
         requests.insert(
             request_id.to_string(),
             JoinRequest {
@@ -495,7 +529,7 @@ impl ServerDb {
         );
         drop(requests);
         self.notify(Topic::User(to.to_string()), Change::JoinRequests);
-        Ok(())
+        Ok(Ok(now))
     }
 
     /// Requests to `to` made at or after `since` (unix ms):
@@ -548,8 +582,23 @@ impl ServerDb {
             }
             r.from != user_id && r.to != user_id
         });
+        self.join_requests
+            .asked()
+            .retain(|(from, to), _| from != user_id && to != user_id);
         for to in asked {
             self.notify(Topic::User(to), Change::JoinRequests);
+        }
+    }
+
+    /// Push `from`'s last ask of `to` `ms` into the past: interval tests.
+    #[cfg(test)]
+    pub fn age_ask(&self, from: &str, to: &str, ms: i64) {
+        if let Some(at) = self
+            .join_requests
+            .asked()
+            .get_mut(&(from.to_string(), to.to_string()))
+        {
+            *at -= ms;
         }
     }
 

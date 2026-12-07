@@ -385,10 +385,42 @@ impl MultiplayerService for ServerMultiplayerService {
             ));
         }
         let request_id = Uuid::new_v4().to_string();
-        self.db
+        let asked_at_ms = match self
+            .db
             .create_join_request(&request_id, &caller_id, &partner_id)
             .await
-            .map_err(internal_error)?;
+            .map_err(internal_error)?
+        {
+            Ok(at) => at,
+            Err(refused) => {
+                let name = self
+                    .db
+                    .get_user(&partner_id)
+                    .await
+                    .map_err(internal_error)?
+                    .map(|u| u.name)
+                    .filter(|n| !n.is_empty())
+                    .unwrap_or_else(|| "them".into());
+                return Err(Status::resource_exhausted(match refused {
+                    crate::db::AskRefused::Waiting => {
+                        format!("You've already asked {name}. Give them a chance to answer.")
+                    }
+                    crate::db::AskRefused::TooSoon { again_at_ms } => {
+                        let minutes = (again_at_ms - crate::time::now_ms()).max(0) / 60_000 + 1;
+                        format!(
+                            "You asked {name} not long ago. You can ask again in {minutes} min."
+                        )
+                    }
+                }));
+            }
+        };
+        crate::push::join_requested(
+            &self.db,
+            &request_id,
+            &caller_id,
+            &partner_id,
+            asked_at_ms + crate::db::JOIN_REQUEST_TTL_MS,
+        );
         Ok(Response::new(RequestJoinPartnerResponse { request_id }))
     }
 
@@ -427,6 +459,8 @@ impl MultiplayerService for ServerMultiplayerService {
             .delete_join_request(&req.request_id)
             .await
             .map_err(internal_error)?;
+        // Answered: off their other phones too.
+        crate::push::join_request_closed(&self.db, &caller_id, &req.request_id);
         if !req.accept {
             return Ok(Response::new(RespondJoinRequestResponse {
                 session_id: String::new(),
