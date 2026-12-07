@@ -65,12 +65,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (userId == null || userId.isEmpty) return;
     if (await TutorialSeen.checkAndMark(userId)) return;
     if (!mounted) return;
-    await Navigator.of(context, rootNavigator: true).push(
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: 'tutorial'),
-        builder: (_) => const TutorialScreen(),
-      ),
-    );
+    await openTutorial(context);
   }
 
   Future<void> _refresh() async {

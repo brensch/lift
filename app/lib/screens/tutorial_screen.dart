@@ -25,8 +25,49 @@ import '../tutorial/tutorial_target.dart';
 import '../widgets/main_layout.dart';
 import 'workout_tab.dart';
 
+/// The sample account and home planned on it, built before the walkthrough
+/// opens ([openTutorial]).
+typedef TutorialSandbox = ({TutorialAccount account, WorkoutProvider workouts});
+
+Future<TutorialSandbox> _buildSandbox(SettingsProvider settings) async {
+  final account = await TutorialAccount.create(settings.weightUnit);
+  final workouts = WorkoutProvider(
+    WorkoutServiceWrapper(_SandboxCore(Future.value(account))),
+    settings,
+    sandbox: true,
+  );
+  await workouts.refreshHome();
+  return (account: account, workouts: workouts);
+}
+
+/// Open the walkthrough with its sample account built and home planned, so
+/// it comes in whole rather than as a spinner while the account is made.
+Future<void> openTutorial(BuildContext context) async {
+  final settings = context.read<SettingsProvider>();
+  TutorialSandbox? sandbox;
+  try {
+    sandbox = await _buildSandbox(settings);
+  } catch (e) {
+    debugPrint('Building the tutorial before opening it failed: $e');
+  }
+  if (!context.mounted) {
+    sandbox?.workouts.dispose();
+    unawaited(sandbox?.account.core.close());
+    return;
+  }
+  await Navigator.of(context, rootNavigator: true).push(
+    MaterialPageRoute<void>(
+      settings: const RouteSettings(name: 'tutorial'),
+      builder: (_) => TutorialScreen(sandbox: sandbox),
+    ),
+  );
+}
+
 class TutorialScreen extends StatefulWidget {
-  const TutorialScreen({super.key});
+  /// Built before it opened; it builds its own when null.
+  final TutorialSandbox? sandbox;
+
+  const TutorialScreen({super.key, this.sandbox});
 
   @override
   State<TutorialScreen> createState() => _TutorialScreenState();
@@ -76,6 +117,22 @@ class _TutorialScreenState extends State<TutorialScreen>
   @override
   void initState() {
     super.initState();
+    _registry.addListener(_measure);
+    // Follow the target every frame, so the hole and the card stay on it
+    // as the page scrolls or its content settles.
+    _frames.addListener(_follow);
+    final sandbox = widget.sandbox;
+    if (sandbox != null) {
+      // Built and planned already: the first step once home has laid out.
+      _account.complete(sandbox.account);
+      _workouts = sandbox.workouts;
+      _busy = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await _enter(0, forward: true);
+        if (mounted) setState(() => _started = true);
+      });
+      return;
+    }
     unawaited(
       TutorialAccount.create(
         context.read<SettingsProvider>().weightUnit,
@@ -86,10 +143,6 @@ class _TutorialScreenState extends State<TutorialScreen>
       context.read<SettingsProvider>(),
       sandbox: true,
     );
-    _registry.addListener(_measure);
-    // Follow the target every frame, so the hole and the card stay on it
-    // as the page scrolls or its content settles.
-    _frames.addListener(_follow);
     // The sandbox account, then the first step once home has laid out.
     unawaited(
       _workouts.refreshHome().then((_) async {

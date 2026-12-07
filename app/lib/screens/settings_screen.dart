@@ -95,7 +95,7 @@ class SettingsScreen extends StatelessWidget {
             icon: AppIcons.tutorial,
             label: copy.learn.tutorial,
             subtitle: copy.learn.tutorialSub,
-            onTap: () => _push(context, 'tutorial', const TutorialScreen()),
+            onTap: () => openTutorial(context),
           ),
           FlatRow(
             icon: AppIcons.maths,
