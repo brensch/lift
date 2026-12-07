@@ -149,6 +149,33 @@ def scenes() -> list[tuple[str, Callable[[int], str], bool]]:
             False,
         ),
         ("03_plates", squat_plates, True),
+        (
+            # Rest over and still talking: the clock counts up from its end.
+            "04_yapping",
+            lambda now: bench(
+                "YAPPING",
+                "Yapping",
+                3,
+                ["FULL", "FULL", "NEXT", "PENDING"],
+                now,
+                rest_until_ms=(now - 47) * 1000,
+                last_set_ended_at_ms=(now - 227) * 1000,
+            ),
+            False,
+        ),
+        (
+            # Between sets with the next one ready: the workout under way.
+            "05_in_progress",
+            lambda now: bench(
+                "READY",
+                "Ready",
+                4,
+                ["FULL", "FULL", "FULL", "NEXT"],
+                now,
+                last_set_ended_at_ms=(now - 190) * 1000,
+            ),
+            False,
+        ),
     ]
 
 
