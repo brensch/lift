@@ -256,8 +256,9 @@ def main() -> int:
         print(f"ok  Play one-liner: {len(play_short_description(listing))}/{PLAY_SHORT_LIMIT}")
         testimonials = listing.get("testimonials") or []
         other_items = (listing.get("other_features") or {}).get("items") or []
+        composed = compose_description(listing, promo=True)
         print(
-            f"ok  composed description: {len(compose_description(listing, promo=True))}/{DESCRIPTION_LIMIT} "
+            f"ok  composed description: {len(composed)}/{DESCRIPTION_LIMIT} "
             f"({len(testimonials)} testimonials, {len(other_items)} other features)"
         )
         print(f"ok  {len(listing.get('screenshots') or [])} screenshot slides")
