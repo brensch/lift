@@ -142,6 +142,66 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* Screenshots — the store slides, same captions */}
+      {screenshots.length > 0 && (
+        <section className="border-y border-border/50 bg-surface/30 py-20">
+          <div className="max-w-5xl mx-auto px-5">
+            <Reveal>
+              <h2 className="font-display text-3xl md:text-4xl font-bold tracking-tight m-0 mb-10">
+                {site("screenshots_heading")}
+              </h2>
+            </Reveal>
+          </div>
+          <Reveal delay={100}>
+            <div
+              className="flex gap-6 overflow-x-auto snap-x snap-mandatory pb-4"
+              style={{
+                scrollbarWidth: "none",
+                // Line the first slide up with the heading's left edge (the
+                // 64rem content column) and let the rest run off to the right.
+                paddingInline: "max(1.25rem, calc((100vw - 64rem) / 2 + 1.25rem))",
+                scrollPaddingInline: "max(1.25rem, calc((100vw - 64rem) / 2 + 1.25rem))",
+              }}
+            >
+              {screenshots.map((s) => (
+                <figure
+                  key={s.src}
+                  className="snap-start shrink-0 w-[260px] sm:w-[300px] m-0 flex flex-col"
+                >
+                  {s.device === "watch" ? (
+                    // A round Wear OS capture: no phone frame, centred in
+                    // the height the phone slides take.
+                    <div className="flex-1 flex items-center">
+                      <img
+                        src={s.src}
+                        alt={s.title}
+                        loading="lazy"
+                        className="block w-full h-auto rounded-full shadow-[0_24px_64px_rgba(17,17,17,0.18)]"
+                      />
+                    </div>
+                  ) : (
+                    <div className="rounded-[2rem] border border-border bg-surface p-2 shadow-[0_24px_64px_rgba(17,17,17,0.18)]">
+                      <img
+                        src={s.src}
+                        alt={s.title}
+                        loading="lazy"
+                        className="block w-full h-auto rounded-[1.6rem]"
+                      />
+                    </div>
+                  )}
+                  <figcaption className="mt-5">
+                    <h3 className="font-display font-bold text-lg tracking-tight m-0">{s.title}</h3>
+                    {s.subtitle && (
+                      <p className="text-sm text-muted leading-relaxed mt-1 mb-0">{s.subtitle}</p>
+                    )}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </Reveal>
+        </section>
+      )}
+
       {/* About — the opening of the store description, beside the real thing */}
       <section className="max-w-5xl mx-auto px-5 py-24 w-full grid grid-cols-1 md:grid-cols-[1fr_22rem] gap-12 items-center">
         <Reveal>
@@ -202,66 +262,6 @@ export function HomePage() {
           <BotChat title={botDemo.title} messages={botDemo.messages} />
         </Reveal>
       </section>
-
-      {/* Screenshots — the store slides, same captions */}
-      {screenshots.length > 0 && (
-        <section className="border-y border-border/50 bg-surface/30 py-20">
-          <div className="max-w-5xl mx-auto px-5">
-            <Reveal>
-              <h2 className="font-display text-3xl md:text-4xl font-bold tracking-tight m-0 mb-10">
-                {site("screenshots_heading")}
-              </h2>
-            </Reveal>
-          </div>
-          <Reveal delay={100}>
-            <div
-              className="flex gap-6 overflow-x-auto snap-x snap-mandatory pb-4"
-              style={{
-                scrollbarWidth: "none",
-                // Line the first slide up with the heading's left edge (the
-                // 64rem content column) and let the rest run off to the right.
-                paddingInline: "max(1.25rem, calc((100vw - 64rem) / 2 + 1.25rem))",
-                scrollPaddingInline: "max(1.25rem, calc((100vw - 64rem) / 2 + 1.25rem))",
-              }}
-            >
-              {screenshots.map((s) => (
-                <figure
-                  key={s.src}
-                  className="snap-start shrink-0 w-[260px] sm:w-[300px] m-0 flex flex-col"
-                >
-                  {s.device === "watch" ? (
-                    // A round Wear OS capture: no phone frame, centred in
-                    // the height the phone slides take.
-                    <div className="flex-1 flex items-center">
-                      <img
-                        src={s.src}
-                        alt={s.title}
-                        loading="lazy"
-                        className="block w-full h-auto rounded-full shadow-[0_24px_64px_rgba(17,17,17,0.18)]"
-                      />
-                    </div>
-                  ) : (
-                    <div className="rounded-[2rem] border border-border bg-surface p-2 shadow-[0_24px_64px_rgba(17,17,17,0.18)]">
-                      <img
-                        src={s.src}
-                        alt={s.title}
-                        loading="lazy"
-                        className="block w-full h-auto rounded-[1.6rem]"
-                      />
-                    </div>
-                  )}
-                  <figcaption className="mt-5">
-                    <h3 className="font-display font-bold text-lg tracking-tight m-0">{s.title}</h3>
-                    {s.subtitle && (
-                      <p className="text-sm text-muted leading-relaxed mt-1 mb-0">{s.subtitle}</p>
-                    )}
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
-          </Reveal>
-        </section>
-      )}
 
       {/* Testimonials */}
       {testimonials.length > 0 && (
