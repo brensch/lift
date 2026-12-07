@@ -63,6 +63,8 @@ const changelog = readdirSync(changesDir)
     };
   });
 
+const shots = (listing.screenshots ?? []).filter((s) => s.file);
+
 const content = {
   name: listing.name,
   tagline: listing.tagline,
@@ -98,7 +100,9 @@ const content = {
           : { kind: "bot", text: String(m.bot ?? "") },
     ),
   },
-  screenshots: (listing.screenshots ?? []).map((s) => ({
+  // The store's slides that are a capture; the drawn ones (words, a chat, a
+  // grid of features) are only for the stores.
+  screenshots: shots.map((s) => ({
     src: `/generated/screens/${s.file}`,
     title: s.title,
     subtitle: s.subtitle ?? "",
@@ -114,7 +118,7 @@ writeFileSync(resolve(web, "src/generated/content.json"), JSON.stringify(content
 
 const gen = resolve(web, "public/generated");
 mkdirSync(resolve(gen, "screens"), { recursive: true });
-for (const s of listing.screenshots ?? []) {
+for (const s of shots) {
   copyFileSync(resolve(repo, "store/screenshots/raw", s.file), resolve(gen, "screens", s.file));
 }
 copyFileSync(resolve(repo, "marketing/schlift-square-512.png"), resolve(gen, "icon-512.png"));

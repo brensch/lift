@@ -70,6 +70,12 @@ class MainLayout extends StatelessWidget {
                 onTap: () => open('/history'),
               ),
               FlatRow(
+                icon: AppIcons.maths,
+                large: true,
+                label: copy.menu.programme,
+                onTap: () => open('/program'),
+              ),
+              FlatRow(
                 icon: AppIcons.bot,
                 large: true,
                 label: copy.menu.connectAi,

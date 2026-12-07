@@ -1,28 +1,36 @@
-// Store screenshot capture. Drives the real app against a
-// backend seeded with the `demo` account (SEED_DEMO_USER=demo) and takes one
-// raw screenshot per store slide. Not a test of behaviour — it is the capture
-// half of `make store-capture`; framing and upload happen in
+// Store screenshot capture: the real app, on accounts a scene file
+// describes (store/scenes.yaml), one shot per scene. The backend builds the
+// accounts from the same file at startup (SEED_SCENES); here the app signs
+// in to each and goes straight to each shot's screen, through its own
+// routes, and saves it under the shot's name. Framing and upload happen in
 // scripts/frame_store_screenshots.py and store-assets.yml.
 //
-// It also runs in the plain e2e suite, whose agent backend is not seeded.
-// There `demo` and `demo-live` are brand-new accounts: the script onboards
-// them and seeds a thin history over the API so the same slides render, just
-// with less behind them. The real captures come from `make store-capture`.
-//
-// Slides are numbered by shot order; captions live in store/listing.yaml.
+// Run by `make store-capture` (build and shoot) and `make store-shoot`
+// (shoot again with the app already built). Without STORE_SCENES, as in
+// the plain e2e suite, it has nothing to shoot and passes.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:fixnum/fixnum.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:schlift/gen/copy.dart';
 import 'package:schlift/gen/workout/v1/wearable.pb.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart'
     show WorkoutHeartRatePoint;
 import 'package:schlift/providers/workout_provider.dart';
+import 'package:schlift/screens/other_app_import_screen.dart';
+import 'package:schlift/screens/tutorial_screen.dart';
+import 'package:schlift/theme/app_icons.dart';
+import 'package:schlift/widgets/common/flat.dart';
+import 'package:yaml/yaml.dart';
 
-import 'support/api.dart';
 import 'support/scenario.dart';
 
 /// Feed heart rate the way the watch does: a batch of samples into the
@@ -61,135 +69,362 @@ Future<void> feedHeartRate(WidgetTester tester, {required int sinceMs}) async {
   await tester.pump(const Duration(milliseconds: 300));
 }
 
-/// On an unseeded backend, give [peer] a few climbing sessions of every
-/// StrongLifts lift so Progress, History and the exercise detail have
-/// something to draw and the next session opens with warmups rather than a
-/// calibration rung.
-/// Returns whether anything was seeded.
-Future<bool> seedThinHistoryIfNeeded(Peer peer, {int sessions = 3}) async {
-  if (await peer.hasPerformed('squat')) return false;
-  for (var i = 0; i < sessions; i++) {
-    await peer.doWorkout('StrongLifts', [
-      for (final lift in Scenario.defaultTemplateLifts)
-        MapEntry(lift, 65 + i * 5.0),
-    ]);
+/// A year of Strong workouts, as its export writes them: what the import
+/// slide previews.
+String strongExport() {
+  final rows = [
+    'Date,Workout Name,Duration,Exercise Name,Set Order,Weight (lb),Reps,'
+        'Distance,Seconds,Notes,Workout Notes,RPE',
+  ];
+  final days = [
+    (
+      'Push',
+      [
+        ('Bench Press (Barbell)', 135.0),
+        ('Overhead Press (Barbell)', 85.0),
+        ('Lateral Raise (Dumbbell)', 15.0),
+      ],
+    ),
+    (
+      'Pull',
+      [
+        ('Deadlift (Barbell)', 185.0),
+        ('Pull Up', 0.0),
+        ('Bicep Curl (Dumbbell)', 20.0),
+      ],
+    ),
+    (
+      'Legs',
+      [
+        ('Squat (Barbell)', 155.0),
+        ('Romanian Deadlift (Barbell)', 135.0),
+        ('Leg Press', 270.0),
+      ],
+    ),
+  ];
+  final start = DateTime(2025, 12, 1, 18);
+  for (var i = 0; i < 150; i++) {
+    final (name, lifts) = days[i % 3];
+    final at = start.add(Duration(days: i * 2 + i ~/ 5));
+    final date =
+        '${at.year}-${at.month.toString().padLeft(2, '0')}-'
+        '${at.day.toString().padLeft(2, '0')} 18:00:00';
+    for (final (lift, base) in lifts) {
+      final weight = base == 0 ? 0 : base + (i ~/ 6) * 5;
+      for (var set = 1; set <= 3; set++) {
+        rows.add(
+          '$date,$name,1h 2m,$lift,$set,$weight,${base == 0 ? 8 : 5},0,0,,,',
+        );
+      }
+    }
   }
-  return true;
+  return '${rows.join('\n')}\n';
+}
+
+/// Pump until [done], a frame every 100 ms, for at most [seconds]; never
+/// a fixed wait. Whether it came.
+Future<bool> until(
+  WidgetTester tester,
+  bool Function() done, {
+  int seconds = 15,
+}) async {
+  for (var i = 0; i < seconds * 10; i++) {
+    if (done()) return true;
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  return done();
+}
+
+bool showing(Finder f) => f.evaluate().isNotEmpty;
+
+/// The first widget showing exactly [text], else the first whose text
+/// contains it.
+Element textElement(WidgetTester tester, String text) {
+  final exact = find.text(text);
+  return tester.element(
+    exact.evaluate().isNotEmpty ? exact.first : find.textContaining(text).first,
+  );
+}
+
+/// The smallest widget holding every one of [elements].
+Element commonAncestor(List<Element> elements) {
+  final chain = <Element>[elements.first];
+  elements.first.visitAncestorElements((e) {
+    chain.add(e);
+    return true;
+  });
+  var at = 0;
+  for (final other in elements.skip(1)) {
+    final mine = <Element>{other};
+    other.visitAncestorElements((e) {
+      mine.add(e);
+      return true;
+    });
+    while (!mine.contains(chain[at])) {
+      at++;
+    }
+  }
+  return chain[at];
+}
+
+/// Where [element] is on the screen: left, top, right, bottom as shares of
+/// the screen (what the framer crops a capture with).
+List<double> screenShare(WidgetTester tester, Element element) {
+  final box = element.renderObject! as RenderBox;
+  final topLeft = box.localToGlobal(Offset.zero);
+  // The app's own size: what the capture is of.
+  final view = tester.getSize(find.byType(MaterialApp).first);
+  return [
+    topLeft.dx / view.width,
+    topLeft.dy / view.height,
+    (topLeft.dx + box.size.width) / view.width,
+    (topLeft.dy + box.size.height) / view.height,
+  ];
+}
+
+/// The first widget [spec] names: a text, or `{widget: <class name>}`.
+Element named(WidgetTester tester, Object spec) {
+  if (spec is YamlMap) {
+    final type = spec['widget'] as String;
+    final found = find.byWidgetPredicate(
+      (w) => w.runtimeType.toString() == type,
+    );
+    if (found.evaluate().isEmpty) throw StateError('no $type on screen');
+    return tester.element(found.first);
+  }
+  return textElement(tester, spec as String);
+}
+
+/// A shot's `regions`, measured: each the smallest widget holding all of
+/// its `around` texts or widgets, or from the top of the list item holding `from` to
+/// the bottom of the one holding `to` (`to` is `from` when left out).
+Map<String, List<double>> measureRegions(
+  WidgetTester tester,
+  YamlMap? regions,
+) {
+  final out = <String, List<double>>{};
+  for (final entry in (regions ?? YamlMap()).entries) {
+    final spec = entry.value as YamlMap;
+    final around = spec['around'] as YamlList?;
+    List<double> region;
+    if (around != null) {
+      region = screenShare(
+        tester,
+        commonAncestor([for (final t in around) named(tester, t as Object)]),
+      );
+    } else {
+      final from = spec['from'] as String;
+      final top = screenShare(tester, listItem(textElement(tester, from)));
+      final bottom = screenShare(
+        tester,
+        listItem(textElement(tester, spec['to'] as String? ?? from)),
+      );
+      region = [top[0], top[1], bottom[2], bottom[3]];
+    }
+    // `above`: cut off where that text or widget starts (one drawn over
+    // the region, like the workout bar).
+    final above = spec['above'] as Object?;
+    if (above != null) {
+      final cut = screenShare(tester, named(tester, above))[1];
+      if (cut > region[1] && cut < region[3]) region[3] = cut;
+    }
+    out[entry.key as String] = region;
+  }
+  return out;
+}
+
+/// The item of its scrolling list that [text] is in (a section, a month,
+/// a block of numbers): the nearest of its ancestors laid out by the list
+/// itself, else the nearest that is one of a scrolled column's children.
+/// [text] itself when it is in neither.
+Element listItem(Element text) {
+  Element? item;
+  Element? inColumn;
+  text.visitAncestorElements((e) {
+    if (e.widget is Scrollable) return false;
+    final box = e.renderObject;
+    if (box is RenderBox && e.renderObject != null) {
+      final parent = box.parent;
+      if (parent is RenderSliver) {
+        item = e;
+        return false;
+      }
+      if (parent is RenderFlex) inColumn = e;
+    }
+    return true;
+  });
+  return item ?? inColumn ?? text;
+}
+
+/// Tap [f] once it is on show and has stopped moving (a sheet or the
+/// menu sliding in would take the tap somewhere else).
+Future<void> tapWhenStill(WidgetTester tester, Finder f) async {
+  await until(tester, () => showing(f));
+  Offset? last;
+  for (var i = 0; i < 20; i++) {
+    final at = tester.getCenter(f.first);
+    if (at == last) break;
+    last = at;
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  await tester.tap(f.first);
 }
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('store screenshots', (tester) async {
+    final path = Platform.environment['STORE_SCENES'];
+    if (path == null || path.isEmpty) return;
+    final scenes = loadYaml(File(path).readAsStringSync()) as YamlMap;
+    // One account's shots per launch (STORE_ACCOUNT), and of those only
+    // the ones named in STORE_SHOTS, if any are.
+    final account = Platform.environment['STORE_ACCOUNT'] ?? '';
+    final only = (Platform.environment['STORE_SHOTS'] ?? '')
+        .split(',')
+        .where((x) => x.isNotEmpty)
+        .toSet();
+    final shots = [
+      for (final shot in scenes['shots'] as YamlList)
+        if (shot['account'] == account &&
+            (only.isEmpty || only.contains(shot['name'])))
+          shot as YamlMap,
+    ];
+
     final s = Scenario(binding, tester, 'store');
     await s.run(() async {
       await s.launch();
-      await s.devLogin('demo');
-      await s.completeOnboarding(); // no-op for the seeded account
-      await s.mustSee(Scenario.homeStart, seconds: 12);
-      final demo = await s.api.login('demo');
-      if (await seedThinHistoryIfNeeded(demo)) {
-        s.note('Unseeded backend: thin history seeded for demo', kind: 'api');
-        await s.waitForAppToCatchUp(demo);
-        await s.mustSee(Scenario.homeStart, seconds: 12);
-      }
+      String? signedIn;
 
-      // 00 — home: volume tracker, templates, the suggested one with its plan.
-      await s.shot('Home');
+      BuildContext screen() => tester.element(find.byType(Scaffold).first);
 
-      // 01 — progress charts (before the workout, so no timer bar overlays).
-      await s.openMenu();
-      await s.tapText('Progress');
-      await s.settle(seconds: 3);
-      await s.shot('Progress');
-
-      // 02 — one exercise in detail: whichever big lift is on screen first
-      // (the list is ordered by recent progress, so it varies with the seed).
-      const lifts = [
-        'Bench Press',
-        'Squat',
-        'Deadlift',
-        'Overhead Press',
-        'Barbell Row',
-      ];
-      await s.tapText(
-        lifts.firstWhere(
-          s.isVisible,
-          orElse: () => s.visibleTexts().firstWhere((t) => t.contains('Press')),
-        ),
-      );
-      await s.settle(seconds: 3);
-      await s.shot('String detail');
-
-      // 03 — history.
-      await s.openMenu();
-      await s.tapText('History');
-      await s.settle(seconds: 3);
-      await s.shot('History');
-
-      // Switch to the account that is 24 minutes into a session (seeded by
-      // SEED_DEMO_USER as `demo-live`); the app resumes straight into it. On
-      // an unseeded backend it is a new account: onboard, seed, start one.
-      await s.openMenu();
-      await s.logout();
-      await s.devLogin('demo-live');
-      await s.completeOnboarding();
-      // The live workout's Heart box: there is no Start on home to wait
-      // for when the app resumes into the live session.
-      if (!await s.waitFor(s.heartBox, seconds: 10)) {
-        final live = await s.api.login('demo-live');
-        if (await seedThinHistoryIfNeeded(live)) {
-          s.note(
-            'Unseeded backend: thin history seeded for demo-live',
-            kind: 'api',
+      for (final shot in shots) {
+        final name = shot['name'] as String;
+        final account = shot['account'] as String;
+        final clock = Stopwatch()..start();
+        void mark(String what) => debugPrint(
+          'E2E> store: $name ${clock.elapsedMilliseconds}ms $what',
+        );
+        if (account != signedIn) {
+          // One account per launch (`make store-shoot` runs one each):
+          // signing out of a workout under way is a flow of its own.
+          if (signedIn != null) {
+            throw StateError('$name: one account per run, not $account too');
+          }
+          final devLogin = find.text(copy.login.devLogin);
+          await until(tester, () => showing(devLogin));
+          mark('login page');
+          final field = find.widgetWithText(TextField, copy.login.devUsername);
+          await tester.enterText(
+            showing(field) ? field : find.byType(TextField).first,
+            account,
           );
-          // The app pulls the seeded sessions a few seconds later; until it
-          // has them all it can show one of them mid-way, live.
-          await s.waitForAppToCatchUp(live);
+          FocusManager.instance.primaryFocus?.unfocus();
+          await tester.pump(const Duration(milliseconds: 100));
+          await tester.tap(devLogin);
+          // In: the tutorial first (skipped), then Home or the workout.
+          // In: Home (or the workout under way). Home opens the intro over
+          // itself the first time an account lands there, a moment later;
+          // a workout under way never shows it.
+          final home = find.byIcon(AppIcons.menu);
+          final intro = find.byType(TutorialScreen);
+          await until(tester, () => showing(home));
+          mark('in');
+          await until(tester, () => showing(intro), seconds: 2);
+          if (showing(intro)) {
+            await tapWhenStill(
+              tester,
+              find.descendant(
+                of: intro,
+                matching: find.text(copy.tutorial.skip),
+              ),
+            );
+            await until(tester, () => !showing(intro));
+          }
+          signedIn = account;
+          mark('home');
+          // Heart rate "from the watch", over the whole of a live workout.
+          await feedHeartRate(tester, sinceMs: 0);
         }
-        await s.startWorkoutFromHome();
-      }
 
-      // Heart rate "from the watch": back-fill the whole session so the bar
-      // shows a live number and the Heart tab has a trace.
-      await feedHeartRate(tester, sinceMs: 0);
-
-      // 04 — mid-session: exercises done, a working set ready, Start offered
-      // (with the seeded rest still running or not).
-      for (var i = 0; i < 6 && !s.setOffered; i++) {
+        GoRouter.of(screen()).go(shot['route'] as String? ?? '/');
+        // The page's transition, then its data.
+        await s.settle(seconds: 1);
+        switch (shot['open']) {
+          case 'workouts':
+            await s.tap(
+              find.descendant(
+                of: find.ancestor(
+                  of: find.text('Rotation'),
+                  matching: find.byType(FlatSection),
+                ),
+                matching: find.byIcon(AppIcons.edit),
+              ),
+            );
+          case 'import':
+            unawaited(
+              Navigator.of(screen()).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => OtherAppImportScreen(csv: strongExport()),
+                ),
+              ),
+            );
+            await s.settle(seconds: 2);
+          case 'plates':
+            await s.openEdit();
+          case null:
+            break;
+          default:
+            throw StateError('$name: no way to open ${shot['open']}');
+        }
+        // `scroll_to`: the first text that says just that (else the first
+        // that contains it), at the top of its list (`align`: 0 the top,
+        // 0.5 the middle), then `nudge` points further (less: back up).
+        final scrollTo = shot['scroll_to'] as String?;
+        if (scrollTo != null) {
+          final exact = find.text(scrollTo);
+          final within = find.textContaining(scrollTo);
+          if (!await until(tester, () => showing(within), seconds: 5)) {
+            throw StateError('$name: nothing says "$scrollTo"');
+          }
+          final anchor = showing(exact) ? exact : within;
+          await Scrollable.ensureVisible(
+            listItem(tester.element(anchor.first)),
+            alignment: (shot['align'] as num?)?.toDouble() ?? 0,
+          );
+          // A point back by default: the line above the item (sections
+          // draw their bottom edge only) is the one it starts at.
+          final nudge = (shot['nudge'] as num?)?.toDouble() ?? -1;
+          if (nudge != 0) {
+            final position = Scrollable.of(
+              tester.element(anchor.first),
+            ).position;
+            position.jumpTo(
+              (position.pixels + nudge).clamp(
+                position.minScrollExtent,
+                position.maxScrollExtent,
+              ),
+            );
+          }
+          await s.settle(seconds: 1);
+        }
+        mark('ready');
+        if (showing(find.byType(TutorialScreen))) {
+          throw StateError('$name: the intro is over the shot');
+        }
+        final regions = measureRegions(tester, shot['regions'] as YamlMap?);
+        await s.shot(name, file: 'store_$name');
+        File(
+          '${Platform.environment['E2E_OUT'] ?? 'test_screenshots'}/store_$name.json',
+        ).writeAsStringSync(jsonEncode(regions));
+        // Whatever was opened over the screen (a sheet, the import), closed:
+        // everything above the router's own pages.
+        Navigator.of(
+          screen(),
+          rootNavigator: true,
+        ).popUntil((route) => route.settings is Page);
         await s.settle(seconds: 1);
       }
-      await s.shot('Workout ready');
-
-      // 05 — lifting: the set started, its timer counting up.
-      // 06 — resting after it: the countdown runs to the next set.
-      await s.liftSet(
-        whileLifting: () async {
-          await s.settle(seconds: 3);
-          await s.shot('Lifting');
-        },
-      );
-      await s.settle(seconds: 2);
-      await feedHeartRate(
-        tester,
-        sinceMs: DateTime.now().millisecondsSinceEpoch - 20000,
-      );
-      await s.shot('Resting');
-
-      // 07 — the Heart page: the trace over the session.
-      await s.openHeart();
-      await s.settle(seconds: 2);
-      await feedHeartRate(
-        tester,
-        sinceMs: DateTime.now().millisecondsSinceEpoch - 20000,
-      );
-      await s.shot('Heart rate');
-
-      // 08 — the plate calculator: the edit sheet, with the bar as it is
-      // loaded.
-      await s.openEdit();
-      await s.settle(seconds: 2);
-      await s.shot('Plate calculator');
     });
   });
 }

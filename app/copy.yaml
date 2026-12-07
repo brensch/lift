@@ -41,7 +41,7 @@ library:
   rotation_heading: Rotation
   reserves_heading: Reserves
   # Under each heading in the Manage sheet.
-  rotation_description: The workouts the app picks from when suggesting the best workout to do next.
+  rotation_description: Current workouts that the app will cycle through according to your programme
   reserves_description: In case you want to sneak a cheeky butt sesh, keep it here ready to choose.
   # Home, when nothing is in the rotation. Placeholder.
   rotation_empty_home: Nothing in the rotation. The pencil puts some in.
@@ -446,7 +446,7 @@ plan:
     # A cycle's step: which of how many, at what share of the max.
     cycle_step: "Step {n} of {of}: {pct}% of your max."
     # The program's formula couldn't plan the lift today.
-    fallback: "Your program's rule didn't work here, so it's planned the usual way."
+    fallback: "Your programme's rule didn't work here, so it's planned the usual way."
   # The first line about a lift: this plan against its last session, as
   # two sentences, "{change}. {why}.". {after} is the weight now, {n} a
   # number of reps.
@@ -693,6 +693,8 @@ menu:
   calories: Calories
   # The app's version, above Settings; tap for the build info. Placeholder.
   version: "v{version} · {hash}"
+  # The programme: every rule that plans your workouts. Placeholder.
+  programme: Programme
   connect_ai: Connect AI
   import_export: Import/Export
   report_bug: Report a bug
@@ -1037,9 +1039,6 @@ settings:
   sync_offline_waiting: "Offline, {n} changes waiting"
   passkeys: Passkeys
   passkeys_sub: Manage your login credentials
-  # The program: every rule that plans your workouts.
-  program: Program
-  program_sub: What plans your workouts, and who set it
   personalise_heading: Personalise
   sound: Pick sound
   sound_sub: Choose notification sound
@@ -1055,26 +1054,26 @@ settings:
 # app or by an assistant over MCP, and the assistants connected. All
 # placeholders.
 program:
-  title: Program
+  title: Programme
   # {author}: who set it ("the app", or the assistant's name).
   set_by: "Set by {author}"
   set_on: "on {date}"
   builtin: The built-in rules
   author_app: you, in the app
   author_builtin: Schlift
-  history_heading: Earlier programs
+  history_heading: Earlier programmes
   history_empty: None yet.
   reset: Back to the built-in rules
   reset_title: Back to the built-in rules?
   reset_body: Your workouts stay. How each lift progresses goes back to Schlift's own rules.
   reset_confirm: Reset
-  reset_failed: Couldn't reset the program.
+  reset_failed: Couldn't reset the programme.
   assistants_heading: Connected assistants
-  assistants_body: An assistant you connect at schlift.com/connect can read your training and set your program.
+  assistants_body: An assistant you connect at schlift.com/connect can read your training and set your programme.
   assistants_empty: None connected.
   # Opens the website's /bot page: how to connect one.
   assistants_connect: Connect your bot
-  assistants_connect_sub: Tell it your goals and it writes your program
+  assistants_connect_sub: Tell it your goals and it writes your programme
   assistants_offline: Can't reach the server to list them.
   # {date}: when it last used its access.
   last_used: "Last used {date}"
@@ -1089,7 +1088,7 @@ program:
   # An earlier one: its rules again, the workouts as they are now.
   use: Go back to these rules
   use_title: Go back to these rules?
-  use_body: Your workouts stay as they are. How each lift progresses goes back to this program's rules.
+  use_body: Your workouts stay as they are. How each lift progresses goes back to this programme's rules.
   use_confirm: Go back
   use_failed: Couldn't go back to it.
   load_failed: Couldn't open it.
@@ -1287,7 +1286,7 @@ suggestions:
   chip: "{title} · {name}"
   from: "From {name}"
   # The popup: the whole change, then one answer.
-  accept: Use this program
+  accept: Use this programme
   decline: No thanks
   week_heading: Your week
   workout_added: "New: {name}"
@@ -1308,7 +1307,7 @@ suggestions:
   rule_scheme: "Sets laid out as {scheme}"
   also_heading: Also
   number_line: "{before} → {after}"
-  no_longer_fits: "This doesn't fit your program any more: {problem}"
+  no_longer_fits: "This doesn't fit your programme any more: {problem}"
   accepted: Using it
   declined: Declined
   # Multiplayer → a friend.

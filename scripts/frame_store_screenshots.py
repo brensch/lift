@@ -5,7 +5,7 @@ Reads store/listing.yaml for the slide order and captions, takes the raw
 captures from store/screenshots/raw/, and renders one framed image per slide
 per store size with an HTML template in headless Chromium (Playwright):
 
-    store/screenshots/out/play/phone/NN.png        1080 x 1920  (9:16)
+    store/screenshots/out/play/phone/NN.png        1080 x 2160  (1:2, Play's tallest)
     store/screenshots/out/appstore/iphone/NN.png   1320 x 2868  (6.9")
     store/screenshots/out/play/wear/NN.png         raw Wear OS capture, as is
     store/screenshots/out/appstore/watch/NN.png    raw Apple Watch capture, as is
@@ -19,6 +19,7 @@ Also writes store/screenshots/out/contact-sheet.html to eyeball everything.
 from __future__ import annotations
 
 import base64
+import json
 import shutil
 import sys
 from dataclasses import dataclass
@@ -43,7 +44,7 @@ class Target:
 
 
 TARGETS = [
-    Target("play", "phone", 1080, 1920),
+    Target("play", "phone", 1080, 2160),
     Target("appstore", "iphone", 1320, 2868),
 ]
 
@@ -75,129 +76,409 @@ def png_size(path: Path) -> tuple[int, int]:
 CROP_TOP = 72
 
 
-def watch_html(target: Target, raw_png: Path, title: str, subtitle: str) -> str:
-    """A slide of the watch: the same caption and band as the phone slides,
-    and the raw round Wear OS capture in the middle, ringed by the same thin
-    outline and shadow as the phone."""
-    shot = base64.b64encode(raw_png.read_bytes()).decode()
-    w, h = target.width, target.height
+def _esc(text: str) -> str:
+    return str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def _title_lines(title: str, px: int, width: int) -> int:
+    """How many lines [title] wraps to at [px] in Space Mono (0.6 em a
+    character) across [width]."""
+    per_line = max(1, int(width / (px * 0.6)))
+    lines, current = 1, 0
+    for word in title.split():
+        need = len(word) if current == 0 else current + 1 + len(word)
+        if need > per_line and current:
+            lines, current = lines + 1, len(word)
+        else:
+            current = need
+    return lines
+
+
+def _caption(w: int, h: int, title: str) -> tuple[str, str, int]:
+    """The slide's title, as big as fits (no word broken), over the orange
+    band: its CSS, its HTML, and where the room under it starts."""
     u = w / 1080
-    title_px = int(76 * u)
-    sub_px = int(36 * u)
-    caption_top = int(150 * u)
-    band_h = int(h * 0.2)
     gutter = int(48 * u)
-    subtitle_box = f"margin: {int(24 * u)}px auto 0; max-width: {int(w * 0.9)}px"
+    width = w - 2 * gutter
+    longest = max(len(x) for x in title.split())
+    px = min(int(150 * u), int(width / (longest * 0.6)))
+    top = int(110 * u)
     edge = max(1, int(2 * u))
-    face = int(w * 0.66)
-    shadow = f"0 {int(24 * u)}px {int(64 * u)}px rgba(17,17,17,0.18), 0 0 0 {edge}px {OUTLINE}"
-    # Centred in the room under the caption.
-    top_room = caption_top + title_px * 2 + int(sub_px * 1.35 * 3) + int(60 * u)
-    face_top = top_room + (h - top_room - face) // 2
-    return f"""<!doctype html>
-<html><head><meta charset="utf-8">
-<style>
-{font_face("Space Mono", "SpaceMono-Bold.ttf", 700)}
-{font_face("Space Grotesk", "SpaceGrotesk-Medium.ttf", 500)}
-html, body {{ margin: 0; width: {w}px; height: {h}px; overflow: hidden; background: {GROUND}; }}
-body {{
-  position: relative; font-family: 'Space Grotesk', sans-serif; font-weight: 500; color: {TEXT};
-}}
+    css = f"""
 .band {{
-  position: absolute; left: 0; right: 0; bottom: 0; height: {band_h}px; background: {SIGNAL};
+  position: absolute; left: 0; right: 0; bottom: 0; height: {int(h * 0.2)}px; background: {SIGNAL};
   border-top: {edge}px solid {HAIRLINE};
 }}
 .caption {{
-  position: absolute; left: {gutter}px; right: {gutter}px; top: {caption_top}px; text-align: center;
+  position: absolute; left: {gutter}px; right: {gutter}px; top: {top}px; text-align: center;
 }}
 .title {{
-  font-family: 'Space Mono', monospace; font-weight: 700; font-size: {title_px}px;
-  line-height: 1.05; letter-spacing: -0.02em; margin: 0;
-}}
-.subtitle {{
-  font-size: {sub_px}px; line-height: 1.35; color: {MUTED}; {subtitle_box};
-}}
+  font-family: 'Space Mono', monospace; font-weight: 700; font-size: {px}px;
+  line-height: 1.0; letter-spacing: -0.03em; margin: 0;
+}}"""
+    html = (
+        f'<div class="band"></div><div class="caption"><h1 class="title">{_esc(title)}</h1></div>'
+    )
+    room = top + int(px * _title_lines(title, px, width)) + int(60 * u)
+    return css, html, room
+
+
+def watch_html(target: Target, raw_png: Path, title: str, apple: Path | None = None) -> str:
+    """A slide of the watch: the raw round Wear OS capture under the title,
+    ringed by the same thin outline and shadow as the phone; on the App
+    Store, the Apple Watch capture in its rounded square."""
+    if target.store == "appstore" and apple is not None:
+        raw_png = apple
+    shot = base64.b64encode(raw_png.read_bytes()).decode()
+    raw_w, raw_h = png_size(raw_png)
+    square = raw_w != raw_h
+    w, h = target.width, target.height
+    u = w / 1080
+    css, caption, room = _caption(w, h, title)
+    edge = max(1, int(2 * u))
+    # As big as the room under the title lets it be: the band's height
+    # with a margin top and bottom, no wider than most of the page.
+    face_h = int((h - room) * 0.86)
+    face = int(face_h * raw_w / raw_h)
+    if face > int(w * 0.88):
+        face = int(w * 0.88)
+        face_h = int(face * raw_h / raw_w)
+    radius = f"{int(face * 0.24)}px" if square else "50%"
+    shadow = f"0 {int(24 * u)}px {int(64 * u)}px rgba(17,17,17,0.18), 0 0 0 {edge}px {OUTLINE}"
+    face_top = room + (h - room - face_h) // 2
+    return (
+        _head(
+            w,
+            h,
+            css
+            + f"""
 .watch {{
   position: absolute; left: 50%; transform: translateX(-50%); top: {face_top}px;
-  width: {face}px; height: {face}px; border-radius: 50%; overflow: hidden; background: {PANEL};
+  width: {face}px; height: {face_h}px; border-radius: {radius}; overflow: hidden;
+  background: {PANEL};
   box-shadow: {shadow};
 }}
-.watch img {{ display: block; width: {face}px; height: {face}px; }}
-</style></head>
-<body>
-  <div class="band"></div>
-  <div class="caption">
-    <h1 class="title">{title}</h1>
-    <div class="subtitle">{subtitle}</div>
-  </div>
-  <div class="watch"><img src="data:image/png;base64,{shot}"></div>
-</body></html>"""
+.watch img {{ display: block; width: {face}px; height: {face_h}px; }}""",
+        )
+        + f'<body>{caption}<div class="watch"><img src="data:image/png;base64,{shot}"></div>'
+        + "</body></html>"
+    )
 
 
-def page_html(target: Target, raw_png: Path, title: str, subtitle: str) -> str:
+def page_html(target: Target, raw_png: Path, title: str, whole: bool = False) -> str:
+    """A capture in a phone under the title, the phone as big as the room
+    under it lets it be, sitting on the orange band."""
     shot = base64.b64encode(raw_png.read_bytes()).decode()
     raw_w, raw_h = png_size(raw_png)
     w, h = target.width, target.height
-    # Everything scales off the canvas width so both sizes share one design.
-    u = w / 1080
-    title_px = int(76 * u)
-    sub_px = int(36 * u)
-    caption_top = int(150 * u)
-    phone_top = caption_top + title_px + int(sub_px * 1.35 * 2) + int(70 * u)
-    # The phone fills the height left under the caption and sits fully inside
-    # the canvas (the bottom bar is the point of the workout slides), never
-    # wider than 84%.
-    bottom_margin = int(56 * u)
-    visible_aspect = (raw_h - CROP_TOP) / raw_w
-    phone_w = min(int(w * 0.84), int((h - bottom_margin - phone_top) / visible_aspect))
+    css, caption, room = _caption(w, h, title)
+    # The phone is always as wide, however many lines the title takes: it
+    # runs off the bottom when the room is short.
+    # `whole` shrinks it to fit instead, for a screen whose bottom is the
+    # point (the workout's status bar).
+    aspect = (raw_h - CROP_TOP) / raw_w
+    phone_w, phone_h, radius, shadow = _phone_box(w, h, room, aspect)
+    if not whole:
+        phone_w = int(w * 0.8)
+        phone_h = int(phone_w * aspect)
+        radius = int(88 * (w / 1080) * (phone_w / (1080 * 0.80)))
     scale = phone_w / raw_w
-    radius = int(88 * u * (phone_w / (1080 * 0.80)))
-    # The orange band runs under the bottom of the phone, as on the banner.
-    band_h = int(h * 0.2)
-    gutter = int(48 * u)
-    subtitle_box = f"margin: {int(24 * u)}px auto 0; max-width: {int(w * 0.9)}px"
-    edge = max(1, int(2 * u))
-    shadow = f"0 {int(24 * u)}px {int(64 * u)}px rgba(17,17,17,0.18), 0 0 0 {edge}px {OUTLINE}"
-    img_lift = int(CROP_TOP * scale)
+    return (
+        _head(
+            w,
+            h,
+            css
+            + f"""
+.phone {{
+  position: absolute; left: 50%; transform: translateX(-50%); top: {room}px;
+  width: {phone_w}px; height: {phone_h}px; border-radius: {radius}px; overflow: hidden;
+  background: {PANEL}; box-shadow: {shadow};
+}}
+.phone img {{
+  display: block; width: {phone_w}px; height: auto; margin-top: -{int(CROP_TOP * scale)}px;
+}}""",
+        )
+        + f'<body>{caption}<div class="phone"><img src="data:image/png;base64,{shot}"></div>'
+        + "</body></html>"
+    )
+
+
+def _head(w: int, h: int, extra: str) -> str:
+    """The page every slide shares: the faces, the ground and its size."""
     return f"""<!doctype html>
 <html><head><meta charset="utf-8">
 <style>
 {font_face("Space Mono", "SpaceMono-Bold.ttf", 700)}
 {font_face("Space Grotesk", "SpaceGrotesk-Medium.ttf", 500)}
+{font_face("Space Grotesk", "SpaceGrotesk-Bold.ttf", 700)}
 html, body {{ margin: 0; width: {w}px; height: {h}px; overflow: hidden; background: {GROUND}; }}
 body {{
   position: relative; font-family: 'Space Grotesk', sans-serif; font-weight: 500; color: {TEXT};
 }}
+{extra}
+</style></head>"""
+
+
+def words_html(target: Target, slide: dict) -> str:
+    """No phone: the slide's words, one to a line, as big as the width
+    lets them be, the last on the orange band."""
+    w, h = target.width, target.height
+    u = w / 1080
+    words = [str(x) for x in slide.get("words") or [slide["title"]]]
+    longest = max(len(x) for x in words)
+    # Space Mono's advance is 0.6 em: the longest word spans the gutters.
+    gutter = int(72 * u)
+    px = min(int((w - 2 * gutter) / (longest * 0.6)), int(h * 0.62 / (len(words) * 1.0)))
+    band_h = int(h * 0.2)
+    sub_px = int(40 * u)
+    edge = max(1, int(2 * u))
+    lines = "".join(
+        f'<div class="word{" last" if i == len(words) - 1 else ""}">{_esc(x)}</div>'
+        for i, x in enumerate(words)
+    )
+    subtitle = slide.get("subtitle", "")
+    mark_px = int(band_h * 0.42)
+    css = f"""
 .band {{
   position: absolute; left: 0; right: 0; bottom: 0; height: {band_h}px; background: {SIGNAL};
   border-top: {edge}px solid {HAIRLINE};
 }}
-.caption {{
-  position: absolute; left: {gutter}px; right: {gutter}px; top: {caption_top}px; text-align: center;
+.words {{
+  position: absolute; left: {gutter}px; right: {gutter}px; top: 0; bottom: {band_h}px;
+  display: flex; flex-direction: column; justify-content: center;
 }}
-.title {{
-  font-family: 'Space Mono', monospace; font-weight: 700; font-size: {title_px}px;
-  line-height: 1.05; letter-spacing: -0.02em; margin: 0;
+.word {{
+  font-family: 'Space Mono', monospace; font-weight: 700; font-size: {px}px;
+  line-height: 1.0; letter-spacing: -0.03em; white-space: nowrap;
 }}
-.subtitle {{
-  font-size: {sub_px}px; line-height: 1.35; color: {MUTED}; {subtitle_box};
+.word.last {{ color: {SIGNAL}; }}
+.mark {{
+  position: absolute; left: 0; right: 0; bottom: 0; height: {band_h}px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Space Mono', monospace; font-weight: 700; font-size: {mark_px}px;
+  letter-spacing: 0.04em; color: {GROUND};
 }}
+.sub {{
+  position: absolute; left: {gutter}px; right: {gutter}px; bottom: 0; height: {band_h}px;
+  display: flex; align-items: center; font-size: {sub_px}px; line-height: 1.3; color: {TEXT};
+}}"""
+    return (
+        _head(w, h, css)
+        + f'<body><div class="band"></div><div class="words">{lines}</div>'
+        + (
+            f'<div class="sub">{_esc(subtitle)}</div>'
+            if subtitle
+            else f'<div class="mark">{_esc(slide.get("mark", "SCHLIFT"))}</div>'
+        )
+        + "</body></html>"
+    )
+
+
+def _phone_box(w: int, h: int, top: int, aspect: float) -> tuple[int, int, int, str]:
+    """A phone's width, height, corner radius and shadow, filling the room
+    from [top] down, as page_html sizes it."""
+    u = w / 1080
+    phone_w = min(int(w * 0.84), int((h - int(56 * u) - top) / aspect))
+    phone_h = int(phone_w * aspect)
+    radius = int(88 * u * (phone_w / (1080 * 0.80)))
+    edge = max(1, int(2 * u))
+    shadow = f"0 {int(24 * u)}px {int(64 * u)}px rgba(17,17,17,0.18), 0 0 0 {edge}px {OUTLINE}"
+    return phone_w, phone_h, radius, shadow
+
+
+def _chat_md(text: str) -> str:
+    """A reply's text: paragraphs at blank lines, a line each at single
+    newlines, **bold**."""
+    import re
+
+    out = []
+    for para in text.strip().split("\n\n"):
+        lines = [re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", _esc(x)) for x in para.split("\n")]
+        out.append("<p>" + "<br>".join(lines) + "</p>")
+    return "".join(out)
+
+
+def chat_html(target: Target, slide: dict) -> str:
+    """An assistant's chat in a phone, drawn in the plain style of the big
+    chat apps: white, the name at the top, the person's messages in grey
+    bubbles on the right, the assistant's replies as text across the page,
+    the tools it used as a muted line, and the ask box with a black send."""
+    w, h = target.width, target.height
+    css, caption, room = _caption(w, h, slide["title"])
+    phone_w, phone_h, radius, shadow = _phone_box(w, h, room, 2265 / 1080)
+    # Drawn at a phone's 1080 wide, the type a size up from an app's, so it
+    # reads at the store's thumbnail size.
+    k = phone_w / 1080 * 1.3
+    name = _esc(slide.get("chat_title", "Assistant"))
+    msgs = []
+    for m in slide.get("chat") or []:
+        if "you" in m:
+            msgs.append(f'<div class="you">{_esc(m["you"])}</div>')
+        elif "tool" in m:
+            msgs.append(f'<div class="tool">{_esc(m["tool"])} &#8250;</div>')
+        else:
+            msgs.append(f'<div class="bot">{_chat_md(m["bot"])}</div>')
+    sans = "-apple-system, 'Helvetica Neue', 'Liberation Sans', Arial, sans-serif"
+    css += f"""
 .phone {{
-  position: absolute; left: 50%; transform: translateX(-50%);
-  top: {phone_top}px; width: {phone_w}px; height: {int((raw_h - CROP_TOP) * scale)}px;
-  border-radius: {radius}px; overflow: hidden; background: {PANEL};
-  box-shadow: {shadow};
+  position: absolute; left: 50%; transform: translateX(-50%); top: {room}px;
+  width: {phone_w}px; height: {phone_h}px; border-radius: {radius}px; overflow: hidden;
+  background: #FFFFFF; box-shadow: {shadow}; font-family: {sans}; color: #0D0D0D;
 }}
-.phone img {{ display: block; width: {phone_w}px; height: auto; margin-top: -{img_lift}px; }}
-</style></head>
-<body>
-  <div class="band"></div>
-  <div class="caption">
-    <h1 class="title">{title}</h1>
-    <div class="subtitle">{subtitle}</div>
-  </div>
-  <div class="phone"><img src="data:image/png;base64,{shot}"></div>
-</body></html>"""
+.bar {{
+  height: {int(160 * k)}px; display: flex; align-items: center; justify-content: space-between;
+  padding: {int(40 * k)}px {int(40 * k)}px 0; box-sizing: border-box;
+}}
+.bar .menu {{ font-size: {int(52 * k)}px; color: #0D0D0D; }}
+.bar .n {{ font-weight: 600; font-size: {int(44 * k)}px; }}
+.bar .n span {{ color: #8F8F8F; font-weight: 400; }}
+.bar .new {{ font-size: {int(48 * k)}px; color: #0D0D0D; }}
+.msgs {{
+  padding: {int(20 * k)}px {int(40 * k)}px; display: flex; flex-direction: column;
+  gap: {int(26 * k)}px;
+}}
+.you {{
+  align-self: flex-end; max-width: 78%; background: #F4F4F4; color: #0D0D0D;
+  border-radius: {int(48 * k)}px; padding: {int(24 * k)}px {int(36 * k)}px;
+  font-size: {int(40 * k)}px; line-height: 1.4;
+}}
+.tool {{ font-size: {int(32 * k)}px; color: #8F8F8F; }}
+.bot {{ font-size: {int(38 * k)}px; line-height: 1.45; }}
+.bot p {{ margin: 0 0 {int(20 * k)}px; }}
+.bot b {{ font-weight: 700; }}
+.input {{
+  position: absolute; left: {int(30 * k)}px; right: {int(30 * k)}px; bottom: {int(44 * k)}px;
+  height: {int(120 * k)}px; border-radius: {int(60 * k)}px; background: #F4F4F4;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 {int(14 * k)}px 0 {int(40 * k)}px; box-sizing: border-box;
+  color: #8F8F8F; font-size: {int(38 * k)}px;
+}}
+.send {{
+  width: {int(92 * k)}px; height: {int(92 * k)}px; border-radius: 50%;
+  background: #0D0D0D; color: #fff; display: flex; align-items: center; justify-content: center;
+  font-size: {int(48 * k)}px; font-weight: 700;
+}}"""
+    return (
+        _head(w, h, css)
+        + f'<body>{caption}<div class="phone">'
+        + '<div class="bar"><span class="menu">&#9776;</span>'
+        + f'<span class="n">{name} <span>&#8964;</span></span>'
+        + '<span class="new">&#9998;</span></div>'
+        + f'<div class="msgs">{"".join(msgs)}</div>'
+        + '<div class="input"><span>Ask anything</span><div class="send">&#8593;</div></div>'
+        + "</div></body></html>"
+    )
+
+
+def features_html(target: Target, slide: dict) -> str:
+    """A grid of tiles, each a part of a capture under its name. `crop` is
+    the part: left, top, right, bottom as shares of the capture; the part
+    is fitted whole into its tile, never cut."""
+    w, h = target.width, target.height
+    u = w / 1080
+    css, caption, room = _caption(w, h, slide["title"])
+    items = slide.get("features") or []
+    cols = 2
+    rows = (len(items) + cols - 1) // cols
+    gap = int(28 * u)
+    gutter = int(40 * u)
+    label_px = int(46 * u)
+    label_h = int(label_px * 1.5)
+    tile_w = (w - 2 * gutter - (cols - 1) * gap) // cols
+    tile_h = (h - room - int(48 * u) - (rows - 1) * gap) // rows
+    shot_w, shot_h = tile_w, tile_h - label_h
+    edge = max(1, int(2 * u))
+    tiles = []
+    for item in items:
+        if "apps" in item:
+            # Names instead of a capture: the apps it imports from.
+            names = "".join(f'<div class="app">{_esc(n)}</div>' for n in item["apps"])
+            # And the import arrow under them: into the tray.
+            names += (
+                f'<svg class="import" viewBox="0 0 24 24" fill="none" stroke="{TEXT}"'
+                ' stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'
+                '<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/>'
+                '<path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>'
+            )
+            tiles.append(
+                f'<div class="tile"><div class="shot apps">{names}</div>'
+                f'<div class="label">{_esc(item["label"])}</div></div>'
+            )
+            continue
+        # The part: `region` (`<shot>.<name>`, measured from the app as it
+        # was shot: raw/store_<shot>.json), else `crop`. Shown whole, as big
+        # as the tile lets it be, and nothing of the capture around it.
+        if "region" in item:
+            shot_name, region = item["region"].split(".", 1)
+            raw = RAW / f"store_{shot_name}.png"
+            regions = json.loads((RAW / f"store_{shot_name}.json").read_text())
+            if region not in regions:
+                raise SystemExit(f"{item['label']}: store_{shot_name} has no region {region}")
+            x0, y0, x1, y1 = regions[region]
+        else:
+            raw = RAW / item["file"]
+            x0, y0, x1, y1 = item.get("crop", [0, 0, 1, 1])
+        rw, rh = png_size(raw)
+        part_w, part_h = (x1 - x0) * rw, (y1 - y0) * rh
+        scale = min(shot_w / part_w, shot_h / part_h)
+        shot = base64.b64encode(raw.read_bytes()).decode()
+        tiles.append(
+            f'<div class="tile"><div class="shot">'
+            f'<div class="part" style="width:{int(part_w * scale)}px;'
+            f' height:{int(part_h * scale)}px">'
+            f'<img style="width:{int(rw * scale)}px; left:{int(-x0 * rw * scale)}px;'
+            f' top:{int(-y0 * rh * scale)}px" src="data:image/png;base64,{shot}"></div>'
+            f'</div><div class="label">{_esc(item["label"])}</div></div>'
+        )
+    css += f"""
+.grid {{
+  position: absolute; left: {gutter}px; right: {gutter}px; top: {room}px;
+  display: grid; grid-template-columns: repeat({cols}, {tile_w}px); gap: {gap}px;
+}}
+.tile {{
+  height: {tile_h}px; border-radius: {int(28 * u)}px; overflow: hidden; background: {PANEL};
+  box-shadow: 0 {int(12 * u)}px {int(32 * u)}px rgba(17,17,17,0.14), 0 0 0 {edge}px {OUTLINE};
+}}
+.shot {{ position: relative; height: {shot_h}px; overflow: hidden; background: {GROUND}; }}
+.shot:not(.apps) {{ display: flex; align-items: center; justify-content: center; }}
+.part {{ position: relative; overflow: hidden; flex: none; }}
+.part img {{ position: absolute; display: block; }}
+.shot.apps {{
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+  gap: {int(6 * u)}px; padding: 0 {int(44 * u)}px; box-sizing: border-box;
+}}
+.app {{
+  font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: {int(64 * u)}px;
+  color: {TEXT}; line-height: 1.15;
+}}
+.import {{ width: {int(84 * u)}px; height: {int(84 * u)}px; margin-top: {int(18 * u)}px; }}
+.label {{
+  height: {label_h}px; display: flex; align-items: center; justify-content: center;
+  font-family: 'Space Mono', monospace; font-weight: 700; font-size: {label_px}px;
+  letter-spacing: -0.02em; border-top: {edge}px solid {HAIRLINE}; background: {PANEL};
+}}"""
+    return (
+        _head(w, h, css) + f'<body>{caption}<div class="grid">{"".join(tiles)}</div></body></html>'
+    )
+
+
+def slide_html(target: Target, slide: dict) -> str:
+    """The page for one slide, by its layout: a framed capture (the
+    default), the watch, words, a chat, or a grid of features."""
+    layout = slide.get("layout") or ("watch" if slide.get("device") == "watch" else "phone")
+    if layout == "words":
+        return words_html(target, slide)
+    if layout == "chat":
+        return chat_html(target, slide)
+    if layout == "features":
+        return features_html(target, slide)
+    raw = RAW / slide["file"]
+    if not raw.is_file():
+        raise SystemExit(f"missing raw screenshot {raw}")
+    if layout == "watch":
+        apple = RAW / slide["apple_file"] if slide.get("apple_file") else None
+        return watch_html(target, raw, slide["title"], apple)
+    return page_html(target, raw, slide["title"], whole=slide.get("fit") == "whole")
 
 
 def render_all() -> list[Path]:
@@ -217,11 +498,7 @@ def render_all() -> list[Path]:
                 viewport={"width": target.width, "height": target.height}, device_scale_factor=1
             )
             for i, slide in enumerate(slides):
-                raw = RAW / slide["file"]
-                if not raw.is_file():
-                    raise SystemExit(f"missing raw screenshot {raw}")
-                html = watch_html if slide.get("device") == "watch" else page_html
-                page.set_content(html(target, raw, slide["title"], slide.get("subtitle", "")))
+                page.set_content(slide_html(target, slide))
                 page.wait_for_load_state("networkidle")
                 out = OUT / target.store / target.kind / f"{i:02d}.png"
                 page.screenshot(path=str(out), full_page=False)

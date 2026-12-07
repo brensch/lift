@@ -246,7 +246,7 @@ impl ServerDb {
         Ok(last > event.at_ms - SHOWN_FOR_MS)
     }
 
-    async fn put_workout_in_session(
+    pub(crate) async fn put_workout_in_session(
         &self,
         session_id: &str,
         user_id: &str,

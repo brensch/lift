@@ -122,8 +122,8 @@ impl ServerDb {
         Ok(placed)
     }
 
-    /// Write every account holding events now (tests).
-    #[cfg(test)]
+    /// Write every account holding events now (tests, and the demo seed).
+    #[cfg(any(test, feature = "test-auth"))]
     pub async fn flush(&self) -> DbResult<()> {
         self.ledger.flush().await
     }

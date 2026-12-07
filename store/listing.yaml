@@ -153,32 +153,62 @@ bot_demo:
 # `device: watch` draws the raw round Wear OS capture as a watch instead of a
 # phone, with the same caption and band.
 screenshots:
-  - file: store_00.png
-    title: Start a workout
-    subtitle: Go with the suggestion, or just do butt again
-  - file: store_04.png
-    title: Every set, prescribed
-    subtitle: Sets, reps, rest and weight, worked out for you (with science)
-  - file: store_05.png
+  # No phone: the words, one to a line, the last in orange.
+  - layout: words
     title: Schlift
-    subtitle: One tap to start a set, one to finish it
-  - file: store_06.png
-    title: Rest, then schlift again
-    subtitle: Timers make sure you know when to stop yapping
+    words: [Lifts., Tracking., Hugeness., Yapping.]
+  - file: store_solo.png
+    title: Simple UI
+    fit: whole
+  - file: store_home.png
+    title: Track what's sore
+  - file: store_workouts.png
+    title: Unlimited routines
   - file: wear_01_active_set.png
+    apple_file: apple_watch_01_active_set.png
     device: watch
-    title: Companion watch app
-    subtitle: It tracks heartrate as proof you are going hard. Also control your workout straight from your wrist. It's sweet as.
-  - file: store_01.png
-    title: Get Huge
-    subtitle: Or toned, whatever. We increase the weight for you as you succeed
-  - file: store_02.png
-    title: Every schlift, tracked
-    subtitle: The people yearn for progress charts
-  - file: store_08.png
-    title: Plate calculator
-    subtitle: Your brain has atrophied from using claude so we can do the maths for you
+    title: Watch app
+  # An assistant's chat in a phone: `you` and `bot` are messages, `tool` a
+  # call to one of Schlift's tools, drawn as a chip.
+  - layout: chat
+    title: Connect your agent
+    chat_title: HugeGPT
+    chat:
+      - you: make me a workout routine that will make my butt big in schlift
+      - tool: Used Schlift
+      - bot: |-
+          Great question! Building stronger, bigger glutes is a fantastic and achievable goal. 🍑
 
+          I've set up a **Glute Builder** program in Schlift for you:
+
+          **Day 1:** Hip Thrusts, Romanian Deadlifts
+          **Day 2:** Bulgarian Split Squats, Cable Kickbacks
+          **Day 3:** Squats, Hip Abduction
+
+          Every lift adds weight as you hit your reps. Remember, consistency is key! 💪
+
+          Let me know if you'd like me to adjust anything!
+  - file: store_together.png
+    title: Train together
+    fit: whole
+  # A grid of features, each a part of a capture: `region`, one the capture
+  # measured (store/scenes.yaml's `regions`), or `crop` (left, top, right,
+  # bottom as shares of the capture), fitted whole into its tile.
+  - layout: features
+    title: Much more
+    features:
+      - label: Plates
+        region: plates.sheet
+      - label: Heart rate
+        region: heart.chart
+      - label: Import
+        apps: [Hevy, Strong, StrongLifts]
+      - label: 1 rep max
+        region: one_rep_max.chart
+      - label: Timers
+        region: timers.clock
+      - label: History
+        region: history.months
 # Watch slides. Play needs square Wear OS captures; the App Store needs Apple
 # Watch captures. Both are placed on a plain dark background, no caption.
 wear_screenshots:

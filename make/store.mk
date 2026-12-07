@@ -8,23 +8,25 @@ STORE_BACKEND_PID ?= .tmp/store-backend/backend.pid
 STORE_RAW_DIR ?= store/screenshots/raw
 STORE_VENV ?= .tmp/store-venv
 
-.PHONY: store-capture store-backend-start store-backend-stop store-frame store-check web-preview cut-release
+.PHONY: store-capture store-shoot store-backend-start store-backend-stop store-frame store-check web-preview cut-release
 
-# store-backend-start: a throwaway backend with dev login and the seeded
-# `demo` account (weeks of history), on the usual :50051. Fresh data every run.
+STORE_SCENES ?= store/scenes.yaml
+
+# store-backend-start: a throwaway backend with dev login and every account
+# in $(STORE_SCENES), on the usual :50051. Fresh data every run.
 store-backend-start:
 	@bash -ec '\
 		$(MAKE) store-backend-stop >/dev/null; \
 		if (exec 3<>/dev/tcp/127.0.0.1/50051) 2>/dev/null; then echo "port 50051 is in use (make dev?): stop it first"; exit 1; fi; \
 		rm -rf "$(STORE_BACKEND_DATA_DIR)"; mkdir -p "$(STORE_BACKEND_DATA_DIR)"; \
 		cargo build --bin schlift --features test-auth; \
-		DATA_DIR="$(STORE_BACKEND_DATA_DIR)" SEED_DEMO_USER=demo PORT=50051 \
+		DATA_DIR="$(STORE_BACKEND_DATA_DIR)" SEED_SCENES="$(STORE_SCENES)" PORT=50051 \
 		WEBAUTHN_RP_ID=schlift.com WEBAUTHN_RP_ORIGIN=https://schlift.com \
 		nohup target/debug/schlift > "$(STORE_BACKEND_LOG)" 2>&1 & \
 		echo $$! > "$(STORE_BACKEND_PID)"; \
-		for i in $$(seq 1 60); do grep -q "Server listening" "$(STORE_BACKEND_LOG)" 2>/dev/null && break; sleep 1; done; \
+		for i in $$(seq 1 600); do grep -q "Server listening" "$(STORE_BACKEND_LOG)" 2>/dev/null && break; sleep 0.1; done; \
 		grep -q "Server listening" "$(STORE_BACKEND_LOG)" || { echo "backend did not start; see $(STORE_BACKEND_LOG)"; exit 1; }; \
-		echo "store backend up (pid $$(cat $(STORE_BACKEND_PID)), demo account seeded)"; \
+		echo "store backend up (pid $$(cat $(STORE_BACKEND_PID)), $(STORE_SCENES) seeded)"; \
 	'
 
 store-backend-stop:
@@ -35,19 +37,21 @@ store-backend-stop:
 		fi; \
 	'
 
-# store-capture: seeded backend → app/integration_test/store_shots_test.dart,
-# headless at the phone's size → raw PNGs land in $(STORE_RAW_DIR). Commit
-# them; CI frames and uploads.
+# store-capture: build the app, then shoot every scene in $(STORE_SCENES)
+# (app/integration_test/store_shots_test.dart) → store/screenshots/raw/store_<shot>.png.
+# store-shoot: the same with the app already built, so a changed scene file
+# is retaken in seconds. STORE_SHOTS=home,solo retakes only those.
 store-capture:
-	@rm -f app/test_screenshots/store_*.png  # a run's leftovers would be copied as slides
+	FLUTTER="$(FLUTTER)" bash scripts/run_e2e.sh --build-only store_shots
+	$(MAKE) store-shoot
+
+store-shoot:
+	@rm -f app/test_screenshots/store_*.png app/test_screenshots/store_*.json  # a run's leftovers would be copied as slides
 	$(MAKE) store-backend-start
-	FLUTTER="$(FLUTTER)" XVFB="$(XVFB)" bash scripts/run_e2e.sh store_shots; rc=$$?; \
-		$(MAKE) store-backend-stop; \
-		[ $$rc -eq 0 ] || { echo "capture failed — see app/test_screenshots/store_shots.log"; exit $$rc; }
+	STORE_SCENES="$(STORE_SCENES)" STORE_SHOTS="$(STORE_SHOTS)" FLUTTER="$(FLUTTER)" XVFB="$(XVFB)" \
+		bash scripts/store_shoot.sh; rc=$$?; $(MAKE) store-backend-stop; exit $$rc
 	@mkdir -p "$(STORE_RAW_DIR)"
-	@rm -f "$(STORE_RAW_DIR)"/store_*.png
-	@cp app/test_screenshots/store_[0-9]*.png "$(STORE_RAW_DIR)"/
-	@ls "$(STORE_RAW_DIR)"/store_*.png
+	@cp app/test_screenshots/store_*.png app/test_screenshots/store_*.json "$(STORE_RAW_DIR)"/
 	@echo "raw screenshots updated in $(STORE_RAW_DIR) — review, then commit"
 
 # store-frame: render the framed store images locally (same script CI runs).

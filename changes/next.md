@@ -1,0 +1,2 @@
+- Programme has moved from Settings to the main menu, and the app now says "programme" throughout.
+- Your workouts explains the rotation in plainer words.

@@ -137,7 +137,20 @@ def check(listing: dict, raw_dir: Path = RAW_DIR) -> list[str]:
         )
     for i, slide in enumerate(slides):
         where = f"screenshots[{i}]"
-        if not isinstance(slide, dict) or not slide.get("file"):
+        if not isinstance(slide, dict):
+            problems.append(f"{where}: needs a file or a layout")
+            continue
+        layout = slide.get("layout")
+        if layout in DRAWN_LAYOUTS:
+            # Drawn by scripts/frame_store_screenshots.py, not a capture.
+            if not str(slide.get("title") or "").strip():
+                problems.append(f"{where}: needs a title")
+            problems += [f"{where}: {p}" for p in drawn_problems(slide, raw_dir)]
+            continue
+        if layout is not None:
+            problems.append(f"{where}: no layout {layout!r} (one of {', '.join(DRAWN_LAYOUTS)})")
+            continue
+        if not slide.get("file"):
             problems.append(f"{where}: needs a file")
             continue
         title = str(slide.get("title") or "").strip()
@@ -170,6 +183,43 @@ def check(listing: dict, raw_dir: Path = RAW_DIR) -> list[str]:
                 not isinstance(shot, dict) or not (raw_dir / str(shot.get("file"))).is_file()
             ):
                 problems.append(f"{key}[{i}]: file missing from {raw_dir.relative_to(ROOT)}")
+    return problems
+
+
+# Slides drawn rather than captured (scripts/frame_store_screenshots.py).
+DRAWN_LAYOUTS = ("words", "chat", "features")
+
+
+def drawn_problems(slide: dict, raw_dir: Path) -> list[str]:
+    """What a drawn slide is missing: its words, its chat, or for a grid of
+    features each tile's capture (`file`, or the shot a `region` names and
+    the regions measured beside it)."""
+    layout = slide["layout"]
+    if layout == "words":
+        return [] if slide.get("words") else ["needs words"]
+    if layout == "chat":
+        return [] if slide.get("chat") else ["needs a chat"]
+    problems = []
+    for j, item in enumerate(slide.get("features") or []):
+        where = f"features[{j}]"
+        if not item.get("label"):
+            problems.append(f"{where}: needs a label")
+        if "apps" in item:
+            continue
+        if "region" in item:
+            shot = str(item["region"]).partition(".")[0]
+            needs = [f"store_{shot}.png", f"store_{shot}.json"]
+        elif item.get("file"):
+            needs = [item["file"]]
+        else:
+            problems.append(f"{where}: needs a region, a file or apps")
+            continue
+        if raw_dir.is_dir():
+            problems += [
+                f"{where}: {n} is not in {raw_dir.relative_to(ROOT)}"
+                for n in needs
+                if not (raw_dir / n).is_file()
+            ]
     return problems
 
 

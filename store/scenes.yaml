@@ -1,0 +1,123 @@
+# The store screenshots' scenes: the accounts they show and the shots.
+#
+# `make store-capture` starts a throwaway backend that builds every account
+# below from this file at startup (SEED_SCENES, src/demo_seed.rs), then the
+# real app (app/integration_test/store_shots_test.dart) signs in to each and
+# goes straight to each shot's screen. Nothing here is drawn by anything but
+# the app: an account is made by the core's own calls, a screen is the
+# app's own. Edit this file and run `make store-shoot` to retake the shots
+# without building the app again.
+
+# Workouts are library ids (templates/library.yaml).
+accounts:
+  # The lifter on most slides: four months of a butt / legs / push / pull
+  # rotation and a few workouts in the reserves.
+  - name: demo
+    rotation: [butt_stuff, legs, push, pull]
+    reserves: [arms, shoulders, chest, back, core]
+
+  # The same lifter alone, on the second working set of squats: warmups
+  # (four) and the first working set done, the next set started 6 s ago.
+  - name: demo-solo
+    rotation: [butt_stuff, legs, push, pull]
+    reserves: [arms, shoulders, chest, back, core]
+    # A squat with plates enough to work out: 245 lb.
+    set_lifts:
+      - {exercise: squat, weight: 245, reps: 5}
+    live:
+      workout: legs
+      sets_done: 5
+      lifting_for_seconds: 6
+
+  # The same lifter mid-session with two friends: their first two
+  # exercises done, resting.
+  - name: demo-group
+    rotation: [butt_stuff, legs, push, pull]
+    reserves: [arms, shoulders, chest, back, core]
+    live:
+      workout: butt_stuff
+      sets_done: 10
+    together: [jess, marco]
+
+  - name: jess
+    emoji: "🍑"
+    colour: "#C855BC"
+    rotation: [legs]
+    weeks: 8
+    live:
+      workout: legs
+      sets_done: 6
+
+  - name: marco
+    emoji: "🐻"
+    colour: "#2E9FC0"
+    rotation: [push]
+    weeks: 8
+    live:
+      workout: push
+      sets_done: 6
+
+# Each shot: the account it is signed in as, then where it goes:
+# `route` (one of the app's routes), or `open` (workouts: the rotation's
+# pencil on Home; import: a Strong export shared to the app; plates: the
+# lift in hand's weight sheet). `scroll_to` scrolls the list item holding
+# the first text that says it (a section, a month, a block) to the top
+# (`align`: 0 top, 0.5 middle; `nudge`: points more, less to back up);
+# `wait_gone` waits for a text to go (what shows until partners are heard).
+# `regions` names parts of the screen for the framer (store/listing.yaml's
+# `region: <shot>.<name>`), measured from the app as it is shot: `around`
+# the smallest widget holding every text (or `{widget: <class>}`) listed; `from`/`to` from the top
+# of the list item holding one text to the bottom of the one holding
+# another; `above` cuts one off where a text or widget drawn over it
+# starts. A shot is saved as store/screenshots/raw/store_<name>.png, its
+# regions beside it as store_<name>.json.
+shots:
+  - name: home
+    account: demo
+    route: /
+  - name: progress
+    account: demo
+    route: /progress
+  - name: one_rep_max
+    account: demo
+    route: /exercise/squat
+    scroll_to: estimated max
+    regions:
+      chart: {from: estimated max, to: Volume}
+  - name: history
+    account: demo
+    route: /history
+    scroll_to: December 2026
+    regions:
+      months: {from: December 2026, to: Hip Thrust}
+  - name: workouts
+    account: demo
+    open: workouts
+    scroll_to: Rotation
+  - name: import
+    account: demo
+    open: import
+  - name: plates
+    account: demo-solo
+    open: plates
+    regions:
+      sheet: {around: [for the rest of this workout, Reps]}
+  - name: solo
+    account: demo-solo
+    route: /
+  - name: together
+    account: demo-group
+    route: /
+    wait_gone: Choosing workout
+  - name: heart
+    account: demo-group
+    route: /workout/heart
+    regions:
+      chart:
+        around: [Heart rate, {widget: HeartRateChart}]
+        above: {widget: WorkoutBottomBar}
+  - name: timers
+    account: demo-group
+    route: /workout/clock
+    regions:
+      clock: {around: [Resting, Lifting]}
