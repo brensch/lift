@@ -232,8 +232,10 @@ screenshots:
 # Watch slides. Play needs square Wear OS captures; the App Store needs Apple
 # Watch captures. Both are placed on a plain dark background, no caption.
 wear_screenshots:
-  - file: wear_01_active_set.png
+  - file: wear_05_in_progress.png
   - file: wear_02_rest_timer.png
+  - file: wear_01_active_set.png
+  - file: wear_04_yapping.png
   - file: wear_03_plates.png
 apple_watch_screenshots:
   - file: apple_watch_01_active_set.png
