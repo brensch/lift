@@ -162,7 +162,7 @@ class _MenuLifetimeState extends State<MenuLifetime> {
     TextStyle figure(double size) => t.mono(
       TextStyle(
         fontSize: size,
-        fontWeight: t.weight.heavy,
+        fontWeight: t.weight.medium,
         color: t.text,
         height: 1.05,
       ),
@@ -209,10 +209,11 @@ class _MenuLifetimeState extends State<MenuLifetime> {
           : SizedBox(width: width, child: box);
     }
 
-    // Big figures side by side, all at one size: the largest at which they
-    // fit together, the row split between them as wide as each is, so the
-    // hairline between them sits wherever that puts it.
-    Widget shared(List<(String, String)> cells) => LayoutBuilder(
+    // Rows of big figures, every one at one size: the largest at which
+    // each row's fit across it together. A row is split between its
+    // figures as wide as each is, so a hairline between two sits wherever
+    // that puts it.
+    Widget shared(List<List<(String, String)>> rows) => LayoutBuilder(
       builder: (context, constraints) {
         const pad = 24.0; // a cell's padding, left and right
         final scaler = MediaQuery.textScalerOf(context);
@@ -222,51 +223,57 @@ class _MenuLifetimeState extends State<MenuLifetime> {
           textScaler: scaler,
           maxLines: 1,
         )..layout()).width;
+        double sum(Iterable<double> xs) => xs.fold(0.0, (a, b) => a + b);
         final base = t.size.displayLg;
-        final values = [for (final c in cells) measure(c.$2, figure(base))];
         // As the label is drawn: the page's text style, with the label's on it.
         final label = DefaultTextStyle.of(context).style.merge(t.label());
-        final labels = [for (final c in cells) measure(c.$1, label)];
-        final room =
+        double room(List<(String, String)> cells) =>
             constraints.maxWidth - pad * cells.length - (cells.length - 1);
-        final total = values.fold(0.0, (a, b) => a + b);
-        final fit = total <= 0 ? 1.0 : math.min(1.0, room / total);
-        final needs = [
-          for (var i = 0; i < cells.length; i++)
-            math.max(values[i] * fit, labels[i]),
-        ];
-        final need = needs.fold(0.0, (a, b) => a + b);
-        final spare = math.max(0.0, room - need);
-        return IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < cells.length; i++)
-                cell(
-                  cells[i].$1,
-                  cells[i].$2,
-                  size: base * fit,
-                  width: i == cells.length - 1
-                      ? null
-                      : needs[i] + pad + 1 + spare * needs[i] / need,
-                  last: i == cells.length - 1,
-                ),
-            ],
-          ),
+        var fit = 1.0;
+        for (final cells in rows) {
+          final total = sum([
+            for (final c in cells) measure(c.$2, figure(base)),
+          ]);
+          if (total > 0) fit = math.min(fit, room(cells) / total);
+        }
+        final size = base * fit;
+
+        Widget line(List<(String, String)> cells) {
+          final needs = [
+            for (final c in cells)
+              math.max(measure(c.$2, figure(size)), measure(c.$1, label)),
+          ];
+          final need = sum(needs);
+          final spare = math.max(0.0, room(cells) - need);
+          return DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: t.hairline)),
+            ),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < cells.length; i++)
+                    cell(
+                      cells[i].$1,
+                      cells[i].$2,
+                      size: size,
+                      width: i == cells.length - 1
+                          ? null
+                          : needs[i] + pad + 1 + spare * needs[i] / need,
+                      last: i == cells.length - 1,
+                    ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [for (final cells in rows) line(cells)],
         );
       },
-    );
-
-    Widget row(List<Widget> cells) => DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: cells,
-        ),
-      ),
     );
 
     String show(int Function(_Totals) f, String Function(int) fmt) =>
@@ -276,16 +283,13 @@ class _MenuLifetimeState extends State<MenuLifetime> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         FlatHeading(copy.menu.lifetime),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: t.hairline)),
-          ),
-          child: shared([
+        shared([
+          [
             (copy.menu.workouts, show((x) => x.workouts, (v) => '$v')),
             (copy.menu.time, show((x) => x.seconds, formatHoursMinutes)),
-          ]),
-        ),
-        row([cell(copy.menu.calories, show((x) => x.kcal, _kcal), last: true)]),
+          ],
+          [(copy.menu.calories, show((x) => x.kcal, _kcal))],
+        ]),
         SplitBar(
           parts: [
             (copy.workout.lifting, totals?.lifting ?? 0, t.lifting),
