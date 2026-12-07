@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Wrench } from "lucide-react";
+import { ArrowUp, Plus, Wrench } from "lucide-react";
 import { useReveal } from "@/lib/useReveal";
 import type { BotMessage } from "@/content";
 
@@ -78,10 +78,6 @@ export function BotChat({ title, messages }: { title: string; messages: BotMessa
           <span key={dot} className="w-2.5 h-2.5 rounded-full bg-border" />
         ))}
         <span className="ml-3 font-mono text-[0.75rem] text-muted">{title}</span>
-        <span className="ml-auto inline-flex items-center gap-1.5 text-[0.7rem] text-muted">
-          <span className="w-1.5 h-1.5 rounded-full bg-ok" />
-          schlift
-        </span>
       </div>
       {/* Every line is laid out from the start (invisible until its turn) so
           the window doesn't grow and push the page around as it plays. */}
@@ -101,6 +97,16 @@ export function BotChat({ title, messages }: { title: string; messages: BotMessa
             <Line key={i} message={m} />
           ))}
           {visible && next && next.kind !== "you" && <Thinking />}
+        </div>
+      </div>
+      {/* The box you'd type the next message in, as a chat app has it. */}
+      <div className="px-4 pb-4 md:px-6 md:pb-5" aria-hidden>
+        <div className="flex items-center gap-2 rounded-full border border-border bg-background py-1.5 pl-3 pr-1.5 shadow-sm">
+          <Plus size={18} className="text-muted" />
+          <span className="flex-1 text-[0.95rem] text-muted/70">Ask anything</span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-text text-background">
+            <ArrowUp size={16} />
+          </span>
         </div>
       </div>
     </div>
