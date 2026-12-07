@@ -99,37 +99,49 @@ struct FaceScreen: View {
     private var face: some View {
         let stage = stage
         return GeometryReader { geo in
-            let height = geo.size.height
+            // Read inside the safe area, where its insets are known (a view
+            // that ignores them is told they are nothing). The rows share
+            // the safe area and some of its edges, the weight the biggest
+            // part: up into the system clock's strip to just under its
+            // digits, and down to half the bottom inset, leaving a gap of
+            // ground above the screen's rounded corners. The five lines
+            // first.
+            let raise = geo.safeAreaInsets.top * 0.4
+            let down = geo.safeAreaInsets.bottom * 0.5
+            let total = geo.size.height + raise + down
+            let height = max(total - 5, 0)
             VStack(spacing: 0) {
-                setRow(stage: stage, height: height * 0.19)
+                setRow(stage: stage, height: height * 0.20)
                 line(colors.hairline)
-                band(stage: stage, height: height * 0.20)
+                band(stage: stage, height: height * 0.22)
                 line(colors.hairline)
-                exerciseRow(height: height * 0.11)
+                exerciseRow(height: height * 0.13)
                 line(colors.hairline)
                 if card.firstTimeText.isEmpty {
-                    weightRow(stage: stage, height: height * 0.25)
+                    weightRow(stage: stage, height: height * 0.30)
                 } else {
-                    firstTimeRow(height: height * 0.25)
+                    firstTimeRow(height: height * 0.30)
                 }
                 line(colors.hairline)
-                stats(height: height * 0.13)
+                stats(height: height * 0.15)
                 line(colors.hairline)
-                Spacer(minLength: 0)
             }
+            .frame(height: total, alignment: .top)
+            .offset(y: -raise)
         }
-        // Rows and lines run to the screen's sides; the text keeps its own padding.
+        // Rows and lines run to the screen's sides; the text keeps its own
+        // padding.
         .ignoresSafeArea(edges: .horizontal)
         .background(colors.ground.ignoresSafeArea())
     }
 
     /// The exercise's sets, tappable unless a first time waits, scrolled to the one in hand.
     private func setRow(stage: WatchStage, height: CGFloat) -> some View {
-        let size = height * 0.66
+        let size = height * 0.8
         let current = inHand?.setID
         return ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: size * 0.16) {
+                HStack(spacing: size * 0.12) {
                     ForEach(snapshot.circles, id: \.setID) { circle in
                         setCircle(circle, stage: stage, size: circle.warmup ? size * 0.84 : size)
                             .id(circle.setID)
@@ -152,7 +164,7 @@ struct FaceScreen: View {
             tapSet(circle.setID)
         } label: {
             Text(circle.text)
-                .font(monoFontName(size: size * 0.45))
+                .font(monoFontName(size: size * 0.5))
                 .foregroundColor(look.ink)
                 .watchAutoShrink(minScale: 0.5)
                 .frame(width: size, height: size)
@@ -166,16 +178,17 @@ struct FaceScreen: View {
     /// The phone's status band: the stage, up next when it's you, its clock. While
     /// resting the stage colour drains off it, leaving it washed toward the panel.
     private func band(stage: WatchStage, height: CGFloat) -> some View {
-        HStack(spacing: 0) {
+        // Never touching: the label shrinks before it meets the clock.
+        HStack(spacing: height * 0.15) {
             Text(stage.label)
-                .font(monoFontName(size: height * 0.32))
+                .font(monoFontName(size: height * 0.42))
                 .foregroundColor(stage.ink)
                 .watchAutoShrink(minScale: 0.4)
                 .padding(.leading, 10)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if !stage.timer.isEmpty {
                 Text(stage.timer)
-                    .font(monoFontName(size: height * 0.57))
+                    .font(monoFontName(size: height * 0.66))
                     .foregroundColor(stage.ink)
                     .watchAutoShrink(minScale: 0.4)
                     .layoutPriority(1)
@@ -209,7 +222,7 @@ struct FaceScreen: View {
     private func exerciseRow(height: CGFloat) -> some View {
         HStack(spacing: 4) {
             Text(exerciseLine)
-                .font(textFontName(size: height * 0.44))
+                .font(textFontName(size: height * 0.52))
                 .foregroundColor(colors.muted)
                 .watchAutoShrink(minScale: 0.6)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -217,12 +230,12 @@ struct FaceScreen: View {
             // emoji.
             if !snapshot.upNextText.isEmpty {
                 Text(snapshot.upNextText)
-                    .font(textFontName(size: height * 0.44))
+                    .font(textFontName(size: height * 0.52))
                     .foregroundColor(colors.text)
                     .lineLimit(1)
                 // Their emoji, a little bigger than the word.
                 Text(snapshot.upNextEmoji)
-                    .font(.system(size: height * 0.58))
+                    .font(.system(size: height * 0.64))
                     .lineLimit(1)
             }
         }
@@ -251,10 +264,10 @@ struct FaceScreen: View {
                     }
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
                         Text(weightText)
-                            .font(monoFontName(size: height * 0.61))
+                            .font(monoFontName(size: height * 0.66))
                             .watchAutoShrink(minScale: 0.4)
                         if !card.unitText.isEmpty {
-                            Text(card.unitText).font(monoFontName(size: height * 0.21))
+                            Text(card.unitText).font(monoFontName(size: height * 0.24))
                         }
                     }
                 }
@@ -266,9 +279,9 @@ struct FaceScreen: View {
             // The press lights the panel from the face's edge to the ×.
             .buttonStyle(PanelPressStyle())
             Text("×")
-                .font(monoFontName(size: height * 0.28))
+                .font(monoFontName(size: height * 0.32))
                 .foregroundColor(colors.text)
-            repCircle(stage: stage, size: height * 0.78)
+            repCircle(stage: stage, size: height * 0.8)
         }
         .padding(.trailing, 10)
         .frame(height: height)
@@ -281,7 +294,7 @@ struct FaceScreen: View {
             tapRep()
         } label: {
             Text(card.repsText)
-                .font(monoFontName(size: size * 0.46))
+                .font(monoFontName(size: size * 0.5))
                 .foregroundColor(look.ink)
                 .watchAutoShrink(minScale: 0.4)
                 .frame(width: size * 0.86, height: size * 0.86)
@@ -298,7 +311,7 @@ extension FaceScreen {
     /// A first-time set's weight row: the answer is on the phone. Not tappable.
     private func firstTimeRow(height: CGFloat) -> some View {
         Text(card.firstTimeText)
-            .font(monoFontName(size: height * 0.45))
+            .font(monoFontName(size: height * 0.42))
             .foregroundColor(colors.text)
             .watchAutoShrink(minScale: 0.4)
             .padding(.horizontal, 10)
@@ -310,7 +323,7 @@ extension FaceScreen {
     /// Heart rate | workout length | the time.
     private func stats(height: CGFloat) -> some View {
         let bpmColor = colors.dim ? colors.muted : heartRateColor(connector.latestBpm)
-        let size = height * 0.40
+        let size = height * 0.48
         return HStack(spacing: 0) {
             HStack(spacing: 2) {
                 Image(systemName: "heart.fill")

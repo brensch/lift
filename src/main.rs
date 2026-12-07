@@ -83,6 +83,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     if let Ok(name) = std::env::var("SEED_DEMO_USER") {
         demo_seed::seed_demo_user(&server_db, &name).await?;
     }
+    // SEED_SCENES=<file>: every account a scene file describes
+    // (store/scenes.yaml, the store screenshots).
+    #[cfg(feature = "test-auth")]
+    if let Ok(path) = std::env::var("SEED_SCENES") {
+        demo_seed::seed_scenes(&server_db, &path).await?;
+    }
     let auth_state = std::sync::Arc::new(AuthState::new(server_db.clone()));
 
     // Loopback only: Caddy, on the same host, is the way in. PORT lets a

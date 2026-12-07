@@ -7,8 +7,8 @@ import { formatReleaseDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CONTENT, site } from "@/content";
 import { FeatureArt } from "@/components/feature-art";
-import { MuscleTracker } from "@/components/muscle-tracker";
 import { BotChat } from "@/components/bot-chat";
+import { ScrollStrip } from "@/components/scroll-strip";
 
 // The page has no copy of its own: every string is store/listing.yaml (see
 // src/content.ts). Layout only.
@@ -85,9 +85,8 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
 
 export function HomePage() {
   const { testimonials, otherFeatures, screenshots, changelog, botDemo } = CONTENT;
-  // The description's first paragraph is the pitch: the hero says it, the
-  // about section says the rest.
-  const [pitch, ...about] = CONTENT.about;
+  // The store description's opening, whole: the about section says it.
+  const about = CONTENT.about;
   const latest = changelog[0];
 
   return (
@@ -96,13 +95,12 @@ export function HomePage() {
       <section className="relative flex flex-col items-center justify-center text-center px-5 min-h-[calc(100vh-4rem)]">
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           <div className="absolute -top-[30%] -left-[10%] w-[60vw] h-[60vw] rounded-full bg-ok/[0.05] blur-[120px]" />
-          <div className="absolute -bottom-[20%] -right-[10%] w-[50vw] h-[50vw] rounded-full bg-primary/[0.04] blur-[120px]" />
         </div>
 
         <div className="relative z-10 flex flex-col items-center">
           <div className="opacity-0" style={{ animation: "fade-in 0.8s ease-out 0.1s forwards" }}>
             <h1 className="font-mono text-[clamp(3.5rem,11vw,8rem)] font-bold tracking-[-0.02em] leading-[0.85] m-0">
-              <WobblyText text={CONTENT.name.toUpperCase()} seed={42} />
+              <WobblyText text="SCHLIFT" seed={42} />
             </h1>
           </div>
 
@@ -114,10 +112,10 @@ export function HomePage() {
           </p>
 
           <p
-            className="mt-4 text-lg md:text-xl text-muted max-w-xl leading-relaxed opacity-0"
-            style={{ animation: "fade-in 0.8s ease-out 0.45s forwards" }}
+            className="mt-3 font-display text-xl md:text-2xl text-primary m-0 opacity-0"
+            style={{ animation: "fade-in 0.8s ease-out 0.38s forwards" }}
           >
-            {pitch}
+            {CONTENT.promotionalText}
           </p>
 
           <div
@@ -143,14 +141,118 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* Screenshots — the store slides, same captions */}
+      {screenshots.length > 0 && (
+        <section className="mt-16 border-y border-border/50 bg-surface/30 pt-20">
+          <Reveal delay={100}>
+            <ScrollStrip
+              // Room below for the pictures' shadows, which the scroller
+              // would otherwise clip; the section's rule is where they end.
+              className="flex gap-6 overflow-x-auto snap-x snap-mandatory pb-20"
+              style={{
+                scrollbarWidth: "none",
+                // Line the first slide up with the heading's left edge (the
+                // 64rem content column) and let the rest run off to the right.
+                paddingInline: "max(1.25rem, calc((100vw - 64rem) / 2 + 1.25rem))",
+                scrollPaddingInline: "max(1.25rem, calc((100vw - 64rem) / 2 + 1.25rem))",
+              }}
+            >
+              {screenshots.map((s) => (
+                <figure
+                  key={s.src}
+                  className="snap-start shrink-0 w-[260px] sm:w-[300px] m-0 flex flex-col"
+                >
+                  <figcaption className="mb-5">
+                    <h3 className="font-display font-bold text-2xl md:text-3xl tracking-tight m-0">
+                      {s.title}
+                    </h3>
+                    {s.subtitle && (
+                      <p className="text-base text-muted leading-relaxed mt-1.5 mb-0">
+                        {s.subtitle}
+                      </p>
+                    )}
+                  </figcaption>
+                  {s.device === "watch" ? (
+                    // The watches one over the other, no frames: the round
+                    // Wear OS capture, then the Apple Watch's rounded square.
+                    <div className="flex-1 flex flex-col items-center justify-center gap-6">
+                      {/* Each in a case as thick as the phones' frames. */}
+                      <div className="w-[76%] rounded-full border border-border bg-surface p-2.5 shadow-[0_24px_64px_rgba(17,17,17,0.18)]">
+                        <img
+                          src={s.src}
+                          alt={`${s.title}: Wear OS`}
+                          loading="lazy"
+                          className="block w-full h-auto rounded-full"
+                        />
+                      </div>
+                      {s.appleSrc && (
+                        <div className="w-[66%] rounded-[2.6rem] border border-border bg-surface p-2.5 shadow-[0_24px_64px_rgba(17,17,17,0.18)]">
+                          <img
+                            src={s.appleSrc}
+                            alt={`${s.title}: Apple Watch`}
+                            loading="lazy"
+                            className="block w-full h-auto rounded-[2rem]"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="rounded-[2rem] border border-border bg-surface p-2 shadow-[0_24px_64px_rgba(17,17,17,0.18)]">
+                      <img
+                        src={s.src}
+                        alt={s.title}
+                        loading="lazy"
+                        className="block w-full h-auto rounded-[1.6rem]"
+                      />
+                    </div>
+                  )}
+                </figure>
+              ))}
+            </ScrollStrip>
+          </Reveal>
+        </section>
+      )}
+
+      {/* About — the opening of the store description */}
+      <section className="max-w-3xl mx-auto px-5 py-24 w-full">
+        <Reveal>
+          <h2 className="font-display text-3xl md:text-5xl font-bold tracking-tight m-0 mb-8">
+            {site("about_heading")}
+          </h2>
+          {about.map((p, i) => {
+            // A paragraph of "- " lines is a list, as the stores show it.
+            const lines = p.split("\n").map((l) => l.trim());
+            if (lines.every((l) => l.startsWith("- "))) {
+              return (
+                <ul key={i} className="mt-6 mb-0 pl-5 text-lg leading-relaxed list-disc">
+                  {lines.map((l) => (
+                    <li key={l} className="mt-2">
+                      {l.slice(2)}
+                    </li>
+                  ))}
+                </ul>
+              );
+            }
+            return (
+              <p key={i} className={cn("text-lg leading-relaxed m-0", i > 0 && "mt-6")}>
+                {p}
+              </p>
+            );
+          })}
+        </Reveal>
+      </section>
+
       {/* The bot: connect it, and it writes the programme */}
+      <div className="border-t border-border/50" />
       <section className="max-w-5xl mx-auto px-5 py-24 w-full grid grid-cols-1 md:grid-cols-[1fr_1.15fr] gap-12 items-center">
         <Reveal>
           <Eyebrow>{site("bot_eyebrow")}</Eyebrow>
           <h2 className="font-display text-3xl md:text-5xl font-bold tracking-tight m-0">
             {site("bot_heading")}
           </h2>
-          <p className="mt-5 text-lg text-muted leading-relaxed">{site("bot_text")}</p>
+          <p className="mt-5 text-lg text-muted leading-relaxed whitespace-pre-line">
+            {site("bot_text").trim()}
+          </p>
           <div className="mt-8">
             <Link to="/bot" className="no-underline">
               <Button variant="primary" size="lg" className="group">
@@ -166,88 +268,6 @@ export function HomePage() {
         </Reveal>
         <Reveal delay={120}>
           <BotChat title={botDemo.title} messages={botDemo.messages} />
-        </Reveal>
-      </section>
-
-      {/* Screenshots — the store slides, same captions */}
-      {screenshots.length > 0 && (
-        <section className="border-y border-border/50 bg-surface/30 py-20">
-          <div className="max-w-5xl mx-auto px-5">
-            <Reveal>
-              <h2 className="font-display text-3xl md:text-4xl font-bold tracking-tight m-0 mb-10">
-                {site("screenshots_heading")}
-              </h2>
-            </Reveal>
-          </div>
-          <Reveal delay={100}>
-            <div
-              className="flex gap-6 overflow-x-auto snap-x snap-mandatory pb-4"
-              style={{
-                scrollbarWidth: "none",
-                // Line the first slide up with the heading's left edge (the
-                // 64rem content column) and let the rest run off to the right.
-                paddingInline: "max(1.25rem, calc((100vw - 64rem) / 2 + 1.25rem))",
-                scrollPaddingInline: "max(1.25rem, calc((100vw - 64rem) / 2 + 1.25rem))",
-              }}
-            >
-              {screenshots.map((s) => (
-                <figure
-                  key={s.src}
-                  className="snap-start shrink-0 w-[260px] sm:w-[300px] m-0 flex flex-col"
-                >
-                  {s.device === "watch" ? (
-                    // A round Wear OS capture: no phone frame, centred in
-                    // the height the phone slides take.
-                    <div className="flex-1 flex items-center">
-                      <img
-                        src={s.src}
-                        alt={s.title}
-                        loading="lazy"
-                        className="block w-full h-auto rounded-full shadow-[0_24px_64px_rgba(17,17,17,0.18)]"
-                      />
-                    </div>
-                  ) : (
-                    <div className="rounded-[2rem] border border-border bg-surface p-2 shadow-[0_24px_64px_rgba(17,17,17,0.18)]">
-                      <img
-                        src={s.src}
-                        alt={s.title}
-                        loading="lazy"
-                        className="block w-full h-auto rounded-[1.6rem]"
-                      />
-                    </div>
-                  )}
-                  <figcaption className="mt-5">
-                    <h3 className="font-display font-bold text-lg tracking-tight m-0">{s.title}</h3>
-                    {s.subtitle && (
-                      <p className="text-sm text-muted leading-relaxed mt-1 mb-0">{s.subtitle}</p>
-                    )}
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
-          </Reveal>
-        </section>
-      )}
-
-      {/* About — the opening of the store description, beside the real thing */}
-      <section className="max-w-5xl mx-auto px-5 py-24 w-full grid grid-cols-1 md:grid-cols-[1fr_22rem] gap-12 items-center">
-        <Reveal>
-          {about.map((p, i) => (
-            <p
-              key={i}
-              className={cn(
-                "leading-relaxed m-0",
-                i === 0
-                  ? "font-display text-2xl md:text-3xl font-bold tracking-tight"
-                  : "mt-6 text-lg text-muted",
-              )}
-            >
-              {p}
-            </p>
-          ))}
-        </Reveal>
-        <Reveal delay={120} className="w-full max-w-sm mx-auto">
-          <MuscleTracker />
         </Reveal>
       </section>
 

@@ -82,12 +82,6 @@ class SettingsScreen extends StatelessWidget {
             subtitle: c.soundSub,
             onTap: () => context.push('/sound-settings'),
           ),
-          FlatRow(
-            icon: AppIcons.maths,
-            label: c.program,
-            subtitle: c.programSub,
-            onTap: () => context.push('/program'),
-          ),
           const _PermissionRows(),
           // How the app works: the walkthrough again, and how a workout's
           // calories are counted.

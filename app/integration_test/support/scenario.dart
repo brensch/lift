@@ -265,10 +265,12 @@ class Scenario {
   /// Screenshot the current screen and record a report step. Pumps a couple of
   /// frames first so the captured surface reflects the very latest state (e.g. a
   /// banner that just appeared via an async poll), not a frame behind.
-  Future<void> shot(String title, {String? note}) async {
+  /// [file] names the PNG (without .png) instead of the scenario's name and
+  /// the step's number.
+  Future<void> shot(String title, {String? note, String? file}) async {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
-    final base = '${name}_${_n.toString().padLeft(2, '0')}';
+    final base = file ?? '${name}_${_n.toString().padLeft(2, '0')}';
     _progress('shot $base: $title');
     await screenshot(base);
     _steps.add(_Step(_n, title, shot: '$base.png', note: note, kind: 'ui'));

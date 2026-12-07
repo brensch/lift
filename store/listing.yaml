@@ -10,20 +10,21 @@
 # lacks, the field says which. Release notes are NOT here — they live in
 # release-notes/<version>.md.
 
-# both — App Store name (30) and Play app name (30)
-name: Schlift
+# both — the app's title on both stores (30)
+name: Schlift - Gym Workout Log
 
 # both — one line: the byline on the Play feature graphic and the website,
 # and the first half of Play's one-liner
-tagline: Free programmable workout tracker.
+tagline: Free Gym Workout Log
 
-# App Store only — the subtitle under the name (30). Apple rejects any price
-# in it, "free" included (guideline 2.3.7), so it is not the tagline; CI
-# checks for price words.
-app_store_subtitle: Programmable workout tracker
+# App Store only — the tagline as the subtitle under the name (30). Apple
+# rejects any price in it, "free" included (guideline 2.3.7); CI checks for
+# price words.
+tagline_apple: Gym Workout Log
 
-# both — App Store promotional text above the description (170). Play's
-# one-liner on the listing card is tagline + a space + this, and must fit 80.
+# both — App Store promotional text above the description (170); on Play it
+# opens the description, and its one-liner on the listing card is tagline + a
+# space + this, and must fit 80. The website's line under the tagline.
 promotional_text: Before you know it you'll be huge.
 
 # App Store only — comma-separated search terms, no spaces needed after commas (100)
@@ -36,9 +37,15 @@ keywords: gym,workout,lifting,strength,hypertrophy,bodybuilding,training,log,tra
 
 # both — the opening paragraphs. Blank lines separate paragraphs.
 about: |
-  Get your bot to set up a workout programme for you, choose from our (fully excellent) defaults, or make your own. Unlimited saved workouts, sexy interface, helpful companion wearables app, unlimited gains.
-
-  Easily view which muscles you've worked out in case you can't just feel them hurting.
+  My favourite workout app went behind a paywall, so I decided to make my own and make it free forever.
+  
+  Track your workouts through this extremely nice app. A simple UI to track your workouts, see your history, and watch your numbers go up.
+  
+  Set up a programme to focus on whatever your goals are and the app will keep you on track.
+  
+  - Choose from our lovingly crafted default workouts, or make your own.
+  - Track muscles that have been worked over the last 7 days.
+  - Programmable by hand through the app or by connecting an agent and asking it to do the thinking for you.
 
 # both — the line above the testimonials in the description, and the section
 # label on the website
@@ -87,7 +94,8 @@ website:
   under_buttons: Yes, really free.
   app_store_button: App Store
   play_store_button: Google Play
-  screenshots_heading: What it looks like
+  # Over the store description's opening paragraphs.
+  about_heading: Why Schlift?
   companion_heading: It has web too.
   companion_text: Your phone runs your workout, but you can view workout history online as well since dashboards on websites are cool.
   companion_demo_button: View sample dashboard
@@ -102,7 +110,12 @@ website:
   # below), and its button to the /bot page.
   bot_eyebrow: Connect your bot
   bot_heading: Tired of thinking?
-  bot_text: Everything in the app can be configured by an LLM. The only thing left for you to do is lift.
+  bot_text: |
+    Everything in the app can be configured by an LLM. The only thing left for you to do is lift.
+
+    This even works with free plans from ChatGPT and Claude so you really have no excuse to think anymore.
+
+
   bot_button: Connect your bot
   bot_works_with: It works with any AI that accepts MCP servers.
   # The /bot page: how to connect. Placeholders.
@@ -127,7 +140,7 @@ website:
 # messages; `tool` is a tool call drawn as a small chip (the tool's real
 # name, then what it did). Shown in order, as if it were happening.
 bot_demo:
-  title: Claude
+  title: HugeGPT
   # From a real run against Schlift's tools, trimmed.
   messages:
     - you: Set up my programme. 4 days a week, about an hour. I want bigger shoulders and a stronger deadlift. Home gym with a barbell, rack, dumbbells, bench and a pull-up bar.
@@ -153,32 +166,70 @@ bot_demo:
 # `device: watch` draws the raw round Wear OS capture as a watch instead of a
 # phone, with the same caption and band.
 screenshots:
-  - file: store_00.png
-    title: Start a workout
-    subtitle: Go with the suggestion, or just do butt again
-  - file: store_04.png
-    title: Every set, prescribed
-    subtitle: Sets, reps, rest and weight, worked out for you (with science)
-  - file: store_05.png
+  # No phone: the words, one to a line, the last in orange.
+  - layout: words
     title: Schlift
-    subtitle: One tap to start a set, one to finish it
-  - file: store_06.png
-    title: Rest, then schlift again
-    subtitle: Timers make sure you know when to stop yapping
+    words: [Lifts., Tracking., Hugeness., Yapping.]
+  - file: store_solo.png
+    title: Simple UI
+    fit: whole
+  - file: store_home.png
+    title: Track what's sore
+  - file: store_workouts.png
+    title: Unlimited routines
   - file: wear_01_active_set.png
+    apple_file: apple_watch_01_active_set.png
     device: watch
-    title: Companion watch app
-    subtitle: It tracks heartrate as proof you are going hard. Also control your workout straight from your wrist. It's sweet as.
-  - file: store_01.png
-    title: Get Huge
-    subtitle: Or toned, whatever. We increase the weight for you as you succeed
-  - file: store_02.png
-    title: Every schlift, tracked
-    subtitle: The people yearn for progress charts
-  - file: store_08.png
-    title: Plate calculator
-    subtitle: Your brain has atrophied from using claude so we can do the maths for you
+    title: Watch app
+    # The website shows both watches, one over the other, under this.
+    site_title: Watch apps
+  # An assistant's chat in a phone: `you` and `bot` are messages, `tool` a
+  # call to one of Schlift's tools, drawn as a chip.
+  - layout: chat
+    title: Connect your agent
+    chat_title: HugeGPT
+    chat:
+      - you: make me a workout routine that will make my butt big in schlift
+      - tool: Used Schlift
+      - bot: |-
+          Great question! Bigger glutes is a fantastic goal. 🍑 I've set up a **Glute Builder** program in Schlift:
 
+          **Day 1:** Hip Thrusts, RDLs
+          **Day 2:** Split Squats, Kickbacks
+          **Day 3:** Squats, Hip Abduction
+
+          Consistency is key! 💪
+      - you: actually i don't have machines in my gym make it all squat rack
+      - tool: Used Schlift
+      - bot: |-
+          Good call! I've updated your **Glute Builder** so it's all squat rack:
+
+          **Day 1:** Hip Thrusts, RDLs
+          **Day 2:** Split Squats, Good Mornings
+          **Day 3:** Squats, Sumo Deadlifts
+
+          It's on your phone now. 🏋️
+  - file: store_together.png
+    title: Train together
+    fit: whole
+  # A grid of features, each a part of a capture: `region`, one the capture
+  # measured (store/scenes.yaml's `regions`), or `crop` (left, top, right,
+  # bottom as shares of the capture), fitted whole into its tile.
+  - layout: features
+    title: Much more
+    features:
+      - label: Plate calculator
+        region: plates.sheet
+      - label: Heart rate
+        region: heart.chart
+      - label: Import
+        apps: [Hevy, Strong, StrongLifts]
+      - label: 1 rep max
+        region: one_rep_max.chart
+      - label: Timers
+        region: timers.clock
+      - label: History
+        region: history.months
 # Watch slides. Play needs square Wear OS captures; the App Store needs Apple
 # Watch captures. Both are placed on a plain dark background, no caption.
 wear_screenshots:

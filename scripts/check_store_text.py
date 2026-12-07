@@ -23,7 +23,7 @@ LIMITS = {
     # characters at its 30 px, and Play's one-liner (tagline + promo, 80)
     # is checked on its own below. 40 keeps the byline one short line.
     "tagline": (40, "feature graphic byline, website, Play one-liner"),
-    "app_store_subtitle": (30, "App Store subtitle"),
+    "tagline_apple": (30, "App Store subtitle"),
     "promotional_text": (170, "App Store promo, Play one-liner"),
     "keywords": (100, "App Store"),
     "about": (3000, "both, opens the description"),
@@ -32,7 +32,7 @@ LIMITS = {
 DESCRIPTION_LIMIT = 4000
 PLAY_SHORT_LIMIT = 80
 # Apple rejects a price in the name or subtitle, "free" included (2.3.7).
-APP_STORE_PRICE_FREE = ("name", "app_store_subtitle")
+APP_STORE_PRICE_FREE = ("name", "tagline_apple")
 PRICE_WORDS = ("free", "price", "discount", "sale", "$", "cheap")
 
 
@@ -41,10 +41,13 @@ def feature_text(item) -> str:
     return str(item.get("text", "") if isinstance(item, dict) else item).strip()
 
 
-def compose_description(listing: dict) -> str:
+def compose_description(listing: dict, promo: bool = False) -> str:
     """The store description, built from the typed pieces in a fixed order:
-    about, the testimonials under their heading, then other_features."""
-    parts = [str(listing.get("about", "")).strip()]
+    about, the testimonials under their heading, then other_features. With
+    [promo], the promotional text first: for Play, whose listing has no box
+    of its own for it above the description (the App Store's does)."""
+    parts = [str(listing.get("promotional_text", "")).strip()] if promo else []
+    parts.append(str(listing.get("about", "")).strip())
     testimonials = listing.get("testimonials") or []
     if testimonials:
         parts.append(str(listing.get("testimonials_heading", "Testimonials:")).strip())
@@ -117,7 +120,8 @@ def check(listing: dict, raw_dir: Path = RAW_DIR) -> list[str]:
     for i, item in enumerate((other.get("items") if isinstance(other, dict) else None) or []):
         if not feature_text(item):
             problems.append(f"other_features.items[{i}]: needs text")
-    description = compose_description(listing)
+    # Play's, the longer: the promotional text opens it.
+    description = compose_description(listing, promo=True)
     if len(description) > DESCRIPTION_LIMIT:
         problems.append(
             f"composed description: {len(description)} characters, "
@@ -137,7 +141,20 @@ def check(listing: dict, raw_dir: Path = RAW_DIR) -> list[str]:
         )
     for i, slide in enumerate(slides):
         where = f"screenshots[{i}]"
-        if not isinstance(slide, dict) or not slide.get("file"):
+        if not isinstance(slide, dict):
+            problems.append(f"{where}: needs a file or a layout")
+            continue
+        layout = slide.get("layout")
+        if layout in DRAWN_LAYOUTS:
+            # Drawn by scripts/frame_store_screenshots.py, not a capture.
+            if not str(slide.get("title") or "").strip():
+                problems.append(f"{where}: needs a title")
+            problems += [f"{where}: {p}" for p in drawn_problems(slide, raw_dir)]
+            continue
+        if layout is not None:
+            problems.append(f"{where}: no layout {layout!r} (one of {', '.join(DRAWN_LAYOUTS)})")
+            continue
+        if not slide.get("file"):
             problems.append(f"{where}: needs a file")
             continue
         title = str(slide.get("title") or "").strip()
@@ -173,6 +190,43 @@ def check(listing: dict, raw_dir: Path = RAW_DIR) -> list[str]:
     return problems
 
 
+# Slides drawn rather than captured (scripts/frame_store_screenshots.py).
+DRAWN_LAYOUTS = ("words", "chat", "features")
+
+
+def drawn_problems(slide: dict, raw_dir: Path) -> list[str]:
+    """What a drawn slide is missing: its words, its chat, or for a grid of
+    features each tile's capture (`file`, or the shot a `region` names and
+    the regions measured beside it)."""
+    layout = slide["layout"]
+    if layout == "words":
+        return [] if slide.get("words") else ["needs words"]
+    if layout == "chat":
+        return [] if slide.get("chat") else ["needs a chat"]
+    problems = []
+    for j, item in enumerate(slide.get("features") or []):
+        where = f"features[{j}]"
+        if not item.get("label"):
+            problems.append(f"{where}: needs a label")
+        if "apps" in item:
+            continue
+        if "region" in item:
+            shot = str(item["region"]).partition(".")[0]
+            needs = [f"store_{shot}.png", f"store_{shot}.json"]
+        elif item.get("file"):
+            needs = [item["file"]]
+        else:
+            problems.append(f"{where}: needs a region, a file or apps")
+            continue
+        if raw_dir.is_dir():
+            problems += [
+                f"{where}: {n} is not in {raw_dir.relative_to(ROOT)}"
+                for n in needs
+                if not (raw_dir / n).is_file()
+            ]
+    return problems
+
+
 def main() -> int:
     if not LISTING.is_file():
         print(f"{LISTING} does not exist")
@@ -187,8 +241,9 @@ def main() -> int:
         print(f"ok  Play one-liner: {len(play_short_description(listing))}/{PLAY_SHORT_LIMIT}")
         testimonials = listing.get("testimonials") or []
         other_items = (listing.get("other_features") or {}).get("items") or []
+        composed = compose_description(listing, promo=True)
         print(
-            f"ok  composed description: {len(compose_description(listing))}/{DESCRIPTION_LIMIT} "
+            f"ok  composed description: {len(composed)}/{DESCRIPTION_LIMIT} "
             f"({len(testimonials)} testimonials, {len(other_items)} other features)"
         )
         print(f"ok  {len(listing.get('screenshots') or [])} screenshot slides")
