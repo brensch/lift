@@ -182,19 +182,24 @@ export function HomePage() {
                     // The watches one over the other, no frames: the round
                     // Wear OS capture, then the Apple Watch's rounded square.
                     <div className="flex-1 flex flex-col items-center justify-center gap-6">
-                      <img
-                        src={s.src}
-                        alt={`${s.title}: Wear OS`}
-                        loading="lazy"
-                        className="block w-[72%] h-auto rounded-full shadow-[0_24px_64px_rgba(17,17,17,0.18)]"
-                      />
-                      {s.appleSrc && (
+                      {/* Each in a case as thick as the phones' frames. */}
+                      <div className="w-[76%] rounded-full border border-border bg-surface p-2.5 shadow-[0_24px_64px_rgba(17,17,17,0.18)]">
                         <img
-                          src={s.appleSrc}
-                          alt={`${s.title}: Apple Watch`}
+                          src={s.src}
+                          alt={`${s.title}: Wear OS`}
                           loading="lazy"
-                          className="block w-[62%] h-auto rounded-[22%/18%] shadow-[0_24px_64px_rgba(17,17,17,0.18)]"
+                          className="block w-full h-auto rounded-full"
                         />
+                      </div>
+                      {s.appleSrc && (
+                        <div className="w-[66%] rounded-[2.6rem] border border-border bg-surface p-2.5 shadow-[0_24px_64px_rgba(17,17,17,0.18)]">
+                          <img
+                            src={s.appleSrc}
+                            alt={`${s.title}: Apple Watch`}
+                            loading="lazy"
+                            className="block w-full h-auto rounded-[2rem]"
+                          />
+                        </div>
                       )}
                     </div>
                   ) : (
