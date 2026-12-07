@@ -15,7 +15,7 @@ name: Schlift - Gym Workout Log
 
 # both — one line: the byline on the Play feature graphic and the website,
 # and the first half of Play's one-liner
-tagline: Free Gym Workout Log.
+tagline: Free Gym Workout Log
 
 # App Store only — the tagline as the subtitle under the name (30). Apple
 # rejects any price in it, "free" included (guideline 2.3.7); CI checks for
@@ -45,7 +45,7 @@ about: |
   
   - Choose from our lovingly crafted default workouts, or make your own.
   - Track muscles that have been worked over the last 7 days.
-  - Programmable either through the app or by connecting an agent and asking it to do the thinking for you.
+  - Programmable by hand through the app or by connecting an agent and asking it to do the thinking for you.
 
 # both — the line above the testimonials in the description, and the section
 # label on the website
