@@ -250,7 +250,9 @@ export function HomePage() {
           <h2 className="font-display text-3xl md:text-5xl font-bold tracking-tight m-0">
             {site("bot_heading")}
           </h2>
-          <p className="mt-5 text-lg text-muted leading-relaxed">{site("bot_text")}</p>
+          <p className="mt-5 text-lg text-muted leading-relaxed whitespace-pre-line">
+            {site("bot_text").trim()}
+          </p>
           <div className="mt-8">
             <Link to="/bot" className="no-underline">
               <Button variant="primary" size="lg" className="group">

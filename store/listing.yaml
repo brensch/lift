@@ -110,7 +110,12 @@ website:
   # below), and its button to the /bot page.
   bot_eyebrow: Connect your bot
   bot_heading: Tired of thinking?
-  bot_text: Everything in the app can be configured by an LLM. The only thing left for you to do is lift.
+  bot_text: |
+    Everything in the app can be configured by an LLM. The only thing left for you to do is lift.
+
+    This even works with free plans from ChatGPT and Claude so you really have no excuse to think anymore.
+
+
   bot_button: Connect your bot
   bot_works_with: It works with any AI that accepts MCP servers.
   # The /bot page: how to connect. Placeholders.
