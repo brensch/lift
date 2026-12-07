@@ -131,7 +131,7 @@ website:
 # messages; `tool` is a tool call drawn as a small chip (the tool's real
 # name, then what it did). Shown in order, as if it were happening.
 bot_demo:
-  title: Claude
+  title: HugeGPT
   # From a real run against Schlift's tools, trimmed.
   messages:
     - you: Set up my programme. 4 days a week, about an hour. I want bigger shoulders and a stronger deadlift. Home gym with a barbell, rack, dumbbells, bench and a pull-up bar.

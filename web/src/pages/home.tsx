@@ -142,6 +142,41 @@ export function HomePage() {
         </div>
       </section>
 
+      {/* About — the opening of the store description, beside the real thing */}
+      <section className="max-w-5xl mx-auto px-5 py-24 w-full grid grid-cols-1 md:grid-cols-[1fr_22rem] gap-12 items-center">
+        <Reveal>
+          {about.map((p, i) => {
+            // A paragraph of "- " lines is a list, as the stores show it.
+            const lines = p.split("\n").map((l) => l.trim());
+            if (lines.every((l) => l.startsWith("- "))) {
+              return (
+                <ul key={i} className="mt-6 mb-0 pl-5 text-lg text-muted leading-relaxed list-disc">
+                  {lines.map((l) => (
+                    <li key={l} className="mt-2">
+                      {l.slice(2)}
+                    </li>
+                  ))}
+                </ul>
+              );
+            }
+            return (
+              <p
+                key={i}
+                className={cn(
+                  "leading-relaxed m-0",
+                  i === 0 ? "text-lg" : "mt-6 text-lg text-muted",
+                )}
+              >
+                {p}
+              </p>
+            );
+          })}
+        </Reveal>
+        <Reveal delay={120} className="w-full max-w-sm mx-auto">
+          <MuscleTracker />
+        </Reveal>
+      </section>
+
       {/* The bot: connect it, and it writes the programme */}
       <section className="max-w-5xl mx-auto px-5 py-24 w-full grid grid-cols-1 md:grid-cols-[1fr_1.15fr] gap-12 items-center">
         <Reveal>
@@ -227,43 +262,6 @@ export function HomePage() {
           </Reveal>
         </section>
       )}
-
-      {/* About — the opening of the store description, beside the real thing */}
-      <section className="max-w-5xl mx-auto px-5 py-24 w-full grid grid-cols-1 md:grid-cols-[1fr_22rem] gap-12 items-center">
-        <Reveal>
-          {about.map((p, i) => {
-            // A paragraph of "- " lines is a list, as the stores show it.
-            const lines = p.split("\n").map((l) => l.trim());
-            if (lines.every((l) => l.startsWith("- "))) {
-              return (
-                <ul key={i} className="mt-6 mb-0 pl-5 text-lg text-muted leading-relaxed list-disc">
-                  {lines.map((l) => (
-                    <li key={l} className="mt-2">
-                      {l.slice(2)}
-                    </li>
-                  ))}
-                </ul>
-              );
-            }
-            return (
-              <p
-                key={i}
-                className={cn(
-                  "leading-relaxed m-0",
-                  i === 0
-                    ? "font-display text-2xl md:text-3xl font-bold tracking-tight"
-                    : "mt-6 text-lg text-muted",
-                )}
-              >
-                {p}
-              </p>
-            );
-          })}
-        </Reveal>
-        <Reveal delay={120} className="w-full max-w-sm mx-auto">
-          <MuscleTracker />
-        </Reveal>
-      </section>
 
       {/* Testimonials */}
       {testimonials.length > 0 && (
