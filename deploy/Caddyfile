@@ -37,7 +37,16 @@
     respond 200
 }
 
+# TLS 1.3 only. Its key exchange is Caddy's default, X25519MLKEM768
+# (post-quantum) first, as on the apps' listener (src/tls.rs).
+(tls13) {
+    tls {
+        protocols tls1.3
+    }
+}
+
 schlift.com {
+    import tls13
     encode zstd gzip
 
     # API + well-known routes → Rust backend
@@ -104,6 +113,7 @@ schlift.com {
 # --dart-define=SERVER_HOST=dev.schlift.com. Auto-TLS works because *.schlift.com
 # resolves to this box.
 dev.schlift.com {
+    import tls13
     encode zstd gzip
 
     handle /api/* {

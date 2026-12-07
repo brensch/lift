@@ -20,7 +20,7 @@ use hyper_util::server::conn::auto::Builder;
 use hyper_util::service::TowerToHyperService;
 use tokio::net::TcpListener;
 use tokio::sync::watch;
-use tokio_rustls::rustls::crypto::ring::sign::any_supported_type;
+use tokio_rustls::rustls::crypto::aws_lc_rs::sign::any_supported_type;
 use tokio_rustls::rustls::server::{ClientHello, ResolvesServerCert};
 use tokio_rustls::rustls::sign::CertifiedKey;
 use tokio_rustls::rustls::ServerConfig;
@@ -131,9 +131,15 @@ pub async fn bind(config: Config) -> io::Result<Listener> {
             }
         });
     }
-    let mut tls = ServerConfig::builder()
-        .with_no_client_auth()
-        .with_cert_resolver(current);
+    // TLS 1.3 only, and aws-lc-rs's key exchange: X25519MLKEM768 (post-quantum,
+    // with X25519 alongside) first, plain X25519 for a client without it.
+    let mut tls = ServerConfig::builder_with_provider(Arc::new(
+        tokio_rustls::rustls::crypto::aws_lc_rs::default_provider(),
+    ))
+    .with_protocol_versions(&[&tokio_rustls::rustls::version::TLS13])
+    .map_err(io::Error::other)?
+    .with_no_client_auth()
+    .with_cert_resolver(current);
     tls.alpn_protocols = vec![b"h2".to_vec(), b"http/1.1".to_vec()];
     let acceptor = TlsAcceptor::from(Arc::new(tls));
     let listener = TcpListener::bind(config.bind).await?;
