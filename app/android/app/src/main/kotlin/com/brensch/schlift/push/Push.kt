@@ -26,6 +26,9 @@ object Push {
     ) {
         val channel = NotificationChannel(FRIENDS_CHANNEL, name, NotificationManager.IMPORTANCE_HIGH)
         channel.description = description
+        // A friend starting is worth feeling, on a phone set to vibrate and on
+        // a watch the notification is passed to.
+        channel.enableVibration(true)
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
