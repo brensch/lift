@@ -11,7 +11,7 @@
 # release-notes/<version>.md.
 
 # both — App Store name (30) and Play app name (30)
-name: Schlift
+name: Schlift Gym Workout Logger
 
 # both — one line: the byline on the Play feature graphic and the website,
 # and the first half of Play's one-liner
@@ -36,9 +36,11 @@ keywords: gym,workout,lifting,strength,hypertrophy,bodybuilding,training,log,tra
 
 # both — the opening paragraphs. Blank lines separate paragraphs.
 about: |
-  Get your bot to set up a workout programme for you, choose from our (fully excellent) defaults, or make your own. Unlimited saved workouts, sexy interface, helpful companion wearables app, unlimited gains.
-
-  Easily view which muscles you've worked out in case you can't just feel them hurting.
+  Track your workouts through this extremely nice app. A simple UI to keep track of your lifts, and track your progression. Set up a programme to focus on whatever your goals are and the app will keep you on track.
+  
+  - Choose from our lovingly crafted default workouts, or make your own.
+  - Track muscles that have been worked over the last 7 days.
+  - Programmable either through the app or by connecting an agent and asking it to do the thinking for you.
 
 # both — the line above the testimonials in the description, and the section
 # label on the website
