@@ -9,3 +9,32 @@
 // ignore_for_file: curly_braces_in_flow_control_structures
 // ignore_for_file: deprecated_member_use_from_same_package, library_prefixes
 // ignore_for_file: non_constant_identifier_names, prefer_relative_imports
+
+import 'dart:core' as $core;
+
+import 'package:protobuf/protobuf.dart' as $pb;
+
+/// What a person can be told of a friend.
+class FriendAlert extends $pb.ProtobufEnum {
+  static const FriendAlert FRIEND_ALERT_UNSPECIFIED =
+      FriendAlert._(0, _omitEnumNames ? '' : 'FRIEND_ALERT_UNSPECIFIED');
+
+  /// They start a workout.
+  static const FriendAlert FRIEND_ALERT_STARTED =
+      FriendAlert._(1, _omitEnumNames ? '' : 'FRIEND_ALERT_STARTED');
+
+  static const $core.List<FriendAlert> values = <FriendAlert>[
+    FRIEND_ALERT_UNSPECIFIED,
+    FRIEND_ALERT_STARTED,
+  ];
+
+  static final $core.List<FriendAlert?> _byValue =
+      $pb.ProtobufEnum.$_initByValueList(values, 1);
+  static FriendAlert? valueOf($core.int value) =>
+      value < 0 || value >= _byValue.length ? null : _byValue[value];
+
+  const FriendAlert._(super.value, super.name);
+}
+
+const $core.bool _omitEnumNames =
+    $core.bool.fromEnvironment('protobuf.omit_enum_names');

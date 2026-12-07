@@ -127,6 +127,16 @@ class MultiplayerServiceClient extends $grpc.Client {
     return $createUnaryCall(_$suggestWorkout, request, options: options);
   }
 
+  /// Be told, or no longer, when a training partner does something: a
+  /// notification on the caller's phones. Only someone the caller has
+  /// trained with.
+  $grpc.ResponseFuture<$0.SetFriendAlertResponse> setFriendAlert(
+    $0.SetFriendAlertRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$setFriendAlert, request, options: options);
+  }
+
   // method descriptors
 
   static final _$joinViaInvite =
@@ -179,6 +189,11 @@ class MultiplayerServiceClient extends $grpc.Client {
           '/workout.v1.MultiplayerService/SuggestWorkout',
           ($0.SuggestWorkoutRequest value) => value.writeToBuffer(),
           $0.SuggestWorkoutResponse.fromBuffer);
+  static final _$setFriendAlert =
+      $grpc.ClientMethod<$0.SetFriendAlertRequest, $0.SetFriendAlertResponse>(
+          '/workout.v1.MultiplayerService/SetFriendAlert',
+          ($0.SetFriendAlertRequest value) => value.writeToBuffer(),
+          $0.SetFriendAlertResponse.fromBuffer);
 }
 
 @$pb.GrpcServiceName('workout.v1.MultiplayerService')
@@ -276,6 +291,15 @@ abstract class MultiplayerServiceBase extends $grpc.Service {
         ($core.List<$core.int> value) =>
             $0.SuggestWorkoutRequest.fromBuffer(value),
         ($0.SuggestWorkoutResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.SetFriendAlertRequest,
+            $0.SetFriendAlertResponse>(
+        'SetFriendAlert',
+        setFriendAlert_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) =>
+            $0.SetFriendAlertRequest.fromBuffer(value),
+        ($0.SetFriendAlertResponse value) => value.writeToBuffer()));
   }
 
   $async.Future<$0.JoinViaInviteResponse> joinViaInvite_Pre(
@@ -367,4 +391,13 @@ abstract class MultiplayerServiceBase extends $grpc.Service {
 
   $async.Future<$0.SuggestWorkoutResponse> suggestWorkout(
       $grpc.ServiceCall call, $0.SuggestWorkoutRequest request);
+
+  $async.Future<$0.SetFriendAlertResponse> setFriendAlert_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.SetFriendAlertRequest> $request) async {
+    return setFriendAlert($call, await $request);
+  }
+
+  $async.Future<$0.SetFriendAlertResponse> setFriendAlert(
+      $grpc.ServiceCall call, $0.SetFriendAlertRequest request);
 }

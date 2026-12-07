@@ -15,6 +15,51 @@ import 'dart:convert' as $convert;
 import 'dart:core' as $core;
 import 'dart:typed_data' as $typed_data;
 
+@$core.Deprecated('Use friendAlertDescriptor instead')
+const FriendAlert$json = {
+  '1': 'FriendAlert',
+  '2': [
+    {'1': 'FRIEND_ALERT_UNSPECIFIED', '2': 0},
+    {'1': 'FRIEND_ALERT_STARTED', '2': 1},
+  ],
+};
+
+/// Descriptor for `FriendAlert`. Decode as a `google.protobuf.EnumDescriptorProto`.
+final $typed_data.Uint8List friendAlertDescriptor = $convert.base64Decode(
+    'CgtGcmllbmRBbGVydBIcChhGUklFTkRfQUxFUlRfVU5TUEVDSUZJRUQQABIYChRGUklFTkRfQU'
+    'xFUlRfU1RBUlRFRBAB');
+
+@$core.Deprecated('Use setFriendAlertRequestDescriptor instead')
+const SetFriendAlertRequest$json = {
+  '1': 'SetFriendAlertRequest',
+  '2': [
+    {'1': 'user_id', '3': 1, '4': 1, '5': 9, '10': 'userId'},
+    {
+      '1': 'alert',
+      '3': 2,
+      '4': 1,
+      '5': 14,
+      '6': '.workout.v1.FriendAlert',
+      '10': 'alert'
+    },
+    {'1': 'on', '3': 3, '4': 1, '5': 8, '10': 'on'},
+  ],
+};
+
+/// Descriptor for `SetFriendAlertRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List setFriendAlertRequestDescriptor = $convert.base64Decode(
+    'ChVTZXRGcmllbmRBbGVydFJlcXVlc3QSFwoHdXNlcl9pZBgBIAEoCVIGdXNlcklkEi0KBWFsZX'
+    'J0GAIgASgOMhcud29ya291dC52MS5GcmllbmRBbGVydFIFYWxlcnQSDgoCb24YAyABKAhSAm9u');
+
+@$core.Deprecated('Use setFriendAlertResponseDescriptor instead')
+const SetFriendAlertResponse$json = {
+  '1': 'SetFriendAlertResponse',
+};
+
+/// Descriptor for `SetFriendAlertResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List setFriendAlertResponseDescriptor =
+    $convert.base64Decode('ChZTZXRGcmllbmRBbGVydFJlc3BvbnNl');
+
 @$core.Deprecated('Use setCanSuggestRequestDescriptor instead')
 const SetCanSuggestRequest$json = {
   '1': 'SetCanSuggestRequest',
@@ -348,6 +393,14 @@ const TrainingPartner$json = {
     },
     {'1': 'can_suggest_to_me', '3': 4, '4': 1, '5': 8, '10': 'canSuggestToMe'},
     {'1': 'lets_me_suggest', '3': 5, '4': 1, '5': 8, '10': 'letsMeSuggest'},
+    {
+      '1': 'alerts',
+      '3': 6,
+      '4': 3,
+      '5': 14,
+      '6': '.workout.v1.FriendAlert',
+      '10': 'alerts'
+    },
   ],
 };
 
@@ -357,7 +410,8 @@ final $typed_data.Uint8List trainingPartnerDescriptor = $convert.base64Decode(
     'IrChFzZXNzaW9uc190b2dldGhlchgCIAEoBVIQc2Vzc2lvbnNUb2dldGhlchIrChJsYXN0X3Ry'
     'YWluZWRfYXRfbXMYAyABKANSD2xhc3RUcmFpbmVkQXRNcxIpChFjYW5fc3VnZ2VzdF90b19tZR'
     'gEIAEoCFIOY2FuU3VnZ2VzdFRvTWUSJgoPbGV0c19tZV9zdWdnZXN0GAUgASgIUg1sZXRzTWVT'
-    'dWdnZXN0');
+    'dWdnZXN0Ei8KBmFsZXJ0cxgGIAMoDjIXLndvcmtvdXQudjEuRnJpZW5kQWxlcnRSBmFsZXJ0cw'
+    '==');
 
 @$core.Deprecated('Use getTrainingPartnersRequestDescriptor instead')
 const GetTrainingPartnersRequest$json = {

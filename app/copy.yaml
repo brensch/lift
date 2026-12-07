@@ -673,6 +673,17 @@ multiplayer:
   days_ago: "{n} days ago"
   weeks_ago: "{n}w ago"
   months_ago: "{n}mo ago"
+  # The bell on a friend's row: on, you get a notification when they start
+  # a workout. Placeholders.
+  notify_on: "You'll hear when {name} starts training"
+  notify_off: "You won't hear when {name} starts training"
+  notify_tooltip: Notify me when they start
+  # Your own code, shown big when its small copy is tapped. Placeholder.
+  your_code: Your code
+  # Android's name for the notifications of friends, in its settings.
+  # Placeholders.
+  push_channel: Friends
+  push_channel_body: When a friend you follow starts a workout
 
 # The side menu. Placeholders.
 menu:

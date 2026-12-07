@@ -270,6 +270,20 @@ abstract final class AppIcons {
     fontPackage: _package,
   );
 
+  /// Phosphor `bellRinging`: told when a friend starts training.
+  static const notifyOn = IconData(
+    0xe5e8,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
+  /// Phosphor `bellSlash`: not told.
+  static const notifyOff = IconData(
+    0xe0d4,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
   /// Phosphor `arrowSquareOut`.
   static const openExternal = IconData(
     0xe5de,

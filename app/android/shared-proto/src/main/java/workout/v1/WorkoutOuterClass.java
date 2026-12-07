@@ -2095,6 +2095,141 @@ public final class WorkoutOuterClass {
     // @@protoc_insertion_point(enum_scope:workout.v1.SimulatedEffort)
   }
 
+  /**
+   * <pre>
+   * A platform's push service, which a phone's token is from.
+   * </pre>
+   *
+   * Protobuf enum {@code workout.v1.PushPlatform}
+   */
+  public enum PushPlatform
+      implements com.google.protobuf.Internal.EnumLite {
+    /**
+     * <code>PUSH_PLATFORM_UNSPECIFIED = 0;</code>
+     */
+    PUSH_PLATFORM_UNSPECIFIED(0),
+    /**
+     * <pre>
+     * Apple's (APNs), for an App Store or TestFlight build.
+     * </pre>
+     *
+     * <code>PUSH_PLATFORM_APNS = 1;</code>
+     */
+    PUSH_PLATFORM_APNS(1),
+    /**
+     * <pre>
+     * Apple's development service, for a build run from Xcode.
+     * </pre>
+     *
+     * <code>PUSH_PLATFORM_APNS_SANDBOX = 2;</code>
+     */
+    PUSH_PLATFORM_APNS_SANDBOX(2),
+    /**
+     * <pre>
+     * Google's (FCM), for Android.
+     * </pre>
+     *
+     * <code>PUSH_PLATFORM_FCM = 3;</code>
+     */
+    PUSH_PLATFORM_FCM(3),
+    UNRECOGNIZED(-1),
+    ;
+
+    /**
+     * <code>PUSH_PLATFORM_UNSPECIFIED = 0;</code>
+     */
+    public static final int PUSH_PLATFORM_UNSPECIFIED_VALUE = 0;
+    /**
+     * <pre>
+     * Apple's (APNs), for an App Store or TestFlight build.
+     * </pre>
+     *
+     * <code>PUSH_PLATFORM_APNS = 1;</code>
+     */
+    public static final int PUSH_PLATFORM_APNS_VALUE = 1;
+    /**
+     * <pre>
+     * Apple's development service, for a build run from Xcode.
+     * </pre>
+     *
+     * <code>PUSH_PLATFORM_APNS_SANDBOX = 2;</code>
+     */
+    public static final int PUSH_PLATFORM_APNS_SANDBOX_VALUE = 2;
+    /**
+     * <pre>
+     * Google's (FCM), for Android.
+     * </pre>
+     *
+     * <code>PUSH_PLATFORM_FCM = 3;</code>
+     */
+    public static final int PUSH_PLATFORM_FCM_VALUE = 3;
+
+
+    @java.lang.Override
+    public final int getNumber() {
+      if (this == UNRECOGNIZED) {
+        throw new java.lang.IllegalArgumentException(
+            "Can't get the number of an unknown enum value.");
+      }
+      return value;
+    }
+
+    /**
+     * @param value The number of the enum to look for.
+     * @return The enum associated with the given number.
+     * @deprecated Use {@link #forNumber(int)} instead.
+     */
+    @java.lang.Deprecated
+    public static PushPlatform valueOf(int value) {
+      return forNumber(value);
+    }
+
+    public static PushPlatform forNumber(int value) {
+      switch (value) {
+        case 0: return PUSH_PLATFORM_UNSPECIFIED;
+        case 1: return PUSH_PLATFORM_APNS;
+        case 2: return PUSH_PLATFORM_APNS_SANDBOX;
+        case 3: return PUSH_PLATFORM_FCM;
+        default: return null;
+      }
+    }
+
+    public static com.google.protobuf.Internal.EnumLiteMap<PushPlatform>
+        internalGetValueMap() {
+      return internalValueMap;
+    }
+    private static final com.google.protobuf.Internal.EnumLiteMap<
+        PushPlatform> internalValueMap =
+          new com.google.protobuf.Internal.EnumLiteMap<PushPlatform>() {
+            @java.lang.Override
+            public PushPlatform findValueByNumber(int number) {
+              return PushPlatform.forNumber(number);
+            }
+          };
+
+    public static com.google.protobuf.Internal.EnumVerifier 
+        internalGetVerifier() {
+      return PushPlatformVerifier.INSTANCE;
+    }
+
+    private static final class PushPlatformVerifier implements 
+         com.google.protobuf.Internal.EnumVerifier { 
+            static final com.google.protobuf.Internal.EnumVerifier           INSTANCE = new PushPlatformVerifier();
+            @java.lang.Override
+            public boolean isInRange(int number) {
+              return PushPlatform.forNumber(number) != null;
+            }
+          };
+
+    private final int value;
+
+    private PushPlatform(int value) {
+      this.value = value;
+    }
+
+    // @@protoc_insertion_point(enum_scope:workout.v1.PushPlatform)
+  }
+
   public interface UserOrBuilder extends
       // @@protoc_insertion_point(interface_extends:workout.v1.User)
       com.google.protobuf.MessageLiteOrBuilder {
@@ -21879,6 +22014,18 @@ public final class WorkoutOuterClass {
      * <code>repeated .workout.v1.ExerciseSummary exercises = 8 [json_name = "exercises"];</code>
      */
     int getExercisesCount();
+
+    /**
+     * <pre>
+     * The calories it burned, estimated (kcal): the Calorie maths page's MET
+     * formula over its duration, for the person's weight then. 0 for a
+     * workout with no duration.
+     * </pre>
+     *
+     * <code>float kcal = 11 [json_name = "kcal"];</code>
+     * @return The kcal.
+     */
+    float getKcal();
   }
   /**
    * <pre>
@@ -22205,6 +22352,50 @@ public final class WorkoutOuterClass {
     private void removeExercises(int index) {
       ensureExercisesIsMutable();
       exercises_.remove(index);
+    }
+
+    public static final int KCAL_FIELD_NUMBER = 11;
+    private float kcal_;
+    /**
+     * <pre>
+     * The calories it burned, estimated (kcal): the Calorie maths page's MET
+     * formula over its duration, for the person's weight then. 0 for a
+     * workout with no duration.
+     * </pre>
+     *
+     * <code>float kcal = 11 [json_name = "kcal"];</code>
+     * @return The kcal.
+     */
+    @java.lang.Override
+    public float getKcal() {
+      return kcal_;
+    }
+    /**
+     * <pre>
+     * The calories it burned, estimated (kcal): the Calorie maths page's MET
+     * formula over its duration, for the person's weight then. 0 for a
+     * workout with no duration.
+     * </pre>
+     *
+     * <code>float kcal = 11 [json_name = "kcal"];</code>
+     * @param value The kcal to set.
+     */
+    private void setKcal(float value) {
+      
+      kcal_ = value;
+    }
+    /**
+     * <pre>
+     * The calories it burned, estimated (kcal): the Calorie maths page's MET
+     * formula over its duration, for the person's weight then. 0 for a
+     * workout with no duration.
+     * </pre>
+     *
+     * <code>float kcal = 11 [json_name = "kcal"];</code>
+     */
+    private void clearKcal() {
+      
+      kcal_ = 0F;
     }
 
     public static workout.v1.WorkoutOuterClass.WorkoutSummary parseFrom(
@@ -22640,6 +22831,52 @@ public final class WorkoutOuterClass {
         return this;
       }
 
+      /**
+       * <pre>
+       * The calories it burned, estimated (kcal): the Calorie maths page's MET
+       * formula over its duration, for the person's weight then. 0 for a
+       * workout with no duration.
+       * </pre>
+       *
+       * <code>float kcal = 11 [json_name = "kcal"];</code>
+       * @return The kcal.
+       */
+      @java.lang.Override
+      public float getKcal() {
+        return instance.getKcal();
+      }
+      /**
+       * <pre>
+       * The calories it burned, estimated (kcal): the Calorie maths page's MET
+       * formula over its duration, for the person's weight then. 0 for a
+       * workout with no duration.
+       * </pre>
+       *
+       * <code>float kcal = 11 [json_name = "kcal"];</code>
+       * @param value The kcal to set.
+       * @return This builder for chaining.
+       */
+      public Builder setKcal(float value) {
+        copyOnWrite();
+        instance.setKcal(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * The calories it burned, estimated (kcal): the Calorie maths page's MET
+       * formula over its duration, for the person's weight then. 0 for a
+       * workout with no duration.
+       * </pre>
+       *
+       * <code>float kcal = 11 [json_name = "kcal"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearKcal() {
+        copyOnWrite();
+        instance.clearKcal();
+        return this;
+      }
+
       // @@protoc_insertion_point(builder_scope:workout.v1.WorkoutSummary)
     }
     @java.lang.Override
@@ -22663,10 +22900,11 @@ public final class WorkoutOuterClass {
               workout.v1.WorkoutOuterClass.ExerciseSummary.class,
               "yappingMs_",
               "liftingMs_",
+              "kcal_",
             };
             java.lang.String info =
-                "\u0000\u0006\u0000\u0000\u0001\n\u0006\u0000\u0001\u0000\u0001\u0001\u0002\u0002" +
-                "\u0004\u0002\b\u001b\t\u0002\n\u0002";
+                "\u0000\u0007\u0000\u0000\u0001\u000b\u0007\u0000\u0001\u0000\u0001\u0001\u0002\u0002" +
+                "\u0004\u0002\b\u001b\t\u0002\n\u0002\u000b\u0001";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through
@@ -84418,6 +84656,17 @@ public final class WorkoutOuterClass {
      * @return The oneDumbbell.
      */
     boolean getOneDumbbell();
+
+    /**
+     * <pre>
+     * Made by an import for an exercise none of the lifts was, and not yet
+     * sorted out (SortExerciseRequest).
+     * </pre>
+     *
+     * <code>bool unsorted = 15 [json_name = "unsorted"];</code>
+     * @return The unsorted.
+     */
+    boolean getUnsorted();
   }
   /**
    * <pre>
@@ -85044,6 +85293,47 @@ public final class WorkoutOuterClass {
     private void clearOneDumbbell() {
       
       oneDumbbell_ = false;
+    }
+
+    public static final int UNSORTED_FIELD_NUMBER = 15;
+    private boolean unsorted_;
+    /**
+     * <pre>
+     * Made by an import for an exercise none of the lifts was, and not yet
+     * sorted out (SortExerciseRequest).
+     * </pre>
+     *
+     * <code>bool unsorted = 15 [json_name = "unsorted"];</code>
+     * @return The unsorted.
+     */
+    @java.lang.Override
+    public boolean getUnsorted() {
+      return unsorted_;
+    }
+    /**
+     * <pre>
+     * Made by an import for an exercise none of the lifts was, and not yet
+     * sorted out (SortExerciseRequest).
+     * </pre>
+     *
+     * <code>bool unsorted = 15 [json_name = "unsorted"];</code>
+     * @param value The unsorted to set.
+     */
+    private void setUnsorted(boolean value) {
+      
+      unsorted_ = value;
+    }
+    /**
+     * <pre>
+     * Made by an import for an exercise none of the lifts was, and not yet
+     * sorted out (SortExerciseRequest).
+     * </pre>
+     *
+     * <code>bool unsorted = 15 [json_name = "unsorted"];</code>
+     */
+    private void clearUnsorted() {
+      
+      unsorted_ = false;
     }
 
     public static workout.v1.WorkoutOuterClass.ExerciseInfo parseFrom(
@@ -85789,6 +86079,49 @@ public final class WorkoutOuterClass {
         return this;
       }
 
+      /**
+       * <pre>
+       * Made by an import for an exercise none of the lifts was, and not yet
+       * sorted out (SortExerciseRequest).
+       * </pre>
+       *
+       * <code>bool unsorted = 15 [json_name = "unsorted"];</code>
+       * @return The unsorted.
+       */
+      @java.lang.Override
+      public boolean getUnsorted() {
+        return instance.getUnsorted();
+      }
+      /**
+       * <pre>
+       * Made by an import for an exercise none of the lifts was, and not yet
+       * sorted out (SortExerciseRequest).
+       * </pre>
+       *
+       * <code>bool unsorted = 15 [json_name = "unsorted"];</code>
+       * @param value The unsorted to set.
+       * @return This builder for chaining.
+       */
+      public Builder setUnsorted(boolean value) {
+        copyOnWrite();
+        instance.setUnsorted(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * Made by an import for an exercise none of the lifts was, and not yet
+       * sorted out (SortExerciseRequest).
+       * </pre>
+       *
+       * <code>bool unsorted = 15 [json_name = "unsorted"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearUnsorted() {
+        copyOnWrite();
+        instance.clearUnsorted();
+        return this;
+      }
+
       // @@protoc_insertion_point(builder_scope:workout.v1.ExerciseInfo)
     }
     @java.lang.Override
@@ -85818,11 +86151,12 @@ public final class WorkoutOuterClass {
               "perSide_",
               "builtin_",
               "oneDumbbell_",
+              "unsorted_",
             };
             java.lang.String info =
-                "\u0000\f\u0000\u0000\u0001\u000e\f\u0000\u0001\u0000\u0001\u0208\u0002\u0208\u0003" +
+                "\u0000\r\u0000\u0000\u0001\u000f\r\u0000\u0001\u0000\u0001\u0208\u0002\u0208\u0003" +
                 "\u0208\u0004\f\u0006\u0208\u0007\u0208\b\u0208\t\u001b\n\f\u000b\u0007\f\u0007\u000e" +
-                "\u0007";
+                "\u0007\u000f\u0007";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through
@@ -92104,6 +92438,1099 @@ public final class WorkoutOuterClass {
     private static volatile com.google.protobuf.Parser<ReportBugResponse> PARSER;
 
     public static com.google.protobuf.Parser<ReportBugResponse> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
+  public interface RegisterPushTokenRequestOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.RegisterPushTokenRequest)
+      com.google.protobuf.MessageLiteOrBuilder {
+
+    /**
+     * <code>.workout.v1.PushPlatform platform = 1 [json_name = "platform"];</code>
+     * @return The enum numeric value on the wire for platform.
+     */
+    int getPlatformValue();
+    /**
+     * <code>.workout.v1.PushPlatform platform = 1 [json_name = "platform"];</code>
+     * @return The platform.
+     */
+    workout.v1.WorkoutOuterClass.PushPlatform getPlatform();
+
+    /**
+     * <pre>
+     * The phone's token from that service.
+     * </pre>
+     *
+     * <code>string token = 2 [json_name = "token"];</code>
+     * @return The token.
+     */
+    java.lang.String getToken();
+    /**
+     * <pre>
+     * The phone's token from that service.
+     * </pre>
+     *
+     * <code>string token = 2 [json_name = "token"];</code>
+     * @return The bytes for token.
+     */
+    com.google.protobuf.ByteString
+        getTokenBytes();
+  }
+  /**
+   * Protobuf type {@code workout.v1.RegisterPushTokenRequest}
+   */
+  public  static final class RegisterPushTokenRequest extends
+      com.google.protobuf.GeneratedMessageLite<
+          RegisterPushTokenRequest, RegisterPushTokenRequest.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.RegisterPushTokenRequest)
+      RegisterPushTokenRequestOrBuilder {
+    private RegisterPushTokenRequest() {
+      token_ = "";
+    }
+    public static final int PLATFORM_FIELD_NUMBER = 1;
+    private int platform_;
+    /**
+     * <code>.workout.v1.PushPlatform platform = 1 [json_name = "platform"];</code>
+     * @return The enum numeric value on the wire for platform.
+     */
+    @java.lang.Override
+    public int getPlatformValue() {
+      return platform_;
+    }
+    /**
+     * <code>.workout.v1.PushPlatform platform = 1 [json_name = "platform"];</code>
+     * @return The platform.
+     */
+    @java.lang.Override
+    public workout.v1.WorkoutOuterClass.PushPlatform getPlatform() {
+      workout.v1.WorkoutOuterClass.PushPlatform result = workout.v1.WorkoutOuterClass.PushPlatform.forNumber(platform_);
+      return result == null ? workout.v1.WorkoutOuterClass.PushPlatform.UNRECOGNIZED : result;
+    }
+    /**
+     * <code>.workout.v1.PushPlatform platform = 1 [json_name = "platform"];</code>
+     * @param value The enum numeric value on the wire for platform to set.
+     */
+    private void setPlatformValue(int value) {
+        platform_ = value;
+    }
+    /**
+     * <code>.workout.v1.PushPlatform platform = 1 [json_name = "platform"];</code>
+     * @param value The platform to set.
+     */
+    private void setPlatform(workout.v1.WorkoutOuterClass.PushPlatform value) {
+      platform_ = value.getNumber();
+      
+    }
+    /**
+     * <code>.workout.v1.PushPlatform platform = 1 [json_name = "platform"];</code>
+     */
+    private void clearPlatform() {
+      
+      platform_ = 0;
+    }
+
+    public static final int TOKEN_FIELD_NUMBER = 2;
+    private java.lang.String token_;
+    /**
+     * <pre>
+     * The phone's token from that service.
+     * </pre>
+     *
+     * <code>string token = 2 [json_name = "token"];</code>
+     * @return The token.
+     */
+    @java.lang.Override
+    public java.lang.String getToken() {
+      return token_;
+    }
+    /**
+     * <pre>
+     * The phone's token from that service.
+     * </pre>
+     *
+     * <code>string token = 2 [json_name = "token"];</code>
+     * @return The bytes for token.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getTokenBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(token_);
+    }
+    /**
+     * <pre>
+     * The phone's token from that service.
+     * </pre>
+     *
+     * <code>string token = 2 [json_name = "token"];</code>
+     * @param value The token to set.
+     */
+    private void setToken(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      token_ = value;
+    }
+    /**
+     * <pre>
+     * The phone's token from that service.
+     * </pre>
+     *
+     * <code>string token = 2 [json_name = "token"];</code>
+     */
+    private void clearToken() {
+      
+      token_ = getDefaultInstance().getToken();
+    }
+    /**
+     * <pre>
+     * The phone's token from that service.
+     * </pre>
+     *
+     * <code>string token = 2 [json_name = "token"];</code>
+     * @param value The bytes for token to set.
+     */
+    private void setTokenBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      token_ = value.toStringUtf8();
+      
+    }
+
+    public static workout.v1.WorkoutOuterClass.RegisterPushTokenRequest parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.RegisterPushTokenRequest parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.RegisterPushTokenRequest parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.RegisterPushTokenRequest parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.RegisterPushTokenRequest parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.RegisterPushTokenRequest parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.RegisterPushTokenRequest parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.RegisterPushTokenRequest parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.RegisterPushTokenRequest parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.RegisterPushTokenRequest parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.RegisterPushTokenRequest parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.RegisterPushTokenRequest parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.WorkoutOuterClass.RegisterPushTokenRequest prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * Protobuf type {@code workout.v1.RegisterPushTokenRequest}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.WorkoutOuterClass.RegisterPushTokenRequest, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.RegisterPushTokenRequest)
+        workout.v1.WorkoutOuterClass.RegisterPushTokenRequestOrBuilder {
+      // Construct using workout.v1.WorkoutOuterClass.RegisterPushTokenRequest.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      /**
+       * <code>.workout.v1.PushPlatform platform = 1 [json_name = "platform"];</code>
+       * @return The enum numeric value on the wire for platform.
+       */
+      @java.lang.Override
+      public int getPlatformValue() {
+        return instance.getPlatformValue();
+      }
+      /**
+       * <code>.workout.v1.PushPlatform platform = 1 [json_name = "platform"];</code>
+       * @param value The platform to set.
+       * @return This builder for chaining.
+       */
+      public Builder setPlatformValue(int value) {
+        copyOnWrite();
+        instance.setPlatformValue(value);
+        return this;
+      }
+      /**
+       * <code>.workout.v1.PushPlatform platform = 1 [json_name = "platform"];</code>
+       * @return The platform.
+       */
+      @java.lang.Override
+      public workout.v1.WorkoutOuterClass.PushPlatform getPlatform() {
+        return instance.getPlatform();
+      }
+      /**
+       * <code>.workout.v1.PushPlatform platform = 1 [json_name = "platform"];</code>
+       * @param value The enum numeric value on the wire for platform to set.
+       * @return This builder for chaining.
+       */
+      public Builder setPlatform(workout.v1.WorkoutOuterClass.PushPlatform value) {
+        copyOnWrite();
+        instance.setPlatform(value);
+        return this;
+      }
+      /**
+       * <code>.workout.v1.PushPlatform platform = 1 [json_name = "platform"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearPlatform() {
+        copyOnWrite();
+        instance.clearPlatform();
+        return this;
+      }
+
+      /**
+       * <pre>
+       * The phone's token from that service.
+       * </pre>
+       *
+       * <code>string token = 2 [json_name = "token"];</code>
+       * @return The token.
+       */
+      @java.lang.Override
+      public java.lang.String getToken() {
+        return instance.getToken();
+      }
+      /**
+       * <pre>
+       * The phone's token from that service.
+       * </pre>
+       *
+       * <code>string token = 2 [json_name = "token"];</code>
+       * @return The bytes for token.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getTokenBytes() {
+        return instance.getTokenBytes();
+      }
+      /**
+       * <pre>
+       * The phone's token from that service.
+       * </pre>
+       *
+       * <code>string token = 2 [json_name = "token"];</code>
+       * @param value The token to set.
+       * @return This builder for chaining.
+       */
+      public Builder setToken(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setToken(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * The phone's token from that service.
+       * </pre>
+       *
+       * <code>string token = 2 [json_name = "token"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearToken() {
+        copyOnWrite();
+        instance.clearToken();
+        return this;
+      }
+      /**
+       * <pre>
+       * The phone's token from that service.
+       * </pre>
+       *
+       * <code>string token = 2 [json_name = "token"];</code>
+       * @param value The bytes for token to set.
+       * @return This builder for chaining.
+       */
+      public Builder setTokenBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setTokenBytes(value);
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.RegisterPushTokenRequest)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.WorkoutOuterClass.RegisterPushTokenRequest();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = new java.lang.Object[] {
+              "platform_",
+              "token_",
+            };
+            java.lang.String info =
+                "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0000\u0000\u0001\f\u0002\u0208" +
+                "";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.WorkoutOuterClass.RegisterPushTokenRequest> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.WorkoutOuterClass.RegisterPushTokenRequest.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.WorkoutOuterClass.RegisterPushTokenRequest>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.RegisterPushTokenRequest)
+    private static final workout.v1.WorkoutOuterClass.RegisterPushTokenRequest DEFAULT_INSTANCE;
+    static {
+      RegisterPushTokenRequest defaultInstance = new RegisterPushTokenRequest();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        RegisterPushTokenRequest.class, defaultInstance);
+    }
+
+    public static workout.v1.WorkoutOuterClass.RegisterPushTokenRequest getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<RegisterPushTokenRequest> PARSER;
+
+    public static com.google.protobuf.Parser<RegisterPushTokenRequest> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
+  public interface RegisterPushTokenResponseOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.RegisterPushTokenResponse)
+      com.google.protobuf.MessageLiteOrBuilder {
+  }
+  /**
+   * Protobuf type {@code workout.v1.RegisterPushTokenResponse}
+   */
+  public  static final class RegisterPushTokenResponse extends
+      com.google.protobuf.GeneratedMessageLite<
+          RegisterPushTokenResponse, RegisterPushTokenResponse.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.RegisterPushTokenResponse)
+      RegisterPushTokenResponseOrBuilder {
+    private RegisterPushTokenResponse() {
+    }
+    public static workout.v1.WorkoutOuterClass.RegisterPushTokenResponse parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.RegisterPushTokenResponse parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.RegisterPushTokenResponse parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.RegisterPushTokenResponse parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.RegisterPushTokenResponse parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.RegisterPushTokenResponse parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.RegisterPushTokenResponse parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.RegisterPushTokenResponse parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.RegisterPushTokenResponse parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.RegisterPushTokenResponse parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.RegisterPushTokenResponse parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.RegisterPushTokenResponse parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.WorkoutOuterClass.RegisterPushTokenResponse prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * Protobuf type {@code workout.v1.RegisterPushTokenResponse}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.WorkoutOuterClass.RegisterPushTokenResponse, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.RegisterPushTokenResponse)
+        workout.v1.WorkoutOuterClass.RegisterPushTokenResponseOrBuilder {
+      // Construct using workout.v1.WorkoutOuterClass.RegisterPushTokenResponse.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.RegisterPushTokenResponse)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.WorkoutOuterClass.RegisterPushTokenResponse();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = null;java.lang.String info =
+                "\u0000\u0000";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.WorkoutOuterClass.RegisterPushTokenResponse> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.WorkoutOuterClass.RegisterPushTokenResponse.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.WorkoutOuterClass.RegisterPushTokenResponse>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.RegisterPushTokenResponse)
+    private static final workout.v1.WorkoutOuterClass.RegisterPushTokenResponse DEFAULT_INSTANCE;
+    static {
+      RegisterPushTokenResponse defaultInstance = new RegisterPushTokenResponse();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        RegisterPushTokenResponse.class, defaultInstance);
+    }
+
+    public static workout.v1.WorkoutOuterClass.RegisterPushTokenResponse getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<RegisterPushTokenResponse> PARSER;
+
+    public static com.google.protobuf.Parser<RegisterPushTokenResponse> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
+  public interface UnregisterPushTokenRequestOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.UnregisterPushTokenRequest)
+      com.google.protobuf.MessageLiteOrBuilder {
+
+    /**
+     * <code>string token = 1 [json_name = "token"];</code>
+     * @return The token.
+     */
+    java.lang.String getToken();
+    /**
+     * <code>string token = 1 [json_name = "token"];</code>
+     * @return The bytes for token.
+     */
+    com.google.protobuf.ByteString
+        getTokenBytes();
+  }
+  /**
+   * Protobuf type {@code workout.v1.UnregisterPushTokenRequest}
+   */
+  public  static final class UnregisterPushTokenRequest extends
+      com.google.protobuf.GeneratedMessageLite<
+          UnregisterPushTokenRequest, UnregisterPushTokenRequest.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.UnregisterPushTokenRequest)
+      UnregisterPushTokenRequestOrBuilder {
+    private UnregisterPushTokenRequest() {
+      token_ = "";
+    }
+    public static final int TOKEN_FIELD_NUMBER = 1;
+    private java.lang.String token_;
+    /**
+     * <code>string token = 1 [json_name = "token"];</code>
+     * @return The token.
+     */
+    @java.lang.Override
+    public java.lang.String getToken() {
+      return token_;
+    }
+    /**
+     * <code>string token = 1 [json_name = "token"];</code>
+     * @return The bytes for token.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getTokenBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(token_);
+    }
+    /**
+     * <code>string token = 1 [json_name = "token"];</code>
+     * @param value The token to set.
+     */
+    private void setToken(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      token_ = value;
+    }
+    /**
+     * <code>string token = 1 [json_name = "token"];</code>
+     */
+    private void clearToken() {
+      
+      token_ = getDefaultInstance().getToken();
+    }
+    /**
+     * <code>string token = 1 [json_name = "token"];</code>
+     * @param value The bytes for token to set.
+     */
+    private void setTokenBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      token_ = value.toStringUtf8();
+      
+    }
+
+    public static workout.v1.WorkoutOuterClass.UnregisterPushTokenRequest parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.UnregisterPushTokenRequest parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.UnregisterPushTokenRequest parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.UnregisterPushTokenRequest parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.UnregisterPushTokenRequest parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.UnregisterPushTokenRequest parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.UnregisterPushTokenRequest parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.UnregisterPushTokenRequest parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.UnregisterPushTokenRequest parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.UnregisterPushTokenRequest parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.UnregisterPushTokenRequest parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.UnregisterPushTokenRequest parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.WorkoutOuterClass.UnregisterPushTokenRequest prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * Protobuf type {@code workout.v1.UnregisterPushTokenRequest}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.WorkoutOuterClass.UnregisterPushTokenRequest, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.UnregisterPushTokenRequest)
+        workout.v1.WorkoutOuterClass.UnregisterPushTokenRequestOrBuilder {
+      // Construct using workout.v1.WorkoutOuterClass.UnregisterPushTokenRequest.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      /**
+       * <code>string token = 1 [json_name = "token"];</code>
+       * @return The token.
+       */
+      @java.lang.Override
+      public java.lang.String getToken() {
+        return instance.getToken();
+      }
+      /**
+       * <code>string token = 1 [json_name = "token"];</code>
+       * @return The bytes for token.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getTokenBytes() {
+        return instance.getTokenBytes();
+      }
+      /**
+       * <code>string token = 1 [json_name = "token"];</code>
+       * @param value The token to set.
+       * @return This builder for chaining.
+       */
+      public Builder setToken(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setToken(value);
+        return this;
+      }
+      /**
+       * <code>string token = 1 [json_name = "token"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearToken() {
+        copyOnWrite();
+        instance.clearToken();
+        return this;
+      }
+      /**
+       * <code>string token = 1 [json_name = "token"];</code>
+       * @param value The bytes for token to set.
+       * @return This builder for chaining.
+       */
+      public Builder setTokenBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setTokenBytes(value);
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.UnregisterPushTokenRequest)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.WorkoutOuterClass.UnregisterPushTokenRequest();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = new java.lang.Object[] {
+              "token_",
+            };
+            java.lang.String info =
+                "\u0000\u0001\u0000\u0000\u0001\u0001\u0001\u0000\u0000\u0000\u0001\u0208";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.WorkoutOuterClass.UnregisterPushTokenRequest> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.WorkoutOuterClass.UnregisterPushTokenRequest.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.WorkoutOuterClass.UnregisterPushTokenRequest>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.UnregisterPushTokenRequest)
+    private static final workout.v1.WorkoutOuterClass.UnregisterPushTokenRequest DEFAULT_INSTANCE;
+    static {
+      UnregisterPushTokenRequest defaultInstance = new UnregisterPushTokenRequest();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        UnregisterPushTokenRequest.class, defaultInstance);
+    }
+
+    public static workout.v1.WorkoutOuterClass.UnregisterPushTokenRequest getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<UnregisterPushTokenRequest> PARSER;
+
+    public static com.google.protobuf.Parser<UnregisterPushTokenRequest> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
+  public interface UnregisterPushTokenResponseOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.UnregisterPushTokenResponse)
+      com.google.protobuf.MessageLiteOrBuilder {
+  }
+  /**
+   * Protobuf type {@code workout.v1.UnregisterPushTokenResponse}
+   */
+  public  static final class UnregisterPushTokenResponse extends
+      com.google.protobuf.GeneratedMessageLite<
+          UnregisterPushTokenResponse, UnregisterPushTokenResponse.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.UnregisterPushTokenResponse)
+      UnregisterPushTokenResponseOrBuilder {
+    private UnregisterPushTokenResponse() {
+    }
+    public static workout.v1.WorkoutOuterClass.UnregisterPushTokenResponse parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.UnregisterPushTokenResponse parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.UnregisterPushTokenResponse parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.UnregisterPushTokenResponse parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.UnregisterPushTokenResponse parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.UnregisterPushTokenResponse parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.UnregisterPushTokenResponse parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.UnregisterPushTokenResponse parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.UnregisterPushTokenResponse parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.UnregisterPushTokenResponse parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.UnregisterPushTokenResponse parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.UnregisterPushTokenResponse parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.WorkoutOuterClass.UnregisterPushTokenResponse prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * Protobuf type {@code workout.v1.UnregisterPushTokenResponse}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.WorkoutOuterClass.UnregisterPushTokenResponse, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.UnregisterPushTokenResponse)
+        workout.v1.WorkoutOuterClass.UnregisterPushTokenResponseOrBuilder {
+      // Construct using workout.v1.WorkoutOuterClass.UnregisterPushTokenResponse.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.UnregisterPushTokenResponse)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.WorkoutOuterClass.UnregisterPushTokenResponse();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = null;java.lang.String info =
+                "\u0000\u0000";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.WorkoutOuterClass.UnregisterPushTokenResponse> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.WorkoutOuterClass.UnregisterPushTokenResponse.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.WorkoutOuterClass.UnregisterPushTokenResponse>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.UnregisterPushTokenResponse)
+    private static final workout.v1.WorkoutOuterClass.UnregisterPushTokenResponse DEFAULT_INSTANCE;
+    static {
+      UnregisterPushTokenResponse defaultInstance = new UnregisterPushTokenResponse();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        UnregisterPushTokenResponse.class, defaultInstance);
+    }
+
+    public static workout.v1.WorkoutOuterClass.UnregisterPushTokenResponse getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<UnregisterPushTokenResponse> PARSER;
+
+    public static com.google.protobuf.Parser<UnregisterPushTokenResponse> parser() {
       return DEFAULT_INSTANCE.getParserForType();
     }
   }

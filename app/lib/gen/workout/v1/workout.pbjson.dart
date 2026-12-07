@@ -286,6 +286,23 @@ final $typed_data.Uint8List simulatedEffortDescriptor = $convert.base64Decode(
     'U0hPUlQQAhIeChpTSU1VTEFURURfRUZGT1JUX0FMTF9TSE9SVBADEh8KG1NJTVVMQVRFRF9FRk'
     'ZPUlRfTUlTU19FVkVSWRAE');
 
+@$core.Deprecated('Use pushPlatformDescriptor instead')
+const PushPlatform$json = {
+  '1': 'PushPlatform',
+  '2': [
+    {'1': 'PUSH_PLATFORM_UNSPECIFIED', '2': 0},
+    {'1': 'PUSH_PLATFORM_APNS', '2': 1},
+    {'1': 'PUSH_PLATFORM_APNS_SANDBOX', '2': 2},
+    {'1': 'PUSH_PLATFORM_FCM', '2': 3},
+  ],
+};
+
+/// Descriptor for `PushPlatform`. Decode as a `google.protobuf.EnumDescriptorProto`.
+final $typed_data.Uint8List pushPlatformDescriptor = $convert.base64Decode(
+    'CgxQdXNoUGxhdGZvcm0SHQoZUFVTSF9QTEFURk9STV9VTlNQRUNJRklFRBAAEhYKElBVU0hfUE'
+    'xBVEZPUk1fQVBOUxABEh4KGlBVU0hfUExBVEZPUk1fQVBOU19TQU5EQk9YEAISFQoRUFVTSF9Q'
+    'TEFURk9STV9GQ00QAw==');
+
 @$core.Deprecated('Use userDescriptor instead')
 const User$json = {
   '1': 'User',
@@ -3682,3 +3699,56 @@ const ReportBugResponse$json = {
 /// Descriptor for `ReportBugResponse`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List reportBugResponseDescriptor =
     $convert.base64Decode('ChFSZXBvcnRCdWdSZXNwb25zZQ==');
+
+@$core.Deprecated('Use registerPushTokenRequestDescriptor instead')
+const RegisterPushTokenRequest$json = {
+  '1': 'RegisterPushTokenRequest',
+  '2': [
+    {
+      '1': 'platform',
+      '3': 1,
+      '4': 1,
+      '5': 14,
+      '6': '.workout.v1.PushPlatform',
+      '10': 'platform'
+    },
+    {'1': 'token', '3': 2, '4': 1, '5': 9, '10': 'token'},
+  ],
+};
+
+/// Descriptor for `RegisterPushTokenRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List registerPushTokenRequestDescriptor =
+    $convert.base64Decode(
+        'ChhSZWdpc3RlclB1c2hUb2tlblJlcXVlc3QSNAoIcGxhdGZvcm0YASABKA4yGC53b3Jrb3V0Ln'
+        'YxLlB1c2hQbGF0Zm9ybVIIcGxhdGZvcm0SFAoFdG9rZW4YAiABKAlSBXRva2Vu');
+
+@$core.Deprecated('Use registerPushTokenResponseDescriptor instead')
+const RegisterPushTokenResponse$json = {
+  '1': 'RegisterPushTokenResponse',
+};
+
+/// Descriptor for `RegisterPushTokenResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List registerPushTokenResponseDescriptor =
+    $convert.base64Decode('ChlSZWdpc3RlclB1c2hUb2tlblJlc3BvbnNl');
+
+@$core.Deprecated('Use unregisterPushTokenRequestDescriptor instead')
+const UnregisterPushTokenRequest$json = {
+  '1': 'UnregisterPushTokenRequest',
+  '2': [
+    {'1': 'token', '3': 1, '4': 1, '5': 9, '10': 'token'},
+  ],
+};
+
+/// Descriptor for `UnregisterPushTokenRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List unregisterPushTokenRequestDescriptor =
+    $convert.base64Decode(
+        'ChpVbnJlZ2lzdGVyUHVzaFRva2VuUmVxdWVzdBIUCgV0b2tlbhgBIAEoCVIFdG9rZW4=');
+
+@$core.Deprecated('Use unregisterPushTokenResponseDescriptor instead')
+const UnregisterPushTokenResponse$json = {
+  '1': 'UnregisterPushTokenResponse',
+};
+
+/// Descriptor for `UnregisterPushTokenResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List unregisterPushTokenResponseDescriptor =
+    $convert.base64Decode('ChtVbnJlZ2lzdGVyUHVzaFRva2VuUmVzcG9uc2U=');

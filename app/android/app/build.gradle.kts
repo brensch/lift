@@ -13,6 +13,17 @@ val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
 }
+// Google's push service (FCM), for notifications the server sends
+// (push/Push.kt): the app's ids in its Firebase project, from
+// app/android/fcm.properties: the project's key and ids, and each
+// package's app id (each package is its own app there). A package with no
+// app id asks for no push token, and is sent nothing.
+val fcmProperties = Properties()
+val fcmPropertiesFile = rootProject.file("fcm.properties")
+if (fcmPropertiesFile.exists()) {
+    fcmPropertiesFile.inputStream().use { fcmProperties.load(it) }
+}
+
 // Dev channel: SCHLIFT_DEV=1 produces a side-by-side build (com.brensch.schlift.dev,
 // "Schlift Dev" in the launcher) so it installs alongside the prod app. Prod
 // builds leave the env unset and are byte-for-byte unaffected.
@@ -36,6 +47,11 @@ android {
     // Play's "built with an older NDK, may crash on 16 KB devices" warning.
     ndkVersion = "28.2.13676358"
 
+    buildFeatures {
+        // The push ids from fcm.properties, as string resources.
+        resValues = true
+    }
+
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_21
@@ -49,6 +65,9 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         manifestPlaceholders["appLabel"] = if (isDevChannel) "Schlift Dev" else "schlift"
+        for (key in listOf("appIds", "apiKey", "projectId", "senderId")) {
+            resValue("string", "fcm_$key", fcmProperties.getProperty(key, ""))
+        }
         if (isDevChannel) {
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
@@ -116,6 +135,10 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
     implementation("com.google.protobuf:protobuf-javalite:4.30.2")
+    // Notifications the server sends, through Google's push service: the
+    // messaging library alone, set up in code (push/Push.kt). No
+    // google-services plugin, no Analytics.
+    implementation("com.google.firebase:firebase-messaging:26.0.2")
 }
 
 flutter {

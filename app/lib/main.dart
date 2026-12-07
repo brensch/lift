@@ -29,6 +29,7 @@ import 'services/workout_service.dart';
 import 'services/multiplayer_service.dart';
 import 'services/error_modal_service.dart';
 import 'services/platform_wearable_bridge_service.dart';
+import 'services/push_service.dart';
 import 'services/wearable_bridge_service.dart';
 import 'services/wearable_sync_coordinator.dart';
 import 'providers/auth_provider.dart';
@@ -316,6 +317,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
         _accountSync.redial();
         unawaited(_syncBodyWeightFromHealth());
         _multiplayerProvider.startSync();
+        unawaited(PushService.register(_grpcClient));
         // Complete a join from a link tapped before this login/signup.
         if (_pendingJoinToken != null) {
           final token = _pendingJoinToken!;
@@ -542,6 +544,12 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
       }),
     );
     PermissionsService.instance.addListener(_openShared);
+    // Notifications allowed since: the phone can be sent them now.
+    PermissionsService.instance.addListener(() {
+      if (_authProvider.hasServerSession) {
+        unawaited(PushService.register(_grpcClient));
+      }
+    });
 
     // Initial deep link
     app_links.AppLinks().getInitialLink().then((uri) {

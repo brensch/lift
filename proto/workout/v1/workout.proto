@@ -1496,6 +1496,29 @@ message ReportBugRequest {
 
 message ReportBugResponse {}
 
+// A platform's push service, which a phone's token is from.
+enum PushPlatform {
+  PUSH_PLATFORM_UNSPECIFIED = 0;
+  // Apple's (APNs), for an App Store or TestFlight build.
+  PUSH_PLATFORM_APNS = 1;
+  // Apple's development service, for a build run from Xcode.
+  PUSH_PLATFORM_APNS_SANDBOX = 2;
+  // Google's (FCM), for Android.
+  PUSH_PLATFORM_FCM = 3;
+}
+
+message RegisterPushTokenRequest {
+  PushPlatform platform = 1;
+  // The phone's token from that service.
+  string token = 2;
+}
+message RegisterPushTokenResponse {}
+
+message UnregisterPushTokenRequest {
+  string token = 1;
+}
+message UnregisterPushTokenResponse {}
+
 service UserService {
   // The authenticated user.
   rpc GetUser(GetUserRequest) returns (GetUserResponse);
@@ -1503,4 +1526,9 @@ service UserService {
   rpc UpdateMyProfile(UpdateMyProfileRequest) returns (UpdateMyProfileResponse);
   // Report a bug, with the app's recent log: kept, and sent to the owner.
   rpc ReportBug(ReportBugRequest) returns (ReportBugResponse);
+  // This phone can be sent notifications, with this token: sent on each
+  // sign-in and launch (a token can change), kept until it stops working.
+  rpc RegisterPushToken(RegisterPushTokenRequest) returns (RegisterPushTokenResponse);
+  // Send this phone nothing more: signing out of it.
+  rpc UnregisterPushToken(UnregisterPushTokenRequest) returns (UnregisterPushTokenResponse);
 }

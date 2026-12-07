@@ -49,7 +49,26 @@ service MultiplayerService {
   // Suggest one of the caller's workouts to a partner who lets them: it
   // arrives in the partner's account as a suggestion they accept or decline.
   rpc SuggestWorkout(SuggestWorkoutRequest) returns (SuggestWorkoutResponse);
+
+  // Be told, or no longer, when a training partner does something: a
+  // notification on the caller's phones. Only someone the caller has
+  // trained with.
+  rpc SetFriendAlert(SetFriendAlertRequest) returns (SetFriendAlertResponse);
 }
+
+// What a person can be told of a friend.
+enum FriendAlert {
+  FRIEND_ALERT_UNSPECIFIED = 0;
+  // They start a workout.
+  FRIEND_ALERT_STARTED = 1;
+}
+
+message SetFriendAlertRequest {
+  string user_id = 1;
+  FriendAlert alert = 2;
+  bool on = 3;
+}
+message SetFriendAlertResponse {}
 
 message SetCanSuggestRequest {
   string user_id = 1;
@@ -158,6 +177,8 @@ message TrainingPartner {
   bool can_suggest_to_me = 4;
   // They let the caller suggest changes to theirs.
   bool lets_me_suggest = 5;
+  // What the caller is told of them.
+  repeated FriendAlert alerts = 6;
 }
 
 message GetTrainingPartnersRequest {}

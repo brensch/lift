@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import '../services/grpc_client.dart';
+import '../services/push_service.dart';
 import '../services/toast.dart';
 import '../providers/workout_provider.dart';
 import '../gen/copy.dart';
@@ -77,6 +81,51 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
     } catch (e) {
       debugPrint('Error sharing: $e');
     }
+  }
+
+  /// Your code, big, for a friend to scan.
+  Future<void> _showCode(String inviteToken) {
+    return showDialog<void>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(copy.multiplayer.yourCode),
+        content: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: dialog.tokens.lightBackdrop,
+            borderRadius: dialog.tokens.brMd,
+          ),
+          child: SizedBox.square(
+            dimension: 240,
+            child: QrImageView(
+              data: _shareUrl(inviteToken),
+              version: QrVersions.auto,
+              padding: EdgeInsets.zero,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Be told, or not, when [p] starts training: the bell flips at once.
+  Future<void> _toggleStartAlert(TrainingPartner p) async {
+    final on = !MultiplayerProvider.toldOfStart(p);
+    final mp = context.read<MultiplayerProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    if (on) unawaited(PushService.register(context.read<GrpcClient>()));
+    final error = await mp.setStartAlert(p.user.id, on);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            error ??
+                (on ? copy.multiplayer.notifyOn : copy.multiplayer.notifyOff)
+                    .replaceAll('{name}', p.user.name),
+          ),
+        ),
+      );
   }
 
   Future<void> _askPartner(String partnerUserId, String name) async {
@@ -233,37 +282,57 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
                       color: cs.tertiary,
                     ),
                   ),
-                  trailing: _joiningPartnerId == p.user.id
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      // Asked and not yet answered: it says so, and can't
-                      // be asked again until that request has run out.
-                      : context.watch<MultiplayerProvider>().isAskPending(
-                          p.user.id,
-                        )
-                      ? Text(
-                          copy.multiplayer.pending,
-                          style: TextStyle(
-                            fontSize: context.tokens.size.body,
-                            fontWeight: context.tokens.weight.bold,
-                            color: context.tokens.muted,
-                          ),
-                        )
-                      : FilledButton.tonal(
-                          onPressed: () => _askPartner(p.user.id, p.user.name),
-                          style: FilledButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                          ),
-                          child: Text(copy.multiplayer.ask),
-                        ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [_bell(p, cs), _askButton(p)],
+                  ),
                 ),
             ],
           ),
       ],
     );
+  }
+
+  /// Whether you're told when [p] starts training: on, the ringing bell
+  /// in the accent; off, a quiet crossed one.
+  Widget _bell(TrainingPartner p, ColorScheme cs) {
+    final on = MultiplayerProvider.toldOfStart(p);
+    return IconButton(
+      tooltip: copy.multiplayer.notifyTooltip,
+      isSelected: on,
+      visualDensity: VisualDensity.compact,
+      onPressed: () => _toggleStartAlert(p),
+      icon: Icon(
+        on ? AppIcons.notifyOn : AppIcons.notifyOff,
+        color: on ? cs.primary : context.tokens.muted,
+      ),
+    );
+  }
+
+  /// Ask [p] to train; while asking, a spinner; asked and waiting, says so.
+  Widget _askButton(TrainingPartner p) {
+    return _joiningPartnerId == p.user.id
+        ? const SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        // Asked and not yet answered: it says so, and can't
+        // be asked again until that request has run out.
+        : context.watch<MultiplayerProvider>().isAskPending(p.user.id)
+        ? Text(
+            copy.multiplayer.pending,
+            style: TextStyle(
+              fontSize: context.tokens.size.body,
+              fontWeight: context.tokens.weight.bold,
+              color: context.tokens.muted,
+            ),
+          )
+        : FilledButton.tonal(
+            onPressed: () => _askPartner(p.user.id, p.user.name),
+            style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
+            child: Text(copy.multiplayer.ask),
+          );
   }
 
   /// A friend's options: whether they may suggest workouts to you, and,
@@ -413,50 +482,65 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
                         ),
                       )
                     else ...[
-                      // The hero: scan a friend's code to join them. Edge to edge.
-                      SizedBox(
-                        height: 64,
-                        child: FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            shape: const RoundedRectangleBorder(),
-                          ),
-                          onPressed: () => setState(() => _isScanning = true),
-                          icon: const Icon(AppIcons.camera, size: 24),
-                          label: Text(
-                            copy.multiplayer.scan,
-                            style: TextStyle(
-                              fontSize: context.tokens.size.bodyLg,
-                              fontWeight: context.tokens.weight.heavy,
+                      // Joining and inviting in one row, so the friends
+                      // below get the room: your code small (tapped, it
+                      // shows big for a friend to scan), Scan theirs, or
+                      // share your link.
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                        child: Row(
+                          children: [
+                            Tooltip(
+                              message: copy.multiplayer.yourCode,
+                              child: InkWell(
+                                onTap: () => _showCode(inviteToken),
+                                borderRadius: context.tokens.brMd,
+                                child: Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: BoxDecoration(
+                                    color: context.tokens.lightBackdrop,
+                                    borderRadius: context.tokens.brMd,
+                                    border: Border.all(color: cs.outline),
+                                  ),
+                                  child: QrImageView(
+                                    data: _shareUrl(inviteToken),
+                                    version: QrVersions.auto,
+                                    size: 48,
+                                    padding: EdgeInsets.zero,
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: SizedBox(
+                                height: 56,
+                                child: FilledButton.icon(
+                                  onPressed: () =>
+                                      setState(() => _isScanning = true),
+                                  icon: const Icon(AppIcons.camera, size: 22),
+                                  label: Text(
+                                    copy.multiplayer.scan,
+                                    style: TextStyle(
+                                      fontSize: context.tokens.size.bodyLg,
+                                      fontWeight: context.tokens.weight.heavy,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            SizedBox(
+                              height: 56,
+                              child: OutlinedButton.icon(
+                                onPressed: () => _shareInvite(inviteToken),
+                                icon: const Icon(AppIcons.export, size: 18),
+                                label: Text(copy.multiplayer.shareLink),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 18),
-                      // Your own code, for a friend to scan you back.
-                      Center(
-                        child: Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: context.tokens.lightBackdrop,
-                            borderRadius: context.tokens.brMd,
-                            border: Border.all(color: cs.outline),
-                          ),
-                          child: QrImageView(
-                            data: _shareUrl(inviteToken),
-                            version: QrVersions.auto,
-                            size: 150,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Center(
-                        child: TextButton.icon(
-                          onPressed: () => _shareInvite(inviteToken),
-                          icon: const Icon(AppIcons.export, size: 18),
-                          label: Text(copy.multiplayer.shareLink),
-                        ),
-                      ),
-                      const SizedBox(height: 26),
                       _currentSession(mp, cs),
                       _friends(invitablePartners, cs),
                     ],

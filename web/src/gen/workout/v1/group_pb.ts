@@ -2,8 +2,8 @@
 // @generated from file workout/v1/group.proto (package workout.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import type { CompletedSet, ExerciseInfo, ProposedSet, User, Workout, WorkoutStateSnapshot } from "./workout_pb";
 import { file_workout_v1_workout } from "./workout_pb";
 import type { Message } from "@bufbuild/protobuf";
@@ -12,7 +12,47 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file workout/v1/group.proto.
  */
 export const file_workout_v1_group: GenFile = /*@__PURE__*/
-  fileDesc("ChZ3b3Jrb3V0L3YxL2dyb3VwLnByb3RvEgp3b3Jrb3V0LnYxIjgKFFNldENhblN1Z2dlc3RSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAkSDwoHYWxsb3dlZBgCIAEoCCIXChVTZXRDYW5TdWdnZXN0UmVzcG9uc2UiSwoVU3VnZ2VzdFdvcmtvdXRSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAkSEwoLdGVtcGxhdGVfaWQYAiABKAkSDAoEbm90ZRgDIAEoCSIYChZTdWdnZXN0V29ya291dFJlc3BvbnNlIiwKFEpvaW5WaWFJbnZpdGVSZXF1ZXN0EhQKDGludml0ZV90b2tlbhgBIAEoCSIrChVKb2luVmlhSW52aXRlUmVzcG9uc2USEgoKc2Vzc2lvbl9pZBgBIAEoCSIZChdHZXRNeUludml0ZVRva2VuUmVxdWVzdCIwChhHZXRNeUludml0ZVRva2VuUmVzcG9uc2USFAoMaW52aXRlX3Rva2VuGAEgASgJIhwKGkxlYXZlQ3VycmVudFNlc3Npb25SZXF1ZXN0Ih0KG0xlYXZlQ3VycmVudFNlc3Npb25SZXNwb25zZSIvChhHZXRTZXNzaW9uUm9zdGVyc1JlcXVlc3QSEwoLc2Vzc2lvbl9pZHMYASADKAkiRwoZR2V0U2Vzc2lvblJvc3RlcnNSZXNwb25zZRIqCgdyb3N0ZXJzGAEgAygLMhkud29ya291dC52MS5TZXNzaW9uUm9zdGVyIkcKDVNlc3Npb25Sb3N0ZXISEgoKc2Vzc2lvbl9pZBgBIAEoCRIiCghwYXJ0bmVycxgCIAMoCzIQLndvcmtvdXQudjEuVXNlciJJCgdTZXNzaW9uEhIKCnNlc3Npb25faWQYASABKAkSKgoHbWVtYmVycxgCIAMoCzIZLndvcmtvdXQudjEuU2Vzc2lvbk1lbWJlciJaCg1TZXNzaW9uTWVtYmVyEh4KBHVzZXIYASABKAsyEC53b3Jrb3V0LnYxLlVzZXISFAoMam9pbmVkX2F0X21zGAIgASgDEhMKC2VuZGVkX2F0X21zGAMgASgDIqkDChFQYXJ0aWNpcGFudFN0YXR1cxIeCgR1c2VyGAEgASgLMhAud29ya291dC52MS5Vc2VyEhkKEWFjdGl2ZV93b3Jrb3V0X2lkGAIgASgJEisKDmFjdGl2ZV93b3Jrb3V0GAMgASgLMhMud29ya291dC52MS5Xb3Jrb3V0Ei4KDXByb3Bvc2VkX3NldHMYBSADKAsyFy53b3Jrb3V0LnYxLlByb3Bvc2VkU2V0EjAKDmNvbXBsZXRlZF9zZXRzGAYgAygLMhgud29ya291dC52MS5Db21wbGV0ZWRTZXQSLAoLbmV4dF91cF9zZXQYByABKAsyFy53b3Jrb3V0LnYxLlByb3Bvc2VkU2V0EjgKDnN0YXRlX3NuYXBzaG90GAogASgLMiAud29ya291dC52MS5Xb3Jrb3V0U3RhdGVTbmFwc2hvdBIZChFwYXNzZWRfd2FybXVwX2lkcxgLIAMoCRIaChJmaXJzdF90aW1lX3NldF9pZHMYDCADKAkSKwoJZXhlcmNpc2VzGA0gAygLMhgud29ya291dC52MS5FeGVyY2lzZUluZm8inAEKD1RyYWluaW5nUGFydG5lchIeCgR1c2VyGAEgASgLMhAud29ya291dC52MS5Vc2VyEhkKEXNlc3Npb25zX3RvZ2V0aGVyGAIgASgFEhoKEmxhc3RfdHJhaW5lZF9hdF9tcxgDIAEoAxIZChFjYW5fc3VnZ2VzdF90b19tZRgEIAEoCBIXCg9sZXRzX21lX3N1Z2dlc3QYBSABKAgiHAoaR2V0VHJhaW5pbmdQYXJ0bmVyc1JlcXVlc3QiTAobR2V0VHJhaW5pbmdQYXJ0bmVyc1Jlc3BvbnNlEi0KCHBhcnRuZXJzGAEgAygLMhsud29ya291dC52MS5UcmFpbmluZ1BhcnRuZXIiNAoZUmVxdWVzdEpvaW5QYXJ0bmVyUmVxdWVzdBIXCg9wYXJ0bmVyX3VzZXJfaWQYASABKAkiMAoaUmVxdWVzdEpvaW5QYXJ0bmVyUmVzcG9uc2USEgoKcmVxdWVzdF9pZBgBIAEoCSJdCgtKb2luUmVxdWVzdBISCgpyZXF1ZXN0X2lkGAEgASgJEiMKCWZyb21fdXNlchgCIAEoCzIQLndvcmtvdXQudjEuVXNlchIVCg1jcmVhdGVkX2F0X21zGAMgASgDIhgKFkdldEpvaW5SZXF1ZXN0c1JlcXVlc3QiRAoXR2V0Sm9pblJlcXVlc3RzUmVzcG9uc2USKQoIcmVxdWVzdHMYASADKAsyFy53b3Jrb3V0LnYxLkpvaW5SZXF1ZXN0Ij8KGVJlc3BvbmRKb2luUmVxdWVzdFJlcXVlc3QSEgoKcmVxdWVzdF9pZBgBIAEoCRIOCgZhY2NlcHQYAiABKAgiMAoaUmVzcG9uZEpvaW5SZXF1ZXN0UmVzcG9uc2USEgoKc2Vzc2lvbl9pZBgBIAEoCTLQBwoSTXVsdGlwbGF5ZXJTZXJ2aWNlElQKDUpvaW5WaWFJbnZpdGUSIC53b3Jrb3V0LnYxLkpvaW5WaWFJbnZpdGVSZXF1ZXN0GiEud29ya291dC52MS5Kb2luVmlhSW52aXRlUmVzcG9uc2USXQoQR2V0TXlJbnZpdGVUb2tlbhIjLndvcmtvdXQudjEuR2V0TXlJbnZpdGVUb2tlblJlcXVlc3QaJC53b3Jrb3V0LnYxLkdldE15SW52aXRlVG9rZW5SZXNwb25zZRJmChNMZWF2ZUN1cnJlbnRTZXNzaW9uEiYud29ya291dC52MS5MZWF2ZUN1cnJlbnRTZXNzaW9uUmVxdWVzdBonLndvcmtvdXQudjEuTGVhdmVDdXJyZW50U2Vzc2lvblJlc3BvbnNlEmAKEUdldFNlc3Npb25Sb3N0ZXJzEiQud29ya291dC52MS5HZXRTZXNzaW9uUm9zdGVyc1JlcXVlc3QaJS53b3Jrb3V0LnYxLkdldFNlc3Npb25Sb3N0ZXJzUmVzcG9uc2USZgoTR2V0VHJhaW5pbmdQYXJ0bmVycxImLndvcmtvdXQudjEuR2V0VHJhaW5pbmdQYXJ0bmVyc1JlcXVlc3QaJy53b3Jrb3V0LnYxLkdldFRyYWluaW5nUGFydG5lcnNSZXNwb25zZRJjChJSZXF1ZXN0Sm9pblBhcnRuZXISJS53b3Jrb3V0LnYxLlJlcXVlc3RKb2luUGFydG5lclJlcXVlc3QaJi53b3Jrb3V0LnYxLlJlcXVlc3RKb2luUGFydG5lclJlc3BvbnNlEloKD0dldEpvaW5SZXF1ZXN0cxIiLndvcmtvdXQudjEuR2V0Sm9pblJlcXVlc3RzUmVxdWVzdBojLndvcmtvdXQudjEuR2V0Sm9pblJlcXVlc3RzUmVzcG9uc2USYwoSUmVzcG9uZEpvaW5SZXF1ZXN0EiUud29ya291dC52MS5SZXNwb25kSm9pblJlcXVlc3RSZXF1ZXN0GiYud29ya291dC52MS5SZXNwb25kSm9pblJlcXVlc3RSZXNwb25zZRJUCg1TZXRDYW5TdWdnZXN0EiAud29ya291dC52MS5TZXRDYW5TdWdnZXN0UmVxdWVzdBohLndvcmtvdXQudjEuU2V0Q2FuU3VnZ2VzdFJlc3BvbnNlElcKDlN1Z2dlc3RXb3Jrb3V0EiEud29ya291dC52MS5TdWdnZXN0V29ya291dFJlcXVlc3QaIi53b3Jrb3V0LnYxLlN1Z2dlc3RXb3Jrb3V0UmVzcG9uc2ViBnByb3RvMw", [file_workout_v1_workout]);
+  fileDesc("ChZ3b3Jrb3V0L3YxL2dyb3VwLnByb3RvEgp3b3Jrb3V0LnYxIlwKFVNldEZyaWVuZEFsZXJ0UmVxdWVzdBIPCgd1c2VyX2lkGAEgASgJEiYKBWFsZXJ0GAIgASgOMhcud29ya291dC52MS5GcmllbmRBbGVydBIKCgJvbhgDIAEoCCIYChZTZXRGcmllbmRBbGVydFJlc3BvbnNlIjgKFFNldENhblN1Z2dlc3RSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAkSDwoHYWxsb3dlZBgCIAEoCCIXChVTZXRDYW5TdWdnZXN0UmVzcG9uc2UiSwoVU3VnZ2VzdFdvcmtvdXRSZXF1ZXN0Eg8KB3VzZXJfaWQYASABKAkSEwoLdGVtcGxhdGVfaWQYAiABKAkSDAoEbm90ZRgDIAEoCSIYChZTdWdnZXN0V29ya291dFJlc3BvbnNlIiwKFEpvaW5WaWFJbnZpdGVSZXF1ZXN0EhQKDGludml0ZV90b2tlbhgBIAEoCSIrChVKb2luVmlhSW52aXRlUmVzcG9uc2USEgoKc2Vzc2lvbl9pZBgBIAEoCSIZChdHZXRNeUludml0ZVRva2VuUmVxdWVzdCIwChhHZXRNeUludml0ZVRva2VuUmVzcG9uc2USFAoMaW52aXRlX3Rva2VuGAEgASgJIhwKGkxlYXZlQ3VycmVudFNlc3Npb25SZXF1ZXN0Ih0KG0xlYXZlQ3VycmVudFNlc3Npb25SZXNwb25zZSIvChhHZXRTZXNzaW9uUm9zdGVyc1JlcXVlc3QSEwoLc2Vzc2lvbl9pZHMYASADKAkiRwoZR2V0U2Vzc2lvblJvc3RlcnNSZXNwb25zZRIqCgdyb3N0ZXJzGAEgAygLMhkud29ya291dC52MS5TZXNzaW9uUm9zdGVyIkcKDVNlc3Npb25Sb3N0ZXISEgoKc2Vzc2lvbl9pZBgBIAEoCRIiCghwYXJ0bmVycxgCIAMoCzIQLndvcmtvdXQudjEuVXNlciJJCgdTZXNzaW9uEhIKCnNlc3Npb25faWQYASABKAkSKgoHbWVtYmVycxgCIAMoCzIZLndvcmtvdXQudjEuU2Vzc2lvbk1lbWJlciJaCg1TZXNzaW9uTWVtYmVyEh4KBHVzZXIYASABKAsyEC53b3Jrb3V0LnYxLlVzZXISFAoMam9pbmVkX2F0X21zGAIgASgDEhMKC2VuZGVkX2F0X21zGAMgASgDIqkDChFQYXJ0aWNpcGFudFN0YXR1cxIeCgR1c2VyGAEgASgLMhAud29ya291dC52MS5Vc2VyEhkKEWFjdGl2ZV93b3Jrb3V0X2lkGAIgASgJEisKDmFjdGl2ZV93b3Jrb3V0GAMgASgLMhMud29ya291dC52MS5Xb3Jrb3V0Ei4KDXByb3Bvc2VkX3NldHMYBSADKAsyFy53b3Jrb3V0LnYxLlByb3Bvc2VkU2V0EjAKDmNvbXBsZXRlZF9zZXRzGAYgAygLMhgud29ya291dC52MS5Db21wbGV0ZWRTZXQSLAoLbmV4dF91cF9zZXQYByABKAsyFy53b3Jrb3V0LnYxLlByb3Bvc2VkU2V0EjgKDnN0YXRlX3NuYXBzaG90GAogASgLMiAud29ya291dC52MS5Xb3Jrb3V0U3RhdGVTbmFwc2hvdBIZChFwYXNzZWRfd2FybXVwX2lkcxgLIAMoCRIaChJmaXJzdF90aW1lX3NldF9pZHMYDCADKAkSKwoJZXhlcmNpc2VzGA0gAygLMhgud29ya291dC52MS5FeGVyY2lzZUluZm8ixQEKD1RyYWluaW5nUGFydG5lchIeCgR1c2VyGAEgASgLMhAud29ya291dC52MS5Vc2VyEhkKEXNlc3Npb25zX3RvZ2V0aGVyGAIgASgFEhoKEmxhc3RfdHJhaW5lZF9hdF9tcxgDIAEoAxIZChFjYW5fc3VnZ2VzdF90b19tZRgEIAEoCBIXCg9sZXRzX21lX3N1Z2dlc3QYBSABKAgSJwoGYWxlcnRzGAYgAygOMhcud29ya291dC52MS5GcmllbmRBbGVydCIcChpHZXRUcmFpbmluZ1BhcnRuZXJzUmVxdWVzdCJMChtHZXRUcmFpbmluZ1BhcnRuZXJzUmVzcG9uc2USLQoIcGFydG5lcnMYASADKAsyGy53b3Jrb3V0LnYxLlRyYWluaW5nUGFydG5lciI0ChlSZXF1ZXN0Sm9pblBhcnRuZXJSZXF1ZXN0EhcKD3BhcnRuZXJfdXNlcl9pZBgBIAEoCSIwChpSZXF1ZXN0Sm9pblBhcnRuZXJSZXNwb25zZRISCgpyZXF1ZXN0X2lkGAEgASgJIl0KC0pvaW5SZXF1ZXN0EhIKCnJlcXVlc3RfaWQYASABKAkSIwoJZnJvbV91c2VyGAIgASgLMhAud29ya291dC52MS5Vc2VyEhUKDWNyZWF0ZWRfYXRfbXMYAyABKAMiGAoWR2V0Sm9pblJlcXVlc3RzUmVxdWVzdCJEChdHZXRKb2luUmVxdWVzdHNSZXNwb25zZRIpCghyZXF1ZXN0cxgBIAMoCzIXLndvcmtvdXQudjEuSm9pblJlcXVlc3QiPwoZUmVzcG9uZEpvaW5SZXF1ZXN0UmVxdWVzdBISCgpyZXF1ZXN0X2lkGAEgASgJEg4KBmFjY2VwdBgCIAEoCCIwChpSZXNwb25kSm9pblJlcXVlc3RSZXNwb25zZRISCgpzZXNzaW9uX2lkGAEgASgJKkUKC0ZyaWVuZEFsZXJ0EhwKGEZSSUVORF9BTEVSVF9VTlNQRUNJRklFRBAAEhgKFEZSSUVORF9BTEVSVF9TVEFSVEVEEAEyqQgKEk11bHRpcGxheWVyU2VydmljZRJUCg1Kb2luVmlhSW52aXRlEiAud29ya291dC52MS5Kb2luVmlhSW52aXRlUmVxdWVzdBohLndvcmtvdXQudjEuSm9pblZpYUludml0ZVJlc3BvbnNlEl0KEEdldE15SW52aXRlVG9rZW4SIy53b3Jrb3V0LnYxLkdldE15SW52aXRlVG9rZW5SZXF1ZXN0GiQud29ya291dC52MS5HZXRNeUludml0ZVRva2VuUmVzcG9uc2USZgoTTGVhdmVDdXJyZW50U2Vzc2lvbhImLndvcmtvdXQudjEuTGVhdmVDdXJyZW50U2Vzc2lvblJlcXVlc3QaJy53b3Jrb3V0LnYxLkxlYXZlQ3VycmVudFNlc3Npb25SZXNwb25zZRJgChFHZXRTZXNzaW9uUm9zdGVycxIkLndvcmtvdXQudjEuR2V0U2Vzc2lvblJvc3RlcnNSZXF1ZXN0GiUud29ya291dC52MS5HZXRTZXNzaW9uUm9zdGVyc1Jlc3BvbnNlEmYKE0dldFRyYWluaW5nUGFydG5lcnMSJi53b3Jrb3V0LnYxLkdldFRyYWluaW5nUGFydG5lcnNSZXF1ZXN0Gicud29ya291dC52MS5HZXRUcmFpbmluZ1BhcnRuZXJzUmVzcG9uc2USYwoSUmVxdWVzdEpvaW5QYXJ0bmVyEiUud29ya291dC52MS5SZXF1ZXN0Sm9pblBhcnRuZXJSZXF1ZXN0GiYud29ya291dC52MS5SZXF1ZXN0Sm9pblBhcnRuZXJSZXNwb25zZRJaCg9HZXRKb2luUmVxdWVzdHMSIi53b3Jrb3V0LnYxLkdldEpvaW5SZXF1ZXN0c1JlcXVlc3QaIy53b3Jrb3V0LnYxLkdldEpvaW5SZXF1ZXN0c1Jlc3BvbnNlEmMKElJlc3BvbmRKb2luUmVxdWVzdBIlLndvcmtvdXQudjEuUmVzcG9uZEpvaW5SZXF1ZXN0UmVxdWVzdBomLndvcmtvdXQudjEuUmVzcG9uZEpvaW5SZXF1ZXN0UmVzcG9uc2USVAoNU2V0Q2FuU3VnZ2VzdBIgLndvcmtvdXQudjEuU2V0Q2FuU3VnZ2VzdFJlcXVlc3QaIS53b3Jrb3V0LnYxLlNldENhblN1Z2dlc3RSZXNwb25zZRJXCg5TdWdnZXN0V29ya291dBIhLndvcmtvdXQudjEuU3VnZ2VzdFdvcmtvdXRSZXF1ZXN0GiIud29ya291dC52MS5TdWdnZXN0V29ya291dFJlc3BvbnNlElcKDlNldEZyaWVuZEFsZXJ0EiEud29ya291dC52MS5TZXRGcmllbmRBbGVydFJlcXVlc3QaIi53b3Jrb3V0LnYxLlNldEZyaWVuZEFsZXJ0UmVzcG9uc2ViBnByb3RvMw", [file_workout_v1_workout]);
+
+/**
+ * @generated from message workout.v1.SetFriendAlertRequest
+ */
+export type SetFriendAlertRequest = Message<"workout.v1.SetFriendAlertRequest"> & {
+  /**
+   * @generated from field: string user_id = 1;
+   */
+  userId: string;
+
+  /**
+   * @generated from field: workout.v1.FriendAlert alert = 2;
+   */
+  alert: FriendAlert;
+
+  /**
+   * @generated from field: bool on = 3;
+   */
+  on: boolean;
+};
+
+/**
+ * Describes the message workout.v1.SetFriendAlertRequest.
+ * Use `create(SetFriendAlertRequestSchema)` to create a new message.
+ */
+export const SetFriendAlertRequestSchema: GenMessage<SetFriendAlertRequest> = /*@__PURE__*/
+  messageDesc(file_workout_v1_group, 0);
+
+/**
+ * @generated from message workout.v1.SetFriendAlertResponse
+ */
+export type SetFriendAlertResponse = Message<"workout.v1.SetFriendAlertResponse"> & {
+};
+
+/**
+ * Describes the message workout.v1.SetFriendAlertResponse.
+ * Use `create(SetFriendAlertResponseSchema)` to create a new message.
+ */
+export const SetFriendAlertResponseSchema: GenMessage<SetFriendAlertResponse> = /*@__PURE__*/
+  messageDesc(file_workout_v1_group, 1);
 
 /**
  * @generated from message workout.v1.SetCanSuggestRequest
@@ -34,7 +74,7 @@ export type SetCanSuggestRequest = Message<"workout.v1.SetCanSuggestRequest"> & 
  * Use `create(SetCanSuggestRequestSchema)` to create a new message.
  */
 export const SetCanSuggestRequestSchema: GenMessage<SetCanSuggestRequest> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 0);
+  messageDesc(file_workout_v1_group, 2);
 
 /**
  * @generated from message workout.v1.SetCanSuggestResponse
@@ -47,7 +87,7 @@ export type SetCanSuggestResponse = Message<"workout.v1.SetCanSuggestResponse"> 
  * Use `create(SetCanSuggestResponseSchema)` to create a new message.
  */
 export const SetCanSuggestResponseSchema: GenMessage<SetCanSuggestResponse> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 1);
+  messageDesc(file_workout_v1_group, 3);
 
 /**
  * @generated from message workout.v1.SuggestWorkoutRequest
@@ -78,7 +118,7 @@ export type SuggestWorkoutRequest = Message<"workout.v1.SuggestWorkoutRequest"> 
  * Use `create(SuggestWorkoutRequestSchema)` to create a new message.
  */
 export const SuggestWorkoutRequestSchema: GenMessage<SuggestWorkoutRequest> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 2);
+  messageDesc(file_workout_v1_group, 4);
 
 /**
  * @generated from message workout.v1.SuggestWorkoutResponse
@@ -91,7 +131,7 @@ export type SuggestWorkoutResponse = Message<"workout.v1.SuggestWorkoutResponse"
  * Use `create(SuggestWorkoutResponseSchema)` to create a new message.
  */
 export const SuggestWorkoutResponseSchema: GenMessage<SuggestWorkoutResponse> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 3);
+  messageDesc(file_workout_v1_group, 5);
 
 /**
  * @generated from message workout.v1.JoinViaInviteRequest
@@ -110,7 +150,7 @@ export type JoinViaInviteRequest = Message<"workout.v1.JoinViaInviteRequest"> & 
  * Use `create(JoinViaInviteRequestSchema)` to create a new message.
  */
 export const JoinViaInviteRequestSchema: GenMessage<JoinViaInviteRequest> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 4);
+  messageDesc(file_workout_v1_group, 6);
 
 /**
  * @generated from message workout.v1.JoinViaInviteResponse
@@ -127,7 +167,7 @@ export type JoinViaInviteResponse = Message<"workout.v1.JoinViaInviteResponse"> 
  * Use `create(JoinViaInviteResponseSchema)` to create a new message.
  */
 export const JoinViaInviteResponseSchema: GenMessage<JoinViaInviteResponse> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 5);
+  messageDesc(file_workout_v1_group, 7);
 
 /**
  * @generated from message workout.v1.GetMyInviteTokenRequest
@@ -140,7 +180,7 @@ export type GetMyInviteTokenRequest = Message<"workout.v1.GetMyInviteTokenReques
  * Use `create(GetMyInviteTokenRequestSchema)` to create a new message.
  */
 export const GetMyInviteTokenRequestSchema: GenMessage<GetMyInviteTokenRequest> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 6);
+  messageDesc(file_workout_v1_group, 8);
 
 /**
  * @generated from message workout.v1.GetMyInviteTokenResponse
@@ -157,7 +197,7 @@ export type GetMyInviteTokenResponse = Message<"workout.v1.GetMyInviteTokenRespo
  * Use `create(GetMyInviteTokenResponseSchema)` to create a new message.
  */
 export const GetMyInviteTokenResponseSchema: GenMessage<GetMyInviteTokenResponse> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 7);
+  messageDesc(file_workout_v1_group, 9);
 
 /**
  * @generated from message workout.v1.LeaveCurrentSessionRequest
@@ -170,7 +210,7 @@ export type LeaveCurrentSessionRequest = Message<"workout.v1.LeaveCurrentSession
  * Use `create(LeaveCurrentSessionRequestSchema)` to create a new message.
  */
 export const LeaveCurrentSessionRequestSchema: GenMessage<LeaveCurrentSessionRequest> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 8);
+  messageDesc(file_workout_v1_group, 10);
 
 /**
  * @generated from message workout.v1.LeaveCurrentSessionResponse
@@ -183,7 +223,7 @@ export type LeaveCurrentSessionResponse = Message<"workout.v1.LeaveCurrentSessio
  * Use `create(LeaveCurrentSessionResponseSchema)` to create a new message.
  */
 export const LeaveCurrentSessionResponseSchema: GenMessage<LeaveCurrentSessionResponse> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 9);
+  messageDesc(file_workout_v1_group, 11);
 
 /**
  * @generated from message workout.v1.GetSessionRostersRequest
@@ -200,7 +240,7 @@ export type GetSessionRostersRequest = Message<"workout.v1.GetSessionRostersRequ
  * Use `create(GetSessionRostersRequestSchema)` to create a new message.
  */
 export const GetSessionRostersRequestSchema: GenMessage<GetSessionRostersRequest> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 10);
+  messageDesc(file_workout_v1_group, 12);
 
 /**
  * One roster per asked session the caller was in, in the order asked; a
@@ -220,7 +260,7 @@ export type GetSessionRostersResponse = Message<"workout.v1.GetSessionRostersRes
  * Use `create(GetSessionRostersResponseSchema)` to create a new message.
  */
 export const GetSessionRostersResponseSchema: GenMessage<GetSessionRostersResponse> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 11);
+  messageDesc(file_workout_v1_group, 13);
 
 /**
  * Everyone but the caller who was ever in a session, in the order they
@@ -245,7 +285,7 @@ export type SessionRoster = Message<"workout.v1.SessionRoster"> & {
  * Use `create(SessionRosterSchema)` to create a new message.
  */
 export const SessionRosterSchema: GenMessage<SessionRoster> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 12);
+  messageDesc(file_workout_v1_group, 14);
 
 /**
  * The caller's session as the server knows it: who else is in it. Where
@@ -272,7 +312,7 @@ export type Session = Message<"workout.v1.Session"> & {
  * Use `create(SessionSchema)` to create a new message.
  */
 export const SessionSchema: GenMessage<Session> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 13);
+  messageDesc(file_workout_v1_group, 15);
 
 /**
  * @generated from message workout.v1.SessionMember
@@ -304,7 +344,7 @@ export type SessionMember = Message<"workout.v1.SessionMember"> & {
  * Use `create(SessionMemberSchema)` to create a new message.
  */
 export const SessionMemberSchema: GenMessage<SessionMember> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 14);
+  messageDesc(file_workout_v1_group, 16);
 
 /**
  * A session partner's workout as the caller's own core folds it from their
@@ -380,7 +420,7 @@ export type ParticipantStatus = Message<"workout.v1.ParticipantStatus"> & {
  * Use `create(ParticipantStatusSchema)` to create a new message.
  */
 export const ParticipantStatusSchema: GenMessage<ParticipantStatus> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 15);
+  messageDesc(file_workout_v1_group, 17);
 
 /**
  * Someone the caller has shared at least one session with.
@@ -420,6 +460,13 @@ export type TrainingPartner = Message<"workout.v1.TrainingPartner"> & {
    * @generated from field: bool lets_me_suggest = 5;
    */
   letsMeSuggest: boolean;
+
+  /**
+   * What the caller is told of them.
+   *
+   * @generated from field: repeated workout.v1.FriendAlert alerts = 6;
+   */
+  alerts: FriendAlert[];
 };
 
 /**
@@ -427,7 +474,7 @@ export type TrainingPartner = Message<"workout.v1.TrainingPartner"> & {
  * Use `create(TrainingPartnerSchema)` to create a new message.
  */
 export const TrainingPartnerSchema: GenMessage<TrainingPartner> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 16);
+  messageDesc(file_workout_v1_group, 18);
 
 /**
  * @generated from message workout.v1.GetTrainingPartnersRequest
@@ -440,7 +487,7 @@ export type GetTrainingPartnersRequest = Message<"workout.v1.GetTrainingPartners
  * Use `create(GetTrainingPartnersRequestSchema)` to create a new message.
  */
 export const GetTrainingPartnersRequestSchema: GenMessage<GetTrainingPartnersRequest> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 17);
+  messageDesc(file_workout_v1_group, 19);
 
 /**
  * @generated from message workout.v1.GetTrainingPartnersResponse
@@ -457,7 +504,7 @@ export type GetTrainingPartnersResponse = Message<"workout.v1.GetTrainingPartner
  * Use `create(GetTrainingPartnersResponseSchema)` to create a new message.
  */
 export const GetTrainingPartnersResponseSchema: GenMessage<GetTrainingPartnersResponse> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 18);
+  messageDesc(file_workout_v1_group, 20);
 
 /**
  * @generated from message workout.v1.RequestJoinPartnerRequest
@@ -474,7 +521,7 @@ export type RequestJoinPartnerRequest = Message<"workout.v1.RequestJoinPartnerRe
  * Use `create(RequestJoinPartnerRequestSchema)` to create a new message.
  */
 export const RequestJoinPartnerRequestSchema: GenMessage<RequestJoinPartnerRequest> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 19);
+  messageDesc(file_workout_v1_group, 21);
 
 /**
  * @generated from message workout.v1.RequestJoinPartnerResponse
@@ -491,7 +538,7 @@ export type RequestJoinPartnerResponse = Message<"workout.v1.RequestJoinPartnerR
  * Use `create(RequestJoinPartnerResponseSchema)` to create a new message.
  */
 export const RequestJoinPartnerResponseSchema: GenMessage<RequestJoinPartnerResponse> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 20);
+  messageDesc(file_workout_v1_group, 22);
 
 /**
  * A pending "train together" request, shown to the recipient.
@@ -522,7 +569,7 @@ export type JoinRequest = Message<"workout.v1.JoinRequest"> & {
  * Use `create(JoinRequestSchema)` to create a new message.
  */
 export const JoinRequestSchema: GenMessage<JoinRequest> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 21);
+  messageDesc(file_workout_v1_group, 23);
 
 /**
  * @generated from message workout.v1.GetJoinRequestsRequest
@@ -535,7 +582,7 @@ export type GetJoinRequestsRequest = Message<"workout.v1.GetJoinRequestsRequest"
  * Use `create(GetJoinRequestsRequestSchema)` to create a new message.
  */
 export const GetJoinRequestsRequestSchema: GenMessage<GetJoinRequestsRequest> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 22);
+  messageDesc(file_workout_v1_group, 24);
 
 /**
  * @generated from message workout.v1.GetJoinRequestsResponse
@@ -552,7 +599,7 @@ export type GetJoinRequestsResponse = Message<"workout.v1.GetJoinRequestsRespons
  * Use `create(GetJoinRequestsResponseSchema)` to create a new message.
  */
 export const GetJoinRequestsResponseSchema: GenMessage<GetJoinRequestsResponse> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 23);
+  messageDesc(file_workout_v1_group, 25);
 
 /**
  * @generated from message workout.v1.RespondJoinRequestRequest
@@ -574,7 +621,7 @@ export type RespondJoinRequestRequest = Message<"workout.v1.RespondJoinRequestRe
  * Use `create(RespondJoinRequestRequestSchema)` to create a new message.
  */
 export const RespondJoinRequestRequestSchema: GenMessage<RespondJoinRequestRequest> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 24);
+  messageDesc(file_workout_v1_group, 26);
 
 /**
  * @generated from message workout.v1.RespondJoinRequestResponse
@@ -593,7 +640,32 @@ export type RespondJoinRequestResponse = Message<"workout.v1.RespondJoinRequestR
  * Use `create(RespondJoinRequestResponseSchema)` to create a new message.
  */
 export const RespondJoinRequestResponseSchema: GenMessage<RespondJoinRequestResponse> = /*@__PURE__*/
-  messageDesc(file_workout_v1_group, 25);
+  messageDesc(file_workout_v1_group, 27);
+
+/**
+ * What a person can be told of a friend.
+ *
+ * @generated from enum workout.v1.FriendAlert
+ */
+export enum FriendAlert {
+  /**
+   * @generated from enum value: FRIEND_ALERT_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * They start a workout.
+   *
+   * @generated from enum value: FRIEND_ALERT_STARTED = 1;
+   */
+  STARTED = 1,
+}
+
+/**
+ * Describes the enum workout.v1.FriendAlert.
+ */
+export const FriendAlertSchema: GenEnum<FriendAlert> = /*@__PURE__*/
+  enumDesc(file_workout_v1_group, 0);
 
 /**
  * @generated from service workout.v1.MultiplayerService
@@ -713,6 +785,18 @@ export const MultiplayerService: GenService<{
     methodKind: "unary";
     input: typeof SuggestWorkoutRequestSchema;
     output: typeof SuggestWorkoutResponseSchema;
+  },
+  /**
+   * Be told, or no longer, when a training partner does something: a
+   * notification on the caller's phones. Only someone the caller has
+   * trained with.
+   *
+   * @generated from rpc workout.v1.MultiplayerService.SetFriendAlert
+   */
+  setFriendAlert: {
+    methodKind: "unary";
+    input: typeof SetFriendAlertRequestSchema;
+    output: typeof SetFriendAlertResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_workout_v1_group, 0);

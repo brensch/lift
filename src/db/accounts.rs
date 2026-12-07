@@ -92,6 +92,7 @@ impl ServerDb {
         }
         let live: Vec<Event> = taken.iter().map(|e| (**e).clone()).collect();
         crate::discord::events_taken(self, user_id, &live);
+        crate::push::events_taken(self, user_id, &live);
         self.notify(
             Topic::User(user_id.to_string()),
             Change::Live(live.as_slice().into()),
