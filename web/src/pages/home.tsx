@@ -144,7 +144,7 @@ export function HomePage() {
 
       {/* Screenshots — the store slides, same captions */}
       {screenshots.length > 0 && (
-        <section className="border-y border-border/50 bg-surface/30 py-20">
+        <section className="mt-16 border-y border-border/50 bg-surface/30 py-20">
           <div className="max-w-5xl mx-auto px-5">
             <Reveal>
               <h2 className="font-display text-3xl md:text-4xl font-bold tracking-tight m-0 mb-10">
@@ -168,6 +168,16 @@ export function HomePage() {
                   key={s.src}
                   className="snap-start shrink-0 w-[260px] sm:w-[300px] m-0 flex flex-col"
                 >
+                  <figcaption className="mb-5">
+                    <h3 className="font-display font-bold text-2xl md:text-3xl tracking-tight m-0">
+                      {s.title}
+                    </h3>
+                    {s.subtitle && (
+                      <p className="text-base text-muted leading-relaxed mt-1.5 mb-0">
+                        {s.subtitle}
+                      </p>
+                    )}
+                  </figcaption>
                   {s.device === "watch" ? (
                     // A round Wear OS capture: no phone frame, centred in
                     // the height the phone slides take.
@@ -189,12 +199,6 @@ export function HomePage() {
                       />
                     </div>
                   )}
-                  <figcaption className="mt-5">
-                    <h3 className="font-display font-bold text-lg tracking-tight m-0">{s.title}</h3>
-                    {s.subtitle && (
-                      <p className="text-sm text-muted leading-relaxed mt-1 mb-0">{s.subtitle}</p>
-                    )}
-                  </figcaption>
                 </figure>
               ))}
             </div>
