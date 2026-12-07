@@ -127,7 +127,7 @@ def push(publisher, package: str, edit_id: str, listing: dict, skip_images: bool
                 "language": language,
                 "title": listing["name"].strip(),
                 "shortDescription": play_short_description(listing),
-                "fullDescription": compose_description(listing, promo=True),
+                "fullDescription": compose_description(listing),
             },
         ).execute()
         if skip_images:
