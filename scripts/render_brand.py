@@ -138,21 +138,29 @@ def set_circle(kind: str, cx: float, cy: float, r: float, reps: str) -> str:
     )
 
 
-# How far in from each side of the feature graphic anything but background
-# starts: Play's widest crop keeps the middle ~70%.
-SAFE = 170
+# Play's cutoff zones on the feature graphic: the outer 15% of each side,
+# as the red bands in the Play Console help's example show them ("Add
+# preview assets to showcase your app", Feature graphic: 61 of 406 px each
+# side, 30 of 198 top and bottom). Only background goes in them; the name,
+# the tagline, the circles and the band's words stay in the box inside.
+SAFE_X = round(1024 * 0.15)  # 154
+SAFE_Y = round(500 * 0.15)  # 75
 
 
 def feature_graphic() -> str:
     """The app's status box blown up: the name and the listing's tagline over
     a strip of set circles, then the orange LIFTING band with its clock.
 
-    Play crops the sides of the feature graphic where it shows it wider than
-    it is tall, so everything but the background stays in the middle, SAFE
-    in from each side; the strips and the band run edge to edge."""
+    Everything that matters sits inside Play's safe box (SAFE_X, SAFE_Y in
+    from the edges); the ground, the strip and the band run on to the edges
+    as background."""
     tagline = yaml.safe_load(LISTING.read_text(encoding="utf-8"))["tagline"]
-    band_h, strip_h = 118, 96
-    band_y = 500 - band_h
+    bottom = 500 - SAFE_Y
+    # The band: its words centred in the part of it inside the safe box.
+    band_y = bottom - 90
+    band_mid = (band_y + bottom) / 2
+    # The strip of circles above it.
+    strip_h = 76
     strip_y = band_y - strip_h
     r = strip_h / 3
     gap = r * 0.62
@@ -163,23 +171,27 @@ def feature_graphic() -> str:
         set_circle(kind, first + i * (2 * r + gap), strip_y + strip_h / 2, r, reps)
         for i, (kind, reps) in enumerate(sets)
     )
-    word_size = 115
+    # The name and the tagline, centred between the top of the box and the strip.
+    word_size = 96
+    tag_size = 26
+    block = word_size * 0.72 + 18 + tag_size * 0.72
+    top = SAFE_Y + (strip_y - SAFE_Y - block) / 2
+    word_y = top + word_size * 0.72
+    tag_y = word_y + 18 + tag_size * 0.72 + 6
     word_x = (1024 - 7 * word_size * 0.62) / 2
-    word_y = (strip_y - 1) / 2 - 22 + word_size * 0.33 + 12
-    band_mid = band_y + band_h / 2 + 1
     centred = 'dominant-baseline="central"'
     return f"""<rect width="1024" height="500" fill="{GROUND}"/>
 {wordmark(word_x, word_y, word_size, INK)}
-<text x="512" y="{word_y + 52:.1f}" style="{GROTESK};font-size:30px" fill="{MUTED}"
+<text x="512" y="{tag_y:.1f}" style="{GROTESK};font-size:{tag_size}px" fill="{MUTED}"
  text-anchor="middle">{escape(tagline)}</text>
 <rect y="{strip_y - 1}" width="1024" height="1" fill="{HAIRLINE}"/>
 <rect y="{strip_y}" width="1024" height="{strip_h}" fill="{PANEL}"/>
 {circles}
 <rect y="{band_y - 1}" width="1024" height="1" fill="{HAIRLINE}"/>
-<rect y="{band_y}" width="1024" height="{band_h}" fill="{SIGNAL}"/>
-<text x="{SAFE}" y="{band_mid:.1f}" style="{MONO};font-size:40px;letter-spacing:1px" fill="{INK}"
- {centred}>LIFTING</text>
-<text x="{1024 - SAFE}" y="{band_mid + 2:.1f}" style="{MONO};font-size:85px" fill="{INK}"
+<rect y="{band_y}" width="1024" height="{500 - band_y}" fill="{SIGNAL}"/>
+<text x="{SAFE_X + 8}" y="{band_mid:.1f}" style="{MONO};font-size:34px;letter-spacing:1px"
+ fill="{INK}" {centred}>LIFTING</text>
+<text x="{1024 - SAFE_X - 8}" y="{band_mid + 2:.1f}" style="{MONO};font-size:70px" fill="{INK}"
  text-anchor="end" {centred}>0:42</text>"""
 
 
