@@ -7,7 +7,6 @@ import { formatReleaseDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CONTENT, site } from "@/content";
 import { FeatureArt } from "@/components/feature-art";
-import { MuscleTracker } from "@/components/muscle-tracker";
 import { BotChat } from "@/components/bot-chat";
 import { ScrollStrip } from "@/components/scroll-strip";
 
@@ -214,15 +213,18 @@ export function HomePage() {
         </section>
       )}
 
-      {/* About — the opening of the store description, beside the real thing */}
-      <section className="max-w-5xl mx-auto px-5 py-24 w-full grid grid-cols-1 md:grid-cols-[1fr_22rem] gap-12 items-center">
+      {/* About — the opening of the store description */}
+      <section className="max-w-3xl mx-auto px-5 py-24 w-full">
         <Reveal>
+          <h2 className="font-display text-3xl md:text-5xl font-bold tracking-tight m-0 mb-8">
+            {site("about_heading")}
+          </h2>
           {about.map((p, i) => {
             // A paragraph of "- " lines is a list, as the stores show it.
             const lines = p.split("\n").map((l) => l.trim());
             if (lines.every((l) => l.startsWith("- "))) {
               return (
-                <ul key={i} className="mt-6 mb-0 pl-5 text-lg text-muted leading-relaxed list-disc">
+                <ul key={i} className="mt-6 mb-0 pl-5 text-lg leading-relaxed list-disc">
                   {lines.map((l) => (
                     <li key={l} className="mt-2">
                       {l.slice(2)}
@@ -232,24 +234,16 @@ export function HomePage() {
               );
             }
             return (
-              <p
-                key={i}
-                className={cn(
-                  "leading-relaxed m-0",
-                  i === 0 ? "text-lg" : "mt-6 text-lg text-muted",
-                )}
-              >
+              <p key={i} className={cn("text-lg leading-relaxed m-0", i > 0 && "mt-6")}>
                 {p}
               </p>
             );
           })}
         </Reveal>
-        <Reveal delay={120} className="w-full max-w-sm mx-auto">
-          <MuscleTracker />
-        </Reveal>
       </section>
 
       {/* The bot: connect it, and it writes the programme */}
+      <div className="border-t border-border/50" />
       <section className="max-w-5xl mx-auto px-5 py-24 w-full grid grid-cols-1 md:grid-cols-[1fr_1.15fr] gap-12 items-center">
         <Reveal>
           <Eyebrow>{site("bot_eyebrow")}</Eyebrow>
