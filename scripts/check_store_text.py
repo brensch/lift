@@ -21,7 +21,8 @@ LIMITS = {
     "name": (30, "both"),
     # Not a store field: the website's byline. 40 keeps it one short line.
     "tagline": (40, "website"),
-    "tagline_apple": (30, "App Store subtitle, feature graphic byline"),
+    "tagline_apple": (30, "App Store subtitle"),
+    "feature_byline": (30, "feature graphic byline"),
     "promotional_text": (170, "App Store promo, Play one-liner (80)"),
     "keywords": (100, "App Store"),
     "about": (3000, "both, opens the description"),
@@ -30,7 +31,7 @@ LIMITS = {
 DESCRIPTION_LIMIT = 4000
 PLAY_SHORT_LIMIT = 80
 # Apple rejects a price in the name or subtitle, "free" included (2.3.7).
-APP_STORE_PRICE_FREE = ("name", "tagline_apple")
+APP_STORE_PRICE_FREE = ("name", "tagline_apple", "feature_byline")
 PRICE_WORDS = ("free", "price", "discount", "sale", "$", "cheap")
 
 
