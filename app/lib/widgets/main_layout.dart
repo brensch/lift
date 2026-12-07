@@ -47,103 +47,117 @@ class MainLayout extends StatelessWidget {
       endDrawerEnableOpenDragGesture: false,
       endDrawer: Drawer(
         child: SafeArea(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // You, and your totals. Tap to edit your profile.
-              MenuProfile(
-                onEditProfile: () => open('/settings/profile-marker'),
-              ),
-              const MenuLifetime(),
-              // The pages, as rows like every other list in the app (the
-              // Settings page's): an icon, the name, a line under each.
-              FlatRow(
-                icon: AppIcons.progress,
-                large: true,
-                label: copy.menu.progress,
-                onTap: () => open('/progress'),
-              ),
-              FlatRow(
-                icon: AppIcons.history,
-                large: true,
-                label: copy.menu.history,
-                onTap: () => open('/history'),
-              ),
-              FlatRow(
-                icon: AppIcons.maths,
-                large: true,
-                label: copy.menu.programme,
-                onTap: () => open('/program'),
-              ),
-              FlatRow(
-                icon: AppIcons.bot,
-                large: true,
-                label: copy.menu.connectAi,
-                onTap: () => open('/connect-ai'),
-              ),
-              FlatRow(
-                icon: AppIcons.download,
-                large: true,
-                label: copy.menu.importExport,
-                onTap: () => open('/data'),
-              ),
-              FlatRow(
-                icon: AppIcons.debug,
-                large: true,
-                label: copy.menu.reportBug,
-                onTap: () => open('/report-bug'),
-              ),
-              const Spacer(),
-              // Settings as one more row along the bottom, and logging out
-              // in the corner beside it: red, and it asks before it does it.
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border(
-                    top: BorderSide(color: context.tokens.hairline),
-                  ),
-                ),
+          // The menu, then Settings along the bottom; on a screen too short
+          // for both, the whole menu scrolls.
+          child: LayoutBuilder(
+            builder: (context, box) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: box.maxHeight),
                 child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(
-                          child: FlatRow(
-                            icon: AppIcons.settings,
-                            large: true,
-                            label: copy.menu.settings,
-                            onTap: () => open('/settings'),
-                          ),
+                        // You, and your totals. Tap to edit your profile.
+                        MenuProfile(
+                          onEditProfile: () => open('/settings/profile-marker'),
                         ),
-                        IconButton(
-                          tooltip: copy.menu.logout,
-                          onPressed: () async {
-                            final sure = await confirmDialog(
-                              context,
-                              title: copy.menu.logoutTitle,
-                              body: copy.menu.logoutBody,
-                              confirm: copy.menu.logout,
-                              cancel: copy.menu.logoutCancel,
-                              destructive: true,
-                            );
-                            if (!sure || !context.mounted) return;
-                            Navigator.pop(context);
-                            authProvider.logout();
-                            context.go('/login');
-                          },
-                          icon: Icon(
-                            AppIcons.logout,
-                            size: context.tokens.size.titleLg,
-                            color: colorScheme.error,
-                          ),
+                        const MenuLifetime(),
+                        // The pages, as rows like every other list in the app (the
+                        // Settings page's): an icon, the name, a line under each.
+                        FlatRow(
+                          icon: AppIcons.progress,
+                          large: true,
+                          label: copy.menu.progress,
+                          onTap: () => open('/progress'),
+                        ),
+                        FlatRow(
+                          icon: AppIcons.history,
+                          large: true,
+                          label: copy.menu.history,
+                          onTap: () => open('/history'),
+                        ),
+                        FlatRow(
+                          icon: AppIcons.maths,
+                          large: true,
+                          label: copy.menu.programme,
+                          onTap: () => open('/program'),
+                        ),
+                        FlatRow(
+                          icon: AppIcons.bot,
+                          large: true,
+                          label: copy.menu.connectAi,
+                          onTap: () => open('/connect-ai'),
+                        ),
+                        FlatRow(
+                          icon: AppIcons.download,
+                          large: true,
+                          label: copy.menu.importExport,
+                          onTap: () => open('/data'),
+                        ),
+                        FlatRow(
+                          icon: AppIcons.debug,
+                          large: true,
+                          label: copy.menu.reportBug,
+                          onTap: () => open('/report-bug'),
                         ),
                       ],
                     ),
-                    _VersionLine(onTap: () => open('/build-info')),
+                    // Settings as one more row along the bottom, and logging out
+                    // in the corner beside it: red, and it asks before it does it.
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border(
+                          top: BorderSide(color: context.tokens.hairline),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: FlatRow(
+                                  icon: AppIcons.settings,
+                                  large: true,
+                                  label: copy.menu.settings,
+                                  onTap: () => open('/settings'),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: copy.menu.logout,
+                                onPressed: () async {
+                                  final sure = await confirmDialog(
+                                    context,
+                                    title: copy.menu.logoutTitle,
+                                    body: copy.menu.logoutBody,
+                                    confirm: copy.menu.logout,
+                                    cancel: copy.menu.logoutCancel,
+                                    destructive: true,
+                                  );
+                                  if (!sure || !context.mounted) return;
+                                  Navigator.pop(context);
+                                  authProvider.logout();
+                                  context.go('/login');
+                                },
+                                icon: Icon(
+                                  AppIcons.logout,
+                                  size: context.tokens.size.titleLg,
+                                  color: colorScheme.error,
+                                ),
+                              ),
+                            ],
+                          ),
+                          _VersionLine(onTap: () => open('/build-info')),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),
