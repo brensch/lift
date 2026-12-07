@@ -3,3 +3,4 @@
 - The motivation pop-up is just the quote now, with a "Thanks" button to close it.
 - In the menu, your lifetime workouts, time (now as hours:minutes, like 385:53h) and calories are all the same size and a little lighter.
 - New typefaces: DM Sans for words and DM Mono for numbers, in the app, on both watches and on the website, and every weight, rep count and time is now in the numbers face.
+- The website has no Routines page any more, and its privacy and delete-account pages are laid out like the rest of the site and the app.

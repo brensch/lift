@@ -2,8 +2,6 @@
 // site can never drift from the store listing. Nothing is parsed out of
 // prose: the YAML holds typed pieces and this passes them through.
 //   store/listing.yaml           -> src/generated/content.json
-//   templates/library.yaml       -> content.json (library, the /routines page)
-//   core/programs/default.json   -> content.json (exerciseNames, for the library)
 //   changes/<version>.md         -> content.json (changelog)
 //   store/screenshots/raw/*.png  -> public/generated/screens/
 //   store/screenshots/features/  -> public/generated/features/ (the "Much
@@ -25,8 +23,6 @@ const web = resolve(here, "..");
 
 const listing = parse(readFileSync(resolve(repo, "store/listing.yaml"), "utf8"));
 
-// The template library, as the core embeds it. Exercises are the built-in
-// program's keys; the page names them from core/programs/default.json.
 // A feature's picture, as the store framer names it
 // (scripts/frame_store_screenshots.py, feature_slug).
 const featureSlug = (label) =>
@@ -35,21 +31,6 @@ const featureSlug = (label) =>
     .replace(/[^a-z0-9]/g, "_")
     .replace(/^_+|_+$/g, "");
 const features = listing.other_features?.items ?? [];
-
-const libraryYaml = parse(readFileSync(resolve(repo, "templates/library.yaml"), "utf8"));
-const library = {
-  groups: (libraryYaml.groups ?? []).map((g) => ({ key: String(g.key), label: String(g.label) })),
-  templates: (libraryYaml.templates ?? []).map((t) => ({
-    id: String(t.id),
-    name: String(t.name),
-    group: String(t.group),
-    blurb: String(t.blurb ?? ""),
-    isDefault: t.default === true,
-    exercises: (t.exercises ?? []).map(String),
-  })),
-};
-const builtin = JSON.parse(readFileSync(resolve(repo, "core/programs/default.json"), "utf8"));
-const exerciseNames = Object.fromEntries(builtin.exercises.map((e) => [e.key, e.name]));
 
 // The change log: every release and everything that changed in it, newest
 // first (changes/<version>.md: its date, then one `- ` line per change; see
@@ -125,8 +106,6 @@ const content = {
     device: s.device ?? "phone",
   })),
   changelog,
-  library,
-  exerciseNames,
 };
 
 mkdirSync(resolve(web, "src/generated"), { recursive: true });
@@ -162,5 +141,5 @@ const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
 writeFileSync(resolve(gen, "favicon.svg"), favicon);
 copyFileSync(resolve(repo, "marketing/feature_graphic.png"), resolve(gen, "og.png"));
 console.log(
-  `synced listing (${content.screenshots.length} slides, ${changelog.length} releases, latest ${changelog[0]?.version ?? "none"}, ${library.templates.length} library templates) into web/src/generated + web/public/generated`,
+  `synced listing (${content.screenshots.length} slides, ${changelog.length} releases, latest ${changelog[0]?.version ?? "none"}) into web/src/generated + web/public/generated`,
 );
