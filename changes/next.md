@@ -1,0 +1,1 @@
+- A lift you set by hand now says "You set this on" the day, instead of "Your numbers, from".

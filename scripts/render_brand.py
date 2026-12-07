@@ -30,6 +30,8 @@ FONTS = ROOT / "app" / "assets" / "google_fonts"
 ICON = ROOT / "marketing" / "icon.png"
 FEATURE = ROOT / "marketing" / "feature_graphic.png"
 LISTING = ROOT / "store" / "listing.yaml"
+# The workout screen the feature graphic shows: the store's "Track workouts" shot.
+PHONE_SHOT = ROOT / "store" / "screenshots" / "raw" / "store_solo.png"
 
 # The app's palette.
 GROUND = "#DBDAD2"
@@ -120,24 +122,6 @@ def wordmark(x: float, y: float, size: float, fill: str) -> str:
     return "".join(letters)
 
 
-def set_circle(kind: str, cx: float, cy: float, r: float, reps: str) -> str:
-    """One of the app's set circles, as the status box draws it."""
-    look = {
-        "done": (INK, None, PANEL),
-        "short": (EFFORT, None, INK),
-        "lifting": (SIGNAL, None, INK),
-        "to_go": ("none", OUTLINE, MUTED),
-    }
-    fill, ring, ink = look[kind]
-    stroke = f' stroke="{ring}" stroke-width="2"' if ring else ""
-    radius = r - 1 if ring else r
-    return (
-        f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{radius:.1f}" fill="{fill}"{stroke}/>'
-        f'<text x="{cx:.1f}" y="{cy + 1:.1f}" style="{MONO};font-size:{r * 0.95:.1f}px" '
-        f'fill="{ink}" text-anchor="middle" dominant-baseline="central">{reps}</text>'
-    )
-
-
 # Play's cutoff zones on the feature graphic: the outer 15% of each side,
 # as the red bands in the Play Console help's example show them ("Add
 # preview assets to showcase your app", Feature graphic: 61 of 406 px each
@@ -147,58 +131,87 @@ SAFE_X = round(1024 * 0.15)  # 154
 SAFE_Y = round(500 * 0.15)  # 75
 
 
-def feature_graphic() -> str:
-    """The app's status box blown up: the name and the listing's tagline over
-    a strip of set circles, then the orange LIFTING band with its clock.
+# The phone's screen on the feature graphic, in pixels: the capture is
+# scaled to exactly this before it goes in (see resized()), so nothing in it
+# is scaled again when the graphic is drawn.
+SCREEN_W = 300
+SCREEN_H = round(SCREEN_W * 2337 / 1080)
 
-    Everything that matters sits inside Play's safe box (SAFE_X, SAFE_Y in
-    from the edges); the ground, the strip and the band run on to the edges
-    as background."""
-    tagline = yaml.safe_load(LISTING.read_text(encoding="utf-8"))["tagline"]
-    bottom = 500 - SAFE_Y
-    # The band: its words centred in the part of it inside the safe box.
-    band_y = bottom - 90
-    band_mid = (band_y + bottom) / 2
-    # The strip of circles above it.
-    strip_h = 76
-    strip_y = band_y - strip_h
-    r = strip_h / 3
-    gap = r * 0.62
-    sets = [("done", "5"), ("done", "5"), ("short", "4"), ("lifting", "5"), ("to_go", "5")]
-    row = len(sets) * 2 * r + (len(sets) - 1) * gap
-    first = (1024 - row) / 2 + r
-    circles = "".join(
-        set_circle(kind, first + i * (2 * r + gap), strip_y + strip_h / 2, r, reps)
-        for i, (kind, reps) in enumerate(sets)
+
+def resized(browser, path: Path, width: int, height: int) -> str:
+    """[path] scaled to width x height with the browser's high-quality
+    resampling, as a data: URL. Left to an <image> at 1:1 the capture would
+    be scaled down with the plain filter, which leaves its text soft."""
+    pg = browser.new_page()
+    url = pg.evaluate(
+        """async ([src, w, h]) => {
+            const blob = await (await fetch(src)).blob();
+            const bitmap = await createImageBitmap(blob,
+                {resizeWidth: w, resizeHeight: h, resizeQuality: "high"});
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext("2d").drawImage(bitmap, 0, 0);
+            return canvas.toDataURL("image/png");
+        }""",
+        [f"data:image/png;base64,{base64.b64encode(path.read_bytes()).decode()}", width, height],
     )
-    # The name and the tagline, centred between the top of the box and the strip.
-    word_size = 96
-    tag_size = 26
-    block = word_size * 0.72 + 18 + tag_size * 0.72
-    top = SAFE_Y + (strip_y - SAFE_Y - block) / 2
-    word_y = top + word_size * 0.72
-    tag_y = word_y + 18 + tag_size * 0.72 + 6
-    word_x = (1024 - 7 * word_size * 0.62) / 2
-    centred = 'dominant-baseline="central"'
-    return f"""<rect width="1024" height="500" fill="{GROUND}"/>
-{wordmark(word_x, word_y, word_size, INK)}
-<text x="512" y="{tag_y:.1f}" style="{GROTESK};font-size:{tag_size}px" fill="{MUTED}"
- text-anchor="middle">{escape(tagline)}</text>
-<rect y="{strip_y - 1}" width="1024" height="1" fill="{HAIRLINE}"/>
-<rect y="{strip_y}" width="1024" height="{strip_h}" fill="{PANEL}"/>
-{circles}
-<rect y="{band_y - 1}" width="1024" height="1" fill="{HAIRLINE}"/>
+    pg.close()
+    return url
+
+
+def feature_graphic(screen: str) -> str:
+    """The name and the tagline on the left over an orange band with the
+    promotional text; on the right a phone with the app's workout screen
+    ([screen], SCREEN_W x SCREEN_H), running off the bottom edge.
+
+    The words and the phone's top sit inside Play's safe box (SAFE_X, SAFE_Y
+    in from the edges); the ground, the band and the rest of the phone run
+    on into the cutoff zones."""
+    listing = yaml.safe_load(LISTING.read_text(encoding="utf-8"))
+    tagline, promo = listing["tagline"], listing["promotional_text"]
+    band_y = 330
+    bezel = 10
+    phone_w = SCREEN_W + 2 * bezel
+    phone_x = 1024 - SAFE_X - phone_w
+    phone_y = SAFE_Y
+    screen_x, screen_y = phone_x + bezel, phone_y + bezel
+    word_size = 84
+    word_y = 178
+    # The promotional text in two lines, split at the space nearest its
+    # middle, so it stays left of the phone; centred in the band's part
+    # inside the safe box.
+    words = promo.split()
+    cut = min(range(1, len(words)), key=lambda i: abs(len(" ".join(words[:i])) - len(promo) / 2))
+    promo_lines = (" ".join(words[:cut]), " ".join(words[cut:]))
+    promo_mid = (band_y + 500 - SAFE_Y) / 2
+    return f"""<defs>
+<clipPath id="screen"><rect x="{screen_x}" y="{screen_y}" width="{SCREEN_W}"
+ height="{SCREEN_H}" rx="30"/></clipPath>
+<filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+<feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="{INK}" flood-opacity="0.28"/>
+</filter>
+</defs>
+<rect width="1024" height="500" fill="{GROUND}"/>
 <rect y="{band_y}" width="1024" height="{500 - band_y}" fill="{SIGNAL}"/>
-<text x="{SAFE_X + 8}" y="{band_mid:.1f}" style="{MONO};font-size:34px;letter-spacing:1px"
- fill="{INK}" {centred}>LIFTING</text>
-<text x="{1024 - SAFE_X - 8}" y="{band_mid + 2:.1f}" style="{MONO};font-size:70px" fill="{INK}"
- text-anchor="end" {centred}>0:42</text>"""
+{wordmark(SAFE_X + 2, word_y, word_size, INK)}
+<text x="{SAFE_X}" y="{word_y + 66}" style="{GROTESK};font-size:34px;font-weight:700"
+ fill="{INK}">{escape(tagline)}</text>
+<text x="{SAFE_X}" y="{promo_mid - 19:.1f}" style="{GROTESK};font-size:30px;font-weight:700"
+ fill="{INK}" dominant-baseline="central">{escape(promo_lines[0])}</text>
+<text x="{SAFE_X}" y="{promo_mid + 19:.1f}" style="{GROTESK};font-size:30px;font-weight:700"
+ fill="{INK}" dominant-baseline="central">{escape(promo_lines[1])}</text>
+<rect x="{phone_x}" y="{phone_y}" width="{phone_w}" height="{SCREEN_H + 2 * bezel}"
+ rx="38" fill="{PANEL}" stroke="{HAIRLINE}" stroke-width="1.5" filter="url(#shadow)"/>
+<image href="{screen}" x="{screen_x}" y="{screen_y}" width="{SCREEN_W}" height="{SCREEN_H}"
+ clip-path="url(#screen)"/>"""
 
 
 def render() -> list[Path]:
-    jobs = [(ICON, 1024, 1024, icon()), (FEATURE, 1024, 500, feature_graphic())]
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
+        screen = resized(browser, PHONE_SHOT, SCREEN_W, SCREEN_H)
+        jobs = [(ICON, 1024, 1024, icon()), (FEATURE, 1024, 500, feature_graphic(screen))]
         for out, width, height, body in jobs:
             pg = browser.new_page(
                 viewport={"width": width, "height": height}, device_scale_factor=1
@@ -210,7 +223,7 @@ def render() -> list[Path]:
             pg.close()
             print(f"wrote {out.relative_to(ROOT)}")
         browser.close()
-    return [job[0] for job in jobs]
+    return [ICON, FEATURE]
 
 
 if __name__ == "__main__":

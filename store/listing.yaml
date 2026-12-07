@@ -171,10 +171,12 @@ screenshots:
     title: Schlift
     words: [Lifts., Tracking., Hugeness., Yapping.]
   - file: store_solo.png
-    title: Simple UI
+    title: Track workouts
     fit: whole
   - file: store_home.png
-    title: Track what's sore
+    title: Track soreness
+  - file: store_progress.png
+    title: Track progress
   - file: store_workouts.png
     title: Unlimited routines
   - file: wear_01_active_set.png
@@ -209,9 +211,6 @@ screenshots:
           **Day 3:** Squats, Sumo Deadlifts
 
           It's on your phone now. 🏋️
-  - file: store_together.png
-    title: Train together
-    fit: whole
   # A grid of features, each a part of a capture: `region`, one the capture
   # measured (store/scenes.yaml's `regions`), or `crop` (left, top, right,
   # bottom as shares of the capture), fitted whole into its tile.

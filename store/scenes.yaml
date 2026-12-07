@@ -16,45 +16,49 @@ accounts:
     rotation: [butt_stuff, legs, push, pull]
     reserves: [arms, shoulders, chest, back, core]
 
-  # The same lifter alone, on the second working set of squats: warmups
-  # (four) and the first working set done, the next set started 6 s ago.
+  # Two years of the big lifts, for the progress slide.
+  - name: demo-progress
+    rotation: [stronglifts_a, stronglifts_b]
+    weeks: 104
+
+  # A lifter two years in, alone, on the second working set of squats in a
+  # three-lift workout: warmups (four) and the first working set done, the
+  # next set started 6 s ago. Strong enough that the app plans the squat
+  # at a weight with plates to work out (255 lb).
   - name: demo-solo
-    rotation: [butt_stuff, legs, push, pull]
-    reserves: [arms, shoulders, chest, back, core]
-    # A squat with plates enough to work out: 245 lb.
-    set_lifts:
-      - {exercise: squat, weight: 245, reps: 5}
+    rotation: [big_three, stronglifts_a, stronglifts_b]
+    weeks: 104
+    strength: 0.36
     live:
-      workout: legs
+      workout: big_three
       sets_done: 5
       lifting_for_seconds: 6
 
-  # The same lifter mid-session with two friends: their first two
-  # exercises done, resting.
+  # The same lifter mid-session with two friends: squats done, resting
+  # into the bench.
   - name: demo-group
-    rotation: [butt_stuff, legs, push, pull]
-    reserves: [arms, shoulders, chest, back, core]
+    rotation: [big_three, stronglifts_a, stronglifts_b]
     live:
-      workout: butt_stuff
-      sets_done: 10
+      workout: big_three
+      sets_done: 8
     together: [jess, marco]
 
   - name: jess
     emoji: "🍑"
     colour: "#C855BC"
-    rotation: [legs]
+    rotation: [stronglifts_b]
     weeks: 8
     live:
-      workout: legs
+      workout: stronglifts_b
       sets_done: 6
 
   - name: marco
     emoji: "🐻"
     colour: "#2E9FC0"
-    rotation: [push]
+    rotation: [stronglifts_a]
     weeks: 8
     live:
-      workout: push
+      workout: stronglifts_a
       sets_done: 6
 
 # Each shot: the account it is signed in as, then where it goes:
@@ -76,10 +80,10 @@ shots:
     account: demo
     route: /
   - name: progress
-    account: demo
+    account: demo-progress
     route: /progress
   - name: one_rep_max
-    account: demo
+    account: demo-progress
     route: /exercise/squat
     scroll_to: estimated max
     regions:

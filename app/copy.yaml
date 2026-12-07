@@ -436,7 +436,9 @@ plan:
     time_off: "{days} days off. Max cut to {max}."
     first_time: "First time. The ramp finds your max."
     first_time_bodyweight: "First time. Bottom of the range."
-    user_set: "Your numbers, from {date}."
+    # The lift's weight and reps were typed in with the pencil on {date},
+    # so the plan uses them as they are. Placeholder.
+    user_set: "You set this on {date}."
     # A lift on a progression the program sets out (linear, double, a
     # cycle, a formula), and the program's own note on it. Empty notes
     # show nothing.
