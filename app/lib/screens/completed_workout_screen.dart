@@ -21,7 +21,6 @@ import '../services/workout_service.dart';
 import '../widgets/common/flat.dart';
 import '../services/error_modal_service.dart';
 import '../widgets/common/quiet_link.dart';
-import '../widgets/common/transition_done.dart';
 import '../widgets/dialogs/discard_workout_dialog.dart';
 import '../widgets/heart_rate/heart_rate_chart.dart';
 import '../widgets/set_log.dart';
@@ -202,10 +201,6 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
     try {
       _loadError = null;
       final data = await loadCompletedWorkout(service, widget.workoutId);
-      // The page fills in once it has slid in: building it all mid-slide
-      // drops the transition's frames.
-      final route = mounted ? ModalRoute.of(context) : null;
-      if (route != null) await transitionDone(route);
       if (!mounted) return;
       setState(() => _show(data));
       unawaited(_loadHeartRate());
