@@ -282,7 +282,7 @@ class _MenuLifetimeState extends State<MenuLifetime> {
           ),
           child: shared([
             (copy.menu.workouts, show((x) => x.workouts, (v) => '$v')),
-            (copy.menu.time, show((x) => x.seconds, formatDurationSummary)),
+            (copy.menu.time, show((x) => x.seconds, formatHoursMinutes)),
           ]),
         ),
         row([cell(copy.menu.calories, show((x) => x.kcal, _kcal), last: true)]),
