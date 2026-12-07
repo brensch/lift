@@ -184,12 +184,16 @@ screenshots:
           **Day 3:** Squats, Hip Abduction
 
           Consistency is key! 💪
-      - you: great. i'm about to start working please watch my progress and tell me how i'm going
+      - you: actually i don't have machines in my gym make it all squat rack
       - tool: Used Schlift
       - bot: |-
-          Absolutely! I'm watching your workout in Schlift. 👀
+          Good call! I've updated your **Glute Builder** so it's all squat rack:
 
-          **Hip Thrust:** 3 × 10 at 135 lb, every rep done. You're crushing it! 🔥
+          **Day 1:** Hip Thrusts, RDLs
+          **Day 2:** Split Squats, Good Mornings
+          **Day 3:** Squats, Sumo Deadlifts
+
+          It's on your phone now. 🏋️
   - file: store_together.png
     title: Train together
     fit: whole
