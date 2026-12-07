@@ -85,9 +85,8 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
 
 export function HomePage() {
   const { testimonials, otherFeatures, screenshots, changelog, botDemo } = CONTENT;
-  // The description's first paragraph is the pitch: the hero says it, the
-  // about section says the rest.
-  const [pitch, ...about] = CONTENT.about;
+  // The store description's opening, whole: the about section says it.
+  const about = CONTENT.about;
   const latest = changelog[0];
 
   return (
@@ -118,13 +117,6 @@ export function HomePage() {
             style={{ animation: "fade-in 0.8s ease-out 0.38s forwards" }}
           >
             {CONTENT.promotionalText}
-          </p>
-
-          <p
-            className="mt-4 text-lg md:text-xl text-muted max-w-xl leading-relaxed opacity-0"
-            style={{ animation: "fade-in 0.8s ease-out 0.45s forwards" }}
-          >
-            {pitch}
           </p>
 
           <div
@@ -239,19 +231,34 @@ export function HomePage() {
       {/* About — the opening of the store description, beside the real thing */}
       <section className="max-w-5xl mx-auto px-5 py-24 w-full grid grid-cols-1 md:grid-cols-[1fr_22rem] gap-12 items-center">
         <Reveal>
-          {about.map((p, i) => (
-            <p
-              key={i}
-              className={cn(
-                "leading-relaxed m-0",
-                i === 0
-                  ? "font-display text-2xl md:text-3xl font-bold tracking-tight"
-                  : "mt-6 text-lg text-muted",
-              )}
-            >
-              {p}
-            </p>
-          ))}
+          {about.map((p, i) => {
+            // A paragraph of "- " lines is a list, as the stores show it.
+            const lines = p.split("\n").map((l) => l.trim());
+            if (lines.every((l) => l.startsWith("- "))) {
+              return (
+                <ul key={i} className="mt-6 mb-0 pl-5 text-lg text-muted leading-relaxed list-disc">
+                  {lines.map((l) => (
+                    <li key={l} className="mt-2">
+                      {l.slice(2)}
+                    </li>
+                  ))}
+                </ul>
+              );
+            }
+            return (
+              <p
+                key={i}
+                className={cn(
+                  "leading-relaxed m-0",
+                  i === 0
+                    ? "font-display text-2xl md:text-3xl font-bold tracking-tight"
+                    : "mt-6 text-lg text-muted",
+                )}
+              >
+                {p}
+              </p>
+            );
+          })}
         </Reveal>
         <Reveal delay={120} className="w-full max-w-sm mx-auto">
           <MuscleTracker />
