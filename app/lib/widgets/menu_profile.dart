@@ -3,6 +3,8 @@
 /// totals.
 library;
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -157,16 +159,27 @@ class _MenuLifetimeState extends State<MenuLifetime> {
     final t = context.tokens;
     final totals = _totals;
 
-    // A figure under its label, in the cells of a row split by hairlines:
-    // big, as the menu's headline.
+    TextStyle figure(double size) => t.mono(
+      TextStyle(
+        fontSize: size,
+        fontWeight: t.weight.heavy,
+        color: t.text,
+        height: 1.05,
+      ),
+    );
+
+    // A figure under its label, in the cells of a row split by hairlines.
+    // [size] is the figure's (else the headline's); [width] a fixed width
+    // (else the rest of the row).
     Widget cell(
       String label,
       String value, {
       Color? color,
-      bool big = false,
+      double? size,
+      double? width,
       bool last = false,
-    }) => Expanded(
-      child: Container(
+    }) {
+      final box = Container(
         padding: const EdgeInsets.fromLTRB(16, 12, 8, 14),
         decoration: BoxDecoration(
           border: Border(
@@ -185,19 +198,63 @@ class _MenuLifetimeState extends State<MenuLifetime> {
                 value,
                 maxLines: 1,
                 softWrap: false,
-                style: t.mono(
-                  TextStyle(
-                    fontSize: big ? t.size.displayLg : t.size.headline,
-                    fontWeight: t.weight.heavy,
-                    color: t.text,
-                    height: 1.05,
-                  ),
-                ),
+                style: figure(size ?? t.size.headline),
               ),
             ),
           ],
         ),
-      ),
+      );
+      return width == null
+          ? Expanded(child: box)
+          : SizedBox(width: width, child: box);
+    }
+
+    // Big figures side by side, all at one size: the largest at which they
+    // fit together, the row split between them as wide as each is, so the
+    // hairline between them sits wherever that puts it.
+    Widget shared(List<(String, String)> cells) => LayoutBuilder(
+      builder: (context, constraints) {
+        const pad = 24.0; // a cell's padding, left and right
+        final scaler = MediaQuery.textScalerOf(context);
+        double measure(String text, TextStyle style) => (TextPainter(
+          text: TextSpan(text: text, style: style),
+          textDirection: TextDirection.ltr,
+          textScaler: scaler,
+          maxLines: 1,
+        )..layout()).width;
+        final base = t.size.displayLg;
+        final values = [for (final c in cells) measure(c.$2, figure(base))];
+        // As the label is drawn: the page's text style, with the label's on it.
+        final label = DefaultTextStyle.of(context).style.merge(t.label());
+        final labels = [for (final c in cells) measure(c.$1, label)];
+        final room =
+            constraints.maxWidth - pad * cells.length - (cells.length - 1);
+        final total = values.fold(0.0, (a, b) => a + b);
+        final fit = total <= 0 ? 1.0 : math.min(1.0, room / total);
+        final needs = [
+          for (var i = 0; i < cells.length; i++)
+            math.max(values[i] * fit, labels[i]),
+        ];
+        final need = needs.fold(0.0, (a, b) => a + b);
+        final spare = math.max(0.0, room - need);
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < cells.length; i++)
+                cell(
+                  cells[i].$1,
+                  cells[i].$2,
+                  size: base * fit,
+                  width: i == cells.length - 1
+                      ? null
+                      : needs[i] + pad + 1 + spare * needs[i] / need,
+                  last: i == cells.length - 1,
+                ),
+            ],
+          ),
+        );
+      },
     );
 
     Widget row(List<Widget> cells) => DecoratedBox(
@@ -219,19 +276,15 @@ class _MenuLifetimeState extends State<MenuLifetime> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         FlatHeading(copy.menu.lifetime),
-        row([
-          cell(
-            copy.menu.workouts,
-            show((x) => x.workouts, (v) => '$v'),
-            big: true,
+        DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: t.hairline)),
           ),
-          cell(
-            copy.menu.time,
-            show((x) => x.seconds, formatDurationSummary),
-            big: true,
-            last: true,
-          ),
-        ]),
+          child: shared([
+            (copy.menu.workouts, show((x) => x.workouts, (v) => '$v')),
+            (copy.menu.time, show((x) => x.seconds, formatDurationSummary)),
+          ]),
+        ),
         row([cell(copy.menu.calories, show((x) => x.kcal, _kcal), last: true)]),
         SplitBar(
           parts: [
