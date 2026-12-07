@@ -496,7 +496,7 @@ Actions → **Store Assets** → *Run workflow* with `action = render`, or:
 
 ```bash
 gh workflow run store-assets.yml -f action=render
-gh run download --name store-screenshots   # framed PNGs + contact-sheet.html
+gh run download --name store-screenshots   # framed PNGs + preview.html
 ```
 
 `scripts/frame_store_screenshots.py` renders each slide with its caption above

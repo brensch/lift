@@ -10,7 +10,7 @@ per store size with an HTML template in headless Chromium (Playwright):
     store/screenshots/out/play/wear/NN.png         raw Wear OS capture, as is
     store/screenshots/out/appstore/watch/NN.png    raw Apple Watch capture, as is
 
-Also writes store/screenshots/out/contact-sheet.html to eyeball everything.
+Also writes store/screenshots/out/preview.html to eyeball everything.
 
     pip install playwright pyyaml && python3 -m playwright install chromium
     python3 scripts/frame_store_screenshots.py
@@ -22,6 +22,7 @@ import base64
 import json
 import shutil
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -605,22 +606,47 @@ def render_all() -> list[Path]:
             written.append(out)
             print(f"copied {out.relative_to(ROOT)}")
 
-    sheet = OUT / "contact-sheet.html"
-    cells = "".join(
-        f'<figure><img src="{p.relative_to(OUT)}">'
-        f"<figcaption>{p.relative_to(OUT)}</figcaption></figure>"
-        for p in written
-    )
-    sheet.write_text(
-        "<!doctype html><meta charset=utf-8><style>"
-        "body{background:#222;color:#ddd;font:14px sans-serif;margin:16px}"
-        "figure{display:inline-block;margin:8px;text-align:center}"
-        "img{height:520px;display:block;border:1px solid #444}"
-        f"</style><h1>Store screenshots</h1>{cells}",
+    write_preview(written)
+    return written
+
+
+# The preview's rows: each store's set, as the folders under OUT name them.
+PREVIEW_ROWS = (
+    ("play/phone", "Play: phone"),
+    ("play/wear", "Play: Wear OS"),
+    ("appstore/iphone", "App Store: iPhone"),
+    ("appstore/watch", "App Store: Apple Watch"),
+)
+
+
+def write_preview(written: list[Path]) -> None:
+    """store/screenshots/out/preview.html: every image written, a row for
+    each store's set, in upload order; each src carries the run's time so a
+    reload shows the new pictures."""
+    stamp = int(time.time())
+    rows = []
+    for folder, title in PREVIEW_ROWS:
+        files = sorted(p for p in written if p.parent == OUT / folder)
+        if not files:
+            continue
+        cells = "".join(
+            f'<figure><img loading=lazy src="{p.relative_to(OUT)}?{stamp}">'
+            f"<figcaption>{i + 1}</figcaption></figure>"
+            for i, p in enumerate(files)
+        )
+        rows.append(f"<h2>{title}</h2><div class=row>{cells}</div>")
+    preview = OUT / "preview.html"
+    preview.write_text(
+        "<!doctype html><meta charset=utf-8><title>Store slides</title><style>"
+        "body{background:#1b1b1b;color:#ddd;font:15px sans-serif;margin:20px}"
+        ".row{display:flex;gap:14px;overflow-x:auto;padding-bottom:12px}"
+        "figure{margin:0;text-align:center}"
+        "img{height:640px;display:block;border-radius:6px}"
+        "h2{font-weight:600;margin:24px 0 10px}"
+        "</style>" + "".join(rows),
         encoding="utf-8",
     )
-    print(f"contact sheet: {sheet.relative_to(ROOT)}")
-    return written
+    print(f"preview: {preview.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":
