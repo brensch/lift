@@ -143,10 +143,12 @@ export function HomePage() {
 
       {/* Screenshots — the store slides, same captions */}
       {screenshots.length > 0 && (
-        <section className="mt-16 border-y border-border/50 bg-surface/30 py-20">
+        <section className="mt-16 border-y border-border/50 bg-surface/30 pt-20">
           <Reveal delay={100}>
             <div
-              className="flex gap-6 overflow-x-auto snap-x snap-mandatory pb-4"
+              // Room below for the pictures' shadows, which the scroller
+              // would otherwise clip; the section's rule is where they end.
+              className="flex gap-6 overflow-x-auto snap-x snap-mandatory pb-20"
               style={{
                 scrollbarWidth: "none",
                 // Line the first slide up with the heading's left edge (the
