@@ -195,9 +195,26 @@ Element named(WidgetTester tester, Object spec) {
   return textElement(tester, spec as String);
 }
 
+/// Every widget [spec] names: each of a class (`{widget: <class name>}`),
+/// or the first text that says it.
+List<Element> everyNamed(WidgetTester tester, Object spec) {
+  if (spec is YamlMap) {
+    final type = spec['widget'] as String;
+    final found = find
+        .byWidgetPredicate((w) => w.runtimeType.toString() == type)
+        .evaluate()
+        .toList();
+    if (found.isEmpty) throw StateError('no $type on screen');
+    return found;
+  }
+  return [textElement(tester, spec as String)];
+}
+
 /// A shot's `regions`, measured: each the smallest widget holding all of
-/// its `around` texts or widgets, or from the top of the list item holding `from` to
-/// the bottom of the one holding `to` (`to` is `from` when left out).
+/// its `around` texts or widgets; or the box spanning every widget `cover`
+/// names (each of a class, so several cards); or from the top of the list
+/// item holding `from` to the bottom of the one holding `to` (`to` is
+/// `from` when left out).
 Map<String, List<double>> measureRegions(
   WidgetTester tester,
   YamlMap? regions,
@@ -206,8 +223,21 @@ Map<String, List<double>> measureRegions(
   for (final entry in (regions ?? YamlMap()).entries) {
     final spec = entry.value as YamlMap;
     final around = spec['around'] as YamlList?;
+    final cover = spec['cover'] as YamlList?;
     List<double> region;
-    if (around != null) {
+    if (cover != null) {
+      final boxes = [
+        for (final t in cover)
+          for (final e in everyNamed(tester, t as Object))
+            screenShare(tester, e),
+      ];
+      region = [
+        boxes.map((b) => b[0]).reduce(math.min),
+        boxes.map((b) => b[1]).reduce(math.min),
+        boxes.map((b) => b[2]).reduce(math.max),
+        boxes.map((b) => b[3]).reduce(math.max),
+      ];
+    } else if (around != null) {
       region = screenShare(
         tester,
         commonAncestor([for (final t in around) named(tester, t as Object)]),
@@ -413,7 +443,13 @@ void main() {
           throw StateError('$name: the intro is over the shot');
         }
         final regions = measureRegions(tester, shot['regions'] as YamlMap?);
-        await s.shot(name, file: 'store_$name');
+        await s.shot(
+          name,
+          file: 'store_$name',
+          widths: [
+            for (final w in (shot['widths'] as YamlList?) ?? []) w as int,
+          ],
+        );
         File(
           '${Platform.environment['E2E_OUT'] ?? 'test_screenshots'}/store_$name.json',
         ).writeAsStringSync(jsonEncode(regions));

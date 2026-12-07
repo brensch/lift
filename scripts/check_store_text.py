@@ -19,11 +19,10 @@ RAW_DIR = ROOT / "store" / "screenshots" / "raw"
 # field -> (limit, which stores read it)
 LIMITS = {
     "name": (30, "both"),
-    # Not a store field: the feature graphic's byline has room for ~55
-    # characters at its 30 px, and Play's one-liner (tagline + promo, 80)
-    # is checked on its own below. 40 keeps the byline one short line.
-    "tagline": (40, "feature graphic byline, website, Play one-liner"),
-    "tagline_apple": (30, "App Store subtitle"),
+    # Not a store field: Play's one-liner (tagline + promo, 80) is checked
+    # on its own below. 40 keeps the website's byline one short line.
+    "tagline": (40, "website, Play one-liner"),
+    "tagline_apple": (30, "App Store subtitle, feature graphic byline"),
     "promotional_text": (170, "App Store promo, Play one-liner"),
     "keywords": (100, "App Store"),
     "about": (3000, "both, opens the description"),

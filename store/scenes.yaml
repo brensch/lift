@@ -68,9 +68,14 @@ accounts:
 # the first text that says it (a section, a month, a block) to the top
 # (`align`: 0 top, 0.5 middle; `nudge`: points more, less to back up);
 # `wait_gone` waits for a text to go (what shows until partners are heard).
+# `widths` also saves the screen drawn at those pixel widths, as
+# store_<name>_w<width>.png: drawn, not scaled, so its text stays sharp
+# small (the feature graphic's phone, scripts/render_brand.py).
 # `regions` names parts of the screen for the framer (store/listing.yaml's
 # `region: <shot>.<name>`), measured from the app as it is shot: `around`
-# the smallest widget holding every text (or `{widget: <class>}`) listed; `from`/`to` from the top
+# the smallest widget holding every text (or `{widget: <class>}`) listed;
+# `cover` the box spanning every widget it names (each of a class, so all
+# of a kind of card); `from`/`to` from the top
 # of the list item holding one text to the bottom of the one holding
 # another; `above` cuts one off where a text or widget drawn over it
 # starts. A shot is saved as store/screenshots/raw/store_<name>.png, its
@@ -109,10 +114,14 @@ shots:
   - name: solo
     account: demo-solo
     route: /
+    widths: [300]
   - name: together
     account: demo-group
     route: /
     wait_gone: Choosing workout
+    regions:
+      # The three of you: the partners' cards and yours.
+      group: {cover: [{widget: _PartnerStack}, {widget: StatusBox}]}
   - name: heart
     account: demo-group
     route: /workout/heart

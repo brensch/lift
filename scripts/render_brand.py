@@ -31,7 +31,7 @@ ICON = ROOT / "marketing" / "icon.png"
 FEATURE = ROOT / "marketing" / "feature_graphic.png"
 LISTING = ROOT / "store" / "listing.yaml"
 # The workout screen the feature graphic shows: the store's "Track workouts" shot.
-PHONE_SHOT = ROOT / "store" / "screenshots" / "raw" / "store_solo.png"
+PHONE_SHOT = ROOT / "store" / "screenshots" / "raw" / "store_solo_w300.png"
 
 # The app's palette.
 GROUND = "#DBDAD2"
@@ -131,33 +131,11 @@ SAFE_X = round(1024 * 0.15)  # 154
 SAFE_Y = round(500 * 0.15)  # 75
 
 
-# The phone's screen on the feature graphic, in pixels: the capture is
-# scaled to exactly this before it goes in (see resized()), so nothing in it
-# is scaled again when the graphic is drawn.
+# The phone's screen on the feature graphic, in pixels: the app's workout
+# screen drawn at this width by the store capture (store/scenes.yaml's
+# `widths` on the solo shot), so its text is set at this size, not scaled.
 SCREEN_W = 300
-SCREEN_H = round(SCREEN_W * 2337 / 1080)
-
-
-def resized(browser, path: Path, width: int, height: int) -> str:
-    """[path] scaled to width x height with the browser's high-quality
-    resampling, as a data: URL. Left to an <image> at 1:1 the capture would
-    be scaled down with the plain filter, which leaves its text soft."""
-    pg = browser.new_page()
-    url = pg.evaluate(
-        """async ([src, w, h]) => {
-            const blob = await (await fetch(src)).blob();
-            const bitmap = await createImageBitmap(blob,
-                {resizeWidth: w, resizeHeight: h, resizeQuality: "high"});
-            const canvas = document.createElement("canvas");
-            canvas.width = w;
-            canvas.height = h;
-            canvas.getContext("2d").drawImage(bitmap, 0, 0);
-            return canvas.toDataURL("image/png");
-        }""",
-        [f"data:image/png;base64,{base64.b64encode(path.read_bytes()).decode()}", width, height],
-    )
-    pg.close()
-    return url
+SCREEN_H = 650  # the capture's height at that width
 
 
 def feature_graphic(screen: str) -> str:
@@ -169,7 +147,8 @@ def feature_graphic(screen: str) -> str:
     in from the edges); the ground, the band and the rest of the phone run
     on into the cutoff zones."""
     listing = yaml.safe_load(LISTING.read_text(encoding="utf-8"))
-    tagline, promo = listing["tagline"], listing["promotional_text"]
+    # The App Store's tagline: no "free", which reads as a price on a banner.
+    tagline, promo = listing["tagline_apple"], listing["promotional_text"]
     band_y = 330
     bezel = 10
     phone_w = SCREEN_W + 2 * bezel
@@ -210,7 +189,7 @@ def feature_graphic(screen: str) -> str:
 def render() -> list[Path]:
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
-        screen = resized(browser, PHONE_SHOT, SCREEN_W, SCREEN_H)
+        screen = f"data:image/png;base64,{base64.b64encode(PHONE_SHOT.read_bytes()).decode()}"
         jobs = [(ICON, 1024, 1024, icon()), (FEATURE, 1024, 500, feature_graphic(screen))]
         for out, width, height, body in jobs:
             pg = browser.new_page(
