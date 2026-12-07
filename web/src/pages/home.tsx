@@ -145,13 +145,6 @@ export function HomePage() {
       {/* Screenshots — the store slides, same captions */}
       {screenshots.length > 0 && (
         <section className="mt-16 border-y border-border/50 bg-surface/30 py-20">
-          <div className="max-w-5xl mx-auto px-5">
-            <Reveal>
-              <h2 className="font-display text-3xl md:text-4xl font-bold tracking-tight m-0 mb-10">
-                {site("screenshots_heading")}
-              </h2>
-            </Reveal>
-          </div>
           <Reveal delay={100}>
             <div
               className="flex gap-6 overflow-x-auto snap-x snap-mandatory pb-4"
