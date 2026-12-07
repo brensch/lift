@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'theme_spec.dart';
 
-/// The app's look: warm grey hardware, signal orange, Space Grotesk and Space
-/// Mono, a little rounding on every box, sections square and edge to edge. Every
+/// The app's look: warm grey hardware, signal orange, DM Sans and DM Mono
+/// (the wordmark Space Mono), a little rounding on every box, sections square and edge to edge. Every
 /// colour, font, size and radius the app draws with is here; change the look
 /// by changing a value.
 const schliftSpec = ThemeSpec(
@@ -73,13 +73,15 @@ const schliftSpec = ThemeSpec(
     Color(0xFFC2185B), // ass: magenta
     Color(0xFF00796B), // core: teal
   ],
-  bodyFont: 'Space Grotesk',
-  headingFont: 'Space Grotesk',
-  buttonFont: 'Space Grotesk',
-  monoFont: 'Space Mono',
-  // Two faces. Space Grotesk for every word: text, headings, labels,
-  // buttons. Space Mono for figures only (`ThemeSpec.mono`), and for the
-  // wordmark, wobbling, between its regular and its bold.
+  bodyFont: 'DM Sans',
+  headingFont: 'DM Sans',
+  buttonFont: 'DM Sans',
+  monoFont: 'DM Mono',
+  monoHeaviest: FontWeight.w500,
+  // Two faces. DM Sans for every word: text, headings, labels, buttons.
+  // DM Mono for figures only (`ThemeSpec.mono`); it stops at medium, so a
+  // figure asked for bolder is medium. The wordmark is Space Mono, the
+  // logo's face, wobbling between its regular and its bold.
   wordmarkFont: 'Space Mono',
   wordmarkWeight: FontWeight.w400,
   wordmarkScale: 1.5,
@@ -110,7 +112,7 @@ const schliftSpec = ThemeSpec(
     regular: FontWeight.w400,
     medium: FontWeight.w500,
     bold: FontWeight.w700,
-    // Space Grotesk stops at 700: heavy is bold, not a faked 900.
+    // As heavy as words go: DM Sans's bold.
     heavy: FontWeight.w700,
   ),
 );

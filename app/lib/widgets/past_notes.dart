@@ -53,10 +53,16 @@ class PastNotes extends StatelessWidget {
                 TextSpan(
                   text:
                       '${relativeDay(DateTime.fromMillisecondsSinceEpoch(n.atMs.toInt()))}'
-                      ' · ${formatWeight(n.weight, unit, includeUnit: true)}'
-                      ' × ${n.reps}  ',
+                      ' · ',
                   style: TextStyle(color: t.muted),
                 ),
+                TextSpan(
+                  text:
+                      '${formatWeight(n.weight, unit, includeUnit: true)}'
+                      ' × ${n.reps}',
+                  style: t.mono(TextStyle(color: t.muted)),
+                ),
+                const TextSpan(text: '  '),
                 TextSpan(text: n.text.replaceAll('\n', ' ')),
               ],
             ),

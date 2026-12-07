@@ -161,11 +161,13 @@ class StatusBox extends StatelessWidget {
                   children: [
                     for (final text in [exercise, position])
                       if (text.isNotEmpty)
-                        Text(
-                          text,
+                        Text.rich(
+                          t.figuresIn(
+                            text,
+                            small.copyWith(fontSize: t.size.subtitle),
+                          ),
                           maxLines: 1,
                           softWrap: false,
-                          style: small.copyWith(fontSize: t.size.subtitle),
                         ),
                   ],
                 ),

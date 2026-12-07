@@ -36,7 +36,7 @@ const page = `<!doctype html>
 <title>Progression Explorer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap">
 <style>
 :root {
   --ground: #DBDAD2;
@@ -52,8 +52,8 @@ const page = `<!doctype html>
   --yapping-soft: rgba(217, 79, 140, 0.14);
   --effort-soft: rgba(217, 154, 0, 0.16);
   --resting-soft: rgba(60, 95, 176, 0.12);
-  --sans: 'Space Grotesk', system-ui, sans-serif;
-  --mono: 'Space Mono', ui-monospace, monospace;
+  --sans: 'DM Sans', system-ui, sans-serif;
+  --mono: 'DM Mono', ui-monospace, monospace;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {

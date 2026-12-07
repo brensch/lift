@@ -126,6 +126,7 @@ class _BodyWeightSheetState extends State<_BodyWeightSheet> {
               const SizedBox(height: 16),
               TextField(
                 controller: _controller,
+                style: context.tokens.mono(),
                 autofocus: true,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,

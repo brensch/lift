@@ -136,13 +136,12 @@ class DumbbellSummary extends StatelessWidget {
     final unit = context.watch<SettingsProvider>().weightUnit;
     final c = copy.weightPicker;
     final pair = dumbbells == Dumbbells.pair;
-    TextStyle style(Color color) => t.mono(
-      TextStyle(
-        fontSize: t.size.body,
-        fontWeight: t.weight.bold,
-        color: color,
-        height: 1.2,
-      ),
+    // Words in the body face; figures in them mono (`figuresIn`).
+    TextStyle style(Color color) => TextStyle(
+      fontSize: t.size.body,
+      fontWeight: t.weight.bold,
+      color: color,
+      height: 1.2,
     );
     return SizedBox(
       height: PlateSummary.height,
@@ -154,12 +153,14 @@ class DumbbellSummary extends StatelessWidget {
           const SizedBox(height: 6),
           Text(pair ? c.eachDumbbell : c.oneDumbbell, style: style(t.muted)),
           if (pair)
-            Text(
-              c.dumbbellTotal.replaceAll(
-                '{total}',
-                formatWeight(weightLb * 2, unit, includeUnit: true),
+            Text.rich(
+              t.figuresIn(
+                c.dumbbellTotal.replaceAll(
+                  '{total}',
+                  formatWeight(weightLb * 2, unit, includeUnit: true),
+                ),
+                style(t.text),
               ),
-              style: style(t.text),
             ),
         ],
       ),
@@ -208,20 +209,20 @@ class PlateBand extends StatelessWidget {
           // One line always, shrunk to fit.
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
-              plates.isEmpty
-                  ? copy.workout.emptyBar
-                  : '${plates.map(plateLabel).join(' · ')}  '
-                        '${copy.plates.eachSide}',
-              maxLines: 1,
-              softWrap: false,
-              style: t.mono(
+            child: Text.rich(
+              t.figuresIn(
+                plates.isEmpty
+                    ? copy.workout.emptyBar
+                    : '${plates.map(plateLabel).join(' · ')}  '
+                          '${copy.plates.eachSide}',
                 TextStyle(
                   fontSize: t.size.body,
                   fontWeight: t.weight.bold,
                   color: t.muted,
                 ),
               ),
+              maxLines: 1,
+              softWrap: false,
             ),
           ),
         ),

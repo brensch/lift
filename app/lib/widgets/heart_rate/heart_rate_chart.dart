@@ -264,7 +264,9 @@ class _HeartRateChartState extends State<HeartRateChart> {
     final bottomInterval = _bottomAxisInterval(viewport.spanSec);
     // Each axis is as wide (or tall) as its widest label, measured in the
     // style and text scale it is drawn in, so no label wraps or clips.
-    final caption = TextStyle(fontSize: context.tokens.size.caption);
+    final caption = context.tokens.mono(
+      TextStyle(fontSize: context.tokens.size.caption),
+    );
     final bottomAxisHeight =
         _labelSize(context, formatElapsedHms(maxX.round()), caption).height + 8;
     // Colour the single line by HR zone with a vertical stepped gradient
@@ -335,12 +337,14 @@ class _HeartRateChartState extends State<HeartRateChart> {
                       ],
                     ),
                     if (resting != null)
-                      Text(
-                        copy.heartRate.resting.replaceAll(
-                          '{bpm}',
-                          '${resting.round()}',
+                      Text.rich(
+                        t.figuresIn(
+                          copy.heartRate.resting.replaceAll(
+                            '{bpm}',
+                            '${resting.round()}',
+                          ),
+                          t.label(),
                         ),
-                        style: t.label(),
                       ),
                   ],
                 ),
@@ -499,9 +503,11 @@ class _HeartRateChartState extends State<HeartRateChart> {
                                 formatElapsedHms(value.round()),
                                 maxLines: 1,
                                 softWrap: false,
-                                style: TextStyle(
-                                  fontSize: context.tokens.size.caption,
-                                  color: t.muted,
+                                style: context.tokens.mono(
+                                  TextStyle(
+                                    fontSize: context.tokens.size.caption,
+                                    color: t.muted,
+                                  ),
                                 ),
                               ),
                             );

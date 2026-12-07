@@ -381,7 +381,12 @@ class _ExerciseRow extends StatelessWidget {
       ),
       subtitle: detail.isEmpty
           ? null
-          : Text(detail, style: TextStyle(fontSize: context.tokens.size.small)),
+          : Text.rich(
+              context.tokens.figuresIn(
+                detail,
+                TextStyle(fontSize: context.tokens.size.small),
+              ),
+            ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -545,9 +550,11 @@ class _OverrideSheetState extends State<_OverrideSheet> {
             // The next plan, and why.
             Text(
               planLine(_decision, widget.unit),
-              style: TextStyle(
-                fontSize: context.tokens.size.body,
-                fontWeight: context.tokens.weight.bold,
+              style: context.tokens.mono(
+                TextStyle(
+                  fontSize: context.tokens.size.body,
+                  fontWeight: context.tokens.weight.bold,
+                ),
               ),
             ),
             for (final line in reasons)
@@ -570,6 +577,7 @@ class _OverrideSheetState extends State<_OverrideSheet> {
             if (!_bodyweight) ...[
               TextField(
                 controller: _weightController,
+                style: context.tokens.mono(),
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
@@ -680,9 +688,11 @@ class _Stepper extends StatelessWidget {
           child: Text(
             '$value',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: context.tokens.size.bodyLg,
-              fontWeight: context.tokens.weight.heavy,
+            style: context.tokens.mono(
+              TextStyle(
+                fontSize: context.tokens.size.bodyLg,
+                fontWeight: context.tokens.weight.heavy,
+              ),
             ),
           ),
         ),

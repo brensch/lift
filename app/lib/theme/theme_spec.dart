@@ -114,6 +114,7 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
     required this.monoFont,
     required this.wordmarkFont,
     required this.wordmarkWeight,
+    required this.monoHeaviest,
     required this.wordmarkScale,
     required this.wordmarkWobble,
     required this.fontScale,
@@ -233,6 +234,10 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
   final String wordmarkFont;
   final FontWeight wordmarkWeight;
 
+  /// The heaviest weight the mono font has: a figure asked for heavier is
+  /// drawn at this, never a bold the font hasn't got faked over it.
+  final FontWeight monoHeaviest;
+
   /// Multiplies the size each screen draws the wordmark at.
   final double wordmarkScale;
 
@@ -295,8 +300,38 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
 
   /// [base] in the mono font. For figures only: a weight, a count, a clock,
   /// a code. Words are always in the body font, whatever they label.
-  TextStyle mono([TextStyle base = const TextStyle()]) =>
-      GoogleFonts.getFont(monoFont, textStyle: base);
+  TextStyle mono([TextStyle base = const TextStyle()]) {
+    final weight = base.fontWeight;
+    return GoogleFonts.getFont(
+      monoFont,
+      textStyle: weight != null && weight.value > monoHeaviest.value
+          ? base.copyWith(fontWeight: monoHeaviest)
+          : base,
+    );
+  }
+
+  /// [text], a line of words with figures in it, as spans: each figure (a
+  /// weight, reps, "3×5 @ 175 lb", a count, a time) in the mono font, the
+  /// words in [base]. Draw it with `Text.rich`.
+  TextSpan figuresIn(String text, [TextStyle base = const TextStyle()]) {
+    final figure = mono(base);
+    final spans = <InlineSpan>[];
+    var at = 0;
+    for (final m in _figure.allMatches(text)) {
+      if (m.start > at) spans.add(TextSpan(text: text.substring(at, m.start)));
+      spans.add(TextSpan(text: m.group(0), style: figure));
+      at = m.end;
+    }
+    if (at < text.length) spans.add(TextSpan(text: text.substring(at)));
+    return TextSpan(style: base, children: spans);
+  }
+
+  // A figure: digits (with their commas, points and colons), its unit, and
+  // more of them joined by × or @ ("3×5 @ 175 lb", "175 lb × 5", "14:05").
+  static final _figure = RegExp(
+    r'[~+−]?\d[\d.,:]*k?(?:\s?(?:lb|kg|h|m|s|min)\b)?'
+    r'(?:\s?[×@]\s?\d[\d.,:]*k?(?:\s?(?:lb|kg)\b)?)*',
+  );
 
   /// A section's heading or a figure's label: small, bold, quiet words.
   /// Every heading band, metric label and row label is this, so they match.

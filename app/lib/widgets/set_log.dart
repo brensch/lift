@@ -350,9 +350,11 @@ class _LogRow extends StatelessWidget {
                   ),
                 ),
                 if (line.isNotEmpty)
-                  Text(
-                    line,
-                    style: TextStyle(fontSize: t.size.small, color: t.muted),
+                  Text.rich(
+                    t.figuresIn(
+                      line,
+                      TextStyle(fontSize: t.size.small, color: t.muted),
+                    ),
                   ),
               ],
             ),

@@ -1,16 +1,14 @@
 import SwiftUI
 
 /// The phone app's fonts, registered via Info.plist UIAppFonts (the files sit at the
-/// bundle's root): Space Grotesk for words, Space Mono for numbers. Space Grotesk is a
-/// variable font, so it goes by its family name and takes its weight from `.weight`.
-private let bodyFont = "Space Grotesk"
-
+/// bundle's root): DM Sans for words, DM Mono for numbers, each by its PostScript
+/// name. DM Mono stops at medium, so bold numbers are its medium, as on the phone.
 func textFontName(size: CGFloat, weight: Font.Weight = .medium) -> Font {
-    .custom(bodyFont, size: size).weight(weight)
+    .custom(weight == .bold ? "DMSans-Bold" : "DMSans-Medium", size: size)
 }
 
 func monoFontName(size: CGFloat, weight: Font.Weight = .bold) -> Font {
-    .custom(weight == .regular ? "SpaceMono-Regular" : "SpaceMono-Bold", size: size)
+    .custom(weight == .regular ? "DMMono-Regular" : "DMMono-Medium", size: size)
 }
 
 /// Routes the phone's snapshot to one of the screens. The phone is authoritative:

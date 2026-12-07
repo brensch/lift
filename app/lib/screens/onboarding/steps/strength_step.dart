@@ -105,10 +105,14 @@ class StrengthStep extends StatelessWidget {
                                   unit,
                                   includeUnit: true,
                                 ),
-                                style: TextStyle(
-                                  fontSize: context.tokens.size.titleLg,
-                                  fontWeight: context.tokens.weight.heavy,
-                                  fontFeatures: [FontFeature.tabularFigures()],
+                                style: context.tokens.mono(
+                                  TextStyle(
+                                    fontSize: context.tokens.size.titleLg,
+                                    fontWeight: context.tokens.weight.heavy,
+                                    fontFeatures: [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ],

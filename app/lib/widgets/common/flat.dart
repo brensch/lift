@@ -259,11 +259,10 @@ class FlatRow extends StatelessWidget {
                     ),
                     if (subtitle != null) ...[
                       const SizedBox(height: 2),
-                      Text(
-                        subtitle!,
-                        style: TextStyle(
-                          fontSize: t.size.small,
-                          color: t.muted,
+                      Text.rich(
+                        t.figuresIn(
+                          subtitle!,
+                          TextStyle(fontSize: t.size.small, color: t.muted),
                         ),
                       ),
                     ],
@@ -359,11 +358,13 @@ class HeadStat extends StatelessWidget {
       children: [
         Text(
           value,
-          style: TextStyle(
-            fontSize: size ?? t.size.titleLg,
-            fontWeight: t.weight.heavy,
-            height: 1,
-            color: color,
+          style: t.mono(
+            TextStyle(
+              fontSize: size ?? t.size.titleLg,
+              fontWeight: t.weight.heavy,
+              height: 1,
+              color: color,
+            ),
           ),
         ),
         Text(

@@ -44,9 +44,10 @@
 		5D4F83BF151F548ED942EB42 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2369EE1B891E190DF2D26271 /* SceneDelegate.swift */; };
 		7444464A7BDCFDE53EB9D3C7 /* WatchBridgeManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = E73651E4CF20E26E2919771E /* WatchBridgeManager.swift */; };
 		DBFFEF007B96D7FE0C5B245B /* WatchBridgeManager+Incoming.swift in Sources */ = {isa = PBXBuildFile; fileRef = 033797B76F3D2ABCBE991BC2 /* WatchBridgeManager+Incoming.swift */; };
-		86552A24B102B66F13AD5E33 /* SpaceGrotesk-Variable.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B85FB613086265B4AFCEDFA0 /* SpaceGrotesk-Variable.ttf */; };
-		CB08C5C9F96CC826ED7B72E2 /* SpaceMono-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 9BDD249AF6CC75457D7ECF2F /* SpaceMono-Regular.ttf */; };
-		DD506040AC7D2AC77907EF98 /* SpaceMono-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 0EE403A311E72FC1944985ED /* SpaceMono-Bold.ttf */; };
+		86552A24B102B66F13AD5E33 /* DMSans-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B85FB613086265B4AFCEDFA0 /* DMSans-Medium.ttf */; };
+		B09E002C8DBE4636E57A2161 /* DMSans-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 288F4820FAA2FE6DBF525C3A /* DMSans-Bold.ttf */; };
+		CB08C5C9F96CC826ED7B72E2 /* DMMono-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 9BDD249AF6CC75457D7ECF2F /* DMMono-Regular.ttf */; };
+		DD506040AC7D2AC77907EF98 /* DMMono-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 0EE403A311E72FC1944985ED /* DMMono-Medium.ttf */; };
 		96E4BC48B823583CD423DD72 /* WorkoutSessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68928F5098C3575A5CFCADEC /* WorkoutSessionManager.swift */; };
 		9C4F5A980802824E4E81418E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1C0B02B8A3792430DE97AC0B /* Assets.xcassets */; };
 		A27A64FA676461FA515E6F61 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 7199BA0A3419051F7E68B01E /* GeneratedPluginRegistrant.m */; };
@@ -175,9 +176,10 @@
 		B08EBB33CC5BDA24AB12D6DB /* WatchSensorBatchOutbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSensorBatchOutbox.swift; sourceTree = "<group>"; };
 		B2E448C1951CDAF54DC87758 /* Runner.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Runner.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B51B61E8EB9ED1721D316467 /* settings.pb.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = settings.pb.swift; sourceTree = "<group>"; };
-		B85FB613086265B4AFCEDFA0 /* SpaceGrotesk-Variable.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "SpaceGrotesk-Variable.ttf"; sourceTree = "<group>"; };
-		9BDD249AF6CC75457D7ECF2F /* SpaceMono-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "SpaceMono-Regular.ttf"; sourceTree = "<group>"; };
-		0EE403A311E72FC1944985ED /* SpaceMono-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "SpaceMono-Bold.ttf"; sourceTree = "<group>"; };
+		B85FB613086265B4AFCEDFA0 /* DMSans-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "DMSans-Medium.ttf"; sourceTree = "<group>"; };
+		288F4820FAA2FE6DBF525C3A /* DMSans-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "DMSans-Bold.ttf"; sourceTree = "<group>"; };
+		9BDD249AF6CC75457D7ECF2F /* DMMono-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "DMMono-Regular.ttf"; sourceTree = "<group>"; };
+		0EE403A311E72FC1944985ED /* DMMono-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "DMMono-Medium.ttf"; sourceTree = "<group>"; };
 		C129A9FB18F81555600E71B3 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		C791F424CC08582321BD3041 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		4CA3EAF8F7424312F1D75364 /* PlateScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PlateScreen.swift"; sourceTree = "<group>"; };
@@ -305,9 +307,10 @@
 		94944B13DDD876F1DF397D9D /* Fonts */ = {
 			isa = PBXGroup;
 			children = (
-				B85FB613086265B4AFCEDFA0 /* SpaceGrotesk-Variable.ttf */,
-				9BDD249AF6CC75457D7ECF2F /* SpaceMono-Regular.ttf */,
-				0EE403A311E72FC1944985ED /* SpaceMono-Bold.ttf */,
+				B85FB613086265B4AFCEDFA0 /* DMSans-Medium.ttf */,
+				288F4820FAA2FE6DBF525C3A /* DMSans-Bold.ttf */,
+				9BDD249AF6CC75457D7ECF2F /* DMMono-Regular.ttf */,
+				0EE403A311E72FC1944985ED /* DMMono-Medium.ttf */,
 			);
 			path = Fonts;
 			sourceTree = "<group>";
@@ -545,9 +548,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				9C4F5A980802824E4E81418E /* Assets.xcassets in Resources */,
-				86552A24B102B66F13AD5E33 /* SpaceGrotesk-Variable.ttf in Resources */,
-				CB08C5C9F96CC826ED7B72E2 /* SpaceMono-Regular.ttf in Resources */,
-				DD506040AC7D2AC77907EF98 /* SpaceMono-Bold.ttf in Resources */,
+				86552A24B102B66F13AD5E33 /* DMSans-Medium.ttf in Resources */,
+				B09E002C8DBE4636E57A2161 /* DMSans-Bold.ttf in Resources */,
+				CB08C5C9F96CC826ED7B72E2 /* DMMono-Regular.ttf in Resources */,
+				DD506040AC7D2AC77907EF98 /* DMMono-Medium.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

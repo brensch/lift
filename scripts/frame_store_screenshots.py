@@ -92,7 +92,7 @@ def _esc(text: str) -> str:
 
 
 def _title_lines(title: str, px: int, width: int) -> int:
-    """How many lines [title] wraps to at [px] in Space Mono (0.6 em a
+    """How many lines [title] wraps to at [px] in DM Mono (0.6 em a
     character) across [width]."""
     per_line = max(1, int(width / (px * 0.6)))
     lines, current = 1, 0
@@ -124,7 +124,7 @@ def _caption(w: int, h: int, title: str) -> tuple[str, str, int]:
   position: absolute; left: {gutter}px; right: {gutter}px; top: {top}px; text-align: center;
 }}
 .title {{
-  font-family: 'Space Mono', monospace; font-weight: 700; font-size: {px}px;
+  font-family: 'DM Mono', monospace; font-weight: 500; font-size: {px}px;
   line-height: 1.0; letter-spacing: -0.03em; margin: 0;
 }}"""
     html = (
@@ -226,11 +226,12 @@ def _head(w: int, h: int, extra: str) -> str:
 <html><head><meta charset="utf-8">
 <style>
 {font_face("Space Mono", "SpaceMono-Bold.ttf", 700)}
-{font_face("Space Grotesk", "SpaceGrotesk-Medium.ttf", 500)}
-{font_face("Space Grotesk", "SpaceGrotesk-Bold.ttf", 700)}
+{font_face("DM Mono", "DMMono-Medium.ttf", 500)}
+{font_face("DM Sans", "DMSans-Medium.ttf", 500)}
+{font_face("DM Sans", "DMSans-Bold.ttf", 700)}
 html, body {{ margin: 0; width: {w}px; height: {h}px; overflow: hidden; background: {GROUND}; }}
 body {{
-  position: relative; font-family: 'Space Grotesk', sans-serif; font-weight: 500; color: {TEXT};
+  position: relative; font-family: 'DM Sans', sans-serif; font-weight: 500; color: {TEXT};
 }}
 {extra}
 </style></head>"""
@@ -243,7 +244,7 @@ def words_html(target: Target, slide: dict) -> str:
     u = w / 1080
     words = [str(x) for x in slide.get("words") or [slide["title"]]]
     longest = max(len(x) for x in words)
-    # Space Mono's advance is 0.6 em: the longest word spans the gutters.
+    # DM Mono's advance is 0.6 em: the longest word spans the gutters.
     gutter = int(72 * u)
     px = min(int((w - 2 * gutter) / (longest * 0.6)), int(h * 0.62 / (len(words) * 1.0)))
     band_h = int(h * 0.2)
@@ -265,7 +266,7 @@ def words_html(target: Target, slide: dict) -> str:
   display: flex; flex-direction: column; justify-content: center;
 }}
 .word {{
-  font-family: 'Space Mono', monospace; font-weight: 700; font-size: {px}px;
+  font-family: 'DM Mono', monospace; font-weight: 500; font-size: {px}px;
   line-height: 1.0; letter-spacing: -0.03em; white-space: nowrap;
 }}
 .word.last {{ color: {SIGNAL}; }}
@@ -465,7 +466,7 @@ body {{ display: flex; align-items: center; justify-content: center; background:
   justify-content: center; gap: {int(6 * k)}px; padding: 0 {int(44 * k)}px; box-sizing: border-box;
 }}
 .app {{
-  font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: {int(64 * k)}px;
+  font-family: 'DM Sans', sans-serif; font-weight: 700; font-size: {int(64 * k)}px;
   color: {TEXT}; line-height: 1.15;
 }}
 .import {{ width: {int(84 * k)}px; height: {int(84 * k)}px; margin-top: {int(18 * k)}px; }}
@@ -531,7 +532,7 @@ def features_html(target: Target, slide: dict, items: list[dict]) -> str:
 .shot img {{ width: 100%; height: 100%; object-fit: contain; display: block; }}
 .label {{
   height: {label_h}px; display: flex; align-items: center; justify-content: center;
-  font-family: 'Space Mono', monospace; font-weight: 700; font-size: {label_px}px;
+  font-family: 'DM Mono', monospace; font-weight: 500; font-size: {label_px}px;
   letter-spacing: -0.02em; border-top: {edge}px solid {HAIRLINE}; background: {PANEL};
 }}"""
     return (

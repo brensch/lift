@@ -148,13 +148,15 @@ class _NoteRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      '${relativeDay(when)} ${two(when.hour)}:${two(when.minute)}'
-                      ' · $set',
-                      style: TextStyle(
-                        fontSize: t.size.small,
-                        fontWeight: t.weight.bold,
-                        color: t.muted,
+                    Text.rich(
+                      t.figuresIn(
+                        '${relativeDay(when)} ${two(when.hour)}:${two(when.minute)}'
+                        ' · $set',
+                        TextStyle(
+                          fontSize: t.size.small,
+                          fontWeight: t.weight.bold,
+                          color: t.muted,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 2),

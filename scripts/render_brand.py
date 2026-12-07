@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Render the brand masters: the app icon and the Play feature graphic.
 
-Both are SVG built here in the app's own palette and faces (Space Mono Bold,
-Space Grotesk Medium; see app/lib/theme/schlift_spec.dart) and rendered
+Both are SVG built here in the app's own palette and faces (the wordmark's
+Space Mono Bold, DM Sans; see app/lib/theme/schlift_spec.dart) and rendered
 pixel-exact by headless Chromium, so a change to a shape or a colour is a
 diff, not a design-tool export.
 
@@ -55,7 +55,7 @@ LINE = "#9C9B93"
 DRAINED = "#E9A27E"
 
 MONO = "font-family:'Space Mono';font-weight:700"
-GROTESK = "font-family:'Space Grotesk';font-weight:500"
+SANS = "font-family:'DM Sans';font-weight:500"
 
 
 def font_css() -> str:
@@ -64,8 +64,10 @@ def font_css() -> str:
         src = f"url(data:font/ttf;base64,{data}) format('truetype')"
         return f"@font-face{{font-family:'{name}';font-weight:{weight};src:{src};}}"
 
-    return face("Space Mono", "SpaceMono-Bold.ttf", 700) + face(
-        "Space Grotesk", "SpaceGrotesk-Medium.ttf", 500
+    return (
+        face("Space Mono", "SpaceMono-Bold.ttf", 700)
+        + face("DM Sans", "DMSans-Medium.ttf", 500)
+        + face("DM Sans", "DMSans-Bold.ttf", 700)
     )
 
 
@@ -184,11 +186,11 @@ def feature_graphic(screen: str) -> str:
 <rect width="1024" height="500" fill="{GROUND}"/>
 <rect y="{band_y}" width="1024" height="{500 - band_y}" fill="{SIGNAL}"/>
 {wordmark(SAFE_X + 2, word_y, word_size, INK)}
-<text x="{SAFE_X}" y="{word_y + 76}" style="{GROTESK};font-size:42px;font-weight:700"
+<text x="{SAFE_X}" y="{word_y + 76}" style="{SANS};font-size:42px;font-weight:700"
  fill="{INK}">{escape(tagline)}</text>
-<text x="{SAFE_X}" y="{promo_mid - 23:.1f}" style="{GROTESK};font-size:38px;font-weight:700"
+<text x="{SAFE_X}" y="{promo_mid - 23:.1f}" style="{SANS};font-size:38px;font-weight:700"
  fill="{INK}" dominant-baseline="central">{escape(promo_lines[0])}</text>
-<text x="{SAFE_X}" y="{promo_mid + 23:.1f}" style="{GROTESK};font-size:38px;font-weight:700"
+<text x="{SAFE_X}" y="{promo_mid + 23:.1f}" style="{SANS};font-size:38px;font-weight:700"
  fill="{INK}" dominant-baseline="central">{escape(promo_lines[1])}</text>
 <rect x="{phone_x}" y="{phone_y}" width="{phone_w}" height="{SCREEN_H + 2 * bezel}"
  rx="38" fill="{PANEL}" stroke="{HAIRLINE}" stroke-width="1.5" filter="url(#shadow)"/>

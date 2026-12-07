@@ -73,14 +73,16 @@ import kotlin.math.sqrt
 
 internal val WearBodyFontFamily =
     FontFamily(
-        Font(R.font.space_grotesk_variable, weight = FontWeight.Medium),
-        Font(R.font.space_grotesk_variable, weight = FontWeight.Bold),
+        Font(R.font.dm_sans_medium, weight = FontWeight.Medium),
+        Font(R.font.dm_sans_bold, weight = FontWeight.Bold),
     )
 
+// DM Mono stops at medium: what asks for bold is drawn in its medium, as on
+// the phone, never a faked bold.
 internal val WearMonoFontFamily =
     FontFamily(
-        Font(R.font.space_mono_regular, weight = FontWeight.Normal),
-        Font(R.font.space_mono_bold, weight = FontWeight.Bold),
+        Font(R.font.dm_mono_regular, weight = FontWeight.Normal),
+        Font(R.font.dm_mono_medium, weight = FontWeight.Bold),
     )
 
 /** The phone app's tokens. */
