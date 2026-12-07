@@ -555,7 +555,14 @@ void main() {
           await feedHeartRate(tester, sinceMs: 0);
         }
 
-        GoRouter.of(screen()).go(shot['route'] as String? ?? '/');
+        // Home, then the page pushed over it, as the app's menu opens one:
+        // so it has its back arrow.
+        final route = shot['route'] as String? ?? '/';
+        GoRouter.of(screen()).go('/');
+        if (route != '/') {
+          await s.settle(seconds: 1);
+          unawaited(GoRouter.of(screen()).push(route));
+        }
         // The page's transition, then its data.
         await s.settle(seconds: 1);
         switch (shot['open']) {
