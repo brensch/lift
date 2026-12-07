@@ -10,7 +10,6 @@ import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/logic/heart_rate.dart';
 import 'package:schlift/providers/workout_provider.dart';
 import 'package:schlift/screens/completed_workout_screen.dart';
-import 'package:schlift/services/grpc_client.dart';
 
 import '../support/provider_harness.dart';
 
@@ -152,11 +151,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 1100));
       await reloaded.endWorkout(fireEndedCallback: false);
       // The summary's chart, Min and Avg read these.
-      final loaded = await loadCompletedWorkout(
-        h.service,
-        GrpcClient(host: '127.0.0.1', port: 1),
-        workoutId,
-      );
+      final loaded = await loadCompletedWorkout(h.service, workoutId);
       expect(loaded.heartRate.map((s) => s.bpm), [104]);
     });
   });

@@ -249,7 +249,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
       // swapped for it mid-way.
       CompletedWorkoutData? loaded;
       try {
-        loaded = await loadCompletedWorkout(_account, _grpcClient, workoutId);
+        loaded = await loadCompletedWorkout(_account, workoutId);
       } catch (_) {
         // The page loads it itself, and says if it can't.
       }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -34,36 +36,49 @@ typedef CompletedWorkoutData = ({
   List<WorkoutHeartRatePoint> heartRate,
 });
 
-/// [workoutId]'s summary, from the account. A phone given its account
-/// whole (a new install) holds no heart rate from before: the server keeps
-/// it, by workout. Loaded before the page opens after a workout, so it
-/// slides in whole, with nothing to swap in mid-way.
+/// [workoutId]'s summary, from the account on this phone: no wait on the
+/// network. Loaded before the page opens after a workout, so it slides in
+/// whole, with nothing to swap in mid-way.
 Future<CompletedWorkoutData> loadCompletedWorkout(
   WorkoutServiceWrapper service,
-  GrpcClient grpc,
   String workoutId,
 ) async {
   final response = await service.getWorkout(workoutId);
-  var heartRate = await service.getWorkoutHeartRate(workoutId);
-  if (heartRate.isEmpty && response.workout.endedAtMs != Int64.ZERO) {
-    try {
-      heartRate = (await grpc.workoutService.getWorkoutHeartRate(
+  final heartRate = await service.getWorkoutHeartRate(workoutId);
+  return (response: response, heartRate: _plausible(heartRate));
+}
+
+/// Only readings a heart gives: an older watch stored its sensor's 0.
+List<WorkoutHeartRatePoint> _plausible(List<WorkoutHeartRatePoint> samples) => [
+  for (final point in plausibleHeartRate(samples))
+    WorkoutHeartRatePoint()
+      ..sampledAtMs = point.sampledAtMs
+      ..bpm = point.bpm,
+];
+
+/// What the server answered for a workout's heart rate, by workout, while
+/// the app runs: asked once, not each time the workout is opened.
+final _serverHeartRate = <String, List<WorkoutHeartRatePoint>>{};
+
+/// [workoutId]'s heart rate from the server, for a phone that holds none
+/// for it: the account a phone is given whole (a new install) leaves the
+/// readings out, and the server keeps them by workout. Null offline.
+Future<List<WorkoutHeartRatePoint>?> _heartRateFromServer(
+  GrpcClient grpc,
+  String workoutId,
+) async {
+  final known = _serverHeartRate[workoutId];
+  if (known != null) return known;
+  try {
+    final samples = _plausible(
+      (await grpc.workoutService.getWorkoutHeartRate(
         GetWorkoutHeartRateRequest()..workoutId = workoutId,
-      )).samples;
-    } catch (_) {
-      // Offline: no chart, as before.
-    }
+      )).samples,
+    );
+    return _serverHeartRate[workoutId] = samples;
+  } catch (_) {
+    return null;
   }
-  return (
-    response: response,
-    // Only readings a heart gives: an older watch stored its sensor's 0.
-    heartRate: [
-      for (final point in plausibleHeartRate(heartRate))
-        WorkoutHeartRatePoint()
-          ..sampledAtMs = point.sampledAtMs
-          ..bpm = point.bpm,
-    ],
-  );
 }
 
 class CompletedWorkoutScreen extends StatefulWidget {
@@ -116,6 +131,7 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
     } else {
       _show(loaded);
       _loadFriends();
+      _loadHeartRate();
     }
   }
 
@@ -143,18 +159,35 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
     );
   }
 
+  /// The chart's readings from the server when this phone has none: the
+  /// page is already up, and the chart joins it when they come.
+  Future<void> _loadHeartRate() async {
+    final workout = _workout;
+    if (workout == null ||
+        workout.endedAtMs == Int64.ZERO ||
+        _heartRateSamples.isNotEmpty) {
+      return;
+    }
+    final samples = await _heartRateFromServer(
+      context.read<GrpcClient>(),
+      widget.workoutId,
+    );
+    if (!mounted || samples == null || samples.isEmpty) return;
+    setState(() => _heartRateSamples = samples);
+  }
+
   Future<void> _loadWorkout() async {
-    final grpc = context.read<GrpcClient>();
     final service = context.read<WorkoutServiceWrapper>();
     try {
       _loadError = null;
-      final data = await loadCompletedWorkout(service, grpc, widget.workoutId);
+      final data = await loadCompletedWorkout(service, widget.workoutId);
       // The page fills in once it has slid in: building it all mid-slide
       // drops the transition's frames.
       final route = mounted ? ModalRoute.of(context) : null;
       if (route != null) await transitionDone(route);
       if (!mounted) return;
       setState(() => _show(data));
+      unawaited(_loadHeartRate());
       await _loadFriends();
     } catch (e, st) {
       debugPrint(
