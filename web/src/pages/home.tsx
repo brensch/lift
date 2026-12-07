@@ -95,7 +95,6 @@ export function HomePage() {
       <section className="relative flex flex-col items-center justify-center text-center px-5 min-h-[calc(100vh-4rem)]">
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
           <div className="absolute -top-[30%] -left-[10%] w-[60vw] h-[60vw] rounded-full bg-ok/[0.05] blur-[120px]" />
-          <div className="absolute -bottom-[20%] -right-[10%] w-[50vw] h-[50vw] rounded-full bg-primary/[0.04] blur-[120px]" />
         </div>
 
         <div className="relative z-10 flex flex-col items-center">
