@@ -4,3 +4,4 @@
 - Every page opens already filled, with no spinner: Progress, History, a lift and its notes, Programme and each of its editors, the template library, the tutorial, and the Settings pages. Passkeys and connected assistants show what they showed last time while the server answers.
 - Ring the bell beside a friend on the Multiplayer page and your phone tells you when they start a workout. Scanning, your code and the share link now sit in one row, so more of your friends fit on the page.
 - A friend's start notification buzzes when your phone is set to vibrate, and on a watch it's passed to.
+- iPhones are told when a friend starts too, the same as Android phones.
