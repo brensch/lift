@@ -22,19 +22,32 @@ import '../widgets/connect_ai.dart';
 import 'program/muscles_screen.dart';
 import 'program/program_rules_screen.dart';
 import 'program/progression_screen.dart';
+import 'program/rule_fields.dart' show documentForEditor;
 import '../widgets/dialogs/confirm_dialog.dart';
 import 'program_document_screen.dart';
+import 'open_loaded.dart';
 
 class ProgramScreen extends StatefulWidget {
-  const ProgramScreen({super.key});
+  /// The program, read before the page opened ([openProgram]).
+  final GetProgramResponse? loaded;
+
+  const ProgramScreen({super.key, this.loaded});
 
   @override
   State<ProgramScreen> createState() => _ProgramScreenState();
 }
 
+/// The assistants as the server last listed them: the server's, so a page
+/// opens on these and has them again when it answers.
+List<AssistantGrant>? _lastGrants;
+
+/// Open the program loaded ([openLoaded]).
+Future<void> openProgram(BuildContext context) =>
+    openLoaded(context, '/program', context.read<WorkoutProvider>().getProgram);
+
 class _ProgramScreenState extends State<ProgramScreen> {
-  GetProgramResponse? _program;
-  List<AssistantGrant>? _grants;
+  late GetProgramResponse? _program = widget.loaded;
+  List<AssistantGrant>? _grants = _lastGrants;
   bool _grantsFailed = false;
   bool _busy = false;
   String? _error;
@@ -42,15 +55,18 @@ class _ProgramScreenState extends State<ProgramScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    _load(program: widget.loaded == null);
   }
 
   /// A page of the hand editors; the program again when it's closed.
-  Future<void> _open(Widget page) async {
+  Future<void> _open(Widget Function(Map<String, dynamic>? loaded) page) async {
     final wp = context.read<WorkoutProvider>();
+    final loaded = await documentForEditor(context);
+    if (!mounted) return;
     await Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute<void>(
-        builder: (_) => ChangeNotifierProvider.value(value: wp, child: page),
+        builder: (_) =>
+            ChangeNotifierProvider.value(value: wp, child: page(loaded)),
       ),
     );
     await _load();
@@ -58,15 +74,19 @@ class _ProgramScreenState extends State<ProgramScreen> {
 
   /// The program is the phone's own (the core); the assistants are the
   /// server's, so they can be out of reach while the program isn't.
-  Future<void> _load() async {
+  /// [program]: read the program again too (not just the assistants).
+  Future<void> _load({bool program = true}) async {
     final provider = context.read<WorkoutProvider>();
     final grpc = context.read<GrpcClient>();
-    final program = await provider.getProgram();
-    if (mounted) setState(() => _program = program);
+    if (program) {
+      final read = await provider.getProgram();
+      if (mounted) setState(() => _program = read);
+    }
     try {
       final listed = await grpc.assistantService.listAssistants(
         ListAssistantsRequest(),
       );
+      _lastGrants = listed.grants;
       if (mounted) {
         setState(() {
           _grants = listed.grants;
@@ -224,19 +244,19 @@ class _ProgramScreenState extends State<ProgramScreen> {
                   icon: AppIcons.progress,
                   label: copy.rules.programRow,
                   subtitle: copy.rules.programRowSub,
-                  onTap: () => _open(const ProgressionScreen()),
+                  onTap: () => _open((doc) => ProgressionScreen(loaded: doc)),
                 ),
                 FlatRow(
                   icon: AppIcons.edit,
                   label: copy.rules.homeRow,
                   subtitle: copy.rules.homeRowSub,
-                  onTap: () => _open(const ProgramRulesScreen()),
+                  onTap: () => _open((doc) => ProgramRulesScreen(loaded: doc)),
                 ),
                 FlatRow(
                   icon: AppIcons.bodyWeight,
                   label: copy.muscles.row,
                   subtitle: copy.muscles.rowSub,
-                  onTap: () => _open(const MusclesScreen()),
+                  onTap: () => _open((doc) => MusclesScreen(loaded: doc)),
                 ),
                 if (!program.summary.builtinRules)
                   FlatRow(

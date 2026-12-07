@@ -18,12 +18,19 @@ import 'rule_fields.dart';
 
 /// Open the editor: for [exerciseKey], or a new lift when null. The lift's
 /// key when it was saved.
-Future<String?> editExercise(BuildContext context, {String? exerciseKey}) =>
-    Navigator.of(context).push<String>(
-      MaterialPageRoute(
-        builder: (_) => ExerciseEditScreen(exerciseKey: exerciseKey),
-      ),
-    );
+Future<String?> editExercise(
+  BuildContext context, {
+  String? exerciseKey,
+}) async {
+  final loaded = await documentForEditor(context);
+  if (!context.mounted) return null;
+  return Navigator.of(context).push<String>(
+    MaterialPageRoute(
+      builder: (_) =>
+          ExerciseEditScreen(exerciseKey: exerciseKey, loaded: loaded),
+    ),
+  );
+}
 
 String equipmentName(String key) {
   final n = copy.exerciseEditor.equipmentNames;
@@ -48,7 +55,11 @@ String measureName(String key) {
 class ExerciseEditScreen extends StatefulWidget {
   final String? exerciseKey;
 
-  const ExerciseEditScreen({super.key, required this.exerciseKey});
+  /// The program's document, read before this opened
+  /// ([documentForEditor]): shown from the first frame.
+  final Json? loaded;
+
+  const ExerciseEditScreen({super.key, required this.exerciseKey, this.loaded});
 
   @override
   State<ExerciseEditScreen> createState() => _ExerciseEditScreenState();
@@ -70,7 +81,12 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    final loaded = widget.loaded;
+    if (loaded == null) {
+      _load();
+    } else {
+      _show(loaded);
+    }
   }
 
   @override
@@ -82,13 +98,15 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
   }
 
   Future<void> _load() async {
-    final doc = ProgramDoc(
-      await context.read<WorkoutProvider>().programDocument(),
-    );
+    final doc = await context.read<WorkoutProvider>().programDocument();
+    if (mounted) setState(() => _show(doc));
+  }
+
+  void _show(Json raw) {
+    final doc = ProgramDoc(raw);
     final found = widget.exerciseKey == null
         ? null
         : doc.exercise(widget.exerciseKey!);
-    if (!mounted) return;
     final e = found == null
         ? <String, dynamic>{
             'equipment': 'barbell',
@@ -103,16 +121,14 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
             .map((w) => (w.key, (w.value as num).toDouble()))
             .toList()
           ..sort((a, b) => b.$2.compareTo(a.$2));
-    setState(() {
-      _doc = doc;
-      _e = e;
-      _weights
-        ..clear()
-        ..addAll(weights);
-      _name.text = e['name'] as String? ?? '';
-      _short.text = e['short_name'] as String? ?? '';
-      _description.text = e['description'] as String? ?? '';
-    });
+    _doc = doc;
+    _e = e;
+    _weights
+      ..clear()
+      ..addAll(weights);
+    _name.text = e['name'] as String? ?? '';
+    _short.text = e['short_name'] as String? ?? '';
+    _description.text = e['description'] as String? ?? '';
   }
 
   void _tell(String text) => ScaffoldMessenger.of(context)

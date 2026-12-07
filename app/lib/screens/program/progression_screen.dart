@@ -16,7 +16,11 @@ import '../../widgets/connect_ai.dart';
 import 'lift_rules_screen.dart';
 
 class ProgressionScreen extends StatefulWidget {
-  const ProgressionScreen({super.key});
+  /// The program's document, read before this opened
+  /// ([documentForEditor]): shown from the first frame.
+  final Json? loaded;
+
+  const ProgressionScreen({super.key, this.loaded});
 
   @override
   State<ProgressionScreen> createState() => _ProgressionScreenState();
@@ -28,13 +32,20 @@ class _ProgressionScreenState extends State<ProgressionScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    final loaded = widget.loaded;
+    if (loaded == null) {
+      _load();
+    } else {
+      _show(loaded);
+    }
   }
 
   Future<void> _load() async {
     final doc = await context.read<WorkoutProvider>().programDocument();
-    if (mounted) setState(() => _doc = ProgramDoc(doc));
+    if (mounted) setState(() => _show(doc));
   }
+
+  void _show(Json doc) => _doc = ProgramDoc(doc);
 
   @override
   Widget build(BuildContext context) {

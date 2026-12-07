@@ -28,6 +28,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../program/muscles_screen.dart';
+import '../program/rule_fields.dart' show documentForEditor;
 import '../../services/wearable_bridge_service.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/suggestion_screen.dart';
@@ -64,12 +65,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (userId == null || userId.isEmpty) return;
     if (await TutorialSeen.checkAndMark(userId)) return;
     if (!mounted) return;
-    await Navigator.of(context, rootNavigator: true).push(
-      MaterialPageRoute<void>(
-        settings: const RouteSettings(name: 'tutorial'),
-        builder: (_) => const TutorialScreen(),
-      ),
-    );
+    await openTutorial(context);
   }
 
   Future<void> _refresh() async {
@@ -115,11 +111,13 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Home's week is counted again on the way back.
   Future<void> _editMuscles() async {
     final wp = context.read<WorkoutProvider>();
+    final loaded = await documentForEditor(context);
+    if (!mounted) return;
     await Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute<void>(
         builder: (_) => ChangeNotifierProvider.value(
           value: wp,
-          child: const MusclesScreen(),
+          child: MusclesScreen(loaded: loaded),
         ),
       ),
     );

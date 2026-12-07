@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -20,6 +19,8 @@ import 'program/muscles_screen.dart' show shareText;
 import '../theme/theme_spec.dart';
 import 'reload_on_account_change.dart';
 import 'completed_workout_screen.dart';
+import 'exercise_notes_screen.dart';
+import 'open_loaded.dart';
 
 /// One lift, in depth: tap a card on Progress to see its history over the
 /// span picked — the estimated max after each session with the heaviest set
@@ -28,11 +29,23 @@ import 'completed_workout_screen.dart';
 /// drill-down for a single one.
 class ExerciseDetailScreen extends StatefulWidget {
   final String exercise;
-  const ExerciseDetailScreen({super.key, required this.exercise});
+
+  /// Every lift's progress, loaded before the page opened (see
+  /// [openExercise]): the page shows it from the first frame.
+  final GetExerciseProgressResponse? loaded;
+
+  const ExerciseDetailScreen({super.key, required this.exercise, this.loaded});
 
   @override
   State<ExerciseDetailScreen> createState() => _ExerciseDetailScreenState();
 }
+
+/// Open a lift's page loaded ([openLoaded]).
+Future<void> openExercise(BuildContext context, String exercise) => openLoaded(
+  context,
+  '/exercise/$exercise',
+  context.read<WorkoutServiceWrapper>().getExerciseProgress,
+);
 
 /// The least the chart zooms in to.
 const _shortestSpan = Duration(days: 7);
@@ -70,7 +83,12 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
   @override
   void initState() {
     super.initState();
-    _load();
+    final loaded = widget.loaded;
+    if (loaded == null) {
+      _load();
+    } else {
+      _show(loaded);
+    }
   }
 
   @override
@@ -89,34 +107,37 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
       // first) with top weight/reps, the estimated max after each session,
       // volume and set count precomputed.
       final resp = await service.getExerciseProgress();
-      final ep = resp.exercises.firstWhere(
-        (e) => e.exercise == widget.exercise,
-        orElse: () => ExerciseProgress(),
-      );
-      final sessions = ep.points
-          .map(
-            (p) => _Session(
-              date: DateTime.fromMillisecondsSinceEpoch(p.dateMs.toInt()),
-              workoutId: p.workoutId,
-              topWeight: p.topWeight,
-              topReps: p.topReps,
-              estimatedMax: p.estimatedMax,
-              volume: p.volume,
-              sets: p.sets,
-            ),
-          )
-          .toList();
       if (!mounted) return;
-      setState(() {
-        _sessions = sessions;
-        _bodyweight = ep.bodyweight;
-        _isLoading = false;
-      });
+      setState(() => _show(resp));
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLoading = false);
       debugPrint('Error loading exercise detail: $e');
     }
+  }
+
+  /// This lift's sessions from [resp] (every lift's progress).
+  void _show(GetExerciseProgressResponse resp) {
+    final ep = resp.exercises.firstWhere(
+      (e) => e.exercise == widget.exercise,
+      orElse: () => ExerciseProgress(),
+    );
+    final sessions = ep.points
+        .map(
+          (p) => _Session(
+            date: DateTime.fromMillisecondsSinceEpoch(p.dateMs.toInt()),
+            workoutId: p.workoutId,
+            topWeight: p.topWeight,
+            topReps: p.topReps,
+            estimatedMax: p.estimatedMax,
+            volume: p.volume,
+            sets: p.sets,
+          ),
+        )
+        .toList();
+    _sessions = sessions;
+    _bodyweight = ep.bodyweight;
+    _isLoading = false;
   }
 
   @override
@@ -159,7 +180,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
     final notes = FlatRow(
       icon: AppIcons.note,
       label: copy.workoutNotes.allNotes,
-      onTap: () => context.push('/exercise/${widget.exercise}/notes'),
+      onTap: () => openExerciseNotes(context, widget.exercise),
     );
 
     Widget scaffold(Widget body) => Scaffold(

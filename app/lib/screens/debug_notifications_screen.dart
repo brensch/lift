@@ -10,18 +10,38 @@ import '../services/notification_service.dart';
 import '../services/wearable_bridge_service.dart';
 import '../theme/theme_spec.dart';
 import '../theme/app_icons.dart';
+import 'open_loaded.dart';
 
 class DebugNotificationsScreen extends StatefulWidget {
-  const DebugNotificationsScreen({super.key});
+  /// The notifications, read before the page opened
+  /// ([openDebugNotifications]).
+  final Notifications? loaded;
+
+  const DebugNotificationsScreen({super.key, this.loaded});
 
   @override
   State<DebugNotificationsScreen> createState() =>
       _DebugNotificationsScreenState();
 }
 
+/// The notifications waiting to fire, and those showing.
+typedef Notifications = ({
+  List<PendingNotificationRequest> pending,
+  List<ActiveNotification> active,
+});
+
+Future<Notifications> _readNotifications() async => (
+  pending: await NotificationService.getPendingNotifications(),
+  active: await NotificationService.getActiveNotifications(),
+);
+
+/// Open the notifications page loaded ([openLoaded]).
+Future<void> openDebugNotifications(BuildContext context) =>
+    openLoaded(context, '/debug-notifications', _readNotifications);
+
 class _DebugNotificationsScreenState extends State<DebugNotificationsScreen> {
-  List<PendingNotificationRequest> _pending = [];
-  List<ActiveNotification> _active = [];
+  late List<PendingNotificationRequest> _pending = widget.loaded?.pending ?? [];
+  late List<ActiveNotification> _active = widget.loaded?.active ?? [];
   Timer? _timer;
   Timer? _watchClockTimer;
   WatchClockSync? _watchClockSync;
@@ -29,7 +49,7 @@ class _DebugNotificationsScreenState extends State<DebugNotificationsScreen> {
   @override
   void initState() {
     super.initState();
-    _loadData();
+    if (widget.loaded == null) _loadData();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => _loadData());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _refreshWatchClockSync();
@@ -48,12 +68,11 @@ class _DebugNotificationsScreenState extends State<DebugNotificationsScreen> {
   }
 
   Future<void> _loadData() async {
-    final pending = await NotificationService.getPendingNotifications();
-    final active = await NotificationService.getActiveNotifications();
+    final read = await _readNotifications();
     if (mounted) {
       setState(() {
-        _pending = pending;
-        _active = active;
+        _pending = read.pending;
+        _active = read.active;
       });
     }
   }

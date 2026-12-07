@@ -9,14 +9,49 @@ import 'package:provider/provider.dart';
 
 import '../services/wearable_bridge_service.dart';
 import '../theme/theme_spec.dart';
+import 'open_loaded.dart';
 
 const _gitHash = String.fromEnvironment('GIT_HASH', defaultValue: 'dev');
 
 class BuildInfoScreen extends StatefulWidget {
-  const BuildInfoScreen({super.key});
+  /// What the page shows, read before it opened ([openBuildInfo]).
+  final BuildInfo? loaded;
+
+  const BuildInfoScreen({super.key, this.loaded});
 
   @override
   State<BuildInfoScreen> createState() => _BuildInfoScreenState();
+}
+
+/// The app, the phone and the watch, as the page shows them.
+typedef BuildInfo = ({
+  PackageInfo packageInfo,
+  Map<String, String> deviceInfo,
+  bool watchAvailable,
+  WatchClockSync? clockSync,
+});
+
+/// Read what Build info shows.
+Future<BuildInfo> readBuildInfo(WearableBridgeService wearBridge) async {
+  final packageInfo = await PackageInfo.fromPlatform();
+  final deviceInfo = await _getDeviceInfo();
+  final watchAvailable = await wearBridge.isWatchAppAvailable();
+  WatchClockSync? clockSync;
+  if (watchAvailable) {
+    clockSync = await wearBridge.getWatchClockSync();
+  }
+  return (
+    packageInfo: packageInfo,
+    deviceInfo: deviceInfo,
+    watchAvailable: watchAvailable,
+    clockSync: clockSync,
+  );
+}
+
+/// Open Build info loaded ([openLoaded]).
+Future<void> openBuildInfo(BuildContext context) {
+  final wearBridge = context.read<WearableBridgeService>();
+  return openLoaded(context, '/build-info', () => readBuildInfo(wearBridge));
 }
 
 class _BuildInfoScreenState extends State<BuildInfoScreen> {
@@ -29,46 +64,25 @@ class _BuildInfoScreenState extends State<BuildInfoScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    final loaded = widget.loaded;
+    if (loaded == null) {
+      _load();
+    } else {
+      _show(loaded);
+    }
   }
 
   Future<void> _load() async {
-    final wearBridge = context.read<WearableBridgeService>();
-    final packageInfo = await PackageInfo.fromPlatform();
-    final deviceInfo = await _getDeviceInfo();
-    final watchAvailable = await wearBridge.isWatchAppAvailable();
-    WatchClockSync? clockSync;
-    if (watchAvailable) {
-      clockSync = await wearBridge.getWatchClockSync();
-    }
-    if (!mounted) return;
-    setState(() {
-      _packageInfo = packageInfo;
-      _deviceInfo = deviceInfo;
-      _watchAvailable = watchAvailable;
-      _clockSync = clockSync;
-      _loaded = true;
-    });
+    final info = await readBuildInfo(context.read<WearableBridgeService>());
+    if (mounted) setState(() => _show(info));
   }
 
-  Future<Map<String, String>> _getDeviceInfo() async {
-    final plugin = DeviceInfoPlugin();
-    if (Platform.isAndroid) {
-      final info = await plugin.androidInfo;
-      return {
-        'Device': '${info.manufacturer} ${info.model}',
-        'Android version':
-            '${info.version.release} (SDK ${info.version.sdkInt})',
-        'Security patch': info.version.securityPatch ?? 'unknown',
-      };
-    } else if (Platform.isIOS) {
-      final info = await plugin.iosInfo;
-      return {
-        'Device': '${info.name} (${info.model})',
-        'iOS version': info.systemVersion,
-      };
-    }
-    return {'Platform': Platform.operatingSystem};
+  void _show(BuildInfo info) {
+    _packageInfo = info.packageInfo;
+    _deviceInfo = info.deviceInfo;
+    _watchAvailable = info.watchAvailable;
+    _clockSync = info.clockSync;
+    _loaded = true;
   }
 
   @override
@@ -190,4 +204,23 @@ class _Section extends StatelessWidget {
       ],
     );
   }
+}
+
+Future<Map<String, String>> _getDeviceInfo() async {
+  final plugin = DeviceInfoPlugin();
+  if (Platform.isAndroid) {
+    final info = await plugin.androidInfo;
+    return {
+      'Device': '${info.manufacturer} ${info.model}',
+      'Android version': '${info.version.release} (SDK ${info.version.sdkInt})',
+      'Security patch': info.version.securityPatch ?? 'unknown',
+    };
+  } else if (Platform.isIOS) {
+    final info = await plugin.iosInfo;
+    return {
+      'Device': '${info.name} (${info.model})',
+      'iOS version': info.systemVersion,
+    };
+  }
+  return {'Platform': Platform.operatingSystem};
 }

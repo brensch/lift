@@ -27,6 +27,15 @@ Future<bool> showProgramDocument(
   required bool current,
 }) async {
   final provider = context.read<WorkoutProvider>();
+  // An earlier version is read first, so the page comes in whole.
+  if (json == null) {
+    try {
+      json = (await provider.getProgramVersion(summary.id)).programJson;
+    } catch (_) {
+      // The page reads it itself, and says if it can't.
+    }
+    if (!context.mounted) return false;
+  }
   final changed = await Navigator.of(context).push<bool>(
     MaterialPageRoute(
       settings: const RouteSettings(name: '/program/document'),

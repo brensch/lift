@@ -12,12 +12,16 @@ import '../services/app_logger.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
+import 'open_loaded.dart';
 
 /// The app's log, newest first, by day: what happened and when, to the
 /// second. Pick a level, search, or tap a tag to see only it; tap an entry
 /// for its exact time and fields. Older entries load as they scroll in.
 class DebugLogsScreen extends StatefulWidget {
-  const DebugLogsScreen({super.key});
+  /// The newest entries, read before the page opened ([openDebugLogs]).
+  final List<LogEntry>? loaded;
+
+  const DebugLogsScreen({super.key, this.loaded});
 
   @override
   State<DebugLogsScreen> createState() => _DebugLogsScreenState();
@@ -32,6 +36,13 @@ const _levels = <({String label, LogLevel min})>[
 ];
 
 const _page = 200;
+
+/// Open the logs loaded ([openLoaded]): the newest page, every level.
+Future<void> openDebugLogs(BuildContext context) => openLoaded(
+  context,
+  '/debug-logs',
+  () => AppLogger.instance.read(minLevel: _levels.first.min, limit: _page),
+);
 
 class _DebugLogsScreenState extends State<DebugLogsScreen> {
   int _levelIdx = 0;
@@ -51,7 +62,14 @@ class _DebugLogsScreenState extends State<DebugLogsScreen> {
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
-    _reload();
+    final loaded = widget.loaded;
+    if (loaded == null) {
+      _reload();
+    } else {
+      _entries = loaded;
+      _more = loaded.length == _page && AppLogger.instance.persisted;
+      _loading = false;
+    }
     // New entries appear while the newest are in view.
     _poll = Timer.periodic(const Duration(seconds: 2), (_) {
       if (_scroll.hasClients && _scroll.offset > 40) return;

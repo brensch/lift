@@ -13,6 +13,10 @@ import 'legend.dart';
 import 'models.dart';
 import 'zone_summary.dart';
 
+/// The zones as last read: a chart draws them from its first frame, and
+/// has them again when Health answers.
+HeartRateZoneProfile? _lastZoneProfile;
+
 class HeartRateChart extends StatefulWidget {
   final List<WorkoutHeartRatePoint> heartRateSamples;
   final List<CompletedSet> completedSets;
@@ -80,8 +84,8 @@ class _HeartRateChartState extends State<HeartRateChart> {
   int get _ruleEvery => widget.plotHeight < 200 ? 40 : 20;
 
   Timer? _repaintTimer;
-  HeartRateZoneProfile? _zoneProfile;
-  bool _zoneProfileLoaded = false;
+  HeartRateZoneProfile? _zoneProfile = _lastZoneProfile;
+  bool _zoneProfileLoaded = _lastZoneProfile != null;
   late List<WorkoutHeartRatePoint> _uiHeartRateSamples;
   late List<CompletedSet> _uiCompletedSets;
   late DateTime _uiNow;
@@ -180,6 +184,7 @@ class _HeartRateChartState extends State<HeartRateChart> {
 
   Future<void> _loadZoneProfile() async {
     final profile = await HealthService.readHeartRateZoneProfile();
+    _lastZoneProfile = profile;
     if (!mounted) return;
     setState(() {
       _zoneProfile = profile;

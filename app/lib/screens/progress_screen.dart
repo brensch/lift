@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../gen/workout/v1/settings.pbenum.dart';
-import '../gen/workout/v1/workout.pb.dart' show BodyWeightReading;
+import '../gen/workout/v1/workout.pb.dart'
+    show BodyWeightReading, GetExerciseProgressResponse;
 import '../logic/exercises.dart';
 import '../logic/utils.dart';
 import '../logic/weight_units.dart';
@@ -14,13 +14,22 @@ import '../services/workout_service.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
 import '../widgets/dialogs/body_weight_sheet.dart';
+import 'exercise_detail_screen.dart';
 import 'reload_on_account_change.dart';
+import 'open_loaded.dart';
 
-/// Progress: the person's body weight first, then one card per exercise
-/// showing the top working-set weight actually lifted over time, with the
-/// current weight, the gain since you started, and a coloured trend chart.
+/// Open Progress loaded ([openLoaded]).
+Future<void> openProgress(BuildContext context) => openLoaded(
+  context,
+  '/progress',
+  context.read<WorkoutServiceWrapper>().getExerciseProgress,
+);
+
 class ProgressScreen extends StatefulWidget {
-  const ProgressScreen({super.key});
+  /// Already loaded ([openProgress]): shown from the first frame.
+  final GetExerciseProgressResponse? loaded;
+
+  const ProgressScreen({super.key, this.loaded});
 
   @override
   State<ProgressScreen> createState() => _ProgressScreenState();
@@ -62,7 +71,12 @@ class _ProgressScreenState extends State<ProgressScreen>
   @override
   void initState() {
     super.initState();
-    _loadData();
+    final loaded = widget.loaded;
+    if (loaded == null) {
+      _loadData();
+    } else {
+      _show(loaded);
+    }
   }
 
   @override
@@ -77,38 +91,41 @@ class _ProgressScreenState extends State<ProgressScreen>
       // One call: the core returns the per-exercise series (most-improved
       // first) plus the header totals, all precomputed.
       final resp = await service.getExerciseProgress();
-      final series = <_ExerciseProgress>[];
-      for (var i = 0; i < resp.exercises.length; i++) {
-        final ep = resp.exercises[i];
-        series.add(
-          _ExerciseProgress(
-            exercise: ep.exercise,
-            bodyweight: ep.bodyweight,
-            points: ep.points
-                .map(
-                  (p) => _Point(
-                    DateTime.fromMillisecondsSinceEpoch(p.dateMs.toInt()),
-                    p.topWeight,
-                    p.estimatedMax,
-                  ),
-                )
-                .toList(),
-            colorIndex: i,
-          ),
-        );
-      }
       if (!mounted) return;
-      setState(() {
-        _series = series;
-        _workoutCount = resp.workoutCount;
-        _totalVolume = resp.totalVolume;
-        _since = DateTime.fromMillisecondsSinceEpoch(resp.sinceMs.toInt());
-        _isLoading = false;
-      });
+      setState(() => _show(resp));
     } catch (e) {
       debugPrint('Error loading progress: $e');
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  /// [resp] on the page (in initState, or with setState around it).
+  void _show(GetExerciseProgressResponse resp) {
+    final series = <_ExerciseProgress>[];
+    for (var i = 0; i < resp.exercises.length; i++) {
+      final ep = resp.exercises[i];
+      series.add(
+        _ExerciseProgress(
+          exercise: ep.exercise,
+          bodyweight: ep.bodyweight,
+          points: ep.points
+              .map(
+                (p) => _Point(
+                  DateTime.fromMillisecondsSinceEpoch(p.dateMs.toInt()),
+                  p.topWeight,
+                  p.estimatedMax,
+                ),
+              )
+              .toList(),
+          colorIndex: i,
+        ),
+      );
+    }
+    _series = series;
+    _workoutCount = resp.workoutCount;
+    _totalVolume = resp.totalVolume;
+    _since = DateTime.fromMillisecondsSinceEpoch(resp.sinceMs.toInt());
+    _isLoading = false;
   }
 
   @override
@@ -454,7 +471,7 @@ class _ExerciseCard extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () => context.push('/exercise/${series.exercise}'),
+        onTap: () => openExercise(context, series.exercise),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(

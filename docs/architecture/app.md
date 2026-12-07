@@ -215,6 +215,26 @@ has none yet. A lift never done calibrates from its starting weight. An
 account counts as onboarded once it has onboarded, or has any templates
 or workouts (`GetHomeResponse.onboarded`).
 
+### Pages open whole
+
+A page that shows something read never opens empty. Its opener reads
+first and opens the page with it (`openLoaded` in
+`app/lib/screens/open_loaded.dart`: the route's `extra`, the page's
+`loaded`), so the first frame is the finished page, not a spinner that
+fills in. What the phone holds answers in a few ms (the core on a
+289-workout account: 10–30 ms), so the tap waits that long, not the page.
+The page still reads for itself when opened without it, and again when the
+account changes. A programme editor's opener reads the document
+(`documentForEditor`).
+
+What only the server or another device knows (passkeys, assistants, a
+workout's heart rate) can't be read in a few ms: the page opens on what
+was last read and has it again when the answer comes.
+
+To find a page that breaks this, look for the cause, not the spinner: an
+`initState` that starts an async read, and a `FutureBuilder` or
+`StreamBuilder` without `initialData`.
+
 ### Exercises
 
 The app has no list of exercises: they are the program's, by key.

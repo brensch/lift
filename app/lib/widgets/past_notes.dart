@@ -3,7 +3,6 @@
 /// note on the lift. Under the lift in hand on the workout page.
 library;
 
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -12,6 +11,7 @@ import '../gen/workout/v1/workout.pb.dart';
 import '../logic/utils.dart';
 import '../logic/weight_units.dart';
 import '../providers/settings_provider.dart';
+import '../screens/exercise_notes_screen.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 
@@ -78,7 +78,7 @@ class PastNotes extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(inset, 0, inset, 0),
       child: openAll
           ? InkWell(
-              onTap: () => context.push('/exercise/${n.exercise}/notes'),
+              onTap: () => openExerciseNotes(context, n.exercise),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Semantics(

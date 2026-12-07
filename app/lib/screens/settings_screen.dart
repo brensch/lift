@@ -18,6 +18,11 @@ import '../widgets/dialogs/body_weight_sheet.dart';
 import 'maths_screen.dart';
 import 'tutorial_screen.dart';
 import '../theme/app_icons.dart';
+import 'app_icon_screen.dart';
+import 'build_info_screen.dart';
+import 'debug_logs_screen.dart';
+import 'debug_notifications_screen.dart';
+import 'passkeys_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -74,7 +79,7 @@ class SettingsScreen extends StatelessWidget {
             icon: AppIcons.appIcon,
             label: copy.appIcon.title,
             subtitle: copy.appIcon.settingsSub,
-            onTap: () => context.push('/settings/app-icon'),
+            onTap: () => openAppIcon(context),
           ),
           FlatRow(
             icon: AppIcons.notifications,
@@ -90,7 +95,7 @@ class SettingsScreen extends StatelessWidget {
             icon: AppIcons.tutorial,
             label: copy.learn.tutorial,
             subtitle: copy.learn.tutorialSub,
-            onTap: () => _push(context, 'tutorial', const TutorialScreen()),
+            onTap: () => openTutorial(context),
           ),
           FlatRow(
             icon: AppIcons.maths,
@@ -108,26 +113,26 @@ class SettingsScreen extends StatelessWidget {
             icon: AppIcons.key,
             label: c.passkeys,
             subtitle: c.passkeysSub,
-            onTap: () => context.push('/passkeys'),
+            onTap: () => openPasskeys(context),
           ),
           FlatHeading(c.behindHeading),
           FlatRow(
             icon: AppIcons.debug,
             label: c.debug,
             subtitle: c.debugSub,
-            onTap: () => context.push('/debug-notifications'),
+            onTap: () => openDebugNotifications(context),
           ),
           FlatRow(
             icon: AppIcons.article,
             label: c.logs,
             subtitle: c.logsSub,
-            onTap: () => context.push('/debug-logs'),
+            onTap: () => openDebugLogs(context),
           ),
           FlatRow(
             icon: AppIcons.info,
             label: c.buildInfo,
             subtitle: c.buildInfoSub,
-            onTap: () => context.push('/build-info'),
+            onTap: () => openBuildInfo(context),
           ),
         ],
       ),

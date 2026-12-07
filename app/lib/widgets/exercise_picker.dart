@@ -72,6 +72,9 @@ class _ExercisePickerSheet extends StatefulWidget {
 }
 
 class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
+  /// The machines setting as last read: the picker opens on it.
+  static bool? _lastShowMachines;
+
   static const _machinesPrefKey = 'picker_show_machines';
 
   final TextEditingController _searchController = TextEditingController();
@@ -81,7 +84,7 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
   // Default to rack-and-dumbbell exercises: at the squat rack you should
   // not have to scroll past machines you would have to go hunting for.
   // The toggle persists.
-  bool _showMachines = false;
+  bool _showMachines = _lastShowMachines ?? false;
   Map<String, EquipmentKind>? _equipment;
 
   @override
@@ -111,10 +114,13 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
   Future<void> _loadMachinesPref() async {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
-    setState(() => _showMachines = prefs.getBool(_machinesPrefKey) ?? false);
+    final show = prefs.getBool(_machinesPrefKey) ?? false;
+    _lastShowMachines = show;
+    setState(() => _showMachines = show);
   }
 
   Future<void> _setShowMachines(bool value) async {
+    _lastShowMachines = value;
     setState(() => _showMachines = value);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_machinesPrefKey, value);
