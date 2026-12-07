@@ -31,6 +31,7 @@ from check_store_text import (
     compose_description,
     load_listing,
     play_short_description,
+    store_title,
 )
 from google.oauth2 import service_account
 from googleapiclient.discovery import build
@@ -125,7 +126,7 @@ def push(publisher, package: str, edit_id: str, listing: dict, skip_images: bool
             language=language,
             body={
                 "language": language,
-                "title": listing["name"].strip(),
+                "title": store_title(listing),
                 "shortDescription": play_short_description(listing),
                 "fullDescription": compose_description(listing),
             },
