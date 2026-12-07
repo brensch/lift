@@ -101,6 +101,7 @@ const content = {
       text: String(i.text),
       src: `/generated/features/${featureSlug(String(i.label))}.png`,
     })),
+    more: (listing.other_features?.more ?? []).map(String),
   },
   website: listing.website ?? {},
   botDemo: {

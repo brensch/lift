@@ -337,6 +337,17 @@ export function HomePage() {
                 </li>
               ))}
             </ul>
+            {otherFeatures.more.length > 0 && (
+              <Reveal>
+                {/* And the rest, in words: the description's bullets after
+                    the pictured ones. */}
+                <ul className="mt-10 m-0 pl-5 grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-3 max-w-5xl text-lg leading-relaxed list-disc marker:text-primary">
+                  {otherFeatures.more.map((line, i) => (
+                    <li key={i}>{line}</li>
+                  ))}
+                </ul>
+              </Reveal>
+            )}
           </div>
         </section>
       )}

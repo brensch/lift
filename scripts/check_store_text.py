@@ -49,7 +49,8 @@ def feature_text(item: dict) -> str:
 
 def compose_description(listing: dict) -> str:
     """The store description, built from the typed pieces in a fixed order:
-    about, the testimonials under their heading, then other_features."""
+    about, the testimonials under their heading, then other_features (the
+    pictured ones, then `more`)."""
     parts = [str(listing.get("about", "")).strip()]
     testimonials = listing.get("testimonials") or []
     if testimonials:
@@ -58,9 +59,11 @@ def compose_description(listing: dict) -> str:
             parts.append(f'"{str(t.get("quote", "")).strip()}"\n- {str(t.get("name", "")).strip()}')
     other = listing.get("other_features") or {}
     if other.get("items"):
-        lines = [str(other.get("heading", "")).strip()] + [
-            f"- {feature_text(i)}" for i in other["items"]
-        ]
+        lines = (
+            [str(other.get("heading", "")).strip()]
+            + [f"- {feature_text(i)}" for i in other["items"]]
+            + [f"- {str(m).strip()}" for m in other.get("more") or []]
+        )
         parts.append("\n".join(line for line in lines if line))
     return "\n\n".join(p for p in parts if p)
 

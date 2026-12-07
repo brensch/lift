@@ -43,7 +43,12 @@ export type Content = {
   about: string[];
   testimonialsHeading: string;
   testimonials: Testimonial[];
-  otherFeatures: { heading: string; items: { label: string; text: string; src: string }[] };
+  otherFeatures: {
+    heading: string;
+    items: { label: string; text: string; src: string }[];
+    // The rest, in words alone, under the pictured ones.
+    more: string[];
+  };
   website: Record<string, string>;
   botDemo: { title: string; messages: BotMessage[] };
   screenshots: Screenshot[];

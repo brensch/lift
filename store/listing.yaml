@@ -64,7 +64,7 @@ testimonials:
 other_features:
   heading: "If that wasn't enough reason to use it, it also has:"
   # One list for three places: the store description's closing bullets
-  # (`label - text`), the "Much more" slide (a tile each: the picture and
+  # (`label - text`, then `more`), the "Much more" slide (a tile each: the picture and
   # the label) and the website (the picture, the label and the text). The
   # framer (`make store-frame`) renders each picture once to
   # store/screenshots/features/<label>.png, and the slide and the website
@@ -84,7 +84,7 @@ other_features:
       text: bring your history over from Hevy, Strong or StrongLifts
       apps: [Hevy, Strong, StrongLifts]
     - label: 1 rep max
-      text: an estimated max for every lift, so you know how strong you are without having to find out
+      text: an estimated max for every lift, so you know how strong you are without having to find out the hard way
       piece: one_rep_max.page
     - label: Timers
       text: rest and workout timers, so you know how long you've been yapping
@@ -98,6 +98,18 @@ other_features:
     - label: Motivation
       text: sometimes you need motivation. These motivations probably won't help but they're there so that's nice
       piece: motivation.dialog
+  # And after those, more of it in words alone: the description's bullets
+  # go on with these, and the website lists them under the pictures.
+  more:
+    - Save unlimited workouts (yes unlimited try me). Share them with friends.
+    - History (the people yearn for progress charts)
+    - Passkey auth, no more remembering passwords, plus it means i don't know anything about you like email etc. This is secure as bro.
+    - Integrates with apple health or google health to allow you to close your rings/get caloric credit for your sweat
+    - Huge range of countdown complete noises to get the exact right vibe.
+    - Can change the app icon colour for aesthetics (steph's suggestion)
+    - Customisable plate colours, although does not handle the case where your gym has multiple colours for the same weight. This is a bug with your gym not my app (also for steph)
+    - You can swap between weight unit seamlessly (I would have thought this was a given but stronglifts deleted all my history when i moved to america and changed to pounds).
+    - Full ownership of your data, export everything I know about you from the app, or request I delete the server copy. The EU would be proud.
 
 # schlift.com — the only lines on the landing page that are not already a
 # store field above. The hero is the tagline with promotional_text under it;
