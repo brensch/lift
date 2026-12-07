@@ -386,10 +386,10 @@ It frames committed screenshots and pushes text + images to both stores by
 API, from two committed sources:
 
 - **`store/listing.yaml`** — the single source of listing text: `name`,
-  `tagline` (website, and the first half of Play's one-liner),
+  `tagline` (the website's byline),
   `tagline_apple` (the tagline without a price: the App Store's subtitle and
-  the feature graphic's byline, 30 max, no price words), `promotional_text` (App Store promo; Play's one-liner
-  is tagline + promo, 80 max), `keywords` (App Store), and the description
+  the feature graphic's byline, 30 max, no price words), `promotional_text` (App Store promo, and Play's one-liner
+  on its own, 80 max), `keywords` (App Store), and the description
   as typed pieces: `about` (paragraphs), `testimonials_heading` +
   `testimonials` (quote, name), `other_features` (heading, items). The
   stores get those composed into one description in that order

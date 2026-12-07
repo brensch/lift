@@ -19,11 +19,10 @@ RAW_DIR = ROOT / "store" / "screenshots" / "raw"
 # field -> (limit, which stores read it)
 LIMITS = {
     "name": (30, "both"),
-    # Not a store field: Play's one-liner (tagline + promo, 80) is checked
-    # on its own below. 40 keeps the website's byline one short line.
-    "tagline": (40, "website, Play one-liner"),
+    # Not a store field: the website's byline. 40 keeps it one short line.
+    "tagline": (40, "website"),
     "tagline_apple": (30, "App Store subtitle, feature graphic byline"),
-    "promotional_text": (170, "App Store promo, Play one-liner"),
+    "promotional_text": (170, "App Store promo, Play one-liner (80)"),
     "keywords": (100, "App Store"),
     "about": (3000, "both, opens the description"),
     "testimonials_heading": (140, "both"),
@@ -76,10 +75,9 @@ CAPTION_SUBTITLE_LIMIT_WATCH = 120
 
 
 def play_short_description(listing: dict) -> str:
-    """Play's one-liner: the tagline and the promotional text, one sentence after the other."""
-    tagline = str(listing.get("tagline", "")).strip()
-    promo = str(listing.get("promotional_text", "")).strip()
-    return f"{tagline} {promo}".strip()
+    """Play's one-liner: the promotional text alone. (The title already
+    says what the app is.)"""
+    return str(listing.get("promotional_text", "")).strip()
 
 
 def load_listing(path: Path = LISTING) -> dict:
@@ -148,8 +146,7 @@ def check(listing: dict, raw_dir: Path = RAW_DIR) -> list[str]:
     short = play_short_description(listing)
     if len(short) > PLAY_SHORT_LIMIT:
         problems.append(
-            f"tagline + promotional_text: {len(short)} characters; "
-            f"Play's one-liner allows {PLAY_SHORT_LIMIT}"
+            f"promotional_text: {len(short)} characters; Play's one-liner allows {PLAY_SHORT_LIMIT}"
         )
 
     slides = listing.get("screenshots") or []
