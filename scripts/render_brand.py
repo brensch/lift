@@ -179,8 +179,8 @@ def feature_graphic() -> str:
 <rect y="{band_y}" width="1024" height="{band_h}" fill="{SIGNAL}"/>
 <text x="{SAFE}" y="{band_mid:.1f}" style="{MONO};font-size:40px;letter-spacing:1px" fill="{INK}"
  {centred}>LIFTING</text>
-<text x="{1024 - SAFE}" y="{band_mid + 2:.1f}" style="{MONO};font-size:85px" fill="{INK}" text-anchor="end"
- {centred}>0:42</text>"""
+<text x="{1024 - SAFE}" y="{band_mid + 2:.1f}" style="{MONO};font-size:85px" fill="{INK}"
+ text-anchor="end" {centred}>0:42</text>"""
 
 
 def render() -> list[Path]:
