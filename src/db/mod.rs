@@ -22,7 +22,9 @@ mod training;
 pub use changes::{Change, Topic};
 mod push;
 mod session;
-pub use session::JOIN_REQUEST_TTL_MS;
+#[cfg(test)]
+pub use session::ASK_INTERVAL_MS;
+pub use session::{AskRefused, JOIN_REQUEST_TTL_MS};
 
 pub use analytics::MAX_STATS_WINDOW_DAYS;
 pub use assistants::{Client, Consent, MAX_FEEDBACK_CHARS};

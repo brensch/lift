@@ -276,8 +276,11 @@ fn apple_is_sent_the_alert_in_its_group_with_the_data_beside_it() {
     let body = apns::payload(&message);
     assert_eq!(body["aps"]["alert"]["title"], "alice is training");
     assert_eq!(body["aps"]["thread-id"], "started-f");
-    assert_eq!(body["kind"], "friend_started");
-    assert_eq!(body["workout_id"], "w");
+    let payload: serde_json::Value =
+        serde_json::from_str(body["payload"].as_str().unwrap()).unwrap();
+    assert_eq!(payload["v"], 1);
+    assert_eq!(payload["kind"], "friend_started");
+    assert_eq!(payload["workout_id"], "w");
 }
 
 #[test]
@@ -303,7 +306,10 @@ fn google_is_sent_the_notification_in_its_channel_with_the_data() {
         body["message"]["android"]["notification"]["tag"],
         "started-f"
     );
-    assert_eq!(body["message"]["data"]["friend_id"], "f");
+    let payload: serde_json::Value =
+        serde_json::from_str(body["message"]["data"]["payload"].as_str().unwrap()).unwrap();
+    assert_eq!(payload["friend_id"], "f");
+    assert_eq!(payload["group"], "started-f");
 }
 
 #[test]
@@ -364,4 +370,191 @@ async fn a_real_phone_is_sent_a_friends_start() {
     }
     .message();
     fcm.send(&token, &message).await.unwrap();
+}
+
+/// Alice and Bob have trained together; Bob's phones are an iPhone and an
+/// Android one.
+async fn alice_and_bob(w: &World) -> (String, String, String, String) {
+    let (alice, alice_token) = w.user("alice").await;
+    let (bob, bob_token) = w.user("bob").await;
+    w.train_together(&alice, &bob_token).await;
+    w.register(&bob_token, PushPlatform::Apns, "b1").await;
+    w.register(&bob_token, PushPlatform::Fcm, "b2").await;
+    (alice, alice_token, bob, bob_token)
+}
+
+fn payload_of(message: &Message) -> serde_json::Value {
+    message.payload.clone()
+}
+
+#[tokio::test]
+async fn an_ask_is_a_prompt_to_join_that_goes_once_answered() {
+    let w = world().await;
+    let (alice, alice_token, bob, bob_token) = alice_and_bob(&w).await;
+    let request_id = w
+        .multiplayer
+        .request_join_partner(authed(
+            &alice_token,
+            RequestJoinPartnerRequest {
+                partner_user_id: bob.clone(),
+            },
+        ))
+        .await
+        .unwrap()
+        .into_inner()
+        .request_id;
+
+    let apple = Arc::new(Recorder::default());
+    let google = Arc::new(Recorder::default());
+    let notifier = Notifier::default()
+        .with(Platform::Apns, apple.clone())
+        .with(Platform::Fcm, google.clone());
+    tell_join_request(&w.db, &notifier, &request_id, &alice, &bob, 99).await;
+    let sent = google.sent.lock().unwrap().clone();
+    assert_eq!(sent.len(), 1);
+    let (_, message) = &sent[0];
+    assert_eq!(message.title, "alice wants to train");
+    assert!(!message.silent);
+    let payload = payload_of(message);
+    assert_eq!(payload["kind"], "join_request");
+    assert_eq!(payload["group"], join_group(&request_id));
+    assert_eq!(payload["expires_at_ms"], 99);
+    assert_eq!(payload["show_in_app"], false);
+    let actions = payload["prompt"]["actions"].as_array().unwrap();
+    assert_eq!(actions.len(), 2);
+    assert_eq!(actions[1]["do"], "respond_join_request");
+    assert_eq!(actions[1]["args"]["request_id"], request_id.as_str());
+    assert_eq!(actions[1]["args"]["accept"], true);
+    assert_eq!(actions[0]["args"]["accept"], false);
+    assert_eq!(apple.sent.lock().unwrap().len(), 1);
+
+    // Answered: a silent message takes it off both phones.
+    w.multiplayer
+        .respond_join_request(authed(
+            &bob_token,
+            RespondJoinRequestRequest {
+                request_id: request_id.clone(),
+                accept: false,
+            },
+        ))
+        .await
+        .unwrap();
+    dismiss_join_request(&w.db, &notifier, &bob, &request_id).await;
+    let sent = google.sent.lock().unwrap().clone();
+    let (_, dismiss) = sent.last().unwrap();
+    assert!(dismiss.silent);
+    assert_eq!(
+        payload_of(dismiss)["dismiss"],
+        serde_json::json!([join_group(&request_id)])
+    );
+    // Its time running out afterwards sends nothing more: it's gone.
+    let before = google.sent.lock().unwrap().len();
+    expire_join_request(&w.db, &notifier, &request_id, &bob).await;
+    assert_eq!(google.sent.lock().unwrap().len(), before);
+}
+
+#[tokio::test]
+async fn an_ask_no_one_answers_goes_when_its_time_is_up() {
+    let w = world().await;
+    let (_, alice_token, bob, bob_token) = alice_and_bob(&w).await;
+    let request_id = w
+        .multiplayer
+        .request_join_partner(authed(
+            &alice_token,
+            RequestJoinPartnerRequest {
+                partner_user_id: bob.clone(),
+            },
+        ))
+        .await
+        .unwrap()
+        .into_inner()
+        .request_id;
+    let google = Arc::new(Recorder::default());
+    let notifier = Notifier::default().with(Platform::Fcm, google.clone());
+    expire_join_request(&w.db, &notifier, &request_id, &bob).await;
+    let sent = google.sent.lock().unwrap().clone();
+    assert_eq!(sent.len(), 1);
+    assert!(sent[0].1.silent);
+    // And it can no longer be answered.
+    assert!(w
+        .multiplayer
+        .respond_join_request(authed(
+            &bob_token,
+            RespondJoinRequestRequest {
+                request_id,
+                accept: true
+            },
+        ))
+        .await
+        .is_err());
+}
+
+#[tokio::test]
+async fn one_ask_at_a_time_and_one_each_half_hour() {
+    let w = world().await;
+    let (alice, alice_token, bob, bob_token) = alice_and_bob(&w).await;
+    let ask = || {
+        w.multiplayer.request_join_partner(authed(
+            &alice_token,
+            RequestJoinPartnerRequest {
+                partner_user_id: bob.clone(),
+            },
+        ))
+    };
+    let request_id = ask().await.unwrap().into_inner().request_id;
+    // Still waiting: no second ask.
+    let waiting = ask().await.unwrap_err();
+    assert_eq!(waiting.code(), tonic::Code::ResourceExhausted);
+    assert!(
+        waiting.message().contains("already asked bob"),
+        "{}",
+        waiting.message()
+    );
+    // Answered, but asked a minute ago: not yet.
+    w.multiplayer
+        .respond_join_request(authed(
+            &bob_token,
+            RespondJoinRequestRequest {
+                request_id,
+                accept: false,
+            },
+        ))
+        .await
+        .unwrap();
+    w.db.age_ask(&alice, &bob, 60_000);
+    let soon = ask().await.unwrap_err();
+    assert_eq!(soon.code(), tonic::Code::ResourceExhausted);
+    assert!(
+        soon.message().contains("again in 29 min"),
+        "{}",
+        soon.message()
+    );
+    // Bob asking Alice is his own half hour.
+    w.multiplayer
+        .request_join_partner(authed(
+            &bob_token,
+            RequestJoinPartnerRequest {
+                partner_user_id: alice.clone(),
+            },
+        ))
+        .await
+        .unwrap();
+    // Half an hour on: Alice may ask again.
+    w.db.age_ask(&alice, &bob, crate::db::ASK_INTERVAL_MS);
+    ask().await.unwrap();
+}
+
+#[test]
+fn a_silent_message_shows_nothing_and_replaces_nothing() {
+    let message = Notification::Dismiss {
+        groups: vec!["join-r".into()],
+    }
+    .message();
+    let apple = apns::payload(&message);
+    assert_eq!(apple["aps"], serde_json::json!({ "content-available": 1 }));
+    let google = fcm::payload("tok", &message);
+    assert!(google["message"].get("notification").is_none());
+    let payload: serde_json::Value =
+        serde_json::from_str(google["message"]["data"]["payload"].as_str().unwrap()).unwrap();
+    assert_eq!(payload["dismiss"], serde_json::json!(["join-r"]));
 }

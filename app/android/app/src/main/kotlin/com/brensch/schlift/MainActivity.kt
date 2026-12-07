@@ -54,9 +54,13 @@ class MainActivity : FlutterFragmentActivity() {
     // / Tells Dart a shared file came while the app was open.
     private var sharedFileChannel: MethodChannel? = null
 
+    // / Tells Dart a notification was tapped while the app was open.
+    private var pushChannel: MethodChannel? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Before the engine starts: Dart takes it once it is up.
         if (savedInstanceState == null) SharedFile.receive(applicationContext, intent)
+        if (savedInstanceState == null) Push.tapped(intent)
         super.onCreate(savedInstanceState)
     }
 
@@ -65,6 +69,7 @@ class MainActivity : FlutterFragmentActivity() {
         if (SharedFile.receive(applicationContext, intent)) {
             sharedFileChannel?.invokeMethod("shared", null)
         }
+        if (Push.tapped(intent)) pushChannel?.invokeMethod("opened", null)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -185,12 +190,24 @@ class MainActivity : FlutterFragmentActivity() {
             }
         }
 
-        // This phone's push token, for the server's notifications (push/Push.kt).
-        MethodChannel(
-            flutterEngine.dartExecutor.binaryMessenger,
-            "schlift/push",
-        ).setMethodCallHandler { call, result ->
+        // This phone's push token, for the server's notifications, and the
+        // notifications tapped (push/Push.kt).
+        pushChannel =
+            MethodChannel(
+                flutterEngine.dartExecutor.binaryMessenger,
+                "schlift/push",
+            )
+        pushChannel?.setMethodCallHandler { call, result ->
             when (call.method) {
+                "takeOpened" -> {
+                    result.success(Push.takeOpened())
+                }
+
+                "dismiss" -> {
+                    Push.dismiss(this, call.argument<String>("group").orEmpty())
+                    result.success(null)
+                }
+
                 "token" -> {
                     Push.ensureChannel(
                         this,

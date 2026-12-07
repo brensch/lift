@@ -1,0 +1,1 @@
+- Asking a friend to train now reaches their phone even when Schlift is closed: tapping the notification asks whether to join, and it disappears once they've answered or the ask runs out. You can ask each friend once every half hour.

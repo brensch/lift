@@ -172,6 +172,18 @@ answer with `RespondJoinRequest`. A request can be answered for two minutes
 deleted once answered. Requests live in memory only (`JoinRequests`,
 `src/db/session.rs`): a restart drops at most a question someone asks again.
 
+One person asks another at most once a half hour (`ASK_INTERVAL_MS`), and
+never while their last ask is still waiting; an ask refused (a stranger)
+doesn't count. Both are kept beside the requests, in memory.
+
+An ask is also a push to each of the friend's phones (`push::join_requested`),
+so it reaches someone whose app isn't open. Tapped, it opens a prompt
+asking whether to join (its payload's `prompt`, below). Once it's answered,
+from any phone or the in-app banner, or its two minutes run out unanswered,
+the server sends their phones a silent message naming it (`dismiss`), and
+the app takes the notification away; a notification the app shows itself
+also times out on its own.
+
 ## Training partners
 
 `session_members` rows are kept after a member leaves (deleted only with the
@@ -204,6 +216,15 @@ Analytics, no google-services plugin. The keys are in the server's env
 
 A new kind of notification is a `push::Notification` variant and what
 decides to send it; a new platform is a `push::Channel`.
+
+Every notification carries one versioned JSON payload (`src/push/mod.rs`
+documents its fields): its group on the phone, when it is over, whether the
+app shows it while open, a page to open or a prompt to ask when tapped
+(each answer one of the app's actions: `respond_join_request`,
+`join_invite`, `open`, `dismiss`), or, silent, the notifications to take
+away. The app reads it (`PushPayload`, `lib/widgets/push_prompt.dart`) and
+skips what it doesn't know, so a notification built from these needs no new
+app; a new action does.
 
 ## Failure modes to know
 

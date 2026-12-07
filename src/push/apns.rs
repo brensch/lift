@@ -69,20 +69,20 @@ impl Key {
     }
 }
 
-/// The body APNs takes: the alert, the group it replaces within, and the
-/// app's data beside `aps`.
+/// The body APNs takes: the alert and the group it replaces within (or,
+/// silent, only a wake for the app), and the app's payload beside `aps`,
+/// as a string, as Android has it.
 pub fn payload(message: &Message) -> serde_json::Value {
-    let mut body = serde_json::json!({
-        "aps": {
+    let aps = if message.silent {
+        serde_json::json!({ "content-available": 1 })
+    } else {
+        serde_json::json!({
             "alert": { "title": message.title, "body": message.body },
             "sound": "default",
             "thread-id": message.group,
-        }
-    });
-    for (key, value) in &message.data {
-        body[key] = value.clone().into();
-    }
-    body
+        })
+    };
+    serde_json::json!({ "aps": aps, "payload": message.payload.to_string() })
 }
 
 pub struct Apns {
@@ -113,20 +113,26 @@ impl Apns {
             .map_err(|e| SendError::Failed(e.to_string()))?;
         let bearer = format!("bearer {}", self.key.token().map_err(SendError::Failed)?);
         let collapse: String = message.group.chars().take(64).collect();
+        // A silent one is a background push: Apple wants it at priority 5,
+        // and it replaces nothing.
+        let (kind, priority) = if message.silent {
+            ("background", "5")
+        } else {
+            ("alert", "10")
+        };
+        let mut headers = vec![
+            ("authorization", bearer.as_str()),
+            ("apns-topic", self.key.topic.as_str()),
+            ("apns-push-type", kind),
+            ("apns-priority", priority),
+            ("content-type", "application/json"),
+        ];
+        if !message.silent {
+            headers.push(("apns-collapse-id", &collapse));
+        }
         let reply = self
             .https
-            .post(
-                &url,
-                &[
-                    ("authorization", &bearer),
-                    ("apns-topic", &self.key.topic),
-                    ("apns-push-type", "alert"),
-                    ("apns-priority", "10"),
-                    ("apns-collapse-id", &collapse),
-                    ("content-type", "application/json"),
-                ],
-                payload(message).to_string().into_bytes(),
-            )
+            .post(&url, &headers, payload(message).to_string().into_bytes())
             .await
             .map_err(SendError::Failed)?;
         match reply.status {

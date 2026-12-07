@@ -159,11 +159,13 @@ impl Fcm {
 /// The body FCM takes: the notification Android shows, in its channel and
 /// replacing its group's, and the app's data.
 pub fn payload(device: &str, message: &Message) -> serde_json::Value {
-    let data: serde_json::Map<String, serde_json::Value> = message
-        .data
-        .iter()
-        .map(|(k, v)| (k.clone(), v.clone().into()))
-        .collect();
+    let data = serde_json::json!({ "payload": message.payload.to_string() });
+    if message.silent {
+        // Data alone: the app's service hears it, and nothing is shown.
+        return serde_json::json!({
+            "message": { "token": device, "data": data, "android": { "priority": "HIGH" } }
+        });
+    }
     serde_json::json!({
         "message": {
             "token": device,

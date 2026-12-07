@@ -861,10 +861,12 @@ mod stream {
             db.delete_auth_session(&token).await.unwrap();
             let (_, events) = Phone::new().start_squats(now_ms());
             match wake {
-                "join request" => db
-                    .create_join_request("r1", &frank.id, &erin.id)
-                    .await
-                    .unwrap(),
+                "join request" => {
+                    db.create_join_request("r1", &frank.id, &erin.id)
+                        .await
+                        .unwrap()
+                        .unwrap();
+                }
                 "own events" => {
                     db.push_events(&erin.id, events).await.unwrap();
                 }
@@ -895,6 +897,7 @@ mod stream {
         db.join_session("s", &ida.id).await.unwrap();
         db.create_join_request("r1", &hal.id, &ida.id)
             .await
+            .unwrap()
             .unwrap();
 
         let mut link = Link::open(channel, &ida_token).await;
