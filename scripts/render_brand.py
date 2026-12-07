@@ -138,9 +138,18 @@ def set_circle(kind: str, cx: float, cy: float, r: float, reps: str) -> str:
     )
 
 
+# How far in from each side of the feature graphic anything but background
+# starts: Play's widest crop keeps the middle ~70%.
+SAFE = 170
+
+
 def feature_graphic() -> str:
     """The app's status box blown up: the name and the listing's tagline over
-    a strip of set circles, then the orange LIFTING band with its clock."""
+    a strip of set circles, then the orange LIFTING band with its clock.
+
+    Play crops the sides of the feature graphic where it shows it wider than
+    it is tall, so everything but the background stays in the middle, SAFE
+    in from each side; the strips and the band run edge to edge."""
     tagline = yaml.safe_load(LISTING.read_text(encoding="utf-8"))["tagline"]
     band_h, strip_h = 118, 96
     band_y = 500 - band_h
@@ -148,26 +157,29 @@ def feature_graphic() -> str:
     r = strip_h / 3
     gap = r * 0.62
     sets = [("done", "5"), ("done", "5"), ("short", "4"), ("lifting", "5"), ("to_go", "5")]
+    row = len(sets) * 2 * r + (len(sets) - 1) * gap
+    first = (1024 - row) / 2 + r
     circles = "".join(
-        set_circle(kind, 60 + r + i * (2 * r + gap), strip_y + strip_h / 2, r, reps)
+        set_circle(kind, first + i * (2 * r + gap), strip_y + strip_h / 2, r, reps)
         for i, (kind, reps) in enumerate(sets)
     )
     word_size = 115
+    word_x = (1024 - 7 * word_size * 0.62) / 2
     word_y = (strip_y - 1) / 2 - 22 + word_size * 0.33 + 12
     band_mid = band_y + band_h / 2 + 1
     centred = 'dominant-baseline="central"'
     return f"""<rect width="1024" height="500" fill="{GROUND}"/>
-{wordmark(52, word_y, word_size, INK)}
-<text x="60" y="{word_y + 52:.1f}" style="{GROTESK};font-size:30px" fill="{MUTED}"
->{escape(tagline)}</text>
+{wordmark(word_x, word_y, word_size, INK)}
+<text x="512" y="{word_y + 52:.1f}" style="{GROTESK};font-size:30px" fill="{MUTED}"
+ text-anchor="middle">{escape(tagline)}</text>
 <rect y="{strip_y - 1}" width="1024" height="1" fill="{HAIRLINE}"/>
 <rect y="{strip_y}" width="1024" height="{strip_h}" fill="{PANEL}"/>
 {circles}
 <rect y="{band_y - 1}" width="1024" height="1" fill="{HAIRLINE}"/>
 <rect y="{band_y}" width="1024" height="{band_h}" fill="{SIGNAL}"/>
-<text x="60" y="{band_mid:.1f}" style="{MONO};font-size:40px;letter-spacing:1px" fill="{INK}"
+<text x="{SAFE}" y="{band_mid:.1f}" style="{MONO};font-size:40px;letter-spacing:1px" fill="{INK}"
  {centred}>LIFTING</text>
-<text x="964" y="{band_mid + 2:.1f}" style="{MONO};font-size:85px" fill="{INK}" text-anchor="end"
+<text x="{1024 - SAFE}" y="{band_mid + 2:.1f}" style="{MONO};font-size:85px" fill="{INK}" text-anchor="end"
  {centred}>0:42</text>"""
 
 
