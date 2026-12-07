@@ -37,7 +37,6 @@ import 'package:schlift/widgets/workout_bar/workout_bottom_bar.dart';
 import 'package:schlift/screens/workout/workout_clock_page.dart';
 import 'package:schlift/screens/exercise_detail_screen.dart';
 import 'dart:ui' as ui;
-import 'package:schlift/widgets/plate_visualization.dart';
 import 'package:schlift/widgets/heart_rate/heart_rate_chart.dart';
 import 'package:schlift/widgets/common/horizontal_shaker.dart';
 

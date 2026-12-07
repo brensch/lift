@@ -1,2 +1,3 @@
 - A lift you set by hand now says "You set this on" the day, instead of "Your numbers, from".
 - The website's feature list matches the store: eight features, each with a picture from the app.
+- The motivation pop-up is just the quote now, with a "Thanks" button to close it.

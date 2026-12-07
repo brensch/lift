@@ -1,5 +1,5 @@
-/// The workout's motivational quote, in a pop-up: the quote, and under it a
-/// line saying it is this workout's.
+/// The workout's motivational quote, in a pop-up: the quote, and a button
+/// to thank it and close it.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -13,7 +13,7 @@ Future<void> showMotivationDialog(BuildContext context, String quote) =>
       builder: (_) => MotivationDialog(quote: quote),
     );
 
-/// The pop-up itself: [quote], the line under it, and the close button.
+/// The pop-up itself: its title, [quote], and the button that closes it.
 class MotivationDialog extends StatelessWidget {
   final String quote;
 
@@ -30,25 +30,14 @@ class MotivationDialog extends StatelessWidget {
           fontWeight: t.weight.regular,
         ),
       ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            quote,
-            style: TextStyle(
-              fontSize: t.size.titleLg,
-              fontWeight: t.weight.bold,
-              color: t.text,
-              height: 1.25,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            copy.motivation.footer,
-            style: TextStyle(fontSize: t.size.body, color: t.muted),
-          ),
-        ],
+      content: Text(
+        quote,
+        style: TextStyle(
+          fontSize: t.size.titleLg,
+          fontWeight: t.weight.bold,
+          color: t.text,
+          height: 1.25,
+        ),
       ),
       actions: [
         FilledButton(
