@@ -99,8 +99,12 @@ struct FaceScreen: View {
     private var face: some View {
         let stage = stage
         return GeometryReader { geo in
-            // The rows share the whole screen, the weight the biggest part, so
-            // nothing sits in a strip of blank ground: the five lines first.
+            // The rows share the whole screen down to its bottom edge, the
+            // weight the biggest part, so nothing sits in a strip of blank
+            // ground: the five lines first. The face reaches into the bottom
+            // safe area (its height includes it); the stats keep their text
+            // above it, clear of the screen's rounded corners.
+            let inset = geo.safeAreaInsets.bottom
             let height = max(geo.size.height - 5, 0)
             VStack(spacing: 0) {
                 setRow(stage: stage, height: height * 0.20)
@@ -115,12 +119,13 @@ struct FaceScreen: View {
                     firstTimeRow(height: height * 0.30)
                 }
                 line(colors.hairline)
-                stats(height: height * 0.15)
+                stats(height: height * 0.15, bottom: inset * 0.7)
                 line(colors.hairline)
             }
         }
-        // Rows and lines run to the screen's sides; the text keeps its own padding.
-        .ignoresSafeArea(edges: .horizontal)
+        // Rows and lines run to the screen's sides and bottom; the text keeps
+        // its own padding.
+        .ignoresSafeArea(edges: [.horizontal, .bottom])
         .background(colors.ground.ignoresSafeArea())
     }
 
@@ -308,10 +313,11 @@ extension FaceScreen {
             .background(colors.panel)
     }
 
-    /// Heart rate | workout length | the time.
-    private func stats(height: CGFloat) -> some View {
+    /// Heart rate | workout length | the time; [bottom] of its height kept
+    /// clear under the text, the corners of the screen.
+    private func stats(height: CGFloat, bottom: CGFloat) -> some View {
         let bpmColor = colors.dim ? colors.muted : heartRateColor(connector.latestBpm)
-        let size = height * 0.48
+        let size = (height - bottom) * 0.48
         return HStack(spacing: 0) {
             HStack(spacing: 2) {
                 Image(systemName: "heart.fill")
@@ -327,7 +333,8 @@ extension FaceScreen {
             statText(now.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute()), size: size)
                 .frame(maxWidth: .infinity)
         }
-        .frame(height: height)
+        .frame(height: max(height - bottom, 0))
+        .padding(.bottom, bottom)
     }
 
     /// Workout length; dimmed, when rest ends in place of a ticking length.
