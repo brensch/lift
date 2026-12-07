@@ -114,7 +114,7 @@ shots:
   - name: solo
     account: demo-solo
     route: /
-    widths: [300]
+    widths: [340]
   - name: together
     account: demo-group
     route: /

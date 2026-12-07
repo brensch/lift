@@ -31,7 +31,7 @@ ICON = ROOT / "marketing" / "icon.png"
 FEATURE = ROOT / "marketing" / "feature_graphic.png"
 LISTING = ROOT / "store" / "listing.yaml"
 # The workout screen the feature graphic shows: the store's "Track workouts" shot.
-PHONE_SHOT = ROOT / "store" / "screenshots" / "raw" / "store_solo_w300.png"
+PHONE_SHOT = ROOT / "store" / "screenshots" / "raw" / "store_solo_w340.png"
 
 # The app's palette.
 GROUND = "#DBDAD2"
@@ -122,20 +122,19 @@ def wordmark(x: float, y: float, size: float, fill: str) -> str:
     return "".join(letters)
 
 
-# Play's cutoff zones on the feature graphic: the outer 15% of each side,
-# as the red bands in the Play Console help's example show them ("Add
-# preview assets to showcase your app", Feature graphic: 61 of 406 px each
-# side, 30 of 198 top and bottom). Only background goes in them; the name,
-# the tagline, the circles and the band's words stay in the box inside.
-SAFE_X = round(1024 * 0.15)  # 154
-SAFE_Y = round(500 * 0.15)  # 75
-
+# How far in from the feature graphic's edges anything but background
+# starts. Play's listing card shows it at about 16:9, cropping some 65 px
+# off each side and nothing off the top or bottom (measured from the live
+# listing, 2026-12); 35 px more than that at the sides, so nothing sits
+# on the card's rounded edge.
+SAFE_X = 100
+SAFE_Y = 30
 
 # The phone's screen on the feature graphic, in pixels: the app's workout
 # screen drawn at this width by the store capture (store/scenes.yaml's
 # `widths` on the solo shot), so its text is set at this size, not scaled.
-SCREEN_W = 300
-SCREEN_H = 650  # the capture's height at that width
+SCREEN_W = 340
+SCREEN_H = 736  # the capture's height at that width
 
 
 def feature_graphic(screen: str) -> str:
@@ -149,14 +148,14 @@ def feature_graphic(screen: str) -> str:
     listing = yaml.safe_load(LISTING.read_text(encoding="utf-8"))
     # The App Store's tagline: no "free", which reads as a price on a banner.
     tagline, promo = listing["tagline_apple"], listing["promotional_text"]
-    band_y = 330
-    bezel = 10
+    band_y = 318
+    bezel = 11
     phone_w = SCREEN_W + 2 * bezel
     phone_x = 1024 - SAFE_X - phone_w
     phone_y = SAFE_Y
     screen_x, screen_y = phone_x + bezel, phone_y + bezel
-    word_size = 84
-    word_y = 178
+    word_size = 98
+    word_y = 168
     # The promotional text in two lines, split at the space nearest its
     # middle, so it stays left of the phone; centred in the band's part
     # inside the safe box.
@@ -174,11 +173,11 @@ def feature_graphic(screen: str) -> str:
 <rect width="1024" height="500" fill="{GROUND}"/>
 <rect y="{band_y}" width="1024" height="{500 - band_y}" fill="{SIGNAL}"/>
 {wordmark(SAFE_X + 2, word_y, word_size, INK)}
-<text x="{SAFE_X}" y="{word_y + 66}" style="{GROTESK};font-size:34px;font-weight:700"
+<text x="{SAFE_X}" y="{word_y + 76}" style="{GROTESK};font-size:42px;font-weight:700"
  fill="{INK}">{escape(tagline)}</text>
-<text x="{SAFE_X}" y="{promo_mid - 19:.1f}" style="{GROTESK};font-size:30px;font-weight:700"
+<text x="{SAFE_X}" y="{promo_mid - 23:.1f}" style="{GROTESK};font-size:38px;font-weight:700"
  fill="{INK}" dominant-baseline="central">{escape(promo_lines[0])}</text>
-<text x="{SAFE_X}" y="{promo_mid + 19:.1f}" style="{GROTESK};font-size:30px;font-weight:700"
+<text x="{SAFE_X}" y="{promo_mid + 23:.1f}" style="{GROTESK};font-size:38px;font-weight:700"
  fill="{INK}" dominant-baseline="central">{escape(promo_lines[1])}</text>
 <rect x="{phone_x}" y="{phone_y}" width="{phone_w}" height="{SCREEN_H + 2 * bezel}"
  rx="38" fill="{PANEL}" stroke="{HAIRLINE}" stroke-width="1.5" filter="url(#shadow)"/>
