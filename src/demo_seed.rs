@@ -22,16 +22,16 @@ use std::collections::{BTreeMap, HashMap};
 use crate::db::{DbResult, ServerDb};
 use crate::time::now_ms;
 use schlift::workout::v1::{
-    workout_mutation, AddLibraryTemplatesRequest, AppendWorkoutMutationsRequest,
-    CompleteSetRequest, CompletedSet, ExerciseDecision, ExerciseLog, ExerciseWeight, ImportHistory,
-    ImportedWorkout, ProposedSet, SetOverrideRequest, StartSetRequest, StartWorkoutRequest,
-    Workout, WorkoutMutation,
+    workout_mutation, AddLibraryTemplatesRequest, AdjustExerciseWeightRequest,
+    AppendWorkoutMutationsRequest, CompleteSetRequest, CompletedSet, ExerciseDecision, ExerciseLog,
+    ExerciseWeight, ImportHistory, ImportedWorkout, ProposedSet, StartSetRequest,
+    StartWorkoutRequest, Workout, WorkoutMutation,
 };
 use schlift_core::account::Account;
 use schlift_core::api::Call;
 use schlift_core::events::Event;
 use schlift_core::onboarding::starting_weights_for_strength;
-use schlift_core::program::Program;
+use schlift_core::program::{Program, WorkoutDef};
 use schlift_core::weight_units::AppWeightUnit;
 use serde::Deserialize;
 use uuid::Uuid;
@@ -75,13 +75,13 @@ pub struct AccountSpec {
     /// Accounts training with this one: they are in its session.
     #[serde(default)]
     pub together: Vec<String>,
-    /// Lifts set by hand after the history, as the app's weight sheet sets
-    /// them: the next workout plans them at exactly this.
+    /// Lifts changed by hand in the live workout before anything is lifted,
+    /// as the pencil on a lift in a workout changes them.
     #[serde(default)]
     pub set_lifts: Vec<SetLift>,
 }
 
-/// One lift's next weight and reps, set by hand.
+/// One lift's weight and reps in the live workout, changed by hand.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SetLift {
@@ -117,32 +117,86 @@ fn default_strength() -> f32 {
     0.3
 }
 
-/// What the lifter did on their `n`th session of a lift (0-based): reps
-/// climb the class's range a rep a session and the weight steps up past the
-/// top, from `opening`. Every ninth session the last set comes up a rep
-/// short. Simple and rising; the core's walk works out the max from it.
-fn session_of(p: &Program, ex: &str, opening: f32, n: i32) -> (f32, i32, bool) {
-    let r = p.class_of(ex);
-    let span = r.rep_high - r.rep_low + 1;
-    let reps = r.rep_low + n % span;
-    let weight = if p.is_bodyweight(ex) {
-        0.0
-    } else {
-        let step = p.step_lb(ex, AppWeightUnit::Lb);
-        p.snap_lb(ex, opening + step * (n / span) as f32, AppWeightUnit::Lb)
-    };
-    (weight, reps, n % 9 == 8)
+/// One lift's history as it unfolds: a strength that climbs fast and then
+/// slows, a slow wander around that curve, now and then a setback it climbs
+/// back from (a cold, a bad week), and the day's form on top. Seeded from
+/// the account and the lift, so a scene always seeds the same history.
+struct LiftWalk {
+    rng: u64,
+    wander: f32,
+    setback: f32,
 }
 
-/// One finished session of `exercises`, starting at `start`. `done` counts
-/// each lift's sessions so far and is advanced.
+impl LiftWalk {
+    fn new(username: &str, exercise: &str) -> Self {
+        // FNV-1a over the names: stable across builds and platforms.
+        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+        for b in username.bytes().chain([0]).chain(exercise.bytes()) {
+            h = (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3);
+        }
+        LiftWalk {
+            rng: h,
+            wander: 0.0,
+            setback: 0.0,
+        }
+    }
+
+    /// Uniform in [0, 1) (splitmix64).
+    fn uniform(&mut self) -> f32 {
+        self.rng = self.rng.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        let mut z = self.rng;
+        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        ((z ^ (z >> 31)) >> 40) as f32 / (1u64 << 24) as f32
+    }
+
+    /// Roughly normal, mean 0, deviation 1 (the sum of four uniforms).
+    fn normal(&mut self) -> f32 {
+        ((0..4).map(|_| self.uniform()).sum::<f32>() - 2.0) * 1.732
+    }
+
+    /// The day's session `weeks` into the history: weight, reps, and
+    /// whether the last set came up short.
+    fn session(&mut self, p: &Program, ex: &str, opening: f32, weeks: f32) -> (f32, i32, bool) {
+        let r = p.class_of(ex);
+        let span = (r.rep_high - r.rep_low + 1).max(1);
+        let reps = r.rep_low + (self.uniform() * span as f32) as i32 % span;
+        self.wander = self.wander * 0.92 + self.normal() * 0.012;
+        self.setback *= 0.82;
+        if self.uniform() < 0.015 {
+            self.setback += 0.08 + self.uniform() * 0.07;
+        }
+        let missed = self.uniform() < 0.12;
+        if p.is_bodyweight(ex) {
+            return (0.0, reps, missed);
+        }
+        // The one-rep max the opening weight was for (at the range's
+        // middle), then the curve: most of the gain in the first year.
+        let epley = |reps: i32| 1.0 + reps as f32 / 30.0;
+        let middle = (r.rep_low + r.rep_high) / 2;
+        let curve = 1.0 + 0.85 * (1.0 - (-weeks / 38.0).exp());
+        let form = 1.0 + self.wander - self.setback + self.normal() * 0.015;
+        let max = opening * epley(middle) * curve * form;
+        let weight = p.snap_lb(ex, max / epley(reps), AppWeightUnit::Lb);
+        (weight.max(p.step_lb(ex, AppWeightUnit::Lb)), reps, missed)
+    }
+}
+
+/// One lifter's history so far: who they are, the weights each lift opened
+/// at, and each lift's walk, made on its first session.
+struct History<'a> {
+    username: &'a str,
+    openings: BTreeMap<String, f32>,
+    walks: HashMap<String, LiftWalk>,
+}
+
+/// One finished session of `template`, starting at `start`, `weeks` into
+/// the lifter's history.
 fn session(
-    name: &str,
-    template_id: &str,
-    exercises: &[String],
-    openings: &BTreeMap<String, f32>,
-    done: &mut HashMap<String, i32>,
+    history: &mut History,
+    template: &WorkoutDef,
     start: i64,
+    weeks: f32,
 ) -> ImportedWorkout {
     let p = Program::builtin();
     let workout_id = Uuid::new_v4().to_string();
@@ -150,13 +204,16 @@ fn session(
     let mut completed = Vec::new();
     let mut logs = Vec::new();
     let mut clock = start + 120_000;
-    for ex in exercises {
+    for ex in &template.exercises {
         let ex = ex.as_str();
         let r = p.class_of(ex).clone();
-        let n = done.entry(ex.to_string()).or_insert(0);
-        let opening = openings.get(ex).copied().unwrap_or(0.0);
-        let (weight, reps, missed) = session_of(&p, ex, opening, *n);
-        *n += 1;
+        let opening = history.openings.get(ex).copied().unwrap_or(0.0);
+        let username = history.username;
+        let (weight, reps, missed) = history
+            .walks
+            .entry(ex.to_string())
+            .or_insert_with(|| LiftWalk::new(username, ex))
+            .session(&p, ex, opening, weeks);
         let warmups: &[f32] = if r.warmups { &[0.5, 0.75] } else { &[] };
         let mut sets: Vec<(f32, i32, i32, bool)> = warmups
             .iter()
@@ -220,10 +277,10 @@ fn session(
     ImportedWorkout {
         workout: Some(Workout {
             id: workout_id,
-            name: name.to_string(),
+            name: template.name.clone(),
             started_at_ms: start,
             ended_at_ms: clock + 60_000,
-            template_id: template_id.to_string(),
+            template_id: template.id.clone(),
             ..Default::default()
         }),
         proposed_sets: proposed,
@@ -237,7 +294,13 @@ fn session(
 /// sets done in order, slid back in time so that either the next set
 /// started `lifting_for_seconds` ago or the last set ended just now:
 /// nothing lies in the future.
-fn live_session(account: &mut Account, template_id: &str, live: &LiveSpec, now: i64) -> Vec<Event> {
+fn live_session(
+    account: &mut Account,
+    template_id: &str,
+    live: &LiveSpec,
+    lifts: &[SetLift],
+    now: i64,
+) -> Vec<Event> {
     fn mutate(call: &mut Call, mutation: workout_mutation::Mutation) -> Sets {
         call.append_workout_mutations(AppendWorkoutMutationsRequest {
             mutations: vec![WorkoutMutation {
@@ -255,6 +318,7 @@ fn live_session(account: &mut Account, template_id: &str, live: &LiveSpec, now: 
         account: &mut Account,
         template_id: &str,
         live: &LiveSpec,
+        lifts: &[SetLift],
         start: i64,
     ) -> (Vec<Event>, i64) {
         let mut call = Call::new(account, start, Uuid::new_v4().to_string());
@@ -269,6 +333,22 @@ fn live_session(account: &mut Account, template_id: &str, live: &LiveSpec, now: 
             started.proposed_sets.clone(),
             started.completed_sets.clone(),
         );
+        // The scene's lifts, changed as the pencil on a lift in the workout
+        // changes them, before anything is lifted.
+        for lift in lifts {
+            if state.0.iter().any(|s| s.exercise == lift.exercise) {
+                state = mutate(
+                    &mut call,
+                    workout_mutation::Mutation::AdjustExerciseWeight(AdjustExerciseWeightRequest {
+                        workout_id: started.id.clone(),
+                        exercise: lift.exercise.clone(),
+                        working_weight: lift.weight,
+                        target_reps: lift.reps,
+                        sets: lift.sets.unwrap_or(0),
+                    }),
+                );
+            }
+        }
         let mut clock = start + 120_000;
         let mut last_done = start;
         for _ in 0..live.sets_done {
@@ -319,8 +399,8 @@ fn live_session(account: &mut Account, template_id: &str, live: &LiveSpec, now: 
         (std::mem::take(&mut call.events), now_is)
     }
     // A dry run on a copy finds how long it takes; the real one is shifted.
-    let (_, now_is) = run(&mut account.clone(), template_id, live, 0);
-    run(account, template_id, live, now - now_is).0
+    let (_, now_is) = run(&mut account.clone(), template_id, live, lifts, 0);
+    run(account, template_id, live, lifts, now - now_is).0
 }
 
 /// A workout's planned sets and the ones done.
@@ -382,11 +462,17 @@ async fn seed_one(db: &ServerDb, spec: &AccountSpec, in_session: Option<&str>) -
         .cloned()
         .collect();
 
-    let openings: BTreeMap<String, f32> =
-        starting_weights_for_strength(&Program::builtin(), spec.strength, AppWeightUnit::Lb)
-            .into_iter()
-            .collect();
-    let mut done = HashMap::new();
+    let mut history = History {
+        username,
+        openings: starting_weights_for_strength(
+            &Program::builtin(),
+            spec.strength,
+            AppWeightUnit::Lb,
+        )
+        .into_iter()
+        .collect(),
+        walks: HashMap::new(),
+    };
     // Sessions on a Mon/Wed/Fri rhythm, most recent one two days ago so the
     // recovery view shows a mix of recovered and recovering muscles.
     let mut session_days: Vec<i64> = (0..spec.weeks)
@@ -402,20 +488,15 @@ async fn seed_one(db: &ServerDb, spec: &AccountSpec, in_session: Option<&str>) -
                 let template = &rotation[i % rotation.len()];
                 // 07:10 local-ish start, ~55 minutes long.
                 let start = now - days_ago * DAY_MS - 9 * 3_600_000 + (i as i64 % 3) * 600_000;
-                session(
-                    &template.name,
-                    &template.id,
-                    &template.exercises,
-                    &openings,
-                    &mut done,
-                    start,
-                )
+                let weeks = (spec.weeks * 7 - days_ago) as f32 / 7.0;
+                session(&mut history, template, start, weeks)
             })
             .collect();
         let mut call = Call::new(&mut account, now, Uuid::new_v4().to_string());
         call.import_history(ImportHistory {
             workouts,
-            starting_weights: openings
+            starting_weights: history
+                .openings
                 .iter()
                 .map(|(exercise, &weight_lb)| ExerciseWeight {
                     exercise: exercise.clone(),
@@ -424,18 +505,6 @@ async fn seed_one(db: &ServerDb, spec: &AccountSpec, in_session: Option<&str>) -
                 .collect(),
         })
         .expect("the demo history imports");
-        events.append(&mut call.events);
-    }
-
-    for lift in &spec.set_lifts {
-        let mut call = Call::new(&mut account, now, Uuid::new_v4().to_string());
-        call.set_override(SetOverrideRequest {
-            exercise: lift.exercise.clone(),
-            weight: lift.weight,
-            reps: lift.reps,
-            sets: lift.sets,
-        })
-        .expect("the scene's lift is set");
         events.append(&mut call.events);
     }
 
@@ -452,7 +521,13 @@ async fn seed_one(db: &ServerDb, spec: &AccountSpec, in_session: Option<&str>) -
                     live.workout
                 )
             });
-        events.extend(live_session(&mut account, &template_id, live, now));
+        events.extend(live_session(
+            &mut account,
+            &template_id,
+            live,
+            &spec.set_lifts,
+            now,
+        ));
         tracing::info!(username, workout = %account.active_workout_id, "live session in progress");
     }
 

@@ -70,16 +70,27 @@ Future<void> pumpApp(
   );
 }
 
-/// The app as it is on screen now, written to `<base>.png`.
-Future<void> screenshot(String base) async {
+/// The app as it is on screen now, written to `<base>.png`; and for each of
+/// [widths], drawn again that many pixels wide to `<base>_w<width>.png`.
+/// Drawn, not scaled: its text is set at that size, so a small copy (the
+/// store's feature graphic) stays sharp.
+Future<void> screenshot(String base, {List<int> widths = const []}) async {
   final boundary =
       _app.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-  final image = await boundary.toImage(pixelRatio: _phonePixelRatio);
-  final png = await image.toByteData(format: ui.ImageByteFormat.png);
-  image.dispose();
-  File('$_shotsDir/$base.png')
-    ..parent.createSync(recursive: true)
-    ..writeAsBytesSync(png!.buffer.asUint8List());
+  Future<void> write(double pixelRatio, String file) async {
+    final image = await boundary.toImage(pixelRatio: pixelRatio);
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    File('$_shotsDir/$file.png')
+      ..parent.createSync(recursive: true)
+      ..writeAsBytesSync(png!.buffer.asUint8List());
+  }
+
+  await write(_phonePixelRatio, base);
+  final logicalWidth = _phonePixels.width / _phonePixelRatio;
+  for (final width in widths) {
+    await write(width / logicalWidth, '${base}_w$width');
+  }
 }
 
 class _Step {
@@ -267,12 +278,18 @@ class Scenario {
   /// banner that just appeared via an async poll), not a frame behind.
   /// [file] names the PNG (without .png) instead of the scenario's name and
   /// the step's number.
-  Future<void> shot(String title, {String? note, String? file}) async {
+  /// [widths]: also drawn at these pixel widths (see [screenshot]).
+  Future<void> shot(
+    String title, {
+    String? note,
+    String? file,
+    List<int> widths = const [],
+  }) async {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
     final base = file ?? '${name}_${_n.toString().padLeft(2, '0')}';
     _progress('shot $base: $title');
-    await screenshot(base);
+    await screenshot(base, widths: widths);
     _steps.add(_Step(_n, title, shot: '$base.png', note: note, kind: 'ui'));
     _n++;
   }

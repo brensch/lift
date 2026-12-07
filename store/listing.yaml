@@ -13,13 +13,13 @@
 # both — the app's title on both stores (30)
 name: Schlift - Gym Workout Log
 
-# both — one line: the byline on the Play feature graphic and the website,
-# and the first half of Play's one-liner
+# both — one line: the website's byline and the first half of Play's
+# one-liner
 tagline: Free Gym Workout Log
 
-# App Store only — the tagline as the subtitle under the name (30). Apple
-# rejects any price in it, "free" included (guideline 2.3.7); CI checks for
-# price words.
+# The tagline without a price: the App Store's subtitle under the name (30)
+# and the byline on Play's feature graphic. Apple rejects any price in it,
+# "free" included (guideline 2.3.7); CI checks for price words.
 tagline_apple: Gym Workout Log
 
 # both — App Store promotional text above the description (170); on Play it
@@ -171,10 +171,12 @@ screenshots:
     title: Schlift
     words: [Lifts., Tracking., Hugeness., Yapping.]
   - file: store_solo.png
-    title: Simple UI
+    title: Track workouts
     fit: whole
   - file: store_home.png
-    title: Track what's sore
+    title: Track soreness
+  - file: store_progress.png
+    title: Track progress
   - file: store_workouts.png
     title: Unlimited routines
   - file: wear_01_active_set.png
@@ -209,9 +211,6 @@ screenshots:
           **Day 3:** Squats, Sumo Deadlifts
 
           It's on your phone now. 🏋️
-  - file: store_together.png
-    title: Train together
-    fit: whole
   # A grid of features, each a part of a capture: `region`, one the capture
   # measured (store/scenes.yaml's `regions`), or `crop` (left, top, right,
   # bottom as shares of the capture), fitted whole into its tile.
@@ -228,8 +227,8 @@ screenshots:
         region: one_rep_max.chart
       - label: Timers
         region: timers.clock
-      - label: History
-        region: history.months
+      - label: Group workouts
+        region: together.group
 # Watch slides. Play needs square Wear OS captures; the App Store needs Apple
 # Watch captures. Both are placed on a plain dark background, no caption.
 wear_screenshots:
