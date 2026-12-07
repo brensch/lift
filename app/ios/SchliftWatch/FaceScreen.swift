@@ -99,15 +99,17 @@ struct FaceScreen: View {
     private var face: some View {
         let stage = stage
         return GeometryReader { geo in
-            // The rows share the whole screen down to its bottom edge, the
-            // weight the biggest part, so nothing sits in a strip of blank
-            // ground: the five lines first. The top is just under the system
-            // clock's digits, not the whole strip it sits in; the bottom a
-            // gap of ground above the screen's rounded corners, half the
-            // bottom safe area.
-            let top = geo.safeAreaInsets.top * 0.6
-            let bottom = geo.safeAreaInsets.bottom * 0.5
-            let height = max(geo.size.height - top - bottom - 5, 0)
+            // Read inside the safe area, where its insets are known (a view
+            // that ignores them is told they are nothing). The rows share
+            // the safe area and some of its edges, the weight the biggest
+            // part: up into the system clock's strip to just under its
+            // digits, and down to half the bottom inset, leaving a gap of
+            // ground above the screen's rounded corners. The five lines
+            // first.
+            let up = geo.safeAreaInsets.top * 0.4
+            let down = geo.safeAreaInsets.bottom * 0.5
+            let total = geo.size.height + up + down
+            let height = max(total - 5, 0)
             VStack(spacing: 0) {
                 setRow(stage: stage, height: height * 0.20)
                 line(colors.hairline)
@@ -124,12 +126,12 @@ struct FaceScreen: View {
                 stats(height: height * 0.15)
                 line(colors.hairline)
             }
-            .padding(.top, top)
-            .padding(.bottom, bottom)
+            .frame(height: total, alignment: .top)
+            .offset(y: -up)
         }
-        // Rows and lines run to the screen's edges; the text keeps its own
+        // Rows and lines run to the screen's sides; the text keeps its own
         // padding.
-        .ignoresSafeArea(edges: .all)
+        .ignoresSafeArea(edges: .horizontal)
         .background(colors.ground.ignoresSafeArea())
     }
 
@@ -176,7 +178,8 @@ struct FaceScreen: View {
     /// The phone's status band: the stage, up next when it's you, its clock. While
     /// resting the stage colour drains off it, leaving it washed toward the panel.
     private func band(stage: WatchStage, height: CGFloat) -> some View {
-        HStack(spacing: 0) {
+        // Never touching: the label shrinks before it meets the clock.
+        HStack(spacing: height * 0.15) {
             Text(stage.label)
                 .font(monoFontName(size: height * 0.42))
                 .foregroundColor(stage.ink)
