@@ -114,6 +114,13 @@ export function HomePage() {
           </p>
 
           <p
+            className="mt-3 font-display text-xl md:text-2xl text-primary m-0 opacity-0"
+            style={{ animation: "fade-in 0.8s ease-out 0.38s forwards" }}
+          >
+            {CONTENT.promotionalText}
+          </p>
+
+          <p
             className="mt-4 text-lg md:text-xl text-muted max-w-xl leading-relaxed opacity-0"
             style={{ animation: "fade-in 0.8s ease-out 0.45s forwards" }}
           >

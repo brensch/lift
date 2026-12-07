@@ -16,15 +16,16 @@ name: Schlift
 
 # both — one line: the byline on the Play feature graphic and the website,
 # and the first half of Play's one-liner
-tagline: Free programmable workout tracker.
+tagline: Free Gym Workout Log.
 
 # both — after the name in the title (above), and on the App Store the
 # subtitle under it too (30). Apple rejects any price in it, "free" included
 # (guideline 2.3.7), so it is not the tagline; CI checks for price words.
-app_store_subtitle: Gym Workout Logger
+app_store_subtitle: Gym Workout Log
 
-# both — App Store promotional text above the description (170). Play's
-# one-liner on the listing card is tagline + a space + this, and must fit 80.
+# both — App Store promotional text above the description (170); on Play it
+# opens the description, and its one-liner on the listing card is tagline + a
+# space + this, and must fit 80. The website's line under the tagline.
 promotional_text: Before you know it you'll be huge.
 
 # App Store only — comma-separated search terms, no spaces needed after commas (100)
