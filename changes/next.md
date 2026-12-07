@@ -1,1 +1,1 @@
-- Connections to Schlift use TLS 1.3 only, with post-quantum key exchange (X25519MLKEM768) for the app as well as the website.
+- Connections to Schlift use TLS 1.3 only, and the app connects with post-quantum key exchange (X25519MLKEM768) only.
