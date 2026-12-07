@@ -28,7 +28,12 @@ import 'completed_workout_screen.dart';
 /// drill-down for a single one.
 class ExerciseDetailScreen extends StatefulWidget {
   final String exercise;
-  const ExerciseDetailScreen({super.key, required this.exercise});
+
+  /// Every lift's progress, already loaded (by Progress): the page shows
+  /// it from the first frame.
+  final GetExerciseProgressResponse? loaded;
+
+  const ExerciseDetailScreen({super.key, required this.exercise, this.loaded});
 
   @override
   State<ExerciseDetailScreen> createState() => _ExerciseDetailScreenState();
@@ -70,7 +75,12 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
   @override
   void initState() {
     super.initState();
-    _load();
+    final loaded = widget.loaded;
+    if (loaded == null) {
+      _load();
+    } else {
+      _show(loaded);
+    }
   }
 
   @override
@@ -89,34 +99,37 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
       // first) with top weight/reps, the estimated max after each session,
       // volume and set count precomputed.
       final resp = await service.getExerciseProgress();
-      final ep = resp.exercises.firstWhere(
-        (e) => e.exercise == widget.exercise,
-        orElse: () => ExerciseProgress(),
-      );
-      final sessions = ep.points
-          .map(
-            (p) => _Session(
-              date: DateTime.fromMillisecondsSinceEpoch(p.dateMs.toInt()),
-              workoutId: p.workoutId,
-              topWeight: p.topWeight,
-              topReps: p.topReps,
-              estimatedMax: p.estimatedMax,
-              volume: p.volume,
-              sets: p.sets,
-            ),
-          )
-          .toList();
       if (!mounted) return;
-      setState(() {
-        _sessions = sessions;
-        _bodyweight = ep.bodyweight;
-        _isLoading = false;
-      });
+      setState(() => _show(resp));
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLoading = false);
       debugPrint('Error loading exercise detail: $e');
     }
+  }
+
+  /// This lift's sessions from [resp] (every lift's progress).
+  void _show(GetExerciseProgressResponse resp) {
+    final ep = resp.exercises.firstWhere(
+      (e) => e.exercise == widget.exercise,
+      orElse: () => ExerciseProgress(),
+    );
+    final sessions = ep.points
+        .map(
+          (p) => _Session(
+            date: DateTime.fromMillisecondsSinceEpoch(p.dateMs.toInt()),
+            workoutId: p.workoutId,
+            topWeight: p.topWeight,
+            topReps: p.topReps,
+            estimatedMax: p.estimatedMax,
+            volume: p.volume,
+            sets: p.sets,
+          ),
+        )
+        .toList();
+    _sessions = sessions;
+    _bodyweight = ep.bodyweight;
+    _isLoading = false;
   }
 
   @override

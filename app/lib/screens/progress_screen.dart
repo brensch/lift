@@ -3,7 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../gen/workout/v1/settings.pbenum.dart';
-import '../gen/workout/v1/workout.pb.dart' show BodyWeightReading;
+import '../gen/workout/v1/workout.pb.dart'
+    show BodyWeightReading, GetExerciseProgressResponse;
 import '../logic/exercises.dart';
 import '../logic/utils.dart';
 import '../logic/weight_units.dart';
@@ -19,8 +20,24 @@ import 'reload_on_account_change.dart';
 /// Progress: the person's body weight first, then one card per exercise
 /// showing the top working-set weight actually lifted over time, with the
 /// current weight, the gain since you started, and a coloured trend chart.
+/// Open Progress loaded: the core answers in a few ms, so the page comes
+/// in whole rather than as a spinner that fills in.
+Future<void> openProgress(BuildContext context) async {
+  GetExerciseProgressResponse? loaded;
+  try {
+    loaded = await context.read<WorkoutServiceWrapper>().getExerciseProgress();
+  } catch (_) {
+    // The page loads it itself, and says if it can't.
+  }
+  if (!context.mounted) return;
+  await context.push('/progress', extra: loaded);
+}
+
 class ProgressScreen extends StatefulWidget {
-  const ProgressScreen({super.key});
+  /// Already loaded ([openProgress]): shown from the first frame.
+  final GetExerciseProgressResponse? loaded;
+
+  const ProgressScreen({super.key, this.loaded});
 
   @override
   State<ProgressScreen> createState() => _ProgressScreenState();
@@ -29,6 +46,10 @@ class ProgressScreen extends StatefulWidget {
 class _ProgressScreenState extends State<ProgressScreen>
     with ReloadOnAccountChange {
   List<_ExerciseProgress>? _series;
+
+  /// The core's answer the page shows: a lift's page opens on it, with no
+  /// second call.
+  GetExerciseProgressResponse? _progress;
   int _workoutCount = 0;
   double _totalVolume = 0;
   DateTime _since = DateTime.fromMillisecondsSinceEpoch(0);
@@ -62,7 +83,12 @@ class _ProgressScreenState extends State<ProgressScreen>
   @override
   void initState() {
     super.initState();
-    _loadData();
+    final loaded = widget.loaded;
+    if (loaded == null) {
+      _loadData();
+    } else {
+      _show(loaded);
+    }
   }
 
   @override
@@ -77,38 +103,42 @@ class _ProgressScreenState extends State<ProgressScreen>
       // One call: the core returns the per-exercise series (most-improved
       // first) plus the header totals, all precomputed.
       final resp = await service.getExerciseProgress();
-      final series = <_ExerciseProgress>[];
-      for (var i = 0; i < resp.exercises.length; i++) {
-        final ep = resp.exercises[i];
-        series.add(
-          _ExerciseProgress(
-            exercise: ep.exercise,
-            bodyweight: ep.bodyweight,
-            points: ep.points
-                .map(
-                  (p) => _Point(
-                    DateTime.fromMillisecondsSinceEpoch(p.dateMs.toInt()),
-                    p.topWeight,
-                    p.estimatedMax,
-                  ),
-                )
-                .toList(),
-            colorIndex: i,
-          ),
-        );
-      }
       if (!mounted) return;
-      setState(() {
-        _series = series;
-        _workoutCount = resp.workoutCount;
-        _totalVolume = resp.totalVolume;
-        _since = DateTime.fromMillisecondsSinceEpoch(resp.sinceMs.toInt());
-        _isLoading = false;
-      });
+      setState(() => _show(resp));
     } catch (e) {
       debugPrint('Error loading progress: $e');
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  /// [resp] on the page (in initState, or with setState around it).
+  void _show(GetExerciseProgressResponse resp) {
+    _progress = resp;
+    final series = <_ExerciseProgress>[];
+    for (var i = 0; i < resp.exercises.length; i++) {
+      final ep = resp.exercises[i];
+      series.add(
+        _ExerciseProgress(
+          exercise: ep.exercise,
+          bodyweight: ep.bodyweight,
+          points: ep.points
+              .map(
+                (p) => _Point(
+                  DateTime.fromMillisecondsSinceEpoch(p.dateMs.toInt()),
+                  p.topWeight,
+                  p.estimatedMax,
+                ),
+              )
+              .toList(),
+          colorIndex: i,
+        ),
+      );
+    }
+    _series = series;
+    _workoutCount = resp.workoutCount;
+    _totalVolume = resp.totalVolume;
+    _since = DateTime.fromMillisecondsSinceEpoch(resp.sinceMs.toInt());
+    _isLoading = false;
   }
 
   @override
@@ -204,6 +234,7 @@ class _ProgressScreenState extends State<ProgressScreen>
               _ExerciseCard(
                 key: ValueKey(s.exercise),
                 series: s,
+                progress: _progress,
                 unit: unit,
                 cs: cs,
                 from: from,
@@ -426,6 +457,9 @@ class _SummaryHeader extends StatelessWidget {
 
 class _ExerciseCard extends StatelessWidget {
   final _ExerciseProgress series;
+
+  /// Every lift's progress, handed to the lift's page so it opens whole.
+  final GetExerciseProgressResponse? progress;
   final WeightUnit unit;
   final ColorScheme cs;
 
@@ -435,6 +469,7 @@ class _ExerciseCard extends StatelessWidget {
   const _ExerciseCard({
     super.key,
     required this.series,
+    required this.progress,
     required this.unit,
     required this.cs,
     required this.from,
@@ -454,7 +489,8 @@ class _ExerciseCard extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () => context.push('/exercise/${series.exercise}'),
+        onTap: () =>
+            context.push('/exercise/${series.exercise}', extra: progress),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(

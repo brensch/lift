@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'package:app_links/app_links.dart' as app_links;
 
 import 'gen/copy.dart';
+import 'gen/workout/v1/workout.pb.dart' show GetExerciseProgressResponse;
 import 'services/app_logger.dart';
 import 'services/notification_service.dart';
 import 'services/permissions_service.dart';
@@ -426,7 +427,11 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
             ),
             _route(
               path: '/progress',
-              builder: (_, __) => const ProgressScreen(),
+              builder: (_, state) => ProgressScreen(
+                loaded: state.extra is GetExerciseProgressResponse
+                    ? state.extra as GetExerciseProgressResponse
+                    : null,
+              ),
             ),
             _route(path: '/history', builder: (_, __) => const HistoryScreen()),
             _route(
@@ -444,6 +449,9 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
               builder: (_, state) {
                 return ExerciseDetailScreen(
                   exercise: state.pathParameters['ex'] ?? '',
+                  loaded: state.extra is GetExerciseProgressResponse
+                      ? state.extra as GetExerciseProgressResponse
+                      : null,
                 );
               },
             ),

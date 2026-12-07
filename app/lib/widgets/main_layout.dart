@@ -15,6 +15,7 @@ import 'menu_button.dart';
 import 'workout_bar/workout_bottom_bar.dart';
 import '../theme/theme_spec.dart';
 import '../theme/app_icons.dart';
+import '../screens/progress_screen.dart';
 
 /// The shell every signed-in page sits in: the menu (a drawer from the
 /// right), the banner for a join request, and the workout's status box along
@@ -71,7 +72,10 @@ class MainLayout extends StatelessWidget {
                           icon: AppIcons.progress,
                           large: true,
                           label: copy.menu.progress,
-                          onTap: () => open('/progress'),
+                          onTap: () {
+                            Navigator.pop(context);
+                            openProgress(context);
+                          },
                         ),
                         FlatRow(
                           icon: AppIcons.history,
