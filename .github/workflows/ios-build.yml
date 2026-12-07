@@ -182,6 +182,12 @@ jobs:
             exit 1
           fi
 
+          if [ "$(/usr/libexec/PlistBuddy -c "Print :Entitlements:aps-environment" "$APP_PROFILE_PLIST" 2>/dev/null)" != "production" ]; then
+            echo "Provisioning profile is missing aps-environment=production (push notifications)."
+            echo "Enable Push Notifications for App ID com.brensch.schlift, regenerate the App Store provisioning profile and update IOS_APP_PROVISION_PROFILE_BASE64."
+            exit 1
+          fi
+
       - name: Generate Swift protobuf files
         run: make proto-swift
 
@@ -193,6 +199,7 @@ jobs:
           grep -n "SystemCapabilities = {" Runner.xcodeproj/project.pbxproj
           grep -n "com.apple.SafariKeychain = {" Runner.xcodeproj/project.pbxproj
           grep -n "com.apple.HealthKit = {" Runner.xcodeproj/project.pbxproj
+          grep -n "com.apple.Push = {" Runner.xcodeproj/project.pbxproj
 
       - name: Install CocoaPods dependencies
         working-directory: app/ios
