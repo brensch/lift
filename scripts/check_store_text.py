@@ -18,23 +18,21 @@ RAW_DIR = ROOT / "store" / "screenshots" / "raw"
 
 # field -> (limit, which stores read it)
 LIMITS = {
-    "name": (30, "both, before the subtitle"),
+    "name": (30, "both"),
     # Not a store field: the feature graphic's byline has room for ~55
     # characters at its 30 px, and Play's one-liner (tagline + promo, 80)
     # is checked on its own below. 40 keeps the byline one short line.
     "tagline": (40, "feature graphic byline, website, Play one-liner"),
-    "app_store_subtitle": (30, "both, after the name"),
+    "tagline_apple": (30, "App Store subtitle"),
     "promotional_text": (170, "App Store promo, Play one-liner"),
     "keywords": (100, "App Store"),
     "about": (3000, "both, opens the description"),
     "testimonials_heading": (140, "both"),
 }
 DESCRIPTION_LIMIT = 4000
-# The title both stores show: name - subtitle.
-TITLE_LIMIT = 30
 PLAY_SHORT_LIMIT = 80
 # Apple rejects a price in the name or subtitle, "free" included (2.3.7).
-APP_STORE_PRICE_FREE = ("name", "app_store_subtitle")
+APP_STORE_PRICE_FREE = ("name", "tagline_apple")
 PRICE_WORDS = ("free", "price", "discount", "sale", "$", "cheap")
 
 
@@ -69,13 +67,6 @@ CAPTION_SUBTITLE_LIMIT = 80
 # A watch slide leaves the subtitle three lines (frame_store_screenshots.py's
 # watch_html), a phone slide two.
 CAPTION_SUBTITLE_LIMIT_WATCH = 120
-
-
-def store_title(listing: dict) -> str:
-    """The app's title on both stores: the name, then the subtitle after a dash."""
-    name = str(listing.get("name", "")).strip()
-    subtitle = str(listing.get("app_store_subtitle", "")).strip()
-    return f"{name} - {subtitle}" if subtitle else name
 
 
 def play_short_description(listing: dict) -> str:
@@ -135,12 +126,6 @@ def check(listing: dict, raw_dir: Path = RAW_DIR) -> list[str]:
         problems.append(
             f"composed description: {len(description)} characters, "
             f"the stores allow {DESCRIPTION_LIMIT}"
-        )
-    title = store_title(listing)
-    if len(title) > TITLE_LIMIT:
-        problems.append(
-            f"name - app_store_subtitle: {title!r} is {len(title)} characters; "
-            f"both stores' titles allow {TITLE_LIMIT}"
         )
     short = play_short_description(listing)
     if len(short) > PLAY_SHORT_LIMIT:

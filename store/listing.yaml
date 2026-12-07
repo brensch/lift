@@ -10,18 +10,17 @@
 # lacks, the field says which. Release notes are NOT here — they live in
 # release-notes/<version>.md.
 
-# both — the app's name. The title on both stores is this, a dash, and
-# app_store_subtitle ("Schlift - Gym Workout Logger"), 30 in all.
-name: Schlift
+# both — the app's title on both stores (30)
+name: Schlift - Gym Workout Log
 
 # both — one line: the byline on the Play feature graphic and the website,
 # and the first half of Play's one-liner
 tagline: Free Gym Workout Log.
 
-# both — after the name in the title (above), and on the App Store the
-# subtitle under it too (30). Apple rejects any price in it, "free" included
-# (guideline 2.3.7), so it is not the tagline; CI checks for price words.
-app_store_subtitle: Gym Workout Log
+# App Store only — the tagline as the subtitle under the name (30). Apple
+# rejects any price in it, "free" included (guideline 2.3.7); CI checks for
+# price words.
+tagline_apple: Gym Workout Log
 
 # both — App Store promotional text above the description (170); on Play it
 # opens the description, and its one-liner on the listing card is tagline + a

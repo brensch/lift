@@ -100,7 +100,7 @@ export function HomePage() {
         <div className="relative z-10 flex flex-col items-center">
           <div className="opacity-0" style={{ animation: "fade-in 0.8s ease-out 0.1s forwards" }}>
             <h1 className="font-mono text-[clamp(3.5rem,11vw,8rem)] font-bold tracking-[-0.02em] leading-[0.85] m-0">
-              <WobblyText text={CONTENT.name.toUpperCase()} seed={42} />
+              <WobblyText text="SCHLIFT" seed={42} />
             </h1>
           </div>
 

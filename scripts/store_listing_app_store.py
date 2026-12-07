@@ -34,7 +34,6 @@ from check_store_text import (
     check,
     compose_description,
     load_listing,
-    store_title,
 )
 from promote_app_store import (
     EDITABLE_STATES,
@@ -331,8 +330,8 @@ def push_text(asc: AppStoreConnect, app_id: str, version: dict, listing: dict) -
                         "type": "appInfoLocalizations",
                         "id": loc["id"],
                         "attributes": {
-                            "name": store_title(listing),
-                            "subtitle": listing["app_store_subtitle"].strip(),
+                            "name": listing["name"].strip(),
+                            "subtitle": listing["tagline_apple"].strip(),
                         },
                     }
                 },

@@ -387,8 +387,8 @@ API, from two committed sources:
 
 - **`store/listing.yaml`** — the single source of listing text: `name`,
   `tagline` (feature graphic byline, website, and the first half of Play's
-  one-liner), `app_store_subtitle` (App Store subtitle, 30 max, no price
-  words), `promotional_text` (App Store promo; Play's one-liner
+  one-liner), `tagline_apple` (the tagline for the App Store's subtitle, 30 max, no
+  price words), `promotional_text` (App Store promo; Play's one-liner
   is tagline + promo, 80 max), `keywords` (App Store), and the description
   as typed pieces: `about` (paragraphs), `testimonials_heading` +
   `testimonials` (quote, name), `other_features` (heading, items). The
