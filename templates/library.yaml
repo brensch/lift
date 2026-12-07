@@ -4,8 +4,8 @@
 # Adding one copies it into the user's program, where they can rename it,
 # reorder it or change its exercises without touching this file.
 #
-# The core embeds this file at build time (core/src/template_library.rs),
-# and the website's /routines page is rendered from it. Exercises are keys
+# The core embeds this file at build time (core/src/template_library.rs).
+# Exercises are keys
 # of the built-in program (core/programs/default.json); `cargo test` fails
 # on an unknown one. Ids are stable keys: a copy remembers which entry it
 # came from, so rename names and blurbs freely but never ids.

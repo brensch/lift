@@ -3,7 +3,6 @@ import { AuthProvider } from "@/lib/auth";
 import { Layout } from "@/components/layout";
 import { HomePage } from "@/pages/home";
 import { PrivacyPage } from "@/pages/privacy";
-import { RoutinesPage } from "@/pages/routines";
 import { DeleteAccountPage } from "@/pages/delete-account";
 import { LoginPage } from "@/pages/login";
 import { RecoverPage } from "@/pages/recover";
@@ -20,7 +19,6 @@ export default function App() {
         <Routes>
           <Route element={<Layout />}>
             <Route path="/" element={<HomePage />} />
-            <Route path="/routines" element={<RoutinesPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/changes" element={<ChangesPage />} />
             <Route path="/delete-account" element={<DeleteAccountPage />} />

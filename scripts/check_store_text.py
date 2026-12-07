@@ -35,14 +35,22 @@ APP_STORE_PRICE_FREE = ("name", "tagline_apple")
 PRICE_WORDS = ("free", "price", "discount", "sale", "$", "cheap")
 
 
-def feature_text(item) -> str:
-    """An other_features item is either a string or {picture, text}; the store gets the text."""
-    return str(item.get("text", "") if isinstance(item, dict) else item).strip()
+# The "Much more" slide's grid holds this many tiles, one per feature.
+FEATURE_LIMIT = 8
+# What an other_features item's picture is drawn from: one of these.
+FEATURE_PICTURES = ("piece", "region", "apps", "art")
+
+
+def feature_text(item: dict) -> str:
+    """An other_features item's line in the store description: its label, a
+    dash, its text."""
+    return f"{str(item.get('label', '')).strip()} - {str(item.get('text', '')).strip()}"
 
 
 def compose_description(listing: dict) -> str:
     """The store description, built from the typed pieces in a fixed order:
-    about, the testimonials under their heading, then other_features."""
+    about, the testimonials under their heading, then other_features (the
+    pictured ones, then `more`)."""
     parts = [str(listing.get("about", "")).strip()]
     testimonials = listing.get("testimonials") or []
     if testimonials:
@@ -51,9 +59,11 @@ def compose_description(listing: dict) -> str:
             parts.append(f'"{str(t.get("quote", "")).strip()}"\n- {str(t.get("name", "")).strip()}')
     other = listing.get("other_features") or {}
     if other.get("items"):
-        lines = [str(other.get("heading", "")).strip()] + [
-            f"- {feature_text(i)}" for i in other["items"]
-        ]
+        lines = (
+            [str(other.get("heading", "")).strip()]
+            + [f"- {feature_text(i)}" for i in other["items"]]
+            + [f"- {str(m).strip()}" for m in other.get("more") or []]
+        )
         parts.append("\n".join(line for line in lines if line))
     return "\n\n".join(p for p in parts if p)
 
@@ -113,9 +123,22 @@ def check(listing: dict, raw_dir: Path = RAW_DIR) -> list[str]:
         or not other.get("items")
     ):
         problems.append("other_features: needs a heading and at least one item")
-    for i, item in enumerate((other.get("items") if isinstance(other, dict) else None) or []):
-        if not feature_text(item):
-            problems.append(f"other_features.items[{i}]: needs text")
+    items = (other.get("items") if isinstance(other, dict) else None) or []
+    if len(items) > FEATURE_LIMIT:
+        problems.append(f"other_features: {len(items)} items, the slide holds {FEATURE_LIMIT}")
+    for i, item in enumerate(items):
+        if (
+            not isinstance(item, dict)
+            or not str(item.get("label", "")).strip()
+            or not str(item.get("text", "")).strip()
+        ):
+            problems.append(f"other_features.items[{i}]: needs a label and text")
+        elif sum(k in item for k in FEATURE_PICTURES) != 1:
+            problems.append(
+                f"other_features.items[{i}]: needs one picture, of {', '.join(FEATURE_PICTURES)}"
+            )
+        elif "art" in item and not (ROOT / "store" / "art" / f"{item['art']}.svg").is_file():
+            problems.append(f"other_features.items[{i}]: no store/art/{item['art']}.svg")
     description = compose_description(listing)
     if len(description) > DESCRIPTION_LIMIT:
         problems.append(

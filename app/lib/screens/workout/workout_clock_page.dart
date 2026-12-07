@@ -281,12 +281,11 @@ class _FullscreenTimerState extends State<FullscreenTimer>
                         const SizedBox(width: 16),
                         if (set != null)
                           Expanded(
-                            child: Text(
-                              set,
+                            child: Text.rich(
+                              t.figuresIn(set, t.label(color: t.text)),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               textAlign: TextAlign.end,
-                              style: t.label(color: t.text),
                             ),
                           )
                         else
@@ -326,15 +325,15 @@ String _clock(int seconds) => seconds >= 3600
     ? formatElapsedClock(seconds)
     : formatRestClock(max(0, seconds));
 
-// Space Mono Bold's figures, in ems: every one is as wide, its ink
+// DM Mono Medium's figures (the mono face at its heaviest), in ems: every one is as wide, its ink
 // standing from just under the baseline to its top, with a little room
 // either side. From the font's own tables; where the baseline falls is
 // asked of the laid-out text.
-const _advance = 0.612;
-const _inkAboveBaseline = 0.714;
-const _inkBelowBaseline = 0.014;
-const _bearingLeft = 0.04;
-const _bearingRight = 0.028;
+const _advance = 0.6;
+const _inkAboveBaseline = 0.712;
+const _inkBelowBaseline = 0.012;
+const _bearingLeft = 0.032;
+const _bearingRight = 0.026;
 const _cursorGap = 0.06;
 const _cursorWidth = 0.07;
 

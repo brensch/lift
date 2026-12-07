@@ -1,9 +1,10 @@
-@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&family=Space+Mono:wght@400;700&display=swap");
 @import "tailwindcss";
 
 @theme {
   /* The app's look (app/lib/theme/schlift_spec.dart): warm grey hardware,
-     one signal orange, Space Grotesk and Space Mono, corners nearly square. */
+     one signal orange, DM Sans and DM Mono (the wordmark Space Mono),
+     corners nearly square. */
   --color-background: #dbdad2;
   --color-surface: #edece5;
   --color-surface-hover: #e3e2da;
@@ -25,9 +26,10 @@
   --radius-xl: 4px;
   --radius-2xl: 6px;
   --radius-3xl: 8px;
-  --font-sans: "Space Grotesk", "Avenir Next", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-display: "Space Grotesk", "Avenir Next", "Segoe UI", sans-serif;
-  --font-mono: "Space Mono", ui-monospace, Menlo, monospace;
+  --font-sans: "DM Sans", "Avenir Next", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-display: "DM Sans", "Avenir Next", "Segoe UI", sans-serif;
+  --font-mono: "DM Mono", ui-monospace, Menlo, monospace;
+  --font-wordmark: "Space Mono", ui-monospace, Menlo, monospace;
 }
 
 @layer base {
@@ -43,6 +45,12 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* DM Mono stops at medium: bold figures are its medium, as in the app,
+     never a bold faked over it. */
+  .font-mono {
+    font-synthesis-weight: none;
   }
 }
 

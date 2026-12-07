@@ -2,10 +2,12 @@
 // site can never drift from the store listing. Nothing is parsed out of
 // prose: the YAML holds typed pieces and this passes them through.
 //   store/listing.yaml           -> src/generated/content.json
-//   templates/library.yaml       -> content.json (library, the /routines page)
-//   core/programs/default.json   -> content.json (exerciseNames, for the library)
 //   changes/<version>.md         -> content.json (changelog)
 //   store/screenshots/raw/*.png  -> public/generated/screens/
+//   store/screenshots/features/  -> public/generated/features/ (the "Much
+//                                   more" slide's pictures, one a feature)
+//   store/art/status_android.svg -> public/generated/status-android.svg
+//                                   (over the screenshots' status bar band)
 //   marketing/schlift-square-512 -> public/generated/icon-512.png (apple-touch-icon)
 //   marketing/feature_graphic    -> public/generated/og.png
 // Runs before `vite dev` and `vite build` (see package.json). Generated
@@ -21,22 +23,14 @@ const web = resolve(here, "..");
 
 const listing = parse(readFileSync(resolve(repo, "store/listing.yaml"), "utf8"));
 
-// The template library, as the core embeds it. Exercises are the built-in
-// program's keys; the page names them from core/programs/default.json.
-const libraryYaml = parse(readFileSync(resolve(repo, "templates/library.yaml"), "utf8"));
-const library = {
-  groups: (libraryYaml.groups ?? []).map((g) => ({ key: String(g.key), label: String(g.label) })),
-  templates: (libraryYaml.templates ?? []).map((t) => ({
-    id: String(t.id),
-    name: String(t.name),
-    group: String(t.group),
-    blurb: String(t.blurb ?? ""),
-    isDefault: t.default === true,
-    exercises: (t.exercises ?? []).map(String),
-  })),
-};
-const builtin = JSON.parse(readFileSync(resolve(repo, "core/programs/default.json"), "utf8"));
-const exerciseNames = Object.fromEntries(builtin.exercises.map((e) => [e.key, e.name]));
+// A feature's picture, as the store framer names it
+// (scripts/frame_store_screenshots.py, feature_slug).
+const featureSlug = (label) =>
+  label
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "_")
+    .replace(/^_+|_+$/g, "");
+const features = listing.other_features?.items ?? [];
 
 // The change log: every release and everything that changed in it, newest
 // first (changes/<version>.md: its date, then one `- ` line per change; see
@@ -83,11 +77,12 @@ const content = {
   })),
   otherFeatures: {
     heading: listing.other_features?.heading ?? "",
-    items: (listing.other_features?.items ?? []).map((i) =>
-      typeof i === "string"
-        ? { picture: "", text: i }
-        : { picture: String(i.picture ?? ""), text: String(i.text ?? "") },
-    ),
+    items: features.map((i) => ({
+      label: String(i.label),
+      text: String(i.text),
+      src: `/generated/features/${featureSlug(String(i.label))}.png`,
+    })),
+    more: (listing.other_features?.more ?? []).map(String),
   },
   website: listing.website ?? {},
   botDemo: {
@@ -111,8 +106,6 @@ const content = {
     device: s.device ?? "phone",
   })),
   changelog,
-  library,
-  exerciseNames,
 };
 
 mkdirSync(resolve(web, "src/generated"), { recursive: true });
@@ -124,6 +117,12 @@ for (const s of shots) {
   for (const file of [s.file, s.apple_file].filter(Boolean)) {
     copyFileSync(resolve(repo, "store/screenshots/raw", file), resolve(gen, "screens", file));
   }
+}
+copyFileSync(resolve(repo, "store/art/status_android.svg"), resolve(gen, "status-android.svg"));
+mkdirSync(resolve(gen, "features"), { recursive: true });
+for (const f of features) {
+  const file = `${featureSlug(String(f.label))}.png`;
+  copyFileSync(resolve(repo, "store/screenshots/features", file), resolve(gen, "features", file));
 }
 copyFileSync(resolve(repo, "marketing/schlift-square-512.png"), resolve(gen, "icon-512.png"));
 
@@ -142,5 +141,5 @@ const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
 writeFileSync(resolve(gen, "favicon.svg"), favicon);
 copyFileSync(resolve(repo, "marketing/feature_graphic.png"), resolve(gen, "og.png"));
 console.log(
-  `synced listing (${content.screenshots.length} slides, ${changelog.length} releases, latest ${changelog[0]?.version ?? "none"}, ${library.templates.length} library templates) into web/src/generated + web/public/generated`,
+  `synced listing (${content.screenshots.length} slides, ${changelog.length} releases, latest ${changelog[0]?.version ?? "none"}) into web/src/generated + web/public/generated`,
 );

@@ -181,7 +181,7 @@ struct FaceScreen: View {
         // Never touching: the label shrinks before it meets the clock.
         HStack(spacing: height * 0.15) {
             Text(stage.label)
-                .font(monoFontName(size: height * 0.42))
+                .font(textFontName(size: height * 0.42, weight: .bold))
                 .foregroundColor(stage.ink)
                 .watchAutoShrink(minScale: 0.4)
                 .padding(.leading, 10)
@@ -311,7 +311,7 @@ extension FaceScreen {
     /// A first-time set's weight row: the answer is on the phone. Not tappable.
     private func firstTimeRow(height: CGFloat) -> some View {
         Text(card.firstTimeText)
-            .font(monoFontName(size: height * 0.42))
+            .font(textFontName(size: height * 0.42, weight: .bold))
             .foregroundColor(colors.text)
             .watchAutoShrink(minScale: 0.4)
             .padding(.horizontal, 10)

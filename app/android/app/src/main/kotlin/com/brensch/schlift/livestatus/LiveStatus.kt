@@ -183,7 +183,7 @@ object LiveStatus {
         return Icon.createWithBitmap(bitmap)
     }
 
-    // / The app's own face for words (Space Grotesk Bold), from the fonts the
+    // / The app's own face for words (DM Sans Bold), from the fonts the
     // / Flutter app bundles; the system's bold if it can't be read.
     private var face: Typeface? = null
 
@@ -191,7 +191,7 @@ object LiveStatus {
         face ?: try {
             Typeface.createFromAsset(
                 context.assets,
-                "flutter_assets/assets/google_fonts/SpaceGrotesk-Bold.ttf",
+                "flutter_assets/assets/google_fonts/DMSans-Bold.ttf",
             )
         } catch (e: RuntimeException) {
             Typeface.DEFAULT_BOLD

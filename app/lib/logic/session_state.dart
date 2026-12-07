@@ -78,6 +78,12 @@ String formatDurationSummary(int totalSeconds) {
   return seconds == 0 ? '${minutes}m' : '${minutes}m ${seconds}s';
 }
 
+/// A long total as hours and minutes, compact: "385:53h".
+String formatHoursMinutes(int totalSeconds) {
+  final minutes = totalSeconds ~/ 60;
+  return '${minutes ~/ 60}:${(minutes % 60).toString().padLeft(2, '0')}h';
+}
+
 /// A snapshot's state on this clock. The snapshot is from the last change,
 /// so a rest it says is running may have run out since: that is yapping.
 WorkoutState stateAt(WorkoutStateSnapshot? snapshot, int nowMs) {

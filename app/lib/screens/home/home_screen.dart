@@ -713,11 +713,13 @@ class _WeekCell extends StatelessWidget {
             if (recovering)
               Text(
                 '${recovery!.hoursRemaining}h',
-                style: TextStyle(
-                  fontSize: t.size.small,
-                  fontWeight: t.weight.heavy,
-                  color: targeted ? t.primary : t.muted,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+                style: t.mono(
+                  TextStyle(
+                    fontSize: t.size.small,
+                    fontWeight: t.weight.heavy,
+                    color: targeted ? t.primary : t.muted,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
           ],
@@ -1072,9 +1074,11 @@ class _Duration extends StatelessWidget {
     }
     final seconds = plan.estimatedSeconds;
     if (seconds <= 0) return const SizedBox.shrink();
-    return Text(
-      copy.plan.estimate.replaceAll('{min}', '${planMinutes(seconds)}'),
-      style: style.copyWith(fontWeight: t.weight.bold),
+    return Text.rich(
+      t.figuresIn(
+        copy.plan.estimate.replaceAll('{min}', '${planMinutes(seconds)}'),
+        style.copyWith(fontWeight: t.weight.bold),
+      ),
     );
   }
 }
@@ -1109,11 +1113,13 @@ class _ExerciseLine extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               planLine(decision, unit),
-              style: TextStyle(
-                fontSize: context.tokens.size.bodyLg,
-                fontWeight: context.tokens.weight.bold,
-                fontFeatures: const [FontFeature.tabularFigures()],
-                color: cs.onSurface.withValues(alpha: 0.7),
+              style: context.tokens.mono(
+                TextStyle(
+                  fontSize: context.tokens.size.bodyLg,
+                  fontWeight: context.tokens.weight.bold,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                  color: cs.onSurface.withValues(alpha: 0.7),
+                ),
               ),
             ),
           ],

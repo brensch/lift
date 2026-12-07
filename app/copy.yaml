@@ -1220,8 +1220,7 @@ maths:
 motivation:
   button: Motivation
   title: Motivation
-  footer: this is your motivational quote for this workout. Come back next time for another really excellent piece of motivation like this.
-  close: Close
+  close: Thanks
   quotes:
     - lift more weight and you will become more huge.
     - people will like you more if you lift more weight

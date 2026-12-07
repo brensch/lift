@@ -73,14 +73,16 @@ import kotlin.math.sqrt
 
 internal val WearBodyFontFamily =
     FontFamily(
-        Font(R.font.space_grotesk_variable, weight = FontWeight.Medium),
-        Font(R.font.space_grotesk_variable, weight = FontWeight.Bold),
+        Font(R.font.dm_sans_medium, weight = FontWeight.Medium),
+        Font(R.font.dm_sans_bold, weight = FontWeight.Bold),
     )
 
+// DM Mono stops at medium: what asks for bold is drawn in its medium, as on
+// the phone, never a faked bold.
 internal val WearMonoFontFamily =
     FontFamily(
-        Font(R.font.space_mono_regular, weight = FontWeight.Normal),
-        Font(R.font.space_mono_bold, weight = FontWeight.Bold),
+        Font(R.font.dm_mono_regular, weight = FontWeight.Normal),
+        Font(R.font.dm_mono_medium, weight = FontWeight.Bold),
     )
 
 /** The phone app's tokens. */
@@ -517,6 +519,7 @@ private fun Band(
                 text = face.label,
                 size = (d * 0.064f).asSp(),
                 color = face.bandInk,
+                family = WearBodyFontFamily,
                 align = TextAlign.Start,
                 modifier = Modifier.weight(1f).padding(start = inset + d * 0.02f),
             )
@@ -549,7 +552,13 @@ private fun FirstTimeRow(
                 .padding(horizontal = inset),
         contentAlignment = Alignment.CenterStart,
     ) {
-        FitText(text = text, size = (d * 0.107f).asSp(), color = c.text, align = TextAlign.Start)
+        FitText(
+            text = text,
+            size = (d * 0.107f).asSp(),
+            color = c.text,
+            family = WearBodyFontFamily,
+            align = TextAlign.Start,
+        )
     }
 }
 
@@ -608,6 +617,7 @@ private fun WeightRow(
                             text = answer.label,
                             size = (d * 0.07f).asSp(),
                             color = WearPalette.OnDark,
+                            family = WearBodyFontFamily,
                             align = TextAlign.Center,
                         )
                     }
@@ -974,7 +984,7 @@ internal fun DoneScreen(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.End,
             ) {
-                DoneLine(d, round, 0.32f, label, 0.07f, WearPalette.ReadyInk)
+                DoneLine(d, round, 0.32f, label, 0.07f, WearPalette.ReadyInk, WearBodyFontFamily)
                 if (summary != null) {
                     DoneLine(d, round, 0.40f, summary.durationText, 0.13f, WearPalette.Text)
                     DoneLine(d, round, 0.55f, "${summary.completedWorkingSets} sets", 0.075f, WearPalette.Muted)
@@ -1003,6 +1013,7 @@ internal fun DoneScreen(
                         text = endWorkout.label,
                         size = (d * 0.07f).asSp(),
                         color = WearPalette.OnDark,
+                        family = WearBodyFontFamily,
                         align = TextAlign.Center,
                     )
                 }
@@ -1019,11 +1030,13 @@ private fun ColumnScope.DoneLine(
     text: String,
     size: Float,
     color: Color,
+    family: FontFamily = WearMonoFontFamily,
 ) {
     FitText(
         text = text,
         size = (d * size).asSp(),
         color = color,
+        family = family,
         modifier = Modifier.fillMaxWidth().padding(start = roundInset(d, round, top, top + size)),
     )
 }

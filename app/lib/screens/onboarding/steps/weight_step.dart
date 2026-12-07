@@ -37,6 +37,7 @@ class WeightStep extends StatelessWidget {
         FlatSection(
           child: TextField(
             controller: controller,
+            style: context.tokens.mono(),
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(
               labelText: t.field,

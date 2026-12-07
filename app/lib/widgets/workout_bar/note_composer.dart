@@ -106,19 +106,21 @@ class _NoteComposerState extends State<NoteComposer> {
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-              child: Text(
-                [
-                  if (editing) c.editTitle,
-                  if (aboutSet) ...[
-                    if (editing) exerciseName(set.exercise),
-                    setLine()!,
-                  ] else
-                    c.workoutNote,
-                ].join(' · '),
-                style: TextStyle(
-                  fontSize: t.size.body,
-                  fontWeight: t.weight.bold,
-                  color: t.text,
+              child: Text.rich(
+                t.figuresIn(
+                  [
+                    if (editing) c.editTitle,
+                    if (aboutSet) ...[
+                      if (editing) exerciseName(set.exercise),
+                      setLine()!,
+                    ] else
+                      c.workoutNote,
+                  ].join(' · '),
+                  TextStyle(
+                    fontSize: t.size.body,
+                    fontWeight: t.weight.bold,
+                    color: t.text,
+                  ),
                 ),
               ),
             ),

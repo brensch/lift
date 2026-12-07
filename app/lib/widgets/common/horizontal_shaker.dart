@@ -22,6 +22,9 @@ class HorizontalShakerState extends State<HorizontalShaker>
   late final Animation<double> _animation;
   bool _cycling = false;
 
+  /// Whether it is shaking right now (between shakes it rests a while).
+  bool get shaking => _controller.isAnimating;
+
   @override
   void initState() {
     super.initState();

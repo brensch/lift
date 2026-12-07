@@ -6,7 +6,6 @@ import { useReveal } from "@/lib/useReveal";
 import { formatReleaseDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CONTENT, site } from "@/content";
-import { FeatureArt } from "@/components/feature-art";
 import { BotChat } from "@/components/bot-chat";
 import { ScrollStrip } from "@/components/scroll-strip";
 
@@ -99,7 +98,7 @@ export function HomePage() {
 
         <div className="relative z-10 flex flex-col items-center">
           <div className="opacity-0" style={{ animation: "fade-in 0.8s ease-out 0.1s forwards" }}>
-            <h1 className="font-mono text-[clamp(3.5rem,11vw,8rem)] font-bold tracking-[-0.02em] leading-[0.85] m-0">
+            <h1 className="font-wordmark text-[clamp(3.5rem,11vw,8rem)] font-bold tracking-[-0.02em] leading-[0.85] m-0">
               <WobblyText text="SCHLIFT" seed={42} />
             </h1>
           </div>
@@ -198,12 +197,22 @@ export function HomePage() {
                     </div>
                   ) : (
                     <div className="rounded-[2rem] border border-border bg-surface p-2 shadow-[0_24px_64px_rgba(17,17,17,0.18)]">
-                      <img
-                        src={s.src}
-                        alt={s.title}
-                        loading="lazy"
-                        className="block w-full h-auto rounded-[1.6rem]"
-                      />
+                      {/* The capture leaves its top for a status bar: the top
+                          38 of its 1080 wide cut off (as the slides do), and the
+                          Android one the Play slides have drawn over the rest. */}
+                      <div className="relative overflow-hidden rounded-[1.6rem]">
+                        <img
+                          src={s.src}
+                          alt={s.title}
+                          loading="lazy"
+                          className="block w-full h-auto mt-[-3.5185%]"
+                        />
+                        <img
+                          src="/generated/status-android.svg"
+                          alt=""
+                          className="absolute inset-x-0 top-0 block w-full h-auto"
+                        />
+                      </div>
                     </div>
                   )}
                 </figure>
@@ -305,24 +314,43 @@ export function HomePage() {
                 {otherFeatures.heading}
               </h2>
             </Reveal>
-            {/* A box each: the picture edge to edge on the left, a rule, the words. */}
-            <ul className="list-none p-0 m-0 grid grid-cols-1 md:grid-cols-2 gap-5">
+            {/* A box each, as on the store's "Much more" slide: the same
+                picture, a rule, the name and what it does. */}
+            <ul className="list-none p-0 m-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {otherFeatures.items.map((item, i) => (
                 <li key={i} className="min-w-0">
                   <Reveal
-                    delay={i * 80}
-                    className="h-full min-h-44 flex border border-border rounded-2xl bg-surface overflow-hidden"
+                    delay={(i % 4) * 80}
+                    className="h-full flex flex-col border border-border rounded-2xl bg-surface overflow-hidden"
                   >
-                    {item.picture && (
-                      <div className="relative shrink-0 w-[38%] max-w-52 bg-background border-r border-border overflow-hidden">
-                        <FeatureArt picture={item.picture} />
-                      </div>
-                    )}
-                    <p className="m-0 p-6 self-center leading-relaxed">{item.text}</p>
+                    <img
+                      src={item.src}
+                      alt=""
+                      loading="lazy"
+                      className="block w-full aspect-[960/760] object-contain border-b border-border"
+                    />
+                    <div className="p-5">
+                      <h3 className="font-display text-lg font-bold m-0">{item.label}</h3>
+                      <p className="m-0 mt-2 text-muted leading-relaxed">{item.text}</p>
+                    </div>
                   </Reveal>
                 </li>
               ))}
             </ul>
+            {otherFeatures.more.length > 0 && (
+              <Reveal>
+                {/* And the rest, in words: the description's bullets after
+                    the pictured ones. */}
+                {/* Two columns that each run down on their own, not rows. */}
+                <ul className="mt-10 m-0 pl-5 md:columns-2 gap-x-14 max-w-5xl text-lg leading-relaxed list-disc marker:text-primary">
+                  {otherFeatures.more.map((line, i) => (
+                    <li key={i} className="mb-3 break-inside-avoid">
+                      {line}
+                    </li>
+                  ))}
+                </ul>
+              </Reveal>
+            )}
           </div>
         </section>
       )}

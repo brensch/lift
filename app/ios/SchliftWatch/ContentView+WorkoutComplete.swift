@@ -21,7 +21,7 @@ struct WorkoutDoneScreen: View {
             HStack(spacing: 0) {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text("All done")
-                        .font(monoFontName(size: faceHeight * 0.06))
+                        .font(textFontName(size: faceHeight * 0.06, weight: .bold))
                         .foregroundColor(WatchPalette.readyInk)
                     Text(summary.durationText)
                         .font(monoFontName(size: faceHeight * 0.13))
@@ -43,7 +43,7 @@ struct WorkoutDoneScreen: View {
                     }
                 } label: {
                     Text(endAction?.label ?? "")
-                        .font(monoFontName(size: faceHeight * 0.06))
+                        .font(textFontName(size: faceHeight * 0.06, weight: .bold))
                         .foregroundColor(WatchPalette.onDark)
                         .watchAutoShrink(lines: 2, minScale: 0.5)
                         .multilineTextAlignment(.center)

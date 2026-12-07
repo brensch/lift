@@ -266,24 +266,28 @@ class _HistoryCard extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(height: 2),
-                              Text(
-                                '${relativeDay(date)} · ${_formatDuration(item.duration)}',
-                                style: TextStyle(
-                                  color: cs.tertiary,
-                                  fontSize: context.tokens.size.small,
+                              Text.rich(
+                                context.tokens.figuresIn(
+                                  '${relativeDay(date)} · ${_formatDuration(item.duration)}',
+                                  TextStyle(
+                                    color: cs.tertiary,
+                                    fontSize: context.tokens.size.small,
+                                  ),
                                 ),
                               ),
                               if (details.isNotEmpty) ...[
                                 const SizedBox(height: 4),
-                                Text(
-                                  details,
+                                Text.rich(
+                                  context.tokens.figuresIn(
+                                    details,
+                                    TextStyle(
+                                      fontSize: context.tokens.size.small,
+                                      fontWeight: context.tokens.weight.bold,
+                                      color: cs.onSurface,
+                                    ),
+                                  ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: context.tokens.size.small,
-                                    fontWeight: context.tokens.weight.bold,
-                                    color: cs.onSurface,
-                                  ),
                                 ),
                               ],
                             ],

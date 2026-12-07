@@ -122,11 +122,13 @@ class ZoneSummary extends StatelessWidget {
                             const SizedBox(width: 5),
                             Text(
                               '${z.name}  ${formatElapsedHms((zoneSeconds[z.name] ?? 0).round())}',
-                              style: TextStyle(
-                                fontSize: context.tokens.size.small,
-                                fontWeight: context.tokens.weight.bold,
-                                color: colorScheme.onSurface.withValues(
-                                  alpha: 0.7,
+                              style: context.tokens.mono(
+                                TextStyle(
+                                  fontSize: context.tokens.size.small,
+                                  fontWeight: context.tokens.weight.bold,
+                                  color: colorScheme.onSurface.withValues(
+                                    alpha: 0.7,
+                                  ),
                                 ),
                               ),
                             ),

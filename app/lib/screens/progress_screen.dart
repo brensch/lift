@@ -574,10 +574,12 @@ class _ExerciseCard extends StatelessWidget {
       SizedBox(width: 6),
       Text(
         value,
-        style: TextStyle(
-          fontSize: context.tokens.size.body,
-          fontWeight: context.tokens.weight.heavy,
-          fontFeatures: [FontFeature.tabularFigures()],
+        style: context.tokens.mono(
+          TextStyle(
+            fontSize: context.tokens.size.body,
+            fontWeight: context.tokens.weight.heavy,
+            fontFeatures: [FontFeature.tabularFigures()],
+          ),
         ),
       ),
     ],

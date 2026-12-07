@@ -33,6 +33,7 @@ accounts:
       workout: big_three
       sets_done: 5
       lifting_for_seconds: 6
+      motivation: if you can't lift the weight, then try harder so that you can lift that weight.
 
   # The same lifter mid-session with two friends: squats done, resting
   # into the bench.
@@ -64,10 +65,18 @@ accounts:
 # Each shot: the account it is signed in as, then where it goes:
 # `route` (one of the app's routes), or `open` (workouts: the rotation's
 # pencil on Home; import: a Strong export shared to the app; plates: the
-# lift in hand's weight sheet). `scroll_to` scrolls the list item holding
+# lift in hand's weight sheet; motivation: the workout's quote). `scroll_to` scrolls the list item holding
 # the first text that says it (a section, a month, a block) to the top
 # (`align`: 0 top, 0.5 middle; `nudge`: points more, less to back up);
 # `wait_gone` waits for a text to go (what shows until partners are heard).
+# `pieces` draws some of the app's own widgets alone, after the shot, from
+# the same account, each saved as store_<name>__<piece>.png (four times
+# over, so sharp): `widget` names one (pieceWidgets in the capture test,
+# with what else it takes), `width` its width in points, `height` a page's
+# height (else as tall as it is), `scroll_to` a text a page is scrolled to,
+# `below` a widget (`{widget: <class>}`) or the list item holding a text that
+# everything above is cut off at (a page's title bar), `above` one that
+# everything from its top down is cut off at. The "Much more" tiles are these.
 # `widths` also saves the screen drawn at those pixel widths, as
 # store_<name>_w<width>.png: drawn, not scaled, so its text stays sharp
 # small (the feature graphic's phone, scripts/render_brand.py).
@@ -91,8 +100,16 @@ shots:
     account: demo-progress
     route: /exercise/squat
     scroll_to: estimated max
-    regions:
-      chart: {from: estimated max, to: Volume}
+    pieces:
+      page:
+        widget: exercise_detail
+        exercise: squat
+        width: 412
+        height: 492
+        # The max at the top: the page scrolled to the notes' line above
+        # it, and everything down to that line cut off.
+        scroll_to: All notes on this lift
+        below: All notes on this lift
   - name: history
     account: demo
     route: /history
@@ -109,8 +126,15 @@ shots:
   - name: plates
     account: demo-solo
     open: plates
-    regions:
-      sheet: {around: [for the rest of this workout, Reps]}
+    pieces:
+      # The weight and its plates: the picker's top line, over its steps.
+      plates: {widget: weight_selector, weight_lb: 255, width: 338, above: "−45"}
+  - name: motivation
+    account: demo-solo
+    route: /
+    open: motivation
+    pieces:
+      dialog: {widget: motivation, width: 440}
   - name: solo
     account: demo-solo
     route: /
@@ -119,18 +143,16 @@ shots:
     account: demo-group
     route: /
     wait_gone: Choosing workout
-    regions:
+    pieces:
       # The three of you: the partners' cards and yours.
-      group: {cover: [{widget: _PartnerStack}, {widget: StatusBox}]}
+      bar: {widget: workout_bar, width: 412}
   - name: heart
     account: demo-group
     route: /workout/heart
-    regions:
-      chart:
-        around: [Heart rate, {widget: HeartRateChart}]
-        above: {widget: WorkoutBottomBar}
+    pieces:
+      chart: {widget: heart_rate_chart, width: 360, plot_height: 150}
   - name: timers
     account: demo-group
     route: /workout/clock
-    regions:
-      clock: {around: [Resting, Lifting]}
+    pieces:
+      clock: {widget: workout_clock, width: 412, height: 400, below: {widget: FlatScrollTabs}}

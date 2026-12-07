@@ -1,7 +1,6 @@
 # Schlift — website
 
-The React + Vite site: the landing page (`/`), the routine library
-(`/routines`), the signed-in dashboard (`/dashboard`) and its demo (`/demo`),
+The React + Vite site: the landing page (`/`), the signed-in dashboard (`/dashboard`) and its demo (`/demo`),
 the admin page (`/admin`), and the privacy and delete-account pages the stores
 link to.
 

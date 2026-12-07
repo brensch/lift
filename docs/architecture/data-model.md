@@ -176,8 +176,7 @@ and `plans`: ready-made rotations (stable `id`, `name`, `blurb`, and
 time (`core/src/template_library.rs`; `cargo test` fails on an unknown
 exercise key, or a plan naming an unknown or repeated template).
 
-**Editing the defaults:** change the YAML and release the app; the
-website's `/routines` picks it up on its next build. Nothing of the
+**Editing the defaults:** change the YAML and release the app. Nothing of the
 library is synced: the server does not send it, and the phone stores none
 of it.
 
@@ -209,9 +208,6 @@ of it.
   the first copied from it), and after them every other workout, the old
   rotation first, as reserves. Nothing is deleted.
   Never reuse or rename an id in the YAML.
-- The website's `/routines` page is rendered from the same YAML at build
-  time (`web/scripts/sync-content.mjs`, which names the lifts from
-  `core/programs/default.json`), not from an RPC.
 
 ## Rewrites
 

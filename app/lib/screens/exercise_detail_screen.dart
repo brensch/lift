@@ -525,9 +525,11 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
       const SizedBox(height: 2),
       Text(
         value,
-        style: TextStyle(
-          fontWeight: context.tokens.weight.heavy,
-          fontSize: context.tokens.size.body,
+        style: context.tokens.mono(
+          TextStyle(
+            fontWeight: context.tokens.weight.heavy,
+            fontSize: context.tokens.size.body,
+          ),
         ),
       ),
     ],
@@ -813,9 +815,11 @@ class _TrendChart extends StatelessWidget {
               interval: step,
               getTitlesWidget: (v, meta) => Text(
                 _label(v),
-                style: TextStyle(
-                  fontSize: context.tokens.size.caption,
-                  color: cs.tertiary,
+                style: context.tokens.mono(
+                  TextStyle(
+                    fontSize: context.tokens.size.caption,
+                    color: cs.tertiary,
+                  ),
                 ),
               ),
             ),
@@ -1031,22 +1035,26 @@ class _SessionRow extends StatelessWidget {
           Expanded(
             child: Text(
               '${formatWeight(session.topWeight, unit, includeUnit: true)} × ${session.topReps}',
-              style: TextStyle(
-                fontWeight: context.tokens.weight.heavy,
-                fontSize: context.tokens.size.body,
+              style: context.tokens.mono(
+                TextStyle(
+                  fontWeight: context.tokens.weight.heavy,
+                  fontSize: context.tokens.size.body,
+                ),
               ),
             ),
           ),
-          Text(
-            copy.exercise.sessionLine
-                .replaceAll('{sets}', '${session.sets}')
-                .replaceAll(
-                  '{volume}',
-                  '${compactVolume(session.volume, unit)} $suffix',
-                ),
-            style: TextStyle(
-              color: cs.tertiary,
-              fontSize: context.tokens.size.small,
+          Text.rich(
+            context.tokens.figuresIn(
+              copy.exercise.sessionLine
+                  .replaceAll('{sets}', '${session.sets}')
+                  .replaceAll(
+                    '{volume}',
+                    '${compactVolume(session.volume, unit)} $suffix',
+                  ),
+              TextStyle(
+                color: cs.tertiary,
+                fontSize: context.tokens.size.small,
+              ),
             ),
           ),
         ],

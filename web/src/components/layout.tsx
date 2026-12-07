@@ -9,7 +9,6 @@ import { waitingRecovery } from "@/lib/recovery";
 
 const publicNavItems = [
   { to: "/", label: "Home" },
-  { to: "/routines", label: "Routines" },
   { to: "/bot", label: "Bots" },
   { to: "/privacy", label: "Privacy" },
   { to: "/delete-account", label: "Delete Account" },
@@ -35,7 +34,7 @@ export function Layout() {
       <header className="border-b border-border/50 backdrop-blur-sm sticky top-0 z-50 bg-background/80">
         <div className="max-w-5xl mx-auto px-5 h-16 flex items-center justify-between">
           <Link to="/" className="no-underline">
-            <h1 className="font-mono text-2xl font-bold tracking-[-0.02em] leading-none m-0">
+            <h1 className="font-wordmark text-2xl font-bold tracking-[-0.02em] leading-none m-0">
               <WobblyText text="SCHLIFT" seed={42} />
             </h1>
           </Link>
@@ -108,7 +107,7 @@ export function Layout() {
 
       <footer className="border-t border-border/50 py-8 px-5">
         <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted">
-          <span className="font-display font-bold tracking-[-0.04em]">SCHLIFT</span>
+          <span className="font-wordmark font-bold">SCHLIFT</span>
           <div className="flex gap-4">
             <Link
               to="/changes"

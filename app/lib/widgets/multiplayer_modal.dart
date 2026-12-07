@@ -559,11 +559,13 @@ class _SessionRow extends StatelessWidget {
                     ),
                   ),
                 if (doing != null)
-                  Text(
-                    doing!,
+                  Text.rich(
+                    t.figuresIn(
+                      doing!,
+                      TextStyle(fontSize: t.size.body, color: t.muted),
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: t.size.body, color: t.muted),
                   ),
               ],
             ),

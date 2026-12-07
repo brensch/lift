@@ -128,8 +128,9 @@ void main() {
         await tester.tap(find.text(copy.tutorial.next));
       }
     }
-    // Back works too.
-    await tester.tap(find.text(copy.tutorial.previous));
+    // Back works too. (The tutorial's button: a muscle is called Back too,
+    // on the page under it, maybe built just off screen.)
+    await tester.tap(find.text(copy.tutorial.previous).hitTestable());
     await settle();
     expect(find.text(copy.tutorial.steps[steps - 2].title), findsOneWidget);
     await tester.tap(find.text(copy.tutorial.next));

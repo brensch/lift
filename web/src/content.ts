@@ -18,17 +18,6 @@ export type Release = {
   date: string;
   changes: string[];
 };
-export type LibraryGroup = { key: string; label: string };
-export type LibraryTemplate = {
-  id: string;
-  name: string;
-  group: string;
-  blurb: string;
-  isDefault: boolean;
-  /** Exercise keys of the built-in program, as written in the YAML. */
-  exercises: string[];
-};
-
 /** One line of the home page's mock bot chat. */
 export type BotMessage =
   | { kind: "you"; text: string }
@@ -43,16 +32,17 @@ export type Content = {
   about: string[];
   testimonialsHeading: string;
   testimonials: Testimonial[];
-  otherFeatures: { heading: string; items: { picture: string; text: string }[] };
+  otherFeatures: {
+    heading: string;
+    items: { label: string; text: string; src: string }[];
+    // The rest, in words alone, under the pictured ones.
+    more: string[];
+  };
   website: Record<string, string>;
   botDemo: { title: string; messages: BotMessage[] };
   screenshots: Screenshot[];
   /** Every release, newest first, with everything that changed in it. */
   changelog: Release[];
-  /** templates/library.yaml, for the /routines page. */
-  library: { groups: LibraryGroup[]; templates: LibraryTemplate[] };
-  /** The built-in program's name for each exercise key. */
-  exerciseNames: Record<string, string>;
 };
 
 export const CONTENT = content as Content;

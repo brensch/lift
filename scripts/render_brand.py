@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Render the brand masters: the app icon and the Play feature graphic.
 
-Both are SVG built here in the app's own palette and faces (Space Mono Bold,
-Space Grotesk Medium; see app/lib/theme/schlift_spec.dart) and rendered
+Both are SVG built here in the app's own palette and faces (the wordmark's
+Space Mono Bold, DM Sans; see app/lib/theme/schlift_spec.dart) and rendered
 pixel-exact by headless Chromium, so a change to a shape or a colour is a
 diff, not a design-tool export.
 
@@ -19,6 +19,7 @@ The feature graphic is pushed to Play by store-assets.yml.
 from __future__ import annotations
 
 import base64
+import re
 from html import escape
 from pathlib import Path
 
@@ -32,6 +33,13 @@ FEATURE = ROOT / "marketing" / "feature_graphic.png"
 LISTING = ROOT / "store" / "listing.yaml"
 # The workout screen the feature graphic shows: the store's "Track workouts" shot.
 PHONE_SHOT = ROOT / "store" / "screenshots" / "raw" / "store_solo_w340.png"
+# The Android status bar drawn over the band the capture leaves at its top
+# (128 of its 2337), as on the Play slides: the drawing's insides.
+STATUS_BAR = re.sub(
+    r"^<svg[^>]*>|</svg>\s*$",
+    "",
+    (ROOT / "store" / "art" / "status_android.svg").read_text(encoding="utf-8").strip(),
+)
 
 # The app's palette.
 GROUND = "#DBDAD2"
@@ -47,7 +55,7 @@ LINE = "#9C9B93"
 DRAINED = "#E9A27E"
 
 MONO = "font-family:'Space Mono';font-weight:700"
-GROTESK = "font-family:'Space Grotesk';font-weight:500"
+SANS = "font-family:'DM Sans';font-weight:500"
 
 
 def font_css() -> str:
@@ -56,8 +64,10 @@ def font_css() -> str:
         src = f"url(data:font/ttf;base64,{data}) format('truetype')"
         return f"@font-face{{font-family:'{name}';font-weight:{weight};src:{src};}}"
 
-    return face("Space Mono", "SpaceMono-Bold.ttf", 700) + face(
-        "Space Grotesk", "SpaceGrotesk-Medium.ttf", 500
+    return (
+        face("Space Mono", "SpaceMono-Bold.ttf", 700)
+        + face("DM Sans", "DMSans-Medium.ttf", 500)
+        + face("DM Sans", "DMSans-Bold.ttf", 700)
     )
 
 
@@ -154,6 +164,9 @@ def feature_graphic(screen: str) -> str:
     phone_x = 1024 - SAFE_X - phone_w
     phone_y = SAFE_Y
     screen_x, screen_y = phone_x + bezel, phone_y + bezel
+    # The top of the capture's status bar band, cut off as on the slides
+    # (scripts/status_bars.py, CROP_TOP).
+    crop = SCREEN_W * 38 / 1080
     word_size = 98
     word_y = 168
     # The promotional text in two lines, split at the space nearest its
@@ -173,16 +186,18 @@ def feature_graphic(screen: str) -> str:
 <rect width="1024" height="500" fill="{GROUND}"/>
 <rect y="{band_y}" width="1024" height="{500 - band_y}" fill="{SIGNAL}"/>
 {wordmark(SAFE_X + 2, word_y, word_size, INK)}
-<text x="{SAFE_X}" y="{word_y + 76}" style="{GROTESK};font-size:42px;font-weight:700"
+<text x="{SAFE_X}" y="{word_y + 76}" style="{SANS};font-size:42px;font-weight:700"
  fill="{INK}">{escape(tagline)}</text>
-<text x="{SAFE_X}" y="{promo_mid - 23:.1f}" style="{GROTESK};font-size:38px;font-weight:700"
+<text x="{SAFE_X}" y="{promo_mid - 23:.1f}" style="{SANS};font-size:38px;font-weight:700"
  fill="{INK}" dominant-baseline="central">{escape(promo_lines[0])}</text>
-<text x="{SAFE_X}" y="{promo_mid + 23:.1f}" style="{GROTESK};font-size:38px;font-weight:700"
+<text x="{SAFE_X}" y="{promo_mid + 23:.1f}" style="{SANS};font-size:38px;font-weight:700"
  fill="{INK}" dominant-baseline="central">{escape(promo_lines[1])}</text>
 <rect x="{phone_x}" y="{phone_y}" width="{phone_w}" height="{SCREEN_H + 2 * bezel}"
  rx="38" fill="{PANEL}" stroke="{HAIRLINE}" stroke-width="1.5" filter="url(#shadow)"/>
-<image href="{screen}" x="{screen_x}" y="{screen_y}" width="{SCREEN_W}" height="{SCREEN_H}"
- clip-path="url(#screen)"/>"""
+<image href="{screen}" x="{screen_x}" y="{screen_y - crop:.1f}" width="{SCREEN_W}"
+ height="{SCREEN_H}" clip-path="url(#screen)"/>
+<svg x="{screen_x}" y="{screen_y}" width="{SCREEN_W}" height="{SCREEN_W * (128 - 38) / 1080:.1f}"
+ viewBox="0 38 1080 90">{STATUS_BAR}</svg>"""
 
 
 def render() -> list[Path]:

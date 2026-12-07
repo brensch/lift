@@ -107,6 +107,10 @@ pub struct LiveSpec {
     /// and the last set ended just now.
     #[serde(default)]
     pub lifting_for_seconds: i64,
+    /// The workout's motivational quote; the app picks one at random when
+    /// it starts a workout, so a scene names one to look the same each time.
+    #[serde(default)]
+    pub motivation: String,
 }
 
 fn default_weeks() -> i64 {
@@ -326,6 +330,7 @@ fn live_session(
             .start_workout(StartWorkoutRequest {
                 template_id: template_id.to_string(),
                 started_at_ms: start,
+                motivation: live.motivation.clone(),
                 ..Default::default()
             })
             .expect("the scene's workout starts");
@@ -599,6 +604,7 @@ pub async fn seed_demo_user(db: &ServerDb, username: &str) -> DbResult<()> {
                 },
                 sets_done: 14,
                 lifting_for_seconds: 0,
+                motivation: String::new(),
             }),
             ..spec
         },

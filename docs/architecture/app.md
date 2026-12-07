@@ -324,8 +324,8 @@ newer (on opening the account, signing in and each workout's start). Derivation 
 
 Every colour, font, text size, weight and radius comes from one `ThemeSpec`
 (`lib/theme/theme_spec.dart`), and the app's values are in
-`lib/theme/schlift_spec.dart`: warm grey, signal orange, Space Grotesk and
-Space Mono, the stacked SCH/LIFT wordmark (`Wordmark`), Phosphor icons
+`lib/theme/schlift_spec.dart`: warm grey, signal orange, DM Sans and DM
+Mono, the stacked SCH/LIFT wordmark (`Wordmark`), Phosphor icons
 (`AppIcons`, `lib/theme/app_icons.dart`), a little rounding on every box,
 sections square and edge to edge.
 
@@ -348,11 +348,18 @@ spec as a `ThemeExtension`, so widgets read `context.tokens`:
 | `tokens.mono(style)` / `tokens.wordmark(style)` | Counting numbers; the SCHLIFT wordmark |
 | `tokens.label()` | A section heading or a figure's label: small, bold, quiet |
 
-**Type rules.** Words are always Space Grotesk: text, headings, labels,
-buttons. Space Mono is for figures only (a weight, a count, a clock, a code)
-through `tokens.mono`, and for the wordmark. Nothing is written in capitals
+**Type rules.** Words are always DM Sans: text, headings, labels, buttons.
+DM Mono is for figures only (a weight, a count, a clock, a code) through
+`tokens.mono`; it stops at medium, so `tokens.mono` draws a figure asked
+for bolder at medium (`monoHeaviest`) rather than a faked bold. Every
+weight, rep count, sets × reps, plate count, max, volume and clock is a
+figure. A line of words with figures in it ("Today · 175 lb × 5", a row's
+subtitle) is drawn with `Text.rich(tokens.figuresIn(text, style))`, which
+puts each figure in mono and leaves the words alone; a sentence that only
+mentions a number ("Weight down to 175 lb") stays in words. The
+wordmark is Space Mono, the logo's face. Nothing is written in capitals
 except the wordmark, and no widget sets `letterSpacing`. `heavy` and `bold`
-are the same weight (Space Grotesk stops at 700).
+are the same weight (DM Sans's bold).
 
 > Never hard-code a colour, font family, text size, weight or radius in a
 > widget; if a token is missing, add it to `ThemeSpec`. Code without a
@@ -361,8 +368,8 @@ are the same weight (Space Grotesk stops at 700).
 > colours a user picks (plate and profile colours) are the exception.
 
 Fonts come from Google Fonts and are bundled in `assets/google_fonts/`
-(Space Grotesk and Space Mono, static weights with their OFL
-licences), so they work offline and in tests. A new family needs its files
+(DM Sans, DM Mono and Space Mono, static weights with their OFL
+licences; the files google_fonts would fetch, the same hashes), so they work offline and in tests. A new family needs its files
 bundled the same way.
 
 ## Component layout

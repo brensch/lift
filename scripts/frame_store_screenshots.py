@@ -10,7 +10,7 @@ per store size with an HTML template in headless Chromium (Playwright):
     store/screenshots/out/play/wear/NN.png         raw Wear OS capture, as is
     store/screenshots/out/appstore/watch/NN.png    raw Apple Watch capture, as is
 
-Also writes store/screenshots/out/contact-sheet.html to eyeball everything.
+Also writes store/screenshots/out/preview.html to eyeball everything.
 
     pip install playwright pyyaml && python3 -m playwright install chromium
     python3 scripts/frame_store_screenshots.py
@@ -22,6 +22,7 @@ import base64
 import json
 import shutil
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -71,9 +72,20 @@ def png_size(path: Path) -> tuple[int, int]:
     return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
 
 
-# Pixels of the raw capture to drop from the top: the emulator's empty status
-# bar band, which would read as a huge forehead inside the frame.
-CROP_TOP = 72
+# The raw capture's status bar: the band at its top the app leaves for it
+# (app/integration_test/support/scenario.dart), empty, where a phone's
+# status bar is drawn over it, Android's on Play and the iPhone's on the App
+# Store (store/art/status_*.svg; the website uses the Android one).
+STATUS_BAR = 128
+# A real status bar is shorter than the band: its top is cut off and the
+# bar drawn in the rest (scripts/status_bars.py, CROP_TOP).
+CROP_TOP = 38
+
+
+def status_bar(target: Target) -> str:
+    """The status bar drawing for [target]'s store, as inline SVG."""
+    name = "status_ios" if target.store == "appstore" else "status_android"
+    return (ROOT / "store" / "art" / f"{name}.svg").read_text(encoding="utf-8")
 
 
 def _esc(text: str) -> str:
@@ -81,7 +93,7 @@ def _esc(text: str) -> str:
 
 
 def _title_lines(title: str, px: int, width: int) -> int:
-    """How many lines [title] wraps to at [px] in Space Mono (0.6 em a
+    """How many lines [title] wraps to at [px] in DM Mono (0.6 em a
     character) across [width]."""
     per_line = max(1, int(width / (px * 0.6)))
     lines, current = 1, 0
@@ -113,7 +125,7 @@ def _caption(w: int, h: int, title: str) -> tuple[str, str, int]:
   position: absolute; left: {gutter}px; right: {gutter}px; top: {top}px; text-align: center;
 }}
 .title {{
-  font-family: 'Space Mono', monospace; font-weight: 700; font-size: {px}px;
+  font-family: 'DM Mono', monospace; font-weight: 500; font-size: {px}px;
   line-height: 1.0; letter-spacing: -0.03em; margin: 0;
 }}"""
     html = (
@@ -196,9 +208,15 @@ def page_html(target: Target, raw_png: Path, title: str, whole: bool = False) ->
 }}
 .phone img {{
   display: block; width: {phone_w}px; height: auto; margin-top: -{int(CROP_TOP * scale)}px;
-}}""",
+}}
+.status {{
+  position: absolute; left: 0; top: 0; width: {phone_w}px;
+  height: {(STATUS_BAR - CROP_TOP) * scale}px;
+}}
+.status svg {{ display: block; width: 100%; height: 100%; }}""",
         )
-        + f'<body>{caption}<div class="phone"><img src="data:image/png;base64,{shot}"></div>'
+        + f'<body>{caption}<div class="phone"><img src="data:image/png;base64,{shot}">'
+        + f'<div class="status">{status_bar(target)}</div></div>'
         + "</body></html>"
     )
 
@@ -209,11 +227,12 @@ def _head(w: int, h: int, extra: str) -> str:
 <html><head><meta charset="utf-8">
 <style>
 {font_face("Space Mono", "SpaceMono-Bold.ttf", 700)}
-{font_face("Space Grotesk", "SpaceGrotesk-Medium.ttf", 500)}
-{font_face("Space Grotesk", "SpaceGrotesk-Bold.ttf", 700)}
+{font_face("DM Mono", "DMMono-Medium.ttf", 500)}
+{font_face("DM Sans", "DMSans-Medium.ttf", 500)}
+{font_face("DM Sans", "DMSans-Bold.ttf", 700)}
 html, body {{ margin: 0; width: {w}px; height: {h}px; overflow: hidden; background: {GROUND}; }}
 body {{
-  position: relative; font-family: 'Space Grotesk', sans-serif; font-weight: 500; color: {TEXT};
+  position: relative; font-family: 'DM Sans', sans-serif; font-weight: 500; color: {TEXT};
 }}
 {extra}
 </style></head>"""
@@ -226,7 +245,7 @@ def words_html(target: Target, slide: dict) -> str:
     u = w / 1080
     words = [str(x) for x in slide.get("words") or [slide["title"]]]
     longest = max(len(x) for x in words)
-    # Space Mono's advance is 0.6 em: the longest word spans the gutters.
+    # DM Mono's advance is 0.6 em: the longest word spans the gutters.
     gutter = int(72 * u)
     px = min(int((w - 2 * gutter) / (longest * 0.6)), int(h * 0.62 / (len(words) * 1.0)))
     band_h = int(h * 0.2)
@@ -248,7 +267,7 @@ def words_html(target: Target, slide: dict) -> str:
   display: flex; flex-direction: column; justify-content: center;
 }}
 .word {{
-  font-family: 'Space Mono', monospace; font-weight: 700; font-size: {px}px;
+  font-family: 'DM Mono', monospace; font-weight: 500; font-size: {px}px;
   line-height: 1.0; letter-spacing: -0.03em; white-space: nowrap;
 }}
 .word.last {{ color: {SIGNAL}; }}
@@ -325,9 +344,11 @@ def chat_html(target: Target, slide: dict) -> str:
   width: {phone_w}px; height: {phone_h}px; border-radius: {radius}px; overflow: hidden;
   background: #FFFFFF; box-shadow: {shadow}; font-family: {sans}; color: #0D0D0D;
 }}
+.status {{ height: {(STATUS_BAR - CROP_TOP) * phone_w / 1080}px; }}
+.status svg {{ display: block; width: 100%; height: 100%; }}
 .bar {{
-  height: {int(160 * k)}px; display: flex; align-items: center; justify-content: space-between;
-  padding: {int(40 * k)}px {int(40 * k)}px 0; box-sizing: border-box;
+  height: {int(120 * k)}px; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 {int(40 * k)}px; box-sizing: border-box;
 }}
 .bar .menu {{ font-size: {int(52 * k)}px; color: #0D0D0D; }}
 .bar .n {{ font-weight: 600; font-size: {int(44 * k)}px; }}
@@ -361,6 +382,7 @@ def chat_html(target: Target, slide: dict) -> str:
     return (
         _head(w, h, css)
         + f'<body>{caption}<div class="phone">'
+        + f'<div class="status">{status_bar(target)}</div>'
         + '<div class="bar"><span class="menu">&#9776;</span>'
         + f'<span class="n">{name} <span>&#8964;</span></span>'
         + '<span class="new">&#9998;</span></div>'
@@ -370,65 +392,133 @@ def chat_html(target: Target, slide: dict) -> str:
     )
 
 
-def features_html(target: Target, slide: dict) -> str:
-    """A grid of tiles, each a part of a capture under its name. `crop` is
-    the part: left, top, right, bottom as shares of the capture; the part
-    is fitted whole into its tile, never cut."""
-    w, h = target.width, target.height
-    u = w / 1080
-    css, caption, room = _caption(w, h, slide["title"])
-    items = slide.get("features") or []
-    cols = 2
-    rows = (len(items) + cols - 1) // cols
-    gap = int(28 * u)
-    gutter = int(40 * u)
-    label_px = int(46 * u)
-    label_h = int(label_px * 1.5)
-    tile_w = (w - 2 * gutter - (cols - 1) * gap) // cols
-    tile_h = (h - room - int(48 * u) - (rows - 1) * gap) // rows
-    shot_w, shot_h = tile_w, tile_h - label_h
-    edge = max(1, int(2 * u))
-    tiles = []
-    for item in items:
-        if "apps" in item:
-            # Names instead of a capture: the apps it imports from.
-            names = "".join(f'<div class="app">{_esc(n)}</div>' for n in item["apps"])
-            # And the import arrow under them: into the tray.
-            names += (
-                f'<svg class="import" viewBox="0 0 24 24" fill="none" stroke="{TEXT}"'
-                ' stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'
-                '<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/>'
-                '<path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>'
-            )
-            tiles.append(
-                f'<div class="tile"><div class="shot apps">{names}</div>'
-                f'<div class="label">{_esc(item["label"])}</div></div>'
-            )
-            continue
-        # The part: `region` (`<shot>.<name>`, measured from the app as it
-        # was shot: raw/store_<shot>.json), else `crop`. Shown whole, as big
-        # as the tile lets it be, and nothing of the capture around it.
-        if "region" in item:
-            shot_name, region = item["region"].split(".", 1)
-            raw = RAW / f"store_{shot_name}.png"
-            regions = json.loads((RAW / f"store_{shot_name}.json").read_text())
-            if region not in regions:
-                raise SystemExit(f"{item['label']}: store_{shot_name} has no region {region}")
-            x0, y0, x1, y1 = regions[region]
-        else:
-            raw = RAW / item["file"]
-            x0, y0, x1, y1 = item.get("crop", [0, 0, 1, 1])
+# Each feature's picture, rendered once (render_features) and used as is by
+# the "Much more" slide and the website: this size, about a tile's shape on
+# the slide, twice over so it stays sharp on either.
+FEATURES = ROOT / "store" / "screenshots" / "features"
+ART = ROOT / "store" / "art"
+PICTURE_W, PICTURE_H = 960, 760
+
+
+def feature_slug(item: dict) -> str:
+    """The file a feature's picture is written to: its label, lower case."""
+    return "".join(c if c.isalnum() else "_" for c in item["label"].lower()).strip("_")
+
+
+def feature_picture_html(item: dict) -> str:
+    """The page a feature's picture is rendered from, PICTURE_W by
+    PICTURE_H: a part of a store shot (`region`), the apps it imports from
+    (`apps`) or a drawing (`art`), whole and as big as it fits, on the
+    ground colour."""
+    w, h = PICTURE_W, PICTURE_H
+    k = w / 480  # the slide's sizes were set for a tile about this wide
+    if "apps" in item:
+        names = "".join(f'<div class="app">{_esc(n)}</div>' for n in item["apps"])
+        # And the import arrow under them: into the tray.
+        body = (
+            f'<div class="apps">{names}'
+            f'<svg class="import" viewBox="0 0 24 24" fill="none" stroke="{TEXT}"'
+            ' stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'
+            '<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/>'
+            '<path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></div>'
+        )
+    elif "piece" in item:
+        # One of the app's widgets drawn alone (store/scenes.yaml's
+        # `pieces`): whole, as big as it fits.
+        shot_name, piece = item["piece"].split(".", 1)
+        raw = RAW / f"store_{shot_name}__{piece}.png"
+        if not raw.is_file():
+            raise SystemExit(f"{item['label']}: no {raw.name}; run make store-shoot")
+        pw, ph = png_size(raw)
+        scale = min(w / pw, h / ph)
+        body = (
+            f'<img style="width:{int(pw * scale)}px; height:{int(ph * scale)}px; display:block"'
+            f' src="data:image/png;base64,{base64.b64encode(raw.read_bytes()).decode()}">'
+        )
+    elif "art" in item:
+        svg = (ART / f"{item['art']}.svg").read_text(encoding="utf-8")
+        body = f'<div class="art">{svg}</div>'
+    else:
+        # `region` (`<shot>.<name>`, measured from the app as it was shot:
+        # raw/store_<shot>.json), shown whole with nothing of the capture
+        # around it.
+        shot_name, region = item["region"].split(".", 1)
+        raw = RAW / f"store_{shot_name}.png"
+        regions = json.loads((RAW / f"store_{shot_name}.json").read_text())
+        if region not in regions:
+            raise SystemExit(f"{item['label']}: store_{shot_name} has no region {region}")
+        x0, y0, x1, y1 = regions[region]
         rw, rh = png_size(raw)
         part_w, part_h = (x1 - x0) * rw, (y1 - y0) * rh
-        scale = min(shot_w / part_w, shot_h / part_h)
+        scale = min(w / part_w, h / part_h)
         shot = base64.b64encode(raw.read_bytes()).decode()
-        tiles.append(
-            f'<div class="tile"><div class="shot">'
+        body = (
             f'<div class="part" style="width:{int(part_w * scale)}px;'
             f' height:{int(part_h * scale)}px">'
             f'<img style="width:{int(rw * scale)}px; left:{int(-x0 * rw * scale)}px;'
             f' top:{int(-y0 * rh * scale)}px" src="data:image/png;base64,{shot}"></div>'
-            f'</div><div class="label">{_esc(item["label"])}</div></div>'
+        )
+    css = f"""
+body {{ display: flex; align-items: center; justify-content: center; background: {GROUND}; }}
+.part {{ position: relative; overflow: hidden; flex: none; }}
+.part img {{ position: absolute; display: block; }}
+.apps {{
+  width: 100%; height: 100%; display: flex; flex-direction: column; align-items: flex-start;
+  justify-content: center; gap: {int(6 * k)}px; padding: 0 {int(44 * k)}px; box-sizing: border-box;
+}}
+.app {{
+  font-family: 'DM Sans', sans-serif; font-weight: 700; font-size: {int(64 * k)}px;
+  color: {TEXT}; line-height: 1.15;
+}}
+.import {{ width: {int(84 * k)}px; height: {int(84 * k)}px; margin-top: {int(18 * k)}px; }}
+.art, .art svg {{ width: 100%; height: 100%; display: block; }}"""
+    return _head(w, h, css) + f"<body>{body}</body></html>"
+
+
+def render_features(browser, listing: dict) -> list[Path]:
+    """Write each other_features item's picture to FEATURES/<slug>.png, and
+    nothing else there."""
+    items = (listing.get("other_features") or {}).get("items") or []
+    shutil.rmtree(FEATURES, ignore_errors=True)
+    FEATURES.mkdir(parents=True)
+    page = browser.new_page(
+        viewport={"width": PICTURE_W, "height": PICTURE_H}, device_scale_factor=1
+    )
+    written = []
+    for item in items:
+        page.set_content(feature_picture_html(item))
+        page.wait_for_load_state("networkidle")
+        out = FEATURES / f"{feature_slug(item)}.png"
+        page.screenshot(path=str(out))
+        written.append(out)
+        print(f"wrote {out.relative_to(ROOT)} — {item['label']}")
+    page.close()
+    return written
+
+
+def features_html(target: Target, slide: dict, items: list[dict]) -> str:
+    """A grid of tiles, each a feature's rendered picture (render_features)
+    over its label."""
+    w, h = target.width, target.height
+    u = w / 1080
+    css, caption, room = _caption(w, h, slide["title"])
+    cols = 2
+    rows = (len(items) + cols - 1) // cols
+    gap = int(24 * u)
+    gutter = int(56 * u)
+    label_px = int(38 * u)
+    label_h = int(label_px * 1.55)
+    tile_w = (w - 2 * gutter - (cols - 1) * gap) // cols
+    tile_h = (h - room - int(56 * u) - (rows - 1) * gap) // rows
+    shot_h = tile_h - label_h
+    edge = max(1, int(2 * u))
+    tiles = []
+    for item in items:
+        picture = base64.b64encode((FEATURES / f"{feature_slug(item)}.png").read_bytes()).decode()
+        tiles.append(
+            f'<div class="tile"><div class="shot">'
+            f'<img src="data:image/png;base64,{picture}"></div>'
+            f'<div class="label">{_esc(item["label"])}</div></div>'
         )
     css += f"""
 .grid {{
@@ -436,25 +526,14 @@ def features_html(target: Target, slide: dict) -> str:
   display: grid; grid-template-columns: repeat({cols}, {tile_w}px); gap: {gap}px;
 }}
 .tile {{
-  height: {tile_h}px; border-radius: {int(28 * u)}px; overflow: hidden; background: {PANEL};
-  box-shadow: 0 {int(12 * u)}px {int(32 * u)}px rgba(17,17,17,0.14), 0 0 0 {edge}px {OUTLINE};
+  height: {tile_h}px; border-radius: {int(24 * u)}px; overflow: hidden; background: {PANEL};
+  box-shadow: 0 {int(10 * u)}px {int(28 * u)}px rgba(17,17,17,0.14), 0 0 0 {edge}px {OUTLINE};
 }}
-.shot {{ position: relative; height: {shot_h}px; overflow: hidden; background: {GROUND}; }}
-.shot:not(.apps) {{ display: flex; align-items: center; justify-content: center; }}
-.part {{ position: relative; overflow: hidden; flex: none; }}
-.part img {{ position: absolute; display: block; }}
-.shot.apps {{
-  display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
-  gap: {int(6 * u)}px; padding: 0 {int(44 * u)}px; box-sizing: border-box;
-}}
-.app {{
-  font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: {int(64 * u)}px;
-  color: {TEXT}; line-height: 1.15;
-}}
-.import {{ width: {int(84 * u)}px; height: {int(84 * u)}px; margin-top: {int(18 * u)}px; }}
+.shot {{ height: {shot_h}px; overflow: hidden; background: {GROUND}; }}
+.shot img {{ width: 100%; height: 100%; object-fit: contain; display: block; }}
 .label {{
   height: {label_h}px; display: flex; align-items: center; justify-content: center;
-  font-family: 'Space Mono', monospace; font-weight: 700; font-size: {label_px}px;
+  font-family: 'DM Mono', monospace; font-weight: 500; font-size: {label_px}px;
   letter-spacing: -0.02em; border-top: {edge}px solid {HAIRLINE}; background: {PANEL};
 }}"""
     return (
@@ -462,7 +541,7 @@ def features_html(target: Target, slide: dict) -> str:
     )
 
 
-def slide_html(target: Target, slide: dict) -> str:
+def slide_html(target: Target, slide: dict, features: list[dict]) -> str:
     """The page for one slide, by its layout: a framed capture (the
     default), the watch, words, a chat, or a grid of features."""
     layout = slide.get("layout") or ("watch" if slide.get("device") == "watch" else "phone")
@@ -471,7 +550,7 @@ def slide_html(target: Target, slide: dict) -> str:
     if layout == "chat":
         return chat_html(target, slide)
     if layout == "features":
-        return features_html(target, slide)
+        return features_html(target, slide, features)
     raw = RAW / slide["file"]
     if not raw.is_file():
         raise SystemExit(f"missing raw screenshot {raw}")
@@ -491,14 +570,16 @@ def render_all() -> list[Path]:
         (OUT / target.store / target.kind).mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
 
+    features = (listing.get("other_features") or {}).get("items") or []
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
+        render_features(browser, listing)
         for target in TARGETS:
             page = browser.new_page(
                 viewport={"width": target.width, "height": target.height}, device_scale_factor=1
             )
             for i, slide in enumerate(slides):
-                page.set_content(slide_html(target, slide))
+                page.set_content(slide_html(target, slide, features))
                 page.wait_for_load_state("networkidle")
                 out = OUT / target.store / target.kind / f"{i:02d}.png"
                 page.screenshot(path=str(out), full_page=False)
@@ -525,22 +606,47 @@ def render_all() -> list[Path]:
             written.append(out)
             print(f"copied {out.relative_to(ROOT)}")
 
-    sheet = OUT / "contact-sheet.html"
-    cells = "".join(
-        f'<figure><img src="{p.relative_to(OUT)}">'
-        f"<figcaption>{p.relative_to(OUT)}</figcaption></figure>"
-        for p in written
-    )
-    sheet.write_text(
-        "<!doctype html><meta charset=utf-8><style>"
-        "body{background:#222;color:#ddd;font:14px sans-serif;margin:16px}"
-        "figure{display:inline-block;margin:8px;text-align:center}"
-        "img{height:520px;display:block;border:1px solid #444}"
-        f"</style><h1>Store screenshots</h1>{cells}",
+    write_preview(written)
+    return written
+
+
+# The preview's rows: each store's set, as the folders under OUT name them.
+PREVIEW_ROWS = (
+    ("play/phone", "Play: phone"),
+    ("play/wear", "Play: Wear OS"),
+    ("appstore/iphone", "App Store: iPhone"),
+    ("appstore/watch", "App Store: Apple Watch"),
+)
+
+
+def write_preview(written: list[Path]) -> None:
+    """store/screenshots/out/preview.html: every image written, a row for
+    each store's set, in upload order; each src carries the run's time so a
+    reload shows the new pictures."""
+    stamp = int(time.time())
+    rows = []
+    for folder, title in PREVIEW_ROWS:
+        files = sorted(p for p in written if p.parent == OUT / folder)
+        if not files:
+            continue
+        cells = "".join(
+            f'<figure><img loading=lazy src="{p.relative_to(OUT)}?{stamp}">'
+            f"<figcaption>{i + 1}</figcaption></figure>"
+            for i, p in enumerate(files)
+        )
+        rows.append(f"<h2>{title}</h2><div class=row>{cells}</div>")
+    preview = OUT / "preview.html"
+    preview.write_text(
+        "<!doctype html><meta charset=utf-8><title>Store slides</title><style>"
+        "body{background:#1b1b1b;color:#ddd;font:15px sans-serif;margin:20px}"
+        ".row{display:flex;gap:14px;overflow-x:auto;padding-bottom:12px}"
+        "figure{margin:0;text-align:center}"
+        "img{height:640px;display:block;border-radius:6px}"
+        "h2{font-weight:600;margin:24px 0 10px}"
+        "</style>" + "".join(rows),
         encoding="utf-8",
     )
-    print(f"contact sheet: {sheet.relative_to(ROOT)}")
-    return written
+    print(f"preview: {preview.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

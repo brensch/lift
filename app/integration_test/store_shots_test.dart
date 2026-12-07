@@ -30,6 +30,15 @@ import 'package:schlift/screens/tutorial_screen.dart';
 import 'package:schlift/theme/app_icons.dart';
 import 'package:schlift/widgets/common/flat.dart';
 import 'package:yaml/yaml.dart';
+import 'package:schlift/widgets/common/weight_selector.dart';
+import 'package:schlift/logic/motivation.dart';
+import 'package:schlift/widgets/dialogs/motivation_dialog.dart';
+import 'package:schlift/widgets/workout_bar/workout_bottom_bar.dart';
+import 'package:schlift/screens/workout/workout_clock_page.dart';
+import 'package:schlift/screens/exercise_detail_screen.dart';
+import 'dart:ui' as ui;
+import 'package:schlift/widgets/heart_rate/heart_rate_chart.dart';
+import 'package:schlift/widgets/common/horizontal_shaker.dart';
 
 import 'support/scenario.dart';
 
@@ -210,6 +219,175 @@ List<Element> everyNamed(WidgetTester tester, Object spec) {
   return [textElement(tester, spec as String)];
 }
 
+/// Until any card shaking for attention (the one up next) has just shaken,
+/// so it sits still, where it belongs, for the next few seconds.
+Future<void> waitOutShake(WidgetTester tester) async {
+  List<HorizontalShakerState> shakers() => tester
+      .stateList<HorizontalShakerState>(find.byType(HorizontalShaker))
+      .where((s) => s.widget.active)
+      .toList();
+  if (shakers().isEmpty) return;
+  await until(tester, () => shakers().any((s) => s.shaking), seconds: 6);
+  await until(tester, () => !shakers().any((s) => s.shaking), seconds: 2);
+}
+
+/// The app's own widgets a shot's `pieces` can draw alone, built from the
+/// signed-in account as the app builds them; [spec] is the piece's line in
+/// store/scenes.yaml.
+final Map<String, Widget Function(BuildContext, YamlMap)> pieceWidgets = {
+  // The weight sheet's weight picker at `weight_lb`: the weight, the end
+  // of the bar with its plates, each size listed beside it, and under
+  // them the steps and the slider.
+  'weight_selector': (context, spec) => WeightSelector(
+    weightLb: (spec['weight_lb'] as num).toDouble(),
+    stepLb: 5,
+    topLine: false,
+    onChanged: (_) {},
+  ),
+  // The workout's heart rate, as its page shows it, `plot_height` tall.
+  'heart_rate_chart': (context, spec) {
+    final wp = context.read<WorkoutProvider>();
+    return HeartRateChart(
+      heartRateSamples: wp.wearHeartRateSamples,
+      completedSets: wp.completedSets,
+      workoutStartedAtMs: wp.workout!.startedAtMs,
+      now: wp.now,
+      stateSnapshot: wp.stateSnapshot,
+      inset: 16,
+      plotHeight: (spec['plot_height'] as num?)?.toDouble() ?? 320,
+    );
+  },
+  // The lift's page (its estimated max and the chart), for `exercise`.
+  'exercise_detail': (context, spec) =>
+      ExerciseDetailScreen(exercise: spec['exercise'] as String),
+  // The workout's clock page: the timer, and lifting against resting.
+  'workout_clock': (context, spec) => const WorkoutClockPage(),
+  // The bar under a workout: your card, and your partners' over it.
+  'workout_bar': (context, spec) => const WorkoutBottomBar(),
+  // The workout's motivational quote, in its pop-up.
+  'motivation': (context, spec) => MotivationDialog(
+    quote: motivationFor(context.read<WorkoutProvider>().workout!),
+  ),
+};
+
+/// Draw one of [pieceWidgets] alone, `width` points wide (and `height`
+/// tall, for a page, scrolled to `scroll_to`; else as tall as it is), cut
+/// under `below` and over `above`, on the app's background, over the screen in the running app (so with its theme and
+/// its account), and write it to `<file>.png` four times over, sharp at
+/// any size the framer shows it.
+Future<void> drawPiece(
+  WidgetTester tester,
+  BuildContext context,
+  String file,
+  YamlMap spec,
+) async {
+  final build = pieceWidgets[spec['widget'] as String];
+  if (build == null) throw StateError('$file: no piece ${spec['widget']}');
+  final boundary = GlobalKey();
+  final navigator = Navigator.of(context, rootNavigator: true);
+  unawaited(
+    navigator.push(
+      PageRouteBuilder<void>(
+        transitionDuration: Duration.zero,
+        pageBuilder: (context, _, _) => Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: RepaintBoundary(
+              key: boundary,
+              child: ColoredBox(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                child: spec['height'] == null
+                    // As tall as it is: in a list, as most of these are
+                    // in the app, so it takes only the height it needs.
+                    ? SingleChildScrollView(
+                        child: SizedBox(
+                          width: (spec['width'] as num).toDouble(),
+                          child: build(context, spec),
+                        ),
+                      )
+                    : SizedBox(
+                        width: (spec['width'] as num).toDouble(),
+                        height: (spec['height'] as num).toDouble(),
+                        child: build(context, spec),
+                      ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  // Its data (a page loads its own) and its first frames.
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 200));
+  }
+  // `scroll_to`: a page scrolled to the first text that contains it.
+  final scrollTo = spec['scroll_to'] as String?;
+  if (scrollTo != null) {
+    final anchor = find.descendant(
+      of: find.byKey(boundary),
+      matching: find.textContaining(scrollTo),
+    );
+    if (anchor.evaluate().isEmpty) throw StateError('$file: no "$scrollTo"');
+    await Scrollable.ensureVisible(tester.element(anchor.first));
+    await tester.pump(const Duration(milliseconds: 300));
+  }
+  await waitOutShake(tester);
+  final render =
+      boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+  // Where that widget, or the list item holding that text, starts and
+  // ends, measured where it was drawn: what `below` and `above` cut at.
+  ({double top, double bottom}) edges(Object spec) {
+    final within = find.descendant(
+      of: find.byKey(boundary),
+      matching: spec is YamlMap
+          ? find.byWidgetPredicate(
+              (w) => w.runtimeType.toString() == spec['widget'],
+            )
+          : find.textContaining(spec as String),
+    );
+    if (within.evaluate().isEmpty) throw StateError('$file: no $spec');
+    final element = tester.element(within.first);
+    final box =
+        (spec is YamlMap ? element : listItem(element)).renderObject!
+            as RenderBox;
+    final top = render.globalToLocal(box.localToGlobal(Offset.zero)).dy;
+    return (top: top, bottom: top + box.size.height);
+  }
+
+  // `below`: only what is under it (a page's title bar); `above`: only
+  // what is over it.
+  final below = spec['below'] as Object?;
+  final above = spec['above'] as Object?;
+  const ratio = 4.0;
+  final whole = await render.toImage(pixelRatio: ratio);
+  final top = below == null
+      ? 0.0
+      : (edges(below).bottom * ratio).roundToDouble();
+  final bottom = above == null
+      ? whole.height.toDouble()
+      : (edges(above).top * ratio).roundToDouble();
+  final recorder = ui.PictureRecorder();
+  Canvas(recorder).drawImageRect(
+    whole,
+    Rect.fromLTRB(0, top, whole.width.toDouble(), bottom),
+    Rect.fromLTRB(0, 0, whole.width.toDouble(), bottom - top),
+    Paint()..filterQuality = FilterQuality.none,
+  );
+  final image = await recorder.endRecording().toImage(
+    whole.width,
+    (bottom - top).toInt(),
+  );
+  whole.dispose();
+  final png = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  File('${Platform.environment['E2E_OUT'] ?? 'test_screenshots'}/$file.png')
+    ..parent.createSync(recursive: true)
+    ..writeAsBytesSync(png!.buffer.asUint8List());
+  navigator.pop();
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
 /// A shot's `regions`, measured: each the smallest widget holding all of
 /// its `around` texts or widgets; or the box spanning every widget `cover`
 /// names (each of a class, so several cards); or from the top of the list
@@ -377,7 +555,14 @@ void main() {
           await feedHeartRate(tester, sinceMs: 0);
         }
 
-        GoRouter.of(screen()).go(shot['route'] as String? ?? '/');
+        // Home, then the page pushed over it, as the app's menu opens one:
+        // so it has its back arrow.
+        final route = shot['route'] as String? ?? '/';
+        GoRouter.of(screen()).go('/');
+        if (route != '/') {
+          await s.settle(seconds: 1);
+          unawaited(GoRouter.of(screen()).push(route));
+        }
         // The page's transition, then its data.
         await s.settle(seconds: 1);
         switch (shot['open']) {
@@ -402,6 +587,9 @@ void main() {
             await s.settle(seconds: 2);
           case 'plates':
             await s.openEdit();
+          case 'motivation':
+            await s.tap(find.text(copy.motivation.button));
+            await s.settle(seconds: 1);
           case null:
             break;
           default:
@@ -442,6 +630,7 @@ void main() {
         if (showing(find.byType(TutorialScreen))) {
           throw StateError('$name: the intro is over the shot');
         }
+        await waitOutShake(tester);
         final regions = measureRegions(tester, shot['regions'] as YamlMap?);
         await s.shot(
           name,
@@ -453,6 +642,15 @@ void main() {
         File(
           '${Platform.environment['E2E_OUT'] ?? 'test_screenshots'}/store_$name.json',
         ).writeAsStringSync(jsonEncode(regions));
+        final pieces = (shot['pieces'] as YamlMap?) ?? YamlMap();
+        for (final piece in pieces.entries) {
+          await drawPiece(
+            tester,
+            screen(),
+            'store_${name}__${piece.key}',
+            piece.value as YamlMap,
+          );
+        }
         // Whatever was opened over the screen (a sheet, the import), closed:
         // everything above the router's own pages.
         Navigator.of(
