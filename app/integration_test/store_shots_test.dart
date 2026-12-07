@@ -235,9 +235,10 @@ Future<void> waitOutShake(WidgetTester tester) async {
 /// signed-in account as the app builds them; [spec] is the piece's line in
 /// store/scenes.yaml.
 final Map<String, Widget Function(BuildContext, YamlMap)> pieceWidgets = {
-  // The plate calculator's bar and plates, for `weight_lb`.
-  'plate_band': (context, spec) =>
-      PlateBand(weightLb: (spec['weight_lb'] as num).toDouble()),
+  // The weight sheet's plates for `weight_lb`: the end of the bar with
+  // them on, and each size listed beside it.
+  'plate_summary': (context, spec) =>
+      PlateSummary(weightLb: (spec['weight_lb'] as num).toDouble()),
   // The workout's heart rate, as its page shows it, `plot_height` tall.
   'heart_rate_chart': (context, spec) {
     final wp = context.read<WorkoutProvider>();
@@ -265,8 +266,8 @@ final Map<String, Widget Function(BuildContext, YamlMap)> pieceWidgets = {
 };
 
 /// Draw one of [pieceWidgets] alone, `width` points wide (and `height`
-/// tall, for a page, scrolled to `scroll_to`; else as tall as it is) on the
-/// app's background, over the screen in the running app (so with its theme and
+/// tall, for a page, scrolled to `scroll_to` and cut below `below`; else as
+/// tall as it is) on the app's background, over the screen in the running app (so with its theme and
 /// its account), and write it to `<file>.png` four times over, sharp at
 /// any size the framer shows it.
 Future<void> drawPiece(
@@ -329,7 +330,43 @@ Future<void> drawPiece(
   await waitOutShake(tester);
   final render =
       boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-  final image = await render.toImage(pixelRatio: 4);
+  // `below`: only what is under that widget (a page's title bar) or the
+  // list item holding that text, measured where it was drawn.
+  var cut = 0.0;
+  final below = spec['below'] as Object?;
+  if (below != null) {
+    final within = find.descendant(
+      of: find.byKey(boundary),
+      matching: below is YamlMap
+          ? find.byWidgetPredicate(
+              (w) => w.runtimeType.toString() == below['widget'],
+            )
+          : find.textContaining(below as String),
+    );
+    if (within.evaluate().isEmpty) throw StateError('$file: no $below');
+    final element = tester.element(within.first);
+    final box =
+        (below is YamlMap ? element : listItem(element)).renderObject!
+            as RenderBox;
+    cut = render
+        .globalToLocal(box.localToGlobal(Offset(0, box.size.height)))
+        .dy;
+  }
+  const ratio = 4.0;
+  final whole = await render.toImage(pixelRatio: ratio);
+  final top = (cut * ratio).roundToDouble();
+  final recorder = ui.PictureRecorder();
+  Canvas(recorder).drawImageRect(
+    whole,
+    Rect.fromLTWH(0, top, whole.width.toDouble(), whole.height - top),
+    Rect.fromLTWH(0, 0, whole.width.toDouble(), whole.height - top),
+    Paint()..filterQuality = FilterQuality.none,
+  );
+  final image = await recorder.endRecording().toImage(
+    whole.width,
+    (whole.height - top).toInt(),
+  );
+  whole.dispose();
   final png = await image.toByteData(format: ui.ImageByteFormat.png);
   image.dispose();
   File('${Platform.environment['E2E_OUT'] ?? 'test_screenshots'}/$file.png')

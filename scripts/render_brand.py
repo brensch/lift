@@ -19,6 +19,7 @@ The feature graphic is pushed to Play by store-assets.yml.
 from __future__ import annotations
 
 import base64
+import re
 from html import escape
 from pathlib import Path
 
@@ -32,6 +33,13 @@ FEATURE = ROOT / "marketing" / "feature_graphic.png"
 LISTING = ROOT / "store" / "listing.yaml"
 # The workout screen the feature graphic shows: the store's "Track workouts" shot.
 PHONE_SHOT = ROOT / "store" / "screenshots" / "raw" / "store_solo_w340.png"
+# The Android status bar drawn over the band the capture leaves at its top
+# (128 of its 2337), as on the Play slides: the drawing's insides.
+STATUS_BAR = re.sub(
+    r"^<svg[^>]*>|</svg>\s*$",
+    "",
+    (ROOT / "store" / "art" / "status_android.svg").read_text(encoding="utf-8").strip(),
+)
 
 # The app's palette.
 GROUND = "#DBDAD2"
@@ -182,7 +190,9 @@ def feature_graphic(screen: str) -> str:
 <rect x="{phone_x}" y="{phone_y}" width="{phone_w}" height="{SCREEN_H + 2 * bezel}"
  rx="38" fill="{PANEL}" stroke="{HAIRLINE}" stroke-width="1.5" filter="url(#shadow)"/>
 <image href="{screen}" x="{screen_x}" y="{screen_y}" width="{SCREEN_W}" height="{SCREEN_H}"
- clip-path="url(#screen)"/>"""
+ clip-path="url(#screen)"/>
+<svg x="{screen_x}" y="{screen_y}" width="{SCREEN_W}" height="{SCREEN_W * 128 / 1080:.1f}"
+ viewBox="0 0 1080 128">{STATUS_BAR}</svg>"""
 
 
 def render() -> list[Path]:

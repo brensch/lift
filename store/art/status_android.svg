@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 128">
+  <!-- An Android status bar over the top of a store capture (the capture
+       leaves its 128 px for it): the time, then signal, wifi and battery.
+       Used by the Play slides and the website. -->
+  <text x="64" y="82" font-family="Roboto, 'Space Grotesk', sans-serif" font-size="40" font-weight="500" fill="#111111">9:41</text>
+  <g fill="#111111">
+    <!-- Wifi: a quarter fan. -->
+    <path d="M854 52 a52 52 0 0 1 64 0 l-32 40 Z"/>
+    <!-- Signal: a filled wedge. -->
+    <path d="M936 92 l40 -40 v40 Z"/>
+    <!-- Battery, upright, mostly full. -->
+    <rect x="996" y="46" width="22" height="46" rx="4" fill="none" stroke="#111111" stroke-width="4"/>
+    <rect x="1002" y="40" width="10" height="6" rx="1.5"/>
+    <rect x="1000" y="56" width="14" height="32" rx="2"/>
+  </g>
+</svg>

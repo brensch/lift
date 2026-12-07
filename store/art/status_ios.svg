@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 128">
+  <!-- An iPhone status bar over the top of a store capture (the capture
+       leaves its 128 px for it): the time, the Dynamic Island, then signal,
+       wifi and battery. Used by the App Store slides. -->
+  <text x="186" y="86" text-anchor="middle" font-family="-apple-system, 'Space Grotesk', sans-serif" font-size="42" font-weight="700" fill="#111111">9:41</text>
+  <rect x="404" y="26" width="272" height="78" rx="39" fill="#000000"/>
+  <g fill="#111111">
+    <!-- Signal: four bars. -->
+    <rect x="806" y="74" width="9" height="12" rx="2"/>
+    <rect x="820" y="67" width="9" height="19" rx="2"/>
+    <rect x="834" y="60" width="9" height="26" rx="2"/>
+    <rect x="848" y="53" width="9" height="33" rx="2"/>
+    <!-- Wifi: three arcs and a dot. -->
+    <path d="M876 64 a32 32 0 0 1 46 0" fill="none" stroke="#111111" stroke-width="7" stroke-linecap="round"/>
+    <path d="M885 73 a19 19 0 0 1 28 0" fill="none" stroke="#111111" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="899" cy="83" r="5"/>
+    <!-- Battery, on its side. -->
+    <rect x="940" y="56" width="62" height="30" rx="9" fill="none" stroke="#111111" stroke-width="3" opacity="0.45"/>
+    <rect x="1005" y="65" width="5" height="12" rx="2" opacity="0.45"/>
+    <rect x="945" y="61" width="44" height="20" rx="5"/>
+  </g>
+</svg>

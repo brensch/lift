@@ -197,12 +197,21 @@ export function HomePage() {
                     </div>
                   ) : (
                     <div className="rounded-[2rem] border border-border bg-surface p-2 shadow-[0_24px_64px_rgba(17,17,17,0.18)]">
-                      <img
-                        src={s.src}
-                        alt={s.title}
-                        loading="lazy"
-                        className="block w-full h-auto rounded-[1.6rem]"
-                      />
+                      {/* The capture leaves its top for a status bar: the
+                          Android one the Play slides have, drawn over it. */}
+                      <div className="relative">
+                        <img
+                          src={s.src}
+                          alt={s.title}
+                          loading="lazy"
+                          className="block w-full h-auto rounded-[1.6rem]"
+                        />
+                        <img
+                          src="/generated/status-android.svg"
+                          alt=""
+                          className="absolute inset-x-0 top-0 block w-full h-auto"
+                        />
+                      </div>
                     </div>
                   )}
                 </figure>

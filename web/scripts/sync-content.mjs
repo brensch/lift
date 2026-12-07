@@ -8,6 +8,8 @@
 //   store/screenshots/raw/*.png  -> public/generated/screens/
 //   store/screenshots/features/  -> public/generated/features/ (the "Much
 //                                   more" slide's pictures, one a feature)
+//   store/art/status_android.svg -> public/generated/status-android.svg
+//                                   (over the screenshots' status bar band)
 //   marketing/schlift-square-512 -> public/generated/icon-512.png (apple-touch-icon)
 //   marketing/feature_graphic    -> public/generated/og.png
 // Runs before `vite dev` and `vite build` (see package.json). Generated
@@ -136,6 +138,7 @@ for (const s of shots) {
     copyFileSync(resolve(repo, "store/screenshots/raw", file), resolve(gen, "screens", file));
   }
 }
+copyFileSync(resolve(repo, "store/art/status_android.svg"), resolve(gen, "status-android.svg"));
 mkdirSync(resolve(gen, "features"), { recursive: true });
 for (const f of features) {
   const file = `${featureSlug(String(f.label))}.png`;

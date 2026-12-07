@@ -71,9 +71,18 @@ def png_size(path: Path) -> tuple[int, int]:
     return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
 
 
-# Pixels of the raw capture to drop from the top: the emulator's empty status
-# bar band, which would read as a huge forehead inside the frame.
-CROP_TOP = 72
+# The raw capture's status bar: the band at its top the app leaves for it
+# (app/integration_test/support/scenario.dart), empty, where a phone's
+# status bar is drawn over it, Android's on Play and the iPhone's on the App
+# Store (store/art/status_*.svg; the website uses the Android one).
+STATUS_BAR = 128
+CROP_TOP = 0
+
+
+def status_bar(target: Target) -> str:
+    """The status bar drawing for [target]'s store, as inline SVG."""
+    name = "status_ios" if target.store == "appstore" else "status_android"
+    return (ROOT / "store" / "art" / f"{name}.svg").read_text(encoding="utf-8")
 
 
 def _esc(text: str) -> str:
@@ -196,9 +205,14 @@ def page_html(target: Target, raw_png: Path, title: str, whole: bool = False) ->
 }}
 .phone img {{
   display: block; width: {phone_w}px; height: auto; margin-top: -{int(CROP_TOP * scale)}px;
-}}""",
+}}
+.status {{
+  position: absolute; left: 0; top: 0; width: {phone_w}px; height: {STATUS_BAR * scale}px;
+}}
+.status svg {{ display: block; width: 100%; height: 100%; }}""",
         )
-        + f'<body>{caption}<div class="phone"><img src="data:image/png;base64,{shot}"></div>'
+        + f'<body>{caption}<div class="phone"><img src="data:image/png;base64,{shot}">'
+        + f'<div class="status">{status_bar(target)}</div></div>'
         + "</body></html>"
     )
 
@@ -325,9 +339,11 @@ def chat_html(target: Target, slide: dict) -> str:
   width: {phone_w}px; height: {phone_h}px; border-radius: {radius}px; overflow: hidden;
   background: #FFFFFF; box-shadow: {shadow}; font-family: {sans}; color: #0D0D0D;
 }}
+.status {{ height: {STATUS_BAR * phone_w / 1080}px; }}
+.status svg {{ display: block; width: 100%; height: 100%; }}
 .bar {{
-  height: {int(160 * k)}px; display: flex; align-items: center; justify-content: space-between;
-  padding: {int(40 * k)}px {int(40 * k)}px 0; box-sizing: border-box;
+  height: {int(120 * k)}px; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 {int(40 * k)}px; box-sizing: border-box;
 }}
 .bar .menu {{ font-size: {int(52 * k)}px; color: #0D0D0D; }}
 .bar .n {{ font-weight: 600; font-size: {int(44 * k)}px; }}
@@ -361,6 +377,7 @@ def chat_html(target: Target, slide: dict) -> str:
     return (
         _head(w, h, css)
         + f'<body>{caption}<div class="phone">'
+        + f'<div class="status">{status_bar(target)}</div>'
         + '<div class="bar"><span class="menu">&#9776;</span>'
         + f'<span class="n">{name} <span>&#8964;</span></span>'
         + '<span class="new">&#9998;</span></div>'
