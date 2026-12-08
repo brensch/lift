@@ -15,3 +15,4 @@
 - An arrow on Home's Next workout opens Schedule: why that workout, the ones coming up and when, and your muscles' sets and recovery.
 - A finished workout's summary ends with its motivational quote.
 - A new share card: just the workout's motivational quote, with SCHLIFT under it.
+- Home's workout card loses its menu (manage workouts from the Rotation pencil); the saved-workouts sheet has a handle.

@@ -1614,8 +1614,7 @@ rules:
 muscles:
   row: Muscles
   row_sub: Which muscles count, their weekly targets and recovery
-  title: Muscles
-  heading: Your muscles
+  title: Your muscles
   # A muscle's line: {low}–{high} sets a week, {hours} to recover.
   tracked_sub: "{low}–{high} sets a week · {hours}h to recover"
   untracked_sub: "Not counted on Home · {hours}h to recover"
@@ -1730,7 +1729,7 @@ next:
   schedule_title: Schedule
   why_heading: "Why {workout}"
   upcoming_heading: Coming up
-  muscles_heading: Your muscles
+  muscles_heading: Your muscles now
   due_now: Due now
   # {time} like "7am" or "3:30pm".
   today: "Today, {time}"

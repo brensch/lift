@@ -176,16 +176,17 @@ void main() {
     expect(find.text(l.reservesHeading), findsOneWidget);
     expect(find.text(copy.home.emptyChip), findsOneWidget);
 
-    // Arms picked from it, then into the rotation from the card's menu.
+    // Arms picked from it, then into the rotation (the card has no menu:
+    // that's Manage's).
     await tester.tap(find.widgetWithText(TemplateChip, 'Arms'));
     await tester.pumpAndSettle();
     // Picked, the Other chip goes by its name.
     expect(find.text(copy.home.otherChip), findsNothing);
-    await tester.ensureVisible(find.byIcon(AppIcons.more));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(AppIcons.more));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(copy.rotation.add));
+    expect(find.byIcon(AppIcons.more), findsNothing);
+    await h.provider.setInRotation(
+      h.provider.templates.firstWhere((t) => t.name == 'Arms'),
+      true,
+    );
     await settle(
       tester,
       () => h.provider.templates.firstWhere((t) => t.name == 'Arms').inRotation,

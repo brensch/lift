@@ -105,7 +105,6 @@ class _MusclesScreenState extends State<MusclesScreen> {
               padding: const EdgeInsets.only(bottom: 24),
               children: [
                 const LetAiDoIt(),
-                FlatHeading(c.heading),
                 for (final m in doc.muscles)
                   FlatRow(
                     label: m['name'] as String,

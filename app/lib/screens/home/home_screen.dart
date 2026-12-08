@@ -28,6 +28,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../services/wearable_bridge_service.dart';
+import '../../theme/app_theme.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/suggestion_screen.dart';
 import '../../widgets/menu_button.dart';
@@ -39,7 +40,6 @@ import 'template_library_sheet.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/next_workout.dart';
 import '../schedule_screen.dart';
-import '../../widgets/dialogs/confirm_dialog.dart';
 import '../../widgets/template_row.dart';
 import '../../theme/app_icons.dart';
 
@@ -116,31 +116,38 @@ class _HomeScreenState extends State<HomeScreen> {
       isScrollControlled: true,
       builder: (sheet) => SafeArea(
         child: SingleChildScrollView(
-          child: FlatSection(
-            label: copy.library.reservesHeading,
-            onEdit: () {
-              Navigator.pop(sheet);
-              _editTemplates();
-            },
-            child: Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final template in saved)
-                  TemplateChip(
-                    template: template,
-                    selected: template.id == _selectedTemplateId,
-                    recommended: false,
-                    onTap: () => Navigator.pop(sheet, template.id),
-                  ),
-                _ActionChip(
-                  icon: AppIcons.lightning,
-                  label: copy.home.emptyChip,
-                  selected: _selectedTemplateId == _emptyWorkoutId,
-                  onTap: () => Navigator.pop(sheet, _emptyWorkoutId),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // The app's handle, as the end-workout sheet's.
+              AppTheme.sheetHandle(context, gap: 0),
+              FlatSection(
+                label: copy.library.reservesHeading,
+                onEdit: () {
+                  Navigator.pop(sheet);
+                  _editTemplates();
+                },
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final template in saved)
+                      TemplateChip(
+                        template: template,
+                        selected: template.id == _selectedTemplateId,
+                        recommended: false,
+                        onTap: () => Navigator.pop(sheet, template.id),
+                      ),
+                    _ActionChip(
+                      icon: AppIcons.lightning,
+                      label: copy.home.emptyChip,
+                      selected: _selectedTemplateId == _emptyWorkoutId,
+                      onTap: () => Navigator.pop(sheet, _emptyWorkoutId),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -160,20 +167,6 @@ class _HomeScreenState extends State<HomeScreen> {
     template: template,
     provider: context.read<WorkoutProvider>(),
   );
-
-  Future<void> _confirmDeleteTemplate(WorkoutTemplate template) async {
-    final confirmed = await confirmDialog(
-      context,
-      title: copy.home.deleteTitle.replaceAll('{name}', template.name),
-      body: copy.home.deleteBody,
-      confirm: copy.home.deleteConfirm,
-      cancel: copy.home.deleteCancel,
-      destructive: true,
-    );
-    if (confirmed && mounted) {
-      await context.read<WorkoutProvider>().deleteTemplate(template.id);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -321,10 +314,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     : '',
                 isStarting: _isStarting,
                 onStart: () => _start(templateId: selected!.id),
-                onEdit: () => _editTemplate(selected),
-                onDelete: () => _confirmDeleteTemplate(selected!),
-                onToggleRotation: () =>
-                    wp.setInRotation(selected!, !selected.inRotation),
               )
             else
               _EmptyState(onCreate: () => _editTemplate(null)),
@@ -952,9 +941,6 @@ class SelectedTemplateCard extends StatelessWidget {
   final String reason;
   final bool isStarting;
   final VoidCallback onStart;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-  final VoidCallback onToggleRotation;
 
   const SelectedTemplateCard({
     super.key,
@@ -965,9 +951,6 @@ class SelectedTemplateCard extends StatelessWidget {
     required this.reason,
     required this.isStarting,
     required this.onStart,
-    required this.onEdit,
-    required this.onDelete,
-    required this.onToggleRotation,
     this.boxed = true,
   });
 
@@ -989,7 +972,7 @@ class SelectedTemplateCard extends StatelessWidget {
                 bottom: BorderSide(color: context.tokens.hairline),
               ),
             ),
-      padding: const EdgeInsets.fromLTRB(16, 12, 8, 14),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1023,58 +1006,22 @@ class SelectedTemplateCard extends StatelessWidget {
                   ],
                 ),
               ),
-              PopupMenuButton<String>(
-                icon: Icon(
-                  AppIcons.more,
-                  color: cs.onSurface.withValues(alpha: 0.6),
-                ),
-                onSelected: (value) {
-                  if (value == 'edit') onEdit();
-                  if (value == 'delete') onDelete();
-                  if (value == 'rotation') onToggleRotation();
-                },
-                // Every workout is edited the same way and goes in or out
-                // of the rotation. A library copy is removed from your list
-                // (it can be added again); your own, deleted.
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: 'rotation',
-                    child: Text(
-                      template.inRotation
-                          ? copy.rotation.remove
-                          : copy.rotation.add,
-                    ),
-                  ),
-                  PopupMenuItem(value: 'edit', child: Text(copy.home.edit)),
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: Text(
-                      template.originLibraryId.isNotEmpty
-                          ? copy.library.remove
-                          : copy.library.delete,
-                    ),
-                  ),
-                ],
-              ),
             ],
           ),
           Padding(
-            padding: const EdgeInsets.only(bottom: 8, right: 8),
+            padding: const EdgeInsets.only(bottom: 8),
             child: _Duration(plan: plan ?? TemplatePlan.getDefault()),
           ),
           for (final exercisePlan in plans)
             Padding(
-              padding: const EdgeInsets.only(bottom: 6, right: 8),
+              padding: const EdgeInsets.only(bottom: 6),
               child: _ExerciseLine(decision: exercisePlan.decision, unit: unit),
             ),
           const SizedBox(height: 10),
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: TutorialTarget(
-              id: 'home_start',
-              radius: context.tokens.brMd,
-              child: _StartButton(isStarting: isStarting, onStart: onStart),
-            ),
+          TutorialTarget(
+            id: 'home_start',
+            radius: context.tokens.brMd,
+            child: _StartButton(isStarting: isStarting, onStart: onStart),
           ),
         ],
       ),
