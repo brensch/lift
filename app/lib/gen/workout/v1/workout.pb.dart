@@ -7721,6 +7721,156 @@ class GetWorkoutHeartRateResponse extends $pb.GeneratedMessage {
   $pb.PbList<WorkoutHeartRatePoint> get samples => $_getList(0);
 }
 
+/// A finished workout as a file other training apps import (TCX: Strava,
+/// intervals.icu, Garmin Connect), for the phone's share sheet.
+class GetWorkoutFileRequest extends $pb.GeneratedMessage {
+  factory GetWorkoutFileRequest({
+    $core.String? workoutId,
+  }) {
+    final result = create();
+    if (workoutId != null) result.workoutId = workoutId;
+    return result;
+  }
+
+  GetWorkoutFileRequest._();
+
+  factory GetWorkoutFileRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetWorkoutFileRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetWorkoutFileRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'workoutId')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetWorkoutFileRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetWorkoutFileRequest copyWith(
+          void Function(GetWorkoutFileRequest) updates) =>
+      super.copyWith((message) => updates(message as GetWorkoutFileRequest))
+          as GetWorkoutFileRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetWorkoutFileRequest create() => GetWorkoutFileRequest._();
+  @$core.override
+  GetWorkoutFileRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GetWorkoutFileRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetWorkoutFileRequest>(create);
+  static GetWorkoutFileRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get workoutId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set workoutId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasWorkoutId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearWorkoutId() => $_clearField(1);
+}
+
+class GetWorkoutFileResponse extends $pb.GeneratedMessage {
+  factory GetWorkoutFileResponse({
+    $core.String? fileName,
+    $core.String? tcx,
+    $core.String? name,
+    $core.String? description,
+  }) {
+    final result = create();
+    if (fileName != null) result.fileName = fileName;
+    if (tcx != null) result.tcx = tcx;
+    if (name != null) result.name = name;
+    if (description != null) result.description = description;
+    return result;
+  }
+
+  GetWorkoutFileResponse._();
+
+  factory GetWorkoutFileResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetWorkoutFileResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetWorkoutFileResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'fileName')
+    ..aOS(2, _omitFieldNames ? '' : 'tcx')
+    ..aOS(3, _omitFieldNames ? '' : 'name')
+    ..aOS(4, _omitFieldNames ? '' : 'description')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetWorkoutFileResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetWorkoutFileResponse copyWith(
+          void Function(GetWorkoutFileResponse) updates) =>
+      super.copyWith((message) => updates(message as GetWorkoutFileResponse))
+          as GetWorkoutFileResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetWorkoutFileResponse create() => GetWorkoutFileResponse._();
+  @$core.override
+  GetWorkoutFileResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GetWorkoutFileResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetWorkoutFileResponse>(create);
+  static GetWorkoutFileResponse? _defaultInstance;
+
+  /// "schlift-2026-12-07-stronglifts-b.tcx".
+  @$pb.TagNumber(1)
+  $core.String get fileName => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set fileName($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasFileName() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearFileName() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get tcx => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set tcx($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasTcx() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearTcx() => $_clearField(2);
+
+  /// The activity's title and description, as the file holds them.
+  @$pb.TagNumber(3)
+  $core.String get name => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set name($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasName() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearName() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get description => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set description($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasDescription() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearDescription() => $_clearField(4);
+}
+
 /// The multiplayer session a workout is being trained in, as the server said
 /// when the phone heard (joining mid-workout included): what "trained with"
 /// on its summary reads.

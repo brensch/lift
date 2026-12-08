@@ -20,7 +20,9 @@ mod reader;
 mod recovery;
 mod training;
 pub use changes::{Change, Topic};
+pub mod connections;
 mod push;
+pub use connections::Link;
 mod session;
 #[cfg(test)]
 pub use session::ASK_INTERVAL_MS;

@@ -4,6 +4,7 @@ use http::{header::HeaderName, Method};
 use schlift::workout::v1::{
     admin_service_server::AdminServiceServer, analytics_service_server::AnalyticsServiceServer,
     assistant_service_server::AssistantServiceServer, auth_service_server::AuthServiceServer,
+    connections_service_server::ConnectionsServiceServer,
     multiplayer_service_server::MultiplayerServiceServer,
     settings_service_server::SettingsServiceServer, sync_service_server::SyncServiceServer,
     user_service_server::UserServiceServer, workout_service_server::WorkoutServiceServer,
@@ -17,6 +18,7 @@ use tower_http::cors::{Any, CorsLayer};
 static ALLOCATOR: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
 
 mod auth;
+mod connect;
 mod db;
 #[cfg(feature = "test-auth")]
 mod demo_seed;
@@ -32,8 +34,8 @@ use auth::AuthState;
 use db::ServerDb;
 use server::{
     ServerAdminService, ServerAnalyticsService, ServerAssistantService, ServerAuthService,
-    ServerMultiplayerService, ServerSettingsService, ServerSyncService, ServerUserService,
-    ServerWorkoutService,
+    ServerConnectionsService, ServerMultiplayerService, ServerSettingsService, ServerSyncService,
+    ServerUserService, ServerWorkoutService,
 };
 use tracing::{error, info};
 use tracing_subscriber::{fmt, EnvFilter};
@@ -112,6 +114,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         ]);
 
     let mcp = mcp::Mcp::new(server_db.clone());
+    // Finished workouts sent on to the training apps people connect.
+    let connect = connect::Connect::from_env(server_db.clone());
+    connect.start();
     let live_streams = mcp.live.clone();
     let grpc_router =
         tonic::service::Routes::new(WorkoutServiceServer::new(ServerWorkoutService {
@@ -148,6 +153,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
             db: server_db.clone(),
             mcp: mcp.clone(),
         }))
+        .add_service(ConnectionsServiceServer::new(ServerConnectionsService {
+            db: server_db.clone(),
+            connect: connect.clone(),
+        }))
         .into_axum_router()
         // tonic-web 0.14 removed per-service `enable`; apply grpc-web translation
         // to the whole gRPC router as a single layer instead.
@@ -165,6 +174,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
             get(apple_app_site_association_handler),
         )
         .merge(mcp::router(mcp))
+        .merge(connect::router(connect))
         .fallback_service(grpc_router)
         .layer(cors);
 

@@ -1033,6 +1033,8 @@ share:
   camera: Camera
   gallery: Photos
   no_camera: Couldn't open the camera.
+  # Sends the workout as a file Garmin Connect, Strava and others import.
+  file: Workout file (for Garmin, Strava and others)
   send: Share
   # Sent along with the picture, where the app takes text.
   message: Trained with Schlift
@@ -1193,6 +1195,41 @@ profile_marker:
   unsaved_keep: Keep editing
 
 # Settings → Passkeys: the list, and deleting one. Placeholders.
+connections:
+  # Settings' row and the page: other training apps workouts go to.
+  title: Connected apps
+  settings_sub: Send your workouts to Strava and intervals.icu
+  intro: Each workout you finish goes to the apps you connect, by itself. Only workouts you finish after connecting are sent.
+  strava: Strava
+  intervals: intervals.icu
+  strava_sub: Sign in with Strava
+  intervals_sub: Your athlete id and API key
+  # The server has no Strava app set up.
+  unavailable: Not available yet
+  connect: Connect
+  disconnect: Disconnect
+  # {name} is who they are there.
+  connected_as: "Connected as {name}"
+  connected: Connected
+  # {date} is when the last workout went.
+  last_sent: "Last sent {date}"
+  none_sent: Nothing sent yet
+  # {error} is what the app said.
+  last_failed: "Last workout didn't go: {error}"
+  load_failed: Couldn't load your connected apps
+  connect_failed: Couldn't connect
+  disconnect_failed: Couldn't disconnect
+  # After the browser opens for Strava.
+  strava_opened: Finish in your browser, then come back here
+  disconnect_title: Disconnect?
+  # {app} is Strava or intervals.icu.
+  disconnect_body: "Workouts won't be sent to {app} any more. Ones already there stay."
+  cancel: Cancel
+  # The intervals.icu dialog.
+  intervals_title: Connect intervals.icu
+  intervals_help: In intervals.icu, open Settings, then Developer Settings. Copy your athlete id and API key here.
+  athlete_id: Athlete id
+  api_key: API key
 passkeys:
   title: Passkeys
   heading: Your passkeys

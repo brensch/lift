@@ -727,6 +727,20 @@ impl Ledger {
                         }
                     }
                     drop(held);
+                    for ended in written
+                        .iter()
+                        .filter(|e| matches!(e.fact, Fact::WorkoutEnded(_)))
+                    {
+                        if let Some(workout_id) = ended.workout_id() {
+                            self.changes.notify(
+                                Topic::Finished,
+                                Change::Finished {
+                                    user_id: user.clone(),
+                                    workout_id: workout_id.to_string(),
+                                },
+                            );
+                        }
+                    }
                     if !written.is_empty() {
                         self.changes.notify(
                             Topic::User(user.clone()),

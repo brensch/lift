@@ -767,6 +767,19 @@ mod tests {
             .await
             .unwrap();
         db.set_friend_alert(u, u, "started", true).await.unwrap();
+        db.save_link(&crate::db::Link {
+            user_id: u.into(),
+            service: "strava".into(),
+            athlete_id: "1".into(),
+            athlete_name: String::new(),
+            access_token: "a".into(),
+            refresh_token: "r".into(),
+            expires_at: 0,
+            connected_at_ms: 0,
+        })
+        .await
+        .unwrap();
+        db.record_upload(u, "strava", "w", Ok("1")).await.unwrap();
         db.record_bug_report(&crate::db::bug_reports::BugReport {
             user_id: u,
             title: "Stuck",

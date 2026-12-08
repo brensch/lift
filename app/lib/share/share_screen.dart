@@ -318,6 +318,35 @@ class _ShareScreenState extends State<ShareScreen> {
     return file;
   }
 
+  /// The workout as a TCX file, for Garmin Connect, Strava's upload and
+  /// any app that imports one.
+  Future<void> _shareFile() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final file = await context.read<WorkoutServiceWrapper>().getWorkoutFile(
+        widget.workout.id,
+      );
+      final dir = await getTemporaryDirectory();
+      final out = File('${dir.path}/${file.fileName}');
+      await out.writeAsString(file.tcx, flush: true);
+      final box = _shareButton.currentContext?.findRenderObject() as RenderBox?;
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(out.path, mimeType: 'application/vnd.garmin.tcx+xml')],
+          sharePositionOrigin: box == null
+              ? null
+              : box.localToGlobal(Offset.zero) & box.size,
+        ),
+      );
+    } catch (e) {
+      debugPrint('Share: no file: $e');
+      ErrorModalService.showError(copy.share.failed);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _share() async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -385,6 +414,13 @@ class _ShareScreenState extends State<ShareScreen> {
                     iconSize: 28,
                     icon: const Icon(AppIcons.image),
                     onPressed: () => _pickPhoto(ImageSource.gallery),
+                  ),
+                  const SizedBox(width: 4),
+                  IconButton.filledTonal(
+                    tooltip: copy.share.file,
+                    iconSize: 28,
+                    icon: const Icon(AppIcons.download),
+                    onPressed: _busy ? null : _shareFile,
                   ),
                   const Spacer(),
                   FilledButton.icon(

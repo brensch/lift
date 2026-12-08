@@ -60,6 +60,7 @@ import 'screens/debug_notifications_screen.dart';
 import 'screens/debug_logs_screen.dart';
 import 'screens/add_passkey_screen.dart';
 import 'screens/passkeys_screen.dart';
+import 'screens/connections_screen.dart';
 import 'screens/program_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/your_data_screen.dart';
@@ -473,6 +474,10 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
               path: '/program',
               builder: (_, state) =>
                   ProgramScreen(loaded: loadedAs<GetProgramResponse>(state)),
+            ),
+            _route(
+              path: '/connections',
+              builder: (_, __) => const ConnectionsScreen(),
             ),
             _route(
               path: '/passkeys',

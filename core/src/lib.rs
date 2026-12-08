@@ -38,6 +38,7 @@ pub mod pb {
 }
 
 pub mod account;
+pub mod activity;
 pub mod api;
 pub mod events;
 pub mod exercise_progress;

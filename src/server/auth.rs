@@ -464,6 +464,9 @@ impl AuthService for ServerAuthService {
     ) -> Result<Response<DeleteAccountResponse>, Status> {
         let user_id = authed_fresh_user_id(&request, &self.db).await?;
         info!(rpc = "DeleteAccount", %user_id, "request");
+        // Strava told Schlift may no longer use it; the links go with
+        // the user.
+        crate::connect::let_go_everywhere(&self.db, &user_id).await;
         self.db
             .delete_user_account_and_data(&user_id)
             .await

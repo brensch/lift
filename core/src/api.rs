@@ -1470,6 +1470,42 @@ impl<'a> View<'a> {
         }
     }
 
+    /// A finished workout as an activity for another training app, in the
+    /// person's unit, with its heart rate: `heart_rate`, or with none given
+    /// the account's own (the server's reads hold none; it reads them
+    /// apart).
+    pub fn activity(
+        &self,
+        workout_id: &str,
+        heart_rate: &[WorkoutHeartRatePoint],
+    ) -> Result<crate::activity::Activity, CoreError> {
+        let record = self.workout(workout_id)?;
+        let mut response = self.workout_response(workout_id)?;
+        if let Some(summary) = response.summary.as_mut() {
+            crate::progress::name_lifts(summary, &record.program);
+        }
+        let heart_rate = if heart_rate.is_empty() {
+            &record.heart_rate
+        } else {
+            heart_rate
+        };
+        crate::activity::Activity::from_response(&response, heart_rate, self.account.unit())
+            .ok_or_else(|| CoreError::InvalidArgument("the workout isn't finished".into()))
+    }
+
+    pub fn get_workout_file(
+        &self,
+        req: GetWorkoutFileRequest,
+    ) -> Result<GetWorkoutFileResponse, CoreError> {
+        let activity = self.activity(&req.workout_id, &[])?;
+        Ok(GetWorkoutFileResponse {
+            file_name: activity.file_name(),
+            tcx: activity.tcx(),
+            name: activity.name.clone(),
+            description: activity.description.clone(),
+        })
+    }
+
     pub fn get_workout_heart_rate(
         &self,
         req: GetWorkoutHeartRateRequest,
@@ -2122,6 +2158,7 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "GetWorkout" => get_workout,
             "PreviewAdjustExercise" => preview_adjust_exercise,
             "GetWorkoutHeartRate" => get_workout_heart_rate,
+            "GetWorkoutFile" => get_workout_file,
             "GetStartingWeights" => get_starting_weights,
             "GetHome" => get_home,
             "GetTemplatePlan" => get_template_plan,

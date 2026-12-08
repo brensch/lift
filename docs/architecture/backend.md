@@ -140,7 +140,9 @@ concern a `Topic`: a user (`Account(events)`, `Membership`,
 made by its first watcher and dropped once nobody watches, so a change wakes
 only the streams it concerns, however many are open. A Sync stream watches
 its user, and the session its user's pointer names, moving with the
-pointer. In-process only, which is one more reason the backend is
+pointer. One topic is everyone's: `Finished` hears each workout the ledger
+writes ended (`Finished { user_id, workout_id }`), for sending it on to
+connected apps (below). In-process only, which is one more reason the backend is
 single-instance.
 
 ### Storage follows authority
@@ -327,6 +329,38 @@ only while the server runs: the last few per person and account for two
 hours, each tied to a digest of the program it was made from, so one made
 before the app or another assistant changed the program is refused. A
 restart loses them and the assistant sends its edits again.
+
+## Connected apps: Strava, intervals.icu
+
+`src/connect` sends each workout a person finishes to the training apps
+they connected, with nothing for them to do. Links and what was sent are
+server-owned columns (`connections`, `connection_uploads`, migration 18);
+the workout itself is read from the account like any server read, turned
+into a TCX file by the core (`schlift_core::activity`, the same file the
+app's share page offers) with its heart rate from the beats files.
+
+- **Strava** is OAuth with the server holding the app's secret:
+  `StartConnection` gives a sign-in URL whose `state` the server keeps in
+  memory for 15 minutes; Strava sends the person back to
+  `/api/connect/strava/callback`, which trades the code for tokens and
+  shows a page saying they can go back. Tokens are refreshed before they
+  run out. An upload is `POST /api/v3/uploads` (`external_id
+  schlift-<workout>`), polled until Strava makes the activity, then set to
+  `WeightTraining` (an upload can't say so). Disconnecting, or deleting the
+  account, deauthorizes Schlift at Strava. Needs `STRAVA_CLIENT_ID` and
+  `STRAVA_CLIENT_SECRET` (an API app at strava.com/settings/api whose
+  callback domain is the server's); without them Strava is listed as not
+  available.
+- **intervals.icu** takes the athlete id and API key from its developer
+  settings (basic auth, user `API_KEY`), checked before they're kept.
+
+The worker wakes on `Topic::Finished`, and every 10 minutes sweeps the
+last week of every connected account for what that missed (a restart, a
+service down). Only workouts that end after a service was connected go;
+one that went is never sent again; one that failed is tried again 5, 10,
+20 and 40 minutes later, then left, its error shown on the app's
+Connected apps page. `STRAVA_BASE_URL` and `INTERVALS_BASE_URL` point the
+clients elsewhere (the tests run both against a fake on loopback).
 
 ## Error handling
 

@@ -2465,6 +2465,35 @@ final $typed_data.Uint8List getWorkoutHeartRateResponseDescriptor =
         'ChtHZXRXb3Jrb3V0SGVhcnRSYXRlUmVzcG9uc2USOwoHc2FtcGxlcxgBIAMoCzIhLndvcmtvdX'
         'QudjEuV29ya291dEhlYXJ0UmF0ZVBvaW50UgdzYW1wbGVz');
 
+@$core.Deprecated('Use getWorkoutFileRequestDescriptor instead')
+const GetWorkoutFileRequest$json = {
+  '1': 'GetWorkoutFileRequest',
+  '2': [
+    {'1': 'workout_id', '3': 1, '4': 1, '5': 9, '10': 'workoutId'},
+  ],
+};
+
+/// Descriptor for `GetWorkoutFileRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getWorkoutFileRequestDescriptor = $convert.base64Decode(
+    'ChVHZXRXb3Jrb3V0RmlsZVJlcXVlc3QSHQoKd29ya291dF9pZBgBIAEoCVIJd29ya291dElk');
+
+@$core.Deprecated('Use getWorkoutFileResponseDescriptor instead')
+const GetWorkoutFileResponse$json = {
+  '1': 'GetWorkoutFileResponse',
+  '2': [
+    {'1': 'file_name', '3': 1, '4': 1, '5': 9, '10': 'fileName'},
+    {'1': 'tcx', '3': 2, '4': 1, '5': 9, '10': 'tcx'},
+    {'1': 'name', '3': 3, '4': 1, '5': 9, '10': 'name'},
+    {'1': 'description', '3': 4, '4': 1, '5': 9, '10': 'description'},
+  ],
+};
+
+/// Descriptor for `GetWorkoutFileResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getWorkoutFileResponseDescriptor = $convert.base64Decode(
+    'ChZHZXRXb3Jrb3V0RmlsZVJlc3BvbnNlEhsKCWZpbGVfbmFtZRgBIAEoCVIIZmlsZU5hbWUSEA'
+    'oDdGN4GAIgASgJUgN0Y3gSEgoEbmFtZRgDIAEoCVIEbmFtZRIgCgtkZXNjcmlwdGlvbhgEIAEo'
+    'CVILZGVzY3JpcHRpb24=');
+
 @$core.Deprecated('Use setWorkoutSessionRequestDescriptor instead')
 const SetWorkoutSessionRequest$json = {
   '1': 'SetWorkoutSessionRequest',
