@@ -96,14 +96,18 @@ def _title_lines(title: str, px: int, width: int) -> int:
     """How many lines [title] wraps to at [px] in DM Mono (0.6 em a
     character) across [width]."""
     per_line = max(1, int(width / (px * 0.6)))
-    lines, current = 1, 0
-    for word in title.split():
-        need = len(word) if current == 0 else current + 1 + len(word)
-        if need > per_line and current:
-            lines, current = lines + 1, len(word)
-        else:
-            current = need
-    return lines
+    total = 0
+    # A line break in the title is one: each line wraps on its own.
+    for line in title.split("\n"):
+        lines, current = 1, 0
+        for word in line.split():
+            need = len(word) if current == 0 else current + 1 + len(word)
+            if need > per_line and current:
+                lines, current = lines + 1, len(word)
+            else:
+                current = need
+        total += lines
+    return total
 
 
 def _caption(w: int, h: int, title: str, subtitle: str = "") -> tuple[str, str, int]:
@@ -135,7 +139,7 @@ def _caption(w: int, h: int, title: str, subtitle: str = "") -> tuple[str, str, 
 }}"""
     sub = f'<div class="sub">{_esc(subtitle)}</div>' if subtitle else ""
     html = (
-        f'<div class="band"></div><div class="caption"><h1 class="title">{_esc(title)}</h1>'
+        f'<div class="band"></div><div class="caption"><h1 class="title">{_esc(title).replace(chr(10), "<br>")}</h1>'
         f"{sub}</div>"
     )
     room = top + int(px * _title_lines(title, px, width)) + int(60 * u)
@@ -255,17 +259,20 @@ def words_html(target: Target, slide: dict) -> str:
     w, h = target.width, target.height
     u = w / 1080
     words = [str(x) for x in slide.get("words") or [slide["title"]]]
-    longest = max(len(x) for x in words)
+    longest = max(len(x.strip("~")) for x in words)
     # DM Mono's advance is 0.6 em: the longest word spans the gutters.
     gutter = int(72 * u)
     px = min(int((w - 2 * gutter) / (longest * 0.6)), int(h * 0.62 / (len(words) * 1.0)))
     band_h = int(h * 0.2)
     sub_px = int(40 * u)
     edge = max(1, int(2 * u))
-    lines = "".join(
-        f'<div class="word{" last" if i == len(words) - 1 else ""}">{_esc(x)}</div>'
-        for i, x in enumerate(words)
-    )
+    # A word between tildes (~Yapping.~) is struck through.
+    def word(i: int, x: str) -> str:
+        struck = len(x) > 2 and x.startswith("~") and x.endswith("~")
+        cls = "word" + (" last" if i == len(words) - 1 else "") + (" struck" if struck else "")
+        return f'<div class="{cls}">{_esc(x[1:-1] if struck else x)}</div>'
+
+    lines = "".join(word(i, x) for i, x in enumerate(words))
     subtitle = slide.get("subtitle", "")
     mark_px = int(band_h * 0.42)
     css = f"""
@@ -282,6 +289,7 @@ def words_html(target: Target, slide: dict) -> str:
   line-height: 1.0; letter-spacing: -0.03em; white-space: nowrap;
 }}
 .word.last {{ color: {SIGNAL}; }}
+.word.struck {{ text-decoration: line-through; text-decoration-thickness: {max(2, px // 12)}px; }}
 .mark {{
   position: absolute; left: 0; right: 0; bottom: 0; height: {band_h}px;
   display: flex; align-items: center; justify-content: center;

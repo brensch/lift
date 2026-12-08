@@ -115,7 +115,7 @@ shots:
     route: /history
     scroll_to: December 2026
     regions:
-      months: {from: December 2026, to: Hip Thrust}
+      months: {from: December 2026, to: November 2026}
   - name: workouts
     account: demo
     open: workouts
