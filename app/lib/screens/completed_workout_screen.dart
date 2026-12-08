@@ -378,9 +378,10 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
                   workoutStartedAtMs: workout.startedAtMs,
                   now: chartNow,
                   followLiveClock: false,
-                  plotHeight: 150,
+                  plotHeight: 100,
                   inset: 8,
                   closeGrid: false,
+                  quiet: true,
                 ),
               ),
             // Each lift in a line: its sets as they went, at its weight.

@@ -1106,6 +1106,8 @@ summary:
   # maths). Placeholder.
   kcal: "{kcal} kcal"
   heart: Heart
+  # Under the summary's heart rate line.
+  heart_figures: "Avg {avg} · Max {max} · Min {min}"
   trained_with: Trained with
   exercises: Exercises
   # The totals' line under the time: "15 sets".

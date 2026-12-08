@@ -41,6 +41,10 @@ class HeartRateChart extends StatefulWidget {
   /// forty beats rather than twenty, so its labels don't crowd.
   final double plotHeight;
 
+  /// Just the line: no lifting/resting/yapping bands or their legend, and
+  /// the figures in a line (a workout's summary).
+  final bool quiet;
+
   const HeartRateChart({
     super.key,
     required this.heartRateSamples,
@@ -53,6 +57,7 @@ class HeartRateChart extends StatefulWidget {
     this.closeGrid = true,
     this.headerAction,
     this.plotHeight = 320,
+    this.quiet = false,
   });
 
   @override
@@ -261,11 +266,13 @@ class _HeartRateChartState extends State<HeartRateChart> {
       currentZone?.name ?? 'Z1',
       context.tokens.heartZones,
     );
-    final restBands = _clipVerticalAnnotations(
-      _phaseAnnotations(context, startMs, nowSec),
-      minX: minX,
-      maxX: maxX,
-    );
+    final restBands = widget.quiet
+        ? <VerticalRangeAnnotation>[]
+        : _clipVerticalAnnotations(
+            _phaseAnnotations(context, startMs, nowSec),
+            minX: minX,
+            maxX: maxX,
+          );
     final bottomInterval = _bottomAxisInterval(viewport.spanSec);
     // Each axis is as wide (or tall) as its widest label, measured in the
     // style and text scale it is drawn in, so no label wraps or clips.
@@ -590,45 +597,48 @@ class _HeartRateChartState extends State<HeartRateChart> {
             ),
           ),
         ),
-        const SizedBox(height: 8),
-        Padding(
-          padding: side,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Wrap(
-                  spacing: 10,
-                  runSpacing: 4,
-                  children: [
-                    HeartRateLegendItem(
-                      label: copy.workout.lifting,
-                      color: context.tokens.lifting,
-                    ),
-                    HeartRateLegendItem(
-                      label: copy.workout.resting,
-                      color: context.tokens.resting,
-                    ),
-                    HeartRateLegendItem(
-                      label: copy.workout.yapping,
-                      color: context.tokens.yapping,
-                    ),
-                  ],
+        if (!widget.quiet) ...[
+          const SizedBox(height: 8),
+          Padding(
+            padding: side,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Wrap(
+                    spacing: 10,
+                    runSpacing: 4,
+                    children: [
+                      HeartRateLegendItem(
+                        label: copy.workout.lifting,
+                        color: context.tokens.lifting,
+                      ),
+                      HeartRateLegendItem(
+                        label: copy.workout.resting,
+                        color: context.tokens.resting,
+                      ),
+                      HeartRateLegendItem(
+                        label: copy.workout.yapping,
+                        color: context.tokens.yapping,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              if (widget.followLiveClock) ...[
-                const SizedBox(width: 8),
-                _buildLatestButton(context, viewport.spanSec),
+                if (widget.followLiveClock) ...[
+                  const SizedBox(width: 8),
+                  _buildLatestButton(context, viewport.spanSec),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
+        ],
         const SizedBox(height: 14),
         ZoneSummary(
           samples: heartRateSamples,
           zones: zones,
           inset: widget.inset,
           closeGrid: widget.closeGrid,
+          compact: widget.quiet,
         ),
       ],
     );

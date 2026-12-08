@@ -244,7 +244,8 @@ class _Ink {
     StickerInk.light => _Ink(
       fg: t.onPrimary,
       quiet: t.onPrimary,
-      accent: t.onPrimary,
+      // Orange over white, as Strava marks its news.
+      accent: t.primary,
       heart: t.primary,
       shadows: [Shadow(color: t.scrim, blurRadius: 10)],
     ),
@@ -1226,11 +1227,7 @@ Widget _pills(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
     for (final l in w.lifts)
       if (l.done.isNotEmpty) (l.name.toUpperCase(), false),
     if (weights) ('${_volumeFigure(w)} ${_unit(w.unit).toUpperCase()}', false),
-    (_time(w).toUpperCase(), false),
     if (w.avgBpm != null) ('${w.avgBpm} ${copy.share.bpmUnit}', false),
-    if (w.hasSplit)
-      for (final (label, ms, _) in _split(t, w))
-        ('${_pct(ms, w)}% ${label.toUpperCase()}', false),
   ];
   return SizedBox(
     width: 300,

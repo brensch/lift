@@ -4,6 +4,7 @@ library;
 
 import 'dart:math';
 
+import '../../gen/copy.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../gen/workout/v1/workout.pb.dart';
@@ -21,12 +22,16 @@ class ZoneSummary extends StatelessWidget {
   /// Whether the grid draws its bottom line when no zones follow it.
   final bool closeGrid;
 
+  /// Avg, max and min as one line of small figures, not a grid.
+  final bool compact;
+
   const ZoneSummary({
     super.key,
     required this.samples,
     required this.zones,
     this.inset = 0,
     this.closeGrid = true,
+    this.compact = false,
   });
 
   @override
@@ -54,15 +59,33 @@ class ZoneSummary extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        FlatMetricGrid(
-          topLine: true,
-          bottomLine: totalSec > 0 || closeGrid,
-          metrics: [
-            ('Avg', avg.round().toString(), null),
-            ('Max', maxBpm.round().toString(), null),
-            ('Min', minBpm.round().toString(), null),
-          ],
-        ),
+        if (compact)
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: inset + 8),
+            child: Text(
+              copy.summary.heartFigures
+                  .replaceAll('{avg}', '${avg.round()}')
+                  .replaceAll('{max}', '${maxBpm.round()}')
+                  .replaceAll('{min}', '${minBpm.round()}'),
+              style: context.tokens.mono(
+                TextStyle(
+                  fontSize: context.tokens.size.body,
+                  fontWeight: context.tokens.weight.bold,
+                  color: context.tokens.text,
+                ),
+              ),
+            ),
+          )
+        else
+          FlatMetricGrid(
+            topLine: true,
+            bottomLine: totalSec > 0 || closeGrid,
+            metrics: [
+              ('Avg', avg.round().toString(), null),
+              ('Max', maxBpm.round().toString(), null),
+              ('Min', minBpm.round().toString(), null),
+            ],
+          ),
         if (totalSec > 0)
           Padding(
             padding: EdgeInsets.fromLTRB(inset, 20, inset, closeGrid ? 0 : 14),
