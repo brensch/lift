@@ -147,7 +147,7 @@ class CardStyle {
     this.ink = StickerInk.light,
     this.weights = true,
     this.lift,
-    this.plates = true,
+    this.plates = false,
     this.heart = true,
     this.regions = false,
   });
@@ -276,7 +276,7 @@ class Sticker extends StatelessWidget {
     required this.ink,
     required this.plateColor,
     this.weights = true,
-    this.plates = true,
+    this.plates = false,
     this.heart = true,
     this.regions = false,
   });
@@ -522,18 +522,11 @@ Widget _barbell(
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // The calculator's bar, both ends: loaded as the top set was.
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final mirrored in [false, true])
-              HalfBarbell(
-                weightLb: h.lift.topWeightLb,
-                height: 110,
-                mirrored: mirrored,
-                solid: coloured ? null : i.fg,
-              ),
-          ],
+        // The calculator's bar, one end: loaded as the top set was.
+        HalfBarbell(
+          weightLb: h.lift.topWeightLb,
+          height: 160,
+          solid: coloured ? null : i.fg,
         ),
         const SizedBox(height: 14),
         Text(

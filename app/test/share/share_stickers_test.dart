@@ -556,7 +556,7 @@ void main() {
       expect(sticker.weights, isFalse);
     });
 
-    testWidgets('the barbell goes all white, its lift and weight under it', (
+    testWidgets('the barbell is white, its lift and weight under it', (
       tester,
     ) async {
       await open(tester);
@@ -573,7 +573,7 @@ void main() {
               )
               .solid ==
           null;
-      expect(coloured(), isTrue);
+      expect(coloured(), isFalse);
       // Under the bar: the lift and its weight.
       expect(
         find.descendant(
@@ -589,12 +589,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(gear);
       await tester.pumpAndSettle();
-      await tester.tap(find.text(copy.share.inkLight));
-      await tester.pumpAndSettle();
-      expect(coloured(), isFalse);
       await tester.tap(find.text(copy.share.plateColours));
       await tester.pumpAndSettle();
       expect(coloured(), isTrue);
+      await tester.tap(find.text(copy.share.inkLight));
+      await tester.pumpAndSettle();
+      expect(coloured(), isFalse);
     });
 
     testWidgets('save and copy hand the picked card over as a PNG', (
