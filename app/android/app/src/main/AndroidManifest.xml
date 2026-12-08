@@ -33,6 +33,17 @@
              comes to the front rather than a second copy starting beside it
              in another task: each copy is a whole Flutter engine running the
              app again (its own account sync, server stream and watch bridge). -->
+        <!-- A share card copied to the clipboard: the app pasting it reads
+             it through here (images/Images.kt). Only the cache's share/. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.images"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/share_images" />
+        </provider>
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -131,6 +131,13 @@ class WorkoutServiceWrapper {
     GetWorkoutHeartRateResponse.fromBuffer,
   )).samples;
 
+  /// A finished workout as a TCX file other training apps import.
+  Future<GetWorkoutFileResponse> getWorkoutFile(String workoutId) => _call(
+    'GetWorkoutFile',
+    GetWorkoutFileRequest()..workoutId = workoutId,
+    GetWorkoutFileResponse.fromBuffer,
+  );
+
   /// Changes to a workout, applied in order; one that can't apply is
   /// skipped. Answers with the workout after them.
   Future<AppendWorkoutMutationsResponse> appendWorkoutMutations(

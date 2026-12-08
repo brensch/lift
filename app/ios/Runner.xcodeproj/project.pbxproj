@@ -60,6 +60,7 @@
 		BD0EF32F2FE988183C908720 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = AE2A21C9C9BF6449C319D76B /* Main.storyboard */; };
 		C1339C2588354BDC8EBCD812 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A421681FD4BE14DDF968D0D /* AppDelegate.swift */; };
 		0784C3109BBE9D098914959B /* AppIconPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9200BF0E324C7832A0E0FDC7 /* AppIconPlugin.swift */; };
+		868969F3C8A481DA6E29AD49 /* ImagesPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 796F725EDEFCAE1B387FC91C /* ImagesPlugin.swift */; };
 		10DF1AF21708E123F816BC8D /* SharedFilePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD9702406F05107077D78945 /* SharedFilePlugin.swift */; };
 		4C815DA7B6B55F6E2C828DF0 /* PushPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEE9CA5F8754C9141A71CCBC /* PushPlugin.swift */; };
 		788B46BA36369D2DCE00F0E9 /* HealthWorkoutPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFBDEC19A65CD5B93ED17336 /* HealthWorkoutPlugin.swift */; };
@@ -171,6 +172,7 @@
 		E5DD405D62D8CBA0092D3DF9 /* PhoneConnector+Messaging.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PhoneConnector+Messaging.swift"; sourceTree = "<group>"; };
 		9A421681FD4BE14DDF968D0D /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		9200BF0E324C7832A0E0FDC7 /* AppIconPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppIconPlugin.swift"; sourceTree = "<group>"; };
+		796F725EDEFCAE1B387FC91C /* ImagesPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ImagesPlugin.swift"; sourceTree = "<group>"; };
 		CD9702406F05107077D78945 /* SharedFilePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SharedFilePlugin.swift"; sourceTree = "<group>"; };
 		DEE9CA5F8754C9141A71CCBC /* PushPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PushPlugin.swift"; sourceTree = "<group>"; };
 		AFBDEC19A65CD5B93ED17336 /* HealthWorkoutPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HealthWorkoutPlugin.swift"; sourceTree = "<group>"; };
@@ -243,6 +245,7 @@
 			children = (
 				9A421681FD4BE14DDF968D0D /* AppDelegate.swift */,
 				9200BF0E324C7832A0E0FDC7 /* AppIconPlugin.swift */,
+				796F725EDEFCAE1B387FC91C /* ImagesPlugin.swift */,
 				CD9702406F05107077D78945 /* SharedFilePlugin.swift */,
 				DEE9CA5F8754C9141A71CCBC /* PushPlugin.swift */,
 				AFBDEC19A65CD5B93ED17336 /* HealthWorkoutPlugin.swift */,
@@ -683,6 +686,7 @@
 			files = (
 				C1339C2588354BDC8EBCD812 /* AppDelegate.swift in Sources */,
 				0784C3109BBE9D098914959B /* AppIconPlugin.swift in Sources */,
+				868969F3C8A481DA6E29AD49 /* ImagesPlugin.swift in Sources */,
 				10DF1AF21708E123F816BC8D /* SharedFilePlugin.swift in Sources */,
 				4C815DA7B6B55F6E2C828DF0 /* PushPlugin.swift in Sources */,
 				788B46BA36369D2DCE00F0E9 /* HealthWorkoutPlugin.swift in Sources */,

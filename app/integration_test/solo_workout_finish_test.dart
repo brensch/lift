@@ -38,25 +38,24 @@ void main() {
       await s.tap(find.text(copy.endWorkoutSheet.confirm).last);
 
       // Land on the workout summary.
-      await s.mustSee(copy.summary.session, seconds: 15);
+      await s.mustSee(copy.summary.duration, seconds: 15);
       await s.shot(
         'Session snapshot',
-        note: 'Workout ended; Duration / Volume / Sets and the time tiles.',
+        note: 'Workout ended; the time split bar, then the totals line.',
       );
-      for (final tile in [
-        'Duration',
-        'Volume',
-        'Sets',
-        copy.workout.lifting,
-        copy.workout.resting,
-        copy.workout.yapping,
-      ]) {
+      // The time and where it went, then the totals in a line.
+      for (final label in [copy.summary.duration, copy.workout.lifting]) {
         expect(
-          s.isVisible(tile),
+          s.isVisible(label),
           isTrue,
-          reason: 'the summary should show the $tile tile',
+          reason: 'the summary should show $label',
         );
       }
+      expect(
+        find.textContaining('${copy.summary.total} ').evaluate(),
+        isNotEmpty,
+        reason: 'the summary should show the totals line',
+      );
 
       s.note(
         'Full workout lifecycle verified',

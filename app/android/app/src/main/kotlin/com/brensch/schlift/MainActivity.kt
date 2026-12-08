@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
 import com.brensch.schlift.appicon.AppIcon
 import com.brensch.schlift.health.HealthWorkout
+import com.brensch.schlift.images.Images
 import com.brensch.schlift.livestatus.LiveStatus
 import com.brensch.schlift.livestatus.LiveStatusPhase
 import com.brensch.schlift.permissions.Permissions
@@ -125,6 +126,35 @@ class MainActivity : FlutterFragmentActivity() {
 
                 else -> {
                     result.notImplemented()
+                }
+            }
+        }
+
+        // A share card into the phone's photos or onto its clipboard
+        // (images/Images.kt): true when done.
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "schlift/images",
+        ).setMethodCallHandler { call, result ->
+            val path = call.argument<String>("path")
+            if (path == null) {
+                result.error("invalid_args", "Missing path", null)
+                return@setMethodCallHandler
+            }
+            val context = applicationContext
+            CoroutineScope(Dispatchers.Main).launch {
+                try {
+                    val done =
+                        withContext(Dispatchers.IO) {
+                            when (call.method) {
+                                "saveToPhotos" -> Images.saveToPhotos(context, path)
+                                "copyImage" -> Images.copy(context, path)
+                                else -> null
+                            }
+                        }
+                    if (done == null) result.notImplemented() else result.success(done)
+                } catch (e: Exception) {
+                    result.error("images_failed", e.message, null)
                 }
             }
         }

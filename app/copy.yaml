@@ -1017,23 +1017,61 @@ share:
   heart_rate: Heart rate
   muscles: Muscles
   receipt: Receipt
+  records: Records
+  sets: Full workout
+  badge: Medal
+  pills: Pills
+  edge: Edge
+  split: Time split
+  ring: Ring
+  yap: Yapping
+  stamp: Stamp
+  # The yapping sticker, under how much of it was yapping.
+  yap_line: of {name} was yapping
+  yap_sub: "{lifting} lifting, {yapping} yapping"
+  # A card's heart rate choices: shown at all, and its line marked by lift.
+  show_heart: Heart rate
+  bpm_unit: BPM
+  show_lifts: Show each lift
+  # The records sticker: its heading, each record's name, and what it beat.
+  records_one: New record
+  records_many: New records
+  record_heaviest: Heaviest
+  record_max: Best estimated max
+  record_reps: Most reps
+  record_volume: Most volume
+  record_workout_volume: Most volume in a workout
+  record_was: (was {was})
+  # Over a card whose workout set records.
+  wow: Wow!
+  bodyweight: Bodyweight
   # A sticker's colours.
   ink_light: White
   ink_dark: Black
   ink_paper: Card
   ink_orange: Orange
+  # The barbell's plates in their own colours (the other choice: all one).
+  plate_colours: Plate colours
   show_weights: Show weights
-  straighten: Straighten
-  remove: Remove
+  show_warmups: Show warmups
+  show_figures: Show numbers
   close: Close
-  # Changes what's behind the stickers: colours, see-through, the photo.
-  background: Background
-  # Over an empty story.
-  empty: Tap a sticker below to add it.
-  camera: Camera
-  gallery: Photos
-  no_camera: Couldn't open the camera.
-  send: Share
+  # Each card's options.
+  options: Options
+  colour: Colour
+  align: Line up
+  align_left: Left
+  align_center: Centre
+  align_right: Right
+  lift: Lift
+  # The buttons under the cards, for the one picked.
+  save: Save
+  saved: Saved to your photos
+  copy: Copy
+  copied: Copied. Paste it into your story.
+  more: More
+  # Sends the workout as a file Garmin Connect, Strava and others import.
+  file: Workout file
   # Sent along with the picture, where the app takes text.
   message: Trained with Schlift
   failed: Couldn't share that. Try again.
@@ -1057,7 +1095,7 @@ share:
   # Joins the last two names: "Sam and Alex".
   and: and
   total: Total
-  thanks: Thanks for lifting
+  thanks: Thank you for schlifting
   # Weekday and month names, space-separated, for the receipt's date.
   weekdays: Mon Tue Wed Thu Fri Sat Sun
   months: Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec
@@ -1067,23 +1105,18 @@ summary:
   title: Workout summary
   load_failed: Failed to load workout summary.
   retry: Retry
-  session: Session
   duration: Duration
   volume: Volume
   # The calories it burned, estimated (Settings → How it works → Calorie
-  # maths). Placeholders.
-  calories: Calories
+  # maths). Placeholder.
   kcal: "{kcal} kcal"
-  sets: Sets
-  reps: Reps
-  max: Max
-  heart: Heart
+  # Under the summary's heart rate line.
+  heart_figures: "avg {avg} · max {max} · min {min}"
   trained_with: Trained with
-  solo: Nobody (solo session)
-  loading: Loading…
-  exercises: Exercises
-  # {weight} is the heaviest set's weight.
-  heaviest_set: "Heaviest set: {weight}"
+  # Before the totals' line: "total 8.1k lb · 15 sets · 289 kcal".
+  total: total
+  # The totals' line under the time: "15 sets".
+  sets_count: "{n} sets"
   # The button under a just-finished workout's summary: on to home.
 
 # Settings, and the sheets it opens. {…} are substituted by the code.
@@ -1193,6 +1226,41 @@ profile_marker:
   unsaved_keep: Keep editing
 
 # Settings → Passkeys: the list, and deleting one. Placeholders.
+connections:
+  # Settings' row and the page: other training apps workouts go to.
+  title: Connected apps
+  settings_sub: Send your workouts to Strava and intervals.icu
+  intro: Each workout you finish goes to the apps you connect, by itself. Only workouts you finish after connecting are sent.
+  strava: Strava
+  intervals: intervals.icu
+  strava_sub: Sign in with Strava
+  intervals_sub: Your athlete id and API key
+  # The server has no Strava app set up.
+  unavailable: Not available yet
+  connect: Connect
+  disconnect: Disconnect
+  # {name} is who they are there.
+  connected_as: "Connected as {name}"
+  connected: Connected
+  # {date} is when the last workout went.
+  last_sent: "Last sent {date}"
+  none_sent: Nothing sent yet
+  # {error} is what the app said.
+  last_failed: "Last workout didn't go: {error}"
+  load_failed: Couldn't load your connected apps
+  connect_failed: Couldn't connect
+  disconnect_failed: Couldn't disconnect
+  # After the browser opens for Strava.
+  strava_opened: Finish in your browser, then come back here
+  disconnect_title: Disconnect?
+  # {app} is Strava or intervals.icu.
+  disconnect_body: "Workouts won't be sent to {app} any more. Ones already there stay."
+  cancel: Cancel
+  # The intervals.icu dialog.
+  intervals_title: Connect intervals.icu
+  intervals_help: In intervals.icu, open Settings, then Developer Settings. Copy your athlete id and API key here.
+  athlete_id: Athlete id
+  api_key: API key
 passkeys:
   title: Passkeys
   heading: Your passkeys

@@ -44,6 +44,8 @@ const schliftSpec = ThemeSpec(
     Color(0xFFB91C1C), // Z5: deep red
   ],
   lightBackdrop: Colors.white,
+  clearDark: Color(0xFF373737),
+  clearLight: Color(0xFF525252),
   barSteel: Color(0xFFBDBDBD),
   sleeveSteel: Color(0xFF9E9E9E),
   collarSteel: Color(0xFF616161),

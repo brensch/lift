@@ -302,8 +302,24 @@ class _LogRow extends StatelessWidget {
     final line = proposed == null ? '' : setLineFor(proposed, plan);
     final weight = formatWeight(completed.actualWeight.toDouble(), unit);
 
+    final ink = warmup ? t.muted : t.text;
+    Widget action(IconData icon, VoidCallback onPressed, {String? tip}) =>
+        SizedBox(
+          width: 36,
+          child: IconButton(
+            tooltip: tip,
+            onPressed: onPressed,
+            // No taller than the line it's on.
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 28),
+            icon: Icon(icon, size: t.size.bodyLg, color: t.muted),
+          ),
+        );
+
+    // One line: the time, the lift and which set it was, then at the right
+    // what can be done to it, the weight and, last, the set's circle.
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 10, 6, 10),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: t.hairline)),
       ),
@@ -336,29 +352,36 @@ class _LogRow extends StatelessWidget {
           ],
           const SizedBox(width: 12),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  proposed == null ? '?' : exerciseName(proposed.exercise),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: t.size.body,
-                    fontWeight: t.weight.bold,
-                    color: warmup ? t.muted : t.text,
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: proposed == null
+                        ? '?'
+                        : exerciseName(proposed.exercise),
+                    style: TextStyle(
+                      fontSize: t.size.body,
+                      fontWeight: t.weight.bold,
+                      color: ink,
+                    ),
                   ),
-                ),
-                if (line.isNotEmpty)
-                  Text.rich(
+                  if (line.isNotEmpty) ...[
+                    const TextSpan(text: '  '),
                     t.figuresIn(
                       line,
                       TextStyle(fontSize: t.size.small, color: t.muted),
                     ),
-                  ),
-              ],
+                  ],
+                ],
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
+          if (onNote case final note?)
+            action(AppIcons.note, note, tip: copy.workoutNotes.addToSet),
+          if (onDelete case final delete?) action(AppIcons.delete, delete),
+          const SizedBox(width: 8),
           // The weight, then the reps once: in the set's circle.
           Text.rich(
             TextSpan(
@@ -375,36 +398,12 @@ class _LogRow extends StatelessWidget {
               TextStyle(
                 fontSize: t.size.bodyLg,
                 fontWeight: t.weight.bold,
-                color: warmup ? t.muted : t.text,
+                color: ink,
               ),
             ),
           ),
           const SizedBox(width: 8),
           _MiniCircle(reps: reps, target: target, warmup: warmup),
-          if (onNote != null)
-            SizedBox(
-              width: 40,
-              child: IconButton(
-                tooltip: copy.workoutNotes.addToSet,
-                onPressed: onNote,
-                visualDensity: VisualDensity.compact,
-                icon: Icon(AppIcons.note, size: t.size.bodyLg, color: t.muted),
-              ),
-            ),
-          SizedBox(
-            width: 40,
-            child: onDelete == null
-                ? null
-                : IconButton(
-                    onPressed: onDelete,
-                    visualDensity: VisualDensity.compact,
-                    icon: Icon(
-                      AppIcons.delete,
-                      size: t.size.bodyLg,
-                      color: t.muted,
-                    ),
-                  ),
-          ),
         ],
       ),
     );
@@ -582,7 +581,11 @@ class _GapPart extends StatelessWidget {
   static double _start(bool leading) => leading ? 16 : 8;
 
   static double _width(BuildContext context, String text) => (TextPainter(
-    text: TextSpan(text: text, style: _style(context, null)),
+    // Measured as drawn: in the page's own text style.
+    text: TextSpan(
+      text: text,
+      style: DefaultTextStyle.of(context).style.merge(_style(context, null)),
+    ),
     textDirection: TextDirection.ltr,
     textScaler: MediaQuery.textScalerOf(context),
     maxLines: 1,
@@ -649,22 +652,29 @@ class _MiniCircle extends StatelessWidget {
         ? (Colors.transparent, t.short, t.short)
         : (t.short, t.short, t.text);
     return Container(
-      width: 30,
-      height: 30,
+      width: 22,
+      height: 22,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: fill,
         shape: BoxShape.circle,
         border: Border.all(color: ring, width: 1.5),
       ),
-      child: Text(
-        '$reps',
-        style: t.mono(
-          TextStyle(
-            fontSize: t.size.small,
-            fontWeight: t.weight.bold,
-            color: ink,
-            height: 1,
+      // Three figures still fit in it.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Padding(
+          padding: const EdgeInsets.all(2),
+          child: Text(
+            '$reps',
+            style: t.mono(
+              TextStyle(
+                fontSize: t.size.caption,
+                fontWeight: t.weight.bold,
+                color: ink,
+                height: 1,
+              ),
+            ),
           ),
         ),
       ),

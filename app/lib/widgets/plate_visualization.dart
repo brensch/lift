@@ -303,12 +303,18 @@ class HalfBarbell extends StatelessWidget {
   /// leaves room for what is beside it. The height never changes.
   final bool squeeze;
 
+  /// Every part in this one colour (a share sticker's white), the plates
+  /// told apart by the hair between them; null for the plates' own colours
+  /// and steel.
+  final Color? solid;
+
   const HalfBarbell({
     super.key,
     required this.weightLb,
     this.height = 40,
     this.mirrored = false,
     this.squeeze = false,
+    this.solid,
   });
 
   @override
@@ -325,7 +331,11 @@ class HalfBarbell extends StatelessWidget {
     final steel = height * 0.07;
     final parts = <Widget>[
       // The sleeve's end, past the last plate.
-      Container(width: height * 0.22, height: steel, color: t.barSteel),
+      Container(
+        width: height * 0.22,
+        height: steel,
+        color: solid ?? t.barSteel,
+      ),
       // Lightest outermost, as they go on: each as tall and as thick as
       // its weight makes it beside the heaviest plate.
       for (final plate in plates.reversed) ...[
@@ -340,15 +350,15 @@ class HalfBarbell extends StatelessWidget {
                       ? (4 / plates.length).clamp(0.5, 1.0)
                       : 1.0),
               height: height * (0.45 + 0.55 * f),
-              color: settings.plateColor(plate),
+              color: solid ?? settings.plateColor(plate),
             );
           },
         ),
         // A hair between plates, so two the same read as two.
-        const SizedBox(width: 1),
+        SizedBox(width: solid == null ? 1 : height * 0.03),
       ],
       // The bar on its way to the other end.
-      Container(width: height * 0.3, height: steel, color: t.barSteel),
+      Container(width: height * 0.3, height: steel, color: solid ?? t.barSteel),
     ];
     return SizedBox(
       height: height,

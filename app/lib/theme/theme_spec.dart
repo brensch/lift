@@ -98,6 +98,8 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
     required this.heart,
     required this.heartZones,
     required this.lightBackdrop,
+    required this.clearDark,
+    required this.clearLight,
     required this.barSteel,
     required this.sleeveSteel,
     required this.collarSteel,
@@ -192,6 +194,12 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
   /// The light ground the drawn bars and plates (and the invite QR code)
   /// sit on, so plate colours read the same whatever the page colour.
   final Color lightBackdrop;
+
+  /// The squares that show "nothing here" behind a see-through share card,
+  /// dark as Strava's: a white sticker and an orange line read on them as
+  /// on most photos.
+  final Color clearDark;
+  final Color clearLight;
 
   /// The bar between the plates in the inline drawing.
   final Color barSteel;

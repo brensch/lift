@@ -1023,6 +1023,21 @@ message GetWorkoutHeartRateResponse {
   repeated WorkoutHeartRatePoint samples = 1;
 }
 
+// A finished workout as a file other training apps import (TCX: Strava,
+// intervals.icu, Garmin Connect), for the phone's share sheet.
+message GetWorkoutFileRequest {
+  string workout_id = 1;
+}
+
+message GetWorkoutFileResponse {
+  // "schlift-2026-12-07-stronglifts-b.tcx".
+  string file_name = 1;
+  string tcx = 2;
+  // The activity's title and description, as the file holds them.
+  string name = 3;
+  string description = 4;
+}
+
 // The multiplayer session a workout is being trained in, as the server said
 // when the phone heard (joining mid-workout included): what "trained with"
 // on its summary reads.

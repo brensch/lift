@@ -4,12 +4,14 @@ library;
 
 import 'dart:math';
 
+import '../../gen/copy.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../gen/workout/v1/workout.pb.dart';
 import 'models.dart';
 import '../../theme/theme_spec.dart';
 import '../common/flat.dart';
+import '../../theme/app_icons.dart';
 
 class ZoneSummary extends StatelessWidget {
   final List<WorkoutHeartRatePoint> samples;
@@ -21,12 +23,20 @@ class ZoneSummary extends StatelessWidget {
   /// Whether the grid draws its bottom line when no zones follow it.
   final bool closeGrid;
 
+  /// Avg, max and min as one line of small figures, not a grid.
+  final bool compact;
+
+  /// At the end of the compact line (a page it opens).
+  final Widget? trailing;
+
   const ZoneSummary({
     super.key,
     required this.samples,
     required this.zones,
     this.inset = 0,
     this.closeGrid = true,
+    this.compact = false,
+    this.trailing,
   });
 
   @override
@@ -54,16 +64,48 @@ class ZoneSummary extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        FlatMetricGrid(
-          topLine: true,
-          bottomLine: totalSec > 0 || closeGrid,
-          metrics: [
-            ('Avg', avg.round().toString(), null),
-            ('Max', maxBpm.round().toString(), null),
-            ('Min', minBpm.round().toString(), null),
-          ],
-        ),
-        if (totalSec > 0)
+        // A heart, then the figures: the line over a summary's plot.
+        if (compact)
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: inset + 8),
+            child: Row(
+              children: [
+                Icon(
+                  AppIcons.heart,
+                  size: context.tokens.size.bodyLg,
+                  color: context.tokens.text,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    copy.summary.heartFigures
+                        .replaceAll('{avg}', '${avg.round()}')
+                        .replaceAll('{max}', '${maxBpm.round()}')
+                        .replaceAll('{min}', '${minBpm.round()}'),
+                    style: context.tokens.mono(
+                      TextStyle(
+                        fontSize: context.tokens.size.body,
+                        fontWeight: context.tokens.weight.bold,
+                        color: context.tokens.text,
+                      ),
+                    ),
+                  ),
+                ),
+                ?trailing,
+              ],
+            ),
+          )
+        else
+          FlatMetricGrid(
+            topLine: true,
+            bottomLine: totalSec > 0 || closeGrid,
+            metrics: [
+              ('Avg', avg.round().toString(), null),
+              ('Max', maxBpm.round().toString(), null),
+              ('Min', minBpm.round().toString(), null),
+            ],
+          ),
+        if (totalSec > 0 && !compact)
           Padding(
             padding: EdgeInsets.fromLTRB(inset, 20, inset, closeGrid ? 0 : 14),
             child: Column(

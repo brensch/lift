@@ -23,6 +23,7 @@ import 'build_info_screen.dart';
 import 'debug_logs_screen.dart';
 import 'debug_notifications_screen.dart';
 import 'passkeys_screen.dart';
+import 'connections_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -114,6 +115,12 @@ class SettingsScreen extends StatelessWidget {
             label: c.passkeys,
             subtitle: c.passkeysSub,
             onTap: () => openPasskeys(context),
+          ),
+          FlatRow(
+            icon: AppIcons.connected,
+            label: copy.connections.title,
+            subtitle: copy.connections.settingsSub,
+            onTap: () => openConnections(context),
           ),
           FlatHeading(c.behindHeading),
           FlatRow(

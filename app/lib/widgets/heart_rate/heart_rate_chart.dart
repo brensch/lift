@@ -41,6 +41,11 @@ class HeartRateChart extends StatefulWidget {
   /// forty beats rather than twenty, so its labels don't crowd.
   final double plotHeight;
 
+  /// Just the line: no lifting/resting/yapping bands or their legend, and
+  /// the figures in a line, and still: no panning or zooming (a workout's
+  /// summary, which opens the full chart when tapped).
+  final bool quiet;
+
   const HeartRateChart({
     super.key,
     required this.heartRateSamples,
@@ -53,6 +58,7 @@ class HeartRateChart extends StatefulWidget {
     this.closeGrid = true,
     this.headerAction,
     this.plotHeight = 320,
+    this.quiet = false,
   });
 
   @override
@@ -261,11 +267,13 @@ class _HeartRateChartState extends State<HeartRateChart> {
       currentZone?.name ?? 'Z1',
       context.tokens.heartZones,
     );
-    final restBands = _clipVerticalAnnotations(
-      _phaseAnnotations(context, startMs, nowSec),
-      minX: minX,
-      maxX: maxX,
-    );
+    final restBands = widget.quiet
+        ? <VerticalRangeAnnotation>[]
+        : _clipVerticalAnnotations(
+            _phaseAnnotations(context, startMs, nowSec),
+            minX: minX,
+            maxX: maxX,
+          );
     final bottomInterval = _bottomAxisInterval(viewport.spanSec);
     // Each axis is as wide (or tall) as its widest label, measured in the
     // style and text scale it is drawn in, so no label wraps or clips.
@@ -410,6 +418,18 @@ class _HeartRateChartState extends State<HeartRateChart> {
         // A finished workout has no "now" to read a current BPM from: the
         // plot starts at the top.
         if (widget.followLiveClock) header,
+        // A summary's figures in a line over its plot.
+        if (widget.quiet) ...[
+          const SizedBox(height: 14),
+          ZoneSummary(
+            samples: heartRateSamples,
+            zones: zones,
+            inset: widget.inset,
+            compact: true,
+            trailing: widget.headerAction,
+          ),
+          const SizedBox(height: 8),
+        ],
         // The plot runs from one edge of the page to the other, like every
         // section's lines: its rules are the zones' edges, each numbered
         // inside the plot at the left.
@@ -419,52 +439,59 @@ class _HeartRateChartState extends State<HeartRateChart> {
             height: widget.plotHeight,
             child: LayoutBuilder(
               builder: (context, constraints) => GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onScaleStart: (details) {
-                  _gestureStartWindowStartSec = minX;
-                  _gestureStartWindowSpanSec = maxX - minX;
-                  _gestureStartLocalFocalX = details.localFocalPoint.dx;
-                },
-                onScaleUpdate: (details) {
-                  final width = constraints.maxWidth;
-                  final startStart = _gestureStartWindowStartSec;
-                  final startSpan = _gestureStartWindowSpanSec;
-                  final startFocalX = _gestureStartLocalFocalX;
-                  if (width <= 0 ||
-                      startStart == null ||
-                      startSpan == null ||
-                      startFocalX == null) {
-                    return;
-                  }
+                behavior: widget.quiet
+                    ? HitTestBehavior.deferToChild
+                    : HitTestBehavior.opaque,
+                // A summary's is still: the whole workout, tapped to open
+                // the full one.
+                onScaleStart: widget.quiet
+                    ? null
+                    : (details) {
+                        _gestureStartWindowStartSec = minX;
+                        _gestureStartWindowSpanSec = maxX - minX;
+                        _gestureStartLocalFocalX = details.localFocalPoint.dx;
+                      },
+                onScaleUpdate: widget.quiet
+                    ? null
+                    : (details) {
+                        final width = constraints.maxWidth;
+                        final startStart = _gestureStartWindowStartSec;
+                        final startSpan = _gestureStartWindowSpanSec;
+                        final startFocalX = _gestureStartLocalFocalX;
+                        if (width <= 0 ||
+                            startStart == null ||
+                            startSpan == null ||
+                            startFocalX == null) {
+                          return;
+                        }
 
-                  final clampedScale = details.scale.clamp(0.5, 4.0);
-                  var newSpan = (startSpan / clampedScale).clamp(
-                    minWindowSeconds,
-                    maxWindowSeconds,
-                  );
+                        final clampedScale = details.scale.clamp(0.5, 4.0);
+                        var newSpan = (startSpan / clampedScale).clamp(
+                          minWindowSeconds,
+                          maxWindowSeconds,
+                        );
 
-                  final startFrac = (startFocalX / width).clamp(0.0, 1.0);
-                  final currFrac = (details.localFocalPoint.dx / width).clamp(
-                    0.0,
-                    1.0,
-                  );
-                  final focalTimeAtStart = startStart + startSpan * startFrac;
-                  var newStart = focalTimeAtStart - newSpan * currFrac;
+                        final startFrac = (startFocalX / width).clamp(0.0, 1.0);
+                        final currFrac = (details.localFocalPoint.dx / width)
+                            .clamp(0.0, 1.0);
+                        final focalTimeAtStart =
+                            startStart + startSpan * startFrac;
+                        var newStart = focalTimeAtStart - newSpan * currFrac;
 
-                  final clamped = clampViewport(
-                    startSec: newStart,
-                    spanSec: newSpan,
-                    domainMaxX: domainMaxX,
-                  );
-                  setState(() {
-                    _hasManualViewport = true;
-                    if (widget.followLiveClock) {
-                      _isLiveViewport = false;
-                    }
-                    _manualWindowStartSec = clamped.startSec;
-                    _manualWindowSpanSec = clamped.spanSec;
-                  });
-                },
+                        final clamped = clampViewport(
+                          startSec: newStart,
+                          spanSec: newSpan,
+                          domainMaxX: domainMaxX,
+                        );
+                        setState(() {
+                          _hasManualViewport = true;
+                          if (widget.followLiveClock) {
+                            _isLiveViewport = false;
+                          }
+                          _manualWindowStartSec = clamped.startSec;
+                          _manualWindowSpanSec = clamped.spanSec;
+                        });
+                      },
                 child: LineChart(
                   LineChartData(
                     minX: minX,
@@ -500,7 +527,9 @@ class _HeartRateChartState extends State<HeartRateChart> {
                             }
                             return SideTitleWidget(
                               meta: meta,
-                              space: 6,
+                              // A summary's labels sit halfway between the
+                              // plot's line and the section's.
+                              space: widget.quiet ? 4 : 6,
                               fitInside: SideTitleFitInsideData.fromTitleMeta(
                                 meta,
                               ),
@@ -522,8 +551,15 @@ class _HeartRateChartState extends State<HeartRateChart> {
                     ),
                     gridData: const FlGridData(show: false),
                     borderData: FlBorderData(
-                      // The reading's block ends in the line over the plot.
-                      border: Border(bottom: BorderSide(color: t.outline)),
+                      // The reading's block ends in the line over the plot;
+                      // a summary's plot, which has no reading over it, is
+                      // ruled above as below.
+                      border: Border(
+                        top: widget.quiet
+                            ? BorderSide(color: t.outline)
+                            : BorderSide.none,
+                        bottom: BorderSide(color: t.outline),
+                      ),
                     ),
                     rangeAnnotations: RangeAnnotations(
                       horizontalRangeAnnotations: const [],
@@ -590,46 +626,50 @@ class _HeartRateChartState extends State<HeartRateChart> {
             ),
           ),
         ),
-        const SizedBox(height: 8),
-        Padding(
-          padding: side,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Wrap(
-                  spacing: 10,
-                  runSpacing: 4,
-                  children: [
-                    HeartRateLegendItem(
-                      label: copy.workout.lifting,
-                      color: context.tokens.lifting,
-                    ),
-                    HeartRateLegendItem(
-                      label: copy.workout.resting,
-                      color: context.tokens.resting,
-                    ),
-                    HeartRateLegendItem(
-                      label: copy.workout.yapping,
-                      color: context.tokens.yapping,
-                    ),
-                  ],
+        if (!widget.quiet) ...[
+          const SizedBox(height: 8),
+          Padding(
+            padding: side,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Wrap(
+                    spacing: 10,
+                    runSpacing: 4,
+                    children: [
+                      HeartRateLegendItem(
+                        label: copy.workout.lifting,
+                        color: context.tokens.lifting,
+                      ),
+                      HeartRateLegendItem(
+                        label: copy.workout.resting,
+                        color: context.tokens.resting,
+                      ),
+                      HeartRateLegendItem(
+                        label: copy.workout.yapping,
+                        color: context.tokens.yapping,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              if (widget.followLiveClock) ...[
-                const SizedBox(width: 8),
-                _buildLatestButton(context, viewport.spanSec),
+                if (widget.followLiveClock) ...[
+                  const SizedBox(width: 8),
+                  _buildLatestButton(context, viewport.spanSec),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
-        const SizedBox(height: 14),
-        ZoneSummary(
-          samples: heartRateSamples,
-          zones: zones,
-          inset: widget.inset,
-          closeGrid: widget.closeGrid,
-        ),
+        ],
+        if (!widget.quiet) ...[
+          const SizedBox(height: 14),
+          ZoneSummary(
+            samples: heartRateSamples,
+            zones: zones,
+            inset: widget.inset,
+            closeGrid: widget.closeGrid,
+          ),
+        ],
       ],
     );
   }

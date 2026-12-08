@@ -9,6 +9,7 @@ import '../gen/workout/v1/group.pbgrpc.dart';
 import '../gen/workout/v1/auth.pbgrpc.dart';
 import '../gen/workout/v1/analytics.pbgrpc.dart';
 import '../gen/workout/v1/assistant.pbgrpc.dart';
+import '../gen/workout/v1/connections.pbgrpc.dart';
 import 'app_logger.dart';
 
 class AuthInterceptor extends ClientInterceptor {
@@ -177,6 +178,7 @@ class GrpcClient {
   late AuthServiceClient authService;
   late AnalyticsServiceClient analyticsService;
   late AssistantServiceClient assistantService;
+  late ConnectionsServiceClient connectionsService;
 
   GrpcClient({required this.host, required this.port}) {
     authInterceptor = AuthInterceptor();
@@ -231,6 +233,10 @@ class GrpcClient {
       interceptors: _interceptors,
     );
     assistantService = AssistantServiceClient(
+      channel,
+      interceptors: _interceptors,
+    );
+    connectionsService = ConnectionsServiceClient(
       channel,
       interceptors: _interceptors,
     );

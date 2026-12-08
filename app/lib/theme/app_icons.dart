@@ -88,6 +88,13 @@ abstract final class AppIcons {
     fontPackage: _package,
   );
 
+  /// Phosphor `plugs-connected`.
+  static const connected = IconData(
+    0xeb5a,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
   /// Phosphor `check`.
   static const check = IconData(
     0xe182,
@@ -182,6 +189,13 @@ abstract final class AppIcons {
   /// Phosphor `caretRight`.
   static const forward = IconData(
     0xe13a,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
+  /// Phosphor `trophy`: a record set.
+  static const trophy = IconData(
+    0xe67e,
     fontFamily: _family,
     fontPackage: _package,
   );
@@ -287,6 +301,13 @@ abstract final class AppIcons {
   /// Phosphor `bellSlash`: not told.
   static const notifyOff = IconData(
     0xe0d4,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
+  /// Phosphor `arrowUpRight`: a line that opens a page of its own.
+  static const goTo = IconData(
+    0xe092,
     fontFamily: _family,
     fontPackage: _package,
   );

@@ -14,6 +14,9 @@ use tokio::sync::broadcast;
 pub enum Topic {
     User(String),
     Session(String),
+    /// Every account's finished workouts, as they're written: for sending
+    /// them on to the training apps people connect (`crate::connect`).
+    Finished,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -34,6 +37,8 @@ pub enum Change {
     /// revoked, or the account deleted: each of their streams checks it is
     /// still signed in.
     SignedOut,
+    /// A workout of the user's was written ended (`Topic::Finished`).
+    Finished { user_id: String, workout_id: String },
 }
 
 /// Changes a stream may fall behind by before it is told it missed some

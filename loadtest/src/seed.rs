@@ -55,6 +55,18 @@ struct Args {
     /// day are local.
     #[arg(long, default_value = "+0000", allow_hyphen_values = true)]
     utc_offset: String,
+    /// Add only the last this many of them (the newest), not all.
+    #[arg(long)]
+    last: Option<usize>,
+    /// Call the workouts added this, not what the lifter's program does
+    /// (a "Workout B" to try something on).
+    #[arg(long)]
+    name: Option<String>,
+    /// Instead of a seeded lifter's, the finished workouts these stored
+    /// events make (a JSON array of them, as an account's are stored: a
+    /// real workout, heart rate and all, to look at on a dev account).
+    #[arg(long)]
+    events: Option<std::path::PathBuf>,
     /// Discard the workouts earlier history imports brought in first.
     #[arg(long)]
     replace: bool,
@@ -124,20 +136,36 @@ fn schedule(args: &Args, until: i64, offset: i64) -> Vec<i64> {
 /// The workouts a fresh lifter records on that schedule, heart rate and
 /// all, as imports.
 fn workouts(args: &Args) -> Result<Vec<ImportHistory>, String> {
-    let now = now_ms();
-    let starts = schedule(args, now - DAY, offset_ms(&args.utc_offset)?);
-    let mut store = Store::open(Path::new(":memory:"), "seed", "seed")?;
-    let mut lifter = Lifter::new(args.seed);
-    schlift_testkit::onboard(&mut store, starts.first().map_or(now, |s| s - DAY))?;
-    for start in starts {
-        schlift_testkit::workout(&mut store, &mut lifter, start)?;
-    }
-    let account = Account::fold(&store.pending()?);
-    let finished: Vec<ImportedWorkout> = account
+    let account = match &args.events {
+        Some(path) => {
+            let json = std::fs::read_to_string(path).map_err(|e| format!("{path:?}: {e}"))?;
+            let events: Vec<Event> =
+                serde_json::from_str(&json).map_err(|e| format!("{path:?}: {e}"))?;
+            Account::fold(&events)
+        }
+        None => {
+            let now = now_ms();
+            let starts = schedule(args, now - DAY, offset_ms(&args.utc_offset)?);
+            let mut store = Store::open(Path::new(":memory:"), "seed", "seed")?;
+            let mut lifter = Lifter::new(args.seed);
+            schlift_testkit::onboard(&mut store, starts.first().map_or(now, |s| s - DAY))?;
+            for start in starts {
+                schlift_testkit::workout(&mut store, &mut lifter, start)?;
+            }
+            Account::fold(&store.pending()?)
+        }
+    };
+    let mut finished: Vec<ImportedWorkout> = account
         .workouts
         .into_iter()
         .filter(|r| r.workout.ended_at_ms > 0)
         .map(std::sync::Arc::unwrap_or_clone)
+        .map(|mut r| {
+            if let Some(name) = &args.name {
+                r.workout.name.clone_from(name);
+            }
+            r
+        })
         .map(|r| ImportedWorkout {
             workout: Some(r.workout),
             proposed_sets: r.proposed_sets,
@@ -146,6 +174,10 @@ fn workouts(args: &Args) -> Result<Vec<ImportHistory>, String> {
             exercise_logs: r.exercise_logs,
         })
         .collect();
+    if let Some(last) = args.last {
+        finished.sort_by_key(|w| w.workout.as_ref().map_or(0, |w| w.started_at_ms));
+        finished.drain(..finished.len().saturating_sub(last));
+    }
     Ok(finished
         .chunks(IMPORT_WORKOUTS)
         .map(|chunk| ImportHistory {
@@ -173,7 +205,15 @@ fn imported(events: &[Event]) -> Vec<String> {
 
 /// The server's next message on the stream.
 async fn next(down: &mut tonic::Streaming<SyncResponse>) -> Result<SyncResponse, String> {
-    tokio::time::timeout(Duration::from_secs(60), down.message())
+    next_within(down, Duration::from_secs(60)).await
+}
+
+/// The server's next message on the stream, within `wait`.
+async fn next_within(
+    down: &mut tonic::Streaming<SyncResponse>,
+    wait: Duration,
+) -> Result<SyncResponse, String> {
+    tokio::time::timeout(wait, down.message())
         .await
         .map_err(|_| "the server went quiet".to_string())?
         .map_err(|s| s.to_string())?
@@ -286,8 +326,14 @@ async fn run(args: Args) -> Result<(), String> {
         )))
         .await?;
     }
+    // The server writes a device's events once it has gone quiet
+    // (LEDGER_QUIET_MS, a minute and a half by default), so the wait for
+    // them is longer than for anything else.
+    println!("sent; waiting for the server to write them (up to a few minutes)");
     loop {
-        if let Some(sync_response::Kind::Events(events)) = next(&mut down).await?.kind {
+        if let Some(sync_response::Kind::Events(events)) =
+            next_within(&mut down, Duration::from_secs(300)).await?.kind
+        {
             if !events.packed.is_empty()
                 && schlift_core::sync::unpack(&events.packed)
                     .map_err(|e| e.to_string())?

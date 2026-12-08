@@ -3,18 +3,29 @@
 /// and the story the page opens on (goldens under goldens/, to look at).
 library;
 
+import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:fixnum/fixnum.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:schlift/gen/workout/v1/settings.pb.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/logic/exercises.dart';
+import 'package:provider/provider.dart';
+import 'package:schlift/providers/settings_provider.dart';
+import 'package:schlift/share/share_screen.dart';
 import 'package:schlift/share/share_stickers.dart';
 import 'package:schlift/share/share_workout.dart';
+import 'package:schlift/gen/copy.dart';
+import 'package:schlift/theme/app_icons.dart';
+import 'package:schlift/widgets/plate_visualization.dart';
 import 'package:schlift/theme/app_theme.dart';
+
+import '../support/provider_harness.dart';
 
 const _start = 1796680000000;
 
@@ -92,7 +103,10 @@ GetWorkoutResponse _response() {
           ..workoutId = 'w1'
           ..proposedSetId = id
           ..actualReps = 5
-          ..actualWeight = weight,
+          ..actualWeight = weight
+          // A set every four minutes, forty seconds of lifting.
+          ..startedAtMs = Int64(_start + (n - 1) * 240000)
+          ..endedAtMs = Int64(_start + (n - 1) * 240000 + 40000),
       );
     }
   }
@@ -105,6 +119,9 @@ GetWorkoutResponse _response() {
     ..totalVolume = 7125
     ..durationMs = Int64(48 * 60000 + 12000)
     ..kcal = 312
+    ..liftingMs = Int64(6 * 60000)
+    ..restingMs = Int64(17 * 60000)
+    ..yappingMs = Int64(25 * 60000)
     ..exercises.addAll([
       ExerciseSummary()
         ..exercise = 'squat'
@@ -181,6 +198,13 @@ void main() {
     final w = _workout();
     expect(w.sets, 11);
     expect(w.reps, 55, reason: 'the warmup is not counted');
+    expect(w.lifts.first.warmups.map((s) => s.reps), [
+      5,
+    ], reason: 'the warmup is kept apart, for the summary\'s small circles');
+    expect(
+      const ShareSet(0, 30, measure: Measure.MEASURE_SECONDS).figure,
+      '30s',
+    );
     expect(w.lifts.map((l) => l.name), ['Squat', 'Deadlift', 'Overhead press']);
     expect(w.lifts.first.topWeightLb, 185);
     expect(w.lifts.first.topReps, 5);
@@ -206,56 +230,180 @@ void main() {
   });
 
   test('the stickers offered are the ones the workout has', () {
-    expect(stickersFor(_workout()), StickerKind.values);
+    final all = stickersFor(_workout());
+    expect(all.first, StickerKind.records, reason: 'its records lead');
+    expect(all.last, StickerKind.receipt, reason: 'the receipt is last');
+    expect(all, isNot(contains(StickerKind.wordmark)), reason: 'always there');
+    expect(
+      all.toSet(),
+      StickerKind.values.toSet()..remove(StickerKind.wordmark),
+    );
     final alone = stickersFor(_workout(friends: const []));
     expect(alone, isNot(contains(StickerKind.together)));
     expect(alone, contains(StickerKind.barbell));
   });
 
-  test('a story opens with the mark, the best set and the numbers', () {
-    final kinds = openingStickers(
-      _workout(friends: const []),
-      StickerInk.dark,
-    ).map((s) => s.kind);
-    expect(kinds, [
-      StickerKind.wordmark,
-      StickerKind.bestSet,
-      StickerKind.barbell,
-      StickerKind.stats,
-    ]);
-    expect(
-      openingStickers(_workout(), StickerInk.dark).map((s) => s.kind),
-      contains(StickerKind.together),
-    );
-  });
+  test(
+    'records: each kind, against everything before; none the first time',
+    () {
+      const squat = ShareLift(
+        exercise: 'squat',
+        name: 'Squat',
+        sets: 5,
+        reps: 25,
+        volumeLb: 4500,
+        topWeightLb: 185,
+        topReps: 5,
+      );
+      ExerciseProgressPoint point(
+        String workout,
+        int day,
+        double top,
+        int reps,
+        double volume,
+        double max,
+      ) => ExerciseProgressPoint(
+        workoutId: workout,
+        dateMs: Int64(_start + day * 86400000),
+        topWeight: top,
+        topReps: reps,
+        volume: volume,
+        estimatedMax: max,
+      );
+      final progress = GetExerciseProgressResponse(
+        exercises: [
+          ExerciseProgress(
+            exercise: 'squat',
+            points: [
+              point('a', -9, 190, 3, 2850, 205),
+              point('b', -5, 185, 4, 3700, 207),
+              point('w1', 0, 185, 5, 4500, 215),
+            ],
+          ),
+          // A lift done for the first time sets nothing.
+          ExerciseProgress(
+            exercise: 'press',
+            points: [point('w1', 0, 50, 5, 1250, 58)],
+          ),
+        ],
+      );
+      final records = workoutRecords([squat], 'w1', 5750, progress);
+      expect(
+        [
+          for (final r in records)
+            (r.kind, r.lift?.exercise, r.value, r.previous),
+        ],
+        [
+          // Not heaviest: 190 was heavier.
+          (RecordKind.estimatedMax, 'squat', 215.0, 207.0),
+          // 5 at 185, where 185 or more had gone for 4 at most.
+          (RecordKind.reps, 'squat', 5.0, 4.0),
+          (RecordKind.liftVolume, 'squat', 4500.0, 3700.0),
+          (RecordKind.workoutVolume, null, 5750.0, 3700.0),
+        ],
+      );
+      expect(workoutRecords([squat], 'w1', 5750, null), isEmpty);
+    },
+  );
 
-  test('a photo always covers the story, however far it is dragged', () {
-    const story = StoryCanvas.size;
-    // Wider than the story: it fills the height and slides sideways.
-    var frame = const PhotoFrame(aspect: 4 / 3);
-    frame = frame.moved(const Offset(-5000, 5000), 1, story);
-    final r = frame.rect(story);
-    expect(r.height, story.height);
-    expect(r.right, story.width);
-    expect(r.top, 0);
-    // Zoomed past the limit: held at it.
-    frame = frame.moved(Offset.zero, 100, story);
-    expect(frame.zoom, PhotoFrame.maxZoom);
+  test('a card can feature another lift, never as a record', () {
+    final w = _workout();
+    final lifts = liftsFor(StickerKind.bestSet, w).map((l) => l.exercise);
+    expect(lifts, contains(w.highlight!.lift.exercise));
+    final other = lifts.firstWhere((e) => e != w.highlight!.lift.exercise);
+    final featured = w.featuring(other);
+    expect(featured.highlight!.lift.exercise, other);
+    expect(featured.highlight!.record, isFalse);
+    expect(identical(w.featuring(null), w), isTrue);
+    expect(liftsFor(StickerKind.barbell, w).every((l) => l.barbell), isTrue);
   });
 
   Color plate(double p) =>
       p >= 45 ? const Color(0xFF1F4FD1) : const Color(0xFFD99A00);
 
   Future<void> pumpWithFonts(WidgetTester tester, Widget child) async {
-    await tester.pumpWidget(MaterialApp(theme: AppTheme.theme, home: child));
+    // The settings: the barbell is drawn in its plates' colours and unit.
+    final h = (await tester.runAsync(ProviderHarness.boot))!;
+    addTearDown(h.dispose);
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: h.settings,
+        child: MaterialApp(theme: AppTheme.theme, home: child),
+      ),
+    );
     // The bundled fonts, loaded, then laid out again with them (the test
     // binding hears no fonts-changed message to do it).
     await tester.runAsync(GoogleFonts.pendingFonts);
-    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    final app = tester.widget<ChangeNotifierProvider<SettingsProvider>>(
+      find.byType(ChangeNotifierProvider<SettingsProvider>),
+    );
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(app);
     await tester.pumpAndSettle();
   }
+
+  testWidgets('each lift is a pill with its name', (tester) async {
+    final w = ShareWorkout(
+      id: 'w',
+      name: 'B',
+      startedAt: DateTime(2026, 12, 5),
+      durationMs: 3600000,
+      volumeLb: 5000,
+      sets: 10,
+      reps: 48,
+      kcal: 0,
+      unit: WeightUnit.WEIGHT_UNIT_LB,
+      lifts: const [
+        ShareLift(
+          exercise: 'squat',
+          name: 'Squat',
+          sets: 5,
+          reps: 25,
+          volumeLb: 3125,
+          topWeightLb: 125,
+          topReps: 5,
+          done: [
+            ShareSet(125, 5),
+            ShareSet(125, 5),
+            ShareSet(125, 5),
+            ShareSet(125, 5),
+            ShareSet(125, 5),
+          ],
+        ),
+        ShareLift(
+          exercise: 'bench',
+          name: 'Bench Press',
+          sets: 5,
+          reps: 23,
+          volumeLb: 2185,
+          topWeightLb: 95,
+          topReps: 5,
+          done: [
+            ShareSet(95, 4, hit: false),
+            ShareSet(95, 4, hit: false),
+            ShareSet(95, 5),
+            ShareSet(95, 5),
+            ShareSet(95, 5),
+          ],
+        ),
+      ],
+      highlight: null,
+      muscles: const [],
+      bpm: const [],
+      friends: const [],
+    );
+    await pumpWithFonts(
+      tester,
+      Sticker(
+        kind: StickerKind.pills,
+        workout: w,
+        ink: StickerInk.dark,
+        plateColor: plate,
+      ),
+    );
+    expect(find.text('SQUAT'), findsOneWidget);
+    expect(find.text('BENCH PRESS'), findsOneWidget);
+  });
 
   for (final ink in StickerInk.values) {
     for (final weights in [true, false]) {
@@ -304,49 +452,183 @@ void main() {
     }
   }
 
-  testWidgets('the story a workout opens on', (tester) async {
-    tester.view.physicalSize = const Size(1080, 1920);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
-    final w = _workout();
-    await pumpWithFonts(
-      tester,
-      Center(
-        child: RepaintBoundary(
-          key: const Key('story'),
-          child: SizedBox.fromSize(
-            size: StoryCanvas.size,
-            child: ColoredBox(
-              color: const Color(0xFFDBDAD2),
-              child: Stack(
-                children: [
-                  for (final s in openingStickers(w, StickerInk.dark))
-                    Positioned(
-                      left: s.at.dx,
-                      top: s.at.dy,
-                      child: FractionalTranslation(
-                        translation: const Offset(-0.5, -0.5),
-                        child: Transform.scale(
-                          scale: s.scale,
-                          child: Sticker(
-                            kind: s.kind,
-                            workout: w,
-                            ink: s.ink,
-                            plateColor: plate,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+  group('the share page', () {
+    late ProviderHarness h;
+    final calls = <MethodCall>[];
+    setUp(() async {
+      resetShareCards();
+      h = await ProviderHarness.boot();
+      calls.clear();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(const MethodChannel('schlift/images'), (
+            call,
+          ) async {
+            calls.add(call);
+            return true;
+          });
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('plugins.flutter.io/path_provider'),
+            (call) async => Directory.systemTemp.path,
+          );
+    });
+    tearDown(() => h.dispose());
+
+    Future<void> open(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: h.settings,
+          child: MaterialApp(
+            theme: AppTheme.theme,
+            home: ShareScreen(workout: _workout(friends: const [])),
           ),
         ),
-      ),
-    );
-    await expectLater(
-      find.byKey(const Key('story')),
-      matchesGoldenFile('goldens/story.png'),
-    );
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Finder card(StickerKind kind) => find.byKey(ValueKey(kind));
+
+    /// Whether [kind]'s card is the one picked: its tick shows.
+    bool picked(WidgetTester tester, StickerKind kind) => find
+        .descendant(of: card(kind), matching: find.byIcon(AppIcons.check))
+        .evaluate()
+        .isNotEmpty;
+
+    testWidgets('a card for each sticker, the records first and picked', (
+      tester,
+    ) async {
+      await open(tester);
+      // The records' card first: top left.
+      final receipt = tester.getTopLeft(card(StickerKind.records));
+      for (final kind in stickersFor(_workout(friends: const []))) {
+        final at = card(kind).evaluate().isEmpty
+            ? null
+            : tester.getTopLeft(card(kind));
+        if (at == null) continue;
+        expect(at.dy, greaterThanOrEqualTo(receipt.dy));
+        if (at.dy == receipt.dy) {
+          expect(at.dx, greaterThanOrEqualTo(receipt.dx));
+        }
+      }
+      expect(picked(tester, StickerKind.records), isTrue);
+      // Each card has one sticker, and the mark unless it carries its own.
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is Sticker && w.kind == StickerKind.badge,
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(card(StickerKind.badge));
+      await tester.pump();
+      expect(picked(tester, StickerKind.badge), isTrue);
+      expect(picked(tester, StickerKind.records), isFalse);
+    });
+
+    testWidgets('a card\'s options change how its sticker is drawn', (
+      tester,
+    ) async {
+      await open(tester);
+      await tester.scrollUntilVisible(card(StickerKind.bestSet), 200);
+      final gear = find.byTooltip(
+        '${copy.share.options}: ${StickerKind.bestSet.label}',
+      );
+      await tester.ensureVisible(gear);
+      await tester.pumpAndSettle();
+      await tester.tap(gear);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(copy.share.inkOrange));
+      await tester.pump();
+      // The lift's chip (the receipt behind shows the name too).
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ChoiceChip),
+          matching: find.text('Overhead press'),
+        ),
+      );
+      await tester.pump();
+      await tester.tap(find.text(copy.share.showWeights));
+      await tester.pumpAndSettle();
+      final sticker = tester.widget<Sticker>(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Sticker &&
+              w.kind == StickerKind.bestSet &&
+              w.workout.highlight?.lift.exercise == 'press',
+        ),
+      );
+      expect(sticker.ink, StickerInk.orange);
+      expect(sticker.weights, isFalse);
+    });
+
+    testWidgets('the barbell is white, its lift and weight under it', (
+      tester,
+    ) async {
+      await open(tester);
+      await tester.scrollUntilVisible(card(StickerKind.barbell), 200);
+      bool coloured() =>
+          tester
+              .widget<HalfBarbell>(
+                find
+                    .descendant(
+                      of: card(StickerKind.barbell),
+                      matching: find.byType(HalfBarbell),
+                    )
+                    .first,
+              )
+              .solid ==
+          null;
+      expect(coloured(), isFalse);
+      // Under the bar: the lift and its weight.
+      expect(
+        find.descendant(
+          of: card(StickerKind.barbell),
+          matching: find.text('Squat'),
+        ),
+        findsOneWidget,
+      );
+      final gear = find.byTooltip(
+        '${copy.share.options}: ${StickerKind.barbell.label}',
+      );
+      await tester.ensureVisible(gear);
+      await tester.pumpAndSettle();
+      await tester.tap(gear);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(copy.share.plateColours));
+      await tester.pumpAndSettle();
+      expect(coloured(), isTrue);
+      await tester.tap(find.text(copy.share.inkLight));
+      await tester.pumpAndSettle();
+      expect(coloured(), isFalse);
+    });
+
+    testWidgets('save and copy hand the picked card over as a PNG', (
+      tester,
+    ) async {
+      await open(tester);
+      await tester.runAsync(() async {
+        await tester.tap(find.text(copy.share.save));
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      });
+      await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        await tester.tap(find.text(copy.share.copy));
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      });
+      await tester.pumpAndSettle();
+      expect(calls.map((c) => c.method), ['saveToPhotos', 'copyImage']);
+      final path = (calls.first.arguments as Map)['path'] as String;
+      expect(path, endsWith('-records.png'));
+      expect(path, contains('/share/'));
+      final bytes = File(path).readAsBytesSync();
+      final image = await tester.runAsync(() async {
+        final codec = await ui.instantiateImageCodec(bytes);
+        return (await codec.getNextFrame()).image;
+      });
+      expect((image!.width, image.height), (1080, 1920));
+    });
   });
 }
