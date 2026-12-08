@@ -617,8 +617,9 @@ onboard() {
 	# slow): signed in whenever the sign-in screen shows, a few times at most.
 	for i in $(seq 1 "${RIG_ONBOARD_TRIES:-60}"); do
 		sleep 3
+		# Home: its Next workout and Rotation headings.
 		t=$(texts phone)
-		if has "Blank workout" "$t" && ! has Skip "$t"; then
+		if has "Next workout" "$t" && has Rotation "$t" && ! has Skip "$t"; then
 			log "onboarded: on home"
 			return
 		elif has "Dev Login" "$t" && [ "$logins" -lt 3 ]; then
