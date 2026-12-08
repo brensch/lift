@@ -24,6 +24,7 @@ import '../services/error_modal_service.dart';
 import '../widgets/common/quiet_link.dart';
 import '../widgets/dialogs/discard_workout_dialog.dart';
 import '../widgets/heart_rate/heart_rate_chart.dart';
+import '../widgets/dumbbell_icon.dart';
 import '../widgets/split_bar.dart';
 import '../widgets/template_offer_section.dart';
 import '../theme/theme_spec.dart';
@@ -339,12 +340,11 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
                 FlatSection.margin,
                 14,
               ),
-              // A barbell, then the totals: matching the heart over its
+              // A dumbbell, then the totals: matching the heart over its
               // figures.
               child: Row(
                 children: [
-                  Icon(
-                    AppIcons.workout,
+                  DumbbellIcon(
                     size: context.tokens.size.bodyLg,
                     color: context.tokens.text,
                   ),
