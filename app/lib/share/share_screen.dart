@@ -1,12 +1,15 @@
-/// The page a finished workout's Share button opens: its cards side by
-/// side to swipe through, a few choices about the picture, and one button
-/// that hands the chosen card to the phone's own share sheet, which
-/// reaches every app installed (Instagram's stories and feed, WhatsApp,
-/// Messages, TikTok, Strava's own app, Photos) with nothing for any of
-/// them built here.
+/// The page a finished workout's Share button opens: a story to make, the
+/// way Instagram's own editor works. A photo (from the camera or the
+/// gallery), a colour or nothing behind; stickers of the workout from the
+/// tray along the bottom, as many as wanted, each dragged, pinched and
+/// turned into place, tapped for its options, dropped on the bin to go.
+/// Share draws it at 1080 × 1920 and hands it to the phone's own share
+/// sheet, which reaches every app installed (Instagram, WhatsApp,
+/// Messages, TikTok) with nothing for any of them built here.
 library;
 
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
@@ -23,8 +26,7 @@ import '../services/error_modal_service.dart';
 import '../services/workout_service.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
-import '../widgets/common/flat.dart';
-import 'share_cards.dart';
+import 'share_stickers.dart';
 import 'share_workout.dart';
 
 /// Open the share page for a finished workout, with its records found
@@ -59,52 +61,258 @@ class ShareScreen extends StatefulWidget {
   State<ShareScreen> createState() => _ShareScreenState();
 }
 
+/// Where a sticker was when a gesture on it began.
+class _Grab {
+  final PlacedSticker sticker;
+  final Offset at;
+  final double scale;
+  final double angle;
+  Offset dragged = Offset.zero;
+  _Grab(this.sticker)
+    : at = sticker.at,
+      scale = sticker.scale,
+      angle = sticker.angle;
+}
+
 class _ShareScreenState extends State<ShareScreen> {
-  late final List<ShareTemplate> _templates = templatesFor(widget.workout);
-  late final Map<ShareTemplate, GlobalKey> _keys = {
-    for (final t in _templates) t: GlobalKey(),
-  };
-  final _pages = PageController(viewportFraction: 0.78);
+  static const _story = StoryCanvas.size;
+
+  /// Where the bin sits while a sticker is dragged, in story units.
+  static const _bin = Offset(180, 588);
+
+  final _canvas = GlobalKey();
+  final _picture = GlobalKey();
   final _shareButton = GlobalKey();
-  int _at = 0;
-  bool _weights = true;
+
+  late final List<StickerKind> _kinds = stickersFor(widget.workout);
+  late final List<PlacedSticker> _stickers = openingStickers(
+    widget.workout,
+    Backdrop.ground.ink,
+  );
+  late int _nextId = _stickers.length;
+
+  Backdrop _backdrop = Backdrop.ground;
   File? _photo;
+  PhotoFrame _frame = const PhotoFrame();
+
+  _Grab? _grab;
+  bool _overBin = false;
+  PhotoFrame? _photoGrab;
+  Offset _photoDragged = Offset.zero;
   bool _busy = false;
 
-  ShareTemplate get _current => _templates[_at];
+  /// Story units per pixel of the story as the page shows it.
+  double _perPixel = 1;
 
-  @override
-  void dispose() {
-    _pages.dispose();
-    super.dispose();
+  /// A new backdrop, and every bare sticker turned to the ink that reads
+  /// on it.
+  void _setBackdrop(Backdrop next) {
+    final was = _backdrop.ink;
+    setState(() {
+      _backdrop = next;
+      for (final s in _stickers) {
+        if (s.ink == was) s.ink = next.ink;
+      }
+    });
   }
 
-  Future<void> _pickPhoto() async {
+  /// The backdrop after this one, the photo among them once there is one.
+  void _nextBackdrop() {
+    final order = [
+      Backdrop.ground,
+      Backdrop.dark,
+      Backdrop.orange,
+      Backdrop.clear,
+      if (_photo != null) Backdrop.photo,
+    ];
+    _setBackdrop(order[(order.indexOf(_backdrop) + 1) % order.length]);
+  }
+
+  Future<void> _pickPhoto(ImageSource source) async {
     try {
       final picked = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
+        source: source,
         maxWidth: 2160,
+        maxHeight: 2160,
       );
-      if (picked == null || !mounted) return;
-      setState(() => _photo = File(picked.path));
+      if (picked == null) return;
+      final file = File(picked.path);
+      // Its shape, so it can be dragged as far as it goes and no further.
+      final image = await decodeImageFromList(await file.readAsBytes());
+      final aspect = image.width / image.height;
+      image.dispose();
+      if (!mounted) return;
+      _photo = file;
+      _frame = PhotoFrame(aspect: aspect);
+      _setBackdrop(Backdrop.photo);
     } catch (e) {
       debugPrint('Share: no photo: $e');
+      if (source == ImageSource.camera) {
+        ErrorModalService.showError(copy.share.noCamera);
+      }
     }
   }
 
-  /// The current card at full size (1080 × 1920), as a PNG.
+  void _add(StickerKind kind) {
+    setState(() {
+      _stickers.add(
+        PlacedSticker(
+          id: _nextId++,
+          kind: kind,
+          ink: kind.inked ? _backdrop.ink : StickerInk.paper,
+          at: _story.center(Offset.zero),
+        ),
+      );
+    });
+  }
+
+  /// A point on the screen, in story units.
+  Offset? _inStory(Offset global) {
+    final box = _canvas.currentContext?.findRenderObject() as RenderBox?;
+    return box?.globalToLocal(global);
+  }
+
+  void _grabStart(PlacedSticker s) {
+    setState(() {
+      // What's being moved comes to the front.
+      _stickers
+        ..remove(s)
+        ..add(s);
+      _grab = _Grab(s);
+      _overBin = false;
+    });
+  }
+
+  void _grabMove(ScaleUpdateDetails d) {
+    final g = _grab;
+    if (g == null) return;
+    g.dragged += d.focalPointDelta * _perPixel;
+    var angle = g.angle + d.rotation;
+    // Square again when it's nearly square, as Instagram does.
+    final turns = angle / (math.pi / 2);
+    if ((turns - turns.round()).abs() < 0.03) {
+      angle = turns.round() * math.pi / 2;
+    }
+    final at = _inStory(d.focalPoint);
+    setState(() {
+      g.sticker
+        ..at = g.at + g.dragged
+        ..scale = (g.scale * d.scale).clamp(0.3, 4.0)
+        ..angle = angle;
+      _overBin = at != null && (at - _bin).distance < 44;
+    });
+  }
+
+  void _grabEnd() {
+    setState(() {
+      if (_overBin) _stickers.remove(_grab?.sticker);
+      _grab = null;
+      _overBin = false;
+    });
+  }
+
+  Future<void> _options(PlacedSticker s) async {
+    final t = context.tokens;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, setSheet) {
+          void change(void Function() f) {
+            setState(f);
+            setSheet(() {});
+          }
+
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s.kind.label,
+                    style: TextStyle(
+                      fontSize: t.size.title,
+                      fontWeight: t.weight.bold,
+                      color: t.text,
+                    ),
+                  ),
+                  if (s.kind.inked) ...[
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final ink in StickerInk.values)
+                          ChoiceChip(
+                            label: Text(_inkName(ink)),
+                            selected: s.ink == ink,
+                            onSelected: (_) => change(() => s.ink = ink),
+                          ),
+                      ],
+                    ),
+                  ],
+                  if (s.kind.weighs)
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(copy.share.showWeights),
+                      value: s.weights,
+                      onChanged: (v) => change(() => s.weights = v),
+                    ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => change(() {
+                            s
+                              ..scale = 1
+                              ..angle = 0;
+                          }),
+                          child: Text(copy.share.straighten),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          icon: const Icon(AppIcons.delete),
+                          label: Text(copy.share.remove),
+                          onPressed: () {
+                            setState(() => _stickers.remove(s));
+                            Navigator.of(sheet).pop();
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  String _inkName(StickerInk ink) => switch (ink) {
+    StickerInk.light => copy.share.inkLight,
+    StickerInk.dark => copy.share.inkDark,
+    StickerInk.paper => copy.share.inkPaper,
+    StickerInk.orange => copy.share.inkOrange,
+  };
+
+  /// The story at full size (1080 × 1920), as a PNG.
   Future<File> _render() async {
     final boundary =
-        _keys[_current]!.currentContext!.findRenderObject()!
-            as RenderRepaintBoundary;
-    final image = await boundary.toImage(
-      pixelRatio: 1080 / ShareCard.size.width,
-    );
+        _picture.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final image = await boundary.toImage(pixelRatio: 1080 / _story.width);
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
     image.dispose();
     final dir = await getTemporaryDirectory();
     final file = File(
-      '${dir.path}/schlift-${widget.workout.id}-${_current.name}.png',
+      '${dir.path}/schlift-${widget.workout.id}-'
+      '${DateTime.now().millisecondsSinceEpoch}.png',
     );
     await file.writeAsBytes(bytes!.buffer.asUint8List(), flush: true);
     return file;
@@ -137,140 +345,55 @@ class _ShareScreenState extends State<ShareScreen> {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final settings = context.watch<SettingsProvider>();
-    final look = ShareLook(
-      weights: _weights,
-      photo: _photo,
-      plateColor: settings.plateColor,
-    );
-    final sticker = _current == ShareTemplate.sticker;
+    final plateColor = context.watch<SettingsProvider>().plateColor;
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(AppIcons.close),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: PageTitle(copy.share.title),
-      ),
+      // Darker than the story's own ground, so its edges show.
+      backgroundColor: t.headingBand,
       body: SafeArea(
-        top: false,
         child: Column(
           children: [
-            const SizedBox(height: 12),
             Expanded(
-              child: PageView.builder(
-                controller: _pages,
-                itemCount: _templates.length,
-                onPageChanged: (i) => setState(() => _at = i),
-                itemBuilder: (context, i) {
-                  final template = _templates[i];
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Center(
-                      child: AspectRatio(
-                        aspectRatio:
-                            ShareCard.size.width / ShareCard.size.height,
-                        child: _Preview(
-                          clear:
-                              template == ShareTemplate.sticker &&
-                              _photo == null,
-                          child: RepaintBoundary(
-                            key: _keys[template],
-                            child: ShareCard(
-                              template: template,
-                              workout: widget.workout,
-                              look: look,
-                            ),
-                          ),
-                        ),
-                      ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                child: Center(
+                  child: AspectRatio(
+                    aspectRatio: _story.width / _story.height,
+                    child: LayoutBuilder(
+                      builder: (context, box) {
+                        _perPixel = _story.width / box.maxWidth;
+                        return _storyView(t, plateColor);
+                      },
                     ),
-                  );
-                },
+                  ),
+                ),
               ),
             ),
-            const SizedBox(height: 14),
-            SizedBox(
-              height: 44,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                children: [
-                  for (var i = 0; i < _templates.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        label: Text(_templates[i].label),
-                        selected: i == _at,
-                        onSelected: (_) => _pages.animateToPage(
-                          i,
-                          duration: const Duration(milliseconds: 280),
-                          curve: Curves.easeOutCubic,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+            _tray(t, plateColor),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 6, 8, 0),
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
               child: Row(
                 children: [
-                  Expanded(
-                    child: Text(
-                      copy.share.showWeights,
-                      style: TextStyle(
-                        fontSize: t.size.bodyLg,
-                        fontWeight: t.weight.medium,
-                        color: t.text,
-                      ),
-                    ),
+                  IconButton.filledTonal(
+                    tooltip: copy.share.camera,
+                    iconSize: 28,
+                    icon: const Icon(AppIcons.camera),
+                    onPressed: () => _pickPhoto(ImageSource.camera),
                   ),
-                  Switch(
-                    value: _weights,
-                    onChanged: (v) => setState(() => _weights = v),
+                  const SizedBox(width: 4),
+                  IconButton.filledTonal(
+                    tooltip: copy.share.gallery,
+                    iconSize: 28,
+                    icon: const Icon(AppIcons.image),
+                    onPressed: () => _pickPhoto(ImageSource.gallery),
+                  ),
+                  const Spacer(),
+                  FilledButton.icon(
+                    key: _shareButton,
+                    icon: const Icon(AppIcons.export),
+                    label: Text(copy.share.send),
+                    onPressed: _busy ? null : _share,
                   ),
                 ],
-              ),
-            ),
-            if (sticker)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        icon: const Icon(AppIcons.camera),
-                        label: Text(
-                          _photo == null
-                              ? copy.share.addPhoto
-                              : copy.share.changePhoto,
-                        ),
-                        onPressed: _pickPhoto,
-                      ),
-                    ),
-                    if (_photo != null) ...[
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () => setState(() => _photo = null),
-                          child: Text(copy.share.clear),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  key: _shareButton,
-                  icon: const Icon(AppIcons.export),
-                  label: Text(copy.share.send),
-                  onPressed: _busy ? null : _share,
-                ),
               ),
             ),
           ],
@@ -278,35 +401,228 @@ class _ShareScreenState extends State<ShareScreen> {
       ),
     );
   }
+
+  /// The story as it will be shared, with the page's own controls over it.
+  Widget _storyView(ThemeSpec t, Color Function(double) plateColor) {
+    final photo = _photo;
+    return ClipRRect(
+      borderRadius: t.brLg,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (_backdrop == Backdrop.clear)
+            CustomPaint(painter: _Checks(t.surfaceHigh, t.hint)),
+          FittedBox(
+            child: SizedBox.fromSize(
+              key: _canvas,
+              size: _story,
+              child: Stack(
+                clipBehavior: Clip.hardEdge,
+                children: [
+                  RepaintBoundary(
+                    key: _picture,
+                    child: SizedBox.fromSize(
+                      size: _story,
+                      child: Stack(
+                        clipBehavior: Clip.hardEdge,
+                        children: [
+                          Positioned.fill(child: _ground(t)),
+                          if (_backdrop == Backdrop.photo && photo != null)
+                            Positioned.fromRect(
+                              rect: _frame.rect(_story),
+                              child: Image.file(photo, fit: BoxFit.cover),
+                            ),
+                          // Drags off the stickers move the photo.
+                          Positioned.fill(
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onScaleStart: (_) {
+                                _photoGrab = _frame;
+                                _photoDragged = Offset.zero;
+                              },
+                              onScaleUpdate: (d) {
+                                final start = _photoGrab;
+                                if (start == null ||
+                                    _backdrop != Backdrop.photo) {
+                                  return;
+                                }
+                                _photoDragged += d.focalPointDelta * _perPixel;
+                                setState(
+                                  () => _frame = start.moved(
+                                    _photoDragged,
+                                    d.scale,
+                                    _story,
+                                  ),
+                                );
+                              },
+                              onScaleEnd: (_) => _photoGrab = null,
+                            ),
+                          ),
+                          for (final s in _stickers) _placed(s, plateColor),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (_grab != null) _binView(t),
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            top: 8,
+            left: 8,
+            child: _RoundButton(
+              icon: AppIcons.close,
+              tooltip: copy.share.close,
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ),
+          Positioned(
+            top: 8,
+            right: 8,
+            child: _RoundButton(
+              icon: AppIcons.palette,
+              tooltip: copy.share.background,
+              onPressed: _nextBackdrop,
+            ),
+          ),
+          if (_stickers.isEmpty)
+            IgnorePointer(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Text(
+                    copy.share.empty,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: t.size.bodyLg, color: t.muted),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _ground(ThemeSpec t) => switch (_backdrop) {
+    Backdrop.ground => ColoredBox(color: t.background),
+    Backdrop.dark => ColoredBox(color: t.text),
+    Backdrop.orange => ColoredBox(color: t.primary),
+    Backdrop.clear || Backdrop.photo => const SizedBox.shrink(),
+  };
+
+  Widget _placed(PlacedSticker s, Color Function(double) plateColor) =>
+      Positioned(
+        key: ValueKey(s.id),
+        left: s.at.dx,
+        top: s.at.dy,
+        child: FractionalTranslation(
+          translation: const Offset(-0.5, -0.5),
+          child: Transform.rotate(
+            angle: s.angle,
+            child: Transform.scale(
+              scale: s.scale,
+              child: GestureDetector(
+                onTap: () => _options(s),
+                onScaleStart: (_) => _grabStart(s),
+                onScaleUpdate: _grabMove,
+                onScaleEnd: (_) => _grabEnd(),
+                child: Opacity(
+                  opacity: identical(_grab?.sticker, s) && _overBin ? 0.4 : 1,
+                  child: Sticker(
+                    kind: s.kind,
+                    workout: widget.workout,
+                    ink: s.ink,
+                    weights: s.weights,
+                    plateColor: plateColor,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+  Widget _binView(ThemeSpec t) => Positioned(
+    left: _bin.dx - 26,
+    top: _bin.dy - 26,
+    child: AnimatedScale(
+      scale: _overBin ? 1.3 : 1,
+      duration: const Duration(milliseconds: 120),
+      child: Container(
+        width: 52,
+        height: 52,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: _overBin ? t.error : t.scrim,
+          border: Border.all(color: t.onPrimary, width: 2),
+        ),
+        child: Icon(AppIcons.delete, color: t.onPrimary),
+      ),
+    ),
+  );
+
+  Widget _tray(ThemeSpec t, Color Function(double) plateColor) => SizedBox(
+    height: 104,
+    child: ListView.separated(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.all(12),
+      itemCount: _kinds.length,
+      separatorBuilder: (_, _) => const SizedBox(width: 8),
+      itemBuilder: (context, i) {
+        final kind = _kinds[i];
+        return Tooltip(
+          message: kind.label,
+          child: Material(
+            color: t.panel,
+            borderRadius: t.brMd,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => _add(kind),
+              child: SizedBox(
+                width: 80,
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: FittedBox(
+                    child: Sticker(
+                      kind: kind,
+                      workout: widget.workout,
+                      ink: kind.inked ? StickerInk.dark : StickerInk.paper,
+                      plateColor: plateColor,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    ),
+  );
 }
 
-/// A card shrunk to fit the page, its corners rounded and lifted off it;
-/// a see-through one shows the checks a see-through picture is shown on.
-class _Preview extends StatelessWidget {
-  final Widget child;
-  final bool clear;
-  const _Preview({required this.child, required this.clear});
+/// A control laid over the story: round, dark, light icon.
+class _RoundButton extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+  const _RoundButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: t.brLg,
-        boxShadow: [
-          BoxShadow(color: t.scrim, blurRadius: 18, spreadRadius: -6),
-        ],
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      style: IconButton.styleFrom(
+        backgroundColor: t.scrim,
+        foregroundColor: t.onPrimary,
       ),
-      child: ClipRRect(
-        borderRadius: t.brLg,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (clear) CustomPaint(painter: _Checks(t.surfaceHigh, t.hint)),
-            FittedBox(child: child),
-          ],
-        ),
-      ),
+      icon: Icon(icon),
     );
   }
 }

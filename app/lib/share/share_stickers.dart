@@ -1,0 +1,1024 @@
+/// The share stickers: a finished workout in pieces (its best set, its
+/// numbers, a receipt, the muscles it trained, who came) that the share
+/// page lays over a photo, a colour or nothing, each in the app's own type.
+/// Everything is laid out in the units of one [StoryCanvas.size] story,
+/// saved at three times it (1080 × 1920).
+library;
+
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../gen/copy.dart';
+import '../gen/workout/v1/settings.pb.dart';
+import '../logic/plate_calculator.dart';
+import '../logic/session_state.dart';
+import '../logic/weight_units.dart';
+import '../theme/theme_spec.dart';
+import '../widgets/plate_visualization.dart';
+import 'share_workout.dart';
+
+class StoryCanvas {
+  /// The story every sticker is placed on.
+  static const size = Size(360, 640);
+}
+
+/// The kinds of sticker, in the order the tray offers them.
+enum StickerKind {
+  wordmark,
+  bestSet,
+  barbell,
+  stats,
+  title,
+  record,
+  together,
+  numbers,
+  heart,
+  muscles,
+  receipt,
+}
+
+extension StickerKindName on StickerKind {
+  String get label => switch (this) {
+    StickerKind.wordmark => copy.share.wordmark,
+    StickerKind.bestSet => copy.share.bestSet,
+    StickerKind.barbell => copy.share.barbell,
+    StickerKind.stats => copy.share.stats,
+    StickerKind.title => copy.share.workout,
+    StickerKind.record => copy.share.recordChip,
+    StickerKind.together => copy.share.together,
+    StickerKind.numbers => copy.share.numbers,
+    StickerKind.heart => copy.share.heartRate,
+    StickerKind.muscles => copy.share.muscles,
+    StickerKind.receipt => copy.share.receipt,
+  };
+
+  /// Whether it shows a weight, so it has a choice to hide them.
+  bool get weighs => switch (this) {
+    StickerKind.bestSet ||
+    StickerKind.stats ||
+    StickerKind.record ||
+    StickerKind.numbers ||
+    StickerKind.receipt => true,
+    _ => false,
+  };
+
+  /// Whether it can be drawn in each [StickerInk]: the receipt is its own
+  /// paper and the barbell its plates' own colours.
+  bool get inked => this != StickerKind.receipt && this != StickerKind.barbell;
+}
+
+/// The stickers [w] has something for.
+List<StickerKind> stickersFor(ShareWorkout w) => [
+  for (final k in StickerKind.values)
+    if (switch (k) {
+      StickerKind.barbell => w.highlight?.lift.barbell ?? false,
+      StickerKind.record => w.highlight != null,
+      StickerKind.together => w.friends.isNotEmpty,
+      StickerKind.heart => w.bpm.length > 1,
+      StickerKind.muscles => w.muscles.isNotEmpty,
+      _ => true,
+    })
+      k,
+];
+
+/// How a sticker is coloured: bare light letters (for photos and dark
+/// grounds), bare dark ones, or on a panel of its own.
+enum StickerInk { light, dark, paper, orange }
+
+/// What a backdrop is.
+enum Backdrop { ground, dark, orange, clear, photo }
+
+extension BackdropInk on Backdrop {
+  /// The ink a bare sticker reads best in over this.
+  StickerInk get ink => switch (this) {
+    Backdrop.ground => StickerInk.dark,
+    _ => StickerInk.light,
+  };
+}
+
+/// One sticker as placed: where its centre is (story units), how big and
+/// turned, and how it's drawn.
+class PlacedSticker {
+  final int id;
+  final StickerKind kind;
+  StickerInk ink;
+  bool weights;
+  Offset at;
+  double scale;
+  double angle;
+
+  PlacedSticker({
+    required this.id,
+    required this.kind,
+    required this.ink,
+    required this.at,
+    this.weights = true,
+    this.scale = 1,
+    this.angle = 0,
+  });
+}
+
+/// The stickers a story opens with: the mark, the best set and the
+/// numbers, and who came when someone did.
+List<PlacedSticker> openingStickers(ShareWorkout w, StickerInk ink) {
+  var id = 0;
+  PlacedSticker at(StickerKind kind, double x, double y, {double scale = 1}) =>
+      PlacedSticker(
+        id: id++,
+        kind: kind,
+        ink: kind.inked ? ink : StickerInk.paper,
+        at: Offset(x, y),
+        scale: scale,
+      );
+  final has = stickersFor(w).toSet();
+  if (has.contains(StickerKind.together)) {
+    return [
+      at(StickerKind.wordmark, 110, 96),
+      at(StickerKind.together, 180, 212, scale: 0.85),
+      at(StickerKind.bestSet, 180, 384, scale: 0.8),
+      at(StickerKind.stats, 180, 568),
+    ];
+  }
+  return [
+    at(StickerKind.wordmark, 110, 96),
+    at(StickerKind.bestSet, 180, 250),
+    if (has.contains(StickerKind.barbell)) at(StickerKind.barbell, 180, 425),
+    at(StickerKind.stats, 180, 560),
+  ];
+}
+
+/// The colours one ink paints with.
+class _Ink {
+  final Color fg;
+  final Color quiet;
+  final Color accent;
+  final Color heart;
+  final Color? panel;
+  final List<Shadow>? shadows;
+
+  const _Ink({
+    required this.fg,
+    required this.quiet,
+    required this.accent,
+    required this.heart,
+    this.panel,
+    this.shadows,
+  });
+
+  factory _Ink.of(ThemeSpec t, StickerInk ink) => switch (ink) {
+    StickerInk.light => _Ink(
+      fg: t.onPrimary,
+      quiet: t.onPrimary,
+      accent: t.onPrimary,
+      heart: t.onPrimary,
+      shadows: [Shadow(color: t.scrim, blurRadius: 10)],
+    ),
+    StickerInk.dark => _Ink(
+      fg: t.text,
+      quiet: t.muted,
+      accent: t.primary,
+      heart: t.heart,
+    ),
+    StickerInk.paper => _Ink(
+      fg: t.text,
+      quiet: t.muted,
+      accent: t.primary,
+      heart: t.heart,
+      panel: t.panel,
+    ),
+    StickerInk.orange => _Ink(
+      fg: t.onPrimary,
+      quiet: t.onPrimary,
+      accent: t.onPrimary,
+      heart: t.onPrimary,
+      panel: t.primary,
+    ),
+  };
+}
+
+/// One sticker, at its own size in story units.
+class Sticker extends StatelessWidget {
+  final StickerKind kind;
+  final ShareWorkout workout;
+  final StickerInk ink;
+  final bool weights;
+  final Color Function(double plate) plateColor;
+
+  const Sticker({
+    super.key,
+    required this.kind,
+    required this.workout,
+    required this.ink,
+    required this.plateColor,
+    this.weights = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final i = _Ink.of(t, ink);
+    final w = workout;
+    final body = switch (kind) {
+      StickerKind.wordmark => _wordmark(t, i),
+      StickerKind.bestSet => _bestSet(t, i, w, weights),
+      StickerKind.barbell => _barbell(w, plateColor),
+      StickerKind.stats => _stats(t, i, w, weights),
+      StickerKind.title => _titled(t, i, w),
+      StickerKind.record => _record(t, i, w, weights),
+      StickerKind.together => _together(t, i, w),
+      StickerKind.numbers => _numbers(t, i, w, weights),
+      StickerKind.heart => _heart(t, i, w),
+      StickerKind.muscles => _muscles(t, i, w),
+      StickerKind.receipt => _Receipt(w, weights),
+    };
+    final panel = kind.inked ? i.panel : null;
+    // The phone's text size is for reading the app, not for a picture.
+    return MediaQuery.withNoTextScaling(
+      child: Material(
+        type: MaterialType.transparency,
+        child: panel == null
+            ? body
+            : DecoratedBox(
+                decoration: BoxDecoration(color: panel, borderRadius: t.brLg),
+                child: Padding(
+                  padding:
+                      kind == StickerKind.wordmark || kind == StickerKind.record
+                      ? const EdgeInsets.symmetric(horizontal: 14, vertical: 8)
+                      : const EdgeInsets.all(18),
+                  child: body,
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+// ─── Words and figures ─────────────────────────────────────────────────
+
+String _weight(double lb, WeightUnit unit) => formatWeight(lb, unit);
+String _unit(WeightUnit unit) => weightUnitSuffix(unit);
+String _volumeFigure(ShareWorkout w) =>
+    _grouped(displayWeightFromPounds(w.volumeLb, w.unit).round());
+String _volume(ShareWorkout w) => '${_volumeFigure(w)} ${_unit(w.unit)}';
+String _time(ShareWorkout w) => formatDurationSummary(w.durationMs ~/ 1000);
+
+/// 7350 → "7,350".
+String _grouped(int n) {
+  final s = n.abs().toString();
+  final out = StringBuffer(n < 0 ? '-' : '');
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) out.write(',');
+    out.write(s[i]);
+  }
+  return out.toString();
+}
+
+/// "Mon 7 Dec".
+String _date(DateTime d) {
+  final days = copy.share.weekdays.split(' ');
+  final months = copy.share.months.split(' ');
+  return '${days[(d.weekday - 1) % days.length]} ${d.day} '
+      '${months[(d.month - 1) % months.length]}';
+}
+
+/// "Sam", "Sam and Alex", "Sam, Alex and Jo".
+String _names(List<String> names) {
+  if (names.length < 2) return names.join();
+  return '${names.take(names.length - 1).join(', ')} '
+      '${copy.share.and} ${names.last}';
+}
+
+String _subtitle(ShareWorkout w) {
+  final parts = [_date(w.startedAt), _time(w)];
+  if (w.friends.isNotEmpty) {
+    parts.add(copy.share.withNames.replaceAll('{names}', _names(w.friends)));
+  }
+  return parts.join(' · ');
+}
+
+String _title(ShareWorkout w) =>
+    w.name.isNotEmpty ? w.name : copy.summary.title;
+
+/// A figure as big as its box lets it be.
+Widget _big(ThemeSpec t, String text, _Ink i, {required double box}) =>
+    SizedBox(
+      height: box,
+      child: FittedBox(
+        fit: BoxFit.contain,
+        alignment: Alignment.centerLeft,
+        child: Text(
+          text,
+          style: t.mono(
+            TextStyle(
+              fontSize: t.size.giant,
+              fontWeight: t.weight.medium,
+              color: i.fg,
+              height: 1,
+              shadows: i.shadows,
+            ),
+          ),
+        ),
+      ),
+    );
+
+/// A label over its figure.
+Widget _stat(ThemeSpec t, _Ink i, String label, String value) => Column(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: t.size.small,
+        color: i.quiet,
+        shadows: i.shadows,
+      ),
+    ),
+    FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text(
+        value,
+        style: t.mono(
+          TextStyle(
+            fontSize: t.size.titleLg,
+            fontWeight: t.weight.medium,
+            color: i.fg,
+            shadows: i.shadows,
+          ),
+        ),
+      ),
+    ),
+  ],
+);
+
+// ─── The stickers ──────────────────────────────────────────────────────
+
+Widget _wordmark(ThemeSpec t, _Ink i) => Text(
+  'SCHLIFT',
+  style: t.wordmark(
+    TextStyle(fontSize: t.size.titleLg, color: i.fg, shadows: i.shadows),
+  ),
+);
+
+Widget _bestSet(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
+  final h = w.highlight;
+  final String kicker, figure, unit;
+  if (h == null) {
+    kicker = weights ? copy.share.volume : copy.share.sets;
+    figure = weights ? _volumeFigure(w) : '${w.sets}';
+    unit = weights ? _unit(w.unit) : copy.share.setsUnit;
+  } else if (!weights) {
+    kicker = h.lift.name;
+    figure = '${h.lift.reps}';
+    unit = copy.share.repsUnit;
+  } else {
+    kicker =
+        '${h.record ? copy.share.record : copy.share.topSet} · ${h.lift.name}';
+    figure = _weight(h.lift.topWeightLb, w.unit);
+    unit = '${_unit(w.unit)} × ${h.lift.topReps}';
+  }
+  return SizedBox(
+    width: 280,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          kicker,
+          maxLines: 2,
+          style: TextStyle(
+            fontSize: t.size.title,
+            fontWeight: t.weight.bold,
+            color: h?.record ?? false ? i.accent : i.fg,
+            height: 1.15,
+            shadows: i.shadows,
+          ),
+        ),
+        const SizedBox(height: 6),
+        _big(t, figure, i, box: 130),
+        Text.rich(
+          t.figuresIn(
+            unit,
+            TextStyle(
+              fontSize: t.size.headline,
+              color: i.fg,
+              shadows: i.shadows,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+Widget _barbell(ShareWorkout w, Color Function(double) plateColor) {
+  final h = w.highlight;
+  final plates = h == null
+      ? const <double>[]
+      : calcPlatesPerSide(
+          displayWeightFromPounds(h.lift.topWeightLb, w.unit),
+          w.unit,
+        );
+  return SizedBox(
+    width: 300,
+    height: 110,
+    child: FittedBox(
+      child: BigBarbell(
+        plates: plates,
+        colorOf: plateColor,
+        heaviest: standardPlates(w.unit).first,
+      ),
+    ),
+  );
+}
+
+Widget _stats(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
+  final avg = w.avgBpm;
+  final stats = [
+    if (weights)
+      (copy.share.volume, _volume(w))
+    else
+      (copy.share.sets, '${w.sets}'),
+    (copy.share.time, _time(w)),
+    if (avg != null)
+      (copy.share.avgBpm, '$avg')
+    else
+      (copy.share.reps, '${w.reps}'),
+  ];
+  return SizedBox(
+    width: 304,
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (label, value) in stats)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(right: 10),
+              child: _stat(t, i, label, value),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+Widget _titled(ThemeSpec t, _Ink i, ShareWorkout w) => SizedBox(
+  width: 280,
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(
+        _title(w),
+        maxLines: 2,
+        style: TextStyle(
+          fontSize: t.size.headlineLg,
+          fontWeight: t.weight.heavy,
+          color: i.fg,
+          height: 1.05,
+          shadows: i.shadows,
+        ),
+      ),
+      const SizedBox(height: 4),
+      Text.rich(
+        t.figuresIn(
+          _subtitle(w),
+          TextStyle(fontSize: t.size.body, color: i.quiet, shadows: i.shadows),
+        ),
+        maxLines: 2,
+      ),
+    ],
+  ),
+);
+
+Widget _record(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
+  final h = w.highlight!;
+  final kicker = h.record ? copy.share.record : copy.share.topSet;
+  final text = weights
+      ? '$kicker · ${h.lift.name} ${_weight(h.lift.topWeightLb, w.unit)} × ${h.lift.topReps}'
+      : '$kicker · ${h.lift.name}';
+  return Text.rich(
+    t.figuresIn(
+      text,
+      TextStyle(
+        fontSize: t.size.bodyLg,
+        fontWeight: t.weight.bold,
+        color: i.panel == null ? i.accent : i.fg,
+        shadows: i.shadows,
+      ),
+    ),
+  );
+}
+
+Widget _together(ThemeSpec t, _Ink i, ShareWorkout w) {
+  final names = w.friends.take(4).toList();
+  return SizedBox(
+    width: 280,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          copy.share.together,
+          style: TextStyle(
+            fontSize: t.size.title,
+            fontWeight: t.weight.bold,
+            color: i.accent,
+            shadows: i.shadows,
+          ),
+        ),
+        for (final name in names)
+          SizedBox(
+            height: names.length > 2 ? 48 : 72,
+            width: double.infinity,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                name,
+                style: TextStyle(
+                  fontSize: t.size.giant * 1.4,
+                  fontWeight: t.weight.heavy,
+                  color: i.fg,
+                  height: 1,
+                  shadows: i.shadows,
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+Widget _numbers(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
+  Widget row(String label, String figure, String unit) => Padding(
+    padding: const EdgeInsets.only(bottom: 6),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: t.size.body,
+            color: i.quiet,
+            shadows: i.shadows,
+          ),
+        ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Flexible(child: _big(t, figure, i, box: 46)),
+            if (unit.isNotEmpty) ...[
+              const SizedBox(width: 8),
+              Text(
+                unit,
+                style: t.mono(
+                  TextStyle(
+                    fontSize: t.size.title,
+                    color: i.quiet,
+                    shadows: i.shadows,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
+    ),
+  );
+  return SizedBox(
+    width: 230,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        row(copy.share.time, '${w.durationMs ~/ 60000}', copy.share.minutes),
+        if (weights)
+          row(copy.share.volume, _volumeFigure(w), _unit(w.unit))
+        else
+          row(copy.share.reps, '${w.reps}', ''),
+        row(copy.share.sets, '${w.sets}', ''),
+        if (w.kcal > 0) row(copy.share.kcal, '${w.kcal.round()}', ''),
+      ],
+    ),
+  );
+}
+
+Widget _heart(ThemeSpec t, _Ink i, ShareWorkout w) => SizedBox(
+  width: 280,
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text.rich(
+        t.figuresIn(
+          '${copy.share.avgHr} ${w.avgBpm} · ${copy.share.maxHr} ${w.maxBpm}',
+          TextStyle(fontSize: t.size.body, color: i.quiet, shadows: i.shadows),
+        ),
+      ),
+      const SizedBox(height: 8),
+      SizedBox(
+        height: 56,
+        width: double.infinity,
+        child: CustomPaint(painter: _HeartLine(w.bpm, i.heart)),
+      ),
+    ],
+  ),
+);
+
+Widget _muscles(ThemeSpec t, _Ink i, ShareWorkout w) {
+  final shown = w.muscles.take(6).toList();
+  final most = shown.isEmpty ? 1.0 : shown.first.$2;
+  String sets(double s) => s % 1 == 0 ? '${s.toInt()}' : s.toStringAsFixed(1);
+  return SizedBox(
+    width: 260,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          copy.share.musclesWorked,
+          style: TextStyle(
+            fontSize: t.size.title,
+            fontWeight: t.weight.heavy,
+            color: i.fg,
+            shadows: i.shadows,
+          ),
+        ),
+        const SizedBox(height: 10),
+        for (final (name, s) in shown)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: t.size.bodyLg,
+                          fontWeight: t.weight.bold,
+                          color: i.fg,
+                          shadows: i.shadows,
+                        ),
+                      ),
+                    ),
+                    Text.rich(
+                      t.figuresIn(
+                        '${sets(s)} ${copy.share.setsUnit}',
+                        TextStyle(
+                          fontSize: t.size.small,
+                          color: i.quiet,
+                          shadows: i.shadows,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                ClipRRect(
+                  borderRadius: t.brXs,
+                  child: SizedBox(
+                    height: 7,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ColoredBox(color: i.quiet.withValues(alpha: 0.3)),
+                        FractionallySizedBox(
+                          alignment: Alignment.centerLeft,
+                          widthFactor: (s / most).clamp(0.04, 1.0),
+                          child: ColoredBox(color: i.accent),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// The heart rate as one line across its box.
+class _HeartLine extends CustomPainter {
+  final List<int> bpm;
+  final Color color;
+
+  _HeartLine(this.bpm, this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (bpm.length < 2) return;
+    // Down to a point every few pixels, so the line reads as a shape.
+    final n = math.min(bpm.length, (size.width / 4).floor().clamp(2, 400));
+    final points = [
+      for (var i = 0; i < n; i++) bpm[(i * (bpm.length - 1) / (n - 1)).round()],
+    ];
+    final lo = points.reduce(math.min).toDouble();
+    final hi = points.reduce(math.max).toDouble();
+    final span = math.max(hi - lo, 10);
+    final path = Path();
+    for (var i = 0; i < n; i++) {
+      final x = size.width * i / (n - 1);
+      final y = size.height - (points[i] - lo) / span * size.height;
+      i == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_HeartLine old) => old.bpm != bpm || old.color != color;
+}
+
+// ─── Receipt: the workout rung up, on its own paper ───────────────────
+
+class _Receipt extends StatelessWidget {
+  final ShareWorkout w;
+  final bool weights;
+  const _Receipt(this.w, this.weights);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final ink = t.text;
+    final style = TextStyle(fontSize: t.size.body, color: ink, height: 1.35);
+    final quiet = style.copyWith(color: t.muted, fontSize: t.size.small);
+    const shown = 6;
+    Widget line(String left, String right, {bool strong = false}) {
+      final s = strong
+          ? style.copyWith(fontWeight: t.weight.bold, fontSize: t.size.subtitle)
+          : style;
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Expanded(
+            child: Text(
+              left,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: s,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(right, style: t.mono(s)),
+        ],
+      );
+    }
+
+    final avg = w.avgBpm;
+    final h = w.highlight;
+    return Container(
+      width: 280,
+      decoration: BoxDecoration(
+        boxShadow: [BoxShadow(color: t.scrim, blurRadius: 18)],
+      ),
+      child: ClipPath(
+        clipper: _TornEdge(),
+        child: ColoredBox(
+          color: t.panel,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'SCHLIFT',
+                  style: t.wordmark(
+                    TextStyle(fontSize: t.size.titleLg, color: ink),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  _title(w),
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: style.copyWith(fontWeight: t.weight.bold),
+                ),
+                Text.rich(
+                  t.figuresIn(_subtitle(w), quiet),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                ),
+                _Dashes(ink),
+                for (final l in w.lifts.take(shown)) ...[
+                  line(
+                    l.name,
+                    weights
+                        ? _grouped(
+                            displayWeightFromPounds(l.volumeLb, w.unit).round(),
+                          )
+                        : '${l.reps}',
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text.rich(
+                      t.figuresIn(
+                        weights && l.topWeightLb > 0
+                            ? '${l.sets} × ${l.topReps} @ ${_weight(l.topWeightLb, w.unit)}'
+                            : '${l.sets} × ${l.topReps}',
+                        quiet,
+                      ),
+                    ),
+                  ),
+                ],
+                if (w.lifts.length > shown)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text.rich(
+                      t.figuresIn('+ ${w.lifts.length - shown}', quiet),
+                    ),
+                  ),
+                _Dashes(ink),
+                if (weights)
+                  line(
+                    '${copy.share.total} ${_unit(w.unit)}',
+                    _volumeFigure(w),
+                    strong: true,
+                  )
+                else
+                  line(copy.share.reps, '${w.reps}', strong: true),
+                line(copy.share.sets, '${w.sets}'),
+                line(copy.share.time, _time(w)),
+                if (avg != null) line(copy.share.avgHr, '$avg'),
+                if (h != null && h.record)
+                  line(
+                    '${copy.share.record} · ${h.lift.name}',
+                    weights
+                        ? '${_weight(h.lift.topWeightLb, w.unit)}×${h.lift.topReps}'
+                        : '${h.lift.topReps} ${copy.share.repsUnit}',
+                  ),
+                _Dashes(ink),
+                Text(copy.share.thanks, style: quiet),
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 36,
+                  width: double.infinity,
+                  child: CustomPaint(painter: _Barcode(w.id, ink)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Dashes extends StatelessWidget {
+  final Color color;
+  const _Dashes(this.color);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 10),
+    child: SizedBox(
+      height: 1.5,
+      width: double.infinity,
+      child: CustomPaint(painter: _DashPainter(color)),
+    ),
+  );
+}
+
+class _DashPainter extends CustomPainter {
+  final Color color;
+  _DashPainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = size.height;
+    for (var x = 0.0; x < size.width; x += 7) {
+      canvas.drawLine(
+        Offset(x, size.height / 2),
+        Offset(math.min(x + 4, size.width), size.height / 2),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashPainter old) => old.color != color;
+}
+
+/// Bars from the workout's id: each workout its own, the same every time.
+class _Barcode extends CustomPainter {
+  final String seed;
+  final Color color;
+  _Barcode(this.seed, this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    var s = seed.codeUnits.fold(7, (a, c) => (a * 31 + c) & 0x7fffffff) | 1;
+    int next() => s = (s * 16807) % 2147483647;
+    final paint = Paint()..color = color;
+    var x = 0.0;
+    while (x < size.width) {
+      final w = 1.0 + next() % 3;
+      if (next() % 3 != 0) {
+        canvas.drawRect(Rect.fromLTWH(x, 0, w, size.height), paint);
+      }
+      x += w + 1 + next() % 2;
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Barcode old) => old.seed != seed || old.color != color;
+}
+
+/// Paper torn off the till: a zigzag along the bottom.
+class _TornEdge extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    const tooth = 8.0;
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width, size.height - tooth);
+    var x = size.width;
+    var down = true;
+    while (x > 0) {
+      x = math.max(0, x - tooth);
+      path.lineTo(x, down ? size.height : size.height - tooth);
+      down = !down;
+    }
+    return path..close();
+  }
+
+  @override
+  bool shouldReclip(_TornEdge old) => false;
+}
+
+/// How a photo of a given shape sits on a story: covering it at [zoom]
+/// (1 is just covering), its centre moved by [offset] (story units).
+/// Always covers the story, however far it's dragged.
+class PhotoFrame {
+  final Offset offset;
+  final double zoom;
+
+  /// The photo's width over its height; 0 until it's known.
+  final double aspect;
+
+  static const maxZoom = 4.0;
+
+  const PhotoFrame({this.offset = Offset.zero, this.zoom = 1, this.aspect = 0});
+
+  /// Where the photo is drawn on a story of [story] size.
+  Rect rect(Size story) {
+    if (aspect <= 0) return Offset.zero & story;
+    final cover = aspect > story.width / story.height
+        ? Size(story.height * aspect, story.height)
+        : Size(story.width, story.width / aspect);
+    final size = cover * zoom;
+    final dx = offset.dx.clamp(
+      -(size.width - story.width) / 2,
+      (size.width - story.width) / 2,
+    );
+    final dy = offset.dy.clamp(
+      -(size.height - story.height) / 2,
+      (size.height - story.height) / 2,
+    );
+    return Rect.fromCenter(
+      center: story.center(Offset.zero) + Offset(dx, dy),
+      width: size.width,
+      height: size.height,
+    );
+  }
+
+  /// Moved by [delta] and zoomed by [scale], kept covering [story].
+  PhotoFrame moved(Offset delta, double scale, Size story) {
+    final next = PhotoFrame(
+      offset: offset + delta,
+      zoom: (zoom * scale).clamp(1.0, maxZoom),
+      aspect: aspect,
+    );
+    final r = next.rect(story);
+    return PhotoFrame(
+      offset: r.center - story.center(Offset.zero),
+      zoom: next.zoom,
+      aspect: aspect,
+    );
+  }
+}

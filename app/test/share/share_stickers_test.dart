@@ -1,6 +1,6 @@
-/// The share cards: what a finished workout becomes on each, and each
-/// drawn at its full size (goldens under goldens/, to look at), which also
-/// fails on any overflow.
+/// The share stickers: what a finished workout becomes on them, each
+/// drawn in every ink (which fails on any overflow), and a sheet of them
+/// and the story the page opens on (goldens under goldens/, to look at).
 library;
 
 import 'dart:math' as math;
@@ -12,7 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:schlift/gen/workout/v1/settings.pb.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/logic/exercises.dart';
-import 'package:schlift/share/share_cards.dart';
+import 'package:schlift/share/share_stickers.dart';
 import 'package:schlift/share/share_workout.dart';
 import 'package:schlift/theme/app_theme.dart';
 
@@ -205,55 +205,148 @@ void main() {
     expect(none.record, isFalse);
   });
 
-  test('the cards offered lead with what the workout has', () {
-    expect(templatesFor(_workout()).first, ShareTemplate.together);
+  test('the stickers offered are the ones the workout has', () {
+    expect(stickersFor(_workout()), StickerKind.values);
+    final alone = stickersFor(_workout(friends: const []));
+    expect(alone, isNot(contains(StickerKind.together)));
+    expect(alone, contains(StickerKind.barbell));
+  });
+
+  test('a story opens with the mark, the best set and the numbers', () {
+    final kinds = openingStickers(
+      _workout(friends: const []),
+      StickerInk.dark,
+    ).map((s) => s.kind);
+    expect(kinds, [
+      StickerKind.wordmark,
+      StickerKind.bestSet,
+      StickerKind.barbell,
+      StickerKind.stats,
+    ]);
     expect(
-      templatesFor(_workout(friends: const [])),
-      isNot(contains(ShareTemplate.together)),
+      openingStickers(_workout(), StickerInk.dark).map((s) => s.kind),
+      contains(StickerKind.together),
     );
   });
 
-  for (final template in ShareTemplate.values) {
+  test('a photo always covers the story, however far it is dragged', () {
+    const story = StoryCanvas.size;
+    // Wider than the story: it fills the height and slides sideways.
+    var frame = const PhotoFrame(aspect: 4 / 3);
+    frame = frame.moved(const Offset(-5000, 5000), 1, story);
+    final r = frame.rect(story);
+    expect(r.height, story.height);
+    expect(r.right, story.width);
+    expect(r.top, 0);
+    // Zoomed past the limit: held at it.
+    frame = frame.moved(Offset.zero, 100, story);
+    expect(frame.zoom, PhotoFrame.maxZoom);
+  });
+
+  Color plate(double p) =>
+      p >= 45 ? const Color(0xFF1F4FD1) : const Color(0xFFD99A00);
+
+  Future<void> pumpWithFonts(WidgetTester tester, Widget child) async {
+    await tester.pumpWidget(MaterialApp(theme: AppTheme.theme, home: child));
+    // The bundled fonts, loaded, then laid out again with them (the test
+    // binding hears no fonts-changed message to do it).
+    await tester.runAsync(GoogleFonts.pendingFonts);
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(app);
+    await tester.pumpAndSettle();
+  }
+
+  for (final ink in StickerInk.values) {
     for (final weights in [true, false]) {
-      testWidgets('the ${template.name} card${weights ? '' : ', no weights'}', (
-        tester,
-      ) async {
-        tester.view.physicalSize = const Size(1080, 1920);
-        tester.view.devicePixelRatio = 3;
-        addTearDown(tester.view.reset);
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: AppTheme.theme,
-            home: Center(
-              child: RepaintBoundary(
-                child: ShareCard(
-                  template: template,
-                  workout: _workout(),
-                  look: ShareLook(
-                    weights: weights,
-                    plateColor: (p) => p >= 45
-                        ? const Color(0xFF1F4FD1)
-                        : const Color(0xFFD99A00),
+      testWidgets(
+        'every sticker in ${ink.name}${weights ? '' : ', no weights'}',
+        (tester) async {
+          tester.view.physicalSize = const Size(1440, 3600);
+          tester.view.devicePixelRatio = 2;
+          addTearDown(tester.view.reset);
+          await pumpWithFonts(
+            tester,
+            RepaintBoundary(
+              key: const Key('sheet'),
+              child: Material(
+                color: ink == StickerInk.light
+                    ? const Color(0xFF333333)
+                    : const Color(0xFFDBDAD2),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Wrap(
+                    spacing: 16,
+                    runSpacing: 16,
+                    children: [
+                      for (final kind in StickerKind.values)
+                        Sticker(
+                          kind: kind,
+                          workout: _workout(),
+                          ink: ink,
+                          weights: weights,
+                          plateColor: plate,
+                        ),
+                    ],
                   ),
                 ),
               ),
             ),
-          ),
-        );
-        // The bundled fonts, loaded, then the card laid out again with them
-        // (the test binding hears no fonts-changed message to do it).
-        await tester.runAsync(GoogleFonts.pendingFonts);
-        final card = tester.widget<MaterialApp>(find.byType(MaterialApp));
-        await tester.pumpWidget(const SizedBox());
-        await tester.pumpWidget(card);
-        await tester.pumpAndSettle();
-        if (weights) {
-          await expectLater(
-            find.byType(ShareCard),
-            matchesGoldenFile('goldens/share_${template.name}.png'),
           );
-        }
-      });
+          if (weights && ink == StickerInk.dark) {
+            await expectLater(
+              find.byKey(const Key('sheet')),
+              matchesGoldenFile('goldens/stickers.png'),
+            );
+          }
+        },
+      );
     }
   }
+
+  testWidgets('the story a workout opens on', (tester) async {
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final w = _workout();
+    await pumpWithFonts(
+      tester,
+      Center(
+        child: RepaintBoundary(
+          key: const Key('story'),
+          child: SizedBox.fromSize(
+            size: StoryCanvas.size,
+            child: ColoredBox(
+              color: const Color(0xFFDBDAD2),
+              child: Stack(
+                children: [
+                  for (final s in openingStickers(w, StickerInk.dark))
+                    Positioned(
+                      left: s.at.dx,
+                      top: s.at.dy,
+                      child: FractionalTranslation(
+                        translation: const Offset(-0.5, -0.5),
+                        child: Transform.scale(
+                          scale: s.scale,
+                          child: Sticker(
+                            kind: s.kind,
+                            workout: w,
+                            ink: s.ink,
+                            plateColor: plate,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await expectLater(
+      find.byKey(const Key('story')),
+      matchesGoldenFile('goldens/story.png'),
+    );
+  });
 }
