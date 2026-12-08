@@ -8,3 +8,4 @@
 - The set log is tighter: each set is one line, the lift and which set it was together, with its circle at the far right.
 - On the share page, the pills card can line up left, centre or right, and the numbers-up-the-edge card's heart rate switch now draws your heart rate along the top, with Schlift under it.
 - The heart rate share card can hide its numbers, leaving just the line; the edge card no longer picks out one lift; the receipt ends with a thank you under its barcode.
+- The menu's lifting, resting and yapping times read as hours and minutes (37:50h) and always fit on one line.

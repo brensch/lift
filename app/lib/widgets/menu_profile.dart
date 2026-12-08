@@ -296,7 +296,8 @@ class _MenuLifetimeState extends State<MenuLifetime> {
             (copy.workout.resting, totals?.resting ?? 0, t.resting),
             (copy.workout.yapping, totals?.yapping ?? 0, t.yapping),
           ],
-          format: formatDurationSummary,
+          // A lifetime in few letters: "37:50h".
+          format: formatHoursMinutes,
         ),
       ],
     );

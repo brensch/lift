@@ -30,7 +30,8 @@ List<int> wholePercents(List<int> seconds) {
 /// Lifting, resting and yapping as one thick bar from edge to edge of the
 /// screen, each part as long as its share. Over it, from the left in the
 /// same order, each part's name, percent and time in its colour, a
-/// comfortable gap apart; the whole at the right. The workout clock's, a
+/// comfortable gap apart, on one line however narrow; the whole at the
+/// right. The workout clock's, a
 /// workout's summary and the menu's lifetime totals.
 class SplitBar extends StatelessWidget {
   /// Each part's name, seconds and colour.
@@ -69,24 +70,30 @@ class SplitBar extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
+              // One line always: too long for the width, it shrinks to fit
+              // rather than wrapping under itself.
               Expanded(
-                child: Wrap(
-                  spacing: 22,
-                  runSpacing: 6,
-                  children: [
-                    for (var i = 0; i < shown.length; i++)
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(shown[i].$1, style: name(shown[i].$3)),
-                          Text(
-                            '${percents[i]}% ${format(shown[i].$2)}',
-                            style: figure.copyWith(color: shown[i].$3),
-                          ),
-                        ],
-                      ),
-                  ],
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.bottomLeft,
+                  child: Row(
+                    spacing: 22,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      for (var i = 0; i < shown.length; i++)
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(shown[i].$1, style: name(shown[i].$3)),
+                            Text(
+                              '${percents[i]}% ${format(shown[i].$2)}',
+                              style: figure.copyWith(color: shown[i].$3),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
                 ),
               ),
               if (workout != null)
