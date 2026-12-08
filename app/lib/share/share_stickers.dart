@@ -89,20 +89,6 @@ List<StickerKind> stickersFor(ShareWorkout w) => [
 /// grounds), bare dark ones, or on a panel of its own.
 enum StickerInk { light, dark, paper, orange }
 
-/// Where a card's sticker sits in the story.
-enum StickerPlace { top, middle, bottom }
-
-/// How big a card's sticker is drawn.
-enum StickerSize { small, medium, large }
-
-extension StickerSizeScale on StickerSize {
-  double get scale => switch (this) {
-    StickerSize.small => 0.75,
-    StickerSize.medium => 1,
-    StickerSize.large => 1.2,
-  };
-}
-
 /// How one card draws its sticker: the options its settings change.
 class CardStyle {
   final StickerInk ink;
@@ -111,30 +97,19 @@ class CardStyle {
   /// The lift a one-lift sticker shows ([ShareLift.exercise]); null for
   /// the workout's own highlight.
   final String? lift;
-  final StickerPlace place;
-  final StickerSize size;
 
   const CardStyle({
     this.ink = StickerInk.light,
     this.weights = true,
     this.lift,
-    this.place = StickerPlace.middle,
-    this.size = StickerSize.medium,
   });
 
-  CardStyle copyWith({
-    StickerInk? ink,
-    bool? weights,
-    String? lift,
-    StickerPlace? place,
-    StickerSize? size,
-  }) => CardStyle(
-    ink: ink ?? this.ink,
-    weights: weights ?? this.weights,
-    lift: lift ?? this.lift,
-    place: place ?? this.place,
-    size: size ?? this.size,
-  );
+  CardStyle copyWith({StickerInk? ink, bool? weights, String? lift}) =>
+      CardStyle(
+        ink: ink ?? this.ink,
+        weights: weights ?? this.weights,
+        lift: lift ?? this.lift,
+      );
 }
 
 extension StickerChoices on StickerKind {

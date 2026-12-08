@@ -2,7 +2,7 @@
 /// card for each sticker the workout has, each a see-through story with
 /// that one sticker on it, to save or copy and lay over a photo in the
 /// story app itself. Each card has its own options (colour, which lift,
-/// weights shown, where it sits and how big). Saved, copied or shared,
+/// weights shown). Saved, copied or shared,
 /// the picked card is drawn at 1080 × 1920 with nothing behind it.
 library;
 
@@ -396,11 +396,6 @@ class _StoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ink = kind.inked ? style.ink : StickerInk.paper;
-    final place = switch (style.place) {
-      StickerPlace.top => Alignment.topCenter,
-      StickerPlace.middle => Alignment.center,
-      StickerPlace.bottom => Alignment.bottomCenter,
-    };
     final mark = Sticker(
       kind: StickerKind.wordmark,
       workout: workout,
@@ -419,40 +414,36 @@ class _StoryCard extends StatelessWidget {
       weights: style.weights,
       plateColor: plateColor,
     );
+    // In the middle: it's a sticker, put where it goes in the story app.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 72, 24, 72),
-      child: Align(
-        alignment: place,
-        child: Transform.scale(
-          scale: style.size.scale,
-          alignment: place,
-          // Never wider than the story.
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: kind.marked
-                ? sticker
-                // The mark as part of the sticker, as Strava's is: a
-                // heading over one that reads from the left, centred under
-                // one that stands in the middle.
-                : kind.markBelow
-                ? Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      sticker,
-                      const SizedBox(height: 14),
-                      SizedBox(height: 34, child: FittedBox(child: mark)),
-                    ],
-                  )
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(height: 42, child: FittedBox(child: mark)),
-                      const SizedBox(height: 12),
-                      sticker,
-                    ],
-                  ),
-          ),
+      padding: const EdgeInsets.all(24),
+      child: Center(
+        // Never wider than the story.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: kind.marked
+              ? sticker
+              // The mark as part of the sticker, as Strava's is: a
+              // heading over one that reads from the left, centred under
+              // one that stands in the middle.
+              : kind.markBelow
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    sticker,
+                    const SizedBox(height: 14),
+                    SizedBox(height: 34, child: FittedBox(child: mark)),
+                  ],
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(height: 42, child: FittedBox(child: mark)),
+                    const SizedBox(height: 12),
+                    sticker,
+                  ],
+                ),
         ),
       ),
     );
@@ -569,28 +560,6 @@ class _OptionsState extends State<_Options> {
                 },
               ),
             ],
-            _heading(t, copy.share.position),
-            _chips(
-              StickerPlace.values,
-              _style.place,
-              (p) => switch (p) {
-                StickerPlace.top => copy.share.top,
-                StickerPlace.middle => copy.share.middle,
-                StickerPlace.bottom => copy.share.bottom,
-              },
-              (p) => _set(_style.copyWith(place: p)),
-            ),
-            _heading(t, copy.share.size),
-            _chips(
-              StickerSize.values,
-              _style.size,
-              (s) => switch (s) {
-                StickerSize.small => copy.share.small,
-                StickerSize.medium => copy.share.medium,
-                StickerSize.large => copy.share.large,
-              },
-              (s) => _set(_style.copyWith(size: s)),
-            ),
             if (kind.weighs)
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,

@@ -1028,14 +1028,6 @@ share:
   options: Options
   colour: Colour
   lift: Lift
-  position: Position
-  top: Top
-  middle: Middle
-  bottom: Bottom
-  size: Size
-  small: Small
-  medium: Medium
-  large: Large
   # The buttons under the cards, for the one picked.
   save: Save
   saved: Saved to your photos
