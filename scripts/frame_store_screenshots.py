@@ -138,9 +138,10 @@ def _caption(w: int, h: int, title: str, subtitle: str = "") -> tuple[str, str, 
   font-size: {sub_px}px; line-height: 1.3; color: {TEXT}; margin-top: {int(16 * u)}px;
 }}"""
     sub = f'<div class="sub">{_esc(subtitle)}</div>' if subtitle else ""
+    # A line break in the title is one on the slide.
+    heading = _esc(title).replace("\n", "<br>")
     html = (
-        f'<div class="band"></div><div class="caption"><h1 class="title">{_esc(title).replace(chr(10), "<br>")}</h1>'
-        f"{sub}</div>"
+        f'<div class="band"></div><div class="caption"><h1 class="title">{heading}</h1>{sub}</div>'
     )
     room = top + int(px * _title_lines(title, px, width)) + int(60 * u)
     if subtitle:
@@ -266,6 +267,7 @@ def words_html(target: Target, slide: dict) -> str:
     band_h = int(h * 0.2)
     sub_px = int(40 * u)
     edge = max(1, int(2 * u))
+
     # A word between tildes (~Yapping.~) is struck through.
     def word(i: int, x: str) -> str:
         struck = len(x) > 2 and x.startswith("~") and x.endswith("~")
@@ -289,7 +291,11 @@ def words_html(target: Target, slide: dict) -> str:
   line-height: 1.0; letter-spacing: -0.03em; white-space: nowrap;
 }}
 .word.last {{ color: {SIGNAL}; }}
-.word.struck {{ text-decoration: line-through; text-decoration-thickness: {max(2, px // 12)}px; }}
+.word.struck {{ position: relative; align-self: flex-start; }}
+.word.struck::after {{
+  content: ""; position: absolute; left: -0.04em; right: -0.04em; top: 0.5em;
+  height: {max(2, px // 12)}px; background: currentColor;
+}}
 .mark {{
   position: absolute; left: 0; right: 0; bottom: 0; height: {band_h}px;
   display: flex; align-items: center; justify-content: center;
