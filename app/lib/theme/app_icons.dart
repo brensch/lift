@@ -88,12 +88,6 @@ abstract final class AppIcons {
     fontPackage: _package,
   );
 
-  /// Phosphor `plugs-connected`.
-  static const connected = IconData(
-    0xeb5a,
-    fontFamily: _family,
-    fontPackage: _package,
-  );
 
   /// Phosphor `check`.
   static const check = IconData(

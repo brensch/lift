@@ -643,8 +643,6 @@ impl Stream {
             Change::JoinRequests => self.send_requests().await,
             Change::Membership | Change::Session => self.send_session().await,
             Change::SignedOut => self.ensure_signed_in().await.map(Ok),
-            // Told on its own topic, never a user's.
-            Change::Finished { .. } => Ok(Ok(())),
         }
     }
 

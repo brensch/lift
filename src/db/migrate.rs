@@ -16,7 +16,7 @@ use sha2::{Digest, Sha256};
 use sqlx::{Pool, Sqlite};
 
 /// The version [BASELINE] and the steps below bring a database to.
-const LATEST: i64 = 18;
+const LATEST: i64 = 19;
 
 /// The oldest version a step here starts from.
 const OLDEST: i64 = 13;
@@ -78,6 +78,14 @@ pub(super) async fn migrate(pool: &Pool<Sqlite>) -> DbResult<()> {
         let mut tx = pool.begin().await?;
         sqlx::raw_sql(V18).execute(&mut *tx).await?;
         sqlx::query("PRAGMA user_version = 18")
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+    }
+    if version < 19 {
+        let mut tx = pool.begin().await?;
+        sqlx::raw_sql(V19).execute(&mut *tx).await?;
+        sqlx::query("PRAGMA user_version = 19")
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
@@ -195,6 +203,13 @@ CREATE TABLE connection_uploads (
     updated_at_ms INTEGER NOT NULL,
     PRIMARY KEY (user_id, service, workout_id)
 );
+"#;
+
+/// The connected apps gone: Strava wants a paid subscription for its API,
+/// and intervals.icu alone wasn't worth keeping. Their tokens go with them.
+const V19: &str = r#"
+DROP TABLE connection_uploads;
+DROP TABLE connections;
 "#;
 
 /// A new database, at [LATEST].
@@ -452,36 +467,6 @@ CREATE TABLE friend_alerts (
     PRIMARY KEY (user_id, friend_id, kind)
 );
 CREATE INDEX friend_alerts_friend ON friend_alerts(friend_id, kind);
-
--- The training apps a person sends their workouts to (`connect`):
--- 'strava' (signed in with Strava; its tokens, refreshed as they run out)
--- or 'intervals' (intervals.icu: their athlete id and API key, in
--- access_token). Only workouts that end after connected_at_ms are sent.
-CREATE TABLE connections (
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    service TEXT NOT NULL,
-    athlete_id TEXT NOT NULL,
-    athlete_name TEXT NOT NULL DEFAULT '',
-    access_token TEXT NOT NULL,
-    refresh_token TEXT NOT NULL DEFAULT '',
-    expires_at INTEGER NOT NULL DEFAULT 0,
-    connected_at_ms INTEGER NOT NULL,
-    PRIMARY KEY (user_id, service)
-);
-
--- Each workout sent to each service: 'done' (remote_id is its activity
--- there) or 'failed' (error says why; tried again until attempts runs out).
-CREATE TABLE connection_uploads (
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    service TEXT NOT NULL,
-    workout_id TEXT NOT NULL,
-    state TEXT NOT NULL,
-    remote_id TEXT NOT NULL DEFAULT '',
-    error TEXT NOT NULL DEFAULT '',
-    attempts INTEGER NOT NULL DEFAULT 0,
-    updated_at_ms INTEGER NOT NULL,
-    PRIMARY KEY (user_id, service, workout_id)
-);
 "#;
 
 #[cfg(test)]
