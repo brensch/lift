@@ -107,6 +107,50 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// The Edit sheet: the user's workouts and the library.
+  /// The saved workouts (out of the rotation) and a blank one, in a sheet:
+  /// the one tapped is picked.
+  Future<void> _pickSaved(List<WorkoutTemplate> saved) async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      routeSettings: const RouteSettings(name: 'sheet/saved-workouts'),
+      useRootNavigator: true,
+      isScrollControlled: true,
+      builder: (sheet) => SafeArea(
+        child: SingleChildScrollView(
+          child: FlatSection(
+            label: copy.library.reservesHeading,
+            onEdit: () {
+              Navigator.pop(sheet);
+              _editTemplates();
+            },
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final template in saved)
+                  TemplateChip(
+                    template: template,
+                    selected: template.id == _selectedTemplateId,
+                    recommended: false,
+                    onTap: () => Navigator.pop(sheet, template.id),
+                  ),
+                _ActionChip(
+                  icon: AppIcons.lightning,
+                  label: copy.home.emptyChip,
+                  selected: _selectedTemplateId == _emptyWorkoutId,
+                  onTap: () => Navigator.pop(sheet, _emptyWorkoutId),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (picked != null && mounted) {
+      setState(() => _selectedTemplateId = picked);
+    }
+  }
+
   /// The muscles: which are tracked and the weekly volume each aims for.
   /// Home's week is counted again on the way back.
   Future<void> _editMuscles() async {
@@ -256,17 +300,23 @@ class _HomeScreenState extends State<HomeScreen> {
                   for (final template in templates)
                     if (template.inRotation) chip(template),
                 ],
-                reserves: [
-                  for (final template in templates)
-                    if (!template.inRotation) chip(template),
-                  _ActionChip(
-                    icon: AppIcons.lightning,
-                    label: copy.home.emptyChip,
-                    selected: emptySelected,
-                    onTap: () =>
-                        setState(() => _selectedTemplateId = _emptyWorkoutId),
-                  ),
-                ],
+                // The rest (the saved workouts and a blank one) behind one
+                // chip at the end, named for the one picked from them.
+                other: _ActionChip(
+                  icon: AppIcons.expandDown,
+                  label: emptySelected
+                      ? copy.home.emptyChip
+                      : selected != null && !selected.inRotation
+                      ? selected.name
+                      : copy.home.otherChip,
+                  selected:
+                      emptySelected ||
+                      (selected != null && !selected.inRotation),
+                  onTap: () => _pickSaved([
+                    for (final template in templates)
+                      if (!template.inRotation) template,
+                  ]),
+                ),
               ),
             ),
             if (emptySelected)
@@ -338,18 +388,20 @@ class HomeHeader extends StatelessWidget {
 /// empty rotation says how to fill it.
 class _TemplateChips extends StatelessWidget {
   final List<Widget> rotation;
-  final List<Widget> reserves;
+
+  /// The chip that opens the saved workouts, after the rotation's.
+  final Widget other;
 
   /// What others suggested, waiting: a section of its own above the
   /// rotation, only while there's any.
   final List<Widget> suggested;
 
-  /// The rotation's and the reserves' pencil: the workouts, to manage.
+  /// The rotation's pencil: the workouts, to manage.
   final VoidCallback onEdit;
 
   const _TemplateChips({
     required this.rotation,
-    required this.reserves,
+    required this.other,
     required this.onEdit,
     this.suggested = const [],
   });
@@ -369,16 +421,18 @@ class _TemplateChips extends StatelessWidget {
           label: l.rotationHeading,
           onEdit: onEdit,
           child: rotation.isEmpty
-              ? Text(
-                  l.rotationEmptyHome,
-                  style: TextStyle(fontSize: t.size.body, color: t.muted),
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l.rotationEmptyHome,
+                      style: TextStyle(fontSize: t.size.body, color: t.muted),
+                    ),
+                    const SizedBox(height: 8),
+                    other,
+                  ],
                 )
-              : wrap(rotation),
-        ),
-        FlatSection(
-          label: l.reservesHeading,
-          onEdit: onEdit,
-          child: wrap(reserves),
+              : wrap([...rotation, other]),
         ),
       ],
     );

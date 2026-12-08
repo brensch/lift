@@ -37,9 +37,9 @@ library:
   add_workout: Add workout
   sheet_title: Your workouts
   # The groups, on Home's chips and in the sheet: the rotation (what the
-  # suggestion picks from) and the reserves (saved, never suggested).
+  # suggestion picks from) and the saved workouts (never suggested).
   rotation_heading: Rotation
-  reserves_heading: Reserves
+  reserves_heading: Saved workouts
   # Under each heading in the Manage sheet.
   rotation_description: Current workouts that the app will cycle through according to your programme
   reserves_description: In case you want to sneak a cheeky butt sesh, keep it here ready to choose.
@@ -52,7 +52,7 @@ library:
   add_to_plan: Add to the rotation
   # A row on the Manage page and the title of its page: ready-made
   # rotations. Using one makes its workouts the rotation and moves the rest
-  # to the reserves. Placeholders.
+  # to the saved workouts. Placeholders.
   plans_heading: Ready-made plans
   # A ready-made plan whose workouts are the rotation already.
   plan_current: Current
@@ -68,15 +68,15 @@ library:
   empty: The library is empty. Someone deleted the internet.
 
 # The rotation: the workouts the suggestion picks from. The rest are
-# reserves, on Home in their own group and never suggested. {…} are
+# saved workouts, on Home behind the Other chip and never suggested. {…} are
 # substituted by the code. All placeholder copy.
 rotation:
   # The template editor's switch, and the line under it.
   switch_label: In the rotation
-  switch_hint: The suggestion picks from these. Off, it's a reserve.
+  switch_hint: The suggestion picks from these. Off, it's a saved workout.
   # Home card menu.
   add: Move to rotation
-  remove: Move to reserves
+  remove: Move to saved workouts
   # Home, under the suggested workout's name: the (at most two) muscles
   # most behind. {muscles} is "chest 2/10" or "chest 2/10 and back 0/10".
   rested_one: "{muscles} this week, rested"
@@ -957,6 +957,8 @@ home:
   this_week: Muscles worked, last 7 days
   # The freestyle workout: its chip, and its card.
   empty_chip: Blank workout
+  # The last chip in the rotation: opens the saved workouts. Placeholder.
+  other_chip: Other
   empty_title: "Don't tell me what to do"
   empty_body: I'll add exercises as I go.
   # The card menu, on a workout of your own.
