@@ -18,6 +18,7 @@ import '../../theme/app_icons.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/heart_rate/heart_rate_chart.dart';
 import '../../widgets/set_log.dart';
+import '../completed_workout_screen.dart' show CompletedWorkoutData;
 import 'workout_clock_page.dart';
 import 'workout_panels.dart';
 
@@ -151,6 +152,80 @@ class WorkoutHeartPage extends StatelessWidget {
                     // may be closed while the last readings are on the
                     // chart): beside the reading, as its icon alone.
                     headerAction: const OpenWatchButton(compact: true),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+/// A finished workout's log, opened from its summary with the workout it
+/// already holds: every set it did and its notes, as the live log has them,
+/// to read.
+class PastWorkoutLogPage extends StatelessWidget {
+  final CompletedWorkoutData? loaded;
+
+  const PastWorkoutLogPage({super.key, required this.loaded});
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    final response = loaded?.response;
+    final workout = response?.workout;
+    return Scaffold(
+      appBar: AppBar(title: PageTitle(copy.workoutPage.tabLog)),
+      body: SafeArea(
+        top: false,
+        child: SetLog(
+          proposedSets: response?.proposedSets ?? const [],
+          completedSets: response?.completedSets ?? const [],
+          onDelete: null,
+          workoutOwnerEmojis: {
+            if (workout != null)
+              workout.id: normalizedProfileEmoji(auth.profileEmoji),
+          },
+          notes: workout?.notes ?? const [],
+          stickyHeader: true,
+        ),
+      ),
+    );
+  }
+}
+
+/// A finished workout's heart rate, opened from its summary: the whole
+/// chart, to pan and zoom, with where each set and rest fell.
+class PastWorkoutHeartPage extends StatelessWidget {
+  final CompletedWorkoutData? loaded;
+
+  const PastWorkoutHeartPage({super.key, required this.loaded});
+
+  @override
+  Widget build(BuildContext context) {
+    final data = loaded;
+    final workout = data?.response.workout;
+    return Scaffold(
+      appBar: AppBar(title: PageTitle(copy.workoutPage.tabHeart)),
+      body: SafeArea(
+        top: false,
+        child: data == null || workout == null || data.heartRate.isEmpty
+            ? const Center(child: NoHeartRateMonitor())
+            : ListView(
+                physics: const ClampingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(0, 16, 0, 24),
+                children: [
+                  HeartRateChart(
+                    heartRateSamples: data.heartRate,
+                    completedSets: [
+                      for (final c in data.response.completedSets)
+                        if (c.workoutId == workout.id) c,
+                    ],
+                    workoutStartedAtMs: workout.startedAtMs,
+                    now: DateTime.fromMillisecondsSinceEpoch(
+                      workout.endedAtMs.toInt(),
+                    ),
+                    followLiveClock: false,
+                    inset: 16,
                   ),
                 ],
               ),

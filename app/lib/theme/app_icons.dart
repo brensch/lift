@@ -305,6 +305,13 @@ abstract final class AppIcons {
     fontPackage: _package,
   );
 
+  /// Phosphor `arrowUpRight`: a line that opens a page of its own.
+  static const goTo = IconData(
+    0xe092,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
   /// Phosphor `arrowSquareOut`.
   static const openExternal = IconData(
     0xe5de,

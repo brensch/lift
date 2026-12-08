@@ -30,6 +30,7 @@ import '../widgets/template_offer_section.dart';
 import '../theme/theme_spec.dart';
 import '../theme/app_icons.dart';
 import '../gen/copy.dart';
+import 'exercise_detail_screen.dart';
 import 'open_loaded.dart';
 
 /// What a workout's summary shows: the workout and its heart rate.
@@ -289,34 +290,38 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
           // A pixel on top: room for the Session band's top line.
           padding: const EdgeInsets.only(top: 1, bottom: 24),
           children: [
-            // The time and where it went.
+            // The time and where it went: opens the log of every set.
             FlatSection(
               flush: true,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SplitBar(
-                    parts: [
-                      (
-                        copy.workout.lifting,
-                        summary.liftingSeconds,
-                        context.tokens.lifting,
-                      ),
-                      (
-                        copy.workout.resting,
-                        summary.restingSeconds,
-                        context.tokens.resting,
-                      ),
-                      (
-                        copy.workout.yapping,
-                        summary.yappingSeconds,
-                        context.tokens.yapping,
-                      ),
-                    ],
-                    format: formatDurationSummary,
-                    total: (copy.summary.duration, summary.durationLabel),
-                  ),
-                ],
+              child: InkWell(
+                onTap: _openLog,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SplitBar(
+                      parts: [
+                        (
+                          copy.workout.lifting,
+                          summary.liftingSeconds,
+                          context.tokens.lifting,
+                        ),
+                        (
+                          copy.workout.resting,
+                          summary.restingSeconds,
+                          context.tokens.resting,
+                        ),
+                        (
+                          copy.workout.yapping,
+                          summary.yappingSeconds,
+                          context.tokens.yapping,
+                        ),
+                      ],
+                      format: formatDurationSummary,
+                      total: (copy.summary.duration, summary.durationLabel),
+                      trailing: const _GoTo(),
+                    ),
+                  ],
+                ),
               ),
             ),
             if (_templateOffer case final offer?)
@@ -328,45 +333,51 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
             // The totals in a line, ruled off from the lifts under it;
             // then each lift in a line: its sets as they went, at its
             // weight.
-            Container(
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: context.tokens.hairline),
-                ),
-              ),
-              padding: const EdgeInsets.fromLTRB(
-                FlatSection.margin,
-                14,
-                FlatSection.margin,
-                14,
-              ),
-              // A dumbbell, then the totals: matching the heart over its
-              // figures.
-              child: Row(
-                children: [
-                  DumbbellIcon(
-                    size: context.tokens.size.bodyLg,
-                    color: context.tokens.text,
+            InkWell(
+              onTap: _openLog,
+              child: Container(
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(color: context.tokens.hairline),
                   ),
-                  const SizedBox(width: 6),
-                  Text(
-                    [
-                      '${copy.summary.total} ${summary.volumeLabel}',
-                      copy.summary.setsCount.replaceAll(
-                        '{n}',
-                        '${summary.workingSets}',
-                      ),
-                      summary.caloriesLabel,
-                    ].join(' · '),
-                    style: context.tokens.mono(
-                      TextStyle(
-                        fontSize: context.tokens.size.bodyLg,
-                        fontWeight: context.tokens.weight.bold,
-                        color: context.tokens.text,
+                ),
+                padding: const EdgeInsets.fromLTRB(
+                  FlatSection.margin,
+                  14,
+                  FlatSection.margin,
+                  14,
+                ),
+                // A dumbbell, then the totals: matching the heart over its
+                // figures.
+                child: Row(
+                  children: [
+                    DumbbellIcon(
+                      size: context.tokens.size.bodyLg,
+                      color: context.tokens.text,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        [
+                          '${copy.summary.total} ${summary.volumeLabel}',
+                          copy.summary.setsCount.replaceAll(
+                            '{n}',
+                            '${summary.workingSets}',
+                          ),
+                          summary.caloriesLabel,
+                        ].join(' · '),
+                        style: context.tokens.mono(
+                          TextStyle(
+                            fontSize: context.tokens.size.bodyLg,
+                            fontWeight: context.tokens.weight.bold,
+                            color: context.tokens.text,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                    const _GoTo(),
+                  ],
+                ),
               ),
             ),
             LiftLines(
@@ -375,22 +386,28 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
                   if (lift.done.isNotEmpty) lift,
               ],
               unit: unit,
+              // Each lift opens its progress.
+              onTap: (lift) => openExercise(context, lift.exercise),
             ),
             if (hasHeartRateChart)
               FlatSection(
                 flush: true,
                 // The plot nearly edge to edge; its figures' grid all of it,
-                // ending the section.
-                child: HeartRateChart(
-                  heartRateSamples: _heartRateSamples,
-                  completedSets: ownCompletedSets,
-                  workoutStartedAtMs: workout.startedAtMs,
-                  now: chartNow,
-                  followLiveClock: false,
-                  plotHeight: 100,
-                  inset: 8,
-                  closeGrid: false,
-                  quiet: true,
+                // ending the section. A tap anywhere opens the full chart.
+                child: InkWell(
+                  onTap: _openHeart,
+                  child: HeartRateChart(
+                    heartRateSamples: _heartRateSamples,
+                    completedSets: ownCompletedSets,
+                    workoutStartedAtMs: workout.startedAtMs,
+                    now: chartNow,
+                    followLiveClock: false,
+                    plotHeight: 100,
+                    inset: 8,
+                    closeGrid: false,
+                    quiet: true,
+                    headerAction: const _GoTo(),
+                  ),
                 ),
               ),
             // Who came, when someone did.
@@ -419,6 +436,17 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
       ),
     );
   }
+
+  /// What this page holds, for the pages it opens: read already.
+  CompletedWorkoutData get _data =>
+      (response: _response, heartRate: _heartRateSamples);
+
+  /// Every set this workout did and its notes, as the live log has them.
+  void _openLog() => context.push('/workout/${_workout!.id}/log', extra: _data);
+
+  /// The whole heart-rate chart, to pan and zoom.
+  void _openHeart() =>
+      context.push('/workout/${_workout!.id}/heart', extra: _data);
 
   /// The share page, with this workout's cards.
   GetWorkoutResponse get _response => GetWorkoutResponse()
@@ -541,6 +569,18 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
       context.go('/');
     }
   }
+}
+
+/// At the end of a line that opens a page of its own.
+class _GoTo extends StatelessWidget {
+  const _GoTo();
+
+  @override
+  Widget build(BuildContext context) => Icon(
+    AppIcons.goTo,
+    size: context.tokens.size.bodyLg,
+    color: context.tokens.muted,
+  );
 }
 
 /// Thin formatting view over the core's [WorkoutSummary]. The numbers are

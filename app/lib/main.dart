@@ -425,6 +425,18 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
               builder: (_, __) => const WorkoutHeartPage(),
             ),
             _route(
+              path: '/workout/:id/log',
+              builder: (_, state) => PastWorkoutLogPage(
+                loaded: loadedAs<CompletedWorkoutData>(state),
+              ),
+            ),
+            _route(
+              path: '/workout/:id/heart',
+              builder: (_, state) => PastWorkoutHeartPage(
+                loaded: loadedAs<CompletedWorkoutData>(state),
+              ),
+            ),
+            _route(
               path: '/workout/:id/completed',
               builder: (_, state) => CompletedWorkoutScreen(
                 workoutId: state.pathParameters['id']!,

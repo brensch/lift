@@ -35,6 +35,10 @@ class LiftLinesLook {
   /// The weight at the end of each line.
   final bool weights;
 
+  /// The most the circles grow to fill a line with room to spare (a card
+  /// fills its width; the page keeps them at their size).
+  final double most;
+
   const LiftLinesLook({
     this.ink,
     this.onInk,
@@ -44,6 +48,7 @@ class LiftLinesLook {
     this.pad = 16,
     this.vertical = 12,
     this.weights = true,
+    this.most = 1,
   });
 }
 
@@ -54,11 +59,15 @@ class LiftLines extends StatelessWidget {
   final WeightUnit unit;
   final LiftLinesLook look;
 
+  /// A lift tapped (its progress, on the summary); none on a card.
+  final void Function(ShareLift lift)? onTap;
+
   const LiftLines({
     super.key,
     required this.lifts,
     required this.unit,
     this.look = const LiftLinesLook(),
+    this.onTap,
   });
 
   @override
@@ -71,12 +80,23 @@ class LiftLines extends StatelessWidget {
         final scale = LiftLine.scaleFor([
           for (final l in lifts)
             LiftLine.fit(l, unit, constraints.maxWidth, t, scaler, base, look),
-        ]);
+        ], most: look.most);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (final l in lifts)
-              LiftLine(lift: l, unit: unit, scale: scale, look: look),
+              if (onTap case final tap?)
+                InkWell(
+                  onTap: () => tap(l),
+                  child: LiftLine(
+                    lift: l,
+                    unit: unit,
+                    scale: scale,
+                    look: look,
+                  ),
+                )
+              else
+                LiftLine(lift: l, unit: unit, scale: scale, look: look),
           ],
         );
       },
@@ -195,11 +215,11 @@ class LiftLine extends StatelessWidget {
 
   /// The circles' size for a page of lifts that need [fits] each: as big as
   /// every lift that can be on one line, shrunk no further than [_least],
-  /// fits. A lift that can't even then wraps (or goes under its name) and
+  /// fits, and grown no further than [most]. A lift that can't even then wraps (or goes under its name) and
   /// doesn't shrink the rest.
   @visibleForTesting
-  static double scaleFor(Iterable<double> fits) =>
-      fits.where((f) => f >= _least).fold(1.0, math.min);
+  static double scaleFor(Iterable<double> fits, {double most = 1}) =>
+      fits.where((f) => f >= _least).fold(most, math.min);
 
   /// Whether circles [need]ing this much width would take more than two
   /// lines of [room] beside the name: then they go under it instead.
@@ -231,7 +251,10 @@ class LiftLine extends StatelessWidget {
               set.figure,
               style: t.mono(
                 TextStyle(
-                  fontSize: small ? t.size.caption : t.size.small,
+                  // Grown circles, grown figures; shrunk ones scale down.
+                  fontSize:
+                      (small ? t.size.caption : t.size.small) *
+                      math.max(1, scale),
                   fontWeight: t.weight.bold,
                   color: filled ? (look.onInk ?? t.background) : ink,
                 ),

@@ -3,3 +3,5 @@
 - Connect Strava or intervals.icu in Settings → Connected apps, and every workout you finish goes there by itself, as weight training with your sets, time, calories and heart rate. A finished workout's Share page can also save it as a workout file for Garmin Connect or any other app.
 - A finished workout's summary is simpler: how long it took and where the time went in one bar, then the heart rate, then each lift as a line of its sets at its weight.
 - Lifting, resting and yapping are labelled from the left, in order, over their bar, with the total at the right.
+- On a workout's summary, tap the time or the totals to see every set and note, the heart rate to open its full chart, or a lift to see its progress.
+- The full workout share card can leave the warmups off, and its circles grow to fill the room.

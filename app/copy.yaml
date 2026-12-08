@@ -1053,6 +1053,7 @@ share:
   # The barbell's plates in their own colours (the other choice: all one).
   plate_colours: Plate colours
   show_weights: Show weights
+  show_warmups: Show warmups
   close: Close
   # Each card's options.
   options: Options

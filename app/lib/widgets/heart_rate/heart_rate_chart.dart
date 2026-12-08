@@ -42,7 +42,8 @@ class HeartRateChart extends StatefulWidget {
   final double plotHeight;
 
   /// Just the line: no lifting/resting/yapping bands or their legend, and
-  /// the figures in a line (a workout's summary).
+  /// the figures in a line, and still: no panning or zooming (a workout's
+  /// summary, which opens the full chart when tapped).
   final bool quiet;
 
   const HeartRateChart({
@@ -425,6 +426,7 @@ class _HeartRateChartState extends State<HeartRateChart> {
             zones: zones,
             inset: widget.inset,
             compact: true,
+            trailing: widget.headerAction,
           ),
           const SizedBox(height: 8),
         ],
@@ -437,52 +439,59 @@ class _HeartRateChartState extends State<HeartRateChart> {
             height: widget.plotHeight,
             child: LayoutBuilder(
               builder: (context, constraints) => GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onScaleStart: (details) {
-                  _gestureStartWindowStartSec = minX;
-                  _gestureStartWindowSpanSec = maxX - minX;
-                  _gestureStartLocalFocalX = details.localFocalPoint.dx;
-                },
-                onScaleUpdate: (details) {
-                  final width = constraints.maxWidth;
-                  final startStart = _gestureStartWindowStartSec;
-                  final startSpan = _gestureStartWindowSpanSec;
-                  final startFocalX = _gestureStartLocalFocalX;
-                  if (width <= 0 ||
-                      startStart == null ||
-                      startSpan == null ||
-                      startFocalX == null) {
-                    return;
-                  }
+                behavior: widget.quiet
+                    ? HitTestBehavior.deferToChild
+                    : HitTestBehavior.opaque,
+                // A summary's is still: the whole workout, tapped to open
+                // the full one.
+                onScaleStart: widget.quiet
+                    ? null
+                    : (details) {
+                        _gestureStartWindowStartSec = minX;
+                        _gestureStartWindowSpanSec = maxX - minX;
+                        _gestureStartLocalFocalX = details.localFocalPoint.dx;
+                      },
+                onScaleUpdate: widget.quiet
+                    ? null
+                    : (details) {
+                        final width = constraints.maxWidth;
+                        final startStart = _gestureStartWindowStartSec;
+                        final startSpan = _gestureStartWindowSpanSec;
+                        final startFocalX = _gestureStartLocalFocalX;
+                        if (width <= 0 ||
+                            startStart == null ||
+                            startSpan == null ||
+                            startFocalX == null) {
+                          return;
+                        }
 
-                  final clampedScale = details.scale.clamp(0.5, 4.0);
-                  var newSpan = (startSpan / clampedScale).clamp(
-                    minWindowSeconds,
-                    maxWindowSeconds,
-                  );
+                        final clampedScale = details.scale.clamp(0.5, 4.0);
+                        var newSpan = (startSpan / clampedScale).clamp(
+                          minWindowSeconds,
+                          maxWindowSeconds,
+                        );
 
-                  final startFrac = (startFocalX / width).clamp(0.0, 1.0);
-                  final currFrac = (details.localFocalPoint.dx / width).clamp(
-                    0.0,
-                    1.0,
-                  );
-                  final focalTimeAtStart = startStart + startSpan * startFrac;
-                  var newStart = focalTimeAtStart - newSpan * currFrac;
+                        final startFrac = (startFocalX / width).clamp(0.0, 1.0);
+                        final currFrac = (details.localFocalPoint.dx / width)
+                            .clamp(0.0, 1.0);
+                        final focalTimeAtStart =
+                            startStart + startSpan * startFrac;
+                        var newStart = focalTimeAtStart - newSpan * currFrac;
 
-                  final clamped = clampViewport(
-                    startSec: newStart,
-                    spanSec: newSpan,
-                    domainMaxX: domainMaxX,
-                  );
-                  setState(() {
-                    _hasManualViewport = true;
-                    if (widget.followLiveClock) {
-                      _isLiveViewport = false;
-                    }
-                    _manualWindowStartSec = clamped.startSec;
-                    _manualWindowSpanSec = clamped.spanSec;
-                  });
-                },
+                        final clamped = clampViewport(
+                          startSec: newStart,
+                          spanSec: newSpan,
+                          domainMaxX: domainMaxX,
+                        );
+                        setState(() {
+                          _hasManualViewport = true;
+                          if (widget.followLiveClock) {
+                            _isLiveViewport = false;
+                          }
+                          _manualWindowStartSec = clamped.startSec;
+                          _manualWindowSpanSec = clamped.spanSec;
+                        });
+                      },
                 child: LineChart(
                   LineChartData(
                     minX: minX,

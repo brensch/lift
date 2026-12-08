@@ -117,6 +117,22 @@ class ShareLift {
     this.fromMs = 0,
     this.toMs = 0,
   });
+
+  /// The same lift with its warmups left off.
+  ShareLift withoutWarmups() => ShareLift(
+    exercise: exercise,
+    name: name,
+    sets: sets,
+    reps: reps,
+    volumeLb: volumeLb,
+    topWeightLb: topWeightLb,
+    topReps: topReps,
+    barbell: barbell,
+    done: done,
+    group: group,
+    fromMs: fromMs,
+    toMs: toMs,
+  );
 }
 
 /// The set a card puts first: a lift's new best when there is one, its

@@ -26,6 +26,9 @@ class ZoneSummary extends StatelessWidget {
   /// Avg, max and min as one line of small figures, not a grid.
   final bool compact;
 
+  /// At the end of the compact line (a page it opens).
+  final Widget? trailing;
+
   const ZoneSummary({
     super.key,
     required this.samples,
@@ -33,6 +36,7 @@ class ZoneSummary extends StatelessWidget {
     this.inset = 0,
     this.closeGrid = true,
     this.compact = false,
+    this.trailing,
   });
 
   @override
@@ -72,19 +76,22 @@ class ZoneSummary extends StatelessWidget {
                   color: context.tokens.text,
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  copy.summary.heartFigures
-                      .replaceAll('{avg}', '${avg.round()}')
-                      .replaceAll('{max}', '${maxBpm.round()}')
-                      .replaceAll('{min}', '${minBpm.round()}'),
-                  style: context.tokens.mono(
-                    TextStyle(
-                      fontSize: context.tokens.size.body,
-                      fontWeight: context.tokens.weight.bold,
-                      color: context.tokens.text,
+                Expanded(
+                  child: Text(
+                    copy.summary.heartFigures
+                        .replaceAll('{avg}', '${avg.round()}')
+                        .replaceAll('{max}', '${maxBpm.round()}')
+                        .replaceAll('{min}', '${minBpm.round()}'),
+                    style: context.tokens.mono(
+                      TextStyle(
+                        fontSize: context.tokens.size.body,
+                        fontWeight: context.tokens.weight.bold,
+                        color: context.tokens.text,
+                      ),
                     ),
                   ),
                 ),
+                ?trailing,
               ],
             ),
           )

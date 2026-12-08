@@ -157,6 +157,9 @@ class CardStyle {
   /// The records left off ([WorkoutRecord.key]).
   final Set<String> hidden;
 
+  /// The warmups shown, where the sticker has them.
+  final bool warmups;
+
   const CardStyle({
     this.ink = StickerInk.light,
     this.weights = true,
@@ -165,6 +168,7 @@ class CardStyle {
     this.heart = true,
     this.regions = false,
     this.hidden = const {},
+    this.warmups = true,
   });
 
   CardStyle copyWith({
@@ -175,6 +179,7 @@ class CardStyle {
     bool? heart,
     bool? regions,
     Set<String>? hidden,
+    bool? warmups,
   }) => CardStyle(
     ink: ink ?? this.ink,
     weights: weights ?? this.weights,
@@ -183,6 +188,7 @@ class CardStyle {
     heart: heart ?? this.heart,
     regions: regions ?? this.regions,
     hidden: hidden ?? this.hidden,
+    warmups: warmups ?? this.warmups,
   );
 }
 
@@ -290,6 +296,9 @@ class Sticker extends StatelessWidget {
   /// The heart rate's line shaded by the lift being done.
   final bool regions;
 
+  /// The warmups shown, where the sticker has them.
+  final bool warmups;
+
   const Sticker({
     super.key,
     required this.kind,
@@ -300,6 +309,7 @@ class Sticker extends StatelessWidget {
     this.plates = false,
     this.heart = true,
     this.regions = false,
+    this.warmups = true,
   });
 
   @override
@@ -312,7 +322,7 @@ class Sticker extends StatelessWidget {
     final body = switch (kind) {
       StickerKind.wordmark => _wordmark(t, i),
       StickerKind.records => _records(t, i, w, weights),
-      StickerKind.sets => _sets(t, i, w, weights, regions),
+      StickerKind.sets => _sets(t, i, w, weights, regions, warmups),
       StickerKind.badge => _badge(t, i, w, weights),
       StickerKind.pills => _pills(t, i, w, weights),
       StickerKind.edge => _edge(t, i, w, weights),
@@ -730,10 +740,17 @@ Widget _records(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
 /// The whole workout as the summary has it: each lift in a line, its name
 /// at the left, its sets as circles (warmups small) and its weight at the
 /// right; no rules between. The heart rate under it all.
-Widget _sets(ThemeSpec t, _Ink i, ShareWorkout w, bool weights, bool regions) {
+Widget _sets(
+  ThemeSpec t,
+  _Ink i,
+  ShareWorkout w,
+  bool weights,
+  bool regions,
+  bool warmups,
+) {
   final lifts = [
     for (final l in w.lifts)
-      if (l.done.isNotEmpty) l,
+      if (l.done.isNotEmpty) warmups ? l : l.withoutWarmups(),
   ];
   return SizedBox(
     width: 300,
@@ -754,6 +771,9 @@ Widget _sets(ThemeSpec t, _Ink i, ShareWorkout w, bool weights, bool regions) {
             pad: 0,
             vertical: 6,
             weights: weights,
+            // The card's width to fill: fewer circles (warmups off) are
+            // bigger ones.
+            most: 1.5,
           ),
         ),
         // The heart through it all, under the lifts.
