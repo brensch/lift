@@ -1724,6 +1724,11 @@ app_import:
 # are filled in by the code. All placeholder copy.
 next:
   heading: Next workout
+  # The page the arrow on Next workout opens. Placeholders.
+  schedule_title: Schedule
+  why_heading: "Why {workout}"
+  upcoming_heading: Coming up
+  muscles_heading: Your muscles
   due_now: Due now
   # {time} like "7am" or "3:30pm".
   today: "Today, {time}"

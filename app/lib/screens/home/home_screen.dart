@@ -38,6 +38,7 @@ import 'template_editor.dart';
 import 'template_library_sheet.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/next_workout.dart';
+import '../schedule_screen.dart';
 import '../../widgets/dialogs/confirm_dialog.dart';
 import '../../widgets/template_row.dart';
 import '../../theme/app_icons.dart';
@@ -240,6 +241,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   startedAtMs: [
                     for (final at in home.recentStartedAtMs) at.toInt(),
                   ],
+                  onOpen: () => openSchedule(context),
                   laterDueAtMs: [
                     for (final u in home.upcoming.skip(1)) u.dueAtMs.toInt(),
                   ],

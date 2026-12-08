@@ -35,6 +35,10 @@ class FlatSection extends StatelessWidget {
   /// A pencil on the [label]'s band, to change what the section shows.
   final VoidCallback? onEdit;
 
+  /// An arrow on the [label]'s band, and the band to tap: a page of its
+  /// own that says more.
+  final VoidCallback? onOpen;
+
   /// The child runs edge to edge, from right under the [label]'s band to
   /// the divider (a chart, a grid whose vertical lines must meet both),
   /// instead of sitting in the margins.
@@ -46,6 +50,7 @@ class FlatSection extends StatelessWidget {
     required this.child,
     this.flush = false,
     this.onEdit,
+    this.onOpen,
   });
 
   static const double margin = 16;
@@ -60,7 +65,8 @@ class FlatSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (label != null) FlatHeading(label!, onEdit: onEdit),
+          if (label != null)
+            FlatHeading(label!, onEdit: onEdit, onOpen: onOpen),
           Padding(
             padding: flush
                 ? EdgeInsets.zero
@@ -289,12 +295,16 @@ class FlatHeading extends StatelessWidget {
   /// A pencil at the band's right, to change what's under it.
   final VoidCallback? onEdit;
 
-  const FlatHeading(this.text, {super.key, this.onEdit});
+  /// An arrow at the band's right, and the whole band to tap: a page of
+  /// its own.
+  final VoidCallback? onOpen;
+
+  const FlatHeading(this.text, {super.key, this.onEdit, this.onOpen});
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    return Stack(
+    final band = Stack(
       clipBehavior: Clip.none,
       children: [
         Container(
@@ -304,24 +314,34 @@ class FlatHeading extends StatelessWidget {
             color: t.headingBand,
             border: Border(bottom: BorderSide(color: t.hairline)),
           ),
-          child: onEdit == null
+          child: onEdit == null && onOpen == null
               ? SectionLabel(text)
               : Row(
                   children: [
                     Expanded(child: SectionLabel(text)),
                     // The whole band's height to tap, not just the icon.
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: onEdit,
-                      child: Padding(
+                    if (onEdit != null)
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: onEdit,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 24),
+                          child: Icon(
+                            AppIcons.edit,
+                            size: t.size.title,
+                            color: t.muted,
+                          ),
+                        ),
+                      ),
+                    if (onOpen != null)
+                      Padding(
                         padding: const EdgeInsets.only(left: 24),
                         child: Icon(
-                          AppIcons.edit,
+                          AppIcons.goTo,
                           size: t.size.title,
                           color: t.muted,
                         ),
                       ),
-                    ),
                   ],
                 ),
         ),
@@ -336,6 +356,13 @@ class FlatHeading extends StatelessWidget {
         ),
       ],
     );
+    return onOpen == null
+        ? band
+        : GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onOpen,
+            child: band,
+          );
   }
 }
 

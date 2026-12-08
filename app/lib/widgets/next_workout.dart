@@ -32,7 +32,11 @@ class NextWorkoutSection extends StatelessWidget {
     required this.startedAtMs,
     required this.now,
     this.laterDueAtMs = const [],
+    this.onOpen,
   });
+
+  /// The arrow on the heading: the Schedule page.
+  final VoidCallback? onOpen;
 
   static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
@@ -71,6 +75,7 @@ class NextWorkoutSection extends StatelessWidget {
     );
     return FlatSection(
       label: n.heading,
+      onOpen: onOpen,
       flush: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
