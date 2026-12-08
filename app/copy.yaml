@@ -1105,10 +1105,10 @@ summary:
   # maths). Placeholder.
   kcal: "{kcal} kcal"
   # Under the summary's heart rate line.
-  heart_figures: "Avg {avg} · Max {max} · Min {min}"
+  heart_figures: "avg {avg} · max {max} · min {min}"
   trained_with: Trained with
-  # Before the totals' line: "Total 8.1k lb · 15 sets · 289 kcal".
-  total: Total
+  # Before the totals' line: "total 8.1k lb · 15 sets · 289 kcal".
+  total: total
   # The totals' line under the time: "15 sets".
   sets_count: "{n} sets"
   # The button under a just-finished workout's summary: on to home.
