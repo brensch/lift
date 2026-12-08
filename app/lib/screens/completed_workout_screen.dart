@@ -324,23 +324,6 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
                 provider: context.read<WorkoutProvider>(),
                 onDone: () => setState(() => _templateOffer = null),
               ),
-            if (hasHeartRateChart)
-              FlatSection(
-                flush: true,
-                // The plot nearly edge to edge; its figures' grid all of it,
-                // ending the section.
-                child: HeartRateChart(
-                  heartRateSamples: _heartRateSamples,
-                  completedSets: ownCompletedSets,
-                  workoutStartedAtMs: workout.startedAtMs,
-                  now: chartNow,
-                  followLiveClock: false,
-                  plotHeight: 100,
-                  inset: 8,
-                  closeGrid: false,
-                  quiet: true,
-                ),
-              ),
             // The totals in a line, ruled off from the lifts under it;
             // then each lift in a line: its sets as they went, at its
             // weight.
@@ -376,6 +359,23 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
             ),
             for (final lift in _shared(unit).lifts)
               if (lift.done.isNotEmpty) _LiftLine(lift: lift, unit: unit),
+            if (hasHeartRateChart)
+              FlatSection(
+                flush: true,
+                // The plot nearly edge to edge; its figures' grid all of it,
+                // ending the section.
+                child: HeartRateChart(
+                  heartRateSamples: _heartRateSamples,
+                  completedSets: ownCompletedSets,
+                  workoutStartedAtMs: workout.startedAtMs,
+                  now: chartNow,
+                  followLiveClock: false,
+                  plotHeight: 100,
+                  inset: 8,
+                  closeGrid: false,
+                  quiet: true,
+                ),
+              ),
             // Who came, when someone did.
             if (_sessionFriends.isNotEmpty)
               FlatSection(
