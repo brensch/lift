@@ -11,7 +11,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../gen/copy.dart';
 import '../gen/workout/v1/settings.pb.dart';
-import '../logic/plate_calculator.dart';
 import '../logic/session_state.dart';
 import '../logic/weight_units.dart';
 import '../theme/theme_spec.dart';
@@ -453,9 +452,9 @@ Widget _bestSet(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
   );
 }
 
-/// The bar as loaded for the lift's top set, as the plate calculator
-/// draws it: one end with its plates, each side's plates listed beside it,
-/// and the lift and its weight under them.
+/// The bar as loaded for the lift's top set, drawn as the plate
+/// calculator draws it, and the lift and that set under it: its weight
+/// and reps.
 Widget _barbell(
   ThemeSpec t,
   _Ink i,
@@ -465,52 +464,22 @@ Widget _barbell(
 ) {
   final h = w.highlight;
   if (h == null) return const SizedBox.shrink();
-  final plates = calcPlatesPerSide(
-    displayWeightFromPounds(h.lift.topWeightLb, w.unit),
-    w.unit,
-  );
-  final figures = t.mono(
-    TextStyle(
-      fontSize: t.size.title,
-      fontWeight: t.weight.bold,
-      color: i.fg,
-      height: 1.25,
-      shadows: i.shadows,
-    ),
-  );
   return SizedBox(
     width: 300,
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        // The calculator's bar, both ends: loaded as the top set was.
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            HalfBarbell(
-              weightLb: h.lift.topWeightLb,
-              height: 110,
-              solid: coloured ? null : i.fg,
-            ),
-            const SizedBox(width: 18),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final size
-                    in plates.isEmpty
-                        ? [copy.workout.emptyBar]
-                        : platesCounted(plates))
-                  Text(size, style: figures),
-                Text(
-                  copy.plates.eachSide,
-                  style: TextStyle(
-                    fontSize: t.size.small,
-                    color: i.quiet,
-                    shadows: i.shadows,
-                  ),
-                ),
-              ],
-            ),
+            for (final mirrored in [false, true])
+              HalfBarbell(
+                weightLb: h.lift.topWeightLb,
+                height: 110,
+                mirrored: mirrored,
+                solid: coloured ? null : i.fg,
+              ),
           ],
         ),
         const SizedBox(height: 14),
@@ -525,18 +494,19 @@ Widget _barbell(
             shadows: i.shadows,
           ),
         ),
-        if (weights)
-          Text.rich(
-            t.figuresIn(
-              '${_weight(h.lift.topWeightLb, w.unit)} ${_unit(w.unit)}',
-              TextStyle(
-                fontSize: t.size.headline,
-                color: i.fg,
-                shadows: i.shadows,
-              ),
+        Text.rich(
+          t.figuresIn(
+            weights
+                ? '${_weight(h.lift.topWeightLb, w.unit)} ${_unit(w.unit)} × ${h.lift.topReps}'
+                : '${h.lift.topReps} ${copy.share.repsUnit}',
+            TextStyle(
+              fontSize: t.size.headline,
+              color: i.fg,
+              shadows: i.shadows,
             ),
-            textAlign: TextAlign.center,
           ),
+          textAlign: TextAlign.center,
+        ),
       ],
     ),
   );

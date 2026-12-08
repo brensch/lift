@@ -498,10 +498,12 @@ void main() {
       bool coloured() =>
           tester
               .widget<HalfBarbell>(
-                find.descendant(
-                  of: card(StickerKind.barbell),
-                  matching: find.byType(HalfBarbell),
-                ),
+                find
+                    .descendant(
+                      of: card(StickerKind.barbell),
+                      matching: find.byType(HalfBarbell),
+                    )
+                    .first,
               )
               .solid ==
           null;

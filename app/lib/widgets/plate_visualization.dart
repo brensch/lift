@@ -17,12 +17,12 @@ String platesEachSide(double weightLb, WeightUnit unit) {
     unit,
   );
   if (plates.isEmpty) return copy.workout.emptyBar;
-  return '${platesCounted(plates).join(' · ')}  ${copy.plates.eachSide}';
+  return '${_platesCounted(plates).join(' · ')}  ${copy.plates.eachSide}';
 }
 
 /// Each plate size once, heaviest first; one loaded more than once says how
 /// many: "45×2", "35", "5".
-List<String> platesCounted(List<double> plates) {
+List<String> _platesCounted(List<double> plates) {
   final parts = <String>[];
   for (var i = 0; i < plates.length;) {
     var n = 1;
@@ -61,7 +61,7 @@ class PlateSummary extends StatelessWidget {
     );
     var sizes = plates.isEmpty
         ? [copy.workout.emptyBar]
-        : platesCounted(plates);
+        : _platesCounted(plates);
     if (sizes.length > lines) {
       sizes = [...sizes.take(lines - 1), sizes.skip(lines - 1).join(' · ')];
     }
