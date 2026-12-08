@@ -93,23 +93,22 @@ class _ProgramRulesScreenState extends State<ProgramRulesScreen> {
                       _choice('volume', r.nextVolume, r.nextVolumeSub),
                       _choice('sequence', r.nextSequence, r.nextSequenceSub),
                       _choice('schedule', r.nextSchedule, r.nextScheduleSub),
-                      if (_d['next'] == 'schedule')
-                        ..._week()
-                      else
-                        // When the next is due: by the day it's its day.
-                        NumberRow(
-                          label: r.restHours,
-                          value: _d['rest_hours'] as num? ?? 48,
-                          min: 0,
-                          max: 336,
-                          step: 12,
-                          show: (v) => r.restHoursValue.replaceAll(
-                            '{hours}',
-                            '${v.round()}',
-                          ),
-                          onChanged: (v) =>
-                              setState(() => _d['rest_hours'] = v.round()),
+                      if (_d['next'] == 'schedule') ..._week(),
+                      // When the next is due (by schedule, on a day with
+                      // nothing set: the volume rule's fallback).
+                      NumberRow(
+                        label: r.restHours,
+                        value: _d['rest_hours'] as num? ?? 48,
+                        min: 0,
+                        max: 336,
+                        step: 12,
+                        show: (v) => r.restHoursValue.replaceAll(
+                          '{hours}',
+                          '${v.round()}',
                         ),
+                        onChanged: (v) =>
+                            setState(() => _d['rest_hours'] = v.round()),
+                      ),
                       FlatHeading(r.setsHeading),
                       NumberRow(
                         label: r.setsPerLift,

@@ -15,6 +15,7 @@ import 'gen/workout/v1/workout.pb.dart'
         GetProgramResponse,
         PastNote,
         WorkoutWithSummary;
+import 'services/due_reminder.dart';
 import 'services/app_icon.dart' show AppIconChoice;
 import 'services/app_logger.dart';
 import 'services/notification_service.dart';
@@ -97,6 +98,8 @@ void main() async {
   unawaited(AppLogger.instance.attach());
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await NotificationService.init();
+  // Settings shows the due reminder's switch from its first frame.
+  await DueReminder.enabled();
   await PermissionsService.instance.load();
   // Stamp every RPC with the app version for the server's update gate.
   try {

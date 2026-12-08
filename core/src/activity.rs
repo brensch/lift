@@ -1,8 +1,8 @@
 //! A finished workout as other training apps take one: an activity with a
 //! title, its times, calories, heart rate and a description of every lift,
-//! and the same as a TCX file (Strava, intervals.icu, Garmin Connect,
-//! Runalyze and the rest import TCX). The phone shares the file; the server
-//! uploads it to the services a person connected.
+//! and the same as a TCX file (Garmin Connect, Strava's upload, Runalyze
+//! and the rest import TCX). The phone shares the file from a finished
+//! workout's Share page.
 
 use crate::pb::{GetWorkoutResponse, WorkoutHeartRatePoint};
 use crate::weight_units::AppWeightUnit;
@@ -117,6 +117,11 @@ impl Activity {
             .filter(|p| !p.is_empty())
             .collect::<Vec<_>>()
             .join("-");
+        let slug = if slug.is_empty() {
+            "workout".to_string()
+        } else {
+            slug
+        };
         format!("schlift-{}-{slug}.tcx", &iso_time(self.started_at_ms)[..10])
     }
 

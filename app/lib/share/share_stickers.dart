@@ -54,7 +54,7 @@ extension StickerKindName on StickerKind {
   String get label => switch (this) {
     StickerKind.wordmark => copy.share.wordmark,
     StickerKind.records => copy.share.records,
-    StickerKind.sets => copy.share.sets,
+    StickerKind.sets => copy.share.fullWorkout,
     StickerKind.badge => copy.share.badge,
     StickerKind.pills => copy.share.pills,
     StickerKind.edge => copy.share.edge,

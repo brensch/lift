@@ -17,3 +17,4 @@
 - A new share card: just the workout's motivational quote, with SCHLIFT under it.
 - Home's workout card loses its menu (manage workouts from the Rotation pencil); the saved-workouts sheet has a handle.
 - Home says which day your next workout is due (Due now, Tomorrow, Thu), not a time; the reminder comes at 7am that day.
+- Fixes from a review: the Full workout sticker is named again, the reminder switch shows its real state from the start, rest between workouts can be set under a weekly schedule too, workouts without a template count as rest, and Home keeps Next workout (and the way to Schedule) when the rotation is empty.
