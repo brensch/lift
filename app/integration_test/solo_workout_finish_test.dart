@@ -38,10 +38,10 @@ void main() {
       await s.tap(find.text(copy.endWorkoutSheet.confirm).last);
 
       // Land on the workout summary.
-      await s.mustSee(copy.summary.session, seconds: 15);
+      await s.mustSee(copy.summary.duration, seconds: 15);
       await s.shot(
         'Session snapshot',
-        note: 'Workout ended; Duration / Volume / Sets and the time tiles.',
+        note: 'Workout ended; the time split bar, then the totals line.',
       );
       for (final tile in [
         'Duration',

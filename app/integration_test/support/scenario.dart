@@ -765,7 +765,7 @@ class Scenario {
     // The dialog's confirm button.
     await tap(find.text(copy.endWorkoutSheet.confirm).last);
     // The summary's first section.
-    await mustSee(copy.summary.session, seconds: 15);
+    await mustSee(copy.summary.duration, seconds: 15);
     await declineTemplateOffer();
   }
 
