@@ -68,10 +68,13 @@ extension StickerKindName on StickerKind {
   bool get inked => this != StickerKind.receipt && this != StickerKind.barbell;
 }
 
-/// The stickers [w] has something for.
+/// The stickers [w] has something for, as the tray offers them: the
+/// receipt first. Not the mark, which every story has already.
 List<StickerKind> stickersFor(ShareWorkout w) => [
+  StickerKind.receipt,
   for (final k in StickerKind.values)
     if (switch (k) {
+      StickerKind.wordmark || StickerKind.receipt => false,
       StickerKind.barbell => w.highlight?.lift.barbell ?? false,
       StickerKind.record => w.highlight != null,
       StickerKind.together => w.friends.isNotEmpty,
@@ -119,34 +122,17 @@ class PlacedSticker {
   });
 }
 
-/// The stickers a story opens with: the mark, the best set and the
-/// numbers, and who came when someone did.
-List<PlacedSticker> openingStickers(ShareWorkout w, StickerInk ink) {
-  var id = 0;
-  PlacedSticker at(StickerKind kind, double x, double y, {double scale = 1}) =>
-      PlacedSticker(
-        id: id++,
-        kind: kind,
-        ink: kind.inked ? ink : StickerInk.paper,
-        at: Offset(x, y),
-        scale: scale,
-      );
-  final has = stickersFor(w).toSet();
-  if (has.contains(StickerKind.together)) {
-    return [
-      at(StickerKind.wordmark, 110, 96),
-      at(StickerKind.together, 180, 212, scale: 0.85),
-      at(StickerKind.bestSet, 180, 384, scale: 0.8),
-      at(StickerKind.stats, 180, 568),
-    ];
-  }
-  return [
-    at(StickerKind.wordmark, 110, 96),
-    at(StickerKind.bestSet, 180, 250),
-    if (has.contains(StickerKind.barbell)) at(StickerKind.barbell, 180, 425),
-    at(StickerKind.stats, 180, 560),
-  ];
-}
+/// What a story opens with: the mark, small in the bottom right corner,
+/// and nothing else. The mark stays: it can be moved, never removed.
+List<PlacedSticker> openingStickers(ShareWorkout w, StickerInk ink) => [
+  PlacedSticker(
+    id: 0,
+    kind: StickerKind.wordmark,
+    ink: ink,
+    at: Offset(StoryCanvas.size.width - 76, StoryCanvas.size.height - 28),
+    scale: 0.45,
+  ),
+];
 
 /// The colours one ink paints with.
 class _Ink {

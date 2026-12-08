@@ -340,7 +340,10 @@ class _ShareScreenState extends State<ShareScreen>
     // Over the bin it takes the sticker in: once the finger is near, and
     // until it's clearly away again, so it doesn't flicker at the edge.
     final near = (at - _bin).distance;
-    final overBin = _overBin ? near < _binLetGo : near < _binReach;
+    // The mark is never binned.
+    final overBin =
+        g.sticker.kind != StickerKind.wordmark &&
+        (_overBin ? near < _binLetGo : near < _binReach);
     if (overBin != _overBin) {
       if (overBin) {
         HapticFeedback.mediumImpact();
@@ -459,17 +462,20 @@ class _ShareScreenState extends State<ShareScreen>
                           child: Text(copy.share.straighten),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          icon: const Icon(AppIcons.delete),
-                          label: Text(copy.share.remove),
-                          onPressed: () {
-                            setState(() => _stickers.remove(s));
-                            Navigator.of(sheet).pop();
-                          },
+                      // The mark stays.
+                      if (s.kind != StickerKind.wordmark) ...[
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            icon: const Icon(AppIcons.delete),
+                            label: Text(copy.share.remove),
+                            onPressed: () {
+                              setState(() => _stickers.remove(s));
+                              Navigator.of(sheet).pop();
+                            },
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ],
@@ -655,7 +661,7 @@ class _ShareScreenState extends State<ShareScreen>
                     ),
                   ),
                   if (_grab case final g?) ...[
-                    _binView(t),
+                    if (g.sticker.kind != StickerKind.wordmark) _binView(t),
                     // The held sticker, over the bin it can go into.
                     _placed(g.sticker, plateColor, held: true),
                   ],
@@ -712,7 +718,7 @@ class _ShareScreenState extends State<ShareScreen>
               onPressed: _nextBackdrop,
             ),
           ),
-          if (_stickers.isEmpty)
+          if (_stickers.every((s) => s.kind == StickerKind.wordmark))
             IgnorePointer(
               child: Center(
                 child: Padding(
