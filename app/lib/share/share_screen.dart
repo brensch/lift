@@ -13,6 +13,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -67,8 +68,11 @@ class _Grab {
   final Offset at;
   final double scale;
   final double angle;
-  Offset dragged = Offset.zero;
-  _Grab(this.sticker)
+
+  /// Where the finger came down, in story units: the sticker keeps its
+  /// place under it.
+  final Offset from;
+  _Grab(this.sticker, this.from)
     : at = sticker.at,
       scale = sticker.scale,
       angle = sticker.angle;
@@ -79,6 +83,14 @@ class _ShareScreenState extends State<ShareScreen> {
 
   /// Where the bin sits while a sticker is dragged, in story units.
   static const _bin = Offset(180, 588);
+
+  /// How near the finger comes to the bin for it to take a sticker, and how
+  /// far it goes to take it back out, in story units.
+  static const _binReach = 52.0;
+  static const _binLetGo = 72.0;
+
+  /// How big a sticker shows held over the bin.
+  static const _binScale = 0.3;
 
   final _canvas = GlobalKey();
   final _picture = GlobalKey();
@@ -98,11 +110,10 @@ class _ShareScreenState extends State<ShareScreen> {
   _Grab? _grab;
   bool _overBin = false;
   PhotoFrame? _photoGrab;
-  Offset _photoDragged = Offset.zero;
-  bool _busy = false;
 
-  /// Story units per pixel of the story as the page shows it.
-  double _perPixel = 1;
+  /// Where the finger came down on the photo, in story units.
+  Offset? _photoFrom;
+  bool _busy = false;
 
   /// A new backdrop, and every bare sticker turned to the ink that reads
   /// on it.
@@ -172,40 +183,50 @@ class _ShareScreenState extends State<ShareScreen> {
     return box?.globalToLocal(global);
   }
 
-  void _grabStart(PlacedSticker s) {
+  void _grabStart(PlacedSticker s, ScaleStartDetails d) {
+    final from = _inStory(d.focalPoint);
+    if (from == null) return;
     setState(() {
       // What's being moved comes to the front.
       _stickers
         ..remove(s)
         ..add(s);
-      _grab = _Grab(s);
+      _grab = _Grab(s, from);
       _overBin = false;
     });
   }
 
   void _grabMove(ScaleUpdateDetails d) {
     final g = _grab;
-    if (g == null) return;
-    g.dragged += d.focalPointDelta * _perPixel;
+    final at = _inStory(d.focalPoint);
+    if (g == null || at == null) return;
     var angle = g.angle + d.rotation;
     // Square again when it's nearly square, as Instagram does.
     final turns = angle / (math.pi / 2);
     if ((turns - turns.round()).abs() < 0.03) {
       angle = turns.round() * math.pi / 2;
     }
-    final at = _inStory(d.focalPoint);
+    // Over the bin it takes the sticker in: once the finger is near, and
+    // until it's clearly away again, so it doesn't flicker at the edge.
+    final near = (at - _bin).distance;
+    final overBin = _overBin ? near < _binLetGo : near < _binReach;
+    if (overBin && !_overBin) HapticFeedback.mediumImpact();
+    final scale = (g.scale * d.scale).clamp(0.3, 4.0);
     setState(() {
+      _overBin = overBin;
       g.sticker
-        ..at = g.at + g.dragged
-        ..scale = (g.scale * d.scale).clamp(0.3, 4.0)
+        ..at = overBin ? _bin : g.at + (at - g.from)
+        ..scale = overBin ? math.min(scale, _binScale) : scale
         ..angle = angle;
-      _overBin = at != null && (at - _bin).distance < 44;
     });
   }
 
   void _grabEnd() {
     setState(() {
-      if (_overBin) _stickers.remove(_grab?.sticker);
+      if (_overBin) {
+        _stickers.remove(_grab?.sticker);
+        HapticFeedback.lightImpact();
+      }
       _grab = null;
       _overBin = false;
     });
@@ -387,12 +408,7 @@ class _ShareScreenState extends State<ShareScreen> {
                 child: Center(
                   child: AspectRatio(
                     aspectRatio: _story.width / _story.height,
-                    child: LayoutBuilder(
-                      builder: (context, box) {
-                        _perPixel = _story.width / box.maxWidth;
-                        return _storyView(t, plateColor);
-                      },
-                    ),
+                    child: _storyView(t, plateColor),
                   ),
                 ),
               ),
@@ -472,20 +488,23 @@ class _ShareScreenState extends State<ShareScreen> {
                           Positioned.fill(
                             child: GestureDetector(
                               behavior: HitTestBehavior.opaque,
-                              onScaleStart: (_) {
+                              onScaleStart: (d) {
                                 _photoGrab = _frame;
-                                _photoDragged = Offset.zero;
+                                _photoFrom = _inStory(d.focalPoint);
                               },
                               onScaleUpdate: (d) {
                                 final start = _photoGrab;
+                                final from = _photoFrom;
+                                final at = _inStory(d.focalPoint);
                                 if (start == null ||
+                                    from == null ||
+                                    at == null ||
                                     _backdrop != Backdrop.photo) {
                                   return;
                                 }
-                                _photoDragged += d.focalPointDelta * _perPixel;
                                 setState(
                                   () => _frame = start.moved(
-                                    _photoDragged,
+                                    at - from,
                                     d.scale,
                                     _story,
                                   ),
@@ -560,7 +579,7 @@ class _ShareScreenState extends State<ShareScreen> {
               scale: s.scale,
               child: GestureDetector(
                 onTap: () => _options(s),
-                onScaleStart: (_) => _grabStart(s),
+                onScaleStart: (d) => _grabStart(s, d),
                 onScaleUpdate: _grabMove,
                 onScaleEnd: (_) => _grabEnd(),
                 child: Opacity(
