@@ -226,20 +226,20 @@ class _Ink {
       fg: t.onPrimary,
       quiet: t.onPrimary,
       accent: t.onPrimary,
-      heart: t.onPrimary,
+      heart: t.primary,
       shadows: [Shadow(color: t.scrim, blurRadius: 10)],
     ),
     StickerInk.dark => _Ink(
       fg: t.text,
       quiet: t.muted,
       accent: t.primary,
-      heart: t.heart,
+      heart: t.primary,
     ),
     StickerInk.paper => _Ink(
       fg: t.text,
       quiet: t.muted,
       accent: t.primary,
-      heart: t.heart,
+      heart: t.primary,
       panel: t.panel,
     ),
     StickerInk.orange => _Ink(
@@ -933,20 +933,44 @@ Widget _numbers(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
       ],
     ),
   );
+  // With heart rate, its line runs behind the numbers, through the middle,
+  // as Strava runs a route under its stats.
   return SizedBox(
     width: 230,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
+    child: Stack(
+      clipBehavior: Clip.none,
       children: [
-        row(copy.share.time, '${w.durationMs ~/ 60000}', copy.share.minutes),
-        if (weights)
-          row(copy.share.volume, _volumeFigure(w), _unit(w.unit))
-        else
-          row(copy.share.reps, '${w.reps}', ''),
-        row(copy.share.sets, '${w.sets}', ''),
-        if (w.kcal > 0) row(copy.share.kcal, '${w.kcal.round()}', ''),
-        if (w.avgBpm case final bpm?) row(copy.share.avgBpm, '$bpm', ''),
+        if (w.bpm.length > 1)
+          Positioned(
+            left: -24,
+            right: -40,
+            top: 128,
+            height: 64,
+            child: CustomPaint(
+              painter: _HeartLine(
+                w.bpm,
+                i.heart,
+                times: w.bpmAtMs.length == w.bpm.length ? w.bpmAtMs : null,
+              ),
+            ),
+          ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            row(
+              copy.share.time,
+              '${w.durationMs ~/ 60000}',
+              copy.share.minutes,
+            ),
+            if (weights)
+              row(copy.share.volume, _volumeFigure(w), _unit(w.unit))
+            else
+              row(copy.share.reps, '${w.reps}', ''),
+            row(copy.share.sets, '${w.sets}', ''),
+            if (w.kcal > 0) row(copy.share.kcal, '${w.kcal.round()}', ''),
+          ],
+        ),
       ],
     ),
   );
