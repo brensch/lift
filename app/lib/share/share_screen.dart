@@ -445,14 +445,12 @@ class _StoryCard extends StatelessWidget {
       regions: style.regions,
       plateColor: plateColor,
     );
-    // Up the right-hand edge, as it goes: out of the photo's way.
+    // Along the story's edges: it is the size of the story inside its
+    // margin.
     if (kind == StickerKind.edge) {
       return Padding(
-        padding: const EdgeInsets.fromLTRB(24, 40, 18, 40),
-        child: Align(
-          alignment: Alignment.centerRight,
-          child: FittedBox(fit: BoxFit.scaleDown, child: sticker),
-        ),
+        padding: const EdgeInsets.fromLTRB(24, 40, 24, 40),
+        child: FittedBox(child: sticker),
       );
     }
     // In the middle: it's a sticker, put where it goes in the story app.

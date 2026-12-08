@@ -1257,41 +1257,17 @@ Widget _edge(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
       (h.lift.name, '${_weight(h.lift.topWeightLb, w.unit)}×${h.lift.topReps}'),
     if (w.avgBpm != null) (copy.share.avgBpm, '${w.avgBpm}'),
   ];
-  return RotatedBox(
-    quarterTurns: 3,
-    child: SizedBox(
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (label, value) in stats) ...[
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: t.size.caption,
-                    color: i.quiet,
-                    shadows: i.shadows,
-                  ),
-                ),
-                Text.rich(
-                  t.figuresIn(
-                    value,
-                    TextStyle(
-                      fontSize: t.size.body,
-                      fontWeight: t.weight.bold,
-                      color: i.fg,
-                      shadows: i.shadows,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(width: 28),
-          ],
-          Text(
+  // Both edges of the story, as Strava's: the mark upright at the top
+  // left, the numbers on their side down the right, out of the photo's way.
+  return SizedBox(
+    width: 312,
+    height: 560,
+    child: Stack(
+      children: [
+        Positioned(
+          left: 0,
+          top: 120,
+          child: Text(
             'SCHLIFT',
             style: t.wordmark(
               TextStyle(
@@ -1301,8 +1277,48 @@ Widget _edge(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
               ),
             ),
           ),
-        ],
-      ),
+        ),
+        Positioned(
+          right: 0,
+          top: 0,
+          bottom: 0,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (final (label, value) in stats)
+                RotatedBox(
+                  quarterTurns: 3,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: t.size.caption,
+                          color: i.quiet,
+                          shadows: i.shadows,
+                        ),
+                      ),
+                      Text.rich(
+                        t.figuresIn(
+                          value,
+                          TextStyle(
+                            fontSize: t.size.body,
+                            fontWeight: t.weight.bold,
+                            color: i.fg,
+                            shadows: i.shadows,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
     ),
   );
 }
