@@ -327,14 +327,8 @@ class _ShareScreenState extends State<ShareScreen> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                // Grey squares, as nothing shows in an image editor; white
-                // stickers and black both read on them, as over a photo.
-                CustomPaint(
-                  painter: _Checks(
-                    t.text.withValues(alpha: 0.42),
-                    t.text.withValues(alpha: 0.52),
-                  ),
-                ),
+                // The squares an image editor shows for nothing.
+                CustomPaint(painter: _Checks(t.clearDark, t.clearLight)),
                 FittedBox(
                   child: RepaintBoundary(
                     key: _pictures.putIfAbsent(kind, GlobalKey.new),
@@ -666,7 +660,7 @@ class _Checks extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const cell = 10.0;
+    const cell = 13.0;
     final pa = Paint()..color = a;
     final pb = Paint()..color = b;
     for (var y = 0; y * cell < size.height; y++) {

@@ -1434,8 +1434,8 @@ class _HeartLine extends CustomPainter {
         ..color = color
         ..style = PaintingStyle.stroke
         ..isAntiAlias = true
-        // Finer the more readings share the width, never a hairline.
-        ..strokeWidth = (size.width / n * 1.5).clamp(1.2, 2.5)
+        // As bold as Strava's route line: it has to read over a photo.
+        ..strokeWidth = 4.5
         ..strokeJoin = StrokeJoin.round
         ..strokeCap = StrokeCap.round,
     );
