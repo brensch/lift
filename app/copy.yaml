@@ -1000,6 +1000,52 @@ startup:
   retry: Retry
 
 # A finished workout's summary. Placeholders.
+# Sharing a finished workout: the page of cards it opens (the Share button
+# on a finished workout), and the words on the cards. Placeholders.
+share:
+  button: Share
+  title: Share
+  # Under each card, its name.
+  poster: Best set
+  receipt: Receipt
+  sticker: Sticker
+  numbers: Numbers
+  muscles: Muscles
+  together: Together
+  show_weights: Show weights
+  # The sticker's backdrop: the person's photo, or nothing (see-through, to
+  # lay over a photo in Instagram).
+  add_photo: Add a photo
+  change_photo: New photo
+  clear: No photo
+  send: Share
+  # Sent along with the picture, where the app takes text.
+  message: Trained with Schlift
+  failed: Couldn't share that. Try again.
+  # On the cards.
+  record: New best
+  top_set: Top set
+  volume: Volume
+  time: Time
+  sets: Sets
+  reps: Reps
+  kcal: kcal
+  avg_hr: Avg heart rate
+  # The same, short, where three figures share a row.
+  avg_bpm: Avg bpm
+  max_hr: Max
+  muscles_worked: Muscles worked
+  sets_unit: sets
+  reps_unit: reps
+  with_names: "with {names}"
+  # Joins the last two names: "Sam and Alex".
+  and: and
+  total: Total
+  thanks: Thanks for lifting
+  # Weekday and month names, space-separated, for the receipt's date.
+  weekdays: Mon Tue Wed Thu Fri Sat Sun
+  months: Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec
+
 summary:
   # Also the title when the workout has no name.
   title: Workout summary

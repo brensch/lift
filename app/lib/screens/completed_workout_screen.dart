@@ -18,6 +18,8 @@ import '../providers/workout_provider.dart';
 import '../services/grpc_client.dart';
 import '../services/multiplayer_service.dart';
 import '../services/workout_service.dart';
+import '../share/share_screen.dart';
+import '../share/share_workout.dart';
 import '../widgets/common/flat.dart';
 import '../services/error_modal_service.dart';
 import '../widgets/common/quiet_link.dart';
@@ -290,6 +292,13 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
           title: PageTitle(
             workout.name.isNotEmpty ? workout.name : copy.summary.title,
           ),
+          actions: [
+            IconButton(
+              tooltip: copy.share.button,
+              icon: const Icon(AppIcons.export),
+              onPressed: () => _share(unit),
+            ),
+          ],
         ),
         // Just finished: Done (or back) is the way on to home, which is
         // put together under this page before it goes.
@@ -333,6 +342,14 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
                     ],
                   ),
                 ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              child: FilledButton.icon(
+                icon: const Icon(AppIcons.export),
+                label: Text(copy.share.button),
+                onPressed: () => _share(unit),
               ),
             ),
             if (_templateOffer case final offer?)
@@ -397,6 +414,29 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// The share page, with this workout's cards.
+  Future<void> _share(WeightUnit unit) {
+    final response = GetWorkoutResponse()
+      ..workout = _workout!
+      ..summary = _summary ?? WorkoutSummary()
+      ..proposedSets.addAll(_proposedSets)
+      ..completedSets.addAll(_completedSets);
+    final friends = [
+      for (final user in _sessionFriends)
+        if (user.name.isNotEmpty) user.name,
+    ];
+    return openShareWorkout(
+      context,
+      (progress) => ShareWorkout.from(
+        response: response,
+        unit: unit,
+        heartRate: _heartRateSamples,
+        friends: friends,
+        progress: progress,
       ),
     );
   }

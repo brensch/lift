@@ -1,1 +1,2 @@
 - Asking a friend to train now reaches their phone even when Schlift is closed: tapping the notification asks whether to join, and it disappears once they've answered or the ask runs out. You can ask each friend once every half hour.
+- A finished workout has a Share button: swipe through cards of it (your best set, a receipt, the numbers, muscles worked, who you trained with, or a see-through sticker over a photo you pick), then send the one you like to Instagram, WhatsApp or any app on your phone.
