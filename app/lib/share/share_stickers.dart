@@ -1196,23 +1196,29 @@ class _Rays extends CustomPainter {
   bool shouldRepaint(_Rays old) => old.color != color;
 }
 
+/// One lift as a pill: "SQUAT 5×5 @ 185", "PULL-UP 3 SETS".
+String _pillOf(ShareLift l, WeightUnit unit, bool weights) {
+  final reps = l.done.first.reps;
+  final sets = l.done.every((s) => s.reps == reps)
+      ? '${l.done.length}×$reps'
+      : '${l.done.length} ${copy.share.setsUnit.toUpperCase()}';
+  final top = l.done.map((s) => s.weightLb).reduce(math.max);
+  final at = weights && top > 0 ? ' @ ${_weight(top, unit)}' : '';
+  return '${l.name.toUpperCase()} $sets$at';
+}
+
 /// The workout as a cluster of outlined pills: the mark, the day, its top
 /// set, its sets and volume, its time and heart rate.
 Widget _pills(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
-  final h = w.highlight;
   final day = dayDate(w.startedAt).toUpperCase();
   final items = <(String, bool)>[
     ('SCHLIFT', true),
     (day, false),
     (w.name.toUpperCase(), false),
-    if (h != null)
-      (
-        weights
-            ? '${h.lift.name.toUpperCase()} ${_weight(h.lift.topWeightLb, w.unit)}×${h.lift.topReps}'
-            : '${h.lift.name.toUpperCase()} ×${h.lift.topReps}',
-        false,
-      ),
-    ('${w.sets} ${copy.share.setsUnit.toUpperCase()}', false),
+    // Each lift as done: sets × reps (or its sets, where the reps
+    // changed) at its heaviest.
+    for (final l in w.lifts)
+      if (l.done.isNotEmpty) (_pillOf(l, w.unit, weights), false),
     if (weights) ('${_volumeFigure(w)} ${_unit(w.unit).toUpperCase()}', false),
     (_time(w).toUpperCase(), false),
     if (w.avgBpm != null) ('${w.avgBpm} ${copy.share.bpmUnit}', false),
