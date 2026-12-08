@@ -773,7 +773,7 @@ Widget _sets(
             weights: weights,
             // The card's width to fill: fewer circles (warmups off) are
             // bigger ones.
-            most: 1.5,
+            most: 1.15,
           ),
         ),
         // The heart through it all, under the lifts.
