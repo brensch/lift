@@ -106,9 +106,10 @@ def _title_lines(title: str, px: int, width: int) -> int:
     return lines
 
 
-def _caption(w: int, h: int, title: str) -> tuple[str, str, int]:
-    """The slide's title, as big as fits (no word broken), over the orange
-    band: its CSS, its HTML, and where the room under it starts."""
+def _caption(w: int, h: int, title: str, subtitle: str = "") -> tuple[str, str, int]:
+    """The slide's title, as big as fits (no word broken), and the subtitle
+    under it in smaller type, over the orange band: its CSS, its HTML, and
+    where the room under it starts."""
     u = w / 1080
     gutter = int(48 * u)
     width = w - 2 * gutter
@@ -116,6 +117,7 @@ def _caption(w: int, h: int, title: str) -> tuple[str, str, int]:
     px = min(int(150 * u), int(width / (longest * 0.6)))
     top = int(110 * u)
     edge = max(1, int(2 * u))
+    sub_px = int(40 * u)
     css = f"""
 .band {{
   position: absolute; left: 0; right: 0; bottom: 0; height: {int(h * 0.2)}px; background: {SIGNAL};
@@ -127,15 +129,24 @@ def _caption(w: int, h: int, title: str) -> tuple[str, str, int]:
 .title {{
   font-family: 'DM Mono', monospace; font-weight: 500; font-size: {px}px;
   line-height: 1.0; letter-spacing: -0.03em; margin: 0;
+}}
+.caption .sub {{
+  font-size: {sub_px}px; line-height: 1.3; color: {TEXT}; margin-top: {int(16 * u)}px;
 }}"""
+    sub = f'<div class="sub">{_esc(subtitle)}</div>' if subtitle else ""
     html = (
-        f'<div class="band"></div><div class="caption"><h1 class="title">{_esc(title)}</h1></div>'
+        f'<div class="band"></div><div class="caption"><h1 class="title">{_esc(title)}</h1>'
+        f"{sub}</div>"
     )
     room = top + int(px * _title_lines(title, px, width)) + int(60 * u)
+    if subtitle:
+        room += int(sub_px * 1.3) + int(16 * u)
     return css, html, room
 
 
-def watch_html(target: Target, raw_png: Path, title: str, apple: Path | None = None) -> str:
+def watch_html(
+    target: Target, raw_png: Path, title: str, apple: Path | None = None, subtitle: str = ""
+) -> str:
     """A slide of the watch: the raw round Wear OS capture under the title,
     ringed by the same thin outline and shadow as the phone; on the App
     Store, the Apple Watch capture in its rounded square."""
@@ -146,7 +157,7 @@ def watch_html(target: Target, raw_png: Path, title: str, apple: Path | None = N
     square = raw_w != raw_h
     w, h = target.width, target.height
     u = w / 1080
-    css, caption, room = _caption(w, h, title)
+    css, caption, room = _caption(w, h, title, subtitle)
     edge = max(1, int(2 * u))
     # As big as the room under the title lets it be: the band's height
     # with a margin top and bottom, no wider than most of the page.
@@ -556,7 +567,7 @@ def slide_html(target: Target, slide: dict, features: list[dict]) -> str:
         raise SystemExit(f"missing raw screenshot {raw}")
     if layout == "watch":
         apple = RAW / slide["apple_file"] if slide.get("apple_file") else None
-        return watch_html(target, raw, slide["title"], apple)
+        return watch_html(target, raw, slide["title"], apple, slide.get("subtitle", ""))
     return page_html(target, raw, slide["title"], whole=slide.get("fit") == "whole")
 
 

@@ -42,7 +42,7 @@ about: |
   Set up a programme to focus on whatever your goals are and the app will keep you on track.
   
   - Choose from our lovingly crafted default workouts, or make your own.
-  - Track muscles that have been worked over the last 7 days.
+  - The app will tell you when to work out next according to your programme
   - Programmable by hand through the app or by connecting an agent and asking it to do the thinking for you.
 
 # both — the line above the testimonials in the description, and the section
@@ -111,6 +111,7 @@ other_features:
     - Customisable plate colours, although does not handle the case where your gym has multiple colours for the same weight. This is a bug with your gym not my app (also for steph)
     - You can swap between weight unit seamlessly (I would have thought this was a given but stronglifts deleted all my history when i moved to america and changed to pounds).
     - Full ownership of your data, export everything I know about you from the app, or request I delete the server copy. The EU would be proud.
+    - Stickers to share to your socials since does a workout really count if you didn't post it on insta
 
 # schlift.com — the only lines on the landing page that are not already a
 # store field above. The hero is the tagline with promotional_text under it;
@@ -201,15 +202,16 @@ screenshots:
     title: Track workouts
     fit: whole
   - file: store_home.png
-    title: Track soreness
+    title: Track rest
   - file: store_progress.png
     title: Track progress
   - file: store_workouts.png
-    title: Unlimited routines
+    title: Unlimited custom routines
   - file: wear_01_active_set.png
     apple_file: apple_watch_01_active_set.png
     device: watch
     title: Watch app
+    subtitle: (sweet)
     # The website shows both watches, one over the other, under this.
     site_title: Watch apps
   # An assistant's chat in a phone: `you` and `bot` are messages, `tool` a
