@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
@@ -25,6 +24,7 @@ import '../widgets/common/quiet_link.dart';
 import '../widgets/dialogs/discard_workout_dialog.dart';
 import '../widgets/heart_rate/heart_rate_chart.dart';
 import '../widgets/dumbbell_icon.dart';
+import '../widgets/lift_lines.dart';
 import '../widgets/split_bar.dart';
 import '../widgets/template_offer_section.dart';
 import '../theme/theme_spec.dart';
@@ -369,8 +369,13 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
                 ],
               ),
             ),
-            for (final lift in _shared(unit).lifts)
-              if (lift.done.isNotEmpty) _LiftLine(lift: lift, unit: unit),
+            LiftLines(
+              lifts: [
+                for (final lift in _shared(unit).lifts)
+                  if (lift.done.isNotEmpty) lift,
+              ],
+              unit: unit,
+            ),
             if (hasHeartRateChart)
               FlatSection(
                 flush: true,
@@ -535,136 +540,6 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
     } else {
       context.go('/');
     }
-  }
-}
-
-/// One lift in a line: its name at the left; at the right its sets as
-/// circles of reps (warmups smaller, first; a drop or mini-set tight to the
-/// set it follows; filled when every rep was done) and the weight. A lift
-/// in a superset or circuit is marked at its left edge.
-class _LiftLine extends StatelessWidget {
-  final ShareLift lift;
-  final WeightUnit unit;
-
-  const _LiftLine({required this.lift, required this.unit});
-
-  /// "185 lb"; "95–125 lb" where it changed; null for bodyweight.
-  String? get _weight {
-    final weights = [for (final s in lift.done) s.weightLb];
-    final lo = weights.reduce(math.min);
-    final hi = weights.reduce(math.max);
-    if (hi <= 0) return null;
-    if (lo == hi) return formatWeight(hi, unit, includeUnit: true);
-    return '${formatWeight(lo, unit)}–${formatWeight(hi, unit, includeUnit: true)}';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final weight = _weight;
-    Widget circle(ShareSet set, {required bool small}) {
-      final size = small ? 20.0 : (set.follows ? 24.0 : 28.0);
-      final filled = !small && set.hit;
-      final ink = small ? t.muted : t.text;
-      return Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: filled ? t.text : null,
-          border: Border.all(color: ink, width: small ? 1 : 1.5),
-        ),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Padding(
-            padding: const EdgeInsets.all(2),
-            child: Text(
-              set.figure,
-              style: t.mono(
-                TextStyle(
-                  fontSize: small ? t.size.caption : t.size.small,
-                  fontWeight: t.weight.bold,
-                  color: filled ? t.background : ink,
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    final circles = <Widget>[
-      for (final w in lift.warmups)
-        Padding(
-          padding: const EdgeInsets.only(left: 3),
-          child: circle(w, small: true),
-        ),
-      for (var k = 0; k < lift.done.length; k++)
-        Padding(
-          // A drop or mini-set sits against the set it follows.
-          padding: EdgeInsets.only(
-            left: k > 0 && lift.done[k].follows
-                ? 0
-                : (k == 0 && lift.warmups.isNotEmpty ? 8 : 4),
-          ),
-          child: circle(lift.done[k], small: false),
-        ),
-    ];
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(color: t.hairline),
-          left: lift.group.isEmpty
-              ? BorderSide.none
-              : BorderSide(color: t.primary, width: 3),
-        ),
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) => Row(
-          children: [
-            Expanded(
-              child: Text(
-                lift.name,
-                style: TextStyle(
-                  fontSize: t.size.bodyLg,
-                  fontWeight: t.weight.bold,
-                  color: t.text,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            // The sets and the weight together at the right, the sets
-            // wrapping onto more lines rather than crowding the name.
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.6),
-              child: Wrap(
-                alignment: WrapAlignment.end,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 0,
-                runSpacing: 4,
-                children: circles,
-              ),
-            ),
-            if (weight != null)
-              Padding(
-                padding: const EdgeInsets.only(left: 10),
-                child: Text(
-                  weight,
-                  style: t.mono(
-                    TextStyle(
-                      fontSize: t.size.body,
-                      fontWeight: t.weight.bold,
-                      color: t.text,
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
   }
 }
 
