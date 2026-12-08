@@ -1023,19 +1023,27 @@ share:
   ink_paper: Card
   ink_orange: Orange
   show_weights: Show weights
-  straighten: Straighten
-  remove: Remove
   close: Close
-  # Changes what's behind the stickers: colours, see-through, the photo.
-  background: Background
-  # Over an empty story.
-  empty: Tap a sticker below to add it.
-  camera: Camera
-  gallery: Photos
-  no_camera: Couldn't open the camera.
+  # Each card's options.
+  options: Options
+  colour: Colour
+  lift: Lift
+  position: Position
+  top: Top
+  middle: Middle
+  bottom: Bottom
+  size: Size
+  small: Small
+  medium: Medium
+  large: Large
+  # The buttons under the cards, for the one picked.
+  save: Save
+  saved: Saved to your photos
+  copy: Copy
+  copied: Copied. Paste it into your story.
+  more: More
   # Sends the workout as a file Garmin Connect, Strava and others import.
-  file: Workout file (for Garmin, Strava and others)
-  send: Share
+  file: Workout file
   # Sent along with the picture, where the app takes text.
   message: Trained with Schlift
   failed: Couldn't share that. Try again.

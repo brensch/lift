@@ -87,6 +87,31 @@ class ShareWorkout {
     required this.friends,
   });
 
+  /// The same workout with [exercise] the lift its cards put first (a
+  /// record only if it was this workout's record); itself for null or a
+  /// lift it hasn't.
+  ShareWorkout featuring(String? exercise) {
+    if (exercise == null || exercise == highlight?.lift.exercise) return this;
+    final lift = lifts.where((l) => l.exercise == exercise).firstOrNull;
+    if (lift == null) return this;
+    return ShareWorkout(
+      id: id,
+      name: name,
+      startedAt: startedAt,
+      durationMs: durationMs,
+      volumeLb: volumeLb,
+      sets: sets,
+      reps: reps,
+      kcal: kcal,
+      unit: unit,
+      lifts: lifts,
+      highlight: ShareHighlight(lift, record: false),
+      muscles: muscles,
+      bpm: bpm,
+      friends: friends,
+    );
+  }
+
   int? get avgBpm =>
       bpm.isEmpty ? null : (bpm.reduce((a, b) => a + b) / bpm.length).round();
   int? get maxBpm => bpm.isEmpty ? null : bpm.reduce((a, b) => a > b ? a : b);

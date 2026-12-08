@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the images provider (images/Images.kt) serves: the share cards
+     the app draws into its cache's share/ folder, for the clipboard. -->
+<paths>
+    <cache-path name="share" path="share/" />
+</paths>

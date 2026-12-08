@@ -75,7 +75,7 @@ List<StickerKind> stickersFor(ShareWorkout w) => [
   for (final k in StickerKind.values)
     if (switch (k) {
       StickerKind.wordmark || StickerKind.receipt => false,
-      StickerKind.barbell => w.highlight?.lift.barbell ?? false,
+      StickerKind.barbell => liftsFor(StickerKind.barbell, w).isNotEmpty,
       StickerKind.record => w.highlight != null,
       StickerKind.together => w.friends.isNotEmpty,
       StickerKind.heart => w.bpm.length > 1,
@@ -89,50 +89,72 @@ List<StickerKind> stickersFor(ShareWorkout w) => [
 /// grounds), bare dark ones, or on a panel of its own.
 enum StickerInk { light, dark, paper, orange }
 
-/// What a backdrop is.
-enum Backdrop { ground, dark, orange, clear, photo }
+/// Where a card's sticker sits in the story.
+enum StickerPlace { top, middle, bottom }
 
-extension BackdropInk on Backdrop {
-  /// The ink a bare sticker reads best in over this.
-  StickerInk get ink => switch (this) {
-    Backdrop.ground => StickerInk.dark,
-    _ => StickerInk.light,
+/// How big a card's sticker is drawn.
+enum StickerSize { small, medium, large }
+
+extension StickerSizeScale on StickerSize {
+  double get scale => switch (this) {
+    StickerSize.small => 0.75,
+    StickerSize.medium => 1,
+    StickerSize.large => 1.2,
   };
 }
 
-/// One sticker as placed: where its centre is (story units), how big and
-/// turned, and how it's drawn.
-class PlacedSticker {
-  final int id;
-  final StickerKind kind;
-  StickerInk ink;
-  bool weights;
-  Offset at;
-  double scale;
-  double angle;
+/// How one card draws its sticker: the options its settings change.
+class CardStyle {
+  final StickerInk ink;
+  final bool weights;
 
-  PlacedSticker({
-    required this.id,
-    required this.kind,
-    required this.ink,
-    required this.at,
+  /// The lift a one-lift sticker shows ([ShareLift.exercise]); null for
+  /// the workout's own highlight.
+  final String? lift;
+  final StickerPlace place;
+  final StickerSize size;
+
+  const CardStyle({
+    this.ink = StickerInk.light,
     this.weights = true,
-    this.scale = 1,
-    this.angle = 0,
+    this.lift,
+    this.place = StickerPlace.middle,
+    this.size = StickerSize.medium,
   });
+
+  CardStyle copyWith({
+    StickerInk? ink,
+    bool? weights,
+    String? lift,
+    StickerPlace? place,
+    StickerSize? size,
+  }) => CardStyle(
+    ink: ink ?? this.ink,
+    weights: weights ?? this.weights,
+    lift: lift ?? this.lift,
+    place: place ?? this.place,
+    size: size ?? this.size,
+  );
 }
 
-/// What a story opens with: the mark, small in the bottom right corner,
-/// and nothing else. The mark stays: it can be moved, never removed.
-List<PlacedSticker> openingStickers(ShareWorkout w, StickerInk ink) => [
-  PlacedSticker(
-    id: 0,
-    kind: StickerKind.wordmark,
-    ink: ink,
-    at: Offset(StoryCanvas.size.width - 76, StoryCanvas.size.height - 28),
-    scale: 0.45,
-  ),
-];
+extension StickerChoices on StickerKind {
+  /// Whether the card can pick which lift it shows.
+  bool get picksLift =>
+      this == StickerKind.bestSet || this == StickerKind.barbell;
+
+  /// Whether the sticker carries the mark itself, so its card needs none.
+  bool get marked => this == StickerKind.receipt;
+}
+
+/// The lifts a one-lift card can show: those with a weighted top set,
+/// heaviest first; only barbell lifts for the barbell.
+List<ShareLift> liftsFor(StickerKind kind, ShareWorkout w) => [
+  for (final l in w.lifts)
+    if (l.topWeightLb > 0 &&
+        l.topReps > 0 &&
+        (kind != StickerKind.barbell || l.barbell))
+      l,
+]..sort((a, b) => b.topWeightLb.compareTo(a.topWeightLb));
 
 /// The colours one ink paints with.
 class _Ink {
@@ -955,56 +977,4 @@ class _TornEdge extends CustomClipper<Path> {
 
   @override
   bool shouldReclip(_TornEdge old) => false;
-}
-
-/// How a photo of a given shape sits on a story: covering it at [zoom]
-/// (1 is just covering), its centre moved by [offset] (story units).
-/// Always covers the story, however far it's dragged.
-class PhotoFrame {
-  final Offset offset;
-  final double zoom;
-
-  /// The photo's width over its height; 0 until it's known.
-  final double aspect;
-
-  static const maxZoom = 4.0;
-
-  const PhotoFrame({this.offset = Offset.zero, this.zoom = 1, this.aspect = 0});
-
-  /// Where the photo is drawn on a story of [story] size.
-  Rect rect(Size story) {
-    if (aspect <= 0) return Offset.zero & story;
-    final cover = aspect > story.width / story.height
-        ? Size(story.height * aspect, story.height)
-        : Size(story.width, story.width / aspect);
-    final size = cover * zoom;
-    final dx = offset.dx.clamp(
-      -(size.width - story.width) / 2,
-      (size.width - story.width) / 2,
-    );
-    final dy = offset.dy.clamp(
-      -(size.height - story.height) / 2,
-      (size.height - story.height) / 2,
-    );
-    return Rect.fromCenter(
-      center: story.center(Offset.zero) + Offset(dx, dy),
-      width: size.width,
-      height: size.height,
-    );
-  }
-
-  /// Moved by [delta] and zoomed by [scale], kept covering [story].
-  PhotoFrame moved(Offset delta, double scale, Size story) {
-    final next = PhotoFrame(
-      offset: offset + delta,
-      zoom: (zoom * scale).clamp(1.0, maxZoom),
-      aspect: aspect,
-    );
-    final r = next.rect(story);
-    return PhotoFrame(
-      offset: r.center - story.center(Offset.zero),
-      zoom: next.zoom,
-      aspect: aspect,
-    );
-  }
 }

@@ -11,5 +11,6 @@ import UIKit
         HealthWorkoutPlugin.register(with: engineBridge.pluginRegistry.registrar(forPlugin: "HealthWorkoutPlugin")!)
         SharedFilePlugin.register(with: engineBridge.pluginRegistry.registrar(forPlugin: "SharedFilePlugin")!)
         PushPlugin.register(with: engineBridge.pluginRegistry.registrar(forPlugin: "PushPlugin")!)
+        ImagesPlugin.register(with: engineBridge.pluginRegistry.registrar(forPlugin: "ImagesPlugin")!)
     }
 }
