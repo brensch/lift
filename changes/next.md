@@ -5,3 +5,4 @@
 - Lifting, resting and yapping are labelled from the left, in order, over their bar, with the total at the right.
 - On a workout's summary, tap the time or the totals to see every set and note, the heart rate to open its full chart, or a lift to see its progress.
 - The full workout share card can leave the warmups off, and its circles grow to fill the room.
+- The set log is tighter: each set is one line, the lift and which set it was together, with its circle at the far right.
