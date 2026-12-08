@@ -56,6 +56,7 @@ extension StickerKindName on StickerKind {
   /// Whether it shows a weight, so it has a choice to hide them.
   bool get weighs => switch (this) {
     StickerKind.bestSet ||
+    StickerKind.barbell ||
     StickerKind.stats ||
     StickerKind.record ||
     StickerKind.numbers ||
@@ -64,8 +65,9 @@ extension StickerKindName on StickerKind {
   };
 
   /// Whether it can be drawn in each [StickerInk]: the receipt is its own
-  /// paper and the barbell its plates' own colours.
-  bool get inked => this != StickerKind.receipt && this != StickerKind.barbell;
+  /// paper. (The barbell's bar takes the ink only when its plates aren't
+  /// in their own colours.)
+  bool get inked => this != StickerKind.receipt;
 }
 
 /// The stickers [w] has something for, as the tray offers them: the
@@ -98,18 +100,27 @@ class CardStyle {
   /// the workout's own highlight.
   final String? lift;
 
+  /// The barbell's plates in their own colours, not all in the ink.
+  final bool plates;
+
   const CardStyle({
     this.ink = StickerInk.light,
     this.weights = true,
     this.lift,
+    this.plates = true,
   });
 
-  CardStyle copyWith({StickerInk? ink, bool? weights, String? lift}) =>
-      CardStyle(
-        ink: ink ?? this.ink,
-        weights: weights ?? this.weights,
-        lift: lift ?? this.lift,
-      );
+  CardStyle copyWith({
+    StickerInk? ink,
+    bool? weights,
+    String? lift,
+    bool? plates,
+  }) => CardStyle(
+    ink: ink ?? this.ink,
+    weights: weights ?? this.weights,
+    lift: lift ?? this.lift,
+    plates: plates ?? this.plates,
+  );
 }
 
 extension StickerChoices on StickerKind {
@@ -199,6 +210,9 @@ class Sticker extends StatelessWidget {
   final bool weights;
   final Color Function(double plate) plateColor;
 
+  /// The barbell's plates in their own colours; otherwise all in the ink.
+  final bool plates;
+
   const Sticker({
     super.key,
     required this.kind,
@@ -206,6 +220,7 @@ class Sticker extends StatelessWidget {
     required this.ink,
     required this.plateColor,
     this.weights = true,
+    this.plates = true,
   });
 
   @override
@@ -216,7 +231,7 @@ class Sticker extends StatelessWidget {
     final body = switch (kind) {
       StickerKind.wordmark => _wordmark(t, i),
       StickerKind.bestSet => _bestSet(t, i, w, weights),
-      StickerKind.barbell => _barbell(w, plateColor),
+      StickerKind.barbell => _barbell(t, i, w, plateColor, weights, plates),
       StickerKind.stats => _stats(t, i, w, weights),
       StickerKind.title => _titled(t, i, w),
       StickerKind.record => _record(t, i, w, weights),
@@ -425,7 +440,16 @@ Widget _bestSet(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
   );
 }
 
-Widget _barbell(ShareWorkout w, Color Function(double) plateColor) {
+/// The bar as loaded for the lift's top set, the lift and its weight
+/// under it.
+Widget _barbell(
+  ThemeSpec t,
+  _Ink i,
+  ShareWorkout w,
+  Color Function(double) plateColor,
+  bool weights,
+  bool coloured,
+) {
   final h = w.highlight;
   final plates = h == null
       ? const <double>[]
@@ -435,13 +459,47 @@ Widget _barbell(ShareWorkout w, Color Function(double) plateColor) {
         );
   return SizedBox(
     width: 300,
-    height: 110,
-    child: FittedBox(
-      child: BigBarbell(
-        plates: plates,
-        colorOf: plateColor,
-        heaviest: standardPlates(w.unit).first,
-      ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: 110,
+          child: FittedBox(
+            child: BigBarbell(
+              plates: plates,
+              colorOf: plateColor,
+              heaviest: standardPlates(w.unit).first,
+              solid: coloured ? null : i.fg,
+            ),
+          ),
+        ),
+        if (h != null) ...[
+          const SizedBox(height: 12),
+          Text(
+            h.lift.name,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            style: TextStyle(
+              fontSize: t.size.title,
+              fontWeight: t.weight.bold,
+              color: i.fg,
+              shadows: i.shadows,
+            ),
+          ),
+          if (weights)
+            Text.rich(
+              t.figuresIn(
+                '${_weight(h.lift.topWeightLb, w.unit)} ${_unit(w.unit)}',
+                TextStyle(
+                  fontSize: t.size.headline,
+                  color: i.fg,
+                  shadows: i.shadows,
+                ),
+              ),
+              textAlign: TextAlign.center,
+            ),
+        ],
+      ],
     ),
   );
 }

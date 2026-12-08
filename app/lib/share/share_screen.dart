@@ -422,6 +422,7 @@ class _StoryCard extends StatelessWidget {
       workout: workout,
       ink: ink,
       weights: style.weights,
+      plates: style.plates,
       plateColor: plateColor,
     );
     // In the middle: it's a sticker, put where it goes in the story app.
@@ -535,11 +536,12 @@ class _OptionsState extends State<_Options> {
     final lifts = kind.picksLift
         ? liftsFor(kind, widget.workout)
         : const <ShareLift>[];
+    // Across the whole screen, however few options a card has.
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
@@ -549,7 +551,26 @@ class _OptionsState extends State<_Options> {
                 fontWeight: t.weight.heavy,
               ),
             ),
-            if (kind.inked) ...[
+            if (kind == StickerKind.barbell) ...[
+              // The plates' own colours, or the whole bar in one: null is
+              // the plates'.
+              _heading(t, copy.share.colour),
+              _chips<StickerInk?>(
+                const [
+                  null,
+                  StickerInk.light,
+                  StickerInk.dark,
+                  StickerInk.orange,
+                ],
+                _style.plates ? null : _style.ink,
+                (ink) => ink == null ? copy.share.plateColours : _inkName(ink),
+                (ink) => _set(
+                  ink == null
+                      ? _style.copyWith(plates: true, ink: StickerInk.light)
+                      : _style.copyWith(plates: false, ink: ink),
+                ),
+              ),
+            ] else if (kind.inked) ...[
               _heading(t, copy.share.colour),
               _chips(
                 StickerInk.values,

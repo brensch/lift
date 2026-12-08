@@ -239,11 +239,17 @@ class BigBarbell extends StatelessWidget {
   final Color Function(double plate) colorOf;
   final double heaviest;
 
+  /// Every part in this one colour (a share sticker's white), the plates
+  /// told apart by the gaps between them; null for the plates' own colours
+  /// and steel.
+  final Color? solid;
+
   const BigBarbell({
     super.key,
     required this.plates,
     required this.colorOf,
     required this.heaviest,
+    this.solid,
   });
 
   static const double _fullHeight = 120;
@@ -256,15 +262,19 @@ class BigBarbell extends StatelessWidget {
       return Container(
         width: 8 + 12 * f,
         height: _fullHeight * (0.32 + 0.68 * f),
-        margin: const EdgeInsets.symmetric(horizontal: 1),
+        margin: EdgeInsets.symmetric(horizontal: solid == null ? 1 : 1.5),
         decoration: BoxDecoration(
-          color: colorOf(p),
-          border: Border.all(color: t.plateEdge),
+          color: solid ?? colorOf(p),
+          border: solid == null ? Border.all(color: t.plateEdge) : null,
         ),
       );
     }
 
-    final sleeve = Container(width: 24, height: 8, color: t.sleeveSteel);
+    final sleeve = Container(
+      width: 24,
+      height: 8,
+      color: solid ?? t.sleeveSteel,
+    );
     return SizedBox(
       height: _fullHeight,
       child: Row(
@@ -273,9 +283,9 @@ class BigBarbell extends StatelessWidget {
           sleeve,
           for (final p in plates.reversed) plate(p),
           // Collar, then the bar between the hands.
-          Container(width: 10, height: 22, color: t.collarSteel),
-          Container(width: 70, height: 6, color: t.muted),
-          Container(width: 10, height: 22, color: t.collarSteel),
+          Container(width: 10, height: 22, color: solid ?? t.collarSteel),
+          Container(width: 70, height: 6, color: solid ?? t.muted),
+          Container(width: 10, height: 22, color: solid ?? t.collarSteel),
           for (final p in plates) plate(p),
           sleeve,
         ],

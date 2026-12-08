@@ -1022,6 +1022,8 @@ share:
   ink_dark: Black
   ink_paper: Card
   ink_orange: Orange
+  # The barbell's plates in their own colours (the other choice: all one).
+  plate_colours: Plate colours
   show_weights: Show weights
   close: Close
   # Each card's options.

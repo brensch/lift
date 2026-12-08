@@ -21,6 +21,7 @@ import 'package:schlift/share/share_stickers.dart';
 import 'package:schlift/share/share_workout.dart';
 import 'package:schlift/gen/copy.dart';
 import 'package:schlift/theme/app_icons.dart';
+import 'package:schlift/widgets/plate_visualization.dart';
 import 'package:schlift/theme/app_theme.dart';
 
 import '../support/provider_harness.dart';
@@ -407,6 +408,34 @@ void main() {
       );
       expect(sticker.ink, StickerInk.orange);
       expect(sticker.weights, isFalse);
+    });
+
+    testWidgets('the barbell goes all white, its lift and weight under it', (
+      tester,
+    ) async {
+      await open(tester);
+      await tester.scrollUntilVisible(card(StickerKind.barbell), 200);
+      bool coloured() =>
+          tester.widget<BigBarbell>(find.byType(BigBarbell)).solid == null;
+      expect(coloured(), isTrue);
+      // Under the bar: the lift and its weight.
+      expect(
+        find.descendant(
+          of: card(StickerKind.barbell),
+          matching: find.text('Squat'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.byTooltip('${copy.share.options}: ${StickerKind.barbell.label}'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(copy.share.inkLight));
+      await tester.pumpAndSettle();
+      expect(coloured(), isFalse);
+      await tester.tap(find.text(copy.share.plateColours));
+      await tester.pumpAndSettle();
+      expect(coloured(), isTrue);
     });
 
     testWidgets('save and copy hand the picked card over as a PNG', (
