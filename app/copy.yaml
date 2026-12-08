@@ -1005,19 +1005,34 @@ startup:
 share:
   button: Share
   title: Share
-  # Under each card, its name.
-  poster: Best set
-  receipt: Receipt
-  sticker: Sticker
-  numbers: Numbers
-  muscles: Muscles
+  # The stickers, as their options sheet names them.
+  wordmark: Wordmark
+  best_set: Best set
+  barbell: Barbell
+  stats: Stats
+  workout: Workout
+  record_chip: Best set tag
   together: Together
+  numbers: Numbers
+  heart_rate: Heart rate
+  muscles: Muscles
+  receipt: Receipt
+  # A sticker's colours.
+  ink_light: White
+  ink_dark: Black
+  ink_paper: Card
+  ink_orange: Orange
   show_weights: Show weights
-  # The sticker's backdrop: the person's photo, or nothing (see-through, to
-  # lay over a photo in Instagram).
-  add_photo: Add a photo
-  change_photo: New photo
-  clear: No photo
+  straighten: Straighten
+  remove: Remove
+  close: Close
+  # Changes what's behind the stickers: colours, see-through, the photo.
+  background: Background
+  # Over an empty story.
+  empty: Tap a sticker below to add it.
+  camera: Camera
+  gallery: Photos
+  no_camera: Couldn't open the camera.
   send: Share
   # Sent along with the picture, where the app takes text.
   message: Trained with Schlift
@@ -1030,6 +1045,7 @@ share:
   sets: Sets
   reps: Reps
   kcal: kcal
+  minutes: min
   avg_hr: Avg heart rate
   # The same, short, where three figures share a row.
   avg_bpm: Avg bpm
