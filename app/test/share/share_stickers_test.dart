@@ -12,9 +12,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:schlift/gen/workout/v1/settings.pb.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/logic/exercises.dart';
+import 'package:provider/provider.dart';
+import 'package:schlift/share/share_screen.dart';
 import 'package:schlift/share/share_stickers.dart';
 import 'package:schlift/share/share_workout.dart';
+import 'package:schlift/theme/app_icons.dart';
 import 'package:schlift/theme/app_theme.dart';
+
+import '../support/provider_harness.dart';
 
 const _start = 1796680000000;
 
@@ -348,5 +353,169 @@ void main() {
       find.byKey(const Key('story')),
       matchesGoldenFile('goldens/story.png'),
     );
+  });
+
+  group('the story editor, by hand', () {
+    late ProviderHarness h;
+    setUp(() async => h = await ProviderHarness.boot());
+    tearDown(() => h.dispose());
+
+    Future<void> open(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: h.settings,
+          child: MaterialApp(
+            theme: AppTheme.theme,
+            home: ShareScreen(workout: _workout(friends: const [])),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    /// The sticker of [kind] placed in the story (not a tray tile, not
+    /// the copy drawn while it's held).
+    Finder placed(StickerKind kind) => find.byWidgetPredicate(
+      (w) => w is Sticker && w.kind == kind && w.key is GlobalKey,
+    );
+
+    /// Where the sticker is drawn on screen: its corners, turned and
+    /// scaled as it is.
+    Rect drawn(WidgetTester tester, Finder f) {
+      final box = tester.renderObject<RenderBox>(f);
+      final corners = [
+        Offset.zero,
+        box.size.topRight(Offset.zero),
+        box.size.bottomLeft(Offset.zero),
+        box.size.bottomRight(Offset.zero),
+      ].map(box.localToGlobal);
+      return Rect.fromPoints(
+        Offset(
+          corners.map((c) => c.dx).reduce(math.min),
+          corners.map((c) => c.dy).reduce(math.min),
+        ),
+        Offset(
+          corners.map((c) => c.dx).reduce(math.max),
+          corners.map((c) => c.dy).reduce(math.max),
+        ),
+      );
+    }
+
+    testWidgets('a sticker moves with the finger, held anywhere in it', (
+      tester,
+    ) async {
+      await open(tester);
+      // The stats: words in columns with gaps between. Held in its
+      // corner, where nothing is drawn.
+      final stats = placed(StickerKind.stats);
+      final before = drawn(tester, stats);
+      final finger = await tester.startGesture(
+        before.topLeft + const Offset(3, 3),
+      );
+      for (var i = 0; i < 10; i++) {
+        await finger.moveBy(const Offset(-3, -12));
+        await tester.pump();
+      }
+      await finger.up();
+      await tester.pumpAndSettle();
+      final after = drawn(tester, stats);
+      expect(after.center.dx, closeTo(before.center.dx - 30, 1));
+      expect(after.center.dy, closeTo(before.center.dy - 120, 1));
+    });
+
+    testWidgets(
+      'a second finger anywhere turns and sizes what the first holds',
+      (tester) async {
+        await open(tester);
+        final mark = placed(StickerKind.wordmark);
+        final before = drawn(tester, mark);
+        expect(before.width, greaterThan(before.height));
+        final one = await tester.startGesture(before.center);
+        await tester.pump();
+        // The second finger well off the wordmark, below it.
+        final two = await tester.startGesture(
+          before.center + const Offset(0, 60),
+        );
+        await tester.pump();
+        // Turned a quarter and spread to twice as far apart.
+        for (var i = 1; i <= 10; i++) {
+          final a = math.pi / 2 * i / 10;
+          final r = 60 * (1 + i / 10);
+          await two.moveTo(
+            before.center + Offset(-math.sin(a) * r, math.cos(a) * r),
+          );
+          await tester.pump();
+        }
+        await two.up();
+        await one.up();
+        await tester.pumpAndSettle();
+        final after = drawn(tester, mark);
+        // A quarter turn stands it on end; twice as big.
+        expect(after.height, closeTo(before.width * 2, 4));
+        expect(after.width, closeTo(before.height * 2, 4));
+      },
+    );
+
+    testWidgets('a finger lifted of two, the other carries on from there', (
+      tester,
+    ) async {
+      await open(tester);
+      final mark = placed(StickerKind.wordmark);
+      final start = drawn(tester, mark).center;
+      final one = await tester.startGesture(start);
+      final two = await tester.startGesture(start + const Offset(80, 0));
+      for (var i = 0; i < 5; i++) {
+        await one.moveBy(const Offset(0, 10));
+        await two.moveBy(const Offset(0, 10));
+        await tester.pump();
+      }
+      await two.up();
+      await tester.pump();
+      final lifted = drawn(
+        tester,
+        find
+            .byWidgetPredicate(
+              (w) =>
+                  w is Sticker &&
+                  w.kind == StickerKind.wordmark &&
+                  w.key == null,
+            )
+            .first,
+      ).center;
+      for (var i = 0; i < 5; i++) {
+        await one.moveBy(const Offset(0, 10));
+        await tester.pump();
+      }
+      await one.up();
+      await tester.pumpAndSettle();
+      final after = drawn(tester, mark).center;
+      expect(after.dy, closeTo(lifted.dy + 50, 1));
+      expect(after.dx, closeTo(lifted.dx, 1));
+    });
+
+    testWidgets('a sticker dropped on the bin is gone', (tester) async {
+      await open(tester);
+      final mark = placed(StickerKind.wordmark);
+      final from = drawn(tester, mark).center;
+      final bin = tester.getRect(find.byType(ShareScreen));
+      final finger = await tester.startGesture(from);
+      await tester.pump();
+      await finger.moveBy(const Offset(0, 20));
+      await tester.pump();
+      // Find the bin once it shows, and go to it.
+      final to = tester.getCenter(find.byIcon(AppIcons.delete).last);
+      expect(bin.contains(to), isTrue);
+      for (var i = 1; i <= 10; i++) {
+        await finger.moveTo(Offset.lerp(from, to, i / 10)!);
+        await tester.pump(const Duration(milliseconds: 30));
+      }
+      await tester.pumpAndSettle();
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(placed(StickerKind.wordmark), findsNothing);
+    });
   });
 }

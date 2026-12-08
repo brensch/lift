@@ -12,6 +12,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -86,6 +87,17 @@ class _Grab {
       angle = sticker.angle,
       free = sticker.at,
       freeScale = sticker.scale;
+
+  /// The same sticker held on after a finger came or went: from where it
+  /// is now, under the fingers as they are now.
+  _Grab.again(_Grab held, this.from)
+    : sticker = held.sticker,
+      size = held.size,
+      at = held.free,
+      scale = held.freeScale,
+      angle = held.sticker.angle,
+      free = held.free,
+      freeScale = held.freeScale;
 }
 
 class _ShareScreenState extends State<ShareScreen>
@@ -136,6 +148,35 @@ class _ShareScreenState extends State<ShareScreen>
 
   /// Where the finger came down on the photo, in story units.
   Offset? _photoFrom;
+
+  /// The fingers on the story, where each is, in story units; and where
+  /// the first of them came down.
+  final _fingers = <int, Offset>{};
+  Offset? _downAt;
+
+  void _finger(PointerEvent e, {bool down = false, bool up = false}) {
+    final at = _inStory(e.position);
+    if (at == null) return;
+    if (down && _fingers.isEmpty) _downAt = at;
+    if (up) {
+      _fingers.remove(e.pointer);
+    } else {
+      _fingers[e.pointer] = at;
+    }
+    // A finger more or one fewer while holding something: on from where
+    // the fingers are now, so nothing jumps and no way is lost.
+    if ((down || up) && _fingers.isNotEmpty) {
+      final between =
+          _fingers.values.reduce((a, b) => a + b) / _fingers.length.toDouble();
+      final held = _grab;
+      if (held != null) _grab = _Grab.again(held, between);
+      if (_photoGrab != null) {
+        _photoGrab = _frame;
+        _photoFrom = between;
+      }
+    }
+  }
+
   bool _busy = false;
 
   /// A new backdrop, and every bare sticker turned to the ink that reads
@@ -207,9 +248,72 @@ class _ShareScreenState extends State<ShareScreen>
     return box?.globalToLocal(global);
   }
 
-  void _grabStart(PlacedSticker s, ScaleStartDetails d) {
-    final from = _inStory(d.focalPoint);
-    if (from == null) return;
+  /// How far outside a sticker a finger still takes it, in story units:
+  /// a thin one is hard to land on.
+  static const _reach = 12.0;
+
+  /// The topmost sticker at [at] in the story, by where it is, how big
+  /// and how turned: the whole of it, gaps between its words too.
+  PlacedSticker? _stickerAt(Offset? at) {
+    if (at == null) return null;
+    for (final s in _stickers.reversed) {
+      final box =
+          _sizes[s.id]?.currentContext?.findRenderObject() as RenderBox?;
+      if (box == null || !box.hasSize) continue;
+      // The point in the sticker's own units, about its middle.
+      final d = at - s.at;
+      final c = math.cos(-s.angle), n = math.sin(-s.angle);
+      final local = Offset(d.dx * c - d.dy * n, d.dx * n + d.dy * c) / s.scale;
+      final reach = _reach / s.scale;
+      if (local.dx.abs() <= box.size.width / 2 + reach &&
+          local.dy.abs() <= box.size.height / 2 + reach) {
+        return s;
+      }
+    }
+    return null;
+  }
+
+  /// Fingers down, or one more or one fewer (which the gesture comes
+  /// round again for): what they held they hold on to, from where they
+  /// are now.
+  void _touchStart(ScaleStartDetails d) {
+    final now = _inStory(d.focalPoint);
+    if (now == null) return;
+    // A finger more or one fewer: what they hold was taken on from where
+    // they were then ([_finger]).
+    if (_grab != null || _photoGrab != null) return;
+    // New: what's under the first finger, where it came down. One finger
+    // moves it from there (the way it has already come too); two, from
+    // between them.
+    final down = _downAt ?? now;
+    final from = d.pointerCount == 1 ? down : now;
+    final s = _stickerAt(down);
+    if (s != null) {
+      _grabStart(s, from);
+    } else if (_backdrop == Backdrop.photo && _photo != null) {
+      _photoGrab = _frame;
+      _photoFrom = from;
+    }
+  }
+
+  void _touchMove(ScaleUpdateDetails d) {
+    if (_grab != null) return _grabMove(d);
+    final start = _photoGrab;
+    final from = _photoFrom;
+    final at = _inStory(d.focalPoint);
+    if (start == null || from == null || at == null) return;
+    setState(() => _frame = start.moved(at - from, d.scale, _story));
+  }
+
+  /// A finger up: the last one lets go.
+  void _touchEnd(ScaleEndDetails d) {
+    if (d.pointerCount > 0) return;
+    if (_grab != null) _grabEnd();
+    _photoGrab = null;
+    _photoFrom = null;
+  }
+
+  void _grabStart(PlacedSticker s, Offset from) {
     setState(() {
       // What's being moved comes to the front.
       _stickers
@@ -545,35 +649,6 @@ class _ShareScreenState extends State<ShareScreen>
                               rect: _frame.rect(_story),
                               child: Image.file(photo, fit: BoxFit.cover),
                             ),
-                          // Drags off the stickers move the photo.
-                          Positioned.fill(
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onScaleStart: (d) {
-                                _photoGrab = _frame;
-                                _photoFrom = _inStory(d.focalPoint);
-                              },
-                              onScaleUpdate: (d) {
-                                final start = _photoGrab;
-                                final from = _photoFrom;
-                                final at = _inStory(d.focalPoint);
-                                if (start == null ||
-                                    from == null ||
-                                    at == null ||
-                                    _backdrop != Backdrop.photo) {
-                                  return;
-                                }
-                                setState(
-                                  () => _frame = start.moved(
-                                    at - from,
-                                    d.scale,
-                                    _story,
-                                  ),
-                                );
-                              },
-                              onScaleEnd: (_) => _photoGrab = null,
-                            ),
-                          ),
                           for (final s in _stickers) _placed(s, plateColor),
                         ],
                       ),
@@ -584,6 +659,37 @@ class _ShareScreenState extends State<ShareScreen>
                     // The held sticker, over the bin it can go into.
                     _placed(g.sticker, plateColor, held: true),
                   ],
+                  // Every finger on the story: on a sticker it holds it, and
+                  // the fingers after hold it too, wherever they land; off
+                  // them, they move the photo.
+                  Positioned.fill(
+                    // Its own key: the bin and the held sticker come in
+                    // before it as a drag starts, and the drag must stay
+                    // with this same detector.
+                    key: const ValueKey('touch'),
+                    // Where the first finger came down: a drag is only
+                    // reported once it has moved a way, and what was under
+                    // the finger is what it takes.
+                    child: Listener(
+                      onPointerDown: (e) => _finger(e, down: true),
+                      onPointerMove: _finger,
+                      onPointerUp: (e) => _finger(e, up: true),
+                      onPointerCancel: (e) => _finger(e, up: true),
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        // Turned and sized from where the fingers came
+                        // down, not from once they'd moved a way.
+                        dragStartBehavior: DragStartBehavior.down,
+                        onTapUp: (d) {
+                          final s = _stickerAt(_inStory(d.globalPosition));
+                          if (s != null) _options(s);
+                        },
+                        onScaleStart: _touchStart,
+                        onScaleUpdate: _touchMove,
+                        onScaleEnd: _touchEnd,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -631,9 +737,8 @@ class _ShareScreenState extends State<ShareScreen>
     Backdrop.clear || Backdrop.photo => const SizedBox.shrink(),
   };
 
-  /// A sticker in the story. While it's [held] it's drawn again over
-  /// everything (the bin included), and here it's kept, unseen, for the
-  /// finger that holds it.
+  /// A sticker in the story. While it's held it's drawn again over
+  /// everything, the bin included ([held]), and unseen here.
   Widget _placed(
     PlacedSticker s,
     Color Function(double) plateColor, {
@@ -642,34 +747,21 @@ class _ShareScreenState extends State<ShareScreen>
     key: ValueKey(s.id),
     left: s.at.dx,
     top: s.at.dy,
-    // The held copy only shows: the finger stays with the one below.
-    child: IgnorePointer(
-      ignoring: held,
-      child: FractionalTranslation(
-        translation: const Offset(-0.5, -0.5),
-        child: Transform.rotate(
-          angle: s.angle,
-          child: Transform.scale(
-            scale: s.scale,
-            child: GestureDetector(
-              // The whole sticker takes the finger, the gaps between its
-              // words too, not only where it's drawn.
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _options(s),
-              onScaleStart: (d) => _grabStart(s, d),
-              onScaleUpdate: _grabMove,
-              onScaleEnd: (_) => _grabEnd(),
-              child: Opacity(
-                opacity: !held && identical(_grab?.sticker, s) ? 0 : 1,
-                child: Sticker(
-                  key: held ? null : _sizes.putIfAbsent(s.id, GlobalKey.new),
-                  kind: s.kind,
-                  workout: widget.workout,
-                  ink: s.ink,
-                  weights: s.weights,
-                  plateColor: plateColor,
-                ),
-              ),
+    child: FractionalTranslation(
+      translation: const Offset(-0.5, -0.5),
+      child: Transform.rotate(
+        angle: s.angle,
+        child: Transform.scale(
+          scale: s.scale,
+          child: Opacity(
+            opacity: !held && identical(_grab?.sticker, s) ? 0 : 1,
+            child: Sticker(
+              key: held ? null : _sizes.putIfAbsent(s.id, GlobalKey.new),
+              kind: s.kind,
+              workout: widget.workout,
+              ink: s.ink,
+              weights: s.weights,
+              plateColor: plateColor,
             ),
           ),
         ),
