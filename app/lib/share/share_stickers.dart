@@ -16,6 +16,7 @@ import '../logic/utils.dart';
 import '../logic/weight_units.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
+import '../widgets/lift_lines.dart';
 import '../widgets/plate_visualization.dart';
 import 'share_workout.dart';
 
@@ -726,112 +727,38 @@ Widget _records(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
   );
 }
 
-/// The whole workout, warmups left out: each lift, then a circle a set
-/// with its reps in it (hollow where it fell short), and its weight.
+/// The whole workout as the summary has it: each lift in a line, its name
+/// at the left, its sets as circles (warmups small) and its weight at the
+/// right; no rules between. The heart rate under it all.
 Widget _sets(ThemeSpec t, _Ink i, ShareWorkout w, bool weights, bool regions) {
-  const circle = 34.0;
   final lifts = [
     for (final l in w.lifts)
       if (l.done.isNotEmpty) l,
   ];
-  Widget dot(ShareSet s) => Container(
-    width: circle,
-    height: circle,
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      color: s.hit ? i.fg : null,
-      border: Border.all(color: i.fg, width: 2),
-    ),
-    child: Text(
-      s.figure,
-      style: t.mono(
-        TextStyle(
-          fontSize: t.size.body,
-          fontWeight: t.weight.bold,
-          // On a filled circle, the colour behind the sticker's letters.
-          color: s.hit ? (i.fg == t.onPrimary ? t.text : t.background) : i.fg,
-          height: 1,
-        ),
-      ),
-    ),
-  );
-  String load(double lb) => lb > 0
-      ? '${_weight(lb, w.unit)} ${_unit(w.unit)}'
-      : copy.share.bodyweight;
-  final small = t.mono(
-    TextStyle(fontSize: t.size.small, color: i.quiet, shadows: i.shadows),
-  );
   return SizedBox(
     width: 300,
     child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (final (n, l) in lifts.indexed) ...[
-          if (n > 0) const SizedBox(height: 14),
-          Text(
-            l.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: t.size.title,
-              fontWeight: t.weight.bold,
-              color: i.fg,
-              shadows: i.shadows,
-            ),
+        LiftLines(
+          lifts: lifts,
+          unit: w.unit,
+          look: LiftLinesLook(
+            ink: i.fg,
+            // On a filled circle, the colour behind the sticker's letters.
+            onInk: i.fg == t.onPrimary ? t.text : t.background,
+            quiet: i.quiet,
+            shadows: i.shadows,
+            ruled: false,
+            pad: 0,
+            vertical: 6,
+            weights: weights,
           ),
-          const SizedBox(height: 6),
-          // One weight for every set: said once, after them. Weights that
-          // change: each under its own set.
-          if (!weights ||
-              l.done.every((s) => s.weightLb == l.done.first.weightLb))
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                for (final s in l.done) dot(s),
-                if (weights)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 6),
-                    child: Text(
-                      load(l.done.first.weightLb),
-                      style: t.mono(
-                        TextStyle(
-                          fontSize: t.size.bodyLg,
-                          fontWeight: t.weight.bold,
-                          color: i.fg,
-                          shadows: i.shadows,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            )
-          else
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final s in l.done)
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      dot(s),
-                      const SizedBox(height: 2),
-                      Text(
-                        s.weightLb > 0 ? _weight(s.weightLb, w.unit) : '—',
-                        style: small,
-                      ),
-                    ],
-                  ),
-              ],
-            ),
-        ],
+        ),
         // The heart through it all, under the lifts.
         if (w.bpm.length > 1) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           _HeartChart(w: w, i: i, height: 40, regions: regions),
         ],
       ],

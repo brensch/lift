@@ -12,13 +12,54 @@ import '../logic/weight_units.dart';
 import '../share/share_workout.dart';
 import '../theme/theme_spec.dart';
 
+/// How the lines are drawn: on the page (ink, ruled between) or on a share
+/// card (its own ink and shadows, no rules, no side margin).
+class LiftLinesLook {
+  /// The names, figures and circles; the page's text when null.
+  final Color? ink;
+
+  /// The reps on a filled circle; the page's background when null.
+  final Color? onInk;
+
+  /// The warmups' circles; the page's muted text when null.
+  final Color? quiet;
+  final List<Shadow>? shadows;
+
+  /// A hairline under each lift.
+  final bool ruled;
+
+  /// The margin at each side, and above and below each lift.
+  final double pad;
+  final double vertical;
+
+  /// The weight at the end of each line.
+  final bool weights;
+
+  const LiftLinesLook({
+    this.ink,
+    this.onInk,
+    this.quiet,
+    this.shadows,
+    this.ruled = true,
+    this.pad = 16,
+    this.vertical = 12,
+    this.weights = true,
+  });
+}
+
 /// The lifts, a line each, their circles all one size: as big as fits the
 /// lift that needs the most room beside its name and weight.
 class LiftLines extends StatelessWidget {
   final List<ShareLift> lifts;
   final WeightUnit unit;
+  final LiftLinesLook look;
 
-  const LiftLines({super.key, required this.lifts, required this.unit});
+  const LiftLines({
+    super.key,
+    required this.lifts,
+    required this.unit,
+    this.look = const LiftLinesLook(),
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -29,12 +70,13 @@ class LiftLines extends StatelessWidget {
         final base = DefaultTextStyle.of(context).style;
         final scale = LiftLine.scaleFor([
           for (final l in lifts)
-            LiftLine.fit(l, unit, constraints.maxWidth, t, scaler, base),
+            LiftLine.fit(l, unit, constraints.maxWidth, t, scaler, base, look),
         ]);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final l in lifts) LiftLine(lift: l, unit: unit, scale: scale),
+            for (final l in lifts)
+              LiftLine(lift: l, unit: unit, scale: scale, look: look),
           ],
         );
       },
@@ -52,15 +94,16 @@ class LiftLine extends StatelessWidget {
 
   /// The circles' size, of their full size: less where they'd not fit.
   final double scale;
+  final LiftLinesLook look;
 
   const LiftLine({
     super.key,
     required this.lift,
     required this.unit,
     this.scale = 1,
+    this.look = const LiftLinesLook(),
   });
 
-  static const _pad = 16.0;
   static const _gap = 8.0;
   static const _weightGap = 10.0;
 
@@ -70,14 +113,20 @@ class LiftLine extends StatelessWidget {
   /// The name never takes more of the row than this; past it, it wraps.
   static const _nameShare = 0.45;
 
-  static TextStyle _nameStyle(ThemeSpec t) => TextStyle(
+  static TextStyle _nameStyle(ThemeSpec t, LiftLinesLook look) => TextStyle(
     fontSize: t.size.bodyLg,
     fontWeight: t.weight.bold,
-    color: t.text,
+    color: look.ink ?? t.text,
+    shadows: look.shadows,
   );
 
-  static TextStyle _weightStyle(ThemeSpec t) => t.mono(
-    TextStyle(fontSize: t.size.body, fontWeight: t.weight.bold, color: t.text),
+  static TextStyle _weightStyle(ThemeSpec t, LiftLinesLook look) => t.mono(
+    TextStyle(
+      fontSize: t.size.body,
+      fontWeight: t.weight.bold,
+      color: look.ink ?? t.text,
+      shadows: look.shadows,
+    ),
   );
 
   static double _width(String text, TextStyle style, TextScaler scaler) =>
@@ -89,7 +138,12 @@ class LiftLine extends StatelessWidget {
       )..layout()).width;
 
   /// "185 lb"; "95–125 lb" where it changed; null for bodyweight.
-  static String? _weightOf(ShareLift lift, WeightUnit unit) {
+  static String? _weightOf(
+    ShareLift lift,
+    WeightUnit unit,
+    LiftLinesLook look,
+  ) {
+    if (!look.weights) return null;
     final weights = [for (final s in lift.done) s.weightLb];
     final lo = weights.reduce(math.min);
     final hi = weights.reduce(math.max);
@@ -121,15 +175,17 @@ class LiftLine extends StatelessWidget {
     ThemeSpec t,
     TextScaler scaler,
     TextStyle base,
+    LiftLinesLook look,
   ) {
     // Less the superset's mark, when it has one.
-    final inner = width - 2 * _pad - (lift.group.isEmpty ? 0 : 3);
-    final weight = _weightOf(lift, unit);
+    final inner = width - 2 * look.pad - (lift.group.isEmpty ? 0 : 3);
+    final weight = _weightOf(lift, unit, look);
     final weightW = weight == null
         ? 0.0
-        : _width(weight, base.merge(_weightStyle(t)), scaler) + _weightGap;
+        : _width(weight, base.merge(_weightStyle(t, look)), scaler) +
+              _weightGap;
     final nameW = math.min(
-      _width(lift.name, base.merge(_nameStyle(t)), scaler),
+      _width(lift.name, base.merge(_nameStyle(t, look)), scaler),
       inner * _nameShare,
     );
     final room = inner - weightW - nameW - _gap;
@@ -152,18 +208,19 @@ class LiftLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final weight = _weightOf(lift, unit);
+    final weight = _weightOf(lift, unit, look);
+    final full = look.ink ?? t.text;
     Widget circle(ShareSet set, {required bool small}) {
       final size = (small ? 20.0 : (set.follows ? 24.0 : 28.0)) * scale;
       final filled = !small && set.hit;
-      final ink = small ? t.muted : t.text;
+      final ink = small ? (look.quiet ?? t.muted) : full;
       return Container(
         width: size,
         height: size,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: filled ? t.text : null,
+          color: filled ? full : null,
           border: Border.all(color: ink, width: small ? 1 : 1.5),
         ),
         child: FittedBox(
@@ -176,7 +233,7 @@ class LiftLine extends StatelessWidget {
                 TextStyle(
                   fontSize: small ? t.size.caption : t.size.small,
                   fontWeight: t.weight.bold,
-                  color: filled ? t.background : ink,
+                  color: filled ? (look.onInk ?? t.background) : ink,
                 ),
               ),
             ),
@@ -205,10 +262,15 @@ class LiftLine extends StatelessWidget {
         ),
     ];
     return Container(
-      padding: const EdgeInsets.fromLTRB(_pad, 12, _pad, 12),
+      padding: EdgeInsets.fromLTRB(
+        look.pad,
+        look.vertical,
+        look.pad,
+        look.vertical,
+      ),
       decoration: BoxDecoration(
         border: Border(
-          bottom: BorderSide(color: t.hairline),
+          bottom: look.ruled ? BorderSide(color: t.hairline) : BorderSide.none,
           left: lift.group.isEmpty
               ? BorderSide.none
               : BorderSide(color: t.primary, width: 3),
@@ -223,19 +285,19 @@ class LiftLine extends StatelessWidget {
           final base = DefaultTextStyle.of(context).style;
           final weightW = weight == null
               ? 0.0
-              : _width(weight, base.merge(_weightStyle(t)), scaler) +
+              : _width(weight, base.merge(_weightStyle(t, look)), scaler) +
                     _weightGap;
           final nameW = math.min(
-            _width(lift.name, base.merge(_nameStyle(t)), scaler),
+            _width(lift.name, base.merge(_nameStyle(t, look)), scaler),
             c.maxWidth * _nameShare,
           );
           final room = math.max(0.0, c.maxWidth - weightW - nameW - _gap);
-          final name = Text(lift.name, style: _nameStyle(t));
+          final name = Text(lift.name, style: _nameStyle(t, look));
           final weighs = weight == null
               ? null
               : Padding(
                   padding: const EdgeInsets.only(left: _weightGap),
-                  child: Text(weight, style: _weightStyle(t)),
+                  child: Text(weight, style: _weightStyle(t, look)),
                 );
           Widget sets(double width) => ConstrainedBox(
             constraints: BoxConstraints(maxWidth: width),
