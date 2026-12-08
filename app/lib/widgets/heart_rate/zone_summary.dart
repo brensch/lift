@@ -11,6 +11,7 @@ import '../../gen/workout/v1/workout.pb.dart';
 import 'models.dart';
 import '../../theme/theme_spec.dart';
 import '../common/flat.dart';
+import '../../theme/app_icons.dart';
 
 class ZoneSummary extends StatelessWidget {
   final List<WorkoutHeartRatePoint> samples;
@@ -59,21 +60,32 @@ class ZoneSummary extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // A heart, then the figures: the line over a summary's plot.
         if (compact)
           Padding(
             padding: EdgeInsets.symmetric(horizontal: inset + 8),
-            child: Text(
-              copy.summary.heartFigures
-                  .replaceAll('{avg}', '${avg.round()}')
-                  .replaceAll('{max}', '${maxBpm.round()}')
-                  .replaceAll('{min}', '${minBpm.round()}'),
-              style: context.tokens.mono(
-                TextStyle(
-                  fontSize: context.tokens.size.body,
-                  fontWeight: context.tokens.weight.bold,
+            child: Row(
+              children: [
+                Icon(
+                  AppIcons.heart,
+                  size: context.tokens.size.bodyLg,
                   color: context.tokens.text,
                 ),
-              ),
+                const SizedBox(width: 6),
+                Text(
+                  copy.summary.heartFigures
+                      .replaceAll('{avg}', '${avg.round()}')
+                      .replaceAll('{max}', '${maxBpm.round()}')
+                      .replaceAll('{min}', '${minBpm.round()}'),
+                  style: context.tokens.mono(
+                    TextStyle(
+                      fontSize: context.tokens.size.body,
+                      fontWeight: context.tokens.weight.bold,
+                      color: context.tokens.text,
+                    ),
+                  ),
+                ),
+              ],
             ),
           )
         else
@@ -86,7 +98,7 @@ class ZoneSummary extends StatelessWidget {
               ('Min', minBpm.round().toString(), null),
             ],
           ),
-        if (totalSec > 0)
+        if (totalSec > 0 && !compact)
           Padding(
             padding: EdgeInsets.fromLTRB(inset, 20, inset, closeGrid ? 0 : 14),
             child: Column(

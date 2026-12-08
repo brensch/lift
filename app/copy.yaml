@@ -1109,7 +1109,6 @@ summary:
   trained_with: Trained with
   # The totals' line under the time: "15 sets".
   sets_count: "{n} sets"
-  notes: Notes
   # The button under a just-finished workout's summary: on to home.
 
 # Settings, and the sheets it opens. {…} are substituted by the code.

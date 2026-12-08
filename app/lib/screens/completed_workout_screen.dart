@@ -281,13 +281,6 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
           title: PageTitle(
             workout.name.isNotEmpty ? workout.name : copy.summary.title,
           ),
-          actions: [
-            IconButton(
-              tooltip: copy.share.button,
-              icon: const Icon(AppIcons.export),
-              onPressed: () => _share(unit),
-            ),
-          ],
         ),
         // Just finished: Done (or back) is the way on to home, which is
         // put together under this page before it goes.
@@ -295,8 +288,7 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
           // A pixel on top: room for the Session band's top line.
           padding: const EdgeInsets.only(top: 1, bottom: 24),
           children: [
-            // The time and where it went, then the rest of the totals in
-            // a line.
+            // The time and where it went.
             FlatSection(
               flush: true,
               child: Column(
@@ -322,31 +314,6 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
                     ],
                     format: formatDurationSummary,
                     total: (copy.summary.duration, summary.durationLabel),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      FlatSection.margin,
-                      14,
-                      FlatSection.margin,
-                      14,
-                    ),
-                    child: Text(
-                      [
-                        summary.volumeLabel,
-                        copy.summary.setsCount.replaceAll(
-                          '{n}',
-                          '${summary.workingSets}',
-                        ),
-                        summary.caloriesLabel,
-                      ].join(' · '),
-                      style: context.tokens.mono(
-                        TextStyle(
-                          fontSize: context.tokens.size.bodyLg,
-                          fontWeight: context.tokens.weight.bold,
-                          color: context.tokens.text,
-                        ),
-                      ),
-                    ),
                   ),
                 ],
               ),
@@ -374,31 +341,35 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
                   quiet: true,
                 ),
               ),
-            // Each lift in a line: its sets as they went, at its weight.
-            for (final lift in _shared(unit).lifts)
-              if (lift.done.isNotEmpty) _LiftLine(lift: lift, unit: unit),
-            if (workout.notes.isNotEmpty)
-              FlatSection(
-                label: copy.summary.notes,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final note in [
-                      ...workout.notes,
-                    ]..sort((a, b) => a.atMs.compareTo(b.atMs)))
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: Text(
-                          note.text,
-                          style: TextStyle(
-                            fontSize: context.tokens.size.bodyLg,
-                            color: context.tokens.text,
-                          ),
-                        ),
-                      ),
-                  ],
+            // The totals in a line, then each lift in a line: its sets as
+            // they went, at its weight.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                FlatSection.margin,
+                14,
+                FlatSection.margin,
+                14,
+              ),
+              child: Text(
+                [
+                  summary.volumeLabel,
+                  copy.summary.setsCount.replaceAll(
+                    '{n}',
+                    '${summary.workingSets}',
+                  ),
+                  summary.caloriesLabel,
+                ].join(' · '),
+                style: context.tokens.mono(
+                  TextStyle(
+                    fontSize: context.tokens.size.bodyLg,
+                    fontWeight: context.tokens.weight.bold,
+                    color: context.tokens.text,
+                  ),
                 ),
               ),
+            ),
+            for (final lift in _shared(unit).lifts)
+              if (lift.done.isNotEmpty) _LiftLine(lift: lift, unit: unit),
             // Who came, when someone did.
             if (_sessionFriends.isNotEmpty)
               FlatSection(
@@ -549,8 +520,10 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
   }
 }
 
-/// One lift in a line: its name, each working set as a circle with its
-/// reps (filled when all were done), and the weight it was done at.
+/// One lift in a line: its name at the left; at the right its sets as
+/// circles of reps (warmups smaller, first; a drop or mini-set tight to the
+/// set it follows; filled when every rep was done) and the weight. A lift
+/// in a superset or circuit is marked at its left edge.
 class _LiftLine extends StatelessWidget {
   final ShareLift lift;
   final WeightUnit unit;
@@ -571,74 +544,107 @@ class _LiftLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final weight = _weight;
-    final figure = t.mono(
-      TextStyle(fontSize: t.size.small, fontWeight: t.weight.bold),
-    );
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
-      // The name, then the sets and the weight together at the right.
-      child: Row(
-        children: [
-          Expanded(
+    Widget circle(ShareSet set, {required bool small}) {
+      final size = small ? 20.0 : (set.follows ? 24.0 : 28.0);
+      final filled = !small && set.hit;
+      final ink = small ? t.muted : t.text;
+      return Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: filled ? t.text : null,
+          border: Border.all(color: ink, width: small ? 1 : 1.5),
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Padding(
+            padding: const EdgeInsets.all(2),
             child: Text(
-              lift.name,
-              style: TextStyle(
-                fontSize: t.size.bodyLg,
-                fontWeight: t.weight.bold,
-                color: t.text,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Flexible(
-            flex: 2,
-            child: Wrap(
-              alignment: WrapAlignment.end,
-              spacing: 4,
-              runSpacing: 4,
-              children: [
-                for (final set in lift.done)
-                  Container(
-                    width: 28,
-                    height: 28,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: set.hit ? t.text : null,
-                      border: Border.all(color: t.text, width: 1.5),
-                    ),
-                    child: Text(
-                      '${set.reps}',
-                      style: figure.copyWith(
-                        color: set.hit ? t.background : t.text,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          // The weights line up down the page.
-          SizedBox(
-            width: 84,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerRight,
-              child: Text(
-                weight ?? '',
-                style: t.mono(
-                  TextStyle(
-                    fontSize: t.size.body,
-                    fontWeight: t.weight.bold,
-                    color: t.text,
-                  ),
+              set.figure,
+              style: t.mono(
+                TextStyle(
+                  fontSize: small ? t.size.caption : t.size.small,
+                  fontWeight: t.weight.bold,
+                  color: filled ? t.background : ink,
                 ),
               ),
             ),
           ),
-        ],
+        ),
+      );
+    }
+
+    final circles = <Widget>[
+      for (final w in lift.warmups)
+        Padding(
+          padding: const EdgeInsets.only(left: 3),
+          child: circle(w, small: true),
+        ),
+      for (var k = 0; k < lift.done.length; k++)
+        Padding(
+          // A drop or mini-set sits against the set it follows.
+          padding: EdgeInsets.only(
+            left: k > 0 && lift.done[k].follows
+                ? 0
+                : (k == 0 && lift.warmups.isNotEmpty ? 8 : 4),
+          ),
+          child: circle(lift.done[k], small: false),
+        ),
+    ];
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: t.hairline),
+          left: lift.group.isEmpty
+              ? BorderSide.none
+              : BorderSide(color: t.primary, width: 3),
+        ),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) => Row(
+          children: [
+            Expanded(
+              child: Text(
+                lift.name,
+                style: TextStyle(
+                  fontSize: t.size.bodyLg,
+                  fontWeight: t.weight.bold,
+                  color: t.text,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            // The sets and the weight together at the right, the sets
+            // wrapping onto more lines rather than crowding the name.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.6),
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 0,
+                runSpacing: 4,
+                children: circles,
+              ),
+            ),
+            if (weight != null)
+              Padding(
+                padding: const EdgeInsets.only(left: 10),
+                child: Text(
+                  weight,
+                  style: t.mono(
+                    TextStyle(
+                      fontSize: t.size.body,
+                      fontWeight: t.weight.bold,
+                      color: t.text,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

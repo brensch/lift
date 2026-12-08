@@ -744,7 +744,7 @@ Widget _sets(ThemeSpec t, _Ink i, ShareWorkout w, bool weights, bool regions) {
       border: Border.all(color: i.fg, width: 2),
     ),
     child: Text(
-      '${s.reps}',
+      s.figure,
       style: t.mono(
         TextStyle(
           fontSize: t.size.body,

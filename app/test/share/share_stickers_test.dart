@@ -198,6 +198,13 @@ void main() {
     final w = _workout();
     expect(w.sets, 11);
     expect(w.reps, 55, reason: 'the warmup is not counted');
+    expect(w.lifts.first.warmups.map((s) => s.reps), [
+      5,
+    ], reason: 'the warmup is kept apart, for the summary\'s small circles');
+    expect(
+      const ShareSet(0, 30, measure: Measure.MEASURE_SECONDS).figure,
+      '30s',
+    );
     expect(w.lifts.map((l) => l.name), ['Squat', 'Deadlift', 'Overhead press']);
     expect(w.lifts.first.topWeightLb, 185);
     expect(w.lifts.first.topReps, 5);

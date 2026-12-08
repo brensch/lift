@@ -11,10 +11,32 @@ import '../logic/exercises.dart';
 /// and whether it got the reps it was after.
 class ShareSet {
   final double weightLb;
+
+  /// What it counts (see [measure]): reps, or seconds or metres.
   final int reps;
   final bool hit;
 
-  const ShareSet(this.weightLb, this.reps, {this.hit = true});
+  /// What [reps] counts.
+  final Measure measure;
+
+  /// A drop or a mini-set (rest-pause, myo-reps, clusters): part of the
+  /// set before it rather than a set of its own.
+  final bool follows;
+
+  const ShareSet(
+    this.weightLb,
+    this.reps, {
+    this.hit = true,
+    this.measure = Measure.MEASURE_UNSPECIFIED,
+    this.follows = false,
+  });
+
+  /// [reps] as said in a circle: "5", "30s", "20m".
+  String get figure => switch (measure) {
+    Measure.MEASURE_SECONDS => '${reps}s',
+    Measure.MEASURE_METRES => '${reps}m',
+    _ => '$reps',
+  };
 }
 
 /// The kinds of record a workout can set, each against every session of
@@ -69,6 +91,12 @@ class ShareLift {
   /// Its working sets in the order they were done, warmups left out.
   final List<ShareSet> done;
 
+  /// Its warmups (and calibration rungs) done, in order.
+  final List<ShareSet> warmups;
+
+  /// The superset or circuit it was in with other lifts; "" for none.
+  final String group;
+
   /// When its first working set began and its last ended (unix ms; 0 when
   /// unknown): where it falls on the heart rate.
   final int fromMs;
@@ -84,6 +112,8 @@ class ShareLift {
     required this.topReps,
     this.barbell = false,
     this.done = const [],
+    this.warmups = const [],
+    this.group = '',
     this.fromMs = 0,
     this.toMs = 0,
   });
@@ -238,6 +268,36 @@ class ShareWorkout {
             !p.cancelled)
           p.id: p,
     };
+    final warming = <String, ProposedSet>{
+      for (final p in response.proposedSets)
+        if (p.workoutId == workout.id &&
+            (p.warmup || p.calibration) &&
+            !p.cancelled)
+          p.id: p,
+    };
+    final groups = <String, String>{
+      for (final p in response.proposedSets)
+        if (p.workoutId == workout.id && p.group.isNotEmpty)
+          p.exercise: p.group,
+    };
+    final warmups = <String, List<(int, int, ShareSet)>>{};
+    for (final c in response.completedSets) {
+      final p = warming[c.proposedSetId];
+      if (p == null || c.workoutId != workout.id) continue;
+      warmups.putIfAbsent(p.exercise, () => []).add((
+        p.workoutOrder,
+        c.endedAtMs.toInt(),
+        ShareSet(c.actualWeight, c.actualReps, measure: p.measure),
+      ));
+    }
+    List<ShareSet> inOrder(List<(int, int, ShareSet)>? sets) => [
+      for (final d
+          in [...?sets]..sort((a, b) {
+            final byOrder = a.$1.compareTo(b.$1);
+            return byOrder != 0 ? byOrder : a.$2.compareTo(b.$2);
+          }))
+        d.$3,
+    ];
     final top = <String, (double, int)>{};
     final done = <String, List<(int, int, ShareSet)>>{};
     final spans = <String, (int, int)>{};
@@ -265,6 +325,10 @@ class ShareWorkout {
           c.actualWeight,
           c.actualReps,
           hit: c.actualReps >= p.targetReps,
+          measure: p.measure,
+          follows:
+              p.role == SetRole.SET_ROLE_DROP ||
+              p.role == SetRole.SET_ROLE_MINI,
         ),
       ));
       reps[p.exercise] = (reps[p.exercise] ?? 0) + c.actualReps;
@@ -294,14 +358,9 @@ class ShareWorkout {
                 EquipmentKind.EQUIPMENT_KIND_BARBELL,
             fromMs: spans[e.exercise]?.$1 ?? 0,
             toMs: spans[e.exercise]?.$2 ?? 0,
-            done: [
-              for (final d
-                  in (done[e.exercise] ?? const [])..sort((a, b) {
-                    final byOrder = a.$1.compareTo(b.$1);
-                    return byOrder != 0 ? byOrder : a.$2.compareTo(b.$2);
-                  }))
-                d.$3,
-            ],
+            done: inOrder(done[e.exercise]),
+            warmups: inOrder(warmups[e.exercise]),
+            group: groups[e.exercise] ?? '',
           ),
     ];
     final records = workoutRecords(

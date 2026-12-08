@@ -417,6 +417,17 @@ class _HeartRateChartState extends State<HeartRateChart> {
         // A finished workout has no "now" to read a current BPM from: the
         // plot starts at the top.
         if (widget.followLiveClock) header,
+        // A summary's figures in a line over its plot.
+        if (widget.quiet) ...[
+          const SizedBox(height: 14),
+          ZoneSummary(
+            samples: heartRateSamples,
+            zones: zones,
+            inset: widget.inset,
+            compact: true,
+          ),
+          const SizedBox(height: 8),
+        ],
         // The plot runs from one edge of the page to the other, like every
         // section's lines: its rules are the zones' edges, each numbered
         // inside the plot at the left.
@@ -632,14 +643,15 @@ class _HeartRateChartState extends State<HeartRateChart> {
             ),
           ),
         ],
-        const SizedBox(height: 14),
-        ZoneSummary(
-          samples: heartRateSamples,
-          zones: zones,
-          inset: widget.inset,
-          closeGrid: widget.closeGrid,
-          compact: widget.quiet,
-        ),
+        if (!widget.quiet) ...[
+          const SizedBox(height: 14),
+          ZoneSummary(
+            samples: heartRateSamples,
+            zones: zones,
+            inset: widget.inset,
+            closeGrid: widget.closeGrid,
+          ),
+        ],
       ],
     );
   }
