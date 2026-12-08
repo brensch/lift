@@ -1,4 +1,4 @@
-/// Home's next workout: when it's due ("Due now: Day A", "Thu, 7am: Day B")
+/// Home's next workout: when it's due ("Due now: Day A", "Thu: Day B")
 /// and this week, Monday to Sunday, the days trained marked and the days
 /// the next ones fall on.
 library;
@@ -44,15 +44,11 @@ class NextWorkoutSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final n = copy.next;
-    final dueNow = dueAtMs <= now.millisecondsSinceEpoch;
+    final isDue = dueNow(dueAtMs, now);
     final today = _day(now);
     final monday = today.subtract(Duration(days: today.weekday - 1));
-    DateTime dueDay(int at) => _day(
-      at <= now.millisecondsSinceEpoch
-          ? now
-          : awake(DateTime.fromMillisecondsSinceEpoch(at)),
-    );
-    final due = {dueDay(dueAtMs), for (final at in laterDueAtMs) dueDay(at)};
+    DateTime day(int at) => dueNow(at, now) ? today : dueDay(at);
+    final due = {day(dueAtMs), for (final at in laterDueAtMs) day(at)};
     final trained = {
       for (final at in startedAtMs)
         _day(DateTime.fromMillisecondsSinceEpoch(at)),
@@ -97,7 +93,7 @@ class NextWorkoutSection extends StatelessWidget {
                 children: [
                   TextSpan(
                     text: '${dueLabel(dueAtMs, now)}: ',
-                    style: TextStyle(color: dueNow ? t.primary : t.text),
+                    style: TextStyle(color: isDue ? t.primary : t.text),
                   ),
                   TextSpan(text: workout),
                 ],

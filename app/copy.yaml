@@ -1695,14 +1695,9 @@ next:
   why_heading: "Why {workout}"
   upcoming_heading: Coming up
   muscles_heading: Your muscles now
+  # When it's due: a day, never a time (past a week, a date: "Dec 15").
   due_now: Due now
-  # {time} like "7am" or "3:30pm".
-  today: "Today, {time}"
-  tomorrow: "Tomorrow, {time}"
-  # {day} like "Thu".
-  day: "{day}, {time}"
-  # Past a week, {date} like "Dec 15".
-  date: "{date}, {time}"
+  tomorrow: Tomorrow
   days_short:
     - Mon
     - Tue

@@ -16,3 +16,4 @@
 - A finished workout's summary ends with its motivational quote.
 - A new share card: just the workout's motivational quote, with SCHLIFT under it.
 - Home's workout card loses its menu (manage workouts from the Rotation pencil); the saved-workouts sheet has a handle.
+- Home says which day your next workout is due (Due now, Tomorrow, Thu), not a time; the reminder comes at 7am that day.

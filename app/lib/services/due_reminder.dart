@@ -52,12 +52,12 @@ class DueReminder {
     final id = home.suggestedTemplateId;
     final template = home.templates.where((t) => t.id == id).firstOrNull;
     final dueAtMs = home.suggestionReason.dueAtMs.toInt();
-    if (template == null || dueAtMs <= DateTime.now().millisecondsSinceEpoch) {
+    if (template == null || dueNow(dueAtMs, DateTime.now())) {
       await NotificationService.cancelDue();
       return;
     }
     await NotificationService.scheduleDue(
-      at: awake(DateTime.fromMillisecondsSinceEpoch(dueAtMs)),
+      at: reminderAt(dueAtMs),
       title: copy.next.reminderTitle.replaceAll('{workout}', template.name),
       body: copy.next.reminderBody,
     );
