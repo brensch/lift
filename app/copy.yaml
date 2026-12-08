@@ -1028,6 +1028,8 @@ share:
   ring: Ring
   yap: Yapping
   stamp: Stamp
+  # The sticker that is only the workout's motivational quote. Placeholder.
+  quote: Quote
   # The yapping sticker, under how much of it was yapping.
   yap_line: of {name} was yapping
   yap_sub: "{lifting} lifting, {yapping} yapping"

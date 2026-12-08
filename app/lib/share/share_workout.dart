@@ -2,6 +2,7 @@
 /// worked out once from what the finished page already holds.
 library;
 
+import '../logic/motivation.dart';
 import '../gen/workout/v1/settings.pb.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import '../logic/exercise_blocks.dart';
@@ -184,6 +185,9 @@ class ShareWorkout {
   final int restingMs;
   final int yappingMs;
 
+  /// The workout's motivational quote.
+  final String motivation;
+
   const ShareWorkout({
     required this.id,
     required this.name,
@@ -204,6 +208,7 @@ class ShareWorkout {
     this.liftingMs = 0,
     this.restingMs = 0,
     this.yappingMs = 0,
+    this.motivation = '',
   });
 
   ShareWorkout _with({
@@ -231,6 +236,7 @@ class ShareWorkout {
     liftingMs: liftingMs,
     restingMs: restingMs,
     yappingMs: yappingMs,
+    motivation: motivation,
   );
 
   /// The same workout without the records [hidden] names ([WorkoutRecord.key]).
@@ -407,6 +413,7 @@ class ShareWorkout {
       liftingMs: response.summary.liftingMs.toInt(),
       restingMs: response.summary.restingMs.toInt(),
       yappingMs: response.summary.yappingMs.toInt(),
+      motivation: motivationFor(workout),
       unit: unit,
       lifts: lifts,
       highlight: _highlight(lifts, records),

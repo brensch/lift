@@ -46,6 +46,7 @@ enum StickerKind {
   ring,
   yap,
   stamp,
+  quote,
   receipt,
 }
 
@@ -70,6 +71,7 @@ extension StickerKindName on StickerKind {
     StickerKind.ring => copy.share.ring,
     StickerKind.yap => copy.share.yap,
     StickerKind.stamp => copy.share.stamp,
+    StickerKind.quote => copy.share.quote,
     StickerKind.receipt => copy.share.receipt,
   };
 
@@ -126,6 +128,7 @@ List<StickerKind> stickersFor(ShareWorkout w) => [
       StickerKind.heart => w.bpm.length > 1,
       StickerKind.muscles => w.muscles.isNotEmpty,
       StickerKind.split || StickerKind.ring || StickerKind.yap => w.hasSplit,
+      StickerKind.quote => w.motivation.isNotEmpty,
       _ => true,
     })
       k,
@@ -219,6 +222,7 @@ extension StickerChoices on StickerKind {
     StickerKind.muscles ||
     StickerKind.ring ||
     StickerKind.yap ||
+    StickerKind.quote ||
     StickerKind.together => true,
     _ => false,
   };
@@ -360,6 +364,7 @@ class Sticker extends StatelessWidget {
       StickerKind.ring => _ring(t, i, w),
       StickerKind.yap => _yap(t, i, w),
       StickerKind.stamp => _stamp(t, i, w, weights),
+      StickerKind.quote => _quote(t, i, w),
       StickerKind.receipt => _Receipt(w, weights),
     };
     final panel = kind.inked ? i.panel : null;
@@ -646,6 +651,22 @@ Widget _stats(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
     ),
   );
 }
+
+/// The workout's quote, nothing else (the mark goes under it).
+Widget _quote(ThemeSpec t, _Ink i, ShareWorkout w) => SizedBox(
+  width: 280,
+  child: Text(
+    w.motivation,
+    textAlign: TextAlign.center,
+    style: TextStyle(
+      fontSize: t.size.headline,
+      fontWeight: t.weight.heavy,
+      color: i.fg,
+      height: 1.15,
+      shadows: i.shadows,
+    ),
+  ),
+);
 
 Widget _titled(ThemeSpec t, _Ink i, ShareWorkout w) => SizedBox(
   width: 280,
