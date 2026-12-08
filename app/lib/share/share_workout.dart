@@ -66,6 +66,11 @@ class ShareLift {
   /// Its working sets in the order they were done, warmups left out.
   final List<ShareSet> done;
 
+  /// When its first working set began and its last ended (unix ms; 0 when
+  /// unknown): where it falls on the heart rate.
+  final int fromMs;
+  final int toMs;
+
   const ShareLift({
     required this.exercise,
     required this.name,
@@ -76,6 +81,8 @@ class ShareLift {
     required this.topReps,
     this.barbell = false,
     this.done = const [],
+    this.fromMs = 0,
+    this.toMs = 0,
   });
 }
 
@@ -116,6 +123,9 @@ class ShareWorkout {
   /// The heart rate through the workout, in order.
   final List<int> bpm;
 
+  /// When each of [bpm] was read (unix ms).
+  final List<int> bpmAtMs;
+
   /// Who trained alongside: first names.
   final List<String> friends;
 
@@ -134,8 +144,37 @@ class ShareWorkout {
     this.records = const [],
     required this.muscles,
     required this.bpm,
+    this.bpmAtMs = const [],
     required this.friends,
   });
+
+  ShareWorkout _with({
+    ShareHighlight? highlight,
+    List<int>? bpm,
+    List<int>? bpmAtMs,
+  }) => ShareWorkout(
+    id: id,
+    name: name,
+    startedAt: startedAt,
+    durationMs: durationMs,
+    volumeLb: volumeLb,
+    sets: sets,
+    reps: reps,
+    kcal: kcal,
+    unit: unit,
+    lifts: lifts,
+    highlight: highlight ?? this.highlight,
+    records: records,
+    muscles: muscles,
+    bpm: bpm ?? this.bpm,
+    bpmAtMs: bpmAtMs ?? this.bpmAtMs,
+    friends: friends,
+  );
+
+  /// The same workout as if no heart rate was read: for a card told not to
+  /// show it.
+  ShareWorkout withoutHeart() =>
+      bpm.isEmpty ? this : _with(bpm: const [], bpmAtMs: const []);
 
   /// The same workout with [exercise] the lift its cards put first (a
   /// record only if it was this workout's record); itself for null or a
@@ -144,23 +183,7 @@ class ShareWorkout {
     if (exercise == null || exercise == highlight?.lift.exercise) return this;
     final lift = lifts.where((l) => l.exercise == exercise).firstOrNull;
     if (lift == null) return this;
-    return ShareWorkout(
-      id: id,
-      name: name,
-      startedAt: startedAt,
-      durationMs: durationMs,
-      volumeLb: volumeLb,
-      sets: sets,
-      reps: reps,
-      kcal: kcal,
-      unit: unit,
-      lifts: lifts,
-      highlight: ShareHighlight(lift, record: false),
-      records: records,
-      muscles: muscles,
-      bpm: bpm,
-      friends: friends,
-    );
+    return _with(highlight: ShareHighlight(lift, record: false));
   }
 
   int? get avgBpm =>
@@ -188,6 +211,7 @@ class ShareWorkout {
     };
     final top = <String, (double, int)>{};
     final done = <String, List<(int, int, ShareSet)>>{};
+    final spans = <String, (int, int)>{};
     final reps = <String, int>{};
     final muscleSets = <String, double>{};
     var totalReps = 0;
@@ -195,6 +219,16 @@ class ShareWorkout {
       final p = working[c.proposedSetId];
       if (p == null || c.workoutId != workout.id) continue;
       totalReps += c.actualReps;
+      final ended = c.endedAtMs.toInt();
+      // A set done without a start: its lifting, about half a minute.
+      final began = c.startedAtMs > 0 ? c.startedAtMs.toInt() : ended - 30000;
+      final span = spans[p.exercise];
+      spans[p.exercise] = span == null
+          ? (began, ended)
+          : (
+              began < span.$1 ? began : span.$1,
+              ended > span.$2 ? ended : span.$2,
+            );
       done.putIfAbsent(p.exercise, () => []).add((
         p.workoutOrder,
         c.endedAtMs.toInt(),
@@ -229,6 +263,8 @@ class ShareWorkout {
             barbell:
                 ExerciseCatalog.of(e.exercise)?.equipment ==
                 EquipmentKind.EQUIPMENT_KIND_BARBELL,
+            fromMs: spans[e.exercise]?.$1 ?? 0,
+            toMs: spans[e.exercise]?.$2 ?? 0,
             done: [
               for (final d
                   in (done[e.exercise] ?? const [])..sort((a, b) {
@@ -270,6 +306,7 @@ class ShareWorkout {
       records: records,
       muscles: muscles,
       bpm: [for (final p in heartRate) p.bpm.round()],
+      bpmAtMs: [for (final p in heartRate) p.sampledAtMs.toInt()],
       friends: [
         for (final f in friends)
           if (f.trim().isNotEmpty) f.trim().split(RegExp(r'\s+')).first,

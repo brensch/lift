@@ -103,7 +103,10 @@ GetWorkoutResponse _response() {
           ..workoutId = 'w1'
           ..proposedSetId = id
           ..actualReps = 5
-          ..actualWeight = weight,
+          ..actualWeight = weight
+          // A set every four minutes, forty seconds of lifting.
+          ..startedAtMs = Int64(_start + (n - 1) * 240000)
+          ..endedAtMs = Int64(_start + (n - 1) * 240000 + 40000),
       );
     }
   }

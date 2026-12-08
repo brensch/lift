@@ -1019,6 +1019,13 @@ share:
   receipt: Receipt
   records: Records
   sets: Full workout
+  badge: Medal
+  pills: Pills
+  edge: Edge
+  # A card's heart rate choices: shown at all, and its line marked by lift.
+  show_heart: Heart rate
+  bpm_unit: BPM
+  show_lifts: Show each lift
   # The records sticker: its heading, each record's name, and what it beat.
   records_one: New record
   records_many: New records

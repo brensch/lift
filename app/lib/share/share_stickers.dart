@@ -12,7 +12,9 @@ import 'package:material_ui/material_ui.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/settings.pb.dart';
 import '../logic/session_state.dart';
+import '../logic/utils.dart';
 import '../logic/weight_units.dart';
+import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/plate_visualization.dart';
 import 'share_workout.dart';
@@ -26,7 +28,10 @@ class StoryCanvas {
 enum StickerKind {
   wordmark,
   records,
+  badge,
   sets,
+  pills,
+  edge,
   bestSet,
   barbell,
   stats,
@@ -44,6 +49,9 @@ extension StickerKindName on StickerKind {
     StickerKind.wordmark => copy.share.wordmark,
     StickerKind.records => copy.share.records,
     StickerKind.sets => copy.share.sets,
+    StickerKind.badge => copy.share.badge,
+    StickerKind.pills => copy.share.pills,
+    StickerKind.edge => copy.share.edge,
     StickerKind.bestSet => copy.share.bestSet,
     StickerKind.barbell => copy.share.barbell,
     StickerKind.stats => copy.share.stats,
@@ -59,11 +67,26 @@ extension StickerKindName on StickerKind {
   /// Whether it shows a weight, so it has a choice to hide them.
   bool get weighs => switch (this) {
     StickerKind.records ||
+    StickerKind.badge ||
     StickerKind.sets ||
+    StickerKind.pills ||
+    StickerKind.edge ||
     StickerKind.bestSet ||
     StickerKind.barbell ||
     StickerKind.stats ||
     StickerKind.record ||
+    StickerKind.numbers ||
+    StickerKind.receipt => true,
+    _ => false,
+  };
+
+  /// Whether it shows the heart rate when there is one, so it has a
+  /// choice to leave it off.
+  bool get beats => switch (this) {
+    StickerKind.sets ||
+    StickerKind.pills ||
+    StickerKind.edge ||
+    StickerKind.stats ||
     StickerKind.numbers ||
     StickerKind.receipt => true,
     _ => false,
@@ -87,6 +110,7 @@ List<StickerKind> stickersFor(ShareWorkout w) => [
       StickerKind.receipt ||
       StickerKind.records => false,
       StickerKind.sets => w.lifts.any((l) => l.done.isNotEmpty),
+      StickerKind.badge => w.records.isNotEmpty,
       StickerKind.barbell => liftsFor(StickerKind.barbell, w).isNotEmpty,
       StickerKind.record => w.highlight != null,
       StickerKind.together => w.friends.isNotEmpty,
@@ -113,11 +137,19 @@ class CardStyle {
   /// The barbell's plates in their own colours, not all in the ink.
   final bool plates;
 
+  /// The heart rate shown, where the sticker has it.
+  final bool heart;
+
+  /// The heart rate's line shaded by the lift being done.
+  final bool regions;
+
   const CardStyle({
     this.ink = StickerInk.light,
     this.weights = true,
     this.lift,
     this.plates = true,
+    this.heart = true,
+    this.regions = false,
   });
 
   CardStyle copyWith({
@@ -125,11 +157,15 @@ class CardStyle {
     bool? weights,
     String? lift,
     bool? plates,
+    bool? heart,
+    bool? regions,
   }) => CardStyle(
     ink: ink ?? this.ink,
     weights: weights ?? this.weights,
     lift: lift ?? this.lift,
     plates: plates ?? this.plates,
+    heart: heart ?? this.heart,
+    regions: regions ?? this.regions,
   );
 }
 
@@ -141,6 +177,7 @@ extension StickerChoices on StickerKind {
   /// Whether its card's mark goes centred under it (it stands in the
   /// middle) rather than over it as a heading (it reads from the left).
   bool get markBelow => switch (this) {
+    StickerKind.badge ||
     StickerKind.barbell ||
     StickerKind.record ||
     StickerKind.heart ||
@@ -150,7 +187,10 @@ extension StickerChoices on StickerKind {
   };
 
   /// Whether the sticker carries the mark itself, so its card needs none.
-  bool get marked => this == StickerKind.receipt;
+  bool get marked =>
+      this == StickerKind.receipt ||
+      this == StickerKind.pills ||
+      this == StickerKind.edge;
 }
 
 /// The lifts a one-lift card can show: those with a weighted top set,
@@ -223,6 +263,12 @@ class Sticker extends StatelessWidget {
   /// The barbell's plates in their own colours; otherwise all in the ink.
   final bool plates;
 
+  /// The heart rate shown where the sticker has it ([StickerKindName.beats]).
+  final bool heart;
+
+  /// The heart rate's line shaded by the lift being done.
+  final bool regions;
+
   const Sticker({
     super.key,
     required this.kind,
@@ -231,17 +277,24 @@ class Sticker extends StatelessWidget {
     required this.plateColor,
     this.weights = true,
     this.plates = true,
+    this.heart = true,
+    this.regions = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final i = _Ink.of(t, ink);
-    final w = workout;
+    final w = heart || kind == StickerKind.heart
+        ? workout
+        : workout.withoutHeart();
     final body = switch (kind) {
       StickerKind.wordmark => _wordmark(t, i),
       StickerKind.records => _records(t, i, w, weights),
-      StickerKind.sets => _sets(t, i, w, weights),
+      StickerKind.sets => _sets(t, i, w, weights, regions),
+      StickerKind.badge => _badge(t, i, w, weights),
+      StickerKind.pills => _pills(t, i, w, weights),
+      StickerKind.edge => _edge(t, i, w, weights),
       StickerKind.bestSet => _bestSet(t, i, w, weights),
       StickerKind.barbell => _barbell(t, i, w, weights, plates),
       StickerKind.stats => _stats(t, i, w, weights),
@@ -249,7 +302,7 @@ class Sticker extends StatelessWidget {
       StickerKind.record => _record(t, i, w, weights),
       StickerKind.together => _together(t, i, w),
       StickerKind.numbers => _numbers(t, i, w, weights),
-      StickerKind.heart => _heart(t, i, w),
+      StickerKind.heart => _heart(t, i, w, regions),
       StickerKind.muscles => _muscles(t, i, w),
       StickerKind.receipt => _Receipt(w, weights),
     };
@@ -656,7 +709,7 @@ Widget _records(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
 
 /// The whole workout, warmups left out: each lift, then a circle a set
 /// with its reps in it (hollow where it fell short), and its weight.
-Widget _sets(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
+Widget _sets(ThemeSpec t, _Ink i, ShareWorkout w, bool weights, bool regions) {
   const circle = 34.0;
   final lifts = [
     for (final l in w.lifts)
@@ -756,6 +809,11 @@ Widget _sets(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
                   ),
               ],
             ),
+        ],
+        // The heart through it all, under the lifts.
+        if (w.bpm.length > 1) ...[
+          const SizedBox(height: 16),
+          _HeartChart(w: w, i: i, height: 40, regions: regions),
         ],
       ],
     ),
@@ -888,12 +946,13 @@ Widget _numbers(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
           row(copy.share.reps, '${w.reps}', ''),
         row(copy.share.sets, '${w.sets}', ''),
         if (w.kcal > 0) row(copy.share.kcal, '${w.kcal.round()}', ''),
+        if (w.avgBpm case final bpm?) row(copy.share.avgBpm, '$bpm', ''),
       ],
     ),
   );
 }
 
-Widget _heart(ThemeSpec t, _Ink i, ShareWorkout w) => SizedBox(
+Widget _heart(ThemeSpec t, _Ink i, ShareWorkout w, bool regions) => SizedBox(
   width: 280,
   child: Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -906,14 +965,329 @@ Widget _heart(ThemeSpec t, _Ink i, ShareWorkout w) => SizedBox(
         ),
       ),
       const SizedBox(height: 8),
-      SizedBox(
-        height: 56,
-        width: double.infinity,
-        child: CustomPaint(painter: _HeartLine(w.bpm, i.heart)),
-      ),
+      _HeartChart(w: w, i: i, height: 56, regions: regions),
     ],
   ),
 );
+
+/// The heart rate's line, and with [regions] each lift's stretch of it
+/// shaded, its name under it.
+class _HeartChart extends StatelessWidget {
+  final ShareWorkout w;
+  final _Ink i;
+  final double height;
+  final bool regions;
+
+  const _HeartChart({
+    required this.w,
+    required this.i,
+    required this.height,
+    required this.regions,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final times = w.bpmAtMs;
+    final timed = regions && times.length == w.bpm.length && times.length > 1;
+    final from = timed ? times.first : 0;
+    final span = timed ? math.max(times.last - from, 1) : 1;
+    final bands = [
+      if (timed)
+        for (final l in w.lifts)
+          if (l.toMs > l.fromMs && l.toMs > from && l.fromMs < times.last)
+            (
+              ((l.fromMs - from) / span).clamp(0.0, 1.0),
+              ((l.toMs - from) / span).clamp(0.0, 1.0),
+              l.name,
+            ),
+    ];
+    return LayoutBuilder(
+      builder: (context, box) {
+        final width = box.maxWidth;
+        return SizedBox(
+          width: width,
+          height: height + (bands.isEmpty ? 0 : 20),
+          child: Stack(
+            children: [
+              for (final (n, (a, b, _)) in bands.indexed)
+                Positioned(
+                  left: a * width,
+                  width: math.max((b - a) * width, 2),
+                  top: 0,
+                  height: height,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: i.fg.withValues(alpha: n.isEven ? 0.16 : 0.08),
+                      borderRadius: t.brXs,
+                    ),
+                  ),
+                ),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                height: height,
+                child: CustomPaint(
+                  painter: _HeartLine(
+                    w.bpm,
+                    i.heart,
+                    times: timed ? times : null,
+                  ),
+                ),
+              ),
+              // Named where there's room for a name.
+              for (final (a, b, name) in bands)
+                if ((b - a) * width >= 40)
+                  Positioned(
+                    left: a * width,
+                    width: math.max((b - a) * width, 2),
+                    top: height + 3,
+                    child: Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.clip,
+                      softWrap: false,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: t.size.caption,
+                        color: i.quiet,
+                        shadows: i.shadows,
+                      ),
+                    ),
+                  ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The biggest record, as a medal: a trophy in rays, the record under it.
+Widget _badge(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
+  final r = w.records.firstWhere(
+    (r) => weights || r.kind == RecordKind.reps,
+    orElse: () => w.records.first,
+  );
+  final lift = r.lift;
+  final what = switch (r.kind) {
+    RecordKind.reps => '${r.value.round()} ${copy.share.repsUnit}',
+    RecordKind.heaviest ||
+    RecordKind.estimatedMax => '${_weight(r.value, w.unit)} ${_unit(w.unit)}',
+    RecordKind.liftVolume || RecordKind.workoutVolume =>
+      '${_grouped(displayWeightFromPounds(r.value, w.unit).round())} ${_unit(w.unit)}',
+  };
+  return SizedBox(
+    width: 220,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox.square(
+          dimension: 110,
+          child: CustomPaint(
+            painter: _Rays(i.accent),
+            child: Center(
+              child: Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: i.accent,
+                ),
+                child: Icon(
+                  AppIcons.trophy,
+                  size: 30,
+                  color: i.accent == t.onPrimary ? t.primary : t.onPrimary,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          recordName(r.kind).toUpperCase(),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: t.size.small,
+            fontWeight: t.weight.bold,
+            letterSpacing: 1.2,
+            color: i.quiet,
+            shadows: i.shadows,
+          ),
+        ),
+        Text(
+          lift?.name ?? w.name,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          style: TextStyle(
+            fontSize: t.size.title,
+            fontWeight: t.weight.bold,
+            color: i.fg,
+            shadows: i.shadows,
+          ),
+        ),
+        if (weights || r.kind == RecordKind.reps)
+          Text.rich(
+            t.figuresIn(
+              what,
+              TextStyle(
+                fontSize: t.size.headlineLg,
+                fontWeight: t.weight.bold,
+                color: i.fg,
+                shadows: i.shadows,
+              ),
+            ),
+            textAlign: TextAlign.center,
+          ),
+      ],
+    ),
+  );
+}
+
+/// Short strokes standing out round a circle, as a medal shines.
+class _Rays extends CustomPainter {
+  final Color color;
+  _Rays(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.shortestSide / 2;
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    // Two fans, either side, as a sun drawn by hand.
+    for (final side in [-1.0, 1.0]) {
+      for (var k = -2; k <= 2; k++) {
+        final a = (side < 0 ? math.pi : 0) + k * 0.32;
+        final d = Offset(math.cos(a), math.sin(a));
+        canvas.drawLine(c + d * (r * 0.66), c + d * (r * 0.94), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Rays old) => old.color != color;
+}
+
+/// The workout as a cluster of outlined pills: the mark, the day, its top
+/// set, its sets and volume, its time and heart rate.
+Widget _pills(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
+  final h = w.highlight;
+  final day = dayDate(w.startedAt).toUpperCase();
+  final items = <(String, bool)>[
+    ('SCHLIFT', true),
+    (day, false),
+    (w.name.toUpperCase(), false),
+    if (h != null)
+      (
+        weights
+            ? '${h.lift.name.toUpperCase()} ${_weight(h.lift.topWeightLb, w.unit)}×${h.lift.topReps}'
+            : '${h.lift.name.toUpperCase()} ×${h.lift.topReps}',
+        false,
+      ),
+    ('${w.sets} ${copy.share.setsUnit.toUpperCase()}', false),
+    if (weights) ('${_volumeFigure(w)} ${_unit(w.unit).toUpperCase()}', false),
+    (_time(w).toUpperCase(), false),
+    if (w.avgBpm != null) ('${w.avgBpm} ${copy.share.bpmUnit}', false),
+  ];
+  return SizedBox(
+    width: 300,
+    child: Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final (text, strong) in items)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: strong ? i.fg : null,
+              border: Border.all(color: i.fg, width: 1.5),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              text,
+              style: t.mono(
+                TextStyle(
+                  fontSize: t.size.small,
+                  fontWeight: t.weight.bold,
+                  letterSpacing: 0.6,
+                  color: strong
+                      ? (i.fg == t.onPrimary ? t.text : t.background)
+                      : i.fg,
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// The numbers up the right-hand edge of the story, turned on their side,
+/// with the mark at the top: small, out of the photo's way.
+Widget _edge(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
+  final h = w.highlight;
+  final stats = [
+    (copy.share.time, _time(w)),
+    (copy.share.sets, '${w.sets}'),
+    if (weights) (copy.share.volume, '${_volumeFigure(w)} ${_unit(w.unit)}'),
+    if (h != null && weights)
+      (h.lift.name, '${_weight(h.lift.topWeightLb, w.unit)}×${h.lift.topReps}'),
+    if (w.avgBpm != null) (copy.share.avgBpm, '${w.avgBpm}'),
+  ];
+  return RotatedBox(
+    quarterTurns: 3,
+    child: SizedBox(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (label, value) in stats) ...[
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: t.size.caption,
+                    color: i.quiet,
+                    shadows: i.shadows,
+                  ),
+                ),
+                Text.rich(
+                  t.figuresIn(
+                    value,
+                    TextStyle(
+                      fontSize: t.size.body,
+                      fontWeight: t.weight.bold,
+                      color: i.fg,
+                      shadows: i.shadows,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(width: 28),
+          ],
+          Text(
+            'SCHLIFT',
+            style: t.wordmark(
+              TextStyle(
+                fontSize: t.size.title,
+                color: i.fg,
+                shadows: i.shadows,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
 
 Widget _muscles(ThemeSpec t, _Ink i, ShareWorkout w) {
   final shown = w.muscles.take(6).toList();
@@ -999,31 +1373,39 @@ class _HeartLine extends CustomPainter {
   final List<int> bpm;
   final Color color;
 
-  _HeartLine(this.bpm, this.color);
+  /// When each reading was taken: placed along by time, not by count.
+  final List<int>? times;
 
+  _HeartLine(this.bpm, this.color, {this.times});
+
+  /// Every reading, none skipped or smoothed: the line is as fine as the
+  /// watch read it (and the card is drawn at three times its size).
   @override
   void paint(Canvas canvas, Size size) {
-    if (bpm.length < 2) return;
-    // Down to a point every few pixels, so the line reads as a shape.
-    final n = math.min(bpm.length, (size.width / 4).floor().clamp(2, 400));
-    final points = [
-      for (var i = 0; i < n; i++) bpm[(i * (bpm.length - 1) / (n - 1)).round()],
-    ];
-    final lo = points.reduce(math.min).toDouble();
-    final hi = points.reduce(math.max).toDouble();
+    final n = bpm.length;
+    if (n < 2) return;
+    final lo = bpm.reduce(math.min).toDouble();
+    final hi = bpm.reduce(math.max).toDouble();
     final span = math.max(hi - lo, 10);
+    final at = times;
+    final t0 = at?.first ?? 0;
+    final tSpan = at == null ? 1 : math.max(at.last - t0, 1);
     final path = Path();
-    for (var i = 0; i < n; i++) {
-      final x = size.width * i / (n - 1);
-      final y = size.height - (points[i] - lo) / span * size.height;
-      i == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
+    for (var k = 0; k < n; k++) {
+      final x = at == null
+          ? size.width * k / (n - 1)
+          : size.width * (at[k] - t0) / tSpan;
+      final y = size.height - (bpm[k] - lo) / span * size.height;
+      k == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
     }
     canvas.drawPath(
       path,
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
+        ..isAntiAlias = true
+        // Finer the more readings share the width, never a hairline.
+        ..strokeWidth = (size.width / n * 1.5).clamp(1.2, 2.5)
         ..strokeJoin = StrokeJoin.round
         ..strokeCap = StrokeCap.round,
     );

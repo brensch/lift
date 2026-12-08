@@ -447,8 +447,20 @@ class _StoryCard extends StatelessWidget {
       ink: ink,
       weights: style.weights,
       plates: style.plates,
+      heart: style.heart,
+      regions: style.regions,
       plateColor: plateColor,
     );
+    // Up the right-hand edge, as it goes: out of the photo's way.
+    if (kind == StickerKind.edge) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(24, 40, 18, 40),
+        child: Align(
+          alignment: Alignment.centerRight,
+          child: FittedBox(fit: BoxFit.scaleDown, child: sticker),
+        ),
+      );
+    }
     // In the middle: it's a sticker, put where it goes in the story app.
     return Padding(
       padding: const EdgeInsets.all(24),
@@ -621,6 +633,23 @@ class _OptionsState extends State<_Options> {
                 title: Text(copy.share.showWeights),
                 value: _style.weights,
                 onChanged: (v) => _set(_style.copyWith(weights: v)),
+              ),
+            if (kind.beats && widget.workout.bpm.length > 1)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(copy.share.showHeart),
+                value: _style.heart,
+                onChanged: (v) => _set(_style.copyWith(heart: v)),
+              ),
+            // The line shaded by lift: where there is a line to shade.
+            if ((kind == StickerKind.heart ||
+                    (kind == StickerKind.sets && _style.heart)) &&
+                widget.workout.bpm.length > 1)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(copy.share.showLifts),
+                value: _style.regions,
+                onChanged: (v) => _set(_style.copyWith(regions: v)),
               ),
           ],
         ),

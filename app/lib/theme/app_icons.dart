@@ -193,6 +193,13 @@ abstract final class AppIcons {
     fontPackage: _package,
   );
 
+  /// Phosphor `trophy`: a record set.
+  static const trophy = IconData(
+    0xe67e,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
   /// Phosphor `heart`.
   static const heart = IconData(
     0xe2a8,
