@@ -88,7 +88,6 @@ abstract final class AppIcons {
     fontPackage: _package,
   );
 
-
   /// Phosphor `check`.
   static const check = IconData(
     0xe182,

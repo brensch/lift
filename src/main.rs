@@ -32,8 +32,8 @@ use auth::AuthState;
 use db::ServerDb;
 use server::{
     ServerAdminService, ServerAnalyticsService, ServerAssistantService, ServerAuthService,
-    ServerMultiplayerService, ServerSettingsService, ServerSyncService,
-    ServerUserService, ServerWorkoutService,
+    ServerMultiplayerService, ServerSettingsService, ServerSyncService, ServerUserService,
+    ServerWorkoutService,
 };
 use tracing::{error, info};
 use tracing_subscriber::{fmt, EnvFilter};
