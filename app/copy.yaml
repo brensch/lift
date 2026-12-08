@@ -1103,19 +1103,14 @@ summary:
   duration: Duration
   volume: Volume
   # The calories it burned, estimated (Settings → How it works → Calorie
-  # maths). Placeholders.
-  calories: Calories
+  # maths). Placeholder.
   kcal: "{kcal} kcal"
-  sets: Sets
-  reps: Reps
-  max: Max
   heart: Heart
   trained_with: Trained with
-  solo: Nobody (solo session)
-  loading: Loading…
   exercises: Exercises
-  # {weight} is the heaviest set's weight.
-  heaviest_set: "Heaviest set: {weight}"
+  # The totals' line under the time: "15 sets".
+  sets_count: "{n} sets"
+  notes: Notes
   # The button under a just-finished workout's summary: on to home.
 
 # Settings, and the sheets it opens. {…} are substituted by the code.

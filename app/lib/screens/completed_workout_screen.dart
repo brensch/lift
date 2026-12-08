@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
@@ -7,8 +8,6 @@ import 'package:fixnum/fixnum.dart';
 import '../gen/workout/v1/settings.pb.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import '../logic/exercise_blocks.dart';
-import '../logic/exercises.dart';
-import '../logic/plan_text.dart';
 import '../logic/heart_rate.dart';
 import '../logic/session_state.dart';
 import '../logic/user_profile.dart';
@@ -25,7 +24,7 @@ import '../services/error_modal_service.dart';
 import '../widgets/common/quiet_link.dart';
 import '../widgets/dialogs/discard_workout_dialog.dart';
 import '../widgets/heart_rate/heart_rate_chart.dart';
-import '../widgets/set_log.dart';
+import '../widgets/split_bar.dart';
 import '../widgets/template_offer_section.dart';
 import '../theme/theme_spec.dart';
 import '../theme/app_icons.dart';
@@ -122,12 +121,10 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
   WorkoutSummary? _summary;
   List<ProposedSet> _proposedSets = [];
   List<CompletedSet> _completedSets = [];
-  List<ExerciseLog> _logs = [];
 
   bool _isLoading = true;
   String? _loadError;
   List<User> _sessionFriends = [];
-  bool _sessionFriendsLoaded = false;
   List<WorkoutHeartRatePoint> _heartRateSamples = [];
   late TemplateOffer? _templateOffer = widget.templateOffer;
 
@@ -154,12 +151,10 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
     _summary = response.summary;
     _proposedSets = List.from(response.proposedSets);
     _completedSets = List.from(response.completedSets);
-    _logs = List.from(response.exerciseLogs);
     _heartRateSamples = data.heartRate;
     _isLoading = false;
     _loadError = null;
     _sessionFriends = [];
-    _sessionFriendsLoaded = response.workout.sessionId.isEmpty;
   }
 
   Future<void> _loadFriends() async {
@@ -222,10 +217,7 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
       friends = [];
     }
     if (mounted) {
-      setState(() {
-        _sessionFriends = friends;
-        _sessionFriendsLoaded = true;
-      });
+      setState(() => _sessionFriends = friends);
     }
   }
 
@@ -263,9 +255,6 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
     }
 
     final workout = _workout!;
-    final ownProposedSets = _proposedSets
-        .where((p) => p.workoutId == workout.id)
-        .toList();
     final ownCompletedSets = _completedSets
         .where((c) => c.workoutId == workout.id)
         .toList();
@@ -306,40 +295,59 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
           // A pixel on top: room for the Session band's top line.
           padding: const EdgeInsets.only(top: 1, bottom: 24),
           children: [
+            // The time and where it went, then the rest of the totals in
+            // a line.
             FlatSection(
               label: copy.summary.session,
               flush: true,
-              // The session's totals two by two, then where its time went.
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  FlatMetricGrid(
-                    columns: 2,
-                    metrics: [
-                      (copy.summary.duration, summary.durationLabel, null),
-                      (copy.summary.calories, summary.caloriesLabel, null),
-                      (copy.summary.volume, summary.volumeLabel, null),
-                      (copy.summary.sets, '${summary.workingSets}', null),
-                    ],
-                  ),
-                  FlatMetricGrid(
-                    topLine: true,
-                    metrics: [
+                  SplitBar(
+                    parts: [
                       (
                         copy.workout.lifting,
-                        summary.liftingTimeLabel,
+                        summary.liftingSeconds,
                         context.tokens.lifting,
                       ),
                       (
                         copy.workout.resting,
-                        summary.restingTimeLabel,
+                        summary.restingSeconds,
                         context.tokens.resting,
                       ),
                       (
                         copy.workout.yapping,
-                        summary.yappingTimeLabel,
+                        summary.yappingSeconds,
                         context.tokens.yapping,
                       ),
                     ],
+                    format: formatDurationSummary,
+                    total: (copy.summary.duration, summary.durationLabel),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      FlatSection.margin,
+                      14,
+                      FlatSection.margin,
+                      14,
+                    ),
+                    child: Text(
+                      [
+                        summary.volumeLabel,
+                        copy.summary.setsCount.replaceAll(
+                          '{n}',
+                          '${summary.workingSets}',
+                        ),
+                        summary.caloriesLabel,
+                      ].join(' · '),
+                      style: context.tokens.mono(
+                        TextStyle(
+                          fontSize: context.tokens.size.bodyLg,
+                          fontWeight: context.tokens.weight.bold,
+                          color: context.tokens.text,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -375,36 +383,38 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
                   closeGrid: false,
                 ),
               ),
-            // The quote it was done under; none on one from before quotes.
-            if (workout.motivation.isNotEmpty)
+            // Each lift in a line: its sets as they went, at its weight.
+            FlatHeading(copy.summary.exercises),
+            for (final lift in _shared(unit).lifts)
+              if (lift.done.isNotEmpty) _LiftLine(lift: lift, unit: unit),
+            if (workout.notes.isNotEmpty)
               FlatSection(
-                label: copy.motivation.title,
-                child: Text(
-                  workout.motivation,
-                  style: TextStyle(
-                    fontSize: context.tokens.size.bodyLg,
-                    color: context.tokens.text,
-                  ),
+                label: copy.summary.notes,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final note in [
+                      ...workout.notes,
+                    ]..sort((a, b) => a.atMs.compareTo(b.atMs)))
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Text(
+                          note.text,
+                          style: TextStyle(
+                            fontSize: context.tokens.size.bodyLg,
+                            color: context.tokens.text,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
-            FlatSection(
-              label: copy.summary.trainedWith,
-              child: _buildFriends(context),
-            ),
-            FlatHeading(copy.summary.exercises),
-            for (final exercise in summary.exerciseSummaries)
-              _ExerciseSummaryRow(
-                exercise: exercise,
-                log: _logFor(exercise.exercise),
-                unit: unit,
+            // Who came, when someone did.
+            if (_sessionFriends.isNotEmpty)
+              FlatSection(
+                label: copy.summary.trainedWith,
+                child: _buildFriends(context),
               ),
-            SetLog(
-              proposedSets: ownProposedSets,
-              completedSets: ownCompletedSets,
-              // Shown, not written: notes are made during the workout
-              // and as it ends.
-              notes: workout.notes,
-            ),
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: QuietLink(
@@ -419,12 +429,19 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
   }
 
   /// The share page, with this workout's cards.
+  GetWorkoutResponse get _response => GetWorkoutResponse()
+    ..workout = _workout!
+    ..summary = _summary ?? WorkoutSummary()
+    ..proposedSets.addAll(_proposedSets)
+    ..completedSets.addAll(_completedSets);
+
+  /// The workout rolled up as the share cards have it: each lift's working
+  /// sets in the order done.
+  ShareWorkout _shared(WeightUnit unit) =>
+      ShareWorkout.from(response: _response, unit: unit);
+
   Future<void> _share(WeightUnit unit) {
-    final response = GetWorkoutResponse()
-      ..workout = _workout!
-      ..summary = _summary ?? WorkoutSummary()
-      ..proposedSets.addAll(_proposedSets)
-      ..completedSets.addAll(_completedSets);
+    final response = _response;
     final friends = [
       for (final user in _sessionFriends)
         if (user.name.isNotEmpty) user.name,
@@ -465,22 +482,9 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
     }
   }
 
-  ExerciseLog? _logFor(String exercise) {
-    for (final log in _logs) {
-      if (log.decision.exercise == exercise) return log;
-    }
-    return null;
-  }
-
   /// Who you trained with: a chip each, their emoji on their colour.
   Widget _buildFriends(BuildContext context) {
     final t = context.tokens;
-    if (!_sessionFriendsLoaded || _sessionFriends.isEmpty) {
-      return Text(
-        _sessionFriendsLoaded ? copy.summary.solo : copy.summary.loading,
-        style: TextStyle(fontSize: t.size.bodyLg, color: t.muted),
-      );
-    }
     return Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -547,127 +551,93 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
   }
 }
 
-/// One exercise's totals: a full-width row, name then the numbers, then what
-/// was planned and why, the weight changes along the way, and the max after.
-class _ExerciseSummaryRow extends StatelessWidget {
-  final ExerciseSummaryView exercise;
-  final ExerciseLog? log;
+/// One lift in a line: its name, each working set as a circle with its
+/// reps (filled when all were done), and the weight it was done at.
+class _LiftLine extends StatelessWidget {
+  final ShareLift lift;
   final WeightUnit unit;
 
-  const _ExerciseSummaryRow({
-    required this.exercise,
-    required this.log,
-    required this.unit,
-  });
+  const _LiftLine({required this.lift, required this.unit});
+
+  /// "185 lb"; "95–125 lb" where it changed; null for bodyweight.
+  String? get _weight {
+    final weights = [for (final s in lift.done) s.weightLb];
+    final lo = weights.reduce(math.min);
+    final hi = weights.reduce(math.max);
+    if (hi <= 0) return null;
+    if (lo == hi) return formatWeight(hi, unit, includeUnit: true);
+    return '${formatWeight(lo, unit)}–${formatWeight(hi, unit, includeUnit: true)}';
+  }
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final log = this.log;
-    final max = exercise.maxAfter;
-    final s = copy.plan.summary;
-    final notes = [
-      if (log != null) ...[
-        s.planned.replaceAll('{plan}', planLine(log.decision, unit)),
-        ...reasonLines(log.decision, unit),
-        for (final change in log.changes) changeText(change, unit),
-      ],
-    ].where((line) => line.isNotEmpty);
+    final weight = _weight;
+    final figure = t.mono(
+      TextStyle(fontSize: t.size.small, fontWeight: t.weight.bold),
+    );
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: t.hairline)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Text(
-            exercise.name,
-            style: TextStyle(
-              fontSize: t.size.subtitle,
-              fontWeight: t.weight.bold,
-              color: t.text,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _ExerciseStatColumn(
-                label: copy.summary.sets,
-                value: '${exercise.totalSets}',
-              ),
-              _ExerciseStatColumn(
-                label: copy.summary.reps,
-                value: '${exercise.totalReps}',
-              ),
-              _ExerciseStatColumn(
-                label: copy.summary.volume,
-                value: exercise.volumeLabel,
-              ),
-              _ExerciseStatColumn(
-                label: copy.summary.max,
-                value: max == null
-                    ? '-'
-                    : maxText(
-                        max,
-                        unit,
-                        bodyweight:
-                            log != null && isBodyweightDecision(log.decision),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  lift.name,
+                  style: TextStyle(
+                    fontSize: t.size.subtitle,
+                    fontWeight: t.weight.bold,
+                    color: t.text,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final set in lift.done)
+                      Container(
+                        width: 32,
+                        height: 32,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: set.hit ? t.text : null,
+                          border: Border.all(color: t.text, width: 1.5),
+                        ),
+                        child: Text(
+                          '${set.reps}',
+                          style: figure.copyWith(
+                            color: set.hit ? t.background : t.text,
+                          ),
+                        ),
                       ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            copy.summary.heaviestSet.replaceAll(
-              '{weight}',
-              exercise.heaviestSetWeightLabel,
+                  ],
+                ),
+              ],
             ),
-            style: TextStyle(fontSize: t.size.body, color: t.muted),
           ),
-          for (final note in notes)
-            Text(
-              note,
-              style: TextStyle(fontSize: t.size.body, color: t.muted),
+          if (weight != null)
+            Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: Text(
+                weight,
+                style: t.mono(
+                  TextStyle(
+                    fontSize: t.size.bodyLg,
+                    fontWeight: t.weight.bold,
+                    color: t.text,
+                  ),
+                ),
+              ),
             ),
         ],
       ),
-    );
-  }
-}
-
-class _ExerciseStatColumn extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _ExerciseStatColumn({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Column(
-      children: [
-        Text(
-          value,
-          style: t.mono(
-            TextStyle(
-              fontSize: t.size.subtitle,
-              fontWeight: t.weight.bold,
-              color: t.text,
-            ),
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: t.size.body,
-            fontWeight: t.weight.medium,
-            color: t.muted,
-          ),
-        ),
-      ],
     );
   }
 }
@@ -683,38 +653,12 @@ class WorkoutSummaryData {
       formatDurationSummary(_s.durationMs.toInt() ~/ 1000);
   String get volumeLabel =>
       '${compactVolume(_s.totalVolume, unit)} ${weightUnitSuffix(unit)}';
-  String get liftingTimeLabel =>
-      formatDurationSummary(_s.liftingMs.toInt() ~/ 1000);
-  String get restingTimeLabel =>
-      formatDurationSummary(_s.restingMs.toInt() ~/ 1000);
-  String get yappingTimeLabel =>
-      formatDurationSummary(_s.yappingMs.toInt() ~/ 1000);
+  int get liftingSeconds => _s.liftingMs.toInt() ~/ 1000;
+  int get restingSeconds => _s.restingMs.toInt() ~/ 1000;
+  int get yappingSeconds => _s.yappingMs.toInt() ~/ 1000;
 
   /// The calories it burned, estimated by the core (Calorie maths).
   String get caloriesLabel =>
       copy.summary.kcal.replaceAll('{kcal}', _s.kcal.round().toString());
   int get workingSets => _s.workingSets;
-  List<ExerciseSummaryView> get exerciseSummaries =>
-      _s.exercises.map((e) => ExerciseSummaryView(e, unit)).toList();
-}
-
-/// Thin formatting view over the core's per-exercise [ExerciseSummary].
-class ExerciseSummaryView {
-  final ExerciseSummary _e;
-  final WeightUnit unit;
-  ExerciseSummaryView(this._e, this.unit);
-
-  String get exercise => _e.exercise;
-  int get totalSets => _e.totalSets;
-  int get totalReps => _e.totalReps;
-  String get name => exerciseName(_e.exercise);
-
-  /// The lift's estimated max after this session (lb), when it has one.
-  double? get maxAfter =>
-      _e.estimatedMaxAfter > 0 ? _e.estimatedMaxAfter : null;
-  String get volumeLabel =>
-      '${compactVolume(_e.totalVolume, unit)} ${weightUnitSuffix(unit)}';
-  String get heaviestSetWeightLabel => _e.heaviestSetWeight > 0
-      ? formatWeight(_e.heaviestSetWeight, unit, includeUnit: true)
-      : '-';
 }
