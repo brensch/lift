@@ -46,3 +46,6 @@ app.*.map.json
 
 # e2e screenshot artifacts (generated)
 test_screenshots/
+
+# Golden test diffs flutter writes on a failure.
+test/**/failures/
