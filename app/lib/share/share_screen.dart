@@ -349,9 +349,33 @@ class _ShareScreenState extends State<ShareScreen> {
                     ),
                   ),
                 ),
+                // A record set: said over its card, as Strava says "new".
+                if (kind == StickerKind.records)
+                  Positioned(
+                    top: 10,
+                    left: 10,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: t.primary,
+                        borderRadius: t.brXs,
+                      ),
+                      child: Text(
+                        copy.share.wow,
+                        style: TextStyle(
+                          fontSize: t.size.body,
+                          fontWeight: t.weight.heavy,
+                          color: t.onPrimary,
+                        ),
+                      ),
+                    ),
+                  ),
                 Positioned(
                   top: 4,
-                  left: 4,
+                  right: 4,
                   child: IconButton(
                     tooltip: '${copy.share.options}: ${kind.label}',
                     visualDensity: VisualDensity.compact,
@@ -368,7 +392,7 @@ class _ShareScreenState extends State<ShareScreen> {
                 ),
                 if (picked)
                   Positioned(
-                    top: 10,
+                    bottom: 10,
                     right: 10,
                     child: Container(
                       decoration: BoxDecoration(

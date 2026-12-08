@@ -1017,6 +1017,20 @@ share:
   heart_rate: Heart rate
   muscles: Muscles
   receipt: Receipt
+  records: Records
+  sets: Full workout
+  # The records sticker: its heading, each record's name, and what it beat.
+  records_one: New record
+  records_many: New records
+  record_heaviest: Heaviest
+  record_max: Best estimated max
+  record_reps: Most reps
+  record_volume: Most volume
+  record_workout_volume: Most volume in a workout
+  record_was: (was {was})
+  # Over a card whose workout set records.
+  wow: Wow!
+  bodyweight: Bodyweight
   # A sticker's colours.
   ink_light: White
   ink_dark: Black

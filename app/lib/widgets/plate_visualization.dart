@@ -17,12 +17,12 @@ String platesEachSide(double weightLb, WeightUnit unit) {
     unit,
   );
   if (plates.isEmpty) return copy.workout.emptyBar;
-  return '${_platesCounted(plates).join(' · ')}  ${copy.plates.eachSide}';
+  return '${platesCounted(plates).join(' · ')}  ${copy.plates.eachSide}';
 }
 
 /// Each plate size once, heaviest first; one loaded more than once says how
 /// many: "45×2", "35", "5".
-List<String> _platesCounted(List<double> plates) {
+List<String> platesCounted(List<double> plates) {
   final parts = <String>[];
   for (var i = 0; i < plates.length;) {
     var n = 1;
@@ -61,7 +61,7 @@ class PlateSummary extends StatelessWidget {
     );
     var sizes = plates.isEmpty
         ? [copy.workout.emptyBar]
-        : _platesCounted(plates);
+        : platesCounted(plates);
     if (sizes.length > lines) {
       sizes = [...sizes.take(lines - 1), sizes.skip(lines - 1).join(' · ')];
     }
@@ -239,17 +239,11 @@ class BigBarbell extends StatelessWidget {
   final Color Function(double plate) colorOf;
   final double heaviest;
 
-  /// Every part in this one colour (a share sticker's white), the plates
-  /// told apart by the gaps between them; null for the plates' own colours
-  /// and steel.
-  final Color? solid;
-
   const BigBarbell({
     super.key,
     required this.plates,
     required this.colorOf,
     required this.heaviest,
-    this.solid,
   });
 
   static const double _fullHeight = 120;
@@ -262,19 +256,15 @@ class BigBarbell extends StatelessWidget {
       return Container(
         width: 8 + 12 * f,
         height: _fullHeight * (0.32 + 0.68 * f),
-        margin: EdgeInsets.symmetric(horizontal: solid == null ? 1 : 1.5),
+        margin: const EdgeInsets.symmetric(horizontal: 1),
         decoration: BoxDecoration(
-          color: solid ?? colorOf(p),
-          border: solid == null ? Border.all(color: t.plateEdge) : null,
+          color: colorOf(p),
+          border: Border.all(color: t.plateEdge),
         ),
       );
     }
 
-    final sleeve = Container(
-      width: 24,
-      height: 8,
-      color: solid ?? t.sleeveSteel,
-    );
+    final sleeve = Container(width: 24, height: 8, color: t.sleeveSteel);
     return SizedBox(
       height: _fullHeight,
       child: Row(
@@ -283,9 +273,9 @@ class BigBarbell extends StatelessWidget {
           sleeve,
           for (final p in plates.reversed) plate(p),
           // Collar, then the bar between the hands.
-          Container(width: 10, height: 22, color: solid ?? t.collarSteel),
-          Container(width: 70, height: 6, color: solid ?? t.muted),
-          Container(width: 10, height: 22, color: solid ?? t.collarSteel),
+          Container(width: 10, height: 22, color: t.collarSteel),
+          Container(width: 70, height: 6, color: t.muted),
+          Container(width: 10, height: 22, color: t.collarSteel),
           for (final p in plates) plate(p),
           sleeve,
         ],
@@ -313,12 +303,18 @@ class HalfBarbell extends StatelessWidget {
   /// leaves room for what is beside it. The height never changes.
   final bool squeeze;
 
+  /// Every part in this one colour (a share sticker's white), the plates
+  /// told apart by the hair between them; null for the plates' own colours
+  /// and steel.
+  final Color? solid;
+
   const HalfBarbell({
     super.key,
     required this.weightLb,
     this.height = 40,
     this.mirrored = false,
     this.squeeze = false,
+    this.solid,
   });
 
   @override
@@ -335,7 +331,11 @@ class HalfBarbell extends StatelessWidget {
     final steel = height * 0.07;
     final parts = <Widget>[
       // The sleeve's end, past the last plate.
-      Container(width: height * 0.22, height: steel, color: t.barSteel),
+      Container(
+        width: height * 0.22,
+        height: steel,
+        color: solid ?? t.barSteel,
+      ),
       // Lightest outermost, as they go on: each as tall and as thick as
       // its weight makes it beside the heaviest plate.
       for (final plate in plates.reversed) ...[
@@ -350,15 +350,15 @@ class HalfBarbell extends StatelessWidget {
                       ? (4 / plates.length).clamp(0.5, 1.0)
                       : 1.0),
               height: height * (0.45 + 0.55 * f),
-              color: settings.plateColor(plate),
+              color: solid ?? settings.plateColor(plate),
             );
           },
         ),
         // A hair between plates, so two the same read as two.
-        const SizedBox(width: 1),
+        SizedBox(width: solid == null ? 1 : height * 0.03),
       ],
       // The bar on its way to the other end.
-      Container(width: height * 0.3, height: steel, color: t.barSteel),
+      Container(width: height * 0.3, height: steel, color: solid ?? t.barSteel),
     ];
     return SizedBox(
       height: height,

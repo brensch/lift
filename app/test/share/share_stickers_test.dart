@@ -16,6 +16,7 @@ import 'package:schlift/gen/workout/v1/settings.pb.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/logic/exercises.dart';
 import 'package:provider/provider.dart';
+import 'package:schlift/providers/settings_provider.dart';
 import 'package:schlift/share/share_screen.dart';
 import 'package:schlift/share/share_stickers.dart';
 import 'package:schlift/share/share_workout.dart';
@@ -217,7 +218,10 @@ void main() {
 
   test('the stickers offered are the ones the workout has', () {
     final all = stickersFor(_workout());
-    expect(all.first, StickerKind.receipt, reason: 'the receipt leads');
+    expect(all.take(2), [
+      StickerKind.records,
+      StickerKind.receipt,
+    ], reason: 'its records lead, then the receipt');
     expect(all, isNot(contains(StickerKind.wordmark)), reason: 'always there');
     expect(
       all.toSet(),
@@ -227,6 +231,69 @@ void main() {
     expect(alone, isNot(contains(StickerKind.together)));
     expect(alone, contains(StickerKind.barbell));
   });
+
+  test(
+    'records: each kind, against everything before; none the first time',
+    () {
+      const squat = ShareLift(
+        exercise: 'squat',
+        name: 'Squat',
+        sets: 5,
+        reps: 25,
+        volumeLb: 4500,
+        topWeightLb: 185,
+        topReps: 5,
+      );
+      ExerciseProgressPoint point(
+        String workout,
+        int day,
+        double top,
+        int reps,
+        double volume,
+        double max,
+      ) => ExerciseProgressPoint(
+        workoutId: workout,
+        dateMs: Int64(_start + day * 86400000),
+        topWeight: top,
+        topReps: reps,
+        volume: volume,
+        estimatedMax: max,
+      );
+      final progress = GetExerciseProgressResponse(
+        exercises: [
+          ExerciseProgress(
+            exercise: 'squat',
+            points: [
+              point('a', -9, 190, 3, 2850, 205),
+              point('b', -5, 185, 4, 3700, 207),
+              point('w1', 0, 185, 5, 4500, 215),
+            ],
+          ),
+          // A lift done for the first time sets nothing.
+          ExerciseProgress(
+            exercise: 'press',
+            points: [point('w1', 0, 50, 5, 1250, 58)],
+          ),
+        ],
+      );
+      final records = workoutRecords([squat], 'w1', 5750, progress);
+      expect(
+        [
+          for (final r in records)
+            (r.kind, r.lift?.exercise, r.value, r.previous),
+        ],
+        [
+          // Not heaviest: 190 was heavier.
+          (RecordKind.estimatedMax, 'squat', 215.0, 207.0),
+          // 5 at 185, where 185 or more had gone for 4 at most.
+          (RecordKind.reps, 'squat', 5.0, 4.0),
+          (RecordKind.liftVolume, 'squat', 4500.0, 3700.0),
+          (RecordKind.workoutVolume, null, 5750.0, 3700.0),
+        ],
+      );
+      expect(workoutRecords([squat], 'w1', 5750, null), isEmpty);
+    },
+  );
 
   test('a card can feature another lift, never as a record', () {
     final w = _workout();
@@ -244,11 +311,21 @@ void main() {
       p >= 45 ? const Color(0xFF1F4FD1) : const Color(0xFFD99A00);
 
   Future<void> pumpWithFonts(WidgetTester tester, Widget child) async {
-    await tester.pumpWidget(MaterialApp(theme: AppTheme.theme, home: child));
+    // The settings: the barbell is drawn in its plates' colours and unit.
+    final h = (await tester.runAsync(ProviderHarness.boot))!;
+    addTearDown(h.dispose);
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: h.settings,
+        child: MaterialApp(theme: AppTheme.theme, home: child),
+      ),
+    );
     // The bundled fonts, loaded, then laid out again with them (the test
     // binding hears no fonts-changed message to do it).
     await tester.runAsync(GoogleFonts.pendingFonts);
-    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    final app = tester.widget<ChangeNotifierProvider<SettingsProvider>>(
+      find.byType(ChangeNotifierProvider<SettingsProvider>),
+    );
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(app);
     await tester.pumpAndSettle();
@@ -347,12 +424,12 @@ void main() {
         .evaluate()
         .isNotEmpty;
 
-    testWidgets('a card for each sticker, the receipt first and picked', (
+    testWidgets('a card for each sticker, the records first and picked', (
       tester,
     ) async {
       await open(tester);
-      // The receipt's card first: top left.
-      final receipt = tester.getTopLeft(card(StickerKind.receipt));
+      // The records' card first: top left.
+      final receipt = tester.getTopLeft(card(StickerKind.records));
       for (final kind in stickersFor(_workout(friends: const []))) {
         final at = card(kind).evaluate().isEmpty
             ? null
@@ -363,7 +440,7 @@ void main() {
           expect(at.dx, greaterThanOrEqualTo(receipt.dx));
         }
       }
-      expect(picked(tester, StickerKind.receipt), isTrue);
+      expect(picked(tester, StickerKind.records), isTrue);
       // Each card has one sticker, and the mark unless it carries its own.
       expect(
         find.byWidgetPredicate(
@@ -371,10 +448,10 @@ void main() {
         ),
         findsOneWidget,
       );
-      await tester.tap(card(StickerKind.stats));
+      await tester.tap(card(StickerKind.receipt));
       await tester.pump();
-      expect(picked(tester, StickerKind.stats), isTrue);
-      expect(picked(tester, StickerKind.receipt), isFalse);
+      expect(picked(tester, StickerKind.receipt), isTrue);
+      expect(picked(tester, StickerKind.records), isFalse);
     });
 
     testWidgets('a card\'s options change how its sticker is drawn', (
@@ -382,9 +459,12 @@ void main() {
     ) async {
       await open(tester);
       await tester.scrollUntilVisible(card(StickerKind.bestSet), 200);
-      await tester.tap(
-        find.byTooltip('${copy.share.options}: ${StickerKind.bestSet.label}'),
+      final gear = find.byTooltip(
+        '${copy.share.options}: ${StickerKind.bestSet.label}',
       );
+      await tester.ensureVisible(gear);
+      await tester.pumpAndSettle();
+      await tester.tap(gear);
       await tester.pumpAndSettle();
       await tester.tap(find.text(copy.share.inkOrange));
       await tester.pump();
@@ -416,7 +496,15 @@ void main() {
       await open(tester);
       await tester.scrollUntilVisible(card(StickerKind.barbell), 200);
       bool coloured() =>
-          tester.widget<BigBarbell>(find.byType(BigBarbell)).solid == null;
+          tester
+              .widget<HalfBarbell>(
+                find.descendant(
+                  of: card(StickerKind.barbell),
+                  matching: find.byType(HalfBarbell),
+                ),
+              )
+              .solid ==
+          null;
       expect(coloured(), isTrue);
       // Under the bar: the lift and its weight.
       expect(
@@ -426,9 +514,12 @@ void main() {
         ),
         findsOneWidget,
       );
-      await tester.tap(
-        find.byTooltip('${copy.share.options}: ${StickerKind.barbell.label}'),
+      final gear = find.byTooltip(
+        '${copy.share.options}: ${StickerKind.barbell.label}',
       );
+      await tester.ensureVisible(gear);
+      await tester.pumpAndSettle();
+      await tester.tap(gear);
       await tester.pumpAndSettle();
       await tester.tap(find.text(copy.share.inkLight));
       await tester.pumpAndSettle();
@@ -454,7 +545,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(calls.map((c) => c.method), ['saveToPhotos', 'copyImage']);
       final path = (calls.first.arguments as Map)['path'] as String;
-      expect(path, endsWith('-receipt.png'));
+      expect(path, endsWith('-records.png'));
       expect(path, contains('/share/'));
       final bytes = File(path).readAsBytesSync();
       final image = await tester.runAsync(() async {

@@ -26,6 +26,8 @@ class StoryCanvas {
 /// The kinds of sticker, in the order the tray offers them.
 enum StickerKind {
   wordmark,
+  records,
+  sets,
   bestSet,
   barbell,
   stats,
@@ -41,6 +43,8 @@ enum StickerKind {
 extension StickerKindName on StickerKind {
   String get label => switch (this) {
     StickerKind.wordmark => copy.share.wordmark,
+    StickerKind.records => copy.share.records,
+    StickerKind.sets => copy.share.sets,
     StickerKind.bestSet => copy.share.bestSet,
     StickerKind.barbell => copy.share.barbell,
     StickerKind.stats => copy.share.stats,
@@ -55,6 +59,8 @@ extension StickerKindName on StickerKind {
 
   /// Whether it shows a weight, so it has a choice to hide them.
   bool get weighs => switch (this) {
+    StickerKind.records ||
+    StickerKind.sets ||
     StickerKind.bestSet ||
     StickerKind.barbell ||
     StickerKind.stats ||
@@ -70,13 +76,18 @@ extension StickerKindName on StickerKind {
   bool get inked => this != StickerKind.receipt;
 }
 
-/// The stickers [w] has something for, as the tray offers them: the
-/// receipt first. Not the mark, which every story has already.
+/// The stickers [w] has something for, as the page offers them: its
+/// records first when it set any, then the receipt. Not the mark, which
+/// every sticker carries already.
 List<StickerKind> stickersFor(ShareWorkout w) => [
+  if (w.records.isNotEmpty) StickerKind.records,
   StickerKind.receipt,
   for (final k in StickerKind.values)
     if (switch (k) {
-      StickerKind.wordmark || StickerKind.receipt => false,
+      StickerKind.wordmark ||
+      StickerKind.receipt ||
+      StickerKind.records => false,
+      StickerKind.sets => w.lifts.any((l) => l.done.isNotEmpty),
       StickerKind.barbell => liftsFor(StickerKind.barbell, w).isNotEmpty,
       StickerKind.record => w.highlight != null,
       StickerKind.together => w.friends.isNotEmpty,
@@ -230,8 +241,10 @@ class Sticker extends StatelessWidget {
     final w = workout;
     final body = switch (kind) {
       StickerKind.wordmark => _wordmark(t, i),
+      StickerKind.records => _records(t, i, w, weights),
+      StickerKind.sets => _sets(t, i, w, weights),
       StickerKind.bestSet => _bestSet(t, i, w, weights),
-      StickerKind.barbell => _barbell(t, i, w, plateColor, weights, plates),
+      StickerKind.barbell => _barbell(t, i, w, weights, plates),
       StickerKind.stats => _stats(t, i, w, weights),
       StickerKind.title => _titled(t, i, w),
       StickerKind.record => _record(t, i, w, weights),
@@ -440,65 +453,90 @@ Widget _bestSet(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
   );
 }
 
-/// The bar as loaded for the lift's top set, the lift and its weight
-/// under it.
+/// The bar as loaded for the lift's top set, as the plate calculator
+/// draws it: one end with its plates, each side's plates listed beside it,
+/// and the lift and its weight under them.
 Widget _barbell(
   ThemeSpec t,
   _Ink i,
   ShareWorkout w,
-  Color Function(double) plateColor,
   bool weights,
   bool coloured,
 ) {
   final h = w.highlight;
-  final plates = h == null
-      ? const <double>[]
-      : calcPlatesPerSide(
-          displayWeightFromPounds(h.lift.topWeightLb, w.unit),
-          w.unit,
-        );
+  if (h == null) return const SizedBox.shrink();
+  final plates = calcPlatesPerSide(
+    displayWeightFromPounds(h.lift.topWeightLb, w.unit),
+    w.unit,
+  );
+  final figures = t.mono(
+    TextStyle(
+      fontSize: t.size.title,
+      fontWeight: t.weight.bold,
+      color: i.fg,
+      height: 1.25,
+      shadows: i.shadows,
+    ),
+  );
   return SizedBox(
     width: 300,
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          height: 110,
-          child: FittedBox(
-            child: BigBarbell(
-              plates: plates,
-              colorOf: plateColor,
-              heaviest: standardPlates(w.unit).first,
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            HalfBarbell(
+              weightLb: h.lift.topWeightLb,
+              height: 110,
               solid: coloured ? null : i.fg,
             ),
+            const SizedBox(width: 18),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final size
+                    in plates.isEmpty
+                        ? [copy.workout.emptyBar]
+                        : platesCounted(plates))
+                  Text(size, style: figures),
+                Text(
+                  copy.plates.eachSide,
+                  style: TextStyle(
+                    fontSize: t.size.small,
+                    color: i.quiet,
+                    shadows: i.shadows,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Text(
+          h.lift.name,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          style: TextStyle(
+            fontSize: t.size.title,
+            fontWeight: t.weight.bold,
+            color: i.fg,
+            shadows: i.shadows,
           ),
         ),
-        if (h != null) ...[
-          const SizedBox(height: 12),
-          Text(
-            h.lift.name,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            style: TextStyle(
-              fontSize: t.size.title,
-              fontWeight: t.weight.bold,
-              color: i.fg,
-              shadows: i.shadows,
-            ),
-          ),
-          if (weights)
-            Text.rich(
-              t.figuresIn(
-                '${_weight(h.lift.topWeightLb, w.unit)} ${_unit(w.unit)}',
-                TextStyle(
-                  fontSize: t.size.headline,
-                  color: i.fg,
-                  shadows: i.shadows,
-                ),
+        if (weights)
+          Text.rich(
+            t.figuresIn(
+              '${_weight(h.lift.topWeightLb, w.unit)} ${_unit(w.unit)}',
+              TextStyle(
+                fontSize: t.size.headline,
+                color: i.fg,
+                shadows: i.shadows,
               ),
-              textAlign: TextAlign.center,
             ),
-        ],
+            textAlign: TextAlign.center,
+          ),
       ],
     ),
   );
@@ -565,6 +603,194 @@ Widget _titled(ThemeSpec t, _Ink i, ShareWorkout w) => SizedBox(
     ],
   ),
 );
+
+/// What a record is called on the records sticker.
+String recordName(RecordKind kind) => switch (kind) {
+  RecordKind.heaviest => copy.share.recordHeaviest,
+  RecordKind.estimatedMax => copy.share.recordMax,
+  RecordKind.reps => copy.share.recordReps,
+  RecordKind.liftVolume => copy.share.recordVolume,
+  RecordKind.workoutVolume => copy.share.recordWorkoutVolume,
+};
+
+/// Every record the workout set: the lift, what kind, and the figure it set
+/// beside the one it beat.
+Widget _records(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
+  String figure(WorkoutRecord r, double v) => switch (r.kind) {
+    RecordKind.reps => '${v.round()} ${copy.share.repsUnit}',
+    RecordKind.estimatedMax ||
+    RecordKind.heaviest => '${_weight(v, w.unit)} ${_unit(w.unit)}',
+    RecordKind.liftVolume || RecordKind.workoutVolume =>
+      '${_grouped(displayWeightFromPounds(v, w.unit).round())} ${_unit(w.unit)}',
+  };
+  final shown = w.records
+      .where((r) => weights || r.kind == RecordKind.reps)
+      .take(6)
+      .toList();
+  return SizedBox(
+    width: 290,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          shown.length == 1 ? copy.share.recordsOne : copy.share.recordsMany,
+          style: TextStyle(
+            fontSize: t.size.headline,
+            fontWeight: t.weight.heavy,
+            color: i.panel == null ? i.accent : i.fg,
+            shadows: i.shadows,
+          ),
+        ),
+        for (final r in shown) ...[
+          const SizedBox(height: 10),
+          Text(
+            r.lift?.name ?? w.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: t.size.title,
+              fontWeight: t.weight.bold,
+              color: i.fg,
+              shadows: i.shadows,
+            ),
+          ),
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: '${recordName(r.kind)}  '),
+                TextSpan(
+                  text: figure(r, r.value),
+                  style: t.mono(
+                    TextStyle(fontWeight: t.weight.bold, color: i.fg),
+                  ),
+                ),
+                if (weights || r.kind == RecordKind.reps)
+                  TextSpan(
+                    text:
+                        '  ${copy.share.recordWas.replaceAll('{was}', figure(r, r.previous))}',
+                  ),
+              ],
+              style: TextStyle(
+                fontSize: t.size.body,
+                color: i.quiet,
+                shadows: i.shadows,
+              ),
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+/// The whole workout, warmups left out: each lift, then a circle a set
+/// with its reps in it (hollow where it fell short), and its weight.
+Widget _sets(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
+  const circle = 34.0;
+  final lifts = [
+    for (final l in w.lifts)
+      if (l.done.isNotEmpty) l,
+  ];
+  Widget dot(ShareSet s) => Container(
+    width: circle,
+    height: circle,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: s.hit ? i.fg : null,
+      border: Border.all(color: i.fg, width: 2),
+    ),
+    child: Text(
+      '${s.reps}',
+      style: t.mono(
+        TextStyle(
+          fontSize: t.size.body,
+          fontWeight: t.weight.bold,
+          // On a filled circle, the colour behind the sticker's letters.
+          color: s.hit ? (i.fg == t.onPrimary ? t.text : t.background) : i.fg,
+          height: 1,
+        ),
+      ),
+    ),
+  );
+  String load(double lb) => lb > 0
+      ? '${_weight(lb, w.unit)} ${_unit(w.unit)}'
+      : copy.share.bodyweight;
+  final small = t.mono(
+    TextStyle(fontSize: t.size.small, color: i.quiet, shadows: i.shadows),
+  );
+  return SizedBox(
+    width: 300,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (n, l) in lifts.indexed) ...[
+          if (n > 0) const SizedBox(height: 14),
+          Text(
+            l.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: t.size.title,
+              fontWeight: t.weight.bold,
+              color: i.fg,
+              shadows: i.shadows,
+            ),
+          ),
+          const SizedBox(height: 6),
+          // One weight for every set: said once, after them. Weights that
+          // change: each under its own set.
+          if (!weights ||
+              l.done.every((s) => s.weightLb == l.done.first.weightLb))
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                for (final s in l.done) dot(s),
+                if (weights)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: Text(
+                      load(l.done.first.weightLb),
+                      style: t.mono(
+                        TextStyle(
+                          fontSize: t.size.bodyLg,
+                          fontWeight: t.weight.bold,
+                          color: i.fg,
+                          shadows: i.shadows,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            )
+          else
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final s in l.done)
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      dot(s),
+                      const SizedBox(height: 2),
+                      Text(
+                        s.weightLb > 0 ? _weight(s.weightLb, w.unit) : '—',
+                        style: small,
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+        ],
+      ],
+    ),
+  );
+}
 
 Widget _record(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
   final h = w.highlight!;
