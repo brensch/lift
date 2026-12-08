@@ -200,31 +200,47 @@ pub fn upcoming(
         };
         let due = s.reason.due_at_ms;
         out.push((s.template_id.clone(), due));
-        // Done when it's due (or now, when that's passed).
+        // Done when it's due (or now, when that's passed), and after the
+        // one before: with no rest, they'd all tie at now.
         let done = due.max(at);
         last.insert(s.template_id.clone(), done);
         let exercises = program
             .workout(&s.template_id)
             .map(|w| w.exercises.clone())
             .unwrap_or_default();
-        for (muscle, sets) in trained_muscles(program, &exercises) {
-            let recovered = done + program.recovery_hours(&muscle) * HOUR_MS;
+        // Recovery as `per_muscle_recovery` counts it: every muscle a lift
+        // credits enough, tracked or not.
+        let min_credit = program.recovery.min_credit;
+        let mut tired: Vec<String> = Vec::new();
+        for ex in &exercises {
+            for (muscle, weight) in program.weights(ex) {
+                if weight >= min_credit && !tired.contains(&muscle) {
+                    tired.push(muscle);
+                }
+            }
+        }
+        for muscle in tired {
+            let recovered =
+                done.saturating_add(program.recovery_hours(&muscle).saturating_mul(HOUR_MS));
             match recovery.iter_mut().find(|r| r.muscle == muscle) {
                 Some(r) => {
                     r.last_trained_at_ms = done;
                     r.recovered_at_ms = recovered;
                 }
                 None => recovery.push(MuscleRecovery {
-                    muscle: muscle.clone(),
+                    muscle,
                     last_trained_at_ms: done,
                     recovered_at_ms: recovered,
                 }),
             }
+        }
+        // The week's sets: the tracked muscles, as Home counts them.
+        for (muscle, sets) in trained_muscles(program, &exercises) {
             if let Some(v) = volume.iter_mut().find(|v| v.key == muscle) {
                 v.completed_sets_7d += sets;
             }
         }
-        at = done;
+        at = done.saturating_add(1);
     }
     out
 }
@@ -904,6 +920,35 @@ mod tests {
         assert_eq!(got[0], ("a".to_string(), 0), "nothing done: now");
         let quads = program.recovery_hours("quads").max(24);
         assert_eq!(got[1], ("a".to_string(), now + quads * H));
+    }
+
+    /// With no rest the week still goes round the rotation, each after
+    /// the one before; and a freestyle workout (no template) is rest's
+    /// last start too.
+    #[test]
+    fn upcoming_without_rest_and_after_freestyle() {
+        const H: i64 = 3_600_000;
+        let now = 1_740_996_000_000;
+        let mut program = Program::builtin().with_workouts(vec![
+            template("a", &["squat"]),
+            template("b", &["bench_press"]),
+        ]);
+        program.rest_hours = 0;
+        program.next = Next::Sequence;
+        let last = HashMap::from([("b".to_string(), now - 10 * H)]);
+        let ids: Vec<String> = upcoming(&program, &[], &[], now, &last, 0, 4)
+            .into_iter()
+            .map(|(id, _)| id)
+            .collect();
+        assert_eq!(ids, ["a", "b", "a", "b"]);
+
+        program.rest_hours = 48;
+        let last = HashMap::from([
+            ("b".to_string(), now - 100 * H),
+            (String::new(), now - 10 * H),
+        ]);
+        let got = upcoming(&program, &[], &[], now, &last, 0, 1);
+        assert_eq!(got[0], ("a".to_string(), now + 38 * H));
     }
 
     /// A muscle's own target is its band on Home and what the suggestion

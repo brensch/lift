@@ -1471,25 +1471,14 @@ impl<'a> View<'a> {
     }
 
     /// A finished workout as an activity for another training app, in the
-    /// person's unit, with its heart rate: `heart_rate`, or with none given
-    /// the account's own (the server's reads hold none; it reads them
-    /// apart).
-    pub fn activity(
-        &self,
-        workout_id: &str,
-        heart_rate: &[WorkoutHeartRatePoint],
-    ) -> Result<crate::activity::Activity, CoreError> {
+    /// person's unit, with its heart rate.
+    pub fn activity(&self, workout_id: &str) -> Result<crate::activity::Activity, CoreError> {
         let record = self.workout(workout_id)?;
         let mut response = self.workout_response(workout_id)?;
         if let Some(summary) = response.summary.as_mut() {
             crate::progress::name_lifts(summary, &record.program);
         }
-        let heart_rate = if heart_rate.is_empty() {
-            &record.heart_rate
-        } else {
-            heart_rate
-        };
-        crate::activity::Activity::from_response(&response, heart_rate, self.account.unit())
+        crate::activity::Activity::from_response(&response, &record.heart_rate, self.account.unit())
             .ok_or_else(|| CoreError::InvalidArgument("the workout isn't finished".into()))
     }
 
@@ -1497,7 +1486,7 @@ impl<'a> View<'a> {
         &self,
         req: GetWorkoutFileRequest,
     ) -> Result<GetWorkoutFileResponse, CoreError> {
-        let activity = self.activity(&req.workout_id, &[])?;
+        let activity = self.activity(&req.workout_id)?;
         Ok(GetWorkoutFileResponse {
             file_name: activity.file_name(),
             tcx: activity.tcx(),
@@ -1582,14 +1571,14 @@ impl<'a> View<'a> {
             })
             .collect();
 
+        // Each workout's last start; a freestyle or imported one under ""
+        // (no template has that id), so it counts as rest's last start.
         let mut last_started: HashMap<String, i64> = HashMap::new();
         for r in &self.account.workouts {
-            if !r.workout.template_id.is_empty() {
-                let at = last_started
-                    .entry(r.workout.template_id.clone())
-                    .or_default();
-                *at = (*at).max(r.workout.started_at_ms);
-            }
+            let at = last_started
+                .entry(r.workout.template_id.clone())
+                .or_default();
+            *at = (*at).max(r.workout.started_at_ms);
         }
         let suggestion = suggest_template(
             program,
@@ -1599,7 +1588,7 @@ impl<'a> View<'a> {
             &last_started,
             utc_offset.into(),
         );
-        // The week ahead: a workout a day at most.
+        // The next week's workouts, as many as rest lets in.
         let upcoming = crate::volume::upcoming(
             program,
             &volume,

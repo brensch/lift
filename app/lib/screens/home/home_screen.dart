@@ -57,6 +57,31 @@ class _HomeScreenState extends State<HomeScreen> {
   // taps the small chips to switch.
   String? _selectedTemplateId;
 
+  /// Home again at midnight: today, the week and what's due move on.
+  Timer? _midnight;
+
+  @override
+  void initState() {
+    super.initState();
+    _atMidnight();
+  }
+
+  void _atMidnight() {
+    final now = DateTime.now();
+    final next = DateTime(now.year, now.month, now.day + 1);
+    _midnight = Timer(next.difference(now), () {
+      if (!mounted) return;
+      setState(() {});
+      _atMidnight();
+    });
+  }
+
+  @override
+  void dispose() {
+    _midnight?.cancel();
+    super.dispose();
+  }
+
   /// First arrival at a working home: show the walkthrough once per account.
   Future<void> _maybeShowTutorial() async {
     if (_tutorialChecked) return;
@@ -225,12 +250,12 @@ class _HomeScreenState extends State<HomeScreen> {
             // Each part of the page is a section the full width, a line
             // under it: no boxes.
             // When the next workout is due, and this week's days.
-            if (suggested != null)
+            if (templates.isNotEmpty)
               TutorialTarget(
                 id: 'home_volume',
                 child: NextWorkoutSection(
                   dueAtMs: home.suggestionReason.dueAtMs.toInt(),
-                  workout: suggested.name,
+                  workout: suggested?.name,
                   startedAtMs: [
                     for (final at in home.recentStartedAtMs) at.toInt(),
                   ],

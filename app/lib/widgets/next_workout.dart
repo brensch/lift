@@ -14,8 +14,8 @@ class NextWorkoutSection extends StatelessWidget {
   /// When it's due (unix ms; 0 or past: now).
   final int dueAtMs;
 
-  /// The workout it is.
-  final String workout;
+  /// The workout it is; null with nothing in the rotation to suggest.
+  final String? workout;
 
   /// When the ones after it are due (unix ms), each as if the one before
   /// were done when due.
@@ -28,7 +28,7 @@ class NextWorkoutSection extends StatelessWidget {
   const NextWorkoutSection({
     super.key,
     required this.dueAtMs,
-    required this.workout,
+    this.workout,
     required this.startedAtMs,
     required this.now,
     this.laterDueAtMs = const [],
@@ -91,11 +91,17 @@ class NextWorkoutSection extends StatelessWidget {
                   color: t.text,
                 ),
                 children: [
-                  TextSpan(
-                    text: '${dueLabel(dueAtMs, now)}: ',
-                    style: TextStyle(color: isDue ? t.primary : t.text),
-                  ),
-                  TextSpan(text: workout),
+                  if (workout case final name?) ...[
+                    TextSpan(
+                      text: '${dueLabel(dueAtMs, now)}: ',
+                      style: TextStyle(color: isDue ? t.primary : t.text),
+                    ),
+                    TextSpan(text: name),
+                  ] else
+                    TextSpan(
+                      text: copy.next.nothing,
+                      style: TextStyle(color: t.muted),
+                    ),
                 ],
               ),
               maxLines: 2,

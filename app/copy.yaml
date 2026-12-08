@@ -952,22 +952,14 @@ progress:
 home:
   # Both cards' button. (workout.start is the set circle's and the watch's.)
   start: Start
-  # Over the muscle tracker: a rolling window (volume.window_days), not
-  # the calendar week.
-  this_week: Muscles worked, last 7 days
   # The freestyle workout: its chip, and its card.
   empty_chip: Blank workout
   # The last chip in the rotation: opens the saved workouts. Placeholder.
   other_chip: Other
   empty_title: "Don't tell me what to do"
   empty_body: I'll add exercises as I go.
-  # The card menu, on a workout of your own.
-  edit: Edit
-  # Asked before a workout is removed from Home. {name} is its name.
-  delete_title: "Delete {name}?"
-  delete_body: Your weights are safe. They live on the exercises, not the template.
+  # A dialog's way out, where a delete is asked.
   delete_cancel: Cancel
-  delete_confirm: Delete
   # No workouts at all.
   no_templates: No templates yet
   no_templates_body: A template is just a list of exercises. The app handles the sets, reps and weight.
@@ -1020,7 +1012,7 @@ share:
   muscles: Muscles
   receipt: Receipt
   records: Records
-  sets: Full workout
+  full_workout: Full workout
   badge: Medal
   pills: Pills
   edge: Edge
@@ -1698,6 +1690,8 @@ next:
   # When it's due: a day, never a time (past a week, a date: "Dec 15").
   due_now: Due now
   tomorrow: Tomorrow
+  # Nothing in the rotation to suggest. Placeholder.
+  nothing: Nothing in your rotation yet
   days_short:
     - Mon
     - Tue

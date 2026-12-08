@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -309,7 +311,9 @@ class _ReminderRowState extends State<_ReminderRow> {
       value: _on,
       onChanged: (on) {
         setState(() => _on = on);
-        DueReminder.setEnabled(on, context.read<WorkoutProvider>().home);
+        unawaited(
+          DueReminder.setEnabled(on, context.read<WorkoutProvider>().home),
+        );
       },
     ),
   );

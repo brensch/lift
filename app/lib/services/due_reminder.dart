@@ -26,6 +26,7 @@ class DueReminder {
   /// On or off, and with it [home]'s reminder set or taken back.
   static Future<void> setEnabled(bool enable, GetHomeResponse? home) async {
     on = enable;
+    _set = null;
     await (await SharedPreferences.getInstance()).setBool(_key, enable);
     if (enable) {
       await sync(home);
@@ -47,12 +48,22 @@ class DueReminder {
     }
   }
 
+  /// What was last set (the workout and when it rings; '' for none):
+  /// Home changes with every set logged, the reminder seldom.
+  static String? _set;
+
   static Future<void> _sync(GetHomeResponse? home) async {
-    if (home == null || !await enabled()) return;
+    if (home == null || !on) return;
     final id = home.suggestedTemplateId;
     final template = home.templates.where((t) => t.id == id).firstOrNull;
     final dueAtMs = home.suggestionReason.dueAtMs.toInt();
-    if (template == null || dueNow(dueAtMs, DateTime.now())) {
+    final none = template == null || dueNow(dueAtMs, DateTime.now());
+    final want = none
+        ? ''
+        : '${template.name}@${reminderAt(dueAtMs).millisecondsSinceEpoch}';
+    if (want == _set) return;
+    _set = want;
+    if (none) {
       await NotificationService.cancelDue();
       return;
     }
