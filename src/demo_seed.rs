@@ -66,6 +66,11 @@ pub struct AccountSpec {
     /// Weeks of history, three sessions a week.
     #[serde(default = "default_weeks")]
     pub weeks: i64,
+    /// Hours since the last session started, exactly (the history keeps
+    /// its rhythm before it): what Home says is due when. None: two days
+    /// and a morning ago.
+    #[serde(default)]
+    pub last_hours_ago: Option<i64>,
     /// Where the lifter sits on the setup slider (0 new, 1 strong).
     #[serde(default = "default_strength")]
     pub strength: f32,
@@ -479,7 +484,8 @@ async fn seed_one(db: &ServerDb, spec: &AccountSpec, in_session: Option<&str>) -
         walks: HashMap::new(),
     };
     // Sessions on a Mon/Wed/Fri rhythm, most recent one two days ago so the
-    // recovery view shows a mix of recovered and recovering muscles.
+    // recovery view shows a mix of recovered and recovering muscles (or
+    // `last_hours_ago`, the rest moved with it).
     let mut session_days: Vec<i64> = (0..spec.weeks)
         .flat_map(|week| [0, 2, 4].map(|offset| 2 + week * 7 + offset))
         .collect();
@@ -492,7 +498,10 @@ async fn seed_one(db: &ServerDb, spec: &AccountSpec, in_session: Option<&str>) -
             .map(|(i, days_ago)| {
                 let template = &rotation[i % rotation.len()];
                 // 07:10 local-ish start, ~55 minutes long.
-                let start = now - days_ago * DAY_MS - 9 * 3_600_000 + (i as i64 % 3) * 600_000;
+                let start = match spec.last_hours_ago {
+                    Some(hours) => now - (days_ago - 2) * DAY_MS - hours * 3_600_000,
+                    None => now - days_ago * DAY_MS - 9 * 3_600_000 + (i as i64 % 3) * 600_000,
+                };
                 let weeks = (spec.weeks * 7 - days_ago) as f32 / 7.0;
                 session(&mut history, template, start, weeks)
             })
@@ -585,6 +594,7 @@ pub async fn seed_demo_user(db: &ServerDb, username: &str) -> DbResult<()> {
         rotation: vec!["stronglifts_a".into(), "stronglifts_b".into()],
         reserves: Vec::new(),
         weeks: default_weeks(),
+        last_hours_ago: None,
         strength: default_strength(),
         live: None,
         together: Vec::new(),

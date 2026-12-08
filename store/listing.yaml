@@ -197,12 +197,13 @@ screenshots:
   # No phone: the words, one to a line, the last in orange.
   - layout: words
     title: Schlift
-    words: [Lifts., Tracking., Hugeness., Yapping.]
+    # ~word~: struck through.
+    words: [Lifting., Tracking., Hugeness., ~Yapping.~]
   - file: store_solo.png
     title: Track workouts
     fit: whole
   - file: store_home.png
-    title: Track rest
+    title: "Track\nrest"
   - file: store_progress.png
     title: Track progress
   - file: store_workouts.png

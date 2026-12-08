@@ -11,9 +11,11 @@
 # Workouts are library ids (templates/library.yaml).
 accounts:
   # The lifter on most slides: four months of a butt / legs / push / pull
-  # rotation and a few workouts in the reserves.
+  # rotation and a few workouts in the reserves. Last trained a day ago,
+  # so (two days' rest) the next is due tomorrow.
   - name: demo
     rotation: [butt_stuff, legs, push, pull]
+    last_hours_ago: 24
     reserves: [arms, shoulders, chest, back, core]
 
   # Two years of the big lifts, for the progress slide.
@@ -115,7 +117,7 @@ shots:
     route: /history
     scroll_to: December 2026
     regions:
-      months: {from: December 2026, to: Hip Thrust}
+      months: {from: December 2026, to: November 2026}
   - name: workouts
     account: demo
     open: workouts
