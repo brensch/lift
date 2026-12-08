@@ -72,13 +72,24 @@ class _Grab {
   /// Where the finger came down, in story units: the sticker keeps its
   /// place under it.
   final Offset from;
-  _Grab(this.sticker, this.from)
+
+  /// The sticker's own size, unscaled: to shrink it to the bin's.
+  final Size size;
+
+  /// Where and how big the sticker is under the finger, away from the bin.
+  Offset free;
+  double freeScale;
+
+  _Grab(this.sticker, this.from, this.size)
     : at = sticker.at,
       scale = sticker.scale,
-      angle = sticker.angle;
+      angle = sticker.angle,
+      free = sticker.at,
+      freeScale = sticker.scale;
 }
 
-class _ShareScreenState extends State<ShareScreen> {
+class _ShareScreenState extends State<ShareScreen>
+    with SingleTickerProviderStateMixin {
   static const _story = StoryCanvas.size;
 
   /// Where the bin sits while a sticker is dragged, in story units.
@@ -89,8 +100,21 @@ class _ShareScreenState extends State<ShareScreen> {
   static const _binReach = 52.0;
   static const _binLetGo = 72.0;
 
-  /// How big a sticker shows held over the bin.
-  static const _binScale = 0.3;
+  /// The bin's width, and how much bigger it grows with a sticker on it.
+  static const _binSize = 52.0;
+  static const _binGrown = 1.25;
+
+  /// How wide a sticker shrinks to in the bin: inside its circle.
+  static const _inBin = 40.0;
+
+  /// A sticker going into the bin (1) or back under the finger (0).
+  late final AnimationController _pull = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 220),
+  )..addListener(_follow);
+
+  /// Each sticker's own size, read when it's picked up.
+  final _sizes = <int, GlobalKey>{};
 
   final _canvas = GlobalKey();
   final _picture = GlobalKey();
@@ -191,8 +215,11 @@ class _ShareScreenState extends State<ShareScreen> {
       _stickers
         ..remove(s)
         ..add(s);
-      _grab = _Grab(s, from);
+      final box =
+          _sizes[s.id]?.currentContext?.findRenderObject() as RenderBox?;
+      _grab = _Grab(s, from, box?.size ?? const Size(200, 100));
       _overBin = false;
+      _pull.value = 0;
     });
   }
 
@@ -210,23 +237,57 @@ class _ShareScreenState extends State<ShareScreen> {
     // until it's clearly away again, so it doesn't flicker at the edge.
     final near = (at - _bin).distance;
     final overBin = _overBin ? near < _binLetGo : near < _binReach;
-    if (overBin && !_overBin) HapticFeedback.mediumImpact();
-    final scale = (g.scale * d.scale).clamp(0.3, 4.0);
+    if (overBin != _overBin) {
+      if (overBin) {
+        HapticFeedback.mediumImpact();
+        _pull.forward();
+      } else {
+        _pull.reverse();
+      }
+    }
+    _overBin = overBin;
+    g
+      ..free = g.at + (at - g.from)
+      ..freeScale = (g.scale * d.scale).clamp(0.3, 4.0);
+    g.sticker.angle = angle;
+    _follow();
+  }
+
+  /// The held sticker where it is: under the finger, in the bin (shrunk to
+  /// fit inside it), or on its way between.
+  void _follow() {
+    final g = _grab;
+    if (g == null) return;
+    final v = Curves.easeOutCubic.transform(_pull.value);
+    final binned = _inBin / math.max(g.size.width, g.size.height);
     setState(() {
-      _overBin = overBin;
       g.sticker
-        ..at = overBin ? _bin : g.at + (at - g.from)
-        ..scale = overBin ? math.min(scale, _binScale) : scale
-        ..angle = angle;
+        ..at = Offset.lerp(g.free, _bin, v)!
+        ..scale = ui.lerpDouble(g.freeScale, binned, v)!;
     });
+  }
+
+  @override
+  void dispose() {
+    _pull.dispose();
+    super.dispose();
   }
 
   void _grabEnd() {
     setState(() {
+      final g = _grab;
       if (_overBin) {
-        _stickers.remove(_grab?.sticker);
+        _stickers.remove(g?.sticker);
+        _sizes.remove(g?.sticker.id);
         HapticFeedback.lightImpact();
+      } else if (g != null) {
+        // Let go on the way out of the bin: where the finger is.
+        g.sticker
+          ..at = g.free
+          ..scale = g.freeScale;
       }
+      _pull.stop();
+      _pull.value = 0;
       _grab = null;
       _overBin = false;
     });
@@ -518,7 +579,13 @@ class _ShareScreenState extends State<ShareScreen> {
                       ),
                     ),
                   ),
-                  if (_grab != null) _binView(t),
+                  if (_grab case final g?) ...[
+                    _binView(t),
+                    // The held sticker, over the bin it can go into.
+                    IgnorePointer(
+                      child: _placed(g.sticker, plateColor, held: true),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -566,50 +633,60 @@ class _ShareScreenState extends State<ShareScreen> {
     Backdrop.clear || Backdrop.photo => const SizedBox.shrink(),
   };
 
-  Widget _placed(PlacedSticker s, Color Function(double) plateColor) =>
-      Positioned(
-        key: ValueKey(s.id),
-        left: s.at.dx,
-        top: s.at.dy,
-        child: FractionalTranslation(
-          translation: const Offset(-0.5, -0.5),
-          child: Transform.rotate(
-            angle: s.angle,
-            child: Transform.scale(
-              scale: s.scale,
-              child: GestureDetector(
-                onTap: () => _options(s),
-                onScaleStart: (d) => _grabStart(s, d),
-                onScaleUpdate: _grabMove,
-                onScaleEnd: (_) => _grabEnd(),
-                child: Opacity(
-                  opacity: identical(_grab?.sticker, s) && _overBin ? 0.4 : 1,
-                  child: Sticker(
-                    kind: s.kind,
-                    workout: widget.workout,
-                    ink: s.ink,
-                    weights: s.weights,
-                    plateColor: plateColor,
-                  ),
-                ),
+  /// A sticker in the story. While it's [held] it's drawn again over
+  /// everything (the bin included), and here it's kept, unseen, for the
+  /// finger that holds it.
+  Widget _placed(
+    PlacedSticker s,
+    Color Function(double) plateColor, {
+    bool held = false,
+  }) => Positioned(
+    key: ValueKey(s.id),
+    left: s.at.dx,
+    top: s.at.dy,
+    child: FractionalTranslation(
+      translation: const Offset(-0.5, -0.5),
+      child: Transform.rotate(
+        angle: s.angle,
+        child: Transform.scale(
+          scale: s.scale,
+          child: GestureDetector(
+            onTap: () => _options(s),
+            onScaleStart: (d) => _grabStart(s, d),
+            onScaleUpdate: _grabMove,
+            onScaleEnd: (_) => _grabEnd(),
+            child: Opacity(
+              opacity: !held && identical(_grab?.sticker, s) ? 0 : 1,
+              child: Sticker(
+                key: held ? null : _sizes.putIfAbsent(s.id, GlobalKey.new),
+                kind: s.kind,
+                workout: widget.workout,
+                ink: s.ink,
+                weights: s.weights,
+                plateColor: plateColor,
               ),
             ),
           ),
         ),
-      );
+      ),
+    ),
+  );
 
   Widget _binView(ThemeSpec t) => Positioned(
-    left: _bin.dx - 26,
-    top: _bin.dy - 26,
-    child: AnimatedScale(
-      scale: _overBin ? 1.3 : 1,
-      duration: const Duration(milliseconds: 120),
+    left: _bin.dx - _binSize / 2,
+    top: _bin.dy - _binSize / 2,
+    child: Transform.scale(
+      scale: ui.lerpDouble(
+        1,
+        _binGrown,
+        Curves.easeOutBack.transform(_pull.value),
+      )!,
       child: Container(
-        width: 52,
-        height: 52,
+        width: _binSize,
+        height: _binSize,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: _overBin ? t.error : t.scrim,
+          color: t.scrim,
           border: Border.all(color: t.onPrimary, width: 2),
         ),
         child: Icon(AppIcons.delete, color: t.onPrimary),
