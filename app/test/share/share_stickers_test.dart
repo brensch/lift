@@ -334,6 +334,69 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('each pill is a lift: its sets, then its weight', (tester) async {
+    final w = ShareWorkout(
+      id: 'w',
+      name: 'B',
+      startedAt: DateTime(2026, 12, 5),
+      durationMs: 3600000,
+      volumeLb: 5000,
+      sets: 10,
+      reps: 48,
+      kcal: 0,
+      unit: WeightUnit.WEIGHT_UNIT_LB,
+      lifts: const [
+        ShareLift(
+          exercise: 'squat',
+          name: 'Squat',
+          sets: 5,
+          reps: 25,
+          volumeLb: 3125,
+          topWeightLb: 125,
+          topReps: 5,
+          done: [
+            ShareSet(125, 5),
+            ShareSet(125, 5),
+            ShareSet(125, 5),
+            ShareSet(125, 5),
+            ShareSet(125, 5),
+          ],
+        ),
+        ShareLift(
+          exercise: 'bench',
+          name: 'Bench Press',
+          sets: 5,
+          reps: 23,
+          volumeLb: 2185,
+          topWeightLb: 95,
+          topReps: 5,
+          done: [
+            ShareSet(95, 4, hit: false),
+            ShareSet(95, 4, hit: false),
+            ShareSet(95, 5),
+            ShareSet(95, 5),
+            ShareSet(95, 5),
+          ],
+        ),
+      ],
+      highlight: null,
+      muscles: const [],
+      bpm: const [],
+      friends: const [],
+    );
+    await pumpWithFonts(
+      tester,
+      Sticker(
+        kind: StickerKind.pills,
+        workout: w,
+        ink: StickerInk.dark,
+        plateColor: plate,
+      ),
+    );
+    expect(find.text('SQUAT 5×5 @ 125'), findsOneWidget);
+    expect(find.text('BENCH PRESS 4·4·5·5·5 @ 95'), findsOneWidget);
+  });
+
   for (final ink in StickerInk.values) {
     for (final weights in [true, false]) {
       testWidgets(

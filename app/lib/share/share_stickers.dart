@@ -1196,12 +1196,14 @@ class _Rays extends CustomPainter {
   bool shouldRepaint(_Rays old) => old.color != color;
 }
 
-/// One lift as a pill: "SQUAT 5×5 @ 185", "PULL-UP 3 SETS".
+/// One lift as a pill, every one the same shape: its sets, then its
+/// weight. "SQUAT 5×5 @ 185"; reps that changed set to set, each set's:
+/// "BENCH PRESS 4·4·5·5·5 @ 95".
 String _pillOf(ShareLift l, WeightUnit unit, bool weights) {
   final reps = l.done.first.reps;
   final sets = l.done.every((s) => s.reps == reps)
       ? '${l.done.length}×$reps'
-      : '${l.done.length} ${copy.share.setsUnit.toUpperCase()}';
+      : l.done.map((s) => s.reps).join('·');
   final top = l.done.map((s) => s.weightLb).reduce(math.max);
   final at = weights && top > 0 ? ' @ ${_weight(top, unit)}' : '';
   return '${l.name.toUpperCase()} $sets$at';
@@ -1215,8 +1217,7 @@ Widget _pills(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
     ('SCHLIFT', true),
     (day, false),
     (w.name.toUpperCase(), false),
-    // Each lift as done: sets × reps (or its sets, where the reps
-    // changed) at its heaviest.
+    // Each lift as done: its sets, then its heaviest weight.
     for (final l in w.lifts)
       if (l.done.isNotEmpty) (_pillOf(l, w.unit, weights), false),
     if (weights) ('${_volumeFigure(w)} ${_unit(w.unit).toUpperCase()}', false),
