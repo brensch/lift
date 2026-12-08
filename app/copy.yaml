@@ -1058,6 +1058,10 @@ share:
   # Each card's options.
   options: Options
   colour: Colour
+  align: Line up
+  align_left: Left
+  align_center: Centre
+  align_right: Right
   lift: Lift
   # The buttons under the cards, for the one picked.
   save: Save

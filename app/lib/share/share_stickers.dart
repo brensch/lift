@@ -160,6 +160,9 @@ class CardStyle {
   /// The warmups shown, where the sticker has them.
   final bool warmups;
 
+  /// How the pills line up: left, centre or right.
+  final WrapAlignment align;
+
   const CardStyle({
     this.ink = StickerInk.light,
     this.weights = true,
@@ -169,6 +172,7 @@ class CardStyle {
     this.regions = false,
     this.hidden = const {},
     this.warmups = true,
+    this.align = WrapAlignment.center,
   });
 
   CardStyle copyWith({
@@ -180,6 +184,7 @@ class CardStyle {
     bool? regions,
     Set<String>? hidden,
     bool? warmups,
+    WrapAlignment? align,
   }) => CardStyle(
     ink: ink ?? this.ink,
     weights: weights ?? this.weights,
@@ -189,6 +194,7 @@ class CardStyle {
     regions: regions ?? this.regions,
     hidden: hidden ?? this.hidden,
     warmups: warmups ?? this.warmups,
+    align: align ?? this.align,
   );
 }
 
@@ -299,6 +305,9 @@ class Sticker extends StatelessWidget {
   /// The warmups shown, where the sticker has them.
   final bool warmups;
 
+  /// How the pills line up.
+  final WrapAlignment align;
+
   const Sticker({
     super.key,
     required this.kind,
@@ -310,13 +319,15 @@ class Sticker extends StatelessWidget {
     this.heart = true,
     this.regions = false,
     this.warmups = true,
+    this.align = WrapAlignment.center,
   });
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final i = _Ink.of(t, ink);
-    final w = heart || kind == StickerKind.heart
+    // The edge's switch is its line along the top: its average stays.
+    final w = heart || kind == StickerKind.heart || kind == StickerKind.edge
         ? workout
         : workout.withoutHeart();
     final body = switch (kind) {
@@ -324,8 +335,8 @@ class Sticker extends StatelessWidget {
       StickerKind.records => _records(t, i, w, weights),
       StickerKind.sets => _sets(t, i, w, weights, regions, warmups),
       StickerKind.badge => _badge(t, i, w, weights),
-      StickerKind.pills => _pills(t, i, w, weights),
-      StickerKind.edge => _edge(t, i, w, weights),
+      StickerKind.pills => _pills(t, i, w, weights, align),
+      StickerKind.edge => _edge(t, i, w, weights, heart),
       StickerKind.bestSet => _bestSet(t, i, w, weights),
       StickerKind.barbell => _barbell(t, i, w, weights, plates),
       StickerKind.stats => _stats(t, i, w, weights),
@@ -1162,9 +1173,16 @@ class _Rays extends CustomPainter {
   bool shouldRepaint(_Rays old) => old.color != color;
 }
 
-/// The workout as a cluster of outlined pills: the mark, the day, its top
-/// set, its sets and volume, its time and heart rate.
-Widget _pills(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
+/// The workout as a cluster of outlined pills: the mark, the day, its
+/// name, its lifts, its volume and heart rate; lined up left, centre or
+/// right.
+Widget _pills(
+  ThemeSpec t,
+  _Ink i,
+  ShareWorkout w,
+  bool weights,
+  WrapAlignment align,
+) {
   final day = dayDate(w.startedAt).toUpperCase();
   final items = <(String, bool)>[
     ('SCHLIFT', true),
@@ -1179,7 +1197,7 @@ Widget _pills(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
   return SizedBox(
     width: 300,
     child: Wrap(
-      alignment: WrapAlignment.center,
+      alignment: align,
       spacing: 6,
       runSpacing: 6,
       children: [
@@ -1212,7 +1230,8 @@ Widget _pills(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
 
 /// The numbers up the right-hand edge of the story, turned on their side,
 /// with the mark at the top: small, out of the photo's way.
-Widget _edge(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
+Widget _edge(ThemeSpec t, _Ink i, ShareWorkout w, bool weights, bool heart) {
+  final line = heart && w.bpm.length > 1;
   final h = w.highlight;
   final stats = [
     (copy.share.time, _time(w)),
@@ -1223,16 +1242,25 @@ Widget _edge(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
     if (w.avgBpm != null) (copy.share.avgBpm, '${w.avgBpm}'),
     if (w.hasSplit) (copy.workout.yapping, '${_pct(w.yappingMs, w)}%'),
   ];
-  // Both edges of the story, as Strava's: the mark upright at the top
-  // left, the numbers on their side down the right, out of the photo's way.
+  // Both edges of the story, as Strava's: the heart rate along the top,
+  // the mark upright under it at the left, the numbers on their side down
+  // the right, out of the photo's way.
   return SizedBox(
     width: 312,
     height: 560,
     child: Stack(
       children: [
+        if (line)
+          Positioned(
+            left: 0,
+            top: 0,
+            // Up to the numbers' edge, not under them.
+            right: 52,
+            child: _HeartChart(w: w, i: i, height: 40, regions: false),
+          ),
         Positioned(
           left: 0,
-          top: 120,
+          top: line ? 50 : 0,
           child: Text(
             'SCHLIFT',
             style: t.wordmark(
