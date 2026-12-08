@@ -288,40 +288,34 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
           // A pixel on top: room for the Session band's top line.
           padding: const EdgeInsets.only(top: 1, bottom: 24),
           children: [
-            // The time and where it went, ruled above as every section is
-            // below.
-            DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: context.tokens.hairline)),
-              ),
-              child: FlatSection(
-                flush: true,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SplitBar(
-                      parts: [
-                        (
-                          copy.workout.lifting,
-                          summary.liftingSeconds,
-                          context.tokens.lifting,
-                        ),
-                        (
-                          copy.workout.resting,
-                          summary.restingSeconds,
-                          context.tokens.resting,
-                        ),
-                        (
-                          copy.workout.yapping,
-                          summary.yappingSeconds,
-                          context.tokens.yapping,
-                        ),
-                      ],
-                      format: formatDurationSummary,
-                      total: (copy.summary.duration, summary.durationLabel),
-                    ),
-                  ],
-                ),
+            // The time and where it went.
+            FlatSection(
+              flush: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SplitBar(
+                    parts: [
+                      (
+                        copy.workout.lifting,
+                        summary.liftingSeconds,
+                        context.tokens.lifting,
+                      ),
+                      (
+                        copy.workout.resting,
+                        summary.restingSeconds,
+                        context.tokens.resting,
+                      ),
+                      (
+                        copy.workout.yapping,
+                        summary.yappingSeconds,
+                        context.tokens.yapping,
+                      ),
+                    ],
+                    format: formatDurationSummary,
+                    total: (copy.summary.duration, summary.durationLabel),
+                  ),
+                ],
               ),
             ),
             if (_templateOffer case final offer?)
@@ -347,9 +341,15 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
                   quiet: true,
                 ),
               ),
-            // The totals in a line, then each lift in a line: its sets as
-            // they went, at its weight.
-            Padding(
+            // The totals in a line, ruled off from the lifts under it;
+            // then each lift in a line: its sets as they went, at its
+            // weight.
+            Container(
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(color: context.tokens.hairline),
+                ),
+              ),
               padding: const EdgeInsets.fromLTRB(
                 FlatSection.margin,
                 14,
