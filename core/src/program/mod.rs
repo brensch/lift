@@ -60,6 +60,11 @@ pub struct Program {
     /// program from before it existed.
     #[serde(default, skip_serializing_if = "crate::is_default")]
     pub next: Next,
+    /// The least hours from starting one workout to the next being due:
+    /// by `sequence`, when the next is due; by `volume`, never sooner than
+    /// this, however rested the muscles. (`schedule` is due on its day.)
+    #[serde(default = "two_days")]
+    pub rest_hours: i64,
     /// For `next: schedule`, the workout (by id) each day of the week is
     /// for; a day not named is a rest day.
     #[serde(default, skip_serializing_if = "crate::is_default")]
@@ -674,6 +679,11 @@ pub struct Recovery {
     /// barely uses.
     #[serde(default = "half", skip_serializing_if = "is_half")]
     pub min_credit: f32,
+}
+
+/// A program from before `rest_hours`: two days, a three-a-week rhythm.
+fn two_days() -> i64 {
+    48
 }
 
 fn is_half(v: &f32) -> bool {

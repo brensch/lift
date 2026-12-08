@@ -1151,6 +1151,7 @@
   ],
   "workouts": [],
   "next": "volume",
+  "rest_hours": 48,
   "schedule": {},
   "classes": {
     "heavy": {

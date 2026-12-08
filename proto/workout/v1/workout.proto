@@ -822,6 +822,18 @@ message GetHomeResponse {
   string current_plan_id = 17;
   // The program everything here was planned by.
   ProgramSummary program = 18;
+  // When each workout of the last two weeks started (unix ms), oldest
+  // first: Home's week marks the days.
+  repeated int64 recent_started_at_ms = 19;
+  // The suggestion and those after it, each as if the one before were
+  // done when it was due: Home's week marks the days they fall on.
+  repeated UpcomingWorkout upcoming = 20;
+}
+
+message UpcomingWorkout {
+  string template_id = 1;
+  // When it's due (unix ms; 0: now).
+  int64 due_at_ms = 2;
 }
 
 // Why the suggestion is the template it is.
@@ -847,6 +859,11 @@ message SuggestionReason {
   // By volume: the sets of the behind muscles' gaps the workout closes,
   // what it was picked on.
   float score = 8;
+  // When it's due (unix ms): by the day, the start of its day; in order,
+  // `rest_hours` after the last workout started; by volume, when its
+  // first lift's muscle has recovered and no sooner than that. 0 when
+  // nothing has been done yet: due now.
+  int64 due_at_ms = 9;
 }
 
 enum NextRule {

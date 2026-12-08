@@ -165,16 +165,104 @@ pub fn suggest_template(
     last_started: &HashMap<String, i64>,
     utc_offset: i64,
 ) -> Option<Suggestion> {
-    match program.next {
-        Next::Volume => {}
-        Next::Sequence => return in_sequence(program, last_started),
-        Next::Schedule => {
-            if let Some(s) = by_schedule(program, now_ms, last_started, utc_offset) {
-                return Some(s);
+    let mut s = match program.next {
+        Next::Sequence => in_sequence(program, last_started),
+        Next::Schedule => by_schedule(program, now_ms, last_started, utc_offset)
+            .or_else(|| by_volume(program, volume, recovery, now_ms, last_started)),
+        Next::Volume => by_volume(program, volume, recovery, now_ms, last_started),
+    }?;
+    s.reason.due_at_ms = due_at(program, &s, recovery, now_ms, last_started, utc_offset);
+    Some(s)
+}
+
+/// The suggestion and up to `count - 1` after it, each picked as if the
+/// one before were done when it was due: its muscles recovering from then,
+/// their week's sets counted, the rest from it. (A projection: sets that
+/// would leave the week's window meanwhile still count.)
+pub fn upcoming(
+    program: &Program,
+    volume: &[MuscleVolume],
+    recovery: &[MuscleRecovery],
+    now_ms: i64,
+    last_started: &HashMap<String, i64>,
+    utc_offset: i64,
+    count: usize,
+) -> Vec<(String, i64)> {
+    const HOUR_MS: i64 = 3_600_000;
+    let mut volume = volume.to_vec();
+    let mut recovery = recovery.to_vec();
+    let mut last = last_started.clone();
+    let mut at = now_ms;
+    let mut out = Vec::new();
+    for _ in 0..count {
+        let Some(s) = suggest_template(program, &volume, &recovery, at, &last, utc_offset) else {
+            break;
+        };
+        let due = s.reason.due_at_ms;
+        out.push((s.template_id.clone(), due));
+        // Done when it's due (or now, when that's passed).
+        let done = due.max(at);
+        last.insert(s.template_id.clone(), done);
+        let exercises = program
+            .workout(&s.template_id)
+            .map(|w| w.exercises.clone())
+            .unwrap_or_default();
+        for (muscle, sets) in trained_muscles(program, &exercises) {
+            let recovered = done + program.recovery_hours(&muscle) * HOUR_MS;
+            match recovery.iter_mut().find(|r| r.muscle == muscle) {
+                Some(r) => {
+                    r.last_trained_at_ms = done;
+                    r.recovered_at_ms = recovered;
+                }
+                None => recovery.push(MuscleRecovery {
+                    muscle: muscle.clone(),
+                    last_trained_at_ms: done,
+                    recovered_at_ms: recovered,
+                }),
+            }
+            if let Some(v) = volume.iter_mut().find(|v| v.key == muscle) {
+                v.completed_sets_7d += sets;
             }
         }
+        at = done;
     }
-    by_volume(program, volume, recovery, now_ms, last_started)
+    out
+}
+
+/// When [s] is due (unix ms; 0 when nothing has been done: due now). By
+/// the day: the start of its day. Otherwise `rest_hours` after the last
+/// workout started, and by volume no sooner than its first lift's muscle
+/// has recovered.
+fn due_at(
+    program: &Program,
+    s: &Suggestion,
+    recovery: &[MuscleRecovery],
+    now_ms: i64,
+    last_started: &HashMap<String, i64>,
+    utc_offset: i64,
+) -> i64 {
+    if s.reason.rule == NextRule::Schedule as i32 {
+        let offset_ms = utc_offset * 1000;
+        let today = (now_ms + offset_ms).div_euclid(DAY_MS);
+        return (today + i64::from(s.reason.days_until)) * DAY_MS - offset_ms;
+    }
+    let last = last_started.values().copied().max().unwrap_or(0);
+    let rested = if last == 0 {
+        0
+    } else {
+        last.saturating_add(program.rest_hours.saturating_mul(3_600_000))
+    };
+    if s.reason.rule == NextRule::Sequence as i32 {
+        return rested;
+    }
+    // By volume: its first lift's main muscle, recovered.
+    let recovered = program
+        .workout(&s.template_id)
+        .and_then(|t| t.exercises.iter().find_map(|ex| program.primary_muscle(ex)))
+        .and_then(|m| recovery.iter().find(|r| r.muscle == m))
+        .filter(|r| r.last_trained_at_ms > 0)
+        .map_or(0, |r| r.recovered_at_ms);
+    rested.max(recovered)
 }
 
 /// `next: sequence`: the rotation workout after the last one started, round
@@ -728,6 +816,94 @@ mod tests {
         )
         .unwrap();
         assert_eq!(pick_one.reason.days_until, 7);
+    }
+
+    /// When the suggestion is due: in order, `rest_hours` after the last
+    /// start; by volume, no sooner than that and not before its first
+    /// lift's muscle has recovered; by the day, the start of its day; and
+    /// nothing done yet, now.
+    #[test]
+    fn due_by_each_rule() {
+        const H: i64 = 3_600_000;
+        let mut program = Program::builtin().with_workouts(vec![
+            template("a", &["squat"]),
+            template("b", &["bench_press"]),
+        ]);
+        program.rest_hours = 48;
+        let now = 1_740_996_000_000;
+        let last = HashMap::from([("a".to_string(), now - 10 * H)]);
+        let due = |p: &Program, recovery: &[MuscleRecovery], last: &HashMap<String, i64>| {
+            suggest_template(p, &[], recovery, now, last, 0)
+                .unwrap()
+                .reason
+                .due_at_ms
+        };
+
+        program.next = Next::Sequence;
+        assert_eq!(due(&program, &[], &HashMap::new()), 0, "nothing done: now");
+        assert_eq!(due(&program, &[], &last), now + 38 * H);
+
+        // By volume, with b alone: its chest recovers in 60 hours, later
+        // than the rest.
+        let mut program = Program::builtin().with_workouts(vec![template("b", &["bench_press"])]);
+        program.rest_hours = 48;
+        program.next = Next::Volume;
+        let chest = MuscleRecovery {
+            muscle: "chest".to_string(),
+            last_trained_at_ms: now - 12 * H,
+            recovered_at_ms: now + 60 * H,
+        };
+        assert_eq!(
+            due(&program, std::slice::from_ref(&chest), &last),
+            now + 60 * H
+        );
+        // Recovered already: the rest decides.
+        let rested = MuscleRecovery {
+            recovered_at_ms: now - H,
+            ..chest
+        };
+        assert_eq!(due(&program, &[rested], &last), now + 38 * H);
+
+        // By the day: Thursday's, from the start of Thursday.
+        program.next = Next::Schedule;
+        program.schedule = BTreeMap::from([(Weekday::Thu, "b".to_string())]);
+        let monday_midnight = now - 10 * H;
+        assert_eq!(due(&program, &[], &last), monday_midnight + 3 * DAY_MS);
+    }
+
+    /// The week ahead: each workout as if the one before were done when
+    /// it was due. In order, one every `rest_hours`; by volume, each waits
+    /// for its first lift's muscle, which the one before tired.
+    #[test]
+    fn upcoming_chains_each_on_the_last() {
+        const H: i64 = 3_600_000;
+        let now = 1_740_996_000_000;
+        let mut program = Program::builtin().with_workouts(vec![
+            template("a", &["squat"]),
+            template("b", &["bench_press"]),
+        ]);
+        program.rest_hours = 48;
+        program.next = Next::Sequence;
+        let last = HashMap::from([("b".to_string(), now - 10 * H)]);
+        let got = upcoming(&program, &[], &[], now, &last, 0, 3);
+        assert_eq!(
+            got,
+            vec![
+                ("a".to_string(), now + 38 * H),
+                ("b".to_string(), now + 86 * H),
+                ("a".to_string(), now + 134 * H),
+            ]
+        );
+
+        // By volume with one workout: it waits for its own muscle each
+        // time, never sooner than the rest.
+        let mut program = Program::builtin().with_workouts(vec![template("a", &["squat"])]);
+        program.rest_hours = 24;
+        program.next = Next::Volume;
+        let got = upcoming(&program, &[], &[], now, &HashMap::new(), 0, 2);
+        assert_eq!(got[0], ("a".to_string(), 0), "nothing done: now");
+        let quads = program.recovery_hours("quads").max(24);
+        assert_eq!(got[1], ("a".to_string(), now + quads * H));
     }
 
     /// A muscle's own target is its band on Home and what the suggestion

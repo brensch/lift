@@ -13,6 +13,7 @@ import '../gen/workout/v1/account.pb.dart'
     show ExerciseDraft, ImportFileResponse, PreviewImportResponse;
 import '../gen/workout/v1/workout.pb.dart';
 import '../gen/workout/v1/wearable.pb.dart';
+import '../services/due_reminder.dart';
 import '../services/permissions_service.dart';
 import '../services/first_workout.dart';
 import '../services/audio.dart';
@@ -575,6 +576,8 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (!_sandbox) unawaited(refreshSuggestions());
     _home = home;
     _onboarded.value = home?.onboarded;
+    // The reminder follows what's due: a workout done, the program changed.
+    if (!_sandbox) unawaited(DueReminder.sync(home));
   }
 
   List<WorkoutTemplate> get templates => _home?.templates ?? const [];

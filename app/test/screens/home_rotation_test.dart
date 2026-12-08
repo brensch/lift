@@ -8,6 +8,7 @@ import 'package:schlift/logic/rotation_text.dart';
 import 'package:schlift/providers/auth_provider.dart';
 import 'package:schlift/screens/home/home_screen.dart';
 import 'package:schlift/screens/home/template_library_sheet.dart';
+import 'package:schlift/widgets/next_workout.dart';
 import 'package:schlift/widgets/template_row.dart';
 import 'package:schlift/services/auth_service.dart';
 import 'package:schlift/services/grpc_client.dart';
@@ -98,8 +99,8 @@ Future<void> scrollSheetTo(
 
 /// Open the Manage sheet and wait for the library.
 Future<void> openSheet(WidgetTester tester) async {
-  // The rotation's pencil (the first is the week's).
-  await tester.tap(find.byIcon(AppIcons.edit).at(1));
+  // The rotation's pencil: the only one on Home.
+  await tester.tap(find.byIcon(AppIcons.edit).first);
   await settle(
     tester,
     () =>
@@ -397,12 +398,17 @@ void main() {
         .toList();
     expect(shares.length, card.volume.length);
     expect(shares.reduce((a, b) => a! > b! ? a : b), 1.0);
-    // Home, under the page.
+    // Home, under the page, has the next workout, not the muscles' week
+    // (that's on Progress now).
     final home = find.descendant(
       of: find.byType(HomeScreen, skipOffstage: false),
       matching: find.byType(VolumeCard, skipOffstage: false),
     );
-    expect(tester.widget<VolumeCard>(home.first).proportional, isFalse);
+    expect(home, findsNothing);
+    expect(
+      find.byType(NextWorkoutSection, skipOffstage: false),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the Manage sheet: a ready-made plan becomes the rotation', (

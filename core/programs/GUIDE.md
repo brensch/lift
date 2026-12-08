@@ -108,6 +108,7 @@ equipment can load in their unit. 20 kg is 44.0925 lb. A 2.5 kg step is
   "exercises": [ … ],
   "workouts": [ … ],
   "next": "volume",
+  "rest_hours": 48,
   "schedule": { … },
   "classes": { … },
   "progressions": { … },
@@ -290,6 +291,22 @@ How Home picks the workout it suggests (the person can always start any):
 Ask the person which they want when it isn't obvious: a fixed weekly
 schedule, a fixed order whenever they make it in, or whatever they need
 most.
+
+### `rest_hours`
+
+When the suggested workout is due, which Home shows and the phone reminds
+the person of: the least hours from starting one workout to the next.
+
+- By `sequence`: the next is due `rest_hours` after the last one started.
+- By `volume`: when its first lift's main muscle has recovered, and never
+  sooner than `rest_hours` after the last one started.
+- By `schedule`: on its day; `rest_hours` doesn't count.
+
+48 is three or four days a week; 24 is every day; 72 is twice a week.
+
+```json
+{ "set": "rest_hours", "value": 72 }
+```
 
 ### `schedule`
 

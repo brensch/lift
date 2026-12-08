@@ -63,6 +63,7 @@ void main() {
           ChangeNotifierProvider.value(value: h.settings),
           ChangeNotifierProvider(create: (_) => AccountSync(grpc)),
           ChangeNotifierProvider.value(value: bodyWeight),
+          ChangeNotifierProvider.value(value: h.provider),
         ],
         child: MaterialApp(theme: AppTheme.theme, home: const ProgressScreen()),
       ),

@@ -9,6 +9,9 @@ import '../logic/utils.dart';
 import '../logic/weight_units.dart';
 import '../providers/body_weight_provider.dart';
 import '../providers/settings_provider.dart';
+import '../providers/workout_provider.dart';
+import 'home/home_screen.dart' show VolumeCard;
+import 'program/muscles_screen.dart' show editMuscles;
 import '../gen/copy.dart';
 import '../services/workout_service.dart';
 import '../theme/theme_spec.dart';
@@ -155,6 +158,17 @@ class _ProgressScreenState extends State<ProgressScreen>
               from: from,
               to: to,
             ),
+            // The muscles' week: what was Home's.
+            if (context.watch<WorkoutProvider>().home case final home?)
+              FlatSection(
+                label: copy.home.thisWeek,
+                onEdit: () => editMuscles(context),
+                child: VolumeCard(
+                  volume: home.volume,
+                  recovery: home.recovery,
+                  boxed: false,
+                ),
+              ),
             Expanded(child: _EmptyState(cs: cs)),
           ],
         ),

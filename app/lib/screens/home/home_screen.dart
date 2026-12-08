@@ -27,8 +27,6 @@ import '../../logic/rotation_text.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
-import '../program/muscles_screen.dart';
-import '../program/rule_fields.dart' show documentForEditor;
 import '../../services/wearable_bridge_service.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/suggestion_screen.dart';
@@ -39,6 +37,7 @@ import '../tutorial_screen.dart';
 import 'template_editor.dart';
 import 'template_library_sheet.dart';
 import '../../widgets/common/flat.dart';
+import '../../widgets/next_workout.dart';
 import '../../widgets/dialogs/confirm_dialog.dart';
 import '../../widgets/template_row.dart';
 import '../../theme/app_icons.dart';
@@ -106,7 +105,6 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  /// The Edit sheet: the user's workouts and the library.
   /// The saved workouts (out of the rotation) and a blank one, in a sheet:
   /// the one tapped is picked.
   Future<void> _pickSaved(List<WorkoutTemplate> saved) async {
@@ -151,23 +149,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  /// The muscles: which are tracked and the weekly volume each aims for.
-  /// Home's week is counted again on the way back.
-  Future<void> _editMuscles() async {
-    final wp = context.read<WorkoutProvider>();
-    final loaded = await documentForEditor(context);
-    if (!mounted) return;
-    await Navigator.of(context, rootNavigator: true).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ChangeNotifierProvider.value(
-          value: wp,
-          child: MusclesScreen(loaded: loaded),
-        ),
-      ),
-    );
-    await _refresh();
-  }
-
+  /// The Edit sheet: the user's workouts and the library.
   Future<void> _editTemplates() =>
       showTemplateLibrary(context, provider: context.read<WorkoutProvider>());
 
@@ -208,6 +190,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final templates = home.templates;
     final suggestedId = home.suggestedTemplateId;
+    final suggested = templates.where((t) => t.id == suggestedId).firstOrNull;
 
     // Resolve the selection: sticky while valid, otherwise the suggestion,
     // otherwise the first template. '_empty' selects the freestyle card.
@@ -230,9 +213,6 @@ class _HomeScreenState extends State<HomeScreen> {
       recommended: template.id == suggestedId,
       onTap: () => setState(() => _selectedTemplateId = template.id),
     );
-    final highlight = selected == null
-        ? const <String>{}
-        : templateMuscles(selected).toSet();
 
     // Scrolls (and pulls to refresh) only when the content is taller than the
     // screen; when it fits, the page stays put. No stretch at the edges.
@@ -250,19 +230,22 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             // Each part of the page is a section the full width, a line
             // under it: no boxes.
-            TutorialTarget(
-              id: 'home_volume',
-              child: FlatSection(
-                label: copy.home.thisWeek,
-                onEdit: _editMuscles,
-                child: VolumeCard(
-                  volume: home.volume,
-                  recovery: home.recovery,
-                  highlight: highlight,
-                  boxed: false,
+            // When the next workout is due, and this week's days.
+            if (suggested != null)
+              TutorialTarget(
+                id: 'home_volume',
+                child: NextWorkoutSection(
+                  dueAtMs: home.suggestionReason.dueAtMs.toInt(),
+                  workout: suggested.name,
+                  startedAtMs: [
+                    for (final at in home.recentStartedAtMs) at.toInt(),
+                  ],
+                  laterDueAtMs: [
+                    for (final u in home.upcoming.skip(1)) u.dueAtMs.toInt(),
+                  ],
+                  now: DateTime.now(),
                 ),
               ),
-            ),
             TutorialTarget(
               id: 'home_templates',
               child: _TemplateChips(
@@ -585,18 +568,6 @@ class _ActionChip extends StatelessWidget {
       ],
     );
   }
-}
-
-/// The muscles a template trains, in exercise order: each a lift counts
-/// at least half a set for.
-List<String> templateMuscles(WorkoutTemplate template) {
-  final out = <String>[];
-  for (final exercise in template.exercises) {
-    for (final w in ExerciseCatalog.of(exercise)?.weights ?? const []) {
-      if (w.sets >= 0.5 && !out.contains(w.muscle)) out.add(w.muscle);
-    }
-  }
-  return out;
 }
 
 class _EmptyState extends StatelessWidget {

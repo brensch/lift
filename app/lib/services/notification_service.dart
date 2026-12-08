@@ -11,6 +11,7 @@ import 'live_status.dart';
 class NotificationService {
   static final _plugin = FlutterLocalNotificationsPlugin();
   static const _restNotificationId = 1;
+  static const _dueNotificationId = 2;
 
   /// Sets up timezones and the plugin. Asks for nothing: the prompts are
   /// [requestPermissions] and [requestExactAlarms], which only
@@ -164,6 +165,46 @@ class NotificationService {
       await schedule(AndroidScheduleMode.inexactAllowWhileIdle);
     }
   });
+
+  /// The reminder that the next workout is due: [title] and [body] at
+  /// [at], replacing the last one. None when [at] has passed.
+  static Future<void> scheduleDue({
+    required DateTime at,
+    required String title,
+    required String body,
+  }) => _bestEffort('scheduleDue', () async {
+    await cancelDue();
+    final when = tz.TZDateTime.fromMillisecondsSinceEpoch(
+      tz.local,
+      at.millisecondsSinceEpoch,
+    );
+    if (when.isBefore(tz.TZDateTime.now(tz.local))) return;
+    final details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        'workout_due',
+        copy.next.channel,
+        channelDescription: copy.next.channelDescription,
+        importance: Importance.defaultImportance,
+        priority: Priority.defaultPriority,
+        category: AndroidNotificationCategory.reminder,
+      ),
+      iOS: const DarwinNotificationDetails(presentAlert: true),
+      linux: const LinuxNotificationDetails(defaultActionName: 'Open'),
+    );
+    // A reminder needn't be to the second: no exact alarm asked for.
+    await _plugin.zonedSchedule(
+      id: _dueNotificationId,
+      title: title,
+      body: body,
+      scheduledDate: when,
+      notificationDetails: details,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    );
+  });
+
+  /// The due reminder, taken back.
+  static Future<void> cancelDue() =>
+      _bestEffort('cancelDue', () => _plugin.cancel(id: _dueNotificationId));
 
   /// Notifications are best-effort everywhere: a plugin failure (revoked
   /// permission, missing platform implementation, OEM quirks) must never

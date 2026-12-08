@@ -10,3 +10,5 @@
 - The heart rate share card can hide its numbers, leaving just the line; the edge card no longer picks out one lift; the receipt ends with a thank you under its barcode.
 - The menu's lifting, resting and yapping times read as hours and minutes (37:50h) and always fit on one line.
 - Home shows your rotation, with an Other chip at the end that opens your saved workouts and a blank one. Reserves are now called saved workouts.
+- Home says when your next workout is due ("Due now", "Thu, 7am") with this week's training days marked, and your phone reminds you when it's due (never before 7am or after 9pm; switch it off in Settings). Your programme sets the rest between workouts. The muscles' week has moved to Progress.
+- History rows are two lines: the workout's name, then its time, weight and sets.

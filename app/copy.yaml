@@ -18,8 +18,8 @@ tutorial:
   # explains itself.
   steps:
     - target: home_volume
-      title: I'm tracking your muscles.
-      body: Not in a creepy way though. I'll let you know which muscle groups need more work and which have rested enough.
+      title: I'll tell you when to train.
+      body: Your next workout and when it's due, by how your programme rests you. I'll ping you then too. Placeholder.
     - target: home_templates
       title: Pick your workout
       body: The star is today's suggestion from your programme. You can ignore that though and just do butt again if you want.
@@ -1583,6 +1583,11 @@ rules:
   next_sequence_sub: The rotation in its order, round and round
   next_schedule: By day of the week
   next_schedule_sub: The workout set for today
+  # The least time from starting one workout to the next being due (when
+  # Home says it's due, and the reminder). Placeholder.
+  rest_hours: Rest between workouts
+  # {hours} like 48. Placeholder.
+  rest_hours_value: "{hours}h"
   schedule_heading: Your week
   schedule_rest: Rest
   targets_heading: Weekly sets per muscle
@@ -1714,3 +1719,36 @@ app_import:
   failed: "Couldn't import it: {error}"
   not_text: That file isn't text. Pick the CSV the other app exported.
 
+
+# Home's next workout: when it's due, and the reminder at that time. {…}
+# are filled in by the code. All placeholder copy.
+next:
+  heading: Next workout
+  due_now: Due now
+  # {time} like "7am" or "3:30pm".
+  today: "Today, {time}"
+  tomorrow: "Tomorrow, {time}"
+  # {day} like "Thu".
+  day: "{day}, {time}"
+  # Past a week, {date} like "Dec 15".
+  date: "{date}, {time}"
+  days_short:
+    - Mon
+    - Tue
+    - Wed
+    - Thu
+    - Fri
+    - Sat
+    - Sun
+  # Under the week's days.
+  trained: trained
+  due: due
+  # The reminder. {workout} is its name.
+  reminder_title: "{workout} is due"
+  reminder_body: Time to schlift.
+  # The notification channel, as Android's settings list it.
+  channel: Workout reminders
+  channel_description: When the next workout is due
+  # Settings.
+  remind: Remind me when a workout is due
+  remind_sub: Never before 7am or after 9pm

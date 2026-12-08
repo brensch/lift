@@ -229,16 +229,15 @@ class _HistoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final date = item.date;
-    final title = item.exercises.isNotEmpty
-        ? item.exercises.take(3).map(exerciseName).join(' · ')
-        : (item.workout.name.isNotEmpty
-              ? item.workout.name
-              : copy.history.untitled);
-    final more = item.exercises.length > 3
-        ? ' +${item.exercises.length - 3}'
-        : '';
+    // The workout's name; a freestyle one is its lifts.
+    final title = item.workout.name.isNotEmpty
+        ? item.workout.name
+        : item.exercises.isNotEmpty
+        ? item.exercises.map(exerciseName).join(' · ')
+        : copy.history.untitled;
 
     final details = [
+      _formatDuration(item.duration),
       if (item.volume > 0)
         '${_thousands(displayWeightFromPounds(item.volume, unit))} ${weightUnitSuffix(unit)}',
       if (item.workingSets > 0)
@@ -278,7 +277,7 @@ class _HistoryCard extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(
-                                '$title$more',
+                                title,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -286,31 +285,19 @@ class _HistoryCard extends StatelessWidget {
                                   fontSize: context.tokens.size.bodyLg,
                                 ),
                               ),
-                              const SizedBox(height: 2),
+                              const SizedBox(height: 4),
                               Text.rich(
                                 context.tokens.figuresIn(
-                                  '${relativeDay(date)} · ${_formatDuration(item.duration)}',
+                                  details,
                                   TextStyle(
-                                    color: cs.tertiary,
                                     fontSize: context.tokens.size.small,
+                                    fontWeight: context.tokens.weight.bold,
+                                    color: cs.onSurface,
                                   ),
                                 ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              if (details.isNotEmpty) ...[
-                                const SizedBox(height: 4),
-                                Text.rich(
-                                  context.tokens.figuresIn(
-                                    details,
-                                    TextStyle(
-                                      fontSize: context.tokens.size.small,
-                                      fontWeight: context.tokens.weight.bold,
-                                      color: cs.onSurface,
-                                    ),
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
                             ],
                           ),
                         ),

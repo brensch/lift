@@ -1855,6 +1855,21 @@ const GetHomeResponse$json = {
       '6': '.workout.v1.ProgramSummary',
       '10': 'program'
     },
+    {
+      '1': 'recent_started_at_ms',
+      '3': 19,
+      '4': 3,
+      '5': 3,
+      '10': 'recentStartedAtMs'
+    },
+    {
+      '1': 'upcoming',
+      '3': 20,
+      '4': 3,
+      '5': 11,
+      '6': '.workout.v1.UpcomingWorkout',
+      '10': 'upcoming'
+    },
   ],
 };
 
@@ -1872,7 +1887,23 @@ final $typed_data.Uint8List getHomeResponseDescriptor = $convert.base64Decode(
     'FucxJACg5yb3RhdGlvbl9jaGVjaxgOIAEoCzIZLndvcmtvdXQudjEuUm90YXRpb25DaGVja1IN'
     'cm90YXRpb25DaGVjaxIuChNhZGRhYmxlX2xpYnJhcnlfaWRzGBAgAygJUhFhZGRhYmxlTGlicm'
     'FyeUlkcxImCg9jdXJyZW50X3BsYW5faWQYESABKAlSDWN1cnJlbnRQbGFuSWQSNAoHcHJvZ3Jh'
-    'bRgSIAEoCzIaLndvcmtvdXQudjEuUHJvZ3JhbVN1bW1hcnlSB3Byb2dyYW0=');
+    'bRgSIAEoCzIaLndvcmtvdXQudjEuUHJvZ3JhbVN1bW1hcnlSB3Byb2dyYW0SLwoUcmVjZW50X3'
+    'N0YXJ0ZWRfYXRfbXMYEyADKANSEXJlY2VudFN0YXJ0ZWRBdE1zEjcKCHVwY29taW5nGBQgAygL'
+    'Mhsud29ya291dC52MS5VcGNvbWluZ1dvcmtvdXRSCHVwY29taW5n');
+
+@$core.Deprecated('Use upcomingWorkoutDescriptor instead')
+const UpcomingWorkout$json = {
+  '1': 'UpcomingWorkout',
+  '2': [
+    {'1': 'template_id', '3': 1, '4': 1, '5': 9, '10': 'templateId'},
+    {'1': 'due_at_ms', '3': 2, '4': 1, '5': 3, '10': 'dueAtMs'},
+  ],
+};
+
+/// Descriptor for `UpcomingWorkout`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List upcomingWorkoutDescriptor = $convert.base64Decode(
+    'Cg9VcGNvbWluZ1dvcmtvdXQSHwoLdGVtcGxhdGVfaWQYASABKAlSCnRlbXBsYXRlSWQSGgoJZH'
+    'VlX2F0X21zGAIgASgDUgdkdWVBdE1z');
 
 @$core.Deprecated('Use suggestionReasonDescriptor instead')
 const SuggestionReason$json = {
@@ -1913,6 +1944,7 @@ const SuggestionReason$json = {
     },
     {'1': 'days_until', '3': 7, '4': 1, '5': 5, '10': 'daysUntil'},
     {'1': 'score', '3': 8, '4': 1, '5': 2, '10': 'score'},
+    {'1': 'due_at_ms', '3': 9, '4': 1, '5': 3, '10': 'dueAtMs'},
   ],
 };
 
@@ -1924,7 +1956,7 @@ final $typed_data.Uint8List suggestionReasonDescriptor = $convert.base64Decode(
     'ZpcnN0X2xpZnRfcmVjb3ZlcmluZxgFIAEoCzIcLndvcmtvdXQudjEuUmVjb3ZlcmluZ011c2Ns'
     'ZVITZmlyc3RMaWZ0UmVjb3ZlcmluZxIoCgRydWxlGAYgASgOMhQud29ya291dC52MS5OZXh0Un'
     'VsZVIEcnVsZRIdCgpkYXlzX3VudGlsGAcgASgFUglkYXlzVW50aWwSFAoFc2NvcmUYCCABKAJS'
-    'BXNjb3Jl');
+    'BXNjb3JlEhoKCWR1ZV9hdF9tcxgJIAEoA1IHZHVlQXRNcw==');
 
 @$core.Deprecated('Use suggestionMuscleDescriptor instead')
 const SuggestionMuscle$json = {
