@@ -142,6 +142,17 @@ extension StickerChoices on StickerKind {
   bool get picksLift =>
       this == StickerKind.bestSet || this == StickerKind.barbell;
 
+  /// Whether its card's mark goes centred under it (it stands in the
+  /// middle) rather than over it as a heading (it reads from the left).
+  bool get markBelow => switch (this) {
+    StickerKind.barbell ||
+    StickerKind.record ||
+    StickerKind.heart ||
+    StickerKind.muscles ||
+    StickerKind.together => true,
+    _ => false,
+  };
+
   /// Whether the sticker carries the mark itself, so its card needs none.
   bool get marked => this == StickerKind.receipt;
 }

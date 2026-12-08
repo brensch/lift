@@ -401,6 +401,17 @@ class _StoryCard extends StatelessWidget {
       StickerPlace.middle => Alignment.center,
       StickerPlace.bottom => Alignment.bottomCenter,
     };
+    final mark = Sticker(
+      kind: StickerKind.wordmark,
+      workout: workout,
+      // The mark in the sticker's own colour, bare.
+      ink: switch (ink) {
+        StickerInk.dark => StickerInk.dark,
+        StickerInk.orange => StickerInk.orange,
+        _ => StickerInk.light,
+      },
+      plateColor: plateColor,
+    );
     final sticker = Sticker(
       kind: kind,
       workout: workout,
@@ -420,30 +431,25 @@ class _StoryCard extends StatelessWidget {
             fit: BoxFit.scaleDown,
             child: kind.marked
                 ? sticker
-                // The mark tucked under the sticker's right edge, small,
-                // so it goes wherever the sticker does.
-                : Column(
+                // The mark as part of the sticker, as Strava's is: a
+                // heading over one that reads from the left, centred under
+                // one that stands in the middle.
+                : kind.markBelow
+                ? Column(
                     mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       sticker,
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        height: 11,
-                        child: FittedBox(
-                          child: Sticker(
-                            kind: StickerKind.wordmark,
-                            workout: workout,
-                            // The mark in the sticker's own colour, bare.
-                            ink: switch (ink) {
-                              StickerInk.dark => StickerInk.dark,
-                              StickerInk.orange => StickerInk.orange,
-                              _ => StickerInk.light,
-                            },
-                            plateColor: plateColor,
-                          ),
-                        ),
-                      ),
+                      const SizedBox(height: 14),
+                      SizedBox(height: 34, child: FittedBox(child: mark)),
+                    ],
+                  )
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(height: 42, child: FittedBox(child: mark)),
+                      const SizedBox(height: 12),
+                      sticker,
                     ],
                   ),
           ),
