@@ -62,6 +62,11 @@ struct Args {
     /// (a "Workout B" to try something on).
     #[arg(long)]
     name: Option<String>,
+    /// Instead of a seeded lifter's, the finished workouts these stored
+    /// events make (a JSON array of them, as an account's are stored: a
+    /// real workout, heart rate and all, to look at on a dev account).
+    #[arg(long)]
+    events: Option<std::path::PathBuf>,
     /// Discard the workouts earlier history imports brought in first.
     #[arg(long)]
     replace: bool,
@@ -131,15 +136,25 @@ fn schedule(args: &Args, until: i64, offset: i64) -> Vec<i64> {
 /// The workouts a fresh lifter records on that schedule, heart rate and
 /// all, as imports.
 fn workouts(args: &Args) -> Result<Vec<ImportHistory>, String> {
-    let now = now_ms();
-    let starts = schedule(args, now - DAY, offset_ms(&args.utc_offset)?);
-    let mut store = Store::open(Path::new(":memory:"), "seed", "seed")?;
-    let mut lifter = Lifter::new(args.seed);
-    schlift_testkit::onboard(&mut store, starts.first().map_or(now, |s| s - DAY))?;
-    for start in starts {
-        schlift_testkit::workout(&mut store, &mut lifter, start)?;
-    }
-    let account = Account::fold(&store.pending()?);
+    let account = match &args.events {
+        Some(path) => {
+            let json = std::fs::read_to_string(path).map_err(|e| format!("{path:?}: {e}"))?;
+            let events: Vec<Event> =
+                serde_json::from_str(&json).map_err(|e| format!("{path:?}: {e}"))?;
+            Account::fold(&events)
+        }
+        None => {
+            let now = now_ms();
+            let starts = schedule(args, now - DAY, offset_ms(&args.utc_offset)?);
+            let mut store = Store::open(Path::new(":memory:"), "seed", "seed")?;
+            let mut lifter = Lifter::new(args.seed);
+            schlift_testkit::onboard(&mut store, starts.first().map_or(now, |s| s - DAY))?;
+            for start in starts {
+                schlift_testkit::workout(&mut store, &mut lifter, start)?;
+            }
+            Account::fold(&store.pending()?)
+        }
+    };
     let mut finished: Vec<ImportedWorkout> = account
         .workouts
         .into_iter()

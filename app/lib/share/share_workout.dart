@@ -46,6 +46,9 @@ class WorkoutRecord {
   final double previous;
 
   const WorkoutRecord(this.kind, this.value, this.previous, {this.lift});
+
+  /// Which record it is, to leave one off a card: its kind and lift.
+  String get key => '${kind.name}:${lift?.exercise ?? ''}';
 }
 
 /// One lift of the workout: its working sets rolled up, and its top set.
@@ -129,6 +132,12 @@ class ShareWorkout {
   /// Who trained alongside: first names.
   final List<String> friends;
 
+  /// The workout's time as the app splits it: doing sets, resting the rest
+  /// a set asks, and past it (yapping). Ms; all 0 when not known.
+  final int liftingMs;
+  final int restingMs;
+  final int yappingMs;
+
   const ShareWorkout({
     required this.id,
     required this.name,
@@ -146,10 +155,14 @@ class ShareWorkout {
     required this.bpm,
     this.bpmAtMs = const [],
     required this.friends,
+    this.liftingMs = 0,
+    this.restingMs = 0,
+    this.yappingMs = 0,
   });
 
   ShareWorkout _with({
     ShareHighlight? highlight,
+    List<WorkoutRecord>? records,
     List<int>? bpm,
     List<int>? bpmAtMs,
   }) => ShareWorkout(
@@ -164,12 +177,28 @@ class ShareWorkout {
     unit: unit,
     lifts: lifts,
     highlight: highlight ?? this.highlight,
-    records: records,
+    records: records ?? this.records,
     muscles: muscles,
     bpm: bpm ?? this.bpm,
     bpmAtMs: bpmAtMs ?? this.bpmAtMs,
     friends: friends,
+    liftingMs: liftingMs,
+    restingMs: restingMs,
+    yappingMs: yappingMs,
   );
+
+  /// The same workout without the records [hidden] names ([WorkoutRecord.key]).
+  ShareWorkout withoutRecords(Set<String> hidden) => hidden.isEmpty
+      ? this
+      : _with(
+          records: [
+            for (final r in records)
+              if (!hidden.contains(r.key)) r,
+          ],
+        );
+
+  /// Whether the lifting, resting and yapping split is known.
+  bool get hasSplit => liftingMs + restingMs + yappingMs > 0;
 
   /// The same workout as if no heart rate was read: for a card told not to
   /// show it.
@@ -300,6 +329,9 @@ class ShareWorkout {
       sets: response.summary.workingSets,
       reps: totalReps,
       kcal: response.summary.kcal,
+      liftingMs: response.summary.liftingMs.toInt(),
+      restingMs: response.summary.restingMs.toInt(),
+      yappingMs: response.summary.yappingMs.toInt(),
       unit: unit,
       lifts: lifts,
       highlight: _highlight(lifts, records),

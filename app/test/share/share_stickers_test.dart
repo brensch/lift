@@ -119,6 +119,9 @@ GetWorkoutResponse _response() {
     ..totalVolume = 7125
     ..durationMs = Int64(48 * 60000 + 12000)
     ..kcal = 312
+    ..liftingMs = Int64(6 * 60000)
+    ..restingMs = Int64(17 * 60000)
+    ..yappingMs = Int64(25 * 60000)
     ..exercises.addAll([
       ExerciseSummary()
         ..exercise = 'squat'
@@ -221,10 +224,8 @@ void main() {
 
   test('the stickers offered are the ones the workout has', () {
     final all = stickersFor(_workout());
-    expect(all.take(2), [
-      StickerKind.records,
-      StickerKind.receipt,
-    ], reason: 'its records lead, then the receipt');
+    expect(all.first, StickerKind.records, reason: 'its records lead');
+    expect(all.last, StickerKind.receipt, reason: 'the receipt is last');
     expect(all, isNot(contains(StickerKind.wordmark)), reason: 'always there');
     expect(
       all.toSet(),
@@ -510,13 +511,13 @@ void main() {
       // Each card has one sticker, and the mark unless it carries its own.
       expect(
         find.byWidgetPredicate(
-          (w) => w is Sticker && w.kind == StickerKind.receipt,
+          (w) => w is Sticker && w.kind == StickerKind.badge,
         ),
         findsOneWidget,
       );
-      await tester.tap(card(StickerKind.receipt));
+      await tester.tap(card(StickerKind.badge));
       await tester.pump();
-      expect(picked(tester, StickerKind.receipt), isTrue);
+      expect(picked(tester, StickerKind.badge), isTrue);
       expect(picked(tester, StickerKind.records), isFalse);
     });
 

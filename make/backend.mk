@@ -34,12 +34,14 @@ run-backend-scratch:
 # again; REPLACE=1 first discards what earlier imports brought in.
 #   make seed-workouts ACCOUNT=ya [WEEKS=16] [PER_WEEK=3] [SEED=1] [REPLACE=1]
 # LAST=n adds only the newest n; NAME="Workout B" names them that.
+# EVENTS=<file.json> adds the finished workouts those stored events make
+# instead (a real workout, heart rate and all).
 seed-workouts:
 	@test -n "$(ACCOUNT)" || { echo "usage: make seed-workouts ACCOUNT=<name> [WEEKS=16] [PER_WEEK=3] [SEED=1] [REPLACE=1]"; exit 1; }
 	cargo run -q -p schlift-load --bin seed -- --user "$(ACCOUNT)" \
 		--weeks $(or $(WEEKS),16) --per-week $(or $(PER_WEEK),3) --seed $(or $(SEED),1) \
 		--utc-offset "$$(date +%z)" $(if $(REPLACE),--replace) \
-		$(if $(LAST),--last $(LAST)) $(if $(NAME),--name "$(NAME)")
+		$(if $(LAST),--last $(LAST)) $(if $(NAME),--name "$(NAME)") $(if $(EVENTS),--events "$(EVENTS)")
 
 ask:
 	@test -n "$(TO)" -a -n "$(STEP)" || { echo "usage: make ask STEP=pair|ask|answer TO=<account> [FROM=ask_friend] [ACCEPT=1]"; exit 1; }

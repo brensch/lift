@@ -1022,6 +1022,13 @@ share:
   badge: Medal
   pills: Pills
   edge: Edge
+  split: Time split
+  ring: Ring
+  yap: Yapping
+  stamp: Stamp
+  # The yapping sticker, under how much of it was yapping.
+  yap_line: of {name} was yapping
+  yap_sub: "{lifting} lifting, {yapping} yapping"
   # A card's heart rate choices: shown at all, and its line marked by lift.
   show_heart: Heart rate
   bpm_unit: BPM

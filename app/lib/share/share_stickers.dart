@@ -41,6 +41,10 @@ enum StickerKind {
   numbers,
   heart,
   muscles,
+  split,
+  ring,
+  yap,
+  stamp,
   receipt,
 }
 
@@ -61,6 +65,10 @@ extension StickerKindName on StickerKind {
     StickerKind.numbers => copy.share.numbers,
     StickerKind.heart => copy.share.heartRate,
     StickerKind.muscles => copy.share.muscles,
+    StickerKind.split => copy.share.split,
+    StickerKind.ring => copy.share.ring,
+    StickerKind.yap => copy.share.yap,
+    StickerKind.stamp => copy.share.stamp,
     StickerKind.receipt => copy.share.receipt,
   };
 
@@ -76,6 +84,7 @@ extension StickerKindName on StickerKind {
     StickerKind.stats ||
     StickerKind.record ||
     StickerKind.numbers ||
+    StickerKind.stamp ||
     StickerKind.receipt => true,
     _ => false,
   };
@@ -103,7 +112,6 @@ extension StickerKindName on StickerKind {
 /// every sticker carries already.
 List<StickerKind> stickersFor(ShareWorkout w) => [
   if (w.records.isNotEmpty) StickerKind.records,
-  StickerKind.receipt,
   for (final k in StickerKind.values)
     if (switch (k) {
       StickerKind.wordmark ||
@@ -116,9 +124,11 @@ List<StickerKind> stickersFor(ShareWorkout w) => [
       StickerKind.together => w.friends.isNotEmpty,
       StickerKind.heart => w.bpm.length > 1,
       StickerKind.muscles => w.muscles.isNotEmpty,
+      StickerKind.split || StickerKind.ring || StickerKind.yap => w.hasSplit,
       _ => true,
     })
       k,
+  StickerKind.receipt,
 ];
 
 /// How a sticker is coloured: bare light letters (for photos and dark
@@ -143,6 +153,9 @@ class CardStyle {
   /// The heart rate's line shaded by the lift being done.
   final bool regions;
 
+  /// The records left off ([WorkoutRecord.key]).
+  final Set<String> hidden;
+
   const CardStyle({
     this.ink = StickerInk.light,
     this.weights = true,
@@ -150,6 +163,7 @@ class CardStyle {
     this.plates = false,
     this.heart = true,
     this.regions = false,
+    this.hidden = const {},
   });
 
   CardStyle copyWith({
@@ -159,6 +173,7 @@ class CardStyle {
     bool? plates,
     bool? heart,
     bool? regions,
+    Set<String>? hidden,
   }) => CardStyle(
     ink: ink ?? this.ink,
     weights: weights ?? this.weights,
@@ -166,6 +181,7 @@ class CardStyle {
     plates: plates ?? this.plates,
     heart: heart ?? this.heart,
     regions: regions ?? this.regions,
+    hidden: hidden ?? this.hidden,
   );
 }
 
@@ -182,6 +198,8 @@ extension StickerChoices on StickerKind {
     StickerKind.record ||
     StickerKind.heart ||
     StickerKind.muscles ||
+    StickerKind.ring ||
+    StickerKind.yap ||
     StickerKind.together => true,
     _ => false,
   };
@@ -190,6 +208,7 @@ extension StickerChoices on StickerKind {
   bool get marked =>
       this == StickerKind.receipt ||
       this == StickerKind.pills ||
+      this == StickerKind.stamp ||
       this == StickerKind.edge;
 }
 
@@ -304,6 +323,10 @@ class Sticker extends StatelessWidget {
       StickerKind.numbers => _numbers(t, i, w, weights),
       StickerKind.heart => _heart(t, i, w, regions),
       StickerKind.muscles => _muscles(t, i, w),
+      StickerKind.split => _splitCard(t, i, w),
+      StickerKind.ring => _ring(t, i, w),
+      StickerKind.yap => _yap(t, i, w),
+      StickerKind.stamp => _stamp(t, i, w, weights),
       StickerKind.receipt => _Receipt(w, weights),
     };
     final panel = kind.inked ? i.panel : null;
@@ -643,6 +666,8 @@ Widget _records(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
       .where((r) => weights || r.kind == RecordKind.reps)
       .take(6)
       .toList();
+  // Every one switched off: an empty card.
+  if (shown.isEmpty) return const SizedBox.shrink();
   return SizedBox(
     width: 290,
     child: Column(
@@ -1203,6 +1228,9 @@ Widget _pills(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
     if (weights) ('${_volumeFigure(w)} ${_unit(w.unit).toUpperCase()}', false),
     (_time(w).toUpperCase(), false),
     if (w.avgBpm != null) ('${w.avgBpm} ${copy.share.bpmUnit}', false),
+    if (w.hasSplit)
+      for (final (label, ms, _) in _split(t, w))
+        ('${_pct(ms, w)}% ${label.toUpperCase()}', false),
   ];
   return SizedBox(
     width: 300,
@@ -1249,6 +1277,7 @@ Widget _edge(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
     if (h != null && weights)
       (h.lift.name, '${_weight(h.lift.topWeightLb, w.unit)}×${h.lift.topReps}'),
     if (w.avgBpm != null) (copy.share.avgBpm, '${w.avgBpm}'),
+    if (w.hasSplit) (copy.workout.yapping, '${_pct(w.yappingMs, w)}%'),
   ];
   // Both edges of the story, as Strava's: the mark upright at the top
   // left, the numbers on their side down the right, out of the photo's way.
@@ -1553,6 +1582,9 @@ class _Receipt extends StatelessWidget {
                   line(copy.share.reps, '${w.reps}', strong: true),
                 line(copy.share.sets, '${w.sets}'),
                 line(copy.share.time, _time(w)),
+                if (w.hasSplit)
+                  for (final (label, ms, _) in _split(t, w))
+                    line('  $label', '${_pct(ms, w)}% · ${_span(ms)}'),
                 if (avg != null) line(copy.share.avgHr, '$avg'),
                 if (h != null && h.record)
                   line(
@@ -1661,4 +1693,348 @@ class _TornEdge extends CustomClipper<Path> {
 
   @override
   bool shouldReclip(_TornEdge old) => false;
+}
+
+// ─── Lifting, resting, yapping ──────────────────────────────────────────
+
+/// The workout's time three ways, as the app splits it, each in the
+/// colour the live workout shows it in.
+List<(String, int, Color)> _split(ThemeSpec t, ShareWorkout w) => [
+  (copy.workout.lifting, w.liftingMs, t.lifting),
+  (copy.workout.resting, w.restingMs, t.resting),
+  (copy.workout.yapping, w.yappingMs, t.yapping),
+];
+
+/// [ms] as a whole percent of the split's total.
+int _pct(int ms, ShareWorkout w) {
+  final all = w.liftingMs + w.restingMs + w.yappingMs;
+  return all == 0 ? 0 : (ms * 100 / all).round();
+}
+
+/// [ms] as the app writes a stretch of time: "6m", "1h 2m".
+String _span(int ms) => formatDurationSummary(ms ~/ 1000);
+
+/// The split as one thick bar, then each part under it: its name, its
+/// share and its time, in its colour.
+Widget _splitCard(ThemeSpec t, _Ink i, ShareWorkout w) {
+  final parts = _split(t, w);
+  return SizedBox(
+    width: 300,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ClipRRect(
+          borderRadius: t.brXs,
+          child: SizedBox(
+            height: 26,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (_, ms, colour) in parts)
+                  if (ms > 0)
+                    Expanded(
+                      flex: math.max(1, ms ~/ 1000),
+                      child: ColoredBox(color: colour),
+                    ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (final (label, ms, colour) in parts)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: t.size.body,
+                      fontWeight: t.weight.bold,
+                      color: colour,
+                      shadows: i.shadows,
+                    ),
+                  ),
+                  Text.rich(
+                    t.figuresIn(
+                      '${_pct(ms, w)}%',
+                      TextStyle(
+                        fontSize: t.size.headline,
+                        fontWeight: t.weight.bold,
+                        color: i.fg,
+                        shadows: i.shadows,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    _span(ms),
+                    style: TextStyle(
+                      fontSize: t.size.small,
+                      color: i.quiet,
+                      shadows: i.shadows,
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+/// The split as a ring, the workout's length in the middle, the parts'
+/// names around under it.
+Widget _ring(ThemeSpec t, _Ink i, ShareWorkout w) {
+  final parts = _split(t, w);
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      SizedBox.square(
+        dimension: 200,
+        child: CustomPaint(
+          painter: _Ring([for (final (_, ms, c) in parts) (ms, c)]),
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text.rich(
+                  t.figuresIn(
+                    _time(w),
+                    TextStyle(
+                      fontSize: t.size.headline,
+                      fontWeight: t.weight.bold,
+                      color: i.fg,
+                      shadows: i.shadows,
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  width: 120,
+                  child: Text(
+                    w.name,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: t.size.small,
+                      color: i.quiet,
+                      shadows: i.shadows,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: 14),
+      SizedBox(
+        width: 260,
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 12,
+          runSpacing: 4,
+          children: [
+            for (final (label, ms, colour) in parts)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: colour,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    '$label ${_pct(ms, w)}%',
+                    style: TextStyle(
+                      fontSize: t.size.small,
+                      fontWeight: t.weight.bold,
+                      color: i.fg,
+                      shadows: i.shadows,
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+/// Arcs round a circle, each as long as its share, a gap between them.
+class _Ring extends CustomPainter {
+  final List<(int, Color)> parts;
+  _Ring(this.parts);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final all = parts.fold<int>(0, (a, p) => a + p.$1);
+    if (all == 0) return;
+    const stroke = 18.0;
+    const gap = 0.06;
+    final rect = (Offset.zero & size).deflate(stroke / 2);
+    var at = -math.pi / 2;
+    final shown = parts.where((p) => p.$1 > 0).length;
+    for (final (ms, colour) in parts) {
+      if (ms == 0) continue;
+      final sweep = ms / all * 2 * math.pi;
+      canvas.drawArc(
+        rect,
+        at + (shown > 1 ? gap / 2 : 0),
+        math.max(0.01, sweep - (shown > 1 ? gap : 0)),
+        false,
+        Paint()
+          ..color = colour
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = stroke
+          ..strokeCap = StrokeCap.butt,
+      );
+      at += sweep;
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Ring old) => old.parts != parts;
+}
+
+/// How much of it was yapping, said big: the point of all this.
+Widget _yap(ThemeSpec t, _Ink i, ShareWorkout w) => SizedBox(
+  width: 280,
+  child: Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text.rich(
+        t.figuresIn(
+          '${_pct(w.yappingMs, w)}%',
+          TextStyle(
+            fontSize: t.size.giant,
+            fontWeight: t.weight.heavy,
+            height: 1,
+            color: t.yapping,
+            shadows: i.shadows,
+          ),
+        ),
+      ),
+      const SizedBox(height: 6),
+      Text(
+        copy.share.yapLine.replaceAll('{name}', w.name),
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: t.size.subtitle,
+          fontWeight: t.weight.bold,
+          color: i.fg,
+          shadows: i.shadows,
+        ),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        copy.share.yapSub
+            .replaceAll('{lifting}', _span(w.liftingMs))
+            .replaceAll('{yapping}', _span(w.yappingMs)),
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: t.size.small,
+          color: i.quiet,
+          shadows: i.shadows,
+        ),
+      ),
+    ],
+  ),
+);
+
+/// A round stamp, as a gym's on a card: the mark, the workout and its day
+/// round the rim, its volume (or reps) in the middle.
+Widget _stamp(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
+  final rim =
+      'SCHLIFT · ${w.name.toUpperCase()} · ${dayDate(w.startedAt).toUpperCase()} · ';
+  final style = t.mono(
+    TextStyle(
+      fontSize: t.size.caption,
+      fontWeight: t.weight.bold,
+      letterSpacing: 1.2,
+      color: i.fg,
+    ),
+  );
+  return SizedBox.square(
+    dimension: 220,
+    child: CustomPaint(
+      painter: _Rim(rim, style, i.fg),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text.rich(
+              t.figuresIn(
+                weights ? _volumeFigure(w) : '${w.reps}',
+                TextStyle(
+                  fontSize: t.size.headline,
+                  fontWeight: t.weight.heavy,
+                  color: i.fg,
+                  shadows: i.shadows,
+                ),
+              ),
+            ),
+            Text(
+              (weights ? _unit(w.unit) : copy.share.repsUnit).toUpperCase(),
+              style: style,
+            ),
+            const SizedBox(height: 4),
+            Text(_time(w).toUpperCase(), style: style),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Two rings and [text] set round between them, letter by letter.
+class _Rim extends CustomPainter {
+  final String text;
+  final TextStyle style;
+  final Color colour;
+  _Rim(this.text, this.style, this.colour);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.width / 2;
+    final line = Paint()
+      ..color = colour
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    canvas.drawCircle(c, r - 1, line);
+    canvas.drawCircle(c, r - 30, line..strokeWidth = 1.2);
+    // The letters spread evenly round the rim, however long the text.
+    final letters = text.characters.toList();
+    final step = 2 * math.pi / letters.length;
+    for (var k = 0; k < letters.length; k++) {
+      final p = TextPainter(
+        text: TextSpan(text: letters[k], style: style),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final a = -math.pi / 2 + k * step;
+      canvas
+        ..save()
+        ..translate(
+          c.dx + (r - 15) * math.cos(a),
+          c.dy + (r - 15) * math.sin(a),
+        )
+        ..rotate(a + math.pi / 2);
+      p.paint(canvas, Offset(-p.width / 2, -p.height / 2));
+      canvas.restore();
+      p.dispose();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Rim old) => old.text != text || old.colour != colour;
 }

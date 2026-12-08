@@ -100,7 +100,7 @@ class _ShareScreenState extends State<ShareScreen> {
         lift = barbell.first.exercise;
       }
     }
-    return w.featuring(lift);
+    return w.featuring(lift).withoutRecords(_style(kind).hidden);
   }
 
   /// The picked card at full size (1080 × 1920), see-through, as a PNG.
@@ -343,8 +343,8 @@ class _ShareScreenState extends State<ShareScreen> {
                     ),
                   ),
                 ),
-                // A record set: said over its card, as Strava says "new".
-                if (kind == StickerKind.records)
+                // A record set: said over its cards, as Strava says "new".
+                if (kind == StickerKind.records || kind == StickerKind.badge)
                   Positioned(
                     top: 10,
                     left: 10,
@@ -619,6 +619,22 @@ class _OptionsState extends State<_Options> {
                 },
               ),
             ],
+            // Each record the workout set, on or off the card.
+            if (kind == StickerKind.records)
+              for (final r in widget.workout.records)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(recordName(r.kind)),
+                  subtitle: r.lift == null ? null : Text(r.lift!.name),
+                  value: !_style.hidden.contains(r.key),
+                  onChanged: (on) => _set(
+                    _style.copyWith(
+                      hidden: on
+                          ? ({..._style.hidden}..remove(r.key))
+                          : {..._style.hidden, r.key},
+                    ),
+                  ),
+                ),
             if (kind.weighs)
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
