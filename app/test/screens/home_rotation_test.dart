@@ -8,6 +8,7 @@ import 'package:schlift/logic/rotation_text.dart';
 import 'package:schlift/providers/auth_provider.dart';
 import 'package:schlift/screens/home/home_screen.dart';
 import 'package:schlift/screens/home/template_library_sheet.dart';
+import 'package:schlift/widgets/next_workout.dart';
 import 'package:schlift/widgets/template_row.dart';
 import 'package:schlift/services/auth_service.dart';
 import 'package:schlift/services/grpc_client.dart';
@@ -98,8 +99,8 @@ Future<void> scrollSheetTo(
 
 /// Open the Manage sheet and wait for the library.
 Future<void> openSheet(WidgetTester tester) async {
-  // The rotation's pencil (the first is the week's).
-  await tester.tap(find.byIcon(AppIcons.edit).at(1));
+  // The rotation's pencil: the only one on Home.
+  await tester.tap(find.byIcon(AppIcons.edit).first);
   await settle(
     tester,
     () =>
@@ -139,7 +140,7 @@ Future<void> back(WidgetTester tester) async {
 /// sheet: the rotation check (its line and bars), the sections, what a
 /// workout would add, adding into the rotation, moving to the reserves.
 void main() {
-  testWidgets('Home: rotation, reserves, actions, the reason', (tester) async {
+  testWidgets('Home: rotation, Other, actions, the reason', (tester) async {
     final h = await boot(tester);
     addTearDown(h.dispose);
 
@@ -149,18 +150,17 @@ void main() {
     );
     expect(suggested.inRotation, isTrue);
 
-    // Chips in two groups: the rotation under its title, the reserves
-    // (and the blank workout) under theirs.
+    // The rotation's chips under its title, then Other; the saved
+    // workouts (and the blank one) only in Other's sheet.
     final l = copy.library;
     double y(Finder f) => tester.getTopLeft(f).dy;
     double chipY(String name) => y(find.widgetWithText(TemplateChip, name));
     final rotationTitle = y(find.text(l.rotationHeading));
-    final reservesTitle = y(find.text(l.reservesHeading));
     expect(rotationTitle, lessThan(chipY('StrongLifts A')));
-    expect(chipY('StrongLifts A'), lessThan(reservesTitle));
-    expect(chipY('StrongLifts B'), lessThan(reservesTitle));
-    expect(chipY('Arms'), greaterThan(reservesTitle));
-    expect(y(find.text(copy.home.emptyChip)), greaterThan(reservesTitle));
+    expect(chipY('StrongLifts B'), greaterThan(rotationTitle));
+    expect(find.text(copy.home.otherChip), findsOneWidget);
+    expect(find.text(l.reservesHeading), findsNothing);
+    expect(find.widgetWithText(TemplateChip, 'Arms'), findsNothing);
     expect(find.byType(Divider), findsNothing);
 
     // The reason under the suggested template's name, from the core's
@@ -170,19 +170,32 @@ void main() {
     expect(find.text(line), findsOneWidget);
     expect(find.textContaining('Recommended'), findsNothing);
 
-    // Arms into the rotation from the card's menu.
+    // Other: the saved workouts and a blank one, in a sheet.
+    await tester.tap(find.text(copy.home.otherChip));
+    await tester.pumpAndSettle();
+    expect(find.text(l.reservesHeading), findsOneWidget);
+    expect(find.text(copy.home.emptyChip), findsOneWidget);
+
+    // Arms picked from it, then into the rotation (the card has no menu:
+    // that's Manage's).
     await tester.tap(find.widgetWithText(TemplateChip, 'Arms'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byIcon(AppIcons.more));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(AppIcons.more));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(copy.rotation.add));
+    // Picked, the Other chip goes by its name.
+    expect(find.text(copy.home.otherChip), findsNothing);
+    expect(find.byIcon(AppIcons.more), findsNothing);
+    await tester.runAsync(
+      () => h.provider.setInRotation(
+        h.provider.templates.firstWhere((t) => t.name == 'Arms'),
+        true,
+      ),
+    );
     await settle(
       tester,
       () => h.provider.templates.firstWhere((t) => t.name == 'Arms').inRotation,
     );
-    expect(chipY('Arms'), lessThan(y(find.text(l.reservesHeading))));
+    // In the rotation, it's a chip of its own.
+    expect(find.widgetWithText(TemplateChip, 'Arms'), findsOneWidget);
+    expect(find.text(copy.home.otherChip), findsOneWidget);
   });
 
   testWidgets('the Manage sheet: the check, sections, add, drag, delete', (
@@ -388,12 +401,17 @@ void main() {
         .toList();
     expect(shares.length, card.volume.length);
     expect(shares.reduce((a, b) => a! > b! ? a : b), 1.0);
-    // Home, under the page.
+    // Home, under the page, has the next workout, not the muscles' week
+    // (that's on Progress now).
     final home = find.descendant(
       of: find.byType(HomeScreen, skipOffstage: false),
       matching: find.byType(VolumeCard, skipOffstage: false),
     );
-    expect(tester.widget<VolumeCard>(home.first).proportional, isFalse);
+    expect(home, findsNothing);
+    expect(
+      find.byType(NextWorkoutSection, skipOffstage: false),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the Manage sheet: a ready-made plan becomes the rotation', (
@@ -433,18 +451,20 @@ void main() {
     expect(inPlan('push_pull_legs', find.text(l.planCurrent)), findsOneWidget);
     expect(inPlan('stronglifts', find.text(l.usePlan)), findsOneWidget);
 
-    // Home's chips: the plan's three under the rotation's heading, the
-    // old rotation under the reserves'.
+    // Home's chips: the plan's three in the rotation, the old rotation
+    // saved, behind Other.
     await back(tester);
     await back(tester);
-    double y(Finder f) => tester.getTopLeft(f).dy;
-    double chipY(String name) => y(find.widgetWithText(TemplateChip, name));
-    final reserves = y(find.text(l.reservesHeading));
     for (final name in ['Push', 'Pull', 'Legs']) {
-      expect(chipY(name), lessThan(reserves), reason: name);
+      expect(find.widgetWithText(TemplateChip, name), findsOneWidget);
     }
     for (final name in ['StrongLifts A', 'StrongLifts B', 'Arms']) {
-      expect(chipY(name), greaterThan(reserves), reason: name);
+      expect(find.widgetWithText(TemplateChip, name), findsNothing);
+    }
+    await tester.tap(find.text(copy.home.otherChip));
+    await tester.pumpAndSettle();
+    for (final name in ['StrongLifts A', 'StrongLifts B', 'Arms']) {
+      expect(find.widgetWithText(TemplateChip, name), findsOneWidget);
     }
   });
 }

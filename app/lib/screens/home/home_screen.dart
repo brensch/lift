@@ -27,9 +27,8 @@ import '../../logic/rotation_text.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
-import '../program/muscles_screen.dart';
-import '../program/rule_fields.dart' show documentForEditor;
 import '../../services/wearable_bridge_service.dart';
+import '../../theme/app_theme.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/suggestion_screen.dart';
 import '../../widgets/menu_button.dart';
@@ -39,7 +38,8 @@ import '../tutorial_screen.dart';
 import 'template_editor.dart';
 import 'template_library_sheet.dart';
 import '../../widgets/common/flat.dart';
-import '../../widgets/dialogs/confirm_dialog.dart';
+import '../../widgets/next_workout.dart';
+import '../schedule_screen.dart';
 import '../../widgets/template_row.dart';
 import '../../theme/app_icons.dart';
 
@@ -106,24 +106,58 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  /// The Edit sheet: the user's workouts and the library.
-  /// The muscles: which are tracked and the weekly volume each aims for.
-  /// Home's week is counted again on the way back.
-  Future<void> _editMuscles() async {
-    final wp = context.read<WorkoutProvider>();
-    final loaded = await documentForEditor(context);
-    if (!mounted) return;
-    await Navigator.of(context, rootNavigator: true).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ChangeNotifierProvider.value(
-          value: wp,
-          child: MusclesScreen(loaded: loaded),
+  /// The saved workouts (out of the rotation) and a blank one, in a sheet:
+  /// the one tapped is picked.
+  Future<void> _pickSaved(List<WorkoutTemplate> saved) async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      routeSettings: const RouteSettings(name: 'sheet/saved-workouts'),
+      useRootNavigator: true,
+      isScrollControlled: true,
+      builder: (sheet) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // The app's handle, as the end-workout sheet's.
+              AppTheme.sheetHandle(context, gap: 0),
+              FlatSection(
+                label: copy.library.reservesHeading,
+                onEdit: () {
+                  Navigator.pop(sheet);
+                  _editTemplates();
+                },
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final template in saved)
+                      TemplateChip(
+                        template: template,
+                        selected: template.id == _selectedTemplateId,
+                        recommended: false,
+                        onTap: () => Navigator.pop(sheet, template.id),
+                      ),
+                    _ActionChip(
+                      icon: AppIcons.lightning,
+                      label: copy.home.emptyChip,
+                      selected: _selectedTemplateId == _emptyWorkoutId,
+                      onTap: () => Navigator.pop(sheet, _emptyWorkoutId),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
-    await _refresh();
+    if (picked != null && mounted) {
+      setState(() => _selectedTemplateId = picked);
+    }
   }
 
+  /// The Edit sheet: the user's workouts and the library.
   Future<void> _editTemplates() =>
       showTemplateLibrary(context, provider: context.read<WorkoutProvider>());
 
@@ -133,20 +167,6 @@ class _HomeScreenState extends State<HomeScreen> {
     template: template,
     provider: context.read<WorkoutProvider>(),
   );
-
-  Future<void> _confirmDeleteTemplate(WorkoutTemplate template) async {
-    final confirmed = await confirmDialog(
-      context,
-      title: copy.home.deleteTitle.replaceAll('{name}', template.name),
-      body: copy.home.deleteBody,
-      confirm: copy.home.deleteConfirm,
-      cancel: copy.home.deleteCancel,
-      destructive: true,
-    );
-    if (confirmed && mounted) {
-      await context.read<WorkoutProvider>().deleteTemplate(template.id);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -164,6 +184,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final templates = home.templates;
     final suggestedId = home.suggestedTemplateId;
+    final suggested = templates.where((t) => t.id == suggestedId).firstOrNull;
 
     // Resolve the selection: sticky while valid, otherwise the suggestion,
     // otherwise the first template. '_empty' selects the freestyle card.
@@ -186,9 +207,6 @@ class _HomeScreenState extends State<HomeScreen> {
       recommended: template.id == suggestedId,
       onTap: () => setState(() => _selectedTemplateId = template.id),
     );
-    final highlight = selected == null
-        ? const <String>{}
-        : templateMuscles(selected).toSet();
 
     // Scrolls (and pulls to refresh) only when the content is taller than the
     // screen; when it fits, the page stays put. No stretch at the edges.
@@ -206,19 +224,23 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             // Each part of the page is a section the full width, a line
             // under it: no boxes.
-            TutorialTarget(
-              id: 'home_volume',
-              child: FlatSection(
-                label: copy.home.thisWeek,
-                onEdit: _editMuscles,
-                child: VolumeCard(
-                  volume: home.volume,
-                  recovery: home.recovery,
-                  highlight: highlight,
-                  boxed: false,
+            // When the next workout is due, and this week's days.
+            if (suggested != null)
+              TutorialTarget(
+                id: 'home_volume',
+                child: NextWorkoutSection(
+                  dueAtMs: home.suggestionReason.dueAtMs.toInt(),
+                  workout: suggested.name,
+                  startedAtMs: [
+                    for (final at in home.recentStartedAtMs) at.toInt(),
+                  ],
+                  onOpen: () => openSchedule(context),
+                  laterDueAtMs: [
+                    for (final u in home.upcoming.skip(1)) u.dueAtMs.toInt(),
+                  ],
+                  now: DateTime.now(),
                 ),
               ),
-            ),
             TutorialTarget(
               id: 'home_templates',
               child: _TemplateChips(
@@ -256,17 +278,23 @@ class _HomeScreenState extends State<HomeScreen> {
                   for (final template in templates)
                     if (template.inRotation) chip(template),
                 ],
-                reserves: [
-                  for (final template in templates)
-                    if (!template.inRotation) chip(template),
-                  _ActionChip(
-                    icon: AppIcons.lightning,
-                    label: copy.home.emptyChip,
-                    selected: emptySelected,
-                    onTap: () =>
-                        setState(() => _selectedTemplateId = _emptyWorkoutId),
-                  ),
-                ],
+                // The rest (the saved workouts and a blank one) behind one
+                // chip at the end, named for the one picked from them.
+                other: _ActionChip(
+                  icon: AppIcons.expandDown,
+                  label: emptySelected
+                      ? copy.home.emptyChip
+                      : selected != null && !selected.inRotation
+                      ? selected.name
+                      : copy.home.otherChip,
+                  selected:
+                      emptySelected ||
+                      (selected != null && !selected.inRotation),
+                  onTap: () => _pickSaved([
+                    for (final template in templates)
+                      if (!template.inRotation) template,
+                  ]),
+                ),
               ),
             ),
             if (emptySelected)
@@ -286,10 +314,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     : '',
                 isStarting: _isStarting,
                 onStart: () => _start(templateId: selected!.id),
-                onEdit: () => _editTemplate(selected),
-                onDelete: () => _confirmDeleteTemplate(selected!),
-                onToggleRotation: () =>
-                    wp.setInRotation(selected!, !selected.inRotation),
               )
             else
               _EmptyState(onCreate: () => _editTemplate(null)),
@@ -338,18 +362,20 @@ class HomeHeader extends StatelessWidget {
 /// empty rotation says how to fill it.
 class _TemplateChips extends StatelessWidget {
   final List<Widget> rotation;
-  final List<Widget> reserves;
+
+  /// The chip that opens the saved workouts, after the rotation's.
+  final Widget other;
 
   /// What others suggested, waiting: a section of its own above the
   /// rotation, only while there's any.
   final List<Widget> suggested;
 
-  /// The rotation's and the reserves' pencil: the workouts, to manage.
+  /// The rotation's pencil: the workouts, to manage.
   final VoidCallback onEdit;
 
   const _TemplateChips({
     required this.rotation,
-    required this.reserves,
+    required this.other,
     required this.onEdit,
     this.suggested = const [],
   });
@@ -369,16 +395,18 @@ class _TemplateChips extends StatelessWidget {
           label: l.rotationHeading,
           onEdit: onEdit,
           child: rotation.isEmpty
-              ? Text(
-                  l.rotationEmptyHome,
-                  style: TextStyle(fontSize: t.size.body, color: t.muted),
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l.rotationEmptyHome,
+                      style: TextStyle(fontSize: t.size.body, color: t.muted),
+                    ),
+                    const SizedBox(height: 8),
+                    other,
+                  ],
                 )
-              : wrap(rotation),
-        ),
-        FlatSection(
-          label: l.reservesHeading,
-          onEdit: onEdit,
-          child: wrap(reserves),
+              : wrap([...rotation, other]),
         ),
       ],
     );
@@ -531,18 +559,6 @@ class _ActionChip extends StatelessWidget {
       ],
     );
   }
-}
-
-/// The muscles a template trains, in exercise order: each a lift counts
-/// at least half a set for.
-List<String> templateMuscles(WorkoutTemplate template) {
-  final out = <String>[];
-  for (final exercise in template.exercises) {
-    for (final w in ExerciseCatalog.of(exercise)?.weights ?? const []) {
-      if (w.sets >= 0.5 && !out.contains(w.muscle)) out.add(w.muscle);
-    }
-  }
-  return out;
 }
 
 class _EmptyState extends StatelessWidget {
@@ -925,9 +941,6 @@ class SelectedTemplateCard extends StatelessWidget {
   final String reason;
   final bool isStarting;
   final VoidCallback onStart;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-  final VoidCallback onToggleRotation;
 
   const SelectedTemplateCard({
     super.key,
@@ -938,9 +951,6 @@ class SelectedTemplateCard extends StatelessWidget {
     required this.reason,
     required this.isStarting,
     required this.onStart,
-    required this.onEdit,
-    required this.onDelete,
-    required this.onToggleRotation,
     this.boxed = true,
   });
 
@@ -962,7 +972,7 @@ class SelectedTemplateCard extends StatelessWidget {
                 bottom: BorderSide(color: context.tokens.hairline),
               ),
             ),
-      padding: const EdgeInsets.fromLTRB(16, 12, 8, 14),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -996,58 +1006,22 @@ class SelectedTemplateCard extends StatelessWidget {
                   ],
                 ),
               ),
-              PopupMenuButton<String>(
-                icon: Icon(
-                  AppIcons.more,
-                  color: cs.onSurface.withValues(alpha: 0.6),
-                ),
-                onSelected: (value) {
-                  if (value == 'edit') onEdit();
-                  if (value == 'delete') onDelete();
-                  if (value == 'rotation') onToggleRotation();
-                },
-                // Every workout is edited the same way and goes in or out
-                // of the rotation. A library copy is removed from your list
-                // (it can be added again); your own, deleted.
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: 'rotation',
-                    child: Text(
-                      template.inRotation
-                          ? copy.rotation.remove
-                          : copy.rotation.add,
-                    ),
-                  ),
-                  PopupMenuItem(value: 'edit', child: Text(copy.home.edit)),
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: Text(
-                      template.originLibraryId.isNotEmpty
-                          ? copy.library.remove
-                          : copy.library.delete,
-                    ),
-                  ),
-                ],
-              ),
             ],
           ),
           Padding(
-            padding: const EdgeInsets.only(bottom: 8, right: 8),
+            padding: const EdgeInsets.only(bottom: 8),
             child: _Duration(plan: plan ?? TemplatePlan.getDefault()),
           ),
           for (final exercisePlan in plans)
             Padding(
-              padding: const EdgeInsets.only(bottom: 6, right: 8),
+              padding: const EdgeInsets.only(bottom: 6),
               child: _ExerciseLine(decision: exercisePlan.decision, unit: unit),
             ),
           const SizedBox(height: 10),
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: TutorialTarget(
-              id: 'home_start',
-              radius: context.tokens.brMd,
-              child: _StartButton(isStarting: isStarting, onStart: onStart),
-            ),
+          TutorialTarget(
+            id: 'home_start',
+            radius: context.tokens.brMd,
+            child: _StartButton(isStarting: isStarting, onStart: onStart),
           ),
         ],
       ),

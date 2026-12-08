@@ -44589,6 +44589,67 @@ public final class WorkoutOuterClass {
      * @return The program.
      */
     workout.v1.WorkoutOuterClass.ProgramSummary getProgram();
+
+    /**
+     * <pre>
+     * When each workout of the last two weeks started (unix ms), oldest
+     * first: Home's week marks the days.
+     * </pre>
+     *
+     * <code>repeated int64 recent_started_at_ms = 19 [json_name = "recentStartedAtMs"];</code>
+     * @return A list containing the recentStartedAtMs.
+     */
+    java.util.List<java.lang.Long> getRecentStartedAtMsList();
+    /**
+     * <pre>
+     * When each workout of the last two weeks started (unix ms), oldest
+     * first: Home's week marks the days.
+     * </pre>
+     *
+     * <code>repeated int64 recent_started_at_ms = 19 [json_name = "recentStartedAtMs"];</code>
+     * @return The count of recentStartedAtMs.
+     */
+    int getRecentStartedAtMsCount();
+    /**
+     * <pre>
+     * When each workout of the last two weeks started (unix ms), oldest
+     * first: Home's week marks the days.
+     * </pre>
+     *
+     * <code>repeated int64 recent_started_at_ms = 19 [json_name = "recentStartedAtMs"];</code>
+     * @param index The index of the element to return.
+     * @return The recentStartedAtMs at the given index.
+     */
+    long getRecentStartedAtMs(int index);
+
+    /**
+     * <pre>
+     * The suggestion and those after it, each as if the one before were
+     * done when it was due: Home's week marks the days they fall on.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.UpcomingWorkout upcoming = 20 [json_name = "upcoming"];</code>
+     */
+    java.util.List<workout.v1.WorkoutOuterClass.UpcomingWorkout> 
+        getUpcomingList();
+    /**
+     * <pre>
+     * The suggestion and those after it, each as if the one before were
+     * done when it was due: Home's week marks the days they fall on.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.UpcomingWorkout upcoming = 20 [json_name = "upcoming"];</code>
+     */
+    workout.v1.WorkoutOuterClass.UpcomingWorkout getUpcoming(int index);
+    /**
+     * <pre>
+     * The suggestion and those after it, each as if the one before were
+     * done when it was due: Home's week marks the days they fall on.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.UpcomingWorkout upcoming = 20 [json_name = "upcoming"];</code>
+     */
+    int getUpcomingCount();
   }
   /**
    * Protobuf type {@code workout.v1.GetHomeResponse}
@@ -44608,6 +44669,8 @@ public final class WorkoutOuterClass {
       templatePlans_ = emptyProtobufList();
       addableLibraryIds_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
       currentPlanId_ = "";
+      recentStartedAtMs_ = emptyLongList();
+      upcoming_ = emptyProtobufList();
     }
     public static final int TEMPLATES_FIELD_NUMBER = 1;
     private com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.WorkoutTemplate> templates_;
@@ -45796,6 +45859,261 @@ public final class WorkoutOuterClass {
      */
     private void clearProgram() {  program_ = null;
       
+    }
+
+    public static final int RECENT_STARTED_AT_MS_FIELD_NUMBER = 19;
+    private com.google.protobuf.Internal.LongList recentStartedAtMs_;
+    /**
+     * <pre>
+     * When each workout of the last two weeks started (unix ms), oldest
+     * first: Home's week marks the days.
+     * </pre>
+     *
+     * <code>repeated int64 recent_started_at_ms = 19 [json_name = "recentStartedAtMs"];</code>
+     * @return A list containing the recentStartedAtMs.
+     */
+    @java.lang.Override
+    public java.util.List<java.lang.Long>
+        getRecentStartedAtMsList() {
+      return recentStartedAtMs_;
+    }
+    /**
+     * <pre>
+     * When each workout of the last two weeks started (unix ms), oldest
+     * first: Home's week marks the days.
+     * </pre>
+     *
+     * <code>repeated int64 recent_started_at_ms = 19 [json_name = "recentStartedAtMs"];</code>
+     * @return The count of recentStartedAtMs.
+     */
+    @java.lang.Override
+    public int getRecentStartedAtMsCount() {
+      return recentStartedAtMs_.size();
+    }
+    /**
+     * <pre>
+     * When each workout of the last two weeks started (unix ms), oldest
+     * first: Home's week marks the days.
+     * </pre>
+     *
+     * <code>repeated int64 recent_started_at_ms = 19 [json_name = "recentStartedAtMs"];</code>
+     * @param index The index of the element to return.
+     * @return The recentStartedAtMs at the given index.
+     */
+    @java.lang.Override
+    public long getRecentStartedAtMs(int index) {
+      return recentStartedAtMs_.getLong(index);
+    }
+    private int recentStartedAtMsMemoizedSerializedSize = -1;
+    private void ensureRecentStartedAtMsIsMutable() {
+      com.google.protobuf.Internal.LongList tmp = recentStartedAtMs_;
+      if (!tmp.isModifiable()) {
+        recentStartedAtMs_ =
+            com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+       }
+    }
+    /**
+     * <pre>
+     * When each workout of the last two weeks started (unix ms), oldest
+     * first: Home's week marks the days.
+     * </pre>
+     *
+     * <code>repeated int64 recent_started_at_ms = 19 [json_name = "recentStartedAtMs"];</code>
+     * @param index The index to set the value at.
+     * @param value The recentStartedAtMs to set.
+     */
+    private void setRecentStartedAtMs(
+        int index, long value) {
+      ensureRecentStartedAtMsIsMutable();
+      recentStartedAtMs_.setLong(index, value);
+    }
+    /**
+     * <pre>
+     * When each workout of the last two weeks started (unix ms), oldest
+     * first: Home's week marks the days.
+     * </pre>
+     *
+     * <code>repeated int64 recent_started_at_ms = 19 [json_name = "recentStartedAtMs"];</code>
+     * @param value The recentStartedAtMs to add.
+     */
+    private void addRecentStartedAtMs(long value) {
+      ensureRecentStartedAtMsIsMutable();
+      recentStartedAtMs_.addLong(value);
+    }
+    /**
+     * <pre>
+     * When each workout of the last two weeks started (unix ms), oldest
+     * first: Home's week marks the days.
+     * </pre>
+     *
+     * <code>repeated int64 recent_started_at_ms = 19 [json_name = "recentStartedAtMs"];</code>
+     * @param values The recentStartedAtMs to add.
+     */
+    private void addAllRecentStartedAtMs(
+        java.lang.Iterable<? extends java.lang.Long> values) {
+      ensureRecentStartedAtMsIsMutable();
+      com.google.protobuf.AbstractMessageLite.addAll(
+          values, recentStartedAtMs_);
+    }
+    /**
+     * <pre>
+     * When each workout of the last two weeks started (unix ms), oldest
+     * first: Home's week marks the days.
+     * </pre>
+     *
+     * <code>repeated int64 recent_started_at_ms = 19 [json_name = "recentStartedAtMs"];</code>
+     */
+    private void clearRecentStartedAtMs() {
+      recentStartedAtMs_ = emptyLongList();
+    }
+
+    public static final int UPCOMING_FIELD_NUMBER = 20;
+    private com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.UpcomingWorkout> upcoming_;
+    /**
+     * <pre>
+     * The suggestion and those after it, each as if the one before were
+     * done when it was due: Home's week marks the days they fall on.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.UpcomingWorkout upcoming = 20 [json_name = "upcoming"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<workout.v1.WorkoutOuterClass.UpcomingWorkout> getUpcomingList() {
+      return upcoming_;
+    }
+    /**
+     * <pre>
+     * The suggestion and those after it, each as if the one before were
+     * done when it was due: Home's week marks the days they fall on.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.UpcomingWorkout upcoming = 20 [json_name = "upcoming"];</code>
+     */
+    public java.util.List<? extends workout.v1.WorkoutOuterClass.UpcomingWorkoutOrBuilder> 
+        getUpcomingOrBuilderList() {
+      return upcoming_;
+    }
+    /**
+     * <pre>
+     * The suggestion and those after it, each as if the one before were
+     * done when it was due: Home's week marks the days they fall on.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.UpcomingWorkout upcoming = 20 [json_name = "upcoming"];</code>
+     */
+    @java.lang.Override
+    public int getUpcomingCount() {
+      return upcoming_.size();
+    }
+    /**
+     * <pre>
+     * The suggestion and those after it, each as if the one before were
+     * done when it was due: Home's week marks the days they fall on.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.UpcomingWorkout upcoming = 20 [json_name = "upcoming"];</code>
+     */
+    @java.lang.Override
+    public workout.v1.WorkoutOuterClass.UpcomingWorkout getUpcoming(int index) {
+      return upcoming_.get(index);
+    }
+    /**
+     * <pre>
+     * The suggestion and those after it, each as if the one before were
+     * done when it was due: Home's week marks the days they fall on.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.UpcomingWorkout upcoming = 20 [json_name = "upcoming"];</code>
+     */
+    public workout.v1.WorkoutOuterClass.UpcomingWorkoutOrBuilder getUpcomingOrBuilder(
+        int index) {
+      return upcoming_.get(index);
+    }
+    private void ensureUpcomingIsMutable() {
+      com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.UpcomingWorkout> tmp = upcoming_;
+      if (!tmp.isModifiable()) {
+        upcoming_ =
+            com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+       }
+    }
+
+    /**
+     * <pre>
+     * The suggestion and those after it, each as if the one before were
+     * done when it was due: Home's week marks the days they fall on.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.UpcomingWorkout upcoming = 20 [json_name = "upcoming"];</code>
+     */
+    private void setUpcoming(
+        int index, workout.v1.WorkoutOuterClass.UpcomingWorkout value) {
+      value.getClass();
+  ensureUpcomingIsMutable();
+      upcoming_.set(index, value);
+    }
+    /**
+     * <pre>
+     * The suggestion and those after it, each as if the one before were
+     * done when it was due: Home's week marks the days they fall on.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.UpcomingWorkout upcoming = 20 [json_name = "upcoming"];</code>
+     */
+    private void addUpcoming(workout.v1.WorkoutOuterClass.UpcomingWorkout value) {
+      value.getClass();
+  ensureUpcomingIsMutable();
+      upcoming_.add(value);
+    }
+    /**
+     * <pre>
+     * The suggestion and those after it, each as if the one before were
+     * done when it was due: Home's week marks the days they fall on.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.UpcomingWorkout upcoming = 20 [json_name = "upcoming"];</code>
+     */
+    private void addUpcoming(
+        int index, workout.v1.WorkoutOuterClass.UpcomingWorkout value) {
+      value.getClass();
+  ensureUpcomingIsMutable();
+      upcoming_.add(index, value);
+    }
+    /**
+     * <pre>
+     * The suggestion and those after it, each as if the one before were
+     * done when it was due: Home's week marks the days they fall on.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.UpcomingWorkout upcoming = 20 [json_name = "upcoming"];</code>
+     */
+    private void addAllUpcoming(
+        java.lang.Iterable<? extends workout.v1.WorkoutOuterClass.UpcomingWorkout> values) {
+      ensureUpcomingIsMutable();
+      com.google.protobuf.AbstractMessageLite.addAll(
+          values, upcoming_);
+    }
+    /**
+     * <pre>
+     * The suggestion and those after it, each as if the one before were
+     * done when it was due: Home's week marks the days they fall on.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.UpcomingWorkout upcoming = 20 [json_name = "upcoming"];</code>
+     */
+    private void clearUpcoming() {
+      upcoming_ = emptyProtobufList();
+    }
+    /**
+     * <pre>
+     * The suggestion and those after it, each as if the one before were
+     * done when it was due: Home's week marks the days they fall on.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.UpcomingWorkout upcoming = 20 [json_name = "upcoming"];</code>
+     */
+    private void removeUpcoming(int index) {
+      ensureUpcomingIsMutable();
+      upcoming_.remove(index);
     }
 
     public static workout.v1.WorkoutOuterClass.GetHomeResponse parseFrom(
@@ -47155,6 +47473,272 @@ public final class WorkoutOuterClass {
         return this;
       }
 
+      /**
+       * <pre>
+       * When each workout of the last two weeks started (unix ms), oldest
+       * first: Home's week marks the days.
+       * </pre>
+       *
+       * <code>repeated int64 recent_started_at_ms = 19 [json_name = "recentStartedAtMs"];</code>
+       * @return A list containing the recentStartedAtMs.
+       */
+      @java.lang.Override
+      public java.util.List<java.lang.Long>
+          getRecentStartedAtMsList() {
+        return java.util.Collections.unmodifiableList(
+            instance.getRecentStartedAtMsList());
+      }
+      /**
+       * <pre>
+       * When each workout of the last two weeks started (unix ms), oldest
+       * first: Home's week marks the days.
+       * </pre>
+       *
+       * <code>repeated int64 recent_started_at_ms = 19 [json_name = "recentStartedAtMs"];</code>
+       * @return The count of recentStartedAtMs.
+       */
+      @java.lang.Override
+      public int getRecentStartedAtMsCount() {
+        return instance.getRecentStartedAtMsCount();
+      }
+      /**
+       * <pre>
+       * When each workout of the last two weeks started (unix ms), oldest
+       * first: Home's week marks the days.
+       * </pre>
+       *
+       * <code>repeated int64 recent_started_at_ms = 19 [json_name = "recentStartedAtMs"];</code>
+       * @param index The index of the element to return.
+       * @return The recentStartedAtMs at the given index.
+       */
+      @java.lang.Override
+      public long getRecentStartedAtMs(int index) {
+        return instance.getRecentStartedAtMs(index);
+      }
+      /**
+       * <pre>
+       * When each workout of the last two weeks started (unix ms), oldest
+       * first: Home's week marks the days.
+       * </pre>
+       *
+       * <code>repeated int64 recent_started_at_ms = 19 [json_name = "recentStartedAtMs"];</code>
+       * @param value The recentStartedAtMs to set.
+       * @return This builder for chaining.
+       */
+      public Builder setRecentStartedAtMs(
+          int index, long value) {
+        copyOnWrite();
+        instance.setRecentStartedAtMs(index, value);
+        return this;
+      }
+      /**
+       * <pre>
+       * When each workout of the last two weeks started (unix ms), oldest
+       * first: Home's week marks the days.
+       * </pre>
+       *
+       * <code>repeated int64 recent_started_at_ms = 19 [json_name = "recentStartedAtMs"];</code>
+       * @param value The recentStartedAtMs to add.
+       * @return This builder for chaining.
+       */
+      public Builder addRecentStartedAtMs(long value) {
+        copyOnWrite();
+        instance.addRecentStartedAtMs(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * When each workout of the last two weeks started (unix ms), oldest
+       * first: Home's week marks the days.
+       * </pre>
+       *
+       * <code>repeated int64 recent_started_at_ms = 19 [json_name = "recentStartedAtMs"];</code>
+       * @param values The recentStartedAtMs to add.
+       * @return This builder for chaining.
+       */
+      public Builder addAllRecentStartedAtMs(
+          java.lang.Iterable<? extends java.lang.Long> values) {
+        copyOnWrite();
+        instance.addAllRecentStartedAtMs(values);
+        return this;
+      }
+      /**
+       * <pre>
+       * When each workout of the last two weeks started (unix ms), oldest
+       * first: Home's week marks the days.
+       * </pre>
+       *
+       * <code>repeated int64 recent_started_at_ms = 19 [json_name = "recentStartedAtMs"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearRecentStartedAtMs() {
+        copyOnWrite();
+        instance.clearRecentStartedAtMs();
+        return this;
+      }
+
+      /**
+       * <pre>
+       * The suggestion and those after it, each as if the one before were
+       * done when it was due: Home's week marks the days they fall on.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.UpcomingWorkout upcoming = 20 [json_name = "upcoming"];</code>
+       */
+      @java.lang.Override
+      public java.util.List<workout.v1.WorkoutOuterClass.UpcomingWorkout> getUpcomingList() {
+        return java.util.Collections.unmodifiableList(
+            instance.getUpcomingList());
+      }
+      /**
+       * <pre>
+       * The suggestion and those after it, each as if the one before were
+       * done when it was due: Home's week marks the days they fall on.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.UpcomingWorkout upcoming = 20 [json_name = "upcoming"];</code>
+       */
+      @java.lang.Override
+      public int getUpcomingCount() {
+        return instance.getUpcomingCount();
+      }/**
+       * <pre>
+       * The suggestion and those after it, each as if the one before were
+       * done when it was due: Home's week marks the days they fall on.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.UpcomingWorkout upcoming = 20 [json_name = "upcoming"];</code>
+       */
+      @java.lang.Override
+      public workout.v1.WorkoutOuterClass.UpcomingWorkout getUpcoming(int index) {
+        return instance.getUpcoming(index);
+      }
+      /**
+       * <pre>
+       * The suggestion and those after it, each as if the one before were
+       * done when it was due: Home's week marks the days they fall on.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.UpcomingWorkout upcoming = 20 [json_name = "upcoming"];</code>
+       */
+      public Builder setUpcoming(
+          int index, workout.v1.WorkoutOuterClass.UpcomingWorkout value) {
+        copyOnWrite();
+        instance.setUpcoming(index, value);
+        return this;
+      }
+      /**
+       * <pre>
+       * The suggestion and those after it, each as if the one before were
+       * done when it was due: Home's week marks the days they fall on.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.UpcomingWorkout upcoming = 20 [json_name = "upcoming"];</code>
+       */
+      public Builder setUpcoming(
+          int index, workout.v1.WorkoutOuterClass.UpcomingWorkout.Builder builderForValue) {
+        copyOnWrite();
+        instance.setUpcoming(index,
+            builderForValue.build());
+        return this;
+      }
+      /**
+       * <pre>
+       * The suggestion and those after it, each as if the one before were
+       * done when it was due: Home's week marks the days they fall on.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.UpcomingWorkout upcoming = 20 [json_name = "upcoming"];</code>
+       */
+      public Builder addUpcoming(workout.v1.WorkoutOuterClass.UpcomingWorkout value) {
+        copyOnWrite();
+        instance.addUpcoming(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * The suggestion and those after it, each as if the one before were
+       * done when it was due: Home's week marks the days they fall on.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.UpcomingWorkout upcoming = 20 [json_name = "upcoming"];</code>
+       */
+      public Builder addUpcoming(
+          int index, workout.v1.WorkoutOuterClass.UpcomingWorkout value) {
+        copyOnWrite();
+        instance.addUpcoming(index, value);
+        return this;
+      }
+      /**
+       * <pre>
+       * The suggestion and those after it, each as if the one before were
+       * done when it was due: Home's week marks the days they fall on.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.UpcomingWorkout upcoming = 20 [json_name = "upcoming"];</code>
+       */
+      public Builder addUpcoming(
+          workout.v1.WorkoutOuterClass.UpcomingWorkout.Builder builderForValue) {
+        copyOnWrite();
+        instance.addUpcoming(builderForValue.build());
+        return this;
+      }
+      /**
+       * <pre>
+       * The suggestion and those after it, each as if the one before were
+       * done when it was due: Home's week marks the days they fall on.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.UpcomingWorkout upcoming = 20 [json_name = "upcoming"];</code>
+       */
+      public Builder addUpcoming(
+          int index, workout.v1.WorkoutOuterClass.UpcomingWorkout.Builder builderForValue) {
+        copyOnWrite();
+        instance.addUpcoming(index,
+            builderForValue.build());
+        return this;
+      }
+      /**
+       * <pre>
+       * The suggestion and those after it, each as if the one before were
+       * done when it was due: Home's week marks the days they fall on.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.UpcomingWorkout upcoming = 20 [json_name = "upcoming"];</code>
+       */
+      public Builder addAllUpcoming(
+          java.lang.Iterable<? extends workout.v1.WorkoutOuterClass.UpcomingWorkout> values) {
+        copyOnWrite();
+        instance.addAllUpcoming(values);
+        return this;
+      }
+      /**
+       * <pre>
+       * The suggestion and those after it, each as if the one before were
+       * done when it was due: Home's week marks the days they fall on.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.UpcomingWorkout upcoming = 20 [json_name = "upcoming"];</code>
+       */
+      public Builder clearUpcoming() {
+        copyOnWrite();
+        instance.clearUpcoming();
+        return this;
+      }
+      /**
+       * <pre>
+       * The suggestion and those after it, each as if the one before were
+       * done when it was due: Home's week marks the days they fall on.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.UpcomingWorkout upcoming = 20 [json_name = "upcoming"];</code>
+       */
+      public Builder removeUpcoming(int index) {
+        copyOnWrite();
+        instance.removeUpcoming(index);
+        return this;
+      }
+
       // @@protoc_insertion_point(builder_scope:workout.v1.GetHomeResponse)
     }
     @java.lang.Override
@@ -47189,11 +47773,14 @@ public final class WorkoutOuterClass {
               "addableLibraryIds_",
               "currentPlanId_",
               "program_",
+              "recentStartedAtMs_",
+              "upcoming_",
+              workout.v1.WorkoutOuterClass.UpcomingWorkout.class,
             };
             java.lang.String info =
-                "\u0000\r\u0000\u0000\u0001\u0012\r\u0000\u0006\u0000\u0001\u001b\u0003\u0208\u0005" +
-                "\u001b\u0006\u001b\u0007\u0208\t\u0007\n\u001b\u000b\u001b\r\t\u000e\t\u0010\u021a" +
-                "\u0011\u0208\u0012\t";
+                "\u0000\u000f\u0000\u0000\u0001\u0014\u000f\u0000\b\u0000\u0001\u001b\u0003\u0208" +
+                "\u0005\u001b\u0006\u001b\u0007\u0208\t\u0007\n\u001b\u000b\u001b\r\t\u000e\t\u0010" +
+                "\u021a\u0011\u0208\u0012\t\u0013%\u0014\u001b";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through
@@ -47244,6 +47831,388 @@ public final class WorkoutOuterClass {
     private static volatile com.google.protobuf.Parser<GetHomeResponse> PARSER;
 
     public static com.google.protobuf.Parser<GetHomeResponse> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
+  public interface UpcomingWorkoutOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.UpcomingWorkout)
+      com.google.protobuf.MessageLiteOrBuilder {
+
+    /**
+     * <code>string template_id = 1 [json_name = "templateId"];</code>
+     * @return The templateId.
+     */
+    java.lang.String getTemplateId();
+    /**
+     * <code>string template_id = 1 [json_name = "templateId"];</code>
+     * @return The bytes for templateId.
+     */
+    com.google.protobuf.ByteString
+        getTemplateIdBytes();
+
+    /**
+     * <pre>
+     * When it's due (unix ms; 0: now).
+     * </pre>
+     *
+     * <code>int64 due_at_ms = 2 [json_name = "dueAtMs"];</code>
+     * @return The dueAtMs.
+     */
+    long getDueAtMs();
+  }
+  /**
+   * Protobuf type {@code workout.v1.UpcomingWorkout}
+   */
+  public  static final class UpcomingWorkout extends
+      com.google.protobuf.GeneratedMessageLite<
+          UpcomingWorkout, UpcomingWorkout.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.UpcomingWorkout)
+      UpcomingWorkoutOrBuilder {
+    private UpcomingWorkout() {
+      templateId_ = "";
+    }
+    public static final int TEMPLATE_ID_FIELD_NUMBER = 1;
+    private java.lang.String templateId_;
+    /**
+     * <code>string template_id = 1 [json_name = "templateId"];</code>
+     * @return The templateId.
+     */
+    @java.lang.Override
+    public java.lang.String getTemplateId() {
+      return templateId_;
+    }
+    /**
+     * <code>string template_id = 1 [json_name = "templateId"];</code>
+     * @return The bytes for templateId.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getTemplateIdBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(templateId_);
+    }
+    /**
+     * <code>string template_id = 1 [json_name = "templateId"];</code>
+     * @param value The templateId to set.
+     */
+    private void setTemplateId(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      templateId_ = value;
+    }
+    /**
+     * <code>string template_id = 1 [json_name = "templateId"];</code>
+     */
+    private void clearTemplateId() {
+      
+      templateId_ = getDefaultInstance().getTemplateId();
+    }
+    /**
+     * <code>string template_id = 1 [json_name = "templateId"];</code>
+     * @param value The bytes for templateId to set.
+     */
+    private void setTemplateIdBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      templateId_ = value.toStringUtf8();
+      
+    }
+
+    public static final int DUE_AT_MS_FIELD_NUMBER = 2;
+    private long dueAtMs_;
+    /**
+     * <pre>
+     * When it's due (unix ms; 0: now).
+     * </pre>
+     *
+     * <code>int64 due_at_ms = 2 [json_name = "dueAtMs"];</code>
+     * @return The dueAtMs.
+     */
+    @java.lang.Override
+    public long getDueAtMs() {
+      return dueAtMs_;
+    }
+    /**
+     * <pre>
+     * When it's due (unix ms; 0: now).
+     * </pre>
+     *
+     * <code>int64 due_at_ms = 2 [json_name = "dueAtMs"];</code>
+     * @param value The dueAtMs to set.
+     */
+    private void setDueAtMs(long value) {
+      
+      dueAtMs_ = value;
+    }
+    /**
+     * <pre>
+     * When it's due (unix ms; 0: now).
+     * </pre>
+     *
+     * <code>int64 due_at_ms = 2 [json_name = "dueAtMs"];</code>
+     */
+    private void clearDueAtMs() {
+      
+      dueAtMs_ = 0L;
+    }
+
+    public static workout.v1.WorkoutOuterClass.UpcomingWorkout parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.UpcomingWorkout parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.UpcomingWorkout parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.UpcomingWorkout parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.UpcomingWorkout parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.UpcomingWorkout parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.UpcomingWorkout parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.UpcomingWorkout parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.UpcomingWorkout parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.UpcomingWorkout parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.UpcomingWorkout parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.UpcomingWorkout parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.WorkoutOuterClass.UpcomingWorkout prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * Protobuf type {@code workout.v1.UpcomingWorkout}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.WorkoutOuterClass.UpcomingWorkout, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.UpcomingWorkout)
+        workout.v1.WorkoutOuterClass.UpcomingWorkoutOrBuilder {
+      // Construct using workout.v1.WorkoutOuterClass.UpcomingWorkout.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      /**
+       * <code>string template_id = 1 [json_name = "templateId"];</code>
+       * @return The templateId.
+       */
+      @java.lang.Override
+      public java.lang.String getTemplateId() {
+        return instance.getTemplateId();
+      }
+      /**
+       * <code>string template_id = 1 [json_name = "templateId"];</code>
+       * @return The bytes for templateId.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getTemplateIdBytes() {
+        return instance.getTemplateIdBytes();
+      }
+      /**
+       * <code>string template_id = 1 [json_name = "templateId"];</code>
+       * @param value The templateId to set.
+       * @return This builder for chaining.
+       */
+      public Builder setTemplateId(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setTemplateId(value);
+        return this;
+      }
+      /**
+       * <code>string template_id = 1 [json_name = "templateId"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearTemplateId() {
+        copyOnWrite();
+        instance.clearTemplateId();
+        return this;
+      }
+      /**
+       * <code>string template_id = 1 [json_name = "templateId"];</code>
+       * @param value The bytes for templateId to set.
+       * @return This builder for chaining.
+       */
+      public Builder setTemplateIdBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setTemplateIdBytes(value);
+        return this;
+      }
+
+      /**
+       * <pre>
+       * When it's due (unix ms; 0: now).
+       * </pre>
+       *
+       * <code>int64 due_at_ms = 2 [json_name = "dueAtMs"];</code>
+       * @return The dueAtMs.
+       */
+      @java.lang.Override
+      public long getDueAtMs() {
+        return instance.getDueAtMs();
+      }
+      /**
+       * <pre>
+       * When it's due (unix ms; 0: now).
+       * </pre>
+       *
+       * <code>int64 due_at_ms = 2 [json_name = "dueAtMs"];</code>
+       * @param value The dueAtMs to set.
+       * @return This builder for chaining.
+       */
+      public Builder setDueAtMs(long value) {
+        copyOnWrite();
+        instance.setDueAtMs(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * When it's due (unix ms; 0: now).
+       * </pre>
+       *
+       * <code>int64 due_at_ms = 2 [json_name = "dueAtMs"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearDueAtMs() {
+        copyOnWrite();
+        instance.clearDueAtMs();
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.UpcomingWorkout)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.WorkoutOuterClass.UpcomingWorkout();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = new java.lang.Object[] {
+              "templateId_",
+              "dueAtMs_",
+            };
+            java.lang.String info =
+                "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0000\u0000\u0001\u0208\u0002\u0002" +
+                "";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.WorkoutOuterClass.UpcomingWorkout> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.WorkoutOuterClass.UpcomingWorkout.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.WorkoutOuterClass.UpcomingWorkout>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.UpcomingWorkout)
+    private static final workout.v1.WorkoutOuterClass.UpcomingWorkout DEFAULT_INSTANCE;
+    static {
+      UpcomingWorkout defaultInstance = new UpcomingWorkout();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        UpcomingWorkout.class, defaultInstance);
+    }
+
+    public static workout.v1.WorkoutOuterClass.UpcomingWorkout getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<UpcomingWorkout> PARSER;
+
+    public static com.google.protobuf.Parser<UpcomingWorkout> parser() {
       return DEFAULT_INSTANCE.getParserForType();
     }
   }
@@ -47385,6 +48354,19 @@ public final class WorkoutOuterClass {
      * @return The score.
      */
     float getScore();
+
+    /**
+     * <pre>
+     * When it's due (unix ms): by the day, the start of its day; in order,
+     * `rest_hours` after the last workout started; by volume, when its
+     * first lift's muscle has recovered and no sooner than that. 0 when
+     * nothing has been done yet: due now.
+     * </pre>
+     *
+     * <code>int64 due_at_ms = 9 [json_name = "dueAtMs"];</code>
+     * @return The dueAtMs.
+     */
+    long getDueAtMs();
   }
   /**
    * <pre>
@@ -47961,6 +48943,53 @@ public final class WorkoutOuterClass {
     private void clearScore() {
       
       score_ = 0F;
+    }
+
+    public static final int DUE_AT_MS_FIELD_NUMBER = 9;
+    private long dueAtMs_;
+    /**
+     * <pre>
+     * When it's due (unix ms): by the day, the start of its day; in order,
+     * `rest_hours` after the last workout started; by volume, when its
+     * first lift's muscle has recovered and no sooner than that. 0 when
+     * nothing has been done yet: due now.
+     * </pre>
+     *
+     * <code>int64 due_at_ms = 9 [json_name = "dueAtMs"];</code>
+     * @return The dueAtMs.
+     */
+    @java.lang.Override
+    public long getDueAtMs() {
+      return dueAtMs_;
+    }
+    /**
+     * <pre>
+     * When it's due (unix ms): by the day, the start of its day; in order,
+     * `rest_hours` after the last workout started; by volume, when its
+     * first lift's muscle has recovered and no sooner than that. 0 when
+     * nothing has been done yet: due now.
+     * </pre>
+     *
+     * <code>int64 due_at_ms = 9 [json_name = "dueAtMs"];</code>
+     * @param value The dueAtMs to set.
+     */
+    private void setDueAtMs(long value) {
+      
+      dueAtMs_ = value;
+    }
+    /**
+     * <pre>
+     * When it's due (unix ms): by the day, the start of its day; in order,
+     * `rest_hours` after the last workout started; by volume, when its
+     * first lift's muscle has recovered and no sooner than that. 0 when
+     * nothing has been done yet: due now.
+     * </pre>
+     *
+     * <code>int64 due_at_ms = 9 [json_name = "dueAtMs"];</code>
+     */
+    private void clearDueAtMs() {
+      
+      dueAtMs_ = 0L;
     }
 
     public static workout.v1.WorkoutOuterClass.SuggestionReason parseFrom(
@@ -48666,6 +49695,55 @@ public final class WorkoutOuterClass {
         return this;
       }
 
+      /**
+       * <pre>
+       * When it's due (unix ms): by the day, the start of its day; in order,
+       * `rest_hours` after the last workout started; by volume, when its
+       * first lift's muscle has recovered and no sooner than that. 0 when
+       * nothing has been done yet: due now.
+       * </pre>
+       *
+       * <code>int64 due_at_ms = 9 [json_name = "dueAtMs"];</code>
+       * @return The dueAtMs.
+       */
+      @java.lang.Override
+      public long getDueAtMs() {
+        return instance.getDueAtMs();
+      }
+      /**
+       * <pre>
+       * When it's due (unix ms): by the day, the start of its day; in order,
+       * `rest_hours` after the last workout started; by volume, when its
+       * first lift's muscle has recovered and no sooner than that. 0 when
+       * nothing has been done yet: due now.
+       * </pre>
+       *
+       * <code>int64 due_at_ms = 9 [json_name = "dueAtMs"];</code>
+       * @param value The dueAtMs to set.
+       * @return This builder for chaining.
+       */
+      public Builder setDueAtMs(long value) {
+        copyOnWrite();
+        instance.setDueAtMs(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * When it's due (unix ms): by the day, the start of its day; in order,
+       * `rest_hours` after the last workout started; by volume, when its
+       * first lift's muscle has recovered and no sooner than that. 0 when
+       * nothing has been done yet: due now.
+       * </pre>
+       *
+       * <code>int64 due_at_ms = 9 [json_name = "dueAtMs"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearDueAtMs() {
+        copyOnWrite();
+        instance.clearDueAtMs();
+        return this;
+      }
+
       // @@protoc_insertion_point(builder_scope:workout.v1.SuggestionReason)
     }
     @java.lang.Override
@@ -48691,10 +49769,11 @@ public final class WorkoutOuterClass {
               "rule_",
               "daysUntil_",
               "score_",
+              "dueAtMs_",
             };
             java.lang.String info =
-                "\u0000\u0007\u0000\u0000\u0001\b\u0007\u0000\u0002\u0000\u0001\u001b\u0002\u001b" +
-                "\u0003\u0007\u0005\t\u0006\f\u0007\u0004\b\u0001";
+                "\u0000\b\u0000\u0000\u0001\t\b\u0000\u0002\u0000\u0001\u001b\u0002\u001b\u0003\u0007" +
+                "\u0005\t\u0006\f\u0007\u0004\b\u0001\t\u0002";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through

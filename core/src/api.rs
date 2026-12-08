@@ -1599,6 +1599,22 @@ impl<'a> View<'a> {
             &last_started,
             utc_offset.into(),
         );
+        // The week ahead: a workout a day at most.
+        let upcoming = crate::volume::upcoming(
+            program,
+            &volume,
+            &muscle_recovery,
+            self.now_ms,
+            &last_started,
+            utc_offset.into(),
+            7,
+        )
+        .into_iter()
+        .map(|(template_id, due_at_ms)| UpcomingWorkout {
+            template_id,
+            due_at_ms,
+        })
+        .collect();
         // The library entries the user does not have, for the check's
         // additions.
         let addable: Vec<LibraryTemplate> = crate::template_library::library()
@@ -1636,6 +1652,19 @@ impl<'a> View<'a> {
             suggestion_reason: suggestion.map(|s| s.reason),
             templates: program.workouts.iter().map(template_of).collect(),
             program: Some(self.program_summary()),
+            upcoming,
+            recent_started_at_ms: {
+                let since = self.now_ms - 14 * crate::plan::DAY_MS;
+                let mut at: Vec<i64> = self
+                    .account
+                    .workouts
+                    .iter()
+                    .map(|r| r.workout.started_at_ms)
+                    .filter(|&t| t >= since && t <= self.now_ms)
+                    .collect();
+                at.sort_unstable();
+                at
+            },
         }
     }
 

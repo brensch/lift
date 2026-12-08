@@ -1803,6 +1803,13 @@
       "name": "Schlift",
       "set_at_ms": 1782656000000
     },
+    "recent_started_at_ms": [
+      1788892079000,
+      1789150788000,
+      1789325805000,
+      1789498424000,
+      1789757972000
+    ],
     "recovery": [
       {
         "key": "chest",
@@ -1989,6 +1996,7 @@
           "target": 10
         }
       ],
+      "due_at_ms": 1789930772000,
       "score": 15.0
     },
     "template_plans": [
@@ -2258,6 +2266,36 @@
         "in_rotation": true,
         "name": "StrongLifts B",
         "origin_library_id": "stronglifts_b"
+      }
+    ],
+    "upcoming": [
+      {
+        "due_at_ms": 1789930772000,
+        "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+      },
+      {
+        "due_at_ms": 1790172800000,
+        "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+      },
+      {
+        "due_at_ms": 1790345600000,
+        "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+      },
+      {
+        "due_at_ms": 1790518400000,
+        "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+      },
+      {
+        "due_at_ms": 1790691200000,
+        "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
+      },
+      {
+        "due_at_ms": 1790864000000,
+        "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
+      },
+      {
+        "due_at_ms": 1791036800000,
+        "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
       }
     ],
     "volume": [

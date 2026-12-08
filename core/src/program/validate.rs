@@ -997,6 +997,7 @@ fn check_numbers(p: &Program, c: &mut Checker) {
         _ => {}
     }
     c.int("recovery.default_hours", p.recovery.default_hours, 0, 240);
+    c.int("rest_hours", p.rest_hours, 0, 336);
     c.num("recovery.min_credit", p.recovery.min_credit, 0.0, 1.0);
     c.above(
         "rotation_check.sets_per_lift",

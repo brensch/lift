@@ -2281,6 +2281,7 @@
             "target": 10
           }
         ],
+        "due_at_ms": 1787930490000,
         "score": 22.5
       },
       "template_plans": [
@@ -3287,6 +3288,36 @@
           "id": "sam_arms",
           "in_rotation": true,
           "name": "Sam's arms"
+        }
+      ],
+      "upcoming": [
+        {
+          "due_at_ms": 1787930490000,
+          "template_id": "38b4e1ae-5911-5389-bc17-edf0bf9b0226"
+        },
+        {
+          "due_at_ms": 1790172800000,
+          "template_id": "sam_arms"
+        },
+        {
+          "due_at_ms": 1790345600000,
+          "template_id": "38b4e1ae-5911-5389-bc17-edf0bf9b0226"
+        },
+        {
+          "due_at_ms": 1790518400000,
+          "template_id": "sam_arms"
+        },
+        {
+          "due_at_ms": 1790691200000,
+          "template_id": "38b4e1ae-5911-5389-bc17-edf0bf9b0226"
+        },
+        {
+          "due_at_ms": 1790864000000,
+          "template_id": "sam_arms"
+        },
+        {
+          "due_at_ms": 1791036800000,
+          "template_id": "38b4e1ae-5911-5389-bc17-edf0bf9b0226"
         }
       ],
       "volume": [

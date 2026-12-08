@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 
 import '../../gen/copy.dart';
 import '../../logic/program_doc.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
@@ -28,6 +29,25 @@ String regionName(String key) {
     'glutes' => r.glutes,
     _ => r.core,
   };
+}
+
+/// The muscles: which are tracked and the weekly volume each aims for.
+/// The week is counted again on the way back.
+Future<void> editMuscles(BuildContext context) async {
+  final wp = context.read<WorkoutProvider>();
+  final auth = context.read<AuthProvider>();
+  final loaded = await documentForEditor(context);
+  if (!context.mounted) return;
+  await Navigator.of(context, rootNavigator: true).push(
+    MaterialPageRoute<void>(
+      builder: (_) => ChangeNotifierProvider.value(
+        value: wp,
+        child: MusclesScreen(loaded: loaded),
+      ),
+    ),
+  );
+  final userId = auth.userId;
+  if (userId != null) await wp.loadActiveWorkout(userId);
 }
 
 class MusclesScreen extends StatefulWidget {
@@ -85,7 +105,6 @@ class _MusclesScreenState extends State<MusclesScreen> {
               padding: const EdgeInsets.only(bottom: 24),
               children: [
                 const LetAiDoIt(),
-                FlatHeading(c.heading),
                 for (final m in doc.muscles)
                   FlatRow(
                     label: m['name'] as String,

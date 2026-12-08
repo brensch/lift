@@ -9,3 +9,10 @@
 - On the share page, the pills card can line up left, centre or right, and the numbers-up-the-edge card's heart rate switch now draws your heart rate along the top, with Schlift under it.
 - The heart rate share card can hide its numbers, leaving just the line; the edge card no longer picks out one lift; the receipt ends with a thank you under its barcode.
 - The menu's lifting, resting and yapping times read as hours and minutes (37:50h) and always fit on one line.
+- Home shows your rotation, with an Other chip at the end that opens your saved workouts and a blank one. Reserves are now called saved workouts.
+- Home says when your next workout is due ("Due now", "Thu, 7am") with this week's training days marked, and your phone reminds you when it's due (never before 7am or after 9pm; switch it off in Settings). Your programme sets the rest between workouts..
+- History rows are two lines: the workout's name, then its time, weight and sets.
+- An arrow on Home's Next workout opens Schedule: why that workout, the ones coming up and when, and your muscles' sets and recovery.
+- A finished workout's summary ends with its motivational quote.
+- A new share card: just the workout's motivational quote, with SCHLIFT under it.
+- Home's workout card loses its menu (manage workouts from the Rotation pencil); the saved-workouts sheet has a handle.

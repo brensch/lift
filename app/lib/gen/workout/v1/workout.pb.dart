@@ -5648,6 +5648,8 @@ class GetHomeResponse extends $pb.GeneratedMessage {
     $core.Iterable<$core.String>? addableLibraryIds,
     $core.String? currentPlanId,
     ProgramSummary? program,
+    $core.Iterable<$fixnum.Int64>? recentStartedAtMs,
+    $core.Iterable<UpcomingWorkout>? upcoming,
   }) {
     final result = create();
     if (templates != null) result.templates.addAll(templates);
@@ -5665,6 +5667,9 @@ class GetHomeResponse extends $pb.GeneratedMessage {
       result.addableLibraryIds.addAll(addableLibraryIds);
     if (currentPlanId != null) result.currentPlanId = currentPlanId;
     if (program != null) result.program = program;
+    if (recentStartedAtMs != null)
+      result.recentStartedAtMs.addAll(recentStartedAtMs);
+    if (upcoming != null) result.upcoming.addAll(upcoming);
     return result;
   }
 
@@ -5702,6 +5707,10 @@ class GetHomeResponse extends $pb.GeneratedMessage {
     ..aOS(17, _omitFieldNames ? '' : 'currentPlanId')
     ..aOM<ProgramSummary>(18, _omitFieldNames ? '' : 'program',
         subBuilder: ProgramSummary.create)
+    ..p<$fixnum.Int64>(
+        19, _omitFieldNames ? '' : 'recentStartedAtMs', $pb.PbFieldType.K6)
+    ..pPM<UpcomingWorkout>(20, _omitFieldNames ? '' : 'upcoming',
+        subBuilder: UpcomingWorkout.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -5825,6 +5834,83 @@ class GetHomeResponse extends $pb.GeneratedMessage {
   void clearProgram() => $_clearField(18);
   @$pb.TagNumber(18)
   ProgramSummary ensureProgram() => $_ensure(12);
+
+  /// When each workout of the last two weeks started (unix ms), oldest
+  /// first: Home's week marks the days.
+  @$pb.TagNumber(19)
+  $pb.PbList<$fixnum.Int64> get recentStartedAtMs => $_getList(13);
+
+  /// The suggestion and those after it, each as if the one before were
+  /// done when it was due: Home's week marks the days they fall on.
+  @$pb.TagNumber(20)
+  $pb.PbList<UpcomingWorkout> get upcoming => $_getList(14);
+}
+
+class UpcomingWorkout extends $pb.GeneratedMessage {
+  factory UpcomingWorkout({
+    $core.String? templateId,
+    $fixnum.Int64? dueAtMs,
+  }) {
+    final result = create();
+    if (templateId != null) result.templateId = templateId;
+    if (dueAtMs != null) result.dueAtMs = dueAtMs;
+    return result;
+  }
+
+  UpcomingWorkout._();
+
+  factory UpcomingWorkout.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory UpcomingWorkout.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'UpcomingWorkout',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'templateId')
+    ..aInt64(2, _omitFieldNames ? '' : 'dueAtMs')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UpcomingWorkout clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UpcomingWorkout copyWith(void Function(UpcomingWorkout) updates) =>
+      super.copyWith((message) => updates(message as UpcomingWorkout))
+          as UpcomingWorkout;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static UpcomingWorkout create() => UpcomingWorkout._();
+  @$core.override
+  UpcomingWorkout createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static UpcomingWorkout getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<UpcomingWorkout>(create);
+  static UpcomingWorkout? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get templateId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set templateId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasTemplateId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearTemplateId() => $_clearField(1);
+
+  /// When it's due (unix ms; 0: now).
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get dueAtMs => $_getI64(1);
+  @$pb.TagNumber(2)
+  set dueAtMs($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasDueAtMs() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearDueAtMs() => $_clearField(2);
 }
 
 /// Why the suggestion is the template it is.
@@ -5837,6 +5923,7 @@ class SuggestionReason extends $pb.GeneratedMessage {
     NextRule? rule,
     $core.int? daysUntil,
     $core.double? score,
+    $fixnum.Int64? dueAtMs,
   }) {
     final result = create();
     if (behind != null) result.behind.addAll(behind);
@@ -5847,6 +5934,7 @@ class SuggestionReason extends $pb.GeneratedMessage {
     if (rule != null) result.rule = rule;
     if (daysUntil != null) result.daysUntil = daysUntil;
     if (score != null) result.score = score;
+    if (dueAtMs != null) result.dueAtMs = dueAtMs;
     return result;
   }
 
@@ -5874,6 +5962,7 @@ class SuggestionReason extends $pb.GeneratedMessage {
         enumValues: NextRule.values)
     ..aI(7, _omitFieldNames ? '' : 'daysUntil')
     ..aD(8, _omitFieldNames ? '' : 'score', fieldType: $pb.PbFieldType.OF)
+    ..aInt64(9, _omitFieldNames ? '' : 'dueAtMs')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -5961,6 +6050,19 @@ class SuggestionReason extends $pb.GeneratedMessage {
   $core.bool hasScore() => $_has(6);
   @$pb.TagNumber(8)
   void clearScore() => $_clearField(8);
+
+  /// When it's due (unix ms): by the day, the start of its day; in order,
+  /// `rest_hours` after the last workout started; by volume, when its
+  /// first lift's muscle has recovered and no sooner than that. 0 when
+  /// nothing has been done yet: due now.
+  @$pb.TagNumber(9)
+  $fixnum.Int64 get dueAtMs => $_getI64(7);
+  @$pb.TagNumber(9)
+  set dueAtMs($fixnum.Int64 value) => $_setInt64(7, value);
+  @$pb.TagNumber(9)
+  $core.bool hasDueAtMs() => $_has(7);
+  @$pb.TagNumber(9)
+  void clearDueAtMs() => $_clearField(9);
 }
 
 class SuggestionMuscle extends $pb.GeneratedMessage {
