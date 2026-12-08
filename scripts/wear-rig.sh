@@ -620,8 +620,8 @@ onboard() {
 		# A dump fails now and then while the app starts: nothing read yet,
 		# not the end of the run.
 		t=$(texts phone) || t=
-		# Home: its Next workout and Rotation headings.
-		if has "Next workout" "$t" && has Rotation "$t" && ! has Skip "$t"; then
+		# Home: its Rotation heading and Other chip.
+		if has Rotation "$t" && has Other "$t" && ! has Skip "$t"; then
 			log "onboarded: on home"
 			return
 		elif has "Dev Login" "$t" && [ "$logins" -lt 3 ]; then
