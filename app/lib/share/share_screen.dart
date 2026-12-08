@@ -125,7 +125,6 @@ class _ShareScreenState extends State<ShareScreen>
     widget.workout,
     Backdrop.ground.ink,
   );
-  late int _nextId = _stickers.length;
 
   Backdrop _backdrop = Backdrop.ground;
   File? _photo;
@@ -192,7 +191,8 @@ class _ShareScreenState extends State<ShareScreen>
     setState(() {
       _stickers.add(
         PlacedSticker(
-          id: _nextId++,
+          // One past the highest: ids stay unique whatever was removed.
+          id: _stickers.fold(0, (m, s) => math.max(m, s.id + 1)),
           kind: kind,
           ink: kind.inked ? _backdrop.ink : StickerInk.paper,
           at: _story.center(Offset.zero),
@@ -582,9 +582,7 @@ class _ShareScreenState extends State<ShareScreen>
                   if (_grab case final g?) ...[
                     _binView(t),
                     // The held sticker, over the bin it can go into.
-                    IgnorePointer(
-                      child: _placed(g.sticker, plateColor, held: true),
-                    ),
+                    _placed(g.sticker, plateColor, held: true),
                   ],
                 ],
               ),
@@ -644,26 +642,30 @@ class _ShareScreenState extends State<ShareScreen>
     key: ValueKey(s.id),
     left: s.at.dx,
     top: s.at.dy,
-    child: FractionalTranslation(
-      translation: const Offset(-0.5, -0.5),
-      child: Transform.rotate(
-        angle: s.angle,
-        child: Transform.scale(
-          scale: s.scale,
-          child: GestureDetector(
-            onTap: () => _options(s),
-            onScaleStart: (d) => _grabStart(s, d),
-            onScaleUpdate: _grabMove,
-            onScaleEnd: (_) => _grabEnd(),
-            child: Opacity(
-              opacity: !held && identical(_grab?.sticker, s) ? 0 : 1,
-              child: Sticker(
-                key: held ? null : _sizes.putIfAbsent(s.id, GlobalKey.new),
-                kind: s.kind,
-                workout: widget.workout,
-                ink: s.ink,
-                weights: s.weights,
-                plateColor: plateColor,
+    // The held copy only shows: the finger stays with the one below.
+    child: IgnorePointer(
+      ignoring: held,
+      child: FractionalTranslation(
+        translation: const Offset(-0.5, -0.5),
+        child: Transform.rotate(
+          angle: s.angle,
+          child: Transform.scale(
+            scale: s.scale,
+            child: GestureDetector(
+              onTap: () => _options(s),
+              onScaleStart: (d) => _grabStart(s, d),
+              onScaleUpdate: _grabMove,
+              onScaleEnd: (_) => _grabEnd(),
+              child: Opacity(
+                opacity: !held && identical(_grab?.sticker, s) ? 0 : 1,
+                child: Sticker(
+                  key: held ? null : _sizes.putIfAbsent(s.id, GlobalKey.new),
+                  kind: s.kind,
+                  workout: widget.workout,
+                  ink: s.ink,
+                  weights: s.weights,
+                  plateColor: plateColor,
+                ),
               ),
             ),
           ),
