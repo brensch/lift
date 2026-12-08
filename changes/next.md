@@ -13,3 +13,4 @@
 - Home says when your next workout is due ("Due now", "Thu, 7am") with this week's training days marked, and your phone reminds you when it's due (never before 7am or after 9pm; switch it off in Settings). Your programme sets the rest between workouts..
 - History rows are two lines: the workout's name, then its time, weight and sets.
 - An arrow on Home's Next workout opens Schedule: why that workout, the ones coming up and when, and your muscles' sets and recovery.
+- A finished workout's summary ends with its motivational quote.
