@@ -445,6 +445,7 @@ class _StoryCard extends StatelessWidget {
       regions: style.regions,
       warmups: style.warmups,
       align: style.align,
+      figures: style.figures,
       plateColor: plateColor,
     );
     // Along the story's edges: it is the size of the story inside its
@@ -654,6 +655,13 @@ class _OptionsState extends State<_Options> {
                 (a) => _set(_style.copyWith(align: a)),
               ),
             ],
+            if (kind == StickerKind.heart)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(copy.share.showFigures),
+                value: _style.figures,
+                onChanged: (v) => _set(_style.copyWith(figures: v)),
+              ),
             if (kind == StickerKind.sets &&
                 widget.workout.lifts.any((l) => l.warmups.isNotEmpty))
               SwitchListTile(

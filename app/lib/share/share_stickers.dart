@@ -163,6 +163,9 @@ class CardStyle {
   /// How the pills line up: left, centre or right.
   final WrapAlignment align;
 
+  /// The heart card's figures over its line; off, the line alone.
+  final bool figures;
+
   const CardStyle({
     this.ink = StickerInk.light,
     this.weights = true,
@@ -173,6 +176,7 @@ class CardStyle {
     this.hidden = const {},
     this.warmups = true,
     this.align = WrapAlignment.center,
+    this.figures = true,
   });
 
   CardStyle copyWith({
@@ -185,6 +189,7 @@ class CardStyle {
     Set<String>? hidden,
     bool? warmups,
     WrapAlignment? align,
+    bool? figures,
   }) => CardStyle(
     ink: ink ?? this.ink,
     weights: weights ?? this.weights,
@@ -195,6 +200,7 @@ class CardStyle {
     hidden: hidden ?? this.hidden,
     warmups: warmups ?? this.warmups,
     align: align ?? this.align,
+    figures: figures ?? this.figures,
   );
 }
 
@@ -308,6 +314,9 @@ class Sticker extends StatelessWidget {
   /// How the pills line up.
   final WrapAlignment align;
 
+  /// The heart card's figures over its line.
+  final bool figures;
+
   const Sticker({
     super.key,
     required this.kind,
@@ -320,6 +329,7 @@ class Sticker extends StatelessWidget {
     this.regions = false,
     this.warmups = true,
     this.align = WrapAlignment.center,
+    this.figures = true,
   });
 
   @override
@@ -344,7 +354,7 @@ class Sticker extends StatelessWidget {
       StickerKind.record => _record(t, i, w, weights),
       StickerKind.together => _together(t, i, w),
       StickerKind.numbers => _numbers(t, i, w, weights),
-      StickerKind.heart => _heart(t, i, w, regions),
+      StickerKind.heart => _heart(t, i, w, regions, figures),
       StickerKind.muscles => _muscles(t, i, w),
       StickerKind.split => _splitCard(t, i, w),
       StickerKind.ring => _ring(t, i, w),
@@ -953,19 +963,31 @@ Widget _numbers(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
   );
 }
 
-Widget _heart(ThemeSpec t, _Ink i, ShareWorkout w, bool regions) => SizedBox(
+Widget _heart(
+  ThemeSpec t,
+  _Ink i,
+  ShareWorkout w,
+  bool regions,
+  bool figures,
+) => SizedBox(
   width: 280,
   child: Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     mainAxisSize: MainAxisSize.min,
     children: [
-      Text.rich(
-        t.figuresIn(
-          '${copy.share.avgHr} ${w.avgBpm} · ${copy.share.maxHr} ${w.maxBpm}',
-          TextStyle(fontSize: t.size.body, color: i.quiet, shadows: i.shadows),
+      if (figures) ...[
+        Text.rich(
+          t.figuresIn(
+            '${copy.share.avgHr} ${w.avgBpm} · ${copy.share.maxHr} ${w.maxBpm}',
+            TextStyle(
+              fontSize: t.size.body,
+              color: i.quiet,
+              shadows: i.shadows,
+            ),
+          ),
         ),
-      ),
-      const SizedBox(height: 8),
+        const SizedBox(height: 8),
+      ],
       _HeartChart(w: w, i: i, height: 56, regions: regions),
     ],
   ),
@@ -1232,13 +1254,10 @@ Widget _pills(
 /// with the mark at the top: small, out of the photo's way.
 Widget _edge(ThemeSpec t, _Ink i, ShareWorkout w, bool weights, bool heart) {
   final line = heart && w.bpm.length > 1;
-  final h = w.highlight;
   final stats = [
     (copy.share.time, _time(w)),
     (copy.share.sets, '${w.sets}'),
     if (weights) (copy.share.volume, '${_volumeFigure(w)} ${_unit(w.unit)}'),
-    if (h != null && weights)
-      (h.lift.name, '${_weight(h.lift.topWeightLb, w.unit)}×${h.lift.topReps}'),
     if (w.avgBpm != null) (copy.share.avgBpm, '${w.avgBpm}'),
     if (w.hasSplit) (copy.workout.yapping, '${_pct(w.yappingMs, w)}%'),
   ];
@@ -1566,13 +1585,14 @@ class _Receipt extends StatelessWidget {
                         : '${h.lift.topReps} ${copy.share.repsUnit}',
                   ),
                 _Dashes(ink),
-                Text(copy.share.thanks, style: quiet),
-                const SizedBox(height: 10),
                 SizedBox(
                   height: 36,
                   width: double.infinity,
                   child: CustomPaint(painter: _Barcode(w.id, ink)),
                 ),
+                // The last word, under the barcode.
+                const SizedBox(height: 10),
+                Text(copy.share.thanks, style: quiet),
               ],
             ),
           ),

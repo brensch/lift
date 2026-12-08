@@ -1054,6 +1054,7 @@ share:
   plate_colours: Plate colours
   show_weights: Show weights
   show_warmups: Show warmups
+  show_figures: Show numbers
   close: Close
   # Each card's options.
   options: Options
@@ -1094,7 +1095,7 @@ share:
   # Joins the last two names: "Sam and Alex".
   and: and
   total: Total
-  thanks: Thanks for lifting
+  thanks: Thank you for schlifting
   # Weekday and month names, space-separated, for the receipt's date.
   weekdays: Mon Tue Wed Thu Fri Sat Sun
   months: Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec
