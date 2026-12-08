@@ -518,7 +518,9 @@ class _HeartRateChartState extends State<HeartRateChart> {
                             }
                             return SideTitleWidget(
                               meta: meta,
-                              space: 6,
+                              // A summary's labels sit halfway between the
+                              // plot's line and the section's.
+                              space: widget.quiet ? 4 : 6,
                               fitInside: SideTitleFitInsideData.fromTitleMeta(
                                 meta,
                               ),
@@ -540,8 +542,15 @@ class _HeartRateChartState extends State<HeartRateChart> {
                     ),
                     gridData: const FlGridData(show: false),
                     borderData: FlBorderData(
-                      // The reading's block ends in the line over the plot.
-                      border: Border(bottom: BorderSide(color: t.outline)),
+                      // The reading's block ends in the line over the plot;
+                      // a summary's plot, which has no reading over it, is
+                      // ruled above as below.
+                      border: Border(
+                        top: widget.quiet
+                            ? BorderSide(color: t.outline)
+                            : BorderSide.none,
+                        bottom: BorderSide(color: t.outline),
+                      ),
                     ),
                     rangeAnnotations: RangeAnnotations(
                       horizontalRangeAnnotations: const [],
