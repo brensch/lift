@@ -339,22 +339,34 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
                 FlatSection.margin,
                 14,
               ),
-              child: Text(
-                [
-                  summary.volumeLabel,
-                  copy.summary.setsCount.replaceAll(
-                    '{n}',
-                    '${summary.workingSets}',
-                  ),
-                  summary.caloriesLabel,
-                ].join(' · '),
-                style: context.tokens.mono(
-                  TextStyle(
-                    fontSize: context.tokens.size.bodyLg,
-                    fontWeight: context.tokens.weight.bold,
+              // A barbell, then the totals: matching the heart over its
+              // figures.
+              child: Row(
+                children: [
+                  Icon(
+                    AppIcons.workout,
+                    size: context.tokens.size.bodyLg,
                     color: context.tokens.text,
                   ),
-                ),
+                  const SizedBox(width: 6),
+                  Text(
+                    [
+                      summary.volumeLabel,
+                      copy.summary.setsCount.replaceAll(
+                        '{n}',
+                        '${summary.workingSets}',
+                      ),
+                      summary.caloriesLabel,
+                    ].join(' · '),
+                    style: context.tokens.mono(
+                      TextStyle(
+                        fontSize: context.tokens.size.bodyLg,
+                        fontWeight: context.tokens.weight.bold,
+                        color: context.tokens.text,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             for (final lift in _shared(unit).lifts)
