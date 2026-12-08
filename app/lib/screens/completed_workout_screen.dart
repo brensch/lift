@@ -298,7 +298,6 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
             // The time and where it went, then the rest of the totals in
             // a line.
             FlatSection(
-              label: copy.summary.session,
               flush: true,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -352,14 +351,6 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              child: FilledButton.icon(
-                icon: const Icon(AppIcons.export),
-                label: Text(copy.share.button),
-                onPressed: () => _share(unit),
-              ),
-            ),
             if (_templateOffer case final offer?)
               TemplateOfferSection(
                 offer: offer,
@@ -368,7 +359,6 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
               ),
             if (hasHeartRateChart)
               FlatSection(
-                label: copy.summary.heart,
                 flush: true,
                 // The plot nearly edge to edge; its figures' grid all of it,
                 // ending the section.
@@ -385,7 +375,6 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
                 ),
               ),
             // Each lift in a line: its sets as they went, at its weight.
-            FlatHeading(copy.summary.exercises),
             for (final lift in _shared(unit).lifts)
               if (lift.done.isNotEmpty) _LiftLine(lift: lift, unit: unit),
             if (workout.notes.isNotEmpty)
@@ -416,6 +405,14 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
                 label: copy.summary.trainedWith,
                 child: _buildFriends(context),
               ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
+              child: FilledButton.icon(
+                icon: const Icon(AppIcons.export),
+                label: Text(copy.share.button),
+                onPressed: () => _share(unit),
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: QuietLink(
@@ -582,61 +579,65 @@ class _LiftLine extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: t.hairline)),
       ),
+      // The name, then the sets and the weight together at the right.
       child: Row(
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Text(
+              lift.name,
+              style: TextStyle(
+                fontSize: t.size.bodyLg,
+                fontWeight: t.weight.bold,
+                color: t.text,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            flex: 2,
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 4,
+              runSpacing: 4,
               children: [
-                Text(
-                  lift.name,
-                  style: TextStyle(
-                    fontSize: t.size.subtitle,
-                    fontWeight: t.weight.bold,
-                    color: t.text,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final set in lift.done)
-                      Container(
-                        width: 32,
-                        height: 32,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: set.hit ? t.text : null,
-                          border: Border.all(color: t.text, width: 1.5),
-                        ),
-                        child: Text(
-                          '${set.reps}',
-                          style: figure.copyWith(
-                            color: set.hit ? t.background : t.text,
-                          ),
-                        ),
+                for (final set in lift.done)
+                  Container(
+                    width: 28,
+                    height: 28,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: set.hit ? t.text : null,
+                      border: Border.all(color: t.text, width: 1.5),
+                    ),
+                    child: Text(
+                      '${set.reps}',
+                      style: figure.copyWith(
+                        color: set.hit ? t.background : t.text,
                       ),
-                  ],
-                ),
+                    ),
+                  ),
               ],
             ),
           ),
-          if (weight != null)
-            Padding(
-              padding: const EdgeInsets.only(left: 12),
+          // The weights line up down the page.
+          SizedBox(
+            width: 84,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
               child: Text(
-                weight,
+                weight ?? '',
                 style: t.mono(
                   TextStyle(
-                    fontSize: t.size.bodyLg,
+                    fontSize: t.size.body,
                     fontWeight: t.weight.bold,
                     color: t.text,
                   ),
                 ),
               ),
             ),
+          ),
         ],
       ),
     );

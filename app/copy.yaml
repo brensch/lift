@@ -1099,17 +1099,14 @@ summary:
   title: Workout summary
   load_failed: Failed to load workout summary.
   retry: Retry
-  session: Session
   duration: Duration
   volume: Volume
   # The calories it burned, estimated (Settings → How it works → Calorie
   # maths). Placeholder.
   kcal: "{kcal} kcal"
-  heart: Heart
   # Under the summary's heart rate line.
   heart_figures: "Avg {avg} · Max {max} · Min {min}"
   trained_with: Trained with
-  exercises: Exercises
   # The totals' line under the time: "15 sets".
   sets_count: "{n} sets"
   notes: Notes
