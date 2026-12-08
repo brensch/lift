@@ -183,9 +183,11 @@ void main() {
     // Picked, the Other chip goes by its name.
     expect(find.text(copy.home.otherChip), findsNothing);
     expect(find.byIcon(AppIcons.more), findsNothing);
-    await h.provider.setInRotation(
-      h.provider.templates.firstWhere((t) => t.name == 'Arms'),
-      true,
+    await tester.runAsync(
+      () => h.provider.setInRotation(
+        h.provider.templates.firstWhere((t) => t.name == 'Arms'),
+        true,
+      ),
     );
     await settle(
       tester,
