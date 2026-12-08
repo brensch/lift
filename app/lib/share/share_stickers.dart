@@ -254,7 +254,6 @@ String _weight(double lb, WeightUnit unit) => formatWeight(lb, unit);
 String _unit(WeightUnit unit) => weightUnitSuffix(unit);
 String _volumeFigure(ShareWorkout w) =>
     _grouped(displayWeightFromPounds(w.volumeLb, w.unit).round());
-String _volume(ShareWorkout w) => '${_volumeFigure(w)} ${_unit(w.unit)}';
 String _time(ShareWorkout w) => formatDurationSummary(w.durationMs ~/ 1000);
 
 /// 7350 → "7,350".
@@ -317,7 +316,13 @@ Widget _big(ThemeSpec t, String text, _Ink i, {required double box}) =>
     );
 
 /// A label over its figure.
-Widget _stat(ThemeSpec t, _Ink i, String label, String value) => Column(
+Widget _stat(
+  ThemeSpec t,
+  _Ink i,
+  String label,
+  String value, [
+  String unit = '',
+]) => Column(
   crossAxisAlignment: CrossAxisAlignment.start,
   mainAxisSize: MainAxisSize.min,
   children: [
@@ -331,11 +336,9 @@ Widget _stat(ThemeSpec t, _Ink i, String label, String value) => Column(
         shadows: i.shadows,
       ),
     ),
-    FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.centerLeft,
-      child: Text(
-        value,
+    Text.rich(
+      TextSpan(
+        text: value,
         style: t.mono(
           TextStyle(
             fontSize: t.size.titleLg,
@@ -344,6 +347,19 @@ Widget _stat(ThemeSpec t, _Ink i, String label, String value) => Column(
             shadows: i.shadows,
           ),
         ),
+        children: [
+          if (unit.isNotEmpty)
+            TextSpan(
+              text: ' $unit',
+              style: t.mono(
+                TextStyle(
+                  fontSize: t.size.body,
+                  color: i.quiet,
+                  shadows: i.shadows,
+                ),
+              ),
+            ),
+        ],
       ),
     ),
   ],
@@ -434,28 +450,31 @@ Widget _stats(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
   final avg = w.avgBpm;
   final stats = [
     if (weights)
-      (copy.share.volume, _volume(w))
+      (copy.share.volume, _volumeFigure(w), _unit(w.unit))
     else
-      (copy.share.sets, '${w.sets}'),
-    (copy.share.time, _time(w)),
+      (copy.share.sets, '${w.sets}', ''),
+    (copy.share.time, _time(w), ''),
     if (avg != null)
-      (copy.share.avgBpm, '$avg')
+      (copy.share.avgBpm, '$avg', '')
     else
-      (copy.share.reps, '${w.reps}'),
+      (copy.share.reps, '${w.reps}', ''),
   ];
+  // All at one size, shrunk together if they must be: one long figure
+  // never comes out smaller than the others beside it.
   return SizedBox(
     width: 304,
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final (label, value) in stats)
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(right: 10),
-              child: _stat(t, i, label, value),
-            ),
-          ),
-      ],
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final (n, (label, value, unit)) in stats.indexed) ...[
+            if (n > 0) const SizedBox(width: 22),
+            _stat(t, i, label, value, unit),
+          ],
+        ],
+      ),
     ),
   );
 }
@@ -563,25 +582,41 @@ Widget _numbers(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
             shadows: i.shadows,
           ),
         ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Flexible(child: _big(t, figure, i, box: 46)),
-            if (unit.isNotEmpty) ...[
-              const SizedBox(width: 8),
-              Text(
-                unit,
+        // Figure and unit as one line, so they share a baseline however
+        // far a long figure is shrunk to fit.
+        SizedBox(
+          height: 46,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.bottomLeft,
+            child: Text.rich(
+              TextSpan(
+                text: figure,
                 style: t.mono(
                   TextStyle(
-                    fontSize: t.size.title,
-                    color: i.quiet,
+                    fontSize: t.size.display,
+                    fontWeight: t.weight.medium,
+                    color: i.fg,
+                    height: 1,
                     shadows: i.shadows,
                   ),
                 ),
+                children: [
+                  if (unit.isNotEmpty)
+                    TextSpan(
+                      text: ' $unit',
+                      style: t.mono(
+                        TextStyle(
+                          fontSize: t.size.title,
+                          color: i.quiet,
+                          shadows: i.shadows,
+                        ),
+                      ),
+                    ),
+                ],
               ),
-            ],
-          ],
+            ),
+          ),
         ),
       ],
     ),

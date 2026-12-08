@@ -10,7 +10,6 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
@@ -24,6 +23,7 @@ import '../services/image_saver.dart';
 import '../services/workout_service.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
+import '../widgets/common/flat.dart';
 import 'share_stickers.dart';
 import 'share_workout.dart';
 
@@ -211,77 +211,87 @@ class _ShareScreenState extends State<ShareScreen> {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final plateColor = context.watch<SettingsProvider>().plateColor;
-    return Theme(
-      data: Theme.of(context).copyWith(
-        colorScheme: Theme.of(
-          context,
-        ).colorScheme.copyWith(surface: t.text, onSurface: t.background),
+    // The phone's own inset under the buttons (its gesture bar), read from
+    // the window itself so no padding taken off above hides it.
+    final bottom = MediaQueryData.fromView(View.of(context)).viewPadding.bottom;
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          tooltip: copy.share.close,
+          icon: const Icon(AppIcons.close),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: PageTitle(copy.share.title),
       ),
-      // Light status bar icons over the dark page.
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.light,
-        child: Scaffold(
-          backgroundColor: t.text,
-          body: SafeArea(
-            child: Column(
-              children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: IconButton(
-                    tooltip: copy.share.close,
-                    color: t.background,
-                    iconSize: 28,
-                    icon: const Icon(AppIcons.close),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ),
-                Expanded(
-                  child: GridView.builder(
-                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      mainAxisSpacing: 14,
-                      crossAxisSpacing: 14,
-                      childAspectRatio: _story.width / _story.height,
-                    ),
-                    itemCount: _kinds.length,
-                    itemBuilder: (context, i) =>
-                        _card(t, _kinds[i], plateColor),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      body: Column(
+        children: [
+          Expanded(
+            child: GridView.builder(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                childAspectRatio: _story.width / _story.height,
+              ),
+              itemCount: _kinds.length,
+              itemBuilder: (context, i) => _card(t, _kinds[i], plateColor),
+            ),
+          ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: t.background,
+              border: Border(top: BorderSide(color: t.hairline)),
+            ),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, 12, 16, bottom + 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
                     children: [
-                      _Action(
-                        icon: AppIcons.download,
-                        label: copy.share.save,
-                        onPressed: _busy ? null : _save,
+                      Expanded(
+                        child: FilledButton.icon(
+                          icon: const Icon(AppIcons.download),
+                          label: Text(copy.share.save),
+                          onPressed: _busy ? null : _save,
+                        ),
                       ),
-                      _Action(
-                        icon: AppIcons.copy,
-                        label: copy.share.copy,
-                        onPressed: _busy ? null : _copy,
-                      ),
-                      _Action(
-                        key: _moreButton,
-                        icon: AppIcons.share,
-                        label: copy.share.more,
-                        onPressed: _busy ? null : _more,
-                      ),
-                      _Action(
-                        icon: AppIcons.article,
-                        label: copy.share.file,
-                        onPressed: _busy ? null : _file,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          icon: const Icon(AppIcons.copy),
+                          label: Text(copy.share.copy),
+                          onPressed: _busy ? null : _copy,
+                        ),
                       ),
                     ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextButton.icon(
+                          key: _moreButton,
+                          icon: const Icon(AppIcons.share),
+                          label: Text(copy.share.more),
+                          onPressed: _busy ? null : _more,
+                        ),
+                      ),
+                      Expanded(
+                        child: TextButton.icon(
+                          icon: const Icon(AppIcons.article),
+                          label: Text(copy.share.file),
+                          onPressed: _busy ? null : _file,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -308,7 +318,7 @@ class _ShareScreenState extends State<ShareScreen> {
           decoration: BoxDecoration(
             borderRadius: t.brLg,
             border: Border.all(
-              color: picked ? t.background : Colors.transparent,
+              color: picked ? t.primary : Colors.transparent,
               width: 3,
             ),
           ),
@@ -317,12 +327,12 @@ class _ShareScreenState extends State<ShareScreen> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                // Dark squares, as nothing shows in an image editor; white
-                // stickers read on them as on most photos.
+                // Grey squares, as nothing shows in an image editor; white
+                // stickers and black both read on them, as over a photo.
                 CustomPaint(
                   painter: _Checks(
-                    t.background.withValues(alpha: 0.14),
-                    t.background.withValues(alpha: 0.26),
+                    t.text.withValues(alpha: 0.42),
+                    t.text.withValues(alpha: 0.52),
                   ),
                 ),
                 FittedBox(
@@ -363,10 +373,10 @@ class _ShareScreenState extends State<ShareScreen> {
                     child: Container(
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: t.background,
+                        color: t.primary,
                       ),
                       padding: const EdgeInsets.all(3),
-                      child: Icon(AppIcons.check, size: 18, color: t.text),
+                      child: Icon(AppIcons.check, size: 18, color: t.onPrimary),
                     ),
                   ),
               ],
@@ -569,52 +579,6 @@ class _OptionsState extends State<_Options> {
               ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// One of the round buttons under the cards, its name below it.
-class _Action extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback? onPressed;
-
-  const _Action({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.onPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return SizedBox(
-      width: 84,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            tooltip: label,
-            onPressed: onPressed,
-            iconSize: 28,
-            style: IconButton.styleFrom(
-              backgroundColor: t.background.withValues(alpha: 0.16),
-              foregroundColor: t.background,
-              disabledBackgroundColor: t.background.withValues(alpha: 0.08),
-              fixedSize: const Size.square(64),
-            ),
-            icon: Icon(icon),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            style: TextStyle(fontSize: t.size.small, color: t.background),
-          ),
-        ],
       ),
     );
   }
