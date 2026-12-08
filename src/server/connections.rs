@@ -63,7 +63,10 @@ impl ConnectionsService for ServerConnectionsService {
             .connect
             .connect_intervals(&user_id, &req.account_id, &req.key)
             .await
-            .map_err(Status::invalid_argument)?;
+            .map_err(|error| {
+                info!(rpc = "ConnectWithKey", %user_id, %error, "not connected");
+                Status::invalid_argument(error)
+            })?;
         Ok(Response::new(ConnectWithKeyResponse {
             connection: Some(connection),
         }))
