@@ -334,7 +334,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('each pill is a lift: its sets, then its weight', (tester) async {
+  testWidgets('each lift is a pill with its name', (tester) async {
     final w = ShareWorkout(
       id: 'w',
       name: 'B',
@@ -393,8 +393,8 @@ void main() {
         plateColor: plate,
       ),
     );
-    expect(find.text('SQUAT 5×5 @ 125'), findsOneWidget);
-    expect(find.text('BENCH PRESS 4·4·5·5·5 @ 95'), findsOneWidget);
+    expect(find.text('SQUAT'), findsOneWidget);
+    expect(find.text('BENCH PRESS'), findsOneWidget);
   });
 
   for (final ink in StickerInk.values) {
