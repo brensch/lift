@@ -617,8 +617,11 @@ onboard() {
 	# slow): signed in whenever the sign-in screen shows, a few times at most.
 	for i in $(seq 1 "${RIG_ONBOARD_TRIES:-60}"); do
 		sleep 3
-		t=$(texts phone)
-		if has "Blank workout" "$t" && ! has Skip "$t"; then
+		# A dump fails now and then while the app starts: nothing read yet,
+		# not the end of the run.
+		t=$(texts phone) || t=
+		# Home: its Rotation heading and Other chip.
+		if has Rotation "$t" && has Other "$t" && ! has Skip "$t"; then
 			log "onboarded: on home"
 			return
 		elif has "Dev Login" "$t" && [ "$logins" -lt 3 ]; then
