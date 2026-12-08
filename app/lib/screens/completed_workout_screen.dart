@@ -351,7 +351,7 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
                   const SizedBox(width: 6),
                   Text(
                     [
-                      summary.volumeLabel,
+                      '${copy.summary.total} ${summary.volumeLabel}',
                       copy.summary.setsCount.replaceAll(
                         '{n}',
                         '${summary.workingSets}',

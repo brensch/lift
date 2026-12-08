@@ -1107,6 +1107,8 @@ summary:
   # Under the summary's heart rate line.
   heart_figures: "Avg {avg} · Max {max} · Min {min}"
   trained_with: Trained with
+  # Before the totals' line: "Total 8.1k lb · 15 sets · 289 kcal".
+  total: Total
   # The totals' line under the time: "15 sets".
   sets_count: "{n} sets"
   # The button under a just-finished workout's summary: on to home.
