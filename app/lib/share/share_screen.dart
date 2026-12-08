@@ -652,6 +652,9 @@ class _ShareScreenState extends State<ShareScreen>
           child: Transform.scale(
             scale: s.scale,
             child: GestureDetector(
+              // The whole sticker takes the finger, the gaps between its
+              // words too, not only where it's drawn.
+              behavior: HitTestBehavior.opaque,
               onTap: () => _options(s),
               onScaleStart: (d) => _grabStart(s, d),
               onScaleUpdate: _grabMove,
