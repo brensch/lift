@@ -104,7 +104,9 @@ class NextWorkoutSection extends StatelessWidget {
           // The week, a day a cell.
           Container(
             decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: t.hairline)),
+              border: Border.symmetric(
+                horizontal: BorderSide(color: t.hairline),
+              ),
             ),
             child: Row(
               children: [

@@ -268,7 +268,7 @@ class _HistoryCard extends StatelessWidget {
                 _DateBadge(date: date, cs: cs),
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
+                    padding: const EdgeInsets.fromLTRB(14, 8, 16, 8),
                     child: Row(
                       children: [
                         Expanded(
@@ -285,7 +285,7 @@ class _HistoryCard extends StatelessWidget {
                                   fontSize: context.tokens.size.bodyLg,
                                 ),
                               ),
-                              const SizedBox(height: 4),
+                              const SizedBox(height: 2),
                               Text.rich(
                                 context.tokens.figuresIn(
                                   details,
@@ -336,11 +336,10 @@ class _DateBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // As wide as the row is tall: a square cell, the vertical hairline on
-    // its right the only line around it.
+    // As tall as the row's two lines; the vertical hairline on its right
+    // the only line around it.
     return Container(
-      width: 84,
-      constraints: const BoxConstraints(minHeight: 84),
+      width: 64,
       decoration: BoxDecoration(
         border: Border(right: BorderSide(color: context.tokens.hairline)),
       ),
@@ -358,7 +357,7 @@ class _DateBadge extends StatelessWidget {
           Text(
             '${date.day}',
             style: TextStyle(
-              fontSize: context.tokens.size.headline,
+              fontSize: context.tokens.size.title,
               fontWeight: context.tokens.weight.heavy,
               height: 1,
             ),
