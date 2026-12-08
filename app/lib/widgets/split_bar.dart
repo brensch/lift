@@ -42,15 +42,11 @@ class SplitBar extends StatelessWidget {
   /// The whole, named, on the labels' line at the right; none if null.
   final (String, String)? total;
 
-  /// At the very end of the labels' line (a page it opens).
-  final Widget? trailing;
-
   const SplitBar({
     super.key,
     required this.parts,
     required this.format,
     this.total,
-    this.trailing,
   });
 
   @override
@@ -108,8 +104,6 @@ class SplitBar extends StatelessWidget {
                     ],
                   ),
                 ),
-              if (trailing case final end?)
-                Padding(padding: const EdgeInsets.only(left: 8), child: end),
             ],
           ),
         ),

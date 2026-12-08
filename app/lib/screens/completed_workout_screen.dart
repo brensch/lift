@@ -318,7 +318,6 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
                       ],
                       format: formatDurationSummary,
                       total: (copy.summary.duration, summary.durationLabel),
-                      trailing: const _GoTo(),
                     ),
                   ],
                 ),
