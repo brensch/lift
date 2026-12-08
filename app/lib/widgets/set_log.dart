@@ -309,7 +309,9 @@ class _LogRow extends StatelessWidget {
           child: IconButton(
             tooltip: tip,
             onPressed: onPressed,
-            visualDensity: VisualDensity.compact,
+            // No taller than the line it's on.
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 28),
             icon: Icon(icon, size: t.size.bodyLg, color: t.muted),
           ),
         );
@@ -317,7 +319,7 @@ class _LogRow extends StatelessWidget {
     // One line: the time, the lift and which set it was, then at the right
     // what can be done to it, the weight and, last, the set's circle.
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: t.hairline)),
       ),
@@ -650,22 +652,29 @@ class _MiniCircle extends StatelessWidget {
         ? (Colors.transparent, t.short, t.short)
         : (t.short, t.short, t.text);
     return Container(
-      width: 30,
-      height: 30,
+      width: 22,
+      height: 22,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: fill,
         shape: BoxShape.circle,
         border: Border.all(color: ring, width: 1.5),
       ),
-      child: Text(
-        '$reps',
-        style: t.mono(
-          TextStyle(
-            fontSize: t.size.small,
-            fontWeight: t.weight.bold,
-            color: ink,
-            height: 1,
+      // Three figures still fit in it.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Padding(
+          padding: const EdgeInsets.all(2),
+          child: Text(
+            '$reps',
+            style: t.mono(
+              TextStyle(
+                fontSize: t.size.caption,
+                fontWeight: t.weight.bold,
+                color: ink,
+                height: 1,
+              ),
+            ),
           ),
         ),
       ),
