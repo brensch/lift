@@ -338,14 +338,23 @@ pub fn read_stored(path: &Path) -> io::Result<Vec<(String, i64, String)>> {
     Ok(out)
 }
 
-/// The heart rate of one workout in the file, if it holds it.
+/// The heart rate of one workout in the file, if it holds it: the last
+/// row, should a file from before [latest_beats] hold it twice.
 pub fn read_beats(path: &Path, user_id: &str, workout_id: &str) -> io::Result<Option<Beats>> {
-    for beats in read_all_beats(path, Some(user_id))? {
-        if beats.workout_id == workout_id {
-            return Ok(Some(beats));
-        }
-    }
-    Ok(None)
+    Ok(read_all_beats(path, Some(user_id))?
+        .into_iter()
+        .rfind(|b| b.workout_id == workout_id))
+}
+
+/// `beats`, in the order recorded (oldest first), sorted by account and
+/// workout with one row a workout: its latest, since a workout's heart rate
+/// recorded again replaces what was recorded before.
+pub fn latest_beats(mut beats: Vec<Beats>) -> Vec<Beats> {
+    beats.reverse();
+    // Stable: the latest of a workout stays first among its rows.
+    beats.sort_by(|a, b| (&a.user_id, &a.workout_id).cmp(&(&b.user_id, &b.workout_id)));
+    beats.dedup_by(|a, b| a.user_id == b.user_id && a.workout_id == b.workout_id);
+    beats
 }
 
 /// Every workout's heart rate in the file (one account's, with `user_id`).
@@ -661,6 +670,30 @@ mod tests {
             (Some("2026-11-24".into()), Some("06".into()))
         );
         assert_eq!(partition_of("old.parquet"), (None, None));
+    }
+
+    /// A workout recorded twice keeps its latest readings, written or
+    /// merged; other workouts keep theirs, sorted.
+    #[test]
+    fn a_workout_recorded_again_keeps_its_latest() {
+        let beats = |user: &str, workout: &str, bpm: u16| Beats {
+            user_id: user.into(),
+            workout_id: workout.into(),
+            start_ms: 0,
+            t_ms: vec![0],
+            bpm: vec![bpm],
+        };
+        let kept = latest_beats(vec![
+            beats("u", "w2", 1),
+            beats("u", "w1", 2),
+            beats("a", "w9", 3),
+            beats("u", "w2", 4),
+        ]);
+        let got: Vec<(&str, &str, u16)> = kept
+            .iter()
+            .map(|b| (b.user_id.as_str(), b.workout_id.as_str(), b.bpm[0]))
+            .collect();
+        assert_eq!(got, [("a", "w9", 3), ("u", "w1", 2), ("u", "w2", 4)]);
     }
 
     #[test]

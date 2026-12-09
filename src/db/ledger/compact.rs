@@ -378,8 +378,9 @@ async fn merge_beats(ledger: &Ledger, output: &Path, inputs: &[String]) -> DbRes
             }
             // A deleted account's heart rate leaves the files here.
             beats.retain(|b| !purged.contains(&b.user_id));
-            beats.sort_by(|a, b| (&a.user_id, &a.workout_id).cmp(&(&b.user_id, &b.workout_id)));
-            beats.dedup_by(|a, b| a.user_id == b.user_id && a.workout_id == b.workout_id);
+            // Inputs come oldest first: a workout recorded again keeps its
+            // latest readings.
+            let beats = files::latest_beats(beats);
             let written = beats.len();
             if written == 0 {
                 let _ = std::fs::remove_file(dir.join(&output));

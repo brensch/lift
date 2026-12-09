@@ -903,12 +903,12 @@ impl Ledger {
             .flat_map(|p| p.rows.iter().cloned())
             .collect();
         rows.sort_by(|a, b| (&a.user_id, a.seq).cmp(&(&b.user_id, b.seq)));
-        let mut beats: Vec<Beats> = placed
+        let beats: Vec<Beats> = placed
             .iter()
             .flatten()
             .flat_map(|p| p.beats.iter().cloned())
             .collect();
-        beats.sort_by(|a, b| (&a.user_id, &a.workout_id).cmp(&(&b.user_id, &b.workout_id)));
+        let beats = files::latest_beats(beats);
         let n = self.files_written.fetch_add(1, Ordering::Relaxed) % 1_000_000;
         let part = files::partition(now);
         let events_file = part.join(format!("b-{now:013}-{n:06}.parquet"));
