@@ -1352,7 +1352,11 @@ impl<'a> View<'a> {
                 .map(|p| f64::from(p.top_reps))
                 .peekable();
             if as_heavy.peek().is_some() {
-                beat(RecordKind::Reps, f64::from(now.top_reps), most(&mut as_heavy));
+                beat(
+                    RecordKind::Reps,
+                    f64::from(now.top_reps),
+                    most(&mut as_heavy),
+                );
             }
             beat(
                 RecordKind::LiftVolume,
@@ -1361,12 +1365,7 @@ impl<'a> View<'a> {
             );
         }
         if let Some(&volume) = volumes.get(id) {
-            let previous = most(
-                &mut volumes
-                    .iter()
-                    .filter(|(w, _)| **w != id)
-                    .map(|(_, v)| *v),
-            );
+            let previous = most(&mut volumes.iter().filter(|(w, _)| **w != id).map(|(_, v)| *v));
             if volumes.len() > 1 && previous > 0.0 && volume > previous + EPS {
                 out.push((
                     PersonalRecord {

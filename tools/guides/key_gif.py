@@ -11,6 +11,7 @@ frame is cropped to one box around everything that moves, so nothing
 shifts, and keeps the source's timing and its loop. --erase blanks a box
 (source pixels) in every frame first: an inset or a logo Gemini added.
 """
+
 import argparse
 
 import numpy as np
@@ -53,6 +54,15 @@ for f in frames:
     img = Image.fromarray(f[y0:y1, x0:x1], "RGBA")
     img.thumbnail((args.size, args.size), Image.LANCZOS)
     out.append(img)
-out[0].save(args.out, "WEBP", save_all=True, append_images=out[1:],
-            duration=durations, loop=0, quality=args.quality, alpha_quality=args.quality, method=6)
+out[0].save(
+    args.out,
+    "WEBP",
+    save_all=True,
+    append_images=out[1:],
+    duration=durations,
+    loop=0,
+    quality=args.quality,
+    alpha_quality=args.quality,
+    method=6,
+)
 print(args.out, out[0].size, len(out), "frames")

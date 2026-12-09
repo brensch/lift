@@ -13,3 +13,4 @@
 - When every set is done the band says Nice, and the End workout button under it is just as big.
 - A workout that went differently from its plan no longer ends by asking to change the plan to match.
 - A finished workout's summary lists the records it set at the time, each with a button that shares just that record.
+- A lift's weight sheet shows an animated guide to its rep (squat, bench press, overhead press and barbell row so far), in place of the line about what it changes.
