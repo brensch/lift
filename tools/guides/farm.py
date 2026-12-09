@@ -87,29 +87,28 @@ def status(key: str, st: str, note: str = "") -> None:
     save_meta(m)
 
 
+# Short prompts get drawn; long ones were refused as "overloaded" more often.
 STILL = (
-    "Make a still image (not a GIF) of EXACTLY the character in the attached "
-    "reference sheet: same bald faceless head, bare torso, plain black shorts, "
-    "white trainers, same proportions, same flat line-art with thick uniform black "
-    "outlines and NO shading (no grey, no gradients, no shadows). Wide 16:9. "
-    "Pose: {start}. Equipment: {equipment}, drawn in the same flat style. "
-    "Camera: {view}. The {muscles} are filled flat red-orange; all other skin "
-    "stays flat white. The figure sits centred with generous white space on every "
-    "side{room}. Background pure white #FFFFFF, no floor line, no shadow, no "
-    "texture, no text, labels or logos."
+    "Draw this exact character (same style: flat line-art, thick black outline, "
+    "no shading, black shorts, white trainers, faceless) in {view}, {start}. "
+    "Equipment: {equipment}, in the same flat style. {muscles_cap} filled flat "
+    "red-orange. Wide image, lots of white space around him{room}, pure white "
+    "background, no floor line, no text."
 )
 GIF = (
-    "Animate this exact image as a looping GIF. Keep the character, art style, "
-    "colours and camera exactly as they are: no camera movement or zoom, no "
-    "shading added, background stays pure flat white. Motion, one rep with correct "
-    "form: {motion}. The last frame is identical to the first so it loops "
-    "seamlessly. Smooth, steady tempo. No text."
+    "Animate this exact image as a looping GIF of one {name_lower} rep with "
+    "correct form. Keep everything identical: character, style, colours, camera "
+    "locked (no zoom or movement), pure white background, no shading. {motion_cap}. "
+    "Last frame identical to the first so it loops. Smooth steady tempo."
 )
 
 
 def prompt(key: str, which: str) -> None:
     lift = dict(LIFTS[key])
     lift["room"] = f" ({lift['room']})" if lift.get("room") else ""
+    lift["muscles_cap"] = lift["muscles"][0].upper() + lift["muscles"][1:]
+    lift["name_lower"] = lift["name"].lower()
+    lift["motion_cap"] = lift["motion"][0].upper() + lift["motion"][1:]
     print((STILL if which == "still" else GIF).format(**lift))
 
 

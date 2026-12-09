@@ -66,6 +66,9 @@ flutter:
     # Each lift's guide: its rep in frames, 1.webp on, looped
     # (`lib/widgets/lift_guide.dart` names the lifts that have one).
     - assets/guides/squat/
-    - assets/guides/overhead_press/
     - assets/guides/bench_press/
     - assets/guides/barbell_row/
+    - assets/guides/romanian_deadlift/
+    - assets/guides/overhead_press/
+    - assets/guides/lat_pulldown/
+    - assets/guides/incline_dumbbell_press/

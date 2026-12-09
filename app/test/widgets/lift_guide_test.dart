@@ -18,42 +18,26 @@ void main() {
     ),
   );
 
-  testWidgets('drawn frames hold still with animation asked away', (
-    tester,
-  ) async {
+  bool ticking(WidgetTester tester) => tester
+      .widget<TickerMode>(
+        find
+            .ancestor(of: find.byType(Image), matching: find.byType(TickerMode))
+            .first,
+      )
+      .enabled;
+
+  testWidgets('a guide holds still with animation asked away', (tester) async {
     await pump(tester, 'squat', still: true);
-    await tester.pump(const Duration(seconds: 3));
     expect(
-      find.image(const AssetImage('assets/guides/squat/1.webp')),
+      find.image(const AssetImage('assets/guides/squat/guide.webp')),
       findsOneWidget,
     );
+    expect(ticking(tester), isFalse);
   });
 
-  testWidgets('otherwise they step through the rep', (tester) async {
-    await pump(tester, 'squat', still: false);
-    await tester.pump(const Duration(milliseconds: 750));
-    expect(
-      find.image(const AssetImage('assets/guides/squat/2.webp')),
-      findsOneWidget,
-    );
-    await tester.pumpWidget(const SizedBox.shrink());
-  });
-
-  testWidgets('an animated guide stops its ticker', (tester) async {
-    await pump(tester, 'bench_press', still: true);
-    expect(
-      tester
-          .widget<TickerMode>(
-            find
-                .ancestor(
-                  of: find.byType(Image),
-                  matching: find.byType(TickerMode),
-                )
-                .first,
-          )
-          .enabled,
-      isFalse,
-    );
+  testWidgets('otherwise it plays', (tester) async {
+    await pump(tester, 'bench_press', still: false);
+    expect(ticking(tester), isTrue);
   });
 
   testWidgets('a lift without a guide shows nothing', (tester) async {
