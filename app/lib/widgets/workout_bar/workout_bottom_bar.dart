@@ -11,7 +11,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
-import 'note_composer.dart';
 import 'quick_question.dart';
 
 import '../../gen/copy.dart';
@@ -101,12 +100,9 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
     final mp = context.watch<MultiplayerProvider>();
     final auth = context.read<AuthProvider>();
     if (!wp.hasActiveWorkout) return const SizedBox.shrink();
-    // Typing on a page (not a note here): the keyboard is over where the
-    // bar would be, and the page above it takes the room the keyboard
-    // leaves, so the bar steps aside rather than leave its height empty.
-    if (MediaQuery.viewInsetsOf(context).bottom > 0 && !wp.noteOpen) {
-      return const SizedBox.shrink();
-    }
+    // Typing on a page (a note, say): the keyboard comes up over the bar,
+    // which stays where it is (the page above makes room for the rest of
+    // the keyboard: `KeyboardOverBar`), so nothing jumps.
 
     // Outside a routed subtree (the tutorial's sandbox is a plain pushed
     // page) the banner is on the workout page by construction.
@@ -138,7 +134,7 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
           tokens: t,
         );
         final you = youAt(nowMs);
-        // The note box, the quote, the log, your heart rate and the
+        // The log, the quote, your heart rate and the
         // workout's clock: each a box that opens its own.
         final workout = wp.workout;
         final ended = workout != null && workout.endedAtMs != Int64.ZERO;
@@ -244,17 +240,7 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
             child: SafeArea(
               top: false,
               child: Padding(
-                // Writing a note: up over the keyboard, which would
-                // otherwise cover the bar (it is the shell's bottom bar).
-                padding: EdgeInsets.fromLTRB(
-                  12,
-                  6,
-                  12,
-                  8 +
-                      (wp.noteOpen
-                          ? MediaQuery.viewInsetsOf(context).bottom
-                          : 0),
-                ),
+                padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -270,8 +256,6 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                           color: t.outline,
                         ),
                       ),
-                    if (wp.noteOpen && workout != null)
-                      NoteComposer(key: ValueKey(wp.noteOpenings)),
                     // Each only as wide as what it shows: to the right, the
                     // workout's; to the left, with the partners tucked away,
                     // how many are training (a tap brings them back).
@@ -329,31 +313,6 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                               Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  if (workout != null) ...[
-                                    OpenBox(
-                                      tooltip: copy.workoutNotes.button,
-                                      selected: wp.noteOpen,
-                                      onTap: wp.toggleNote,
-                                      children: [
-                                        Icon(
-                                          AppIcons.note,
-                                          size: t.size.bodyLg,
-                                          color: t.text,
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          copy.workoutNotes.button,
-                                          style: TextStyle(
-                                            fontSize: t.size.bodyLg,
-                                            fontWeight: t.weight.bold,
-                                            color: t.text,
-                                            height: 1,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(width: _gap),
-                                  ],
                                   OpenBox(
                                     tooltip: copy.workoutPage.tabLog,
                                     onTap: () => openWorkoutLog(context),

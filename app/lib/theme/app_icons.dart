@@ -18,6 +18,13 @@ abstract final class AppIcons {
     fontPackage: _package,
   );
 
+  /// Phosphor `skipForward`: skip the warmup up next.
+  static const skip = IconData(
+    0xe5a6,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
   /// Phosphor `plusCircle`.
   static const addCircle = IconData(
     0xe3d6,

@@ -3568,8 +3568,76 @@ mod sessions {
                 note_id: note_id.into(),
                 text: text.into(),
                 set_id: set_id.into(),
+                draft: false,
             })),
         }
+    }
+
+    fn draft(workout_id: &str, set_id: &str, note_id: &str, text: &str) -> WorkoutMutation {
+        WorkoutMutation {
+            mutation: Some(Mutation::WriteNote(WriteWorkoutNoteRequest {
+                workout_id: workout_id.into(),
+                note_id: note_id.into(),
+                text: text.into(),
+                set_id: set_id.into(),
+                draft: true,
+            })),
+        }
+    }
+
+    /// A note left unsubmitted is a draft: kept, changed as a draft, and
+    /// submitted by a change without the flag; never among a lift's notes
+    /// until it is. A submitted note never goes back to a draft.
+    #[test]
+    fn a_draft_is_kept_until_submitted() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let started = start(&mut app, &["lateral_raise"]);
+        let set = started.proposed_sets[0].clone();
+        let notes = |app: &App| {
+            app.view()
+                .get_workout(GetWorkoutRequest {
+                    workout_id: started.id.clone(),
+                })
+                .unwrap()
+                .workout
+                .unwrap()
+                .notes
+        };
+        let on_lift = |app: &App| {
+            app.view()
+                .list_exercise_notes(ListExerciseNotesRequest {
+                    exercise: "lateral_raise".into(),
+                })
+                .unwrap()
+                .notes
+                .len()
+        };
+        batch(&mut app, vec![draft(&started.id, &set.id, "", "Shoulder")]);
+        let written = notes(&app);
+        assert!(written[0].draft);
+        assert_eq!(on_lift(&app), 0, "a draft isn't among the lift's notes");
+        let id = written[0].id.clone();
+        batch(
+            &mut app,
+            vec![draft(&started.id, &set.id, &id, "Shoulder pinch")],
+        );
+        assert_eq!(
+            (notes(&app)[0].text.as_str(), notes(&app)[0].draft),
+            ("Shoulder pinch", true)
+        );
+        batch(
+            &mut app,
+            vec![set_note(&started.id, &set.id, &id, "Shoulder pinched")],
+        );
+        assert!(!notes(&app)[0].draft, "submitted");
+        assert_eq!(on_lift(&app), 1);
+        batch(
+            &mut app,
+            vec![draft(&started.id, &set.id, &id, "Shoulder fine")],
+        );
+        let kept = &notes(&app)[0];
+        assert_eq!((kept.text.as_str(), kept.draft), ("Shoulder fine", false));
     }
 
     /// A note about a set names it; the next workout with that lift shows

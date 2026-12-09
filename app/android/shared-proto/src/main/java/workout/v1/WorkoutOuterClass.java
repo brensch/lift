@@ -4723,6 +4723,17 @@ public final class WorkoutOuterClass {
      */
     com.google.protobuf.ByteString
         getSetIdBytes();
+
+    /**
+     * <pre>
+     * Written but not submitted: left while being written, kept to go back
+     * to. Shown only in the workout's log.
+     * </pre>
+     *
+     * <code>bool draft = 5 [json_name = "draft"];</code>
+     * @return The draft.
+     */
+    boolean getDraft();
   }
   /**
    * <pre>
@@ -4940,6 +4951,47 @@ public final class WorkoutOuterClass {
       checkByteStringIsUtf8(value);
       setId_ = value.toStringUtf8();
       
+    }
+
+    public static final int DRAFT_FIELD_NUMBER = 5;
+    private boolean draft_;
+    /**
+     * <pre>
+     * Written but not submitted: left while being written, kept to go back
+     * to. Shown only in the workout's log.
+     * </pre>
+     *
+     * <code>bool draft = 5 [json_name = "draft"];</code>
+     * @return The draft.
+     */
+    @java.lang.Override
+    public boolean getDraft() {
+      return draft_;
+    }
+    /**
+     * <pre>
+     * Written but not submitted: left while being written, kept to go back
+     * to. Shown only in the workout's log.
+     * </pre>
+     *
+     * <code>bool draft = 5 [json_name = "draft"];</code>
+     * @param value The draft to set.
+     */
+    private void setDraft(boolean value) {
+      
+      draft_ = value;
+    }
+    /**
+     * <pre>
+     * Written but not submitted: left while being written, kept to go back
+     * to. Shown only in the workout's log.
+     * </pre>
+     *
+     * <code>bool draft = 5 [json_name = "draft"];</code>
+     */
+    private void clearDraft() {
+      
+      draft_ = false;
     }
 
     public static workout.v1.WorkoutOuterClass.WorkoutNote parseFrom(
@@ -5250,6 +5302,49 @@ public final class WorkoutOuterClass {
         return this;
       }
 
+      /**
+       * <pre>
+       * Written but not submitted: left while being written, kept to go back
+       * to. Shown only in the workout's log.
+       * </pre>
+       *
+       * <code>bool draft = 5 [json_name = "draft"];</code>
+       * @return The draft.
+       */
+      @java.lang.Override
+      public boolean getDraft() {
+        return instance.getDraft();
+      }
+      /**
+       * <pre>
+       * Written but not submitted: left while being written, kept to go back
+       * to. Shown only in the workout's log.
+       * </pre>
+       *
+       * <code>bool draft = 5 [json_name = "draft"];</code>
+       * @param value The draft to set.
+       * @return This builder for chaining.
+       */
+      public Builder setDraft(boolean value) {
+        copyOnWrite();
+        instance.setDraft(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * Written but not submitted: left while being written, kept to go back
+       * to. Shown only in the workout's log.
+       * </pre>
+       *
+       * <code>bool draft = 5 [json_name = "draft"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearDraft() {
+        copyOnWrite();
+        instance.clearDraft();
+        return this;
+      }
+
       // @@protoc_insertion_point(builder_scope:workout.v1.WorkoutNote)
     }
     @java.lang.Override
@@ -5270,10 +5365,11 @@ public final class WorkoutOuterClass {
               "atMs_",
               "text_",
               "setId_",
+              "draft_",
             };
             java.lang.String info =
-                "\u0000\u0004\u0000\u0000\u0001\u0004\u0004\u0000\u0000\u0000\u0001\u0208\u0002\u0002" +
-                "\u0003\u0208\u0004\u0208";
+                "\u0000\u0005\u0000\u0000\u0001\u0005\u0005\u0000\u0000\u0000\u0001\u0208\u0002\u0002" +
+                "\u0003\u0208\u0004\u0208\u0005\u0007";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through
@@ -66418,6 +66514,16 @@ public final class WorkoutOuterClass {
      */
     com.google.protobuf.ByteString
         getSetIdBytes();
+
+    /**
+     * <pre>
+     * Kept as a draft, not submitted (a submitted note stays submitted).
+     * </pre>
+     *
+     * <code>bool draft = 6 [json_name = "draft"];</code>
+     * @return The draft.
+     */
+    boolean getDraft();
   }
   /**
    * <pre>
@@ -66626,6 +66732,44 @@ public final class WorkoutOuterClass {
       checkByteStringIsUtf8(value);
       setId_ = value.toStringUtf8();
       
+    }
+
+    public static final int DRAFT_FIELD_NUMBER = 6;
+    private boolean draft_;
+    /**
+     * <pre>
+     * Kept as a draft, not submitted (a submitted note stays submitted).
+     * </pre>
+     *
+     * <code>bool draft = 6 [json_name = "draft"];</code>
+     * @return The draft.
+     */
+    @java.lang.Override
+    public boolean getDraft() {
+      return draft_;
+    }
+    /**
+     * <pre>
+     * Kept as a draft, not submitted (a submitted note stays submitted).
+     * </pre>
+     *
+     * <code>bool draft = 6 [json_name = "draft"];</code>
+     * @param value The draft to set.
+     */
+    private void setDraft(boolean value) {
+      
+      draft_ = value;
+    }
+    /**
+     * <pre>
+     * Kept as a draft, not submitted (a submitted note stays submitted).
+     * </pre>
+     *
+     * <code>bool draft = 6 [json_name = "draft"];</code>
+     */
+    private void clearDraft() {
+      
+      draft_ = false;
     }
 
     public static workout.v1.WorkoutOuterClass.WriteWorkoutNoteRequest parseFrom(
@@ -66926,6 +67070,46 @@ public final class WorkoutOuterClass {
         return this;
       }
 
+      /**
+       * <pre>
+       * Kept as a draft, not submitted (a submitted note stays submitted).
+       * </pre>
+       *
+       * <code>bool draft = 6 [json_name = "draft"];</code>
+       * @return The draft.
+       */
+      @java.lang.Override
+      public boolean getDraft() {
+        return instance.getDraft();
+      }
+      /**
+       * <pre>
+       * Kept as a draft, not submitted (a submitted note stays submitted).
+       * </pre>
+       *
+       * <code>bool draft = 6 [json_name = "draft"];</code>
+       * @param value The draft to set.
+       * @return This builder for chaining.
+       */
+      public Builder setDraft(boolean value) {
+        copyOnWrite();
+        instance.setDraft(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * Kept as a draft, not submitted (a submitted note stays submitted).
+       * </pre>
+       *
+       * <code>bool draft = 6 [json_name = "draft"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearDraft() {
+        copyOnWrite();
+        instance.clearDraft();
+        return this;
+      }
+
       // @@protoc_insertion_point(builder_scope:workout.v1.WriteWorkoutNoteRequest)
     }
     @java.lang.Override
@@ -66946,10 +67130,11 @@ public final class WorkoutOuterClass {
               "noteId_",
               "text_",
               "setId_",
+              "draft_",
             };
             java.lang.String info =
-                "\u0000\u0004\u0000\u0000\u0001\u0005\u0004\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
-                "\u0003\u0208\u0005\u0208";
+                "\u0000\u0005\u0000\u0000\u0001\u0006\u0005\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+                "\u0003\u0208\u0005\u0208\u0006\u0007";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through

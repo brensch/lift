@@ -750,20 +750,23 @@ set_log:
 # workout: written from the Note box over the status bar, from a set's row
 # in the log, or when ending it. Placeholders.
 workout_notes:
-  # The box over the status bar that opens the note being written.
+  # The button at the end of the row in hand that opens the note page.
   button: Note
-  # What the note is about: the set in hand ({lift} is its name), or the
-  # whole workout.
-  about_set: "{lift}"
+  # A new note's choice: about the set (its lift's name), or the whole
+  # workout.
   about_workout: Workout
   hint: How's it going?
-  save: Save
+  # The note page's titles: a new note, a draft, one already submitted.
+  title: Note
+  draft_title: Draft
+  edit_title: Editing note
+  submit: Submit
   delete: Delete
   cancel: Cancel
-  # Over a note being changed (the note box puts what it is about after it).
-  edit_title: Editing note
-  # A set's button in the log.
-  add_to_set: Note on this set
+  # Beside a note in the log that was left unsubmitted.
+  draft_tag: Draft
+  # Swiping a note away in the log. Placeholders.
+  delete_title: Delete this note?
   # A note's top line in the log when it's about the whole workout (one
   # about a set names the lift and which set).
   workout_note: Workout note
@@ -773,7 +776,7 @@ workout_notes:
   # The lift's page of notes: its title ({lift} is its name), and what it
   # says with none.
   lift_notes_title: "Notes on {lift}"
-  lift_notes_empty: No notes on this lift yet. Write one from a set in the log, or the Note box during a workout.
+  lift_notes_empty: No notes on this lift yet. Write one with the Note button by a lift, or swipe a set in the log.
   # Ending a workout: the box for a last note on it.
   end_hint: Any notes for this session?
 

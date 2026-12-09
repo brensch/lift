@@ -322,12 +322,14 @@ class WorkoutNote extends $pb.GeneratedMessage {
     $fixnum.Int64? atMs,
     $core.String? text,
     $core.String? setId,
+    $core.bool? draft,
   }) {
     final result = create();
     if (id != null) result.id = id;
     if (atMs != null) result.atMs = atMs;
     if (text != null) result.text = text;
     if (setId != null) result.setId = setId;
+    if (draft != null) result.draft = draft;
     return result;
   }
 
@@ -348,6 +350,7 @@ class WorkoutNote extends $pb.GeneratedMessage {
     ..aInt64(2, _omitFieldNames ? '' : 'atMs')
     ..aOS(3, _omitFieldNames ? '' : 'text')
     ..aOS(4, _omitFieldNames ? '' : 'setId')
+    ..aOB(5, _omitFieldNames ? '' : 'draft')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -406,6 +409,17 @@ class WorkoutNote extends $pb.GeneratedMessage {
   $core.bool hasSetId() => $_has(3);
   @$pb.TagNumber(4)
   void clearSetId() => $_clearField(4);
+
+  /// Written but not submitted: left while being written, kept to go back
+  /// to. Shown only in the workout's log.
+  @$pb.TagNumber(5)
+  $core.bool get draft => $_getBF(4);
+  @$pb.TagNumber(5)
+  set draft($core.bool value) => $_setBool(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasDraft() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearDraft() => $_clearField(5);
 }
 
 /// A note from an earlier workout on a lift in this one: what was written
@@ -8421,12 +8435,14 @@ class WriteWorkoutNoteRequest extends $pb.GeneratedMessage {
     $core.String? noteId,
     $core.String? text,
     $core.String? setId,
+    $core.bool? draft,
   }) {
     final result = create();
     if (workoutId != null) result.workoutId = workoutId;
     if (noteId != null) result.noteId = noteId;
     if (text != null) result.text = text;
     if (setId != null) result.setId = setId;
+    if (draft != null) result.draft = draft;
     return result;
   }
 
@@ -8447,6 +8463,7 @@ class WriteWorkoutNoteRequest extends $pb.GeneratedMessage {
     ..aOS(2, _omitFieldNames ? '' : 'noteId')
     ..aOS(3, _omitFieldNames ? '' : 'text')
     ..aOS(5, _omitFieldNames ? '' : 'setId')
+    ..aOB(6, _omitFieldNames ? '' : 'draft')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -8504,6 +8521,16 @@ class WriteWorkoutNoteRequest extends $pb.GeneratedMessage {
   $core.bool hasSetId() => $_has(3);
   @$pb.TagNumber(5)
   void clearSetId() => $_clearField(5);
+
+  /// Kept as a draft, not submitted (a submitted note stays submitted).
+  @$pb.TagNumber(6)
+  $core.bool get draft => $_getBF(4);
+  @$pb.TagNumber(6)
+  set draft($core.bool value) => $_setBool(4, value);
+  @$pb.TagNumber(6)
+  $core.bool hasDraft() => $_has(4);
+  @$pb.TagNumber(6)
+  void clearDraft() => $_clearField(6);
 }
 
 /// One body weight: entered by the person (at the tap's time) or read from

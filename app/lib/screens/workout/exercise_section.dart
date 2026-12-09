@@ -12,6 +12,8 @@
 /// circles draw up under the header and back down from it.
 library;
 
+import 'note_page.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -223,6 +225,66 @@ class _ExerciseSectionState extends State<ExerciseSection> {
       ];
     }
 
+    // The set in hand, steady through a set's whole round: the one being
+    // lifted, else the one just done while it is held (its countdown or
+    // question, when nothing is up next), else the one up next.
+    final mine = {for (final s in sets) s.id};
+    final held = wp?.askingSetId ?? '';
+    final handId = [
+      liftingId,
+      held,
+      nextId ?? '',
+    ].where((id) => id.isNotEmpty && mine.contains(id)).firstOrNull;
+    // At the end of its row, on the lift in hand: skip (while warmups are
+    // left), then note. A note is about the set lifted or just done, else the
+    // last done on this lift, else the one up next.
+    final tools = <String, Widget>{};
+    if (wp != null && handId != null && widget.focused && !finished) {
+      final done = sets.where((s) => w.isDone(s.id)).lastOrNull;
+      final about = handId == liftingId || handId == held
+          ? handId
+          : (done?.id ?? handId);
+      // Not in the tutorial's sandbox: no router there to open pages.
+      final canNote = GoRouter.maybeOf(context) != null;
+      tools[handId] = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (openWarmup != null && warmups.any((s) => s.id == handId))
+            _ToolIcon(
+              icon: AppIcons.skip,
+              tooltip: copy.workout.skipWarmups,
+              onTap: () => wp.skipWarmup(openWarmup),
+            ),
+          if (canNote)
+            _ToolIcon(
+              icon: AppIcons.note,
+              tooltip: copy.workoutNotes.button,
+              // A draft left on that set opens to be finished, not a
+              // blank page beside it.
+              onTap: () => openNotePage(context, (
+                setId: about,
+                note: wp.workout?.notes
+                    .where((n) => n.draft && n.setId == about)
+                    .lastOrNull,
+                fromLog: false,
+              )),
+            ),
+        ],
+      );
+    }
+    // Warmups left but the set in hand isn't one: skip at the end of
+    // theirs.
+    if (wp != null &&
+        openWarmup != null &&
+        !finished &&
+        !warmups.any((s) => s.id == handId)) {
+      tools[openWarmup.id] = _ToolIcon(
+        icon: AppIcons.skip,
+        tooltip: copy.workout.skipWarmups,
+        onTap: () => wp.skipWarmup(openWarmup),
+      );
+    }
+
     final folded = finished && !_unfolded;
     void toggle() => setState(() => _unfolded = !_unfolded);
     // The header's buttons, small enough that a folded exercise is one line.
@@ -382,9 +444,7 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                       label: copy.workout.warmupLabel,
                       follow: followIn(warmups),
                       ids: [for (final s in warmups) s.id],
-                      trailing: wp != null && openWarmup != null
-                          ? _SkipButton(onTap: () => wp.skipWarmup(openWarmup))
-                          : null,
+                      after: tools,
                       children: [for (final s in warmups) circle(s)],
                     ),
                   _CircleRow(
@@ -395,6 +455,7 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                         : copy.workout.workingLabel,
                     follow: followIn(working),
                     ids: [for (final s in working) s.id],
+                    after: tools,
                     trailing:
                         wp != null &&
                             askingId.isNotEmpty &&
@@ -408,6 +469,7 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                       label: copy.workout.dropLabel,
                       follow: followIn(drops),
                       ids: [for (final s in drops) s.id],
+                      after: tools,
                       children: captioned(drops),
                     ),
                   if (minis.isNotEmpty)
@@ -415,6 +477,7 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                       label: copy.workout.miniLabel,
                       follow: followIn(minis),
                       ids: [for (final s in minis) s.id],
+                      after: tools,
                       children: captioned(minis),
                     ),
                 ],
@@ -445,8 +508,12 @@ class _CircleRow extends StatefulWidget {
   /// The set to keep at the left, if it's in this row.
   final String? follow;
 
-  /// After the circles (the warmups' skip button).
+  /// After the circles (the Easy/Hard answer).
   final Widget? trailing;
+
+  /// At the end of the row, by the id of the set they belong to (one of
+  /// its own, else none here): the set in hand's skip and note.
+  final Map<String, Widget> after;
 
   const _CircleRow({
     required this.label,
@@ -454,6 +521,7 @@ class _CircleRow extends StatefulWidget {
     required this.ids,
     this.follow,
     this.trailing,
+    this.after = const {},
   });
 
   @override
@@ -529,6 +597,12 @@ class _CircleRowState extends State<_CircleRow> {
                   const SizedBox(width: _circleGap + 4),
                   widget.trailing!,
                 ],
+                // The row's tools, last: those of any of its sets.
+                for (final id in widget.ids)
+                  if (widget.after[id] case final tool?) ...[
+                    const SizedBox(width: _circleGap),
+                    tool,
+                  ],
               ],
             ),
           ),
@@ -538,33 +612,31 @@ class _CircleRowState extends State<_CircleRow> {
   }
 }
 
-/// "Skip" at the end of the warmup row: skips the next warmup.
-class _SkipButton extends StatelessWidget {
+/// A bare icon at the end of the row in hand, a circle's height: skip,
+/// note.
+class _ToolIcon extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
   final VoidCallback onTap;
 
-  const _SkipButton({required this.onTap});
+  const _ToolIcon({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        height: SetCircle.diameter,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          border: Border.all(color: t.outline),
-          borderRadius: t.brSm,
-        ),
-        child: Text(
-          copy.workout.skipWarmups,
-          style: TextStyle(
-            fontSize: t.size.body,
-            fontWeight: t.weight.bold,
-            color: t.muted,
-          ),
+    return Tooltip(
+      message: tooltip,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          width: 40,
+          height: SetCircle.diameter,
+          child: Icon(icon, size: t.size.titleLg, color: t.muted),
         ),
       ),
     );

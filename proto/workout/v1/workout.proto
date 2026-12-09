@@ -57,6 +57,9 @@ message WorkoutNote {
   string text = 3;
   // The proposed set it is about; "" for the whole workout.
   string set_id = 4;
+  // Written but not submitted: left while being written, kept to go back
+  // to. Shown only in the workout's log.
+  bool draft = 5;
 }
 
 // A note from an earlier workout on a lift in this one: what was written
@@ -1108,6 +1111,8 @@ message WriteWorkoutNoteRequest {
   string note_id = 2;
   string text = 3;
   string set_id = 5;
+  // Kept as a draft, not submitted (a submitted note stays submitted).
+  bool draft = 6;
 }
 
 // ─── Body weight ─────────────────────────────────────────────────────────────

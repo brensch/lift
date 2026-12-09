@@ -465,7 +465,8 @@ pub struct SessionSet {
 /// A note written during a workout, or one changed: `note_id` is the
 /// event's own for a new note, another's to replace its text (empty text
 /// removes it). A new one was written at the event's time; `set_id` is the
-/// proposed set it is about ("" for the whole workout).
+/// proposed set it is about ("" for the whole workout). `draft`: written
+/// but not submitted, kept to go back to; a change without it submits it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct WorkoutNoted {
@@ -477,6 +478,8 @@ pub struct WorkoutNoted {
     pub text: String,
     #[serde(skip_serializing_if = "crate::is_default")]
     pub set_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub draft: bool,
 }
 
 /// A body weight: one the person entered, at the tap's time, or one read

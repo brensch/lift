@@ -52,6 +52,9 @@ class SetLog extends StatelessWidget {
   final List<WorkoutNote> notes;
   final void Function(WorkoutNote? note, String setId)? onWriteNote;
 
+  /// Remove a note (swiped away, once confirmed); null: notes stay.
+  final void Function(WorkoutNote note)? onDeleteNote;
+
   /// When true the heading stays pinned and only the rows scroll. Requires
   /// the widget to be given a bounded height (e.g. inside Expanded).
   final bool stickyHeader;
@@ -65,6 +68,7 @@ class SetLog extends StatelessWidget {
     this.workoutOwnerEmojis,
     this.notes = const [],
     this.onWriteNote,
+    this.onDeleteNote,
     this.stickyHeader = false,
   });
 
@@ -82,15 +86,21 @@ class SetLog extends StatelessWidget {
     final byTime = [...notes]..sort((a, b) => b.atMs.compareTo(a.atMs));
     Widget noteRow(WorkoutNote n) {
       final set = n.setId.isEmpty ? null : proposedById[n.setId];
-      return _NoteRow(
-        note: n,
-        about: set == null
-            ? copy.workoutNotes.workoutNote
-            : [
-                exerciseName(set.exercise),
-                setLineFor(set, proposedSets),
-              ].where((p) => p.isNotEmpty).join(' · '),
-        onTap: onWriteNote == null ? null : () => onWriteNote!(n, n.setId),
+      final edit = onWriteNote == null ? null : () => onWriteNote!(n, n.setId);
+      return _Swipe(
+        key: ValueKey('note-${n.id}'),
+        onNote: edit,
+        onDelete: onDeleteNote == null ? null : () => _deleteNote(context, n),
+        child: _NoteRow(
+          note: n,
+          about: set == null
+              ? copy.workoutNotes.workoutNote
+              : [
+                  exerciseName(set.exercise),
+                  setLineFor(set, proposedSets),
+                ].where((p) => p.isNotEmpty).join(' · '),
+          onTap: edit,
+        ),
       );
     }
 
@@ -158,20 +168,24 @@ class SetLog extends StatelessWidget {
           nextNote++
         )
           noteRow(byTime[nextNote]),
-        _LogRow(
-          completed: c,
-          proposed: proposedById[c.proposedSetId],
-          plan: proposedSets,
-          unit: unit,
-          ownerEmoji: hasOwners
-              ? (workoutOwnerEmojis?[c.workoutId] ?? '')
+        // Yours swipe: right to write a note on it, left to delete it.
+        _Swipe(
+          key: ValueKey('set-${c.id}'),
+          onNote: onWriteNote != null && mine(c)
+              ? () => onWriteNote!(null, c.proposedSetId)
               : null,
           onDelete: onDelete != null && mine(c)
               ? () => _delete(context, c)
               : null,
-          onNote: onWriteNote != null && mine(c)
-              ? () => onWriteNote!(null, c.proposedSetId)
-              : null,
+          child: _LogRow(
+            completed: c,
+            proposed: proposedById[c.proposedSetId],
+            plan: proposedSets,
+            unit: unit,
+            ownerEmoji: hasOwners
+                ? (workoutOwnerEmojis?[c.workoutId] ?? '')
+                : null,
+          ),
         ),
         if (gapBefore[c.id] case final gap?)
           _GapRow(rest: gap.rest, yap: gap.yap),
@@ -225,6 +239,29 @@ class SetLog extends StatelessWidget {
     );
   }
 
+  /// Remove [note], once the person says so.
+  Future<void> _deleteNote(BuildContext context, WorkoutNote note) async {
+    final c = copy.workoutNotes;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(c.deleteTitle),
+        content: Text(note.text, maxLines: 3, overflow: TextOverflow.ellipsis),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(c.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(c.delete),
+          ),
+        ],
+      ),
+    );
+    if (sure ?? false) onDeleteNote?.call(note);
+  }
+
   Future<void> _delete(BuildContext context, CompletedSet completed) async {
     final weightText = formatWeight(
       completed.actualWeight.toDouble(),
@@ -272,19 +309,12 @@ class _LogRow extends StatelessWidget {
   /// Whose set, in a session; null when it's only ever yours.
   final String? ownerEmoji;
 
-  final VoidCallback? onDelete;
-
-  /// Write a note about this set; null when it takes none.
-  final VoidCallback? onNote;
-
   const _LogRow({
     required this.completed,
     required this.proposed,
     required this.plan,
     required this.unit,
     required this.ownerEmoji,
-    required this.onDelete,
-    required this.onNote,
   });
 
   @override
@@ -303,21 +333,10 @@ class _LogRow extends StatelessWidget {
     final weight = formatWeight(completed.actualWeight.toDouble(), unit);
 
     final ink = warmup ? t.muted : t.text;
-    Widget action(IconData icon, VoidCallback onPressed, {String? tip}) =>
-        SizedBox(
-          width: 36,
-          child: IconButton(
-            tooltip: tip,
-            onPressed: onPressed,
-            // No taller than the line it's on.
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 28),
-            icon: Icon(icon, size: t.size.bodyLg, color: t.muted),
-          ),
-        );
 
-    // One line: the time, the lift and which set it was, then at the right
-    // what can be done to it, the weight and, last, the set's circle.
+    // One line: the time, whose (in a session), the lift and which set it
+    // was, then at the right the weight and, last, the set's circle. What
+    // can be done to it is a swipe away.
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
       decoration: BoxDecoration(
@@ -346,7 +365,9 @@ class _LogRow extends StatelessWidget {
               child: Text(
                 ownerEmoji!,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: t.size.bodyLg),
+                // No taller than the line: an emoji's own line height
+                // would make its rows stand out.
+                style: TextStyle(fontSize: t.size.bodyLg, height: 1),
               ),
             ),
           ],
@@ -378,9 +399,6 @@ class _LogRow extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          if (onNote case final note?)
-            action(AppIcons.note, note, tip: copy.workoutNotes.addToSet),
-          if (onDelete case final delete?) action(AppIcons.delete, delete),
           const SizedBox(width: 8),
           // The weight, then the reps once: in the set's circle.
           Text.rich(
@@ -405,6 +423,87 @@ class _LogRow extends StatelessWidget {
           const SizedBox(width: 8),
           _MiniCircle(reps: reps, target: target, warmup: warmup),
         ],
+      ),
+    );
+  }
+}
+
+/// A row that swipes, as a message does: right (green) to write a note,
+/// left (red) to delete. The row springs back; the action does the rest.
+/// With neither, it doesn't swipe. A drag begun at the screen's edge is
+/// the system's back gesture, not a swipe: it does nothing here.
+class _Swipe extends StatefulWidget {
+  final VoidCallback? onNote;
+  final VoidCallback? onDelete;
+  final Widget child;
+
+  const _Swipe({
+    super.key,
+    required this.onNote,
+    required this.onDelete,
+    required this.child,
+  });
+
+  @override
+  State<_Swipe> createState() => _SwipeState();
+}
+
+class _SwipeState extends State<_Swipe> {
+  /// The drag under way began at an edge (the back gesture).
+  bool _fromEdge = false;
+
+  void _down(PointerDownEvent e) {
+    final width = MediaQuery.sizeOf(context).width;
+    final insets = MediaQuery.systemGestureInsetsOf(context);
+    const atLeast = 32.0;
+    final x = e.position.dx;
+    final fromEdge =
+        x < max(insets.left, atLeast) || x > width - max(insets.right, atLeast);
+    // At the edge the row doesn't move at all.
+    if (fromEdge != _fromEdge) setState(() => _fromEdge = fromEdge);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final note = widget.onNote;
+    final delete = widget.onDelete;
+    if (note == null && delete == null) return widget.child;
+    Widget behind(Color color, IconData icon, Alignment side) => Container(
+      color: color,
+      alignment: side,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Icon(icon, color: t.onError, size: t.size.title),
+    );
+    final noteSide = behind(t.success, AppIcons.note, Alignment.centerLeft);
+    final deleteSide = behind(t.error, AppIcons.delete, Alignment.centerRight);
+    return Listener(
+      onPointerDown: _down,
+      child: Dismissible(
+        key: widget.key!,
+        direction: _fromEdge
+            ? DismissDirection.none
+            : note != null && delete != null
+            ? DismissDirection.horizontal
+            : note != null
+            ? DismissDirection.startToEnd
+            : DismissDirection.endToStart,
+        dismissThresholds: const {
+          DismissDirection.startToEnd: 0.25,
+          DismissDirection.endToStart: 0.25,
+        },
+        background: note != null ? noteSide : deleteSide,
+        secondaryBackground: note != null && delete != null ? deleteSide : null,
+        confirmDismiss: (direction) async {
+          if (_fromEdge) return false;
+          if (direction == DismissDirection.startToEnd) {
+            (note ?? delete)?.call();
+          } else {
+            (delete ?? note)?.call();
+          }
+          return false;
+        },
+        child: widget.child,
       ),
     );
   }
@@ -461,8 +560,18 @@ class _NoteRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      about,
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          // Left unsubmitted: written, not yet said.
+                          if (note.draft)
+                            TextSpan(
+                              text: '${copy.workoutNotes.draftTag} · ',
+                              style: TextStyle(color: t.overdue),
+                            ),
+                          TextSpan(text: about),
+                        ],
+                      ),
                       style: TextStyle(
                         fontSize: t.size.small,
                         fontWeight: t.weight.bold,
