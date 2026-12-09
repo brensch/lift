@@ -235,8 +235,8 @@ class _ExerciseSectionState extends State<ExerciseSection> {
       held,
       nextId ?? '',
     ].where((id) => id.isNotEmpty && mine.contains(id)).firstOrNull;
-    // Right after it, on the lift in hand: skip (while warmups are left),
-    // then note. A note is about the set lifted or just done, else the
+    // At the end of its row, on the lift in hand: skip (while warmups are
+    // left), then note. A note is about the set lifted or just done, else the
     // last done on this lift, else the one up next.
     final tools = <String, Widget>{};
     if (wp != null && handId != null && widget.focused && !finished) {
@@ -272,7 +272,8 @@ class _ExerciseSectionState extends State<ExerciseSection> {
         ],
       );
     }
-    // Warmups left but the set in hand isn't one: skip after the next.
+    // Warmups left but the set in hand isn't one: skip at the end of
+    // theirs.
     if (wp != null &&
         openWarmup != null &&
         !finished &&
@@ -510,8 +511,8 @@ class _CircleRow extends StatefulWidget {
   /// After the circles (the Easy/Hard answer).
   final Widget? trailing;
 
-  /// Right after a circle, by its set's id: the set in hand's skip and
-  /// note.
+  /// At the end of the row, by the id of the set they belong to (one of
+  /// its own, else none here): the set in hand's skip and note.
   final Map<String, Widget> after;
 
   const _CircleRow({
@@ -591,15 +592,17 @@ class _CircleRowState extends State<_CircleRow> {
                 for (var i = 0; i < widget.children.length; i++) ...[
                   if (i > 0) const SizedBox(width: _circleGap),
                   widget.children[i],
-                  if (widget.after[widget.ids[i]] case final tool?) ...[
-                    const SizedBox(width: _circleGap),
-                    tool,
-                  ],
                 ],
                 if (widget.trailing != null) ...[
                   const SizedBox(width: _circleGap + 4),
                   widget.trailing!,
                 ],
+                // The row's tools, last: those of any of its sets.
+                for (final id in widget.ids)
+                  if (widget.after[id] case final tool?) ...[
+                    const SizedBox(width: _circleGap),
+                    tool,
+                  ],
               ],
             ),
           ),
@@ -609,7 +612,8 @@ class _CircleRowState extends State<_CircleRow> {
   }
 }
 
-/// A bare icon beside the set in hand, a circle's height: skip, note.
+/// A bare icon at the end of the row in hand, a circle's height: skip,
+/// note.
 class _ToolIcon extends StatelessWidget {
   final IconData icon;
   final String tooltip;
