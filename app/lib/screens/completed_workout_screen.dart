@@ -20,6 +20,7 @@ import '../services/account_sync.dart';
 import '../services/server_fill.dart';
 import '../services/workout_service.dart';
 import '../share/share_screen.dart';
+import '../share/share_stickers.dart' show recordFigure, recordName;
 import '../share/share_workout.dart';
 import '../widgets/common/flat.dart';
 import '../services/error_modal_service.dart';
@@ -149,6 +150,7 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
   WorkoutSummary? _summary;
   List<ProposedSet> _proposedSets = [];
   List<CompletedSet> _completedSets = [];
+  List<PersonalRecord> _records = [];
 
   bool _isLoading = true;
   String? _loadError;
@@ -178,6 +180,7 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
     _summary = response.summary;
     _proposedSets = List.from(response.proposedSets);
     _completedSets = List.from(response.completedSets);
+    _records = List.from(response.records);
     _heartRateSamples = data.heartRate;
     _sessionFriends = data.partners;
     _isLoading = false;
@@ -282,6 +285,7 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
         .toList();
     final unit = context.watch<SettingsProvider>().weightUnit;
     final summary = WorkoutSummaryData(_summary ?? WorkoutSummary(), unit);
+    final shared = _shared(unit);
     final hasHeartRateChart =
         workout.startedAtMs != Int64.ZERO && _heartRateSamples.isNotEmpty;
     final chartNow = workout.endedAtMs != Int64.ZERO
@@ -365,6 +369,13 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
                 provider: context.read<WorkoutProvider>(),
                 onDone: () => setState(() => _templateOffer = null),
               ),
+            // The records it set, each with its own way to share it.
+            if (shared.records.isNotEmpty)
+              _Records(
+                records: shared.records,
+                unit: unit,
+                onShare: (r) => _share(unit, record: r.key),
+              ),
             // The totals in a line, ruled off from the lifts under it;
             // then each lift in a line: its sets as they went, at its
             // weight.
@@ -425,7 +436,7 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
             ),
             LiftLines(
               lifts: [
-                for (final lift in _shared(unit).lifts)
+                for (final lift in shared.lifts)
                   if (lift.done.isNotEmpty) lift,
               ],
               unit: unit,
@@ -509,14 +520,16 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
     ..workout = _workout!
     ..summary = _summary ?? WorkoutSummary()
     ..proposedSets.addAll(_proposedSets)
-    ..completedSets.addAll(_completedSets);
+    ..completedSets.addAll(_completedSets)
+    ..records.addAll(_records);
 
   /// The workout rolled up as the share cards have it: each lift's working
   /// sets in the order done.
   ShareWorkout _shared(WeightUnit unit) =>
       ShareWorkout.from(response: _response, unit: unit);
 
-  Future<void> _share(WeightUnit unit) {
+  /// The share page; with [record], open on that record alone.
+  Future<void> _share(WeightUnit unit, {String? record}) {
     final response = _response;
     final friends = [
       for (final user in _sessionFriends)
@@ -524,13 +537,13 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
     ];
     return openShareWorkout(
       context,
-      (progress) => ShareWorkout.from(
+      ShareWorkout.from(
         response: response,
         unit: unit,
         heartRate: _heartRateSamples,
         friends: friends,
-        progress: progress,
       ),
+      record: record,
     );
   }
 
@@ -628,6 +641,88 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
 }
 
 /// At the end of a line that opens a page of its own.
+/// The records a workout set, a line each: the trophy, the lift and what
+/// kind of record, the figure set and the one it beat, and a button that
+/// shares that record alone.
+class _Records extends StatelessWidget {
+  final List<WorkoutRecord> records;
+  final WeightUnit unit;
+  final ValueChanged<WorkoutRecord> onShare;
+
+  const _Records({
+    required this.records,
+    required this.unit,
+    required this.onShare,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: t.hairline)),
+      ),
+      padding: const EdgeInsets.fromLTRB(FlatSection.margin, 10, 4, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final r in records)
+            Row(
+              children: [
+                Icon(AppIcons.trophy, size: t.size.bodyLg, color: t.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        [?r.lift?.name, recordName(r.kind)].join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: t.size.body,
+                          fontWeight: t.weight.bold,
+                          color: t.text,
+                        ),
+                      ),
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: recordFigure(r, r.value, unit),
+                              style: t.mono(
+                                TextStyle(
+                                  fontWeight: t.weight.bold,
+                                  color: t.text,
+                                ),
+                              ),
+                            ),
+                            TextSpan(
+                              text:
+                                  '  ${copy.share.recordWas.replaceAll('{was}', recordFigure(r, r.previous, unit))}',
+                            ),
+                          ],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: t.size.body, color: t.muted),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: copy.summary.shareRecord,
+                  icon: Icon(AppIcons.export, color: t.text),
+                  onPressed: () => onShare(r),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _GoTo extends StatelessWidget {
   const _GoTo();
 

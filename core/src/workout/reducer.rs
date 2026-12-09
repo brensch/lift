@@ -183,6 +183,7 @@ pub fn get_workout_response_from_active(active: &WorkoutRecord, now_ms: i64) -> 
         // The account's to fill (`View::workout_response`): they're from
         // other workouts.
         past_notes: Vec::new(),
+        records: Vec::new(),
     }
 }
 

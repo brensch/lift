@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../gen/copy.dart';
 import '../gen/workout/v1/settings.pb.dart';
+import '../gen/workout/v1/workout.pb.dart' show RecordKind;
 import '../logic/session_state.dart';
 import '../logic/utils.dart';
 import '../logic/weight_units.dart';
@@ -699,25 +700,33 @@ Widget _titled(ThemeSpec t, _Ink i, ShareWorkout w) => SizedBox(
 
 /// What a record is called on the records sticker.
 String recordName(RecordKind kind) => switch (kind) {
-  RecordKind.heaviest => copy.share.recordHeaviest,
-  RecordKind.estimatedMax => copy.share.recordMax,
-  RecordKind.reps => copy.share.recordReps,
-  RecordKind.liftVolume => copy.share.recordVolume,
-  RecordKind.workoutVolume => copy.share.recordWorkoutVolume,
+  RecordKind.RECORD_KIND_HEAVIEST => copy.share.recordHeaviest,
+  RecordKind.RECORD_KIND_ESTIMATED_MAX => copy.share.recordMax,
+  RecordKind.RECORD_KIND_REPS => copy.share.recordReps,
+  RecordKind.RECORD_KIND_LIFT_VOLUME => copy.share.recordVolume,
+  // RecordKind.RECORD_KIND_WORKOUT_VOLUME, the one kind left (an unknown
+  // kind never gets this far: see [workoutRecords]).
+  _ => copy.share.recordWorkoutVolume,
 };
 
 /// Every record the workout set: the lift, what kind, and the figure it set
 /// beside the one it beat.
+/// A record's figure as said: [v] (its value or the one it beat) in reps
+/// or in [unit].
+String recordFigure(WorkoutRecord r, double v, WeightUnit unit) =>
+    switch (r.kind) {
+      RecordKind.RECORD_KIND_REPS => '${v.round()} ${copy.share.repsUnit}',
+      RecordKind.RECORD_KIND_ESTIMATED_MAX ||
+      RecordKind.RECORD_KIND_HEAVIEST => '${_weight(v, unit)} ${_unit(unit)}',
+      // The volumes.
+      _ =>
+        '${_grouped(displayWeightFromPounds(v, unit).round())} ${_unit(unit)}',
+    };
+
 Widget _records(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
-  String figure(WorkoutRecord r, double v) => switch (r.kind) {
-    RecordKind.reps => '${v.round()} ${copy.share.repsUnit}',
-    RecordKind.estimatedMax ||
-    RecordKind.heaviest => '${_weight(v, w.unit)} ${_unit(w.unit)}',
-    RecordKind.liftVolume || RecordKind.workoutVolume =>
-      '${_grouped(displayWeightFromPounds(v, w.unit).round())} ${_unit(w.unit)}',
-  };
+  String figure(WorkoutRecord r, double v) => recordFigure(r, v, w.unit);
   final shown = w.records
-      .where((r) => weights || r.kind == RecordKind.reps)
+      .where((r) => weights || r.kind == RecordKind.RECORD_KIND_REPS)
       .take(6)
       .toList();
   // Every one switched off: an empty card.
@@ -760,11 +769,6 @@ Widget _records(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
                     TextStyle(fontWeight: t.weight.bold, color: i.fg),
                   ),
                 ),
-                if (weights || r.kind == RecordKind.reps)
-                  TextSpan(
-                    text:
-                        '  ${copy.share.recordWas.replaceAll('{was}', figure(r, r.previous))}',
-                  ),
               ],
               style: TextStyle(
                 fontSize: t.size.body,
@@ -773,6 +777,16 @@ Widget _records(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
               ),
             ),
           ),
+          // What it beat, on a line of its own under the figure.
+          if (weights || r.kind == RecordKind.RECORD_KIND_REPS)
+            Text(
+              copy.share.recordWas.replaceAll('{was}', figure(r, r.previous)),
+              style: TextStyle(
+                fontSize: t.size.body,
+                color: i.quiet,
+                shadows: i.shadows,
+              ),
+            ),
         ],
       ],
     ),
@@ -1111,15 +1125,16 @@ class _HeartChart extends StatelessWidget {
 /// The biggest record, as a medal: a trophy in rays, the record under it.
 Widget _badge(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
   final r = w.records.firstWhere(
-    (r) => weights || r.kind == RecordKind.reps,
+    (r) => weights || r.kind == RecordKind.RECORD_KIND_REPS,
     orElse: () => w.records.first,
   );
   final lift = r.lift;
   final what = switch (r.kind) {
-    RecordKind.reps => '${r.value.round()} ${copy.share.repsUnit}',
-    RecordKind.heaviest ||
-    RecordKind.estimatedMax => '${_weight(r.value, w.unit)} ${_unit(w.unit)}',
-    RecordKind.liftVolume || RecordKind.workoutVolume =>
+    RecordKind.RECORD_KIND_REPS => '${r.value.round()} ${copy.share.repsUnit}',
+    RecordKind.RECORD_KIND_HEAVIEST || RecordKind.RECORD_KIND_ESTIMATED_MAX =>
+      '${_weight(r.value, w.unit)} ${_unit(w.unit)}',
+    // The volumes.
+    _ =>
       '${_grouped(displayWeightFromPounds(r.value, w.unit).round())} ${_unit(w.unit)}',
   };
   return SizedBox(
@@ -1171,7 +1186,7 @@ Widget _badge(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
             shadows: i.shadows,
           ),
         ),
-        if (weights || r.kind == RecordKind.reps)
+        if (weights || r.kind == RecordKind.RECORD_KIND_REPS)
           Text.rich(
             t.figuresIn(
               what,

@@ -1256,7 +1256,9 @@ impl<'a> View<'a> {
                 &self.account.body_weights,
             );
         }
-        // A lift's max moves only once its workout is finished.
+        // A lift's max moves only once its workout is finished, and only a
+        // finished workout has set records.
+        let mut maxes: HashMap<String, Vec<(String, f32)>> = HashMap::new();
         if let Some(summary) = response
             .summary
             .as_mut()
@@ -1264,15 +1266,125 @@ impl<'a> View<'a> {
         {
             let planner = Planner::new(self.account, self.now_ms);
             for lift in &mut summary.exercises {
-                lift.estimated_max_after = planner
-                    .walk(&lift.exercise)
-                    .points
-                    .into_iter()
+                let walk = planner.walk(&lift.exercise).points;
+                lift.estimated_max_after = walk
+                    .iter()
                     .find(|(workout_id, _)| *workout_id == record.workout.id)
-                    .map_or(0.0, |(_, max)| max);
+                    .map_or(0.0, |(_, max)| *max);
+                maxes.insert(lift.exercise.clone(), walk);
             }
+            response.records = self.records(record, &maxes);
         }
         Ok(response)
+    }
+
+    /// The records [record] set, each against every finished workout that
+    /// began before it: each lift's heaviest top set, estimated max (from
+    /// [maxes], each lift's max after each session), reps at the top set's
+    /// weight and volume, and the workout's own volume. A lift done for the
+    /// first time, or a bodyweight lift, sets none. The biggest news first:
+    /// by kind, then the heaviest lift.
+    fn records(
+        &self,
+        record: &WorkoutRecord,
+        maxes: &HashMap<String, Vec<(String, f32)>>,
+    ) -> Vec<PersonalRecord> {
+        const EPS: f64 = 0.01;
+        let id = record.workout.id.as_str();
+        let began = record.workout.started_at_ms;
+        let upto: Vec<&WorkoutRecord> = self
+            .finished()
+            .into_iter()
+            .filter(|r| r.workout.id == id || r.workout.started_at_ms < began)
+            .collect();
+        let most = |xs: &mut dyn Iterator<Item = f64>| xs.fold(0.0_f64, f64::max);
+        let mut out: Vec<(PersonalRecord, f64)> = Vec::new();
+        let mut volumes: HashMap<&str, f64> = HashMap::new();
+        let series = compute_exercise_progress(&upto, self.program());
+        for s in &series {
+            for p in &s.points {
+                *volumes.entry(p.workout_id.as_str()).or_default() += f64::from(p.volume);
+            }
+            if s.bodyweight {
+                continue;
+            }
+            let Some(at) = s.points.iter().position(|p| p.workout_id == id) else {
+                continue;
+            };
+            let (before, now) = (&s.points[..at], &s.points[at]);
+            if before.is_empty() {
+                continue;
+            }
+            let top = f64::from(now.top_weight);
+            let mut beat = |kind: RecordKind, value: f64, previous: f64| {
+                if previous > 0.0 && value > previous + EPS {
+                    out.push((
+                        PersonalRecord {
+                            kind: kind as i32,
+                            exercise: s.exercise.clone(),
+                            value,
+                            previous,
+                        },
+                        top,
+                    ));
+                }
+            };
+            beat(
+                RecordKind::Heaviest,
+                top,
+                most(&mut before.iter().map(|p| f64::from(p.top_weight))),
+            );
+            let walk = maxes.get(&s.exercise);
+            let max_after = |workout: &str| {
+                walk.and_then(|w| w.iter().find(|(w, _)| w == workout))
+                    .map_or(0.0, |(_, m)| f64::from(*m))
+            };
+            beat(
+                RecordKind::EstimatedMax,
+                max_after(id),
+                most(&mut before.iter().map(|p| max_after(&p.workout_id))),
+            );
+            // Reps: against every session whose top set was as heavy or
+            // heavier.
+            let mut as_heavy = before
+                .iter()
+                .filter(|p| f64::from(p.top_weight) >= top - EPS)
+                .map(|p| f64::from(p.top_reps))
+                .peekable();
+            if as_heavy.peek().is_some() {
+                beat(RecordKind::Reps, f64::from(now.top_reps), most(&mut as_heavy));
+            }
+            beat(
+                RecordKind::LiftVolume,
+                f64::from(now.volume),
+                most(&mut before.iter().map(|p| f64::from(p.volume))),
+            );
+        }
+        if let Some(&volume) = volumes.get(id) {
+            let previous = most(
+                &mut volumes
+                    .iter()
+                    .filter(|(w, _)| **w != id)
+                    .map(|(_, v)| *v),
+            );
+            if volumes.len() > 1 && previous > 0.0 && volume > previous + EPS {
+                out.push((
+                    PersonalRecord {
+                        kind: RecordKind::WorkoutVolume as i32,
+                        exercise: String::new(),
+                        value: volume,
+                        previous,
+                    },
+                    0.0,
+                ));
+            }
+        }
+        out.sort_by(|(a, at), (b, bt)| {
+            a.kind
+                .cmp(&b.kind)
+                .then(bt.partial_cmp(at).unwrap_or(std::cmp::Ordering::Equal))
+        });
+        out.into_iter().map(|(r, _)| r).collect()
     }
 
     /// Notes a lift shows from earlier workouts.

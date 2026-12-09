@@ -1125,6 +1125,8 @@ summary:
   total: total
   # The totals' line under the time: "15 sets".
   sets_count: "{n} sets"
+  # The button beside each record the workout set: shares that one.
+  share_record: Share this record
   # The button under a just-finished workout's summary: on to home.
 
 # Settings, and the sheets it opens. {…} are substituted by the code.

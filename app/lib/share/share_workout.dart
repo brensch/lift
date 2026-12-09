@@ -40,28 +40,9 @@ class ShareSet {
   };
 }
 
-/// The kinds of record a workout can set, each against every session of
-/// the lift (or every workout) before it.
-enum RecordKind {
-  /// A heavier top set than ever.
-  heaviest,
-
-  /// A higher estimated max than ever.
-  estimatedMax,
-
-  /// More reps at the top set's weight, or heavier, than ever.
-  reps,
-
-  /// More volume on the lift in one session than ever.
-  liftVolume,
-
-  /// More volume in one workout than ever.
-  workoutVolume,
-}
-
-/// A record this workout set: what kind, on which lift (none for the
-/// workout's own), and the figure it set and the one it beat (lb, or reps
-/// for [RecordKind.reps]).
+/// A record this workout set, as the core found it ([PersonalRecord]):
+/// what kind, on which lift (none for the workout's own), and the figure it
+/// set and the one it beat (lb, or reps for [RecordKind.RECORD_KIND_REPS]).
 class WorkoutRecord {
   final RecordKind kind;
   final ShareLift? lift;
@@ -271,15 +252,13 @@ class ShareWorkout {
       bpm.isEmpty ? null : (bpm.reduce((a, b) => a + b) / bpm.length).round();
   int? get maxBpm => bpm.isEmpty ? null : bpm.reduce((a, b) => a > b ? a : b);
 
-  /// Put together from a finished workout. [progress] (every lift's
-  /// sessions) finds a record; without it the highlight is the heaviest
-  /// set.
+  /// Put together from a finished workout: its records are the core's,
+  /// in [response].
   factory ShareWorkout.from({
     required GetWorkoutResponse response,
     required WeightUnit unit,
     List<WorkoutHeartRatePoint> heartRate = const [],
     List<String> friends = const [],
-    GetExerciseProgressResponse? progress,
   }) {
     final workout = response.workout;
     final working = <String, ProposedSet>{
@@ -385,12 +364,7 @@ class ShareWorkout {
             group: groups[e.exercise] ?? '',
           ),
     ];
-    final records = workoutRecords(
-      lifts,
-      workout.id,
-      response.summary.totalVolume,
-      progress,
-    );
+    final records = workoutRecords(lifts, response.records);
     final muscles =
         [
           for (final m in muscleSets.entries)
@@ -429,84 +403,23 @@ class ShareWorkout {
   }
 }
 
-/// The records [workoutId] set, from every lift's sessions in [progress]:
-/// each lift's heaviest, estimated max, reps and volume, and the workout's
-/// own volume, each against everything before it. A lift done for the
-/// first time sets none: there is nothing it beat. The biggest news first:
-/// by kind, then the heaviest lift.
+/// The records the core says the workout set ([PersonalRecord]), each on
+/// its lift among [lifts] (none for the workout's own volume), in the
+/// core's order. One on a lift not among them, or of a kind this app
+/// doesn't know (from a newer core), is left out.
 List<WorkoutRecord> workoutRecords(
   List<ShareLift> lifts,
-  String workoutId,
-  double workoutVolumeLb,
-  GetExerciseProgressResponse? progress,
+  List<PersonalRecord> records,
 ) {
-  if (progress == null) return const [];
-  const eps = 0.01;
-  double most(Iterable<double> xs) => xs.fold(0.0, (a, b) => a > b ? a : b);
   final byExercise = {for (final l in lifts) l.exercise: l};
-  final out = <WorkoutRecord>[];
-  // Every workout's volume, summed over its lifts, by the day it began.
-  final volumes = <String, double>{};
-  final starts = <String, int>{};
-  for (final e in progress.exercises) {
-    for (final p in e.points) {
-      volumes[p.workoutId] = (volumes[p.workoutId] ?? 0) + p.volume;
-      starts[p.workoutId] = p.dateMs.toInt();
-    }
-    final lift = byExercise[e.exercise];
-    if (lift == null || e.bodyweight) continue;
-    final at = e.points.indexWhere((p) => p.workoutId == workoutId);
-    if (at <= 0) continue;
-    final now = e.points[at];
-    final before = e.points.take(at).toList();
-    void beat(RecordKind kind, double value, double previous) {
-      if (previous > 0 && value > previous + eps) {
-        out.add(WorkoutRecord(kind, value, previous, lift: lift));
-      }
-    }
-
-    beat(
-      RecordKind.heaviest,
-      now.topWeight,
-      most(before.map((p) => p.topWeight)),
-    );
-    beat(
-      RecordKind.estimatedMax,
-      now.estimatedMax,
-      most(before.map((p) => p.estimatedMax)),
-    );
-    // Reps: against every session whose top set was as heavy or heavier.
-    final asHeavy = before.where((p) => p.topWeight >= now.topWeight - eps);
-    if (asHeavy.isNotEmpty) {
-      beat(
-        RecordKind.reps,
-        now.topReps.toDouble(),
-        most(asHeavy.map((p) => p.topReps.toDouble())),
-      );
-    }
-    beat(RecordKind.liftVolume, now.volume, most(before.map((p) => p.volume)));
-  }
-  final began = starts[workoutId];
-  if (began != null) {
-    final earlier = [
-      for (final w in volumes.entries)
-        if (w.key != workoutId && (starts[w.key] ?? 0) < began) w.value,
-    ];
-    if (earlier.isNotEmpty) {
-      final previous = most(earlier);
-      if (previous > 0 && workoutVolumeLb > previous + eps) {
-        out.add(
-          WorkoutRecord(RecordKind.workoutVolume, workoutVolumeLb, previous),
-        );
-      }
-    }
-  }
-  out.sort((a, b) {
-    final byKind = a.kind.index.compareTo(b.kind.index);
-    if (byKind != 0) return byKind;
-    return (b.lift?.topWeightLb ?? 0).compareTo(a.lift?.topWeightLb ?? 0);
-  });
-  return out;
+  return [
+    for (final r in records)
+      if (r.kind != RecordKind.RECORD_KIND_UNSPECIFIED)
+        if (r.exercise.isEmpty)
+          WorkoutRecord(r.kind, r.value, r.previous)
+        else if (byExercise[r.exercise] case final lift?)
+          WorkoutRecord(r.kind, r.value, r.previous, lift: lift),
+  ];
 }
 
 /// The heaviest lift that set a strength record (heaviest, estimated max
@@ -519,7 +432,8 @@ ShareHighlight? _highlight(List<ShareLift> lifts, List<WorkoutRecord> records) {
   if (weighted.isEmpty) return null;
   final strong = {
     for (final r in records)
-      if (r.kind != RecordKind.liftVolume && r.kind != RecordKind.workoutVolume)
+      if (r.kind != RecordKind.RECORD_KIND_LIFT_VOLUME &&
+          r.kind != RecordKind.RECORD_KIND_WORKOUT_VOLUME)
         r.lift?.exercise,
   };
   for (final l in weighted) {

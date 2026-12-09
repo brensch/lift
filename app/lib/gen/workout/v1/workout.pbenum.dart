@@ -333,6 +333,48 @@ class WeightChangeCause extends $pb.ProtobufEnum {
   const WeightChangeCause._(super.value, super.name);
 }
 
+class RecordKind extends $pb.ProtobufEnum {
+  static const RecordKind RECORD_KIND_UNSPECIFIED =
+      RecordKind._(0, _omitEnumNames ? '' : 'RECORD_KIND_UNSPECIFIED');
+
+  /// A heavier top set than ever.
+  static const RecordKind RECORD_KIND_HEAVIEST =
+      RecordKind._(1, _omitEnumNames ? '' : 'RECORD_KIND_HEAVIEST');
+
+  /// A higher estimated max than ever.
+  static const RecordKind RECORD_KIND_ESTIMATED_MAX =
+      RecordKind._(2, _omitEnumNames ? '' : 'RECORD_KIND_ESTIMATED_MAX');
+
+  /// More reps at the top set's weight than any session as heavy or
+  /// heavier.
+  static const RecordKind RECORD_KIND_REPS =
+      RecordKind._(3, _omitEnumNames ? '' : 'RECORD_KIND_REPS');
+
+  /// More working volume on the lift in one session than ever.
+  static const RecordKind RECORD_KIND_LIFT_VOLUME =
+      RecordKind._(4, _omitEnumNames ? '' : 'RECORD_KIND_LIFT_VOLUME');
+
+  /// More working volume in one workout than ever.
+  static const RecordKind RECORD_KIND_WORKOUT_VOLUME =
+      RecordKind._(5, _omitEnumNames ? '' : 'RECORD_KIND_WORKOUT_VOLUME');
+
+  static const $core.List<RecordKind> values = <RecordKind>[
+    RECORD_KIND_UNSPECIFIED,
+    RECORD_KIND_HEAVIEST,
+    RECORD_KIND_ESTIMATED_MAX,
+    RECORD_KIND_REPS,
+    RECORD_KIND_LIFT_VOLUME,
+    RECORD_KIND_WORKOUT_VOLUME,
+  ];
+
+  static final $core.List<RecordKind?> _byValue =
+      $pb.ProtobufEnum.$_initByValueList(values, 5);
+  static RecordKind? valueOf($core.int value) =>
+      value < 0 || value >= _byValue.length ? null : _byValue[value];
+
+  const RecordKind._(super.value, super.name);
+}
+
 /// A set is pending, done or cancelled. The workout's state is derived from
 /// one moment, when the last set was done, and that set's prescribed rest:
 ///   READY    no set done yet (the first set is up)
