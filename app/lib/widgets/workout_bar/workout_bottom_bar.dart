@@ -495,17 +495,22 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                         height: 56,
                         child: FilledButton(
                           onPressed: () => openSaveWorkout(context),
-                          // As big as the band's stage over it ("Nice").
+                          // In the band's own type, as big as its stage over
+                          // it ("Nice"): the page's text, not the buttons'.
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(
                               copy.workout.endWorkout,
                               maxLines: 1,
-                              style: TextStyle(
-                                fontSize: t.size.headlineLg,
-                                fontWeight: t.weight.bold,
-                                height: 1,
-                              ),
+                              style: Theme.of(context).textTheme.bodyMedium!
+                                  .copyWith(
+                                    fontSize: t.size.headlineLg,
+                                    fontWeight: t.weight.bold,
+                                    height: 1,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onPrimary,
+                                  ),
                             ),
                           ),
                         ),
