@@ -156,7 +156,13 @@ class _ShowerState extends State<_Shower> with SingleTickerProviderStateMixin {
                             scale: grow,
                             child: Text(
                               widget.emoji,
-                              style: TextStyle(fontSize: side, height: 1),
+                              // Over everything, so under no page's text
+                              // style: none, not the debug underline.
+                              style: TextStyle(
+                                fontSize: side,
+                                height: 1,
+                                decoration: TextDecoration.none,
+                              ),
                             ),
                           ),
                         ),
