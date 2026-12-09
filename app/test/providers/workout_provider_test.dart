@@ -148,7 +148,7 @@ void main() {
     expect(h.provider.dumbbellsOf(squat), Dumbbells.none);
   });
 
-  test('a template workout with a lift added offers the template', () async {
+  test('a template workout, even with a lift added, offers nothing', () async {
     await h.provider.saveTemplate(
       WorkoutTemplate(name: 'Legs', exercises: [squat]),
     );
@@ -164,10 +164,18 @@ void main() {
       await h.provider.completeSet(set.id, set.targetReps, set.targetWeight);
     }
     await h.provider.endWorkout(fireEndedCallback: false);
+    expect(h.provider.takePendingTemplateOffer(), isNull);
+  });
+
+  test('a workout started from no template offers a new one', () async {
+    await h.start([squat]);
+    final set = h.working(squat).first;
+    await h.provider.completeSet(set.id, set.targetReps, set.targetWeight);
+    await h.provider.endWorkout(fireEndedCallback: false);
     final offer = h.provider.takePendingTemplateOffer();
     expect(offer, isNotNull);
-    expect(offer!.templateId, template.id);
-    expect(offer.exercises, [squat, raise]);
+    expect(offer!.templateId, isEmpty);
+    expect(offer.exercises, [squat]);
     expect(h.provider.takePendingTemplateOffer(), isNull, reason: 'taken');
   });
 
