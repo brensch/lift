@@ -612,16 +612,16 @@ save_workout:
   sets_left: "{n} planned sets not done"
   rating_title: How was it?
   # The five answers, worst to best: a face, then its word.
-  rating_1_face: "😫"
-  rating_1: Rough
-  rating_2_face: "😕"
-  rating_2: Meh
-  rating_3_face: "😐"
-  rating_3: OK
-  rating_4_face: "🙂"
-  rating_4: Good
-  rating_5_face: "🔥"
-  rating_5: Great
+  rating_1_face: "💀"
+  rating_1: Cooked
+  rating_2_face: "🫠"
+  rating_2: Mid
+  rating_3_face: "🗿"
+  rating_3: Solid
+  rating_4_face: "😤"
+  rating_4: Strong
+  rating_5_face: "🦍"
+  rating_5: Beast
   note_title: Notes
   note_hint: Anything to remember about this one?
   save: Save
