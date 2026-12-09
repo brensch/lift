@@ -189,8 +189,10 @@ also times out on its own.
 `session_members` rows are kept after a member leaves (deleted only with the
 account): they record who trained together and back `GetTrainingPartners`
 (the FRIENDS list, for one-tap re-pairing) and `have_trained_together`, and
-the historical rosters of `GetSessionRosters`. A past workout shows who you
-trained with, not what they did: their workouts stay in their own accounts.
+the historical rosters of `GetSessionRosters`, which the phone keeps
+(`session_roster`) so a past workout opens with them. A past workout shows
+who you trained with, not what they did: their workouts stay in their own
+accounts.
 
 ## Told when a friend starts
 

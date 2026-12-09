@@ -208,6 +208,37 @@ final $typed_data.Uint8List getSessionRostersResponseDescriptor =
         'ChlHZXRTZXNzaW9uUm9zdGVyc1Jlc3BvbnNlEjMKB3Jvc3RlcnMYASADKAsyGS53b3Jrb3V0Ln'
         'YxLlNlc3Npb25Sb3N0ZXJSB3Jvc3RlcnM=');
 
+@$core.Deprecated('Use keepSessionRostersRequestDescriptor instead')
+const KeepSessionRostersRequest$json = {
+  '1': 'KeepSessionRostersRequest',
+  '2': [
+    {'1': 'session_ids', '3': 1, '4': 3, '5': 9, '10': 'sessionIds'},
+    {
+      '1': 'rosters',
+      '3': 2,
+      '4': 3,
+      '5': 11,
+      '6': '.workout.v1.SessionRoster',
+      '10': 'rosters'
+    },
+  ],
+};
+
+/// Descriptor for `KeepSessionRostersRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List keepSessionRostersRequestDescriptor = $convert.base64Decode(
+    'ChlLZWVwU2Vzc2lvblJvc3RlcnNSZXF1ZXN0Eh8KC3Nlc3Npb25faWRzGAEgAygJUgpzZXNzaW'
+    '9uSWRzEjMKB3Jvc3RlcnMYAiADKAsyGS53b3Jrb3V0LnYxLlNlc3Npb25Sb3N0ZXJSB3Jvc3Rl'
+    'cnM=');
+
+@$core.Deprecated('Use keepSessionRostersResponseDescriptor instead')
+const KeepSessionRostersResponse$json = {
+  '1': 'KeepSessionRostersResponse',
+};
+
+/// Descriptor for `KeepSessionRostersResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List keepSessionRostersResponseDescriptor =
+    $convert.base64Decode('ChpLZWVwU2Vzc2lvblJvc3RlcnNSZXNwb25zZQ==');
+
 @$core.Deprecated('Use sessionRosterDescriptor instead')
 const SessionRoster$json = {
   '1': 'SessionRoster',

@@ -62240,6 +62240,2697 @@ public final class WorkoutOuterClass {
     }
   }
 
+  public interface RecordedHeartRateOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.RecordedHeartRate)
+      com.google.protobuf.MessageLiteOrBuilder {
+
+    /**
+     * <code>string workout_id = 1 [json_name = "workoutId"];</code>
+     * @return The workoutId.
+     */
+    java.lang.String getWorkoutId();
+    /**
+     * <code>string workout_id = 1 [json_name = "workoutId"];</code>
+     * @return The bytes for workoutId.
+     */
+    com.google.protobuf.ByteString
+        getWorkoutIdBytes();
+
+    /**
+     * <pre>
+     * unix ms
+     * </pre>
+     *
+     * <code>int64 start_ms = 2 [json_name = "startMs"];</code>
+     * @return The startMs.
+     */
+    long getStartMs();
+
+    /**
+     * <code>string packed = 3 [json_name = "packed"];</code>
+     * @return The packed.
+     */
+    java.lang.String getPacked();
+    /**
+     * <code>string packed = 3 [json_name = "packed"];</code>
+     * @return The bytes for packed.
+     */
+    com.google.protobuf.ByteString
+        getPackedBytes();
+  }
+  /**
+   * <pre>
+   * A finished workout's heart rate as recorded: HeartRateRecorded's packed
+   * form (schlift_core::events), a byte or so a reading. Empty packed: none.
+   * </pre>
+   *
+   * Protobuf type {@code workout.v1.RecordedHeartRate}
+   */
+  public  static final class RecordedHeartRate extends
+      com.google.protobuf.GeneratedMessageLite<
+          RecordedHeartRate, RecordedHeartRate.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.RecordedHeartRate)
+      RecordedHeartRateOrBuilder {
+    private RecordedHeartRate() {
+      workoutId_ = "";
+      packed_ = "";
+    }
+    public static final int WORKOUT_ID_FIELD_NUMBER = 1;
+    private java.lang.String workoutId_;
+    /**
+     * <code>string workout_id = 1 [json_name = "workoutId"];</code>
+     * @return The workoutId.
+     */
+    @java.lang.Override
+    public java.lang.String getWorkoutId() {
+      return workoutId_;
+    }
+    /**
+     * <code>string workout_id = 1 [json_name = "workoutId"];</code>
+     * @return The bytes for workoutId.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getWorkoutIdBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(workoutId_);
+    }
+    /**
+     * <code>string workout_id = 1 [json_name = "workoutId"];</code>
+     * @param value The workoutId to set.
+     */
+    private void setWorkoutId(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      workoutId_ = value;
+    }
+    /**
+     * <code>string workout_id = 1 [json_name = "workoutId"];</code>
+     */
+    private void clearWorkoutId() {
+      
+      workoutId_ = getDefaultInstance().getWorkoutId();
+    }
+    /**
+     * <code>string workout_id = 1 [json_name = "workoutId"];</code>
+     * @param value The bytes for workoutId to set.
+     */
+    private void setWorkoutIdBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      workoutId_ = value.toStringUtf8();
+      
+    }
+
+    public static final int START_MS_FIELD_NUMBER = 2;
+    private long startMs_;
+    /**
+     * <pre>
+     * unix ms
+     * </pre>
+     *
+     * <code>int64 start_ms = 2 [json_name = "startMs"];</code>
+     * @return The startMs.
+     */
+    @java.lang.Override
+    public long getStartMs() {
+      return startMs_;
+    }
+    /**
+     * <pre>
+     * unix ms
+     * </pre>
+     *
+     * <code>int64 start_ms = 2 [json_name = "startMs"];</code>
+     * @param value The startMs to set.
+     */
+    private void setStartMs(long value) {
+      
+      startMs_ = value;
+    }
+    /**
+     * <pre>
+     * unix ms
+     * </pre>
+     *
+     * <code>int64 start_ms = 2 [json_name = "startMs"];</code>
+     */
+    private void clearStartMs() {
+      
+      startMs_ = 0L;
+    }
+
+    public static final int PACKED_FIELD_NUMBER = 3;
+    private java.lang.String packed_;
+    /**
+     * <code>string packed = 3 [json_name = "packed"];</code>
+     * @return The packed.
+     */
+    @java.lang.Override
+    public java.lang.String getPacked() {
+      return packed_;
+    }
+    /**
+     * <code>string packed = 3 [json_name = "packed"];</code>
+     * @return The bytes for packed.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getPackedBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(packed_);
+    }
+    /**
+     * <code>string packed = 3 [json_name = "packed"];</code>
+     * @param value The packed to set.
+     */
+    private void setPacked(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      packed_ = value;
+    }
+    /**
+     * <code>string packed = 3 [json_name = "packed"];</code>
+     */
+    private void clearPacked() {
+      
+      packed_ = getDefaultInstance().getPacked();
+    }
+    /**
+     * <code>string packed = 3 [json_name = "packed"];</code>
+     * @param value The bytes for packed to set.
+     */
+    private void setPackedBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      packed_ = value.toStringUtf8();
+      
+    }
+
+    public static workout.v1.WorkoutOuterClass.RecordedHeartRate parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.RecordedHeartRate parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.RecordedHeartRate parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.RecordedHeartRate parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.RecordedHeartRate parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.RecordedHeartRate parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.RecordedHeartRate parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.RecordedHeartRate parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.RecordedHeartRate parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.RecordedHeartRate parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.RecordedHeartRate parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.RecordedHeartRate parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.WorkoutOuterClass.RecordedHeartRate prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * <pre>
+     * A finished workout's heart rate as recorded: HeartRateRecorded's packed
+     * form (schlift_core::events), a byte or so a reading. Empty packed: none.
+     * </pre>
+     *
+     * Protobuf type {@code workout.v1.RecordedHeartRate}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.WorkoutOuterClass.RecordedHeartRate, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.RecordedHeartRate)
+        workout.v1.WorkoutOuterClass.RecordedHeartRateOrBuilder {
+      // Construct using workout.v1.WorkoutOuterClass.RecordedHeartRate.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      /**
+       * <code>string workout_id = 1 [json_name = "workoutId"];</code>
+       * @return The workoutId.
+       */
+      @java.lang.Override
+      public java.lang.String getWorkoutId() {
+        return instance.getWorkoutId();
+      }
+      /**
+       * <code>string workout_id = 1 [json_name = "workoutId"];</code>
+       * @return The bytes for workoutId.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getWorkoutIdBytes() {
+        return instance.getWorkoutIdBytes();
+      }
+      /**
+       * <code>string workout_id = 1 [json_name = "workoutId"];</code>
+       * @param value The workoutId to set.
+       * @return This builder for chaining.
+       */
+      public Builder setWorkoutId(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setWorkoutId(value);
+        return this;
+      }
+      /**
+       * <code>string workout_id = 1 [json_name = "workoutId"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearWorkoutId() {
+        copyOnWrite();
+        instance.clearWorkoutId();
+        return this;
+      }
+      /**
+       * <code>string workout_id = 1 [json_name = "workoutId"];</code>
+       * @param value The bytes for workoutId to set.
+       * @return This builder for chaining.
+       */
+      public Builder setWorkoutIdBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setWorkoutIdBytes(value);
+        return this;
+      }
+
+      /**
+       * <pre>
+       * unix ms
+       * </pre>
+       *
+       * <code>int64 start_ms = 2 [json_name = "startMs"];</code>
+       * @return The startMs.
+       */
+      @java.lang.Override
+      public long getStartMs() {
+        return instance.getStartMs();
+      }
+      /**
+       * <pre>
+       * unix ms
+       * </pre>
+       *
+       * <code>int64 start_ms = 2 [json_name = "startMs"];</code>
+       * @param value The startMs to set.
+       * @return This builder for chaining.
+       */
+      public Builder setStartMs(long value) {
+        copyOnWrite();
+        instance.setStartMs(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * unix ms
+       * </pre>
+       *
+       * <code>int64 start_ms = 2 [json_name = "startMs"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearStartMs() {
+        copyOnWrite();
+        instance.clearStartMs();
+        return this;
+      }
+
+      /**
+       * <code>string packed = 3 [json_name = "packed"];</code>
+       * @return The packed.
+       */
+      @java.lang.Override
+      public java.lang.String getPacked() {
+        return instance.getPacked();
+      }
+      /**
+       * <code>string packed = 3 [json_name = "packed"];</code>
+       * @return The bytes for packed.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getPackedBytes() {
+        return instance.getPackedBytes();
+      }
+      /**
+       * <code>string packed = 3 [json_name = "packed"];</code>
+       * @param value The packed to set.
+       * @return This builder for chaining.
+       */
+      public Builder setPacked(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setPacked(value);
+        return this;
+      }
+      /**
+       * <code>string packed = 3 [json_name = "packed"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearPacked() {
+        copyOnWrite();
+        instance.clearPacked();
+        return this;
+      }
+      /**
+       * <code>string packed = 3 [json_name = "packed"];</code>
+       * @param value The bytes for packed to set.
+       * @return This builder for chaining.
+       */
+      public Builder setPackedBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setPackedBytes(value);
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.RecordedHeartRate)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.WorkoutOuterClass.RecordedHeartRate();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = new java.lang.Object[] {
+              "workoutId_",
+              "startMs_",
+              "packed_",
+            };
+            java.lang.String info =
+                "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u0208\u0002\u0002" +
+                "\u0003\u0208";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.WorkoutOuterClass.RecordedHeartRate> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.WorkoutOuterClass.RecordedHeartRate.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.WorkoutOuterClass.RecordedHeartRate>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.RecordedHeartRate)
+    private static final workout.v1.WorkoutOuterClass.RecordedHeartRate DEFAULT_INSTANCE;
+    static {
+      RecordedHeartRate defaultInstance = new RecordedHeartRate();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        RecordedHeartRate.class, defaultInstance);
+    }
+
+    public static workout.v1.WorkoutOuterClass.RecordedHeartRate getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<RecordedHeartRate> PARSER;
+
+    public static com.google.protobuf.Parser<RecordedHeartRate> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
+  public interface ListHeartRatesRequestOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.ListHeartRatesRequest)
+      com.google.protobuf.MessageLiteOrBuilder {
+  }
+  /**
+   * Protobuf type {@code workout.v1.ListHeartRatesRequest}
+   */
+  public  static final class ListHeartRatesRequest extends
+      com.google.protobuf.GeneratedMessageLite<
+          ListHeartRatesRequest, ListHeartRatesRequest.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.ListHeartRatesRequest)
+      ListHeartRatesRequestOrBuilder {
+    private ListHeartRatesRequest() {
+    }
+    public static workout.v1.WorkoutOuterClass.ListHeartRatesRequest parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.ListHeartRatesRequest parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ListHeartRatesRequest parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.ListHeartRatesRequest parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ListHeartRatesRequest parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.ListHeartRatesRequest parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ListHeartRatesRequest parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.ListHeartRatesRequest parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ListHeartRatesRequest parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.ListHeartRatesRequest parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ListHeartRatesRequest parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.ListHeartRatesRequest parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.WorkoutOuterClass.ListHeartRatesRequest prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * Protobuf type {@code workout.v1.ListHeartRatesRequest}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.WorkoutOuterClass.ListHeartRatesRequest, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.ListHeartRatesRequest)
+        workout.v1.WorkoutOuterClass.ListHeartRatesRequestOrBuilder {
+      // Construct using workout.v1.WorkoutOuterClass.ListHeartRatesRequest.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.ListHeartRatesRequest)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.WorkoutOuterClass.ListHeartRatesRequest();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = null;java.lang.String info =
+                "\u0000\u0000";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.WorkoutOuterClass.ListHeartRatesRequest> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.WorkoutOuterClass.ListHeartRatesRequest.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.WorkoutOuterClass.ListHeartRatesRequest>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.ListHeartRatesRequest)
+    private static final workout.v1.WorkoutOuterClass.ListHeartRatesRequest DEFAULT_INSTANCE;
+    static {
+      ListHeartRatesRequest defaultInstance = new ListHeartRatesRequest();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        ListHeartRatesRequest.class, defaultInstance);
+    }
+
+    public static workout.v1.WorkoutOuterClass.ListHeartRatesRequest getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<ListHeartRatesRequest> PARSER;
+
+    public static com.google.protobuf.Parser<ListHeartRatesRequest> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
+  public interface ListHeartRatesResponseOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.ListHeartRatesResponse)
+      com.google.protobuf.MessageLiteOrBuilder {
+
+    /**
+     * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+     * @return A list containing the workoutIds.
+     */
+    java.util.List<java.lang.String>
+        getWorkoutIdsList();
+    /**
+     * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+     * @return The count of workoutIds.
+     */
+    int getWorkoutIdsCount();
+    /**
+     * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+     * @param index The index of the element to return.
+     * @return The workoutIds at the given index.
+     */
+    java.lang.String getWorkoutIds(int index);
+    /**
+     * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+     * @param index The index of the element to return.
+     * @return The workoutIds at the given index.
+     */
+    com.google.protobuf.ByteString
+        getWorkoutIdsBytes(int index);
+  }
+  /**
+   * <pre>
+   * The caller's workouts the server holds heart rate for (written to its
+   * files), from its index alone; on the phone (asked of its own file), its
+   * finished workouts with none kept yet, newest first.
+   * </pre>
+   *
+   * Protobuf type {@code workout.v1.ListHeartRatesResponse}
+   */
+  public  static final class ListHeartRatesResponse extends
+      com.google.protobuf.GeneratedMessageLite<
+          ListHeartRatesResponse, ListHeartRatesResponse.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.ListHeartRatesResponse)
+      ListHeartRatesResponseOrBuilder {
+    private ListHeartRatesResponse() {
+      workoutIds_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
+    }
+    public static final int WORKOUT_IDS_FIELD_NUMBER = 1;
+    private com.google.protobuf.Internal.ProtobufList<java.lang.String> workoutIds_;
+    /**
+     * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+     * @return A list containing the workoutIds.
+     */
+    @java.lang.Override
+    public java.util.List<java.lang.String> getWorkoutIdsList() {
+      return workoutIds_;
+    }
+    /**
+     * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+     * @return The count of workoutIds.
+     */
+    @java.lang.Override
+    public int getWorkoutIdsCount() {
+      return workoutIds_.size();
+    }
+    /**
+     * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+     * @param index The index of the element to return.
+     * @return The workoutIds at the given index.
+     */
+    @java.lang.Override
+    public java.lang.String getWorkoutIds(int index) {
+      return workoutIds_.get(index);
+    }
+    /**
+     * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+     * @param index The index of the value to return.
+     * @return The bytes of the workoutIds at the given index.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getWorkoutIdsBytes(int index) {
+      return com.google.protobuf.ByteString.copyFromUtf8(
+          workoutIds_.get(index));
+    }
+    private void ensureWorkoutIdsIsMutable() {
+      com.google.protobuf.Internal.ProtobufList<java.lang.String> tmp =
+          workoutIds_;  if (!tmp.isModifiable()) {
+        workoutIds_ =
+            com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+       }
+    }
+    /**
+     * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+     * @param index The index to set the value at.
+     * @param value The workoutIds to set.
+     */
+    private void setWorkoutIds(
+        int index, java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  ensureWorkoutIdsIsMutable();
+      workoutIds_.set(index, value);
+    }
+    /**
+     * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+     * @param value The workoutIds to add.
+     */
+    private void addWorkoutIds(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  ensureWorkoutIdsIsMutable();
+      workoutIds_.add(value);
+    }
+    /**
+     * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+     * @param values The workoutIds to add.
+     */
+    private void addAllWorkoutIds(
+        java.lang.Iterable<java.lang.String> values) {
+      ensureWorkoutIdsIsMutable();
+      com.google.protobuf.AbstractMessageLite.addAll(
+          values, workoutIds_);
+    }
+    /**
+     * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+     */
+    private void clearWorkoutIds() {
+      workoutIds_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
+    }
+    /**
+     * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+     * @param value The bytes of the workoutIds to add.
+     */
+    private void addWorkoutIdsBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      ensureWorkoutIdsIsMutable();
+      workoutIds_.add(value.toStringUtf8());
+    }
+
+    public static workout.v1.WorkoutOuterClass.ListHeartRatesResponse parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.ListHeartRatesResponse parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ListHeartRatesResponse parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.ListHeartRatesResponse parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ListHeartRatesResponse parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.ListHeartRatesResponse parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ListHeartRatesResponse parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.ListHeartRatesResponse parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ListHeartRatesResponse parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.ListHeartRatesResponse parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ListHeartRatesResponse parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.ListHeartRatesResponse parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.WorkoutOuterClass.ListHeartRatesResponse prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * <pre>
+     * The caller's workouts the server holds heart rate for (written to its
+     * files), from its index alone; on the phone (asked of its own file), its
+     * finished workouts with none kept yet, newest first.
+     * </pre>
+     *
+     * Protobuf type {@code workout.v1.ListHeartRatesResponse}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.WorkoutOuterClass.ListHeartRatesResponse, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.ListHeartRatesResponse)
+        workout.v1.WorkoutOuterClass.ListHeartRatesResponseOrBuilder {
+      // Construct using workout.v1.WorkoutOuterClass.ListHeartRatesResponse.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      /**
+       * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+       * @return A list containing the workoutIds.
+       */
+      @java.lang.Override
+      public java.util.List<java.lang.String>
+          getWorkoutIdsList() {
+        return java.util.Collections.unmodifiableList(
+            instance.getWorkoutIdsList());
+      }
+      /**
+       * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+       * @return The count of workoutIds.
+       */
+      @java.lang.Override
+      public int getWorkoutIdsCount() {
+        return instance.getWorkoutIdsCount();
+      }
+      /**
+       * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+       * @param index The index of the element to return.
+       * @return The workoutIds at the given index.
+       */
+      @java.lang.Override
+      public java.lang.String getWorkoutIds(int index) {
+        return instance.getWorkoutIds(index);
+      }
+      /**
+       * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+       * @param index The index of the value to return.
+       * @return The bytes of the workoutIds at the given index.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getWorkoutIdsBytes(int index) {
+        return instance.getWorkoutIdsBytes(index);
+      }
+      /**
+       * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+       * @param index The index to set the value at.
+       * @param value The workoutIds to set.
+       * @return This builder for chaining.
+       */
+      public Builder setWorkoutIds(
+          int index, java.lang.String value) {
+        copyOnWrite();
+        instance.setWorkoutIds(index, value);
+        return this;
+      }
+      /**
+       * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+       * @param value The workoutIds to add.
+       * @return This builder for chaining.
+       */
+      public Builder addWorkoutIds(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.addWorkoutIds(value);
+        return this;
+      }
+      /**
+       * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+       * @param values The workoutIds to add.
+       * @return This builder for chaining.
+       */
+      public Builder addAllWorkoutIds(
+          java.lang.Iterable<java.lang.String> values) {
+        copyOnWrite();
+        instance.addAllWorkoutIds(values);
+        return this;
+      }
+      /**
+       * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearWorkoutIds() {
+        copyOnWrite();
+        instance.clearWorkoutIds();
+        return this;
+      }
+      /**
+       * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+       * @param value The bytes of the workoutIds to add.
+       * @return This builder for chaining.
+       */
+      public Builder addWorkoutIdsBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.addWorkoutIdsBytes(value);
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.ListHeartRatesResponse)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.WorkoutOuterClass.ListHeartRatesResponse();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = new java.lang.Object[] {
+              "workoutIds_",
+            };
+            java.lang.String info =
+                "\u0000\u0001\u0000\u0000\u0001\u0001\u0001\u0000\u0001\u0000\u0001\u021a";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.WorkoutOuterClass.ListHeartRatesResponse> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.WorkoutOuterClass.ListHeartRatesResponse.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.WorkoutOuterClass.ListHeartRatesResponse>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.ListHeartRatesResponse)
+    private static final workout.v1.WorkoutOuterClass.ListHeartRatesResponse DEFAULT_INSTANCE;
+    static {
+      ListHeartRatesResponse defaultInstance = new ListHeartRatesResponse();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        ListHeartRatesResponse.class, defaultInstance);
+    }
+
+    public static workout.v1.WorkoutOuterClass.ListHeartRatesResponse getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<ListHeartRatesResponse> PARSER;
+
+    public static com.google.protobuf.Parser<ListHeartRatesResponse> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
+  public interface GetHeartRatesRequestOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.GetHeartRatesRequest)
+      com.google.protobuf.MessageLiteOrBuilder {
+
+    /**
+     * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+     * @return A list containing the workoutIds.
+     */
+    java.util.List<java.lang.String>
+        getWorkoutIdsList();
+    /**
+     * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+     * @return The count of workoutIds.
+     */
+    int getWorkoutIdsCount();
+    /**
+     * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+     * @param index The index of the element to return.
+     * @return The workoutIds at the given index.
+     */
+    java.lang.String getWorkoutIds(int index);
+    /**
+     * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+     * @param index The index of the element to return.
+     * @return The workoutIds at the given index.
+     */
+    com.google.protobuf.ByteString
+        getWorkoutIdsBytes(int index);
+  }
+  /**
+   * <pre>
+   * At most 50 workouts a call.
+   * </pre>
+   *
+   * Protobuf type {@code workout.v1.GetHeartRatesRequest}
+   */
+  public  static final class GetHeartRatesRequest extends
+      com.google.protobuf.GeneratedMessageLite<
+          GetHeartRatesRequest, GetHeartRatesRequest.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.GetHeartRatesRequest)
+      GetHeartRatesRequestOrBuilder {
+    private GetHeartRatesRequest() {
+      workoutIds_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
+    }
+    public static final int WORKOUT_IDS_FIELD_NUMBER = 1;
+    private com.google.protobuf.Internal.ProtobufList<java.lang.String> workoutIds_;
+    /**
+     * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+     * @return A list containing the workoutIds.
+     */
+    @java.lang.Override
+    public java.util.List<java.lang.String> getWorkoutIdsList() {
+      return workoutIds_;
+    }
+    /**
+     * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+     * @return The count of workoutIds.
+     */
+    @java.lang.Override
+    public int getWorkoutIdsCount() {
+      return workoutIds_.size();
+    }
+    /**
+     * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+     * @param index The index of the element to return.
+     * @return The workoutIds at the given index.
+     */
+    @java.lang.Override
+    public java.lang.String getWorkoutIds(int index) {
+      return workoutIds_.get(index);
+    }
+    /**
+     * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+     * @param index The index of the value to return.
+     * @return The bytes of the workoutIds at the given index.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getWorkoutIdsBytes(int index) {
+      return com.google.protobuf.ByteString.copyFromUtf8(
+          workoutIds_.get(index));
+    }
+    private void ensureWorkoutIdsIsMutable() {
+      com.google.protobuf.Internal.ProtobufList<java.lang.String> tmp =
+          workoutIds_;  if (!tmp.isModifiable()) {
+        workoutIds_ =
+            com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+       }
+    }
+    /**
+     * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+     * @param index The index to set the value at.
+     * @param value The workoutIds to set.
+     */
+    private void setWorkoutIds(
+        int index, java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  ensureWorkoutIdsIsMutable();
+      workoutIds_.set(index, value);
+    }
+    /**
+     * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+     * @param value The workoutIds to add.
+     */
+    private void addWorkoutIds(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  ensureWorkoutIdsIsMutable();
+      workoutIds_.add(value);
+    }
+    /**
+     * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+     * @param values The workoutIds to add.
+     */
+    private void addAllWorkoutIds(
+        java.lang.Iterable<java.lang.String> values) {
+      ensureWorkoutIdsIsMutable();
+      com.google.protobuf.AbstractMessageLite.addAll(
+          values, workoutIds_);
+    }
+    /**
+     * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+     */
+    private void clearWorkoutIds() {
+      workoutIds_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
+    }
+    /**
+     * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+     * @param value The bytes of the workoutIds to add.
+     */
+    private void addWorkoutIdsBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      ensureWorkoutIdsIsMutable();
+      workoutIds_.add(value.toStringUtf8());
+    }
+
+    public static workout.v1.WorkoutOuterClass.GetHeartRatesRequest parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.GetHeartRatesRequest parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.GetHeartRatesRequest parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.GetHeartRatesRequest parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.GetHeartRatesRequest parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.GetHeartRatesRequest parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.GetHeartRatesRequest parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.GetHeartRatesRequest parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.GetHeartRatesRequest parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.GetHeartRatesRequest parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.GetHeartRatesRequest parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.GetHeartRatesRequest parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.WorkoutOuterClass.GetHeartRatesRequest prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * <pre>
+     * At most 50 workouts a call.
+     * </pre>
+     *
+     * Protobuf type {@code workout.v1.GetHeartRatesRequest}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.WorkoutOuterClass.GetHeartRatesRequest, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.GetHeartRatesRequest)
+        workout.v1.WorkoutOuterClass.GetHeartRatesRequestOrBuilder {
+      // Construct using workout.v1.WorkoutOuterClass.GetHeartRatesRequest.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      /**
+       * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+       * @return A list containing the workoutIds.
+       */
+      @java.lang.Override
+      public java.util.List<java.lang.String>
+          getWorkoutIdsList() {
+        return java.util.Collections.unmodifiableList(
+            instance.getWorkoutIdsList());
+      }
+      /**
+       * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+       * @return The count of workoutIds.
+       */
+      @java.lang.Override
+      public int getWorkoutIdsCount() {
+        return instance.getWorkoutIdsCount();
+      }
+      /**
+       * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+       * @param index The index of the element to return.
+       * @return The workoutIds at the given index.
+       */
+      @java.lang.Override
+      public java.lang.String getWorkoutIds(int index) {
+        return instance.getWorkoutIds(index);
+      }
+      /**
+       * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+       * @param index The index of the value to return.
+       * @return The bytes of the workoutIds at the given index.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getWorkoutIdsBytes(int index) {
+        return instance.getWorkoutIdsBytes(index);
+      }
+      /**
+       * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+       * @param index The index to set the value at.
+       * @param value The workoutIds to set.
+       * @return This builder for chaining.
+       */
+      public Builder setWorkoutIds(
+          int index, java.lang.String value) {
+        copyOnWrite();
+        instance.setWorkoutIds(index, value);
+        return this;
+      }
+      /**
+       * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+       * @param value The workoutIds to add.
+       * @return This builder for chaining.
+       */
+      public Builder addWorkoutIds(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.addWorkoutIds(value);
+        return this;
+      }
+      /**
+       * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+       * @param values The workoutIds to add.
+       * @return This builder for chaining.
+       */
+      public Builder addAllWorkoutIds(
+          java.lang.Iterable<java.lang.String> values) {
+        copyOnWrite();
+        instance.addAllWorkoutIds(values);
+        return this;
+      }
+      /**
+       * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearWorkoutIds() {
+        copyOnWrite();
+        instance.clearWorkoutIds();
+        return this;
+      }
+      /**
+       * <code>repeated string workout_ids = 1 [json_name = "workoutIds"];</code>
+       * @param value The bytes of the workoutIds to add.
+       * @return This builder for chaining.
+       */
+      public Builder addWorkoutIdsBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.addWorkoutIdsBytes(value);
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.GetHeartRatesRequest)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.WorkoutOuterClass.GetHeartRatesRequest();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = new java.lang.Object[] {
+              "workoutIds_",
+            };
+            java.lang.String info =
+                "\u0000\u0001\u0000\u0000\u0001\u0001\u0001\u0000\u0001\u0000\u0001\u021a";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.WorkoutOuterClass.GetHeartRatesRequest> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.WorkoutOuterClass.GetHeartRatesRequest.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.WorkoutOuterClass.GetHeartRatesRequest>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.GetHeartRatesRequest)
+    private static final workout.v1.WorkoutOuterClass.GetHeartRatesRequest DEFAULT_INSTANCE;
+    static {
+      GetHeartRatesRequest defaultInstance = new GetHeartRatesRequest();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        GetHeartRatesRequest.class, defaultInstance);
+    }
+
+    public static workout.v1.WorkoutOuterClass.GetHeartRatesRequest getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<GetHeartRatesRequest> PARSER;
+
+    public static com.google.protobuf.Parser<GetHeartRatesRequest> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
+  public interface GetHeartRatesResponseOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.GetHeartRatesResponse)
+      com.google.protobuf.MessageLiteOrBuilder {
+
+    /**
+     * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+     */
+    java.util.List<workout.v1.WorkoutOuterClass.RecordedHeartRate> 
+        getHeartRatesList();
+    /**
+     * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+     */
+    workout.v1.WorkoutOuterClass.RecordedHeartRate getHeartRates(int index);
+    /**
+     * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+     */
+    int getHeartRatesCount();
+  }
+  /**
+   * <pre>
+   * Those of the asked the server holds heart rate for.
+   * </pre>
+   *
+   * Protobuf type {@code workout.v1.GetHeartRatesResponse}
+   */
+  public  static final class GetHeartRatesResponse extends
+      com.google.protobuf.GeneratedMessageLite<
+          GetHeartRatesResponse, GetHeartRatesResponse.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.GetHeartRatesResponse)
+      GetHeartRatesResponseOrBuilder {
+    private GetHeartRatesResponse() {
+      heartRates_ = emptyProtobufList();
+    }
+    public static final int HEART_RATES_FIELD_NUMBER = 1;
+    private com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.RecordedHeartRate> heartRates_;
+    /**
+     * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<workout.v1.WorkoutOuterClass.RecordedHeartRate> getHeartRatesList() {
+      return heartRates_;
+    }
+    /**
+     * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+     */
+    public java.util.List<? extends workout.v1.WorkoutOuterClass.RecordedHeartRateOrBuilder> 
+        getHeartRatesOrBuilderList() {
+      return heartRates_;
+    }
+    /**
+     * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+     */
+    @java.lang.Override
+    public int getHeartRatesCount() {
+      return heartRates_.size();
+    }
+    /**
+     * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+     */
+    @java.lang.Override
+    public workout.v1.WorkoutOuterClass.RecordedHeartRate getHeartRates(int index) {
+      return heartRates_.get(index);
+    }
+    /**
+     * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+     */
+    public workout.v1.WorkoutOuterClass.RecordedHeartRateOrBuilder getHeartRatesOrBuilder(
+        int index) {
+      return heartRates_.get(index);
+    }
+    private void ensureHeartRatesIsMutable() {
+      com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.RecordedHeartRate> tmp = heartRates_;
+      if (!tmp.isModifiable()) {
+        heartRates_ =
+            com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+       }
+    }
+
+    /**
+     * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+     */
+    private void setHeartRates(
+        int index, workout.v1.WorkoutOuterClass.RecordedHeartRate value) {
+      value.getClass();
+  ensureHeartRatesIsMutable();
+      heartRates_.set(index, value);
+    }
+    /**
+     * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+     */
+    private void addHeartRates(workout.v1.WorkoutOuterClass.RecordedHeartRate value) {
+      value.getClass();
+  ensureHeartRatesIsMutable();
+      heartRates_.add(value);
+    }
+    /**
+     * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+     */
+    private void addHeartRates(
+        int index, workout.v1.WorkoutOuterClass.RecordedHeartRate value) {
+      value.getClass();
+  ensureHeartRatesIsMutable();
+      heartRates_.add(index, value);
+    }
+    /**
+     * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+     */
+    private void addAllHeartRates(
+        java.lang.Iterable<? extends workout.v1.WorkoutOuterClass.RecordedHeartRate> values) {
+      ensureHeartRatesIsMutable();
+      com.google.protobuf.AbstractMessageLite.addAll(
+          values, heartRates_);
+    }
+    /**
+     * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+     */
+    private void clearHeartRates() {
+      heartRates_ = emptyProtobufList();
+    }
+    /**
+     * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+     */
+    private void removeHeartRates(int index) {
+      ensureHeartRatesIsMutable();
+      heartRates_.remove(index);
+    }
+
+    public static workout.v1.WorkoutOuterClass.GetHeartRatesResponse parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.GetHeartRatesResponse parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.GetHeartRatesResponse parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.GetHeartRatesResponse parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.GetHeartRatesResponse parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.GetHeartRatesResponse parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.GetHeartRatesResponse parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.GetHeartRatesResponse parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.GetHeartRatesResponse parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.GetHeartRatesResponse parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.GetHeartRatesResponse parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.GetHeartRatesResponse parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.WorkoutOuterClass.GetHeartRatesResponse prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * <pre>
+     * Those of the asked the server holds heart rate for.
+     * </pre>
+     *
+     * Protobuf type {@code workout.v1.GetHeartRatesResponse}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.WorkoutOuterClass.GetHeartRatesResponse, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.GetHeartRatesResponse)
+        workout.v1.WorkoutOuterClass.GetHeartRatesResponseOrBuilder {
+      // Construct using workout.v1.WorkoutOuterClass.GetHeartRatesResponse.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      /**
+       * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+       */
+      @java.lang.Override
+      public java.util.List<workout.v1.WorkoutOuterClass.RecordedHeartRate> getHeartRatesList() {
+        return java.util.Collections.unmodifiableList(
+            instance.getHeartRatesList());
+      }
+      /**
+       * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+       */
+      @java.lang.Override
+      public int getHeartRatesCount() {
+        return instance.getHeartRatesCount();
+      }/**
+       * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+       */
+      @java.lang.Override
+      public workout.v1.WorkoutOuterClass.RecordedHeartRate getHeartRates(int index) {
+        return instance.getHeartRates(index);
+      }
+      /**
+       * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+       */
+      public Builder setHeartRates(
+          int index, workout.v1.WorkoutOuterClass.RecordedHeartRate value) {
+        copyOnWrite();
+        instance.setHeartRates(index, value);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+       */
+      public Builder setHeartRates(
+          int index, workout.v1.WorkoutOuterClass.RecordedHeartRate.Builder builderForValue) {
+        copyOnWrite();
+        instance.setHeartRates(index,
+            builderForValue.build());
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+       */
+      public Builder addHeartRates(workout.v1.WorkoutOuterClass.RecordedHeartRate value) {
+        copyOnWrite();
+        instance.addHeartRates(value);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+       */
+      public Builder addHeartRates(
+          int index, workout.v1.WorkoutOuterClass.RecordedHeartRate value) {
+        copyOnWrite();
+        instance.addHeartRates(index, value);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+       */
+      public Builder addHeartRates(
+          workout.v1.WorkoutOuterClass.RecordedHeartRate.Builder builderForValue) {
+        copyOnWrite();
+        instance.addHeartRates(builderForValue.build());
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+       */
+      public Builder addHeartRates(
+          int index, workout.v1.WorkoutOuterClass.RecordedHeartRate.Builder builderForValue) {
+        copyOnWrite();
+        instance.addHeartRates(index,
+            builderForValue.build());
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+       */
+      public Builder addAllHeartRates(
+          java.lang.Iterable<? extends workout.v1.WorkoutOuterClass.RecordedHeartRate> values) {
+        copyOnWrite();
+        instance.addAllHeartRates(values);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+       */
+      public Builder clearHeartRates() {
+        copyOnWrite();
+        instance.clearHeartRates();
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+       */
+      public Builder removeHeartRates(int index) {
+        copyOnWrite();
+        instance.removeHeartRates(index);
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.GetHeartRatesResponse)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.WorkoutOuterClass.GetHeartRatesResponse();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = new java.lang.Object[] {
+              "heartRates_",
+              workout.v1.WorkoutOuterClass.RecordedHeartRate.class,
+            };
+            java.lang.String info =
+                "\u0000\u0001\u0000\u0000\u0001\u0001\u0001\u0000\u0001\u0000\u0001\u001b";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.WorkoutOuterClass.GetHeartRatesResponse> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.WorkoutOuterClass.GetHeartRatesResponse.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.WorkoutOuterClass.GetHeartRatesResponse>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.GetHeartRatesResponse)
+    private static final workout.v1.WorkoutOuterClass.GetHeartRatesResponse DEFAULT_INSTANCE;
+    static {
+      GetHeartRatesResponse defaultInstance = new GetHeartRatesResponse();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        GetHeartRatesResponse.class, defaultInstance);
+    }
+
+    public static workout.v1.WorkoutOuterClass.GetHeartRatesResponse getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<GetHeartRatesResponse> PARSER;
+
+    public static com.google.protobuf.Parser<GetHeartRatesResponse> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
+  public interface KeepHeartRatesRequestOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.KeepHeartRatesRequest)
+      com.google.protobuf.MessageLiteOrBuilder {
+
+    /**
+     * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+     */
+    java.util.List<workout.v1.WorkoutOuterClass.RecordedHeartRate> 
+        getHeartRatesList();
+    /**
+     * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+     */
+    workout.v1.WorkoutOuterClass.RecordedHeartRate getHeartRates(int index);
+    /**
+     * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+     */
+    int getHeartRatesCount();
+
+    /**
+     * <code>repeated string none = 2 [json_name = "none"];</code>
+     * @return A list containing the none.
+     */
+    java.util.List<java.lang.String>
+        getNoneList();
+    /**
+     * <code>repeated string none = 2 [json_name = "none"];</code>
+     * @return The count of none.
+     */
+    int getNoneCount();
+    /**
+     * <code>repeated string none = 2 [json_name = "none"];</code>
+     * @param index The index of the element to return.
+     * @return The none at the given index.
+     */
+    java.lang.String getNone(int index);
+    /**
+     * <code>repeated string none = 2 [json_name = "none"];</code>
+     * @param index The index of the element to return.
+     * @return The none at the given index.
+     */
+    com.google.protobuf.ByteString
+        getNoneBytes(int index);
+  }
+  /**
+   * <pre>
+   * The phone keeping heart rate the server sent (asked of its own file):
+   * `heart_rates` as recorded, and `none`: workouts the server holds none for.
+   * </pre>
+   *
+   * Protobuf type {@code workout.v1.KeepHeartRatesRequest}
+   */
+  public  static final class KeepHeartRatesRequest extends
+      com.google.protobuf.GeneratedMessageLite<
+          KeepHeartRatesRequest, KeepHeartRatesRequest.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.KeepHeartRatesRequest)
+      KeepHeartRatesRequestOrBuilder {
+    private KeepHeartRatesRequest() {
+      heartRates_ = emptyProtobufList();
+      none_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
+    }
+    public static final int HEART_RATES_FIELD_NUMBER = 1;
+    private com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.RecordedHeartRate> heartRates_;
+    /**
+     * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<workout.v1.WorkoutOuterClass.RecordedHeartRate> getHeartRatesList() {
+      return heartRates_;
+    }
+    /**
+     * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+     */
+    public java.util.List<? extends workout.v1.WorkoutOuterClass.RecordedHeartRateOrBuilder> 
+        getHeartRatesOrBuilderList() {
+      return heartRates_;
+    }
+    /**
+     * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+     */
+    @java.lang.Override
+    public int getHeartRatesCount() {
+      return heartRates_.size();
+    }
+    /**
+     * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+     */
+    @java.lang.Override
+    public workout.v1.WorkoutOuterClass.RecordedHeartRate getHeartRates(int index) {
+      return heartRates_.get(index);
+    }
+    /**
+     * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+     */
+    public workout.v1.WorkoutOuterClass.RecordedHeartRateOrBuilder getHeartRatesOrBuilder(
+        int index) {
+      return heartRates_.get(index);
+    }
+    private void ensureHeartRatesIsMutable() {
+      com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.RecordedHeartRate> tmp = heartRates_;
+      if (!tmp.isModifiable()) {
+        heartRates_ =
+            com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+       }
+    }
+
+    /**
+     * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+     */
+    private void setHeartRates(
+        int index, workout.v1.WorkoutOuterClass.RecordedHeartRate value) {
+      value.getClass();
+  ensureHeartRatesIsMutable();
+      heartRates_.set(index, value);
+    }
+    /**
+     * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+     */
+    private void addHeartRates(workout.v1.WorkoutOuterClass.RecordedHeartRate value) {
+      value.getClass();
+  ensureHeartRatesIsMutable();
+      heartRates_.add(value);
+    }
+    /**
+     * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+     */
+    private void addHeartRates(
+        int index, workout.v1.WorkoutOuterClass.RecordedHeartRate value) {
+      value.getClass();
+  ensureHeartRatesIsMutable();
+      heartRates_.add(index, value);
+    }
+    /**
+     * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+     */
+    private void addAllHeartRates(
+        java.lang.Iterable<? extends workout.v1.WorkoutOuterClass.RecordedHeartRate> values) {
+      ensureHeartRatesIsMutable();
+      com.google.protobuf.AbstractMessageLite.addAll(
+          values, heartRates_);
+    }
+    /**
+     * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+     */
+    private void clearHeartRates() {
+      heartRates_ = emptyProtobufList();
+    }
+    /**
+     * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+     */
+    private void removeHeartRates(int index) {
+      ensureHeartRatesIsMutable();
+      heartRates_.remove(index);
+    }
+
+    public static final int NONE_FIELD_NUMBER = 2;
+    private com.google.protobuf.Internal.ProtobufList<java.lang.String> none_;
+    /**
+     * <code>repeated string none = 2 [json_name = "none"];</code>
+     * @return A list containing the none.
+     */
+    @java.lang.Override
+    public java.util.List<java.lang.String> getNoneList() {
+      return none_;
+    }
+    /**
+     * <code>repeated string none = 2 [json_name = "none"];</code>
+     * @return The count of none.
+     */
+    @java.lang.Override
+    public int getNoneCount() {
+      return none_.size();
+    }
+    /**
+     * <code>repeated string none = 2 [json_name = "none"];</code>
+     * @param index The index of the element to return.
+     * @return The none at the given index.
+     */
+    @java.lang.Override
+    public java.lang.String getNone(int index) {
+      return none_.get(index);
+    }
+    /**
+     * <code>repeated string none = 2 [json_name = "none"];</code>
+     * @param index The index of the value to return.
+     * @return The bytes of the none at the given index.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getNoneBytes(int index) {
+      return com.google.protobuf.ByteString.copyFromUtf8(
+          none_.get(index));
+    }
+    private void ensureNoneIsMutable() {
+      com.google.protobuf.Internal.ProtobufList<java.lang.String> tmp =
+          none_;  if (!tmp.isModifiable()) {
+        none_ =
+            com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+       }
+    }
+    /**
+     * <code>repeated string none = 2 [json_name = "none"];</code>
+     * @param index The index to set the value at.
+     * @param value The none to set.
+     */
+    private void setNone(
+        int index, java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  ensureNoneIsMutable();
+      none_.set(index, value);
+    }
+    /**
+     * <code>repeated string none = 2 [json_name = "none"];</code>
+     * @param value The none to add.
+     */
+    private void addNone(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  ensureNoneIsMutable();
+      none_.add(value);
+    }
+    /**
+     * <code>repeated string none = 2 [json_name = "none"];</code>
+     * @param values The none to add.
+     */
+    private void addAllNone(
+        java.lang.Iterable<java.lang.String> values) {
+      ensureNoneIsMutable();
+      com.google.protobuf.AbstractMessageLite.addAll(
+          values, none_);
+    }
+    /**
+     * <code>repeated string none = 2 [json_name = "none"];</code>
+     */
+    private void clearNone() {
+      none_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
+    }
+    /**
+     * <code>repeated string none = 2 [json_name = "none"];</code>
+     * @param value The bytes of the none to add.
+     */
+    private void addNoneBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      ensureNoneIsMutable();
+      none_.add(value.toStringUtf8());
+    }
+
+    public static workout.v1.WorkoutOuterClass.KeepHeartRatesRequest parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.KeepHeartRatesRequest parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.KeepHeartRatesRequest parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.KeepHeartRatesRequest parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.KeepHeartRatesRequest parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.KeepHeartRatesRequest parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.KeepHeartRatesRequest parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.KeepHeartRatesRequest parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.KeepHeartRatesRequest parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.KeepHeartRatesRequest parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.KeepHeartRatesRequest parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.KeepHeartRatesRequest parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.WorkoutOuterClass.KeepHeartRatesRequest prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * <pre>
+     * The phone keeping heart rate the server sent (asked of its own file):
+     * `heart_rates` as recorded, and `none`: workouts the server holds none for.
+     * </pre>
+     *
+     * Protobuf type {@code workout.v1.KeepHeartRatesRequest}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.WorkoutOuterClass.KeepHeartRatesRequest, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.KeepHeartRatesRequest)
+        workout.v1.WorkoutOuterClass.KeepHeartRatesRequestOrBuilder {
+      // Construct using workout.v1.WorkoutOuterClass.KeepHeartRatesRequest.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      /**
+       * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+       */
+      @java.lang.Override
+      public java.util.List<workout.v1.WorkoutOuterClass.RecordedHeartRate> getHeartRatesList() {
+        return java.util.Collections.unmodifiableList(
+            instance.getHeartRatesList());
+      }
+      /**
+       * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+       */
+      @java.lang.Override
+      public int getHeartRatesCount() {
+        return instance.getHeartRatesCount();
+      }/**
+       * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+       */
+      @java.lang.Override
+      public workout.v1.WorkoutOuterClass.RecordedHeartRate getHeartRates(int index) {
+        return instance.getHeartRates(index);
+      }
+      /**
+       * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+       */
+      public Builder setHeartRates(
+          int index, workout.v1.WorkoutOuterClass.RecordedHeartRate value) {
+        copyOnWrite();
+        instance.setHeartRates(index, value);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+       */
+      public Builder setHeartRates(
+          int index, workout.v1.WorkoutOuterClass.RecordedHeartRate.Builder builderForValue) {
+        copyOnWrite();
+        instance.setHeartRates(index,
+            builderForValue.build());
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+       */
+      public Builder addHeartRates(workout.v1.WorkoutOuterClass.RecordedHeartRate value) {
+        copyOnWrite();
+        instance.addHeartRates(value);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+       */
+      public Builder addHeartRates(
+          int index, workout.v1.WorkoutOuterClass.RecordedHeartRate value) {
+        copyOnWrite();
+        instance.addHeartRates(index, value);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+       */
+      public Builder addHeartRates(
+          workout.v1.WorkoutOuterClass.RecordedHeartRate.Builder builderForValue) {
+        copyOnWrite();
+        instance.addHeartRates(builderForValue.build());
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+       */
+      public Builder addHeartRates(
+          int index, workout.v1.WorkoutOuterClass.RecordedHeartRate.Builder builderForValue) {
+        copyOnWrite();
+        instance.addHeartRates(index,
+            builderForValue.build());
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+       */
+      public Builder addAllHeartRates(
+          java.lang.Iterable<? extends workout.v1.WorkoutOuterClass.RecordedHeartRate> values) {
+        copyOnWrite();
+        instance.addAllHeartRates(values);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+       */
+      public Builder clearHeartRates() {
+        copyOnWrite();
+        instance.clearHeartRates();
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.RecordedHeartRate heart_rates = 1 [json_name = "heartRates"];</code>
+       */
+      public Builder removeHeartRates(int index) {
+        copyOnWrite();
+        instance.removeHeartRates(index);
+        return this;
+      }
+
+      /**
+       * <code>repeated string none = 2 [json_name = "none"];</code>
+       * @return A list containing the none.
+       */
+      @java.lang.Override
+      public java.util.List<java.lang.String>
+          getNoneList() {
+        return java.util.Collections.unmodifiableList(
+            instance.getNoneList());
+      }
+      /**
+       * <code>repeated string none = 2 [json_name = "none"];</code>
+       * @return The count of none.
+       */
+      @java.lang.Override
+      public int getNoneCount() {
+        return instance.getNoneCount();
+      }
+      /**
+       * <code>repeated string none = 2 [json_name = "none"];</code>
+       * @param index The index of the element to return.
+       * @return The none at the given index.
+       */
+      @java.lang.Override
+      public java.lang.String getNone(int index) {
+        return instance.getNone(index);
+      }
+      /**
+       * <code>repeated string none = 2 [json_name = "none"];</code>
+       * @param index The index of the value to return.
+       * @return The bytes of the none at the given index.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getNoneBytes(int index) {
+        return instance.getNoneBytes(index);
+      }
+      /**
+       * <code>repeated string none = 2 [json_name = "none"];</code>
+       * @param index The index to set the value at.
+       * @param value The none to set.
+       * @return This builder for chaining.
+       */
+      public Builder setNone(
+          int index, java.lang.String value) {
+        copyOnWrite();
+        instance.setNone(index, value);
+        return this;
+      }
+      /**
+       * <code>repeated string none = 2 [json_name = "none"];</code>
+       * @param value The none to add.
+       * @return This builder for chaining.
+       */
+      public Builder addNone(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.addNone(value);
+        return this;
+      }
+      /**
+       * <code>repeated string none = 2 [json_name = "none"];</code>
+       * @param values The none to add.
+       * @return This builder for chaining.
+       */
+      public Builder addAllNone(
+          java.lang.Iterable<java.lang.String> values) {
+        copyOnWrite();
+        instance.addAllNone(values);
+        return this;
+      }
+      /**
+       * <code>repeated string none = 2 [json_name = "none"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearNone() {
+        copyOnWrite();
+        instance.clearNone();
+        return this;
+      }
+      /**
+       * <code>repeated string none = 2 [json_name = "none"];</code>
+       * @param value The bytes of the none to add.
+       * @return This builder for chaining.
+       */
+      public Builder addNoneBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.addNoneBytes(value);
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.KeepHeartRatesRequest)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.WorkoutOuterClass.KeepHeartRatesRequest();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = new java.lang.Object[] {
+              "heartRates_",
+              workout.v1.WorkoutOuterClass.RecordedHeartRate.class,
+              "none_",
+            };
+            java.lang.String info =
+                "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0002\u0000\u0001\u001b\u0002\u021a" +
+                "";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.WorkoutOuterClass.KeepHeartRatesRequest> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.WorkoutOuterClass.KeepHeartRatesRequest.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.WorkoutOuterClass.KeepHeartRatesRequest>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.KeepHeartRatesRequest)
+    private static final workout.v1.WorkoutOuterClass.KeepHeartRatesRequest DEFAULT_INSTANCE;
+    static {
+      KeepHeartRatesRequest defaultInstance = new KeepHeartRatesRequest();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        KeepHeartRatesRequest.class, defaultInstance);
+    }
+
+    public static workout.v1.WorkoutOuterClass.KeepHeartRatesRequest getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<KeepHeartRatesRequest> PARSER;
+
+    public static com.google.protobuf.Parser<KeepHeartRatesRequest> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
+  public interface KeepHeartRatesResponseOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.KeepHeartRatesResponse)
+      com.google.protobuf.MessageLiteOrBuilder {
+  }
+  /**
+   * Protobuf type {@code workout.v1.KeepHeartRatesResponse}
+   */
+  public  static final class KeepHeartRatesResponse extends
+      com.google.protobuf.GeneratedMessageLite<
+          KeepHeartRatesResponse, KeepHeartRatesResponse.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.KeepHeartRatesResponse)
+      KeepHeartRatesResponseOrBuilder {
+    private KeepHeartRatesResponse() {
+    }
+    public static workout.v1.WorkoutOuterClass.KeepHeartRatesResponse parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.KeepHeartRatesResponse parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.KeepHeartRatesResponse parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.KeepHeartRatesResponse parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.KeepHeartRatesResponse parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.KeepHeartRatesResponse parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.KeepHeartRatesResponse parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.KeepHeartRatesResponse parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.KeepHeartRatesResponse parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.KeepHeartRatesResponse parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.KeepHeartRatesResponse parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.KeepHeartRatesResponse parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.WorkoutOuterClass.KeepHeartRatesResponse prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * Protobuf type {@code workout.v1.KeepHeartRatesResponse}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.WorkoutOuterClass.KeepHeartRatesResponse, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.KeepHeartRatesResponse)
+        workout.v1.WorkoutOuterClass.KeepHeartRatesResponseOrBuilder {
+      // Construct using workout.v1.WorkoutOuterClass.KeepHeartRatesResponse.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.KeepHeartRatesResponse)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.WorkoutOuterClass.KeepHeartRatesResponse();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = null;java.lang.String info =
+                "\u0000\u0000";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.WorkoutOuterClass.KeepHeartRatesResponse> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.WorkoutOuterClass.KeepHeartRatesResponse.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.WorkoutOuterClass.KeepHeartRatesResponse>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.KeepHeartRatesResponse)
+    private static final workout.v1.WorkoutOuterClass.KeepHeartRatesResponse DEFAULT_INSTANCE;
+    static {
+      KeepHeartRatesResponse defaultInstance = new KeepHeartRatesResponse();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        KeepHeartRatesResponse.class, defaultInstance);
+    }
+
+    public static workout.v1.WorkoutOuterClass.KeepHeartRatesResponse getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<KeepHeartRatesResponse> PARSER;
+
+    public static com.google.protobuf.Parser<KeepHeartRatesResponse> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
   public interface GetWorkoutFileRequestOrBuilder extends
       // @@protoc_insertion_point(interface_extends:workout.v1.GetWorkoutFileRequest)
       com.google.protobuf.MessageLiteOrBuilder {

@@ -5,6 +5,7 @@ library;
 
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:schlift/gen/workout/v1/group.pb.dart';
 import 'package:schlift/gen/workout/v1/wearable.pb.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/logic/heart_rate.dart';
@@ -154,5 +155,45 @@ void main() {
       final loaded = await loadCompletedWorkout(h.service, workoutId);
       expect(loaded.heartRate.map((s) => s.bpm), [104]);
     });
+  });
+
+  test(
+    'a workout ended with readings keeps them, and is not asked for',
+    () async {
+      h.provider.ingestWearHeartRateBatch(batch('a', [10, 30]));
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      await h.provider.endWorkout(fireEndedCallback: false);
+      expect(
+        await h.service.workoutsWithoutHeartRate(),
+        isNot(contains(workoutId)),
+      );
+      final loaded = await loadCompletedWorkout(h.service, workoutId);
+      expect(loaded.heartRate.length, 2);
+    },
+  );
+
+  test('a workout ended without readings is asked for until kept', () async {
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    await h.provider.endWorkout(fireEndedCallback: false);
+    expect(await h.service.workoutsWithoutHeartRate(), contains(workoutId));
+    // Just ended: too soon for the server's "none" to be the last word.
+    await h.service.keepHeartRates(none: [workoutId]);
+    expect(await h.service.workoutsWithoutHeartRate(), contains(workoutId));
+  });
+
+  test('rosters are kept, one the server left out as nobody', () async {
+    await h.service.keepSessionRosters(
+      ['s1', 's2'],
+      [
+        SessionRoster(
+          sessionId: 's1',
+          partners: [User(name: 'Sam')],
+        ),
+      ],
+    );
+    final kept = await h.service.keptSessionRosters(['s1', 's2', 's3']);
+    expect(kept.map((r) => r.sessionId), ['s1', 's2']);
+    expect(kept.first.partners.single.name, 'Sam');
+    expect(kept.last.partners, isEmpty);
   });
 }

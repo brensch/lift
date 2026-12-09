@@ -2,6 +2,7 @@ import 'package:protobuf/protobuf.dart' show GeneratedMessage;
 import 'package:fixnum/fixnum.dart';
 
 import '../gen/workout/v1/account.pb.dart';
+import '../gen/workout/v1/group.pb.dart';
 import '../gen/workout/v1/settings.pb.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import '../logic/exercises.dart';
@@ -122,6 +123,46 @@ class WorkoutServiceWrapper {
       ..samples.addAll(samples),
     AppendWorkoutHeartRateResponse.fromBuffer,
   );
+
+  /// The finished workouts this phone keeps no heart rate for (not even
+  /// "none"), newest first: what to ask the server for.
+  Future<List<String>> workoutsWithoutHeartRate() async => (await _call(
+    'ListHeartRates',
+    ListHeartRatesRequest(),
+    ListHeartRatesResponse.fromBuffer,
+  )).workoutIds;
+
+  /// Heart rate the server sent, kept on this phone; and [none], the
+  /// workouts it holds none for.
+  Future<void> keepHeartRates({
+    Iterable<RecordedHeartRate> heartRates = const [],
+    Iterable<String> none = const [],
+  }) => _call(
+    'KeepHeartRates',
+    KeepHeartRatesRequest(heartRates: heartRates, none: none),
+    KeepHeartRatesResponse.fromBuffer,
+  );
+
+  /// The server's rosters of [sessionIds], kept on this phone (one it left
+  /// out as nobody).
+  Future<void> keepSessionRosters(
+    Iterable<String> sessionIds,
+    Iterable<SessionRoster> rosters,
+  ) => _call(
+    'KeepSessionRosters',
+    KeepSessionRostersRequest(sessionIds: sessionIds, rosters: rosters),
+    KeepSessionRostersResponse.fromBuffer,
+  );
+
+  /// The rosters this phone keeps of [sessionIds]; one not kept is left
+  /// out.
+  Future<List<SessionRoster>> keptSessionRosters(
+    Iterable<String> sessionIds,
+  ) async => (await _call(
+    'KeptSessionRosters',
+    GetSessionRostersRequest(sessionIds: sessionIds),
+    GetSessionRostersResponse.fromBuffer,
+  )).rosters;
 
   Future<List<WorkoutHeartRatePoint>> getWorkoutHeartRate(
     String workoutId,

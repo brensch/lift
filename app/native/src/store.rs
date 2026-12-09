@@ -6,18 +6,29 @@
 //! the placed events folded on, then the pending applied on top. The server
 //! keeps every event; this file keeps the account. The readable tables
 //! (`schlift_core::projection`) are written only into an export.
+//!
+//! Heart rate is kept apart from the account, as the server keeps it
+//! (`workout_heart_rate`): the account is folded without it, so a base from
+//! the server (which never holds it) loses nothing, and the account in
+//! memory stays small. Who trained in a session is the server's; the file
+//! keeps what it last said (`session_roster`), so a past workout opens with
+//! it.
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
+use std::sync::Arc;
 
 use prost::Message;
 use rusqlite::{params, Connection, OptionalExtension};
 use schlift_core::account::Account;
 use schlift_core::api::{self, Call};
-use schlift_core::events::{Event, Fact};
+use schlift_core::events::{Event, Fact, HeartRateRecorded};
 use schlift_core::pb::{
-    AppendWorkoutHeartRateRequest, AppendWorkoutHeartRateResponse, GetWorkoutHeartRateRequest,
-    GetWorkoutHeartRateResponse, WorkoutHeartRatePoint,
+    AppendWorkoutHeartRateRequest, AppendWorkoutHeartRateResponse, GetSessionRostersRequest,
+    GetSessionRostersResponse, GetWorkoutFileRequest, GetWorkoutHeartRateRequest,
+    GetWorkoutHeartRateResponse, KeepHeartRatesRequest, KeepHeartRatesResponse,
+    KeepSessionRostersRequest, KeepSessionRostersResponse, ListHeartRatesResponse, SessionRoster,
+    WorkoutHeartRatePoint,
 };
 use schlift_core::projection::{
     account_export_statements, Statement, Value, ACCOUNT_SCHEMA, READABLE_TABLES, WORKOUT_SCHEMA,
@@ -65,6 +76,23 @@ CREATE TABLE IF NOT EXISTS heart_rate (
     bpm REAL NOT NULL,
     PRIMARY KEY (workout_id, sampled_at_ms)
 ) WITHOUT ROWID;
+
+-- Each finished workout's heart rate as last recorded (HeartRateRecorded's
+-- start and packed readings), from its events, an import, or the server
+-- filling in what a base from it left out. An empty `packed`: the server
+-- holds none, so it isn't asked again.
+CREATE TABLE IF NOT EXISTS workout_heart_rate (
+    workout_id TEXT PRIMARY KEY,
+    start_ms INTEGER NOT NULL,
+    packed TEXT NOT NULL
+) WITHOUT ROWID;
+
+-- Who else was in each session, as the server last said
+-- (`SessionRoster`, encoded; no partners for one the server didn't name).
+CREATE TABLE IF NOT EXISTS session_roster (
+    session_id TEXT PRIMARY KEY,
+    roster BLOB NOT NULL
+) WITHOUT ROWID;
 "#;
 
 /// What `PRAGMA user_version` says a file is: 1.0's (4). A file from before
@@ -86,9 +114,10 @@ fn storage(error: impl std::fmt::Display) -> String {
     format!("storage: {error}")
 }
 
-/// A file from before 1.0 (or a new one): who it's for, and its events
-/// not yet sent, moved to 1.0; everything else (the base, what was placed,
-/// heart rate heard) goes, and the server sends the account again.
+/// A file from before 1.0 (or a new one): who it's for, its events not yet
+/// sent, moved to 1.0, and the heart rate it keeps (the server sends the
+/// account again, never with that); everything else (the base, what was
+/// placed, heart rate heard) goes.
 fn before_1_0(conn: &mut Connection) -> StoreResult<()> {
     let has = |table: &str| -> StoreResult<bool> {
         conn.query_row(
@@ -101,6 +130,19 @@ fn before_1_0(conn: &mut Connection) -> StoreResult<()> {
         .map_err(storage)
     };
     let (has_pending, has_meta) = (has("pending")?, has("meta")?);
+    let heart_rate: Vec<(String, i64, String)> = if has("workout_heart_rate")? {
+        let mut query = conn
+            .prepare("SELECT workout_id, start_ms, packed FROM workout_heart_rate")
+            .map_err(storage)?;
+        let rows = query
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+            .map_err(storage)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(storage)?;
+        rows
+    } else {
+        Vec::new()
+    };
     let waiting: Vec<serde_json::Value> = if has_pending {
         let mut query = conn
             .prepare("SELECT event FROM pending ORDER BY n")
@@ -151,6 +193,13 @@ fn before_1_0(conn: &mut Connection) -> StoreResult<()> {
     for (key, value) in kept {
         tx.execute("INSERT INTO meta (key, value) VALUES (?, ?)", [key, value])
             .map_err(storage)?;
+    }
+    for (workout_id, start_ms, packed) in &heart_rate {
+        tx.execute(
+            "INSERT INTO workout_heart_rate (workout_id, start_ms, packed) VALUES (?, ?, ?)",
+            params![workout_id, start_ms, packed],
+        )
+        .map_err(storage)?;
     }
     for event in waiting.iter().filter_map(schlift_core::rewrite::event) {
         let json = serde_json::to_string(&Event {
@@ -278,10 +327,44 @@ impl Store {
                 }
             },
         };
-        // A base from the server leaves heart rate out; what this phone
-        // records from here is folded in.
-        account.without_heart_rate = false;
-        for event in self.placed()? {
+        // Heart rate is kept apart, never folded in. A base this file wrote
+        // before held it in the account: it moves out to be kept, and the
+        // base is written again without it. A file's first open since also
+        // keeps what its placed and waiting events recorded.
+        account.without_heart_rate = true;
+        let moved = take_heart_rate(&mut account);
+        let first = self
+            .conn
+            .query_row(
+                "SELECT 1 FROM meta WHERE key = 'heart_rate_kept'",
+                [],
+                |_| Ok(()),
+            )
+            .optional()
+            .map_err(storage)?
+            .is_none();
+        let placed = self.placed()?;
+        if first || !moved.is_empty() {
+            let waiting = if first { self.pending()? } else { Vec::new() };
+            let tx = self.conn.transaction().map_err(storage)?;
+            for (workout_id, samples) in &moved {
+                keep_recorded(&tx, &HeartRateRecorded::new(workout_id, samples), false)?;
+            }
+            if first {
+                keep_heart_rate(&tx, &placed)?;
+                keep_heart_rate(&tx, &waiting)?;
+                tx.execute(
+                    "INSERT OR REPLACE INTO meta (key, value) VALUES ('heart_rate_kept', '1')",
+                    [],
+                )
+                .map_err(storage)?;
+            }
+            if !moved.is_empty() && !stale {
+                write_base(&tx, seq, &schlift_core::snapshot::snapshot(&account, seq))?;
+            }
+            tx.commit().map_err(storage)?;
+        }
+        for event in placed {
             account.replay(&event);
             seq = event.seq;
         }
@@ -343,16 +426,53 @@ impl Store {
                 self.gather_heart_rate(&req.workout_id, &req.samples)?;
                 return Ok(AppendWorkoutHeartRateResponse {}.encode_to_vec());
             }
+            // Kept apart from the account: what was recorded, then what is
+            // gathered still. The core's answer says the workout is there.
             "GetWorkoutHeartRate" => {
-                let mut response = GetWorkoutHeartRateResponse::decode(
-                    self.answer(method, request, now_ms)?.as_slice(),
-                )
-                .map_err(storage)?;
+                self.answer(method, request, now_ms)?;
                 let req = GetWorkoutHeartRateRequest::decode(request).map_err(storage)?;
-                response.samples.extend(self.gathered(&req.workout_id)?);
-                response.samples.sort_by_key(|s| s.sampled_at_ms);
-                response.samples.dedup_by_key(|s| s.sampled_at_ms);
-                return Ok(response.encode_to_vec());
+                let mut samples = self.kept_heart_rate(&req.workout_id)?;
+                samples.extend(self.gathered(&req.workout_id)?);
+                samples.sort_by_key(|s| s.sampled_at_ms);
+                samples.dedup_by_key(|s| s.sampled_at_ms);
+                return Ok(GetWorkoutHeartRateResponse { samples }.encode_to_vec());
+            }
+            // The file carries the workout's heart rate: the account with it
+            // put back, for this answer alone.
+            "GetWorkoutFile" => {
+                let req = GetWorkoutFileRequest::decode(request)
+                    .map_err(|e| format!("invalid_argument: bad GetWorkoutFile request: {e}"))?;
+                let mut account = self.account.clone();
+                self.put_heart_rate(&mut account, Some(&req.workout_id))?;
+                let mut call = Call::new(&mut account, now_ms, String::new());
+                return api::call(&mut call, method, request).map_err(core_error);
+            }
+            // This file's own, not the core's: heart rate and rosters the
+            // server holds, kept here.
+            "ListHeartRates" => {
+                return Ok(ListHeartRatesResponse {
+                    workout_ids: self.without_heart_rate()?,
+                }
+                .encode_to_vec());
+            }
+            "KeepHeartRates" => {
+                let req = KeepHeartRatesRequest::decode(request)
+                    .map_err(|e| format!("invalid_argument: bad KeepHeartRates request: {e}"))?;
+                self.keep_server_heart_rate(&req, now_ms)?;
+                return Ok(KeepHeartRatesResponse {}.encode_to_vec());
+            }
+            "KeepSessionRosters" => {
+                let req = KeepSessionRostersRequest::decode(request).map_err(|e| {
+                    format!("invalid_argument: bad KeepSessionRosters request: {e}")
+                })?;
+                self.keep_rosters(&req)?;
+                return Ok(KeepSessionRostersResponse {}.encode_to_vec());
+            }
+            "KeptSessionRosters" => {
+                let req = GetSessionRostersRequest::decode(request).map_err(|e| {
+                    format!("invalid_argument: bad KeptSessionRosters request: {e}")
+                })?;
+                return Ok(self.kept_rosters(&req.session_ids)?.encode_to_vec());
             }
             _ => {}
         }
@@ -375,14 +495,7 @@ impl Store {
                 if !events.is_empty() {
                     self.refold()?;
                 }
-                let code = match e {
-                    schlift_core::account::CoreError::InvalidArgument(_) => "invalid_argument",
-                    schlift_core::account::CoreError::NotFound(_) => "not_found",
-                    schlift_core::account::CoreError::FailedPrecondition(_) => {
-                        "failed_precondition"
-                    }
-                };
-                return Err(format!("{code}: {e}"));
+                return Err(core_error(e));
             }
         };
         if !events.is_empty() {
@@ -438,6 +551,157 @@ impl Store {
         rows.collect::<Result<_, _>>().map_err(storage)
     }
 
+    /// A workout's heart rate as kept (none, if none is), within its end:
+    /// an end moved earlier leaves the readings after it out, as the
+    /// account did when it held them.
+    fn kept_heart_rate(&self, workout_id: &str) -> StoreResult<Vec<WorkoutHeartRatePoint>> {
+        let row: Option<(i64, String)> = self
+            .conn
+            .prepare_cached("SELECT start_ms, packed FROM workout_heart_rate WHERE workout_id = ?")
+            .and_then(|mut query| {
+                query
+                    .query_row([workout_id], |r| Ok((r.get(0)?, r.get(1)?)))
+                    .optional()
+            })
+            .map_err(storage)?;
+        let Some((start_ms, packed)) = row else {
+            return Ok(Vec::new());
+        };
+        let recorded = HeartRateRecorded {
+            workout_id: workout_id.to_string(),
+            start_ms,
+            packed,
+        };
+        let end = self
+            .account
+            .workout(workout_id)
+            .map_or(0, |r| r.workout.ended_at_ms);
+        Ok(recorded
+            .samples()
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|s| end == 0 || s.sampled_at_ms <= end)
+            .collect())
+    }
+
+    /// `account` with the heart rate kept put back into its workouts (only
+    /// `workout_id`'s, if given): for an answer that carries it.
+    fn put_heart_rate(&self, account: &mut Account, workout_id: Option<&str>) -> StoreResult<()> {
+        for record in account.workouts.iter_mut() {
+            if workout_id.is_some_and(|id| id != record.workout.id) {
+                continue;
+            }
+            let samples = self.kept_heart_rate(&record.workout.id)?;
+            if !samples.is_empty() {
+                Arc::make_mut(record).heart_rate = samples;
+            }
+        }
+        Ok(())
+    }
+
+    /// The finished workouts with no heart rate kept (not even "none"),
+    /// newest first: what to ask the server for.
+    fn without_heart_rate(&self) -> StoreResult<Vec<String>> {
+        let kept: HashSet<String> = {
+            let mut query = self
+                .conn
+                .prepare_cached("SELECT workout_id FROM workout_heart_rate")
+                .map_err(storage)?;
+            let rows = query.query_map([], |r| r.get(0)).map_err(storage)?;
+            rows.collect::<Result<_, _>>().map_err(storage)?
+        };
+        Ok(self
+            .account
+            .workouts
+            .iter()
+            .rev()
+            .filter(|r| r.workout.ended_at_ms != 0 && !kept.contains(&r.workout.id))
+            .map(|r| r.workout.id.clone())
+            .collect())
+    }
+
+    /// Heart rate the server sent, kept where none is; and "none" for the
+    /// workouts it holds none for, once ended an hour (a workout's events
+    /// are on the server's disk well before; one more recent is asked
+    /// again).
+    fn keep_server_heart_rate(
+        &mut self,
+        req: &KeepHeartRatesRequest,
+        now_ms: i64,
+    ) -> StoreResult<()> {
+        const SETTLED_MS: i64 = 3_600_000;
+        let settled: Vec<&String> = req
+            .none
+            .iter()
+            .filter(|id| {
+                self.account.workout(id).is_some_and(|r| {
+                    r.workout.ended_at_ms != 0 && now_ms - r.workout.ended_at_ms > SETTLED_MS
+                })
+            })
+            .collect();
+        let tx = self.conn.transaction().map_err(storage)?;
+        for sent in &req.heart_rates {
+            let recorded = HeartRateRecorded {
+                workout_id: sent.workout_id.clone(),
+                start_ms: sent.start_ms,
+                packed: sent.packed.clone(),
+            };
+            keep_recorded(&tx, &recorded, false)?;
+        }
+        for workout_id in settled {
+            tx.execute(
+                "INSERT OR IGNORE INTO workout_heart_rate (workout_id, start_ms, packed)
+                 VALUES (?, 0, '')",
+                [workout_id],
+            )
+            .map_err(storage)?;
+        }
+        tx.commit().map_err(storage)
+    }
+
+    /// The rosters the server sent, kept: each asked session's, or none
+    /// for one it didn't name (the caller wasn't in it).
+    fn keep_rosters(&mut self, req: &KeepSessionRostersRequest) -> StoreResult<()> {
+        let tx = self.conn.transaction().map_err(storage)?;
+        for session_id in &req.session_ids {
+            let roster = req
+                .rosters
+                .iter()
+                .find(|r| &r.session_id == session_id)
+                .cloned()
+                .unwrap_or_else(|| SessionRoster {
+                    session_id: session_id.clone(),
+                    partners: Vec::new(),
+                });
+            tx.execute(
+                "INSERT OR REPLACE INTO session_roster (session_id, roster) VALUES (?, ?)",
+                params![session_id, roster.encode_to_vec()],
+            )
+            .map_err(storage)?;
+        }
+        tx.commit().map_err(storage)
+    }
+
+    /// The kept rosters of `session_ids`, in that order; one not kept is
+    /// left out.
+    fn kept_rosters(&self, session_ids: &[String]) -> StoreResult<GetSessionRostersResponse> {
+        let mut query = self
+            .conn
+            .prepare_cached("SELECT roster FROM session_roster WHERE session_id = ?")
+            .map_err(storage)?;
+        let mut rosters = Vec::new();
+        for session_id in session_ids {
+            let bytes: Option<Vec<u8>> = query
+                .query_row([session_id], |r| r.get(0))
+                .optional()
+                .map_err(storage)?;
+            if let Some(bytes) = bytes {
+                rosters.push(SessionRoster::decode(bytes.as_slice()).map_err(storage)?);
+            }
+        }
+        Ok(GetSessionRostersResponse { rosters })
+    }
+
     /// Each workout that has ended with heart rate gathered gets it
     /// recorded, whole (with any recorded before), as one event; what was
     /// gathered goes in the same transaction.
@@ -461,7 +725,8 @@ impl Store {
             if record.workout.ended_at_ms == 0 {
                 continue;
             }
-            let mut samples = record.heart_rate.clone();
+            // With what was recorded before: the event replaces it whole.
+            let mut samples = self.kept_heart_rate(&workout_id)?;
             samples.extend(self.gathered(&workout_id)?);
             let event_id = uuid::Uuid::new_v4().to_string();
             let mut call = Call::new(&mut self.account, now_ms, event_id);
@@ -653,6 +918,22 @@ impl Store {
                 .map_err(storage)?;
             rows.collect::<Result<_, _>>().map_err(storage)?
         };
+        // The heart rate it keeps apart (an export from before kept it in
+        // its base, which moves it out when it becomes this one's).
+        let kept_heart_rate: Vec<HeartRateRecorded> = conn
+            .prepare("SELECT workout_id, start_ms, packed FROM workout_heart_rate")
+            .and_then(|mut query| {
+                query
+                    .query_map([], |r| {
+                        Ok(HeartRateRecorded {
+                            workout_id: r.get(0)?,
+                            start_ms: r.get(1)?,
+                            packed: r.get(2)?,
+                        })
+                    })?
+                    .collect::<Result<Vec<_>, _>>()
+            })
+            .unwrap_or_default();
         // A phone holding nothing the server placed (its copy lost) takes
         // the export's places as they are: its base and placed, so they
         // aren't sent up again. A phone holding some keeps its own, and
@@ -715,6 +996,10 @@ impl Store {
                 params![last_id],
             )
             .map_err(storage)?;
+            keep_heart_rate(&tx, &kept)?;
+        }
+        for recorded in kept_heart_rate.iter().filter(|r| !r.packed.is_empty()) {
+            keep_recorded(&tx, recorded, false)?;
         }
         add_pending(&tx, &added)?;
         for (workout_id, sampled_at, bpm) in &heart_rate {
@@ -749,7 +1034,7 @@ impl Store {
             tx.execute("DELETE FROM placed", []).map_err(storage)?;
             write_last_id(&tx, "")?;
             tx.commit().map_err(storage)?;
-            self.confirmed = Account::default();
+            self.confirmed = Account::fold_without_heart_rate([]);
             self.confirmed_seq = 0;
             self.confirmed_id = String::new();
             self.stale = false;
@@ -781,6 +1066,7 @@ impl Store {
             tx.execute("DELETE FROM pending WHERE id = ?", [&event.id])
                 .map_err(storage)?;
         }
+        keep_heart_rate(&tx, &new)?;
         let last = new.last().map(|e| e.id.clone()).unwrap_or_default();
         write_last_id(&tx, &last)?;
         tx.commit().map_err(storage)?;
@@ -808,32 +1094,11 @@ impl Store {
         last_id: &str,
         placed_ids: &[String],
     ) -> StoreResult<()> {
+        // The server's account leaves heart rate out, as this file's does:
+        // what was recorded is kept apart, untouched by a base.
         let (mut account, _) = schlift_core::snapshot::restore(snapshot)
             .map_err(|e| format!("failed_precondition: the account doesn't read: {e}"))?;
-        account.without_heart_rate = false;
-        // The server's account leaves heart rate out: a workout's heart
-        // rate this phone recorded and the server holds already (its ack
-        // lost, the app closed straight after the end) would go with the
-        // event. Gathered again instead, it is recorded again, whole, on the
-        // next call, and shown meanwhile.
-        let letting_go: HashSet<&str> = placed_ids.iter().map(String::as_str).collect();
-        let heart_rate: Vec<(String, WorkoutHeartRatePoint)> = self
-            .pending()?
-            .into_iter()
-            .filter(|e| letting_go.contains(e.id.as_str()))
-            .filter_map(|e| match e.fact {
-                Fact::HeartRateRecorded(recorded) => {
-                    let samples = recorded.samples().unwrap_or_default();
-                    Some(
-                        samples
-                            .into_iter()
-                            .map(move |s| (recorded.workout_id.clone(), s)),
-                    )
-                }
-                _ => None,
-            })
-            .flatten()
-            .collect();
+        account.without_heart_rate = true;
         let tx = self.conn.transaction().map_err(storage)?;
         write_base(&tx, seq, snapshot)?;
         write_last_id(&tx, last_id)?;
@@ -841,13 +1106,6 @@ impl Store {
         for id in placed_ids {
             tx.execute("DELETE FROM pending WHERE id = ?", [id])
                 .map_err(storage)?;
-        }
-        for (workout_id, sample) in &heart_rate {
-            tx.execute(
-                "INSERT OR IGNORE INTO heart_rate (workout_id, sampled_at_ms, bpm) VALUES (?, ?, ?)",
-                params![workout_id, sample.sampled_at_ms, sample.bpm],
-            )
-            .map_err(storage)?;
         }
         tx.commit().map_err(storage)?;
         self.confirmed = account;
@@ -872,7 +1130,10 @@ impl Store {
         }
         tx.execute_batch(&format!("{WORKOUT_SCHEMA}{ACCOUNT_SCHEMA}"))
             .map_err(storage)?;
-        for statement in account_export_statements(&self.user_id, &self.account) {
+        // The readable tables show the heart rate kept apart.
+        let mut account = self.account.clone();
+        self.put_heart_rate(&mut account, None)?;
+        for statement in account_export_statements(&self.user_id, &account) {
             run(&tx, statement)?;
         }
         tx.commit().map_err(storage)
@@ -943,7 +1204,91 @@ fn add_pending(tx: &rusqlite::Transaction, events: &[Event]) -> StoreResult<()> 
             .and_then(|mut insert| insert.execute(params![event.id, json]))
             .map_err(storage)?;
     }
+    keep_heart_rate(tx, events)
+}
+
+/// A core error as the app shows it.
+fn core_error(e: schlift_core::account::CoreError) -> String {
+    let code = match e {
+        schlift_core::account::CoreError::InvalidArgument(_) => "invalid_argument",
+        schlift_core::account::CoreError::NotFound(_) => "not_found",
+        schlift_core::account::CoreError::FailedPrecondition(_) => "failed_precondition",
+    };
+    format!("{code}: {e}")
+}
+
+/// A workout's heart rate as recorded, kept: replacing what is (`replace`:
+/// it is the workout's latest), or only where none is or "none" is (an
+/// import's, a base's, the server's).
+fn keep_recorded(
+    tx: &rusqlite::Transaction,
+    recorded: &HeartRateRecorded,
+    replace: bool,
+) -> StoreResult<()> {
+    let sql = if replace {
+        "INSERT INTO workout_heart_rate (workout_id, start_ms, packed) VALUES (?, ?, ?)
+         ON CONFLICT (workout_id) DO UPDATE SET start_ms = excluded.start_ms,
+             packed = excluded.packed"
+    } else {
+        "INSERT INTO workout_heart_rate (workout_id, start_ms, packed) VALUES (?, ?, ?)
+         ON CONFLICT (workout_id) DO UPDATE SET start_ms = excluded.start_ms,
+             packed = excluded.packed
+         WHERE workout_heart_rate.packed = ''"
+    };
+    tx.prepare_cached(sql)
+        .and_then(|mut query| {
+            query.execute(params![
+                recorded.workout_id,
+                recorded.start_ms,
+                recorded.packed
+            ])
+        })
+        .map_err(storage)?;
     Ok(())
+}
+
+/// What `events` (placed or recorded here) say of the heart rate kept: a
+/// workout's recorded, an import's, a workout thrown away with its own.
+fn keep_heart_rate(tx: &rusqlite::Transaction, events: &[Event]) -> StoreResult<()> {
+    for event in events {
+        match &event.fact {
+            Fact::HeartRateRecorded(recorded) => keep_recorded(tx, recorded, true)?,
+            Fact::HistoryImported(imported) => {
+                for w in &imported.workouts {
+                    let Some(workout) = &w.workout else { continue };
+                    if !w.heart_rate.is_empty() {
+                        let recorded = HeartRateRecorded::new(&workout.id, &w.heart_rate);
+                        keep_recorded(tx, &recorded, false)?;
+                    }
+                }
+            }
+            Fact::WorkoutDiscarded(discarded) => {
+                tx.execute(
+                    "DELETE FROM workout_heart_rate WHERE workout_id = ?",
+                    [&discarded.workout_id],
+                )
+                .map_err(storage)?;
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+/// The heart rate `account` holds, taken out of it, by workout.
+fn take_heart_rate(account: &mut Account) -> Vec<(String, Vec<WorkoutHeartRatePoint>)> {
+    account
+        .workouts
+        .iter_mut()
+        .filter(|record| !record.heart_rate.is_empty())
+        .map(|record| {
+            let record = Arc::make_mut(record);
+            (
+                record.workout.id.clone(),
+                std::mem::take(&mut record.heart_rate),
+            )
+        })
+        .collect()
 }
 
 fn run(tx: &rusqlite::Transaction, statement: Statement) -> StoreResult<()> {
@@ -1124,8 +1469,11 @@ mod tests {
         assert!(!phone.receive(ours.clone()).unwrap());
         let history = [theirs, setting, ours].concat();
         assert_eq!(phone.placed().unwrap(), history);
-        assert_eq!(phone.account, Account::fold(&history));
-        assert_eq!(phone.confirmed_account(), &Account::fold(&history));
+        assert_eq!(phone.account, Account::fold_without_heart_rate(&history));
+        assert_eq!(
+            phone.confirmed_account(),
+            &Account::fold_without_heart_rate(&history)
+        );
     }
 
     #[test]
@@ -1143,7 +1491,7 @@ mod tests {
         drop(conn);
         let store = Store::open(&path, U1, "").unwrap();
         assert_eq!(store.confirmed().unwrap(), 0);
-        assert_eq!(store.account, Account::default());
+        assert_eq!(store.account, Account::fold_without_heart_rate([]));
         drop(store);
         // Opening again keeps what it has.
         let mut store = Store::open(&path, U1, "").unwrap();
@@ -1541,9 +1889,12 @@ mod tests {
         sync(&mut phone, &mut server);
         assert_eq!(server.len(), recorded, "each event once");
         for store in [&phone, &fresh] {
-            assert_eq!(store.confirmed_account(), &Account::fold(&server));
+            assert_eq!(
+                store.confirmed_account(),
+                &Account::fold_without_heart_rate(&server)
+            );
             assert!(store.pending().unwrap().is_empty());
-            assert_eq!(store.account, Account::fold(&server));
+            assert_eq!(store.account, Account::fold_without_heart_rate(&server));
         }
 
         // Another account's export brings in nothing.
@@ -1593,7 +1944,10 @@ mod tests {
             store.placed().unwrap().len() < FOLD_PLACED_AT as usize,
             "folded in and let go"
         );
-        assert_eq!(store.confirmed_account(), &Account::fold(&server));
+        assert_eq!(
+            store.confirmed_account(),
+            &Account::fold_without_heart_rate(&server)
+        );
         let account = store.account.clone();
         drop(store);
         let store = Store::open(&path, U1, "").unwrap();
@@ -1632,19 +1986,21 @@ mod tests {
             .unwrap();
         assert_eq!(phone.confirmed().unwrap(), server.len() as i64);
         assert_eq!(phone.pending_ids().unwrap(), vec![waiting[2].id.clone()]);
-        let mut shown = Account::fold(&server);
+        let mut shown = Account::fold_without_heart_rate(&server);
         shown.replay(&waiting[2]);
         assert_eq!(phone.account, shown);
         // The last goes up and comes back placed after the snapshot.
         sync(&mut phone, &mut server);
         assert!(phone.pending().unwrap().is_empty());
-        assert_eq!(phone.confirmed_account(), &Account::fold(&server));
+        assert_eq!(
+            phone.confirmed_account(),
+            &Account::fold_without_heart_rate(&server)
+        );
     }
 
     /// A workout's heart rate the server placed while the app was closed
     /// (the end pushed, the app gone before it came back) isn't lost with
-    /// the account whole, which leaves heart rate out: it is gathered again
-    /// and recorded again.
+    /// the account whole, which leaves heart rate out: it is kept apart.
     #[test]
     fn heart_rate_the_server_holds_survives_the_account_whole() {
         let mut server = Vec::new();
@@ -1675,16 +2031,262 @@ mod tests {
             shown_heart_rate(&mut phone, &started.id),
             vec![1_000, 3_000]
         );
-        // Recorded again on the next call, and kept once placed.
+        // Kept apart: nothing to record again.
         any_call(&mut phone);
-        assert_eq!(phone.pending().unwrap().len(), 1);
-        sync(&mut phone, &mut server);
         assert!(phone.pending().unwrap().is_empty());
         let mut phone = Store::open(&path, U1, "").unwrap();
         assert_eq!(
             shown_heart_rate(&mut phone, &started.id),
             vec![1_000, 3_000]
         );
+    }
+
+    /// The server's whole account, as it sends one: no heart rate.
+    fn whole(phone: &mut Store, server: &[Event]) {
+        let snapshot = schlift_core::snapshot::snapshot(
+            &Account::fold_without_heart_rate(server),
+            server.len() as i64,
+        );
+        phone
+            .receive_account(
+                &snapshot,
+                server.len() as i64,
+                &server.last().unwrap().id,
+                &[],
+            )
+            .unwrap();
+    }
+
+    /// A workout with readings 1 s and 3 s in, ended, placed and folded
+    /// into the base: long settled.
+    fn settled_workout(path: &Path, server: &mut Vec<Event>) -> (Store, String) {
+        let mut phone = Store::open(path, U1, "").unwrap();
+        let home = onboard(&mut phone);
+        let started = start(&mut phone, &home.templates[0].id);
+        heart_rate(&mut phone, &started.id, &[1_000, 3_000], 2_001_000);
+        end(&mut phone, &started.id, 2_010_000);
+        sync(&mut phone, server);
+        settings(&mut phone, 300);
+        sync(&mut phone, server);
+        (phone, started.id)
+    }
+
+    /// The account whole long after a workout was placed (an app update,
+    /// a phone behind) leaves its heart rate as it was: it is kept apart,
+    /// and the account in memory holds none.
+    #[test]
+    fn heart_rate_outlives_any_account_whole() {
+        let path = temp("hr-outlives");
+        let mut server = Vec::new();
+        let (mut phone, workout) = settled_workout(&path, &mut server);
+        whole(&mut phone, &server);
+        assert_eq!(shown_heart_rate(&mut phone, &workout), vec![1_000, 3_000]);
+        assert!(phone
+            .account
+            .workouts
+            .iter()
+            .all(|w| w.heart_rate.is_empty()));
+        drop(phone);
+        let mut phone = Store::open(&path, U1, "").unwrap();
+        assert_eq!(shown_heart_rate(&mut phone, &workout), vec![1_000, 3_000]);
+    }
+
+    /// A file from before heart rate was kept apart: its base held it.
+    /// Opened, the readings move out, and the base is written without them.
+    #[test]
+    fn a_base_holding_heart_rate_moves_it_out() {
+        let path = temp("hr-move");
+        let mut server = Vec::new();
+        let (phone, workout) = settled_workout(&path, &mut server);
+        drop(phone);
+        let conn = Connection::open(&path).unwrap();
+        let seq: i64 = conn
+            .query_row("SELECT seq FROM base", [], |r| r.get(0))
+            .unwrap();
+        let old = schlift_core::snapshot::snapshot(&Account::fold(&server[..seq as usize]), seq);
+        conn.execute("UPDATE base SET state = ?", [old]).unwrap();
+        conn.execute_batch(
+            "DELETE FROM workout_heart_rate; DELETE FROM meta WHERE key = 'heart_rate_kept';",
+        )
+        .unwrap();
+        drop(conn);
+        let mut phone = Store::open(&path, U1, "").unwrap();
+        assert_eq!(shown_heart_rate(&mut phone, &workout), vec![1_000, 3_000]);
+        let state: Vec<u8> = phone
+            .conn
+            .query_row("SELECT state FROM base", [], |r| r.get(0))
+            .unwrap();
+        let (base, _) = schlift_core::snapshot::restore(&state).unwrap();
+        assert!(base.workouts.iter().all(|w| w.heart_rate.is_empty()));
+    }
+
+    /// Readings heard after the end (a watch catching up) are recorded
+    /// with those before, not in their place; a thrown-away workout's go.
+    #[test]
+    fn late_readings_join_and_a_discard_takes_them() {
+        let path = temp("hr-late");
+        let mut server = Vec::new();
+        let (mut phone, workout) = settled_workout(&path, &mut server);
+        whole(&mut phone, &server);
+        heart_rate(&mut phone, &workout, &[5_000], 2_100_000);
+        any_call(&mut phone);
+        assert_eq!(
+            shown_heart_rate(&mut phone, &workout),
+            vec![1_000, 3_000, 5_000]
+        );
+        phone
+            .call(
+                "DiscardWorkout",
+                &schlift_core::pb::DiscardWorkoutRequest {
+                    workout_id: workout.clone(),
+                }
+                .encode_to_vec(),
+                2_200_000,
+            )
+            .unwrap();
+        let kept: i64 = phone
+            .conn
+            .query_row("SELECT COUNT(*) FROM workout_heart_rate", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(kept, 0);
+    }
+
+    /// The server fills in what a phone lacks: heart rate where none is
+    /// kept, and "none" only for a workout ended an hour ago (its events
+    /// are on the server's disk by then).
+    #[test]
+    fn heart_rate_from_the_server_fills_in() {
+        let path = temp("hr-fill");
+        let mut server = Vec::new();
+        let (mut phone, workout) = settled_workout(&path, &mut server);
+        phone
+            .conn
+            .execute("DELETE FROM workout_heart_rate", [])
+            .unwrap();
+        let ask = |phone: &mut Store| -> Vec<String> {
+            let answer = phone.call("ListHeartRates", &[], 2_020_000).unwrap();
+            ListHeartRatesResponse::decode(answer.as_slice())
+                .unwrap()
+                .workout_ids
+        };
+        assert_eq!(ask(&mut phone), vec![workout.clone()]);
+        let keep = |phone: &mut Store, req: KeepHeartRatesRequest, now: i64| {
+            phone
+                .call("KeepHeartRates", &req.encode_to_vec(), now)
+                .unwrap();
+        };
+        // Too soon to say it has none: asked again.
+        let none = KeepHeartRatesRequest {
+            heart_rates: Vec::new(),
+            none: vec![workout.clone()],
+        };
+        keep(&mut phone, none.clone(), 2_020_000);
+        assert_eq!(ask(&mut phone), vec![workout.clone()]);
+        // An hour on: none, and not asked again.
+        keep(&mut phone, none, 2_010_000 + 3_600_001);
+        assert!(ask(&mut phone).is_empty());
+        assert!(shown_heart_rate(&mut phone, &workout).is_empty());
+        // What the server sends is kept over "none".
+        let base = start_ms(&phone, &workout);
+        let recorded = HeartRateRecorded::new(
+            &workout,
+            &[WorkoutHeartRatePoint {
+                sampled_at_ms: base + 2_000,
+                bpm: 130.0,
+            }],
+        );
+        let sent = schlift_core::pb::RecordedHeartRate {
+            workout_id: workout.clone(),
+            start_ms: recorded.start_ms,
+            packed: recorded.packed,
+        };
+        keep(
+            &mut phone,
+            KeepHeartRatesRequest {
+                heart_rates: vec![sent],
+                none: Vec::new(),
+            },
+            2_020_000,
+        );
+        assert_eq!(shown_heart_rate(&mut phone, &workout), vec![2_000]);
+    }
+
+    /// A roster kept is what the server last said; a session it didn't
+    /// name is kept with nobody, so it isn't asked again.
+    #[test]
+    fn rosters_are_kept_and_a_missing_one_as_nobody() {
+        let mut phone = Store::open(&temp("rosters"), U1, "").unwrap();
+        let roster = SessionRoster {
+            session_id: "s1".to_string(),
+            partners: vec![schlift_core::pb::User {
+                id: "u2".to_string(),
+                ..Default::default()
+            }],
+        };
+        phone
+            .call(
+                "KeepSessionRosters",
+                &KeepSessionRostersRequest {
+                    session_ids: vec!["s1".to_string(), "s2".to_string()],
+                    rosters: vec![roster.clone()],
+                }
+                .encode_to_vec(),
+                0,
+            )
+            .unwrap();
+        let answer = phone
+            .call(
+                "KeptSessionRosters",
+                &GetSessionRostersRequest {
+                    session_ids: vec!["s2".to_string(), "s1".to_string(), "s3".to_string()],
+                }
+                .encode_to_vec(),
+                0,
+            )
+            .unwrap();
+        let kept = GetSessionRostersResponse::decode(answer.as_slice()).unwrap();
+        assert_eq!(
+            kept.rosters,
+            vec![
+                SessionRoster {
+                    session_id: "s2".to_string(),
+                    partners: Vec::new(),
+                },
+                roster,
+            ]
+        );
+    }
+
+    /// The workout file and the export carry the heart rate kept apart.
+    #[test]
+    fn the_file_and_the_export_carry_heart_rate() {
+        let path = temp("hr-file");
+        let mut server = Vec::new();
+        let (mut phone, workout) = settled_workout(&path, &mut server);
+        let answer = phone
+            .call(
+                "GetWorkoutFile",
+                &GetWorkoutFileRequest {
+                    workout_id: workout.clone(),
+                }
+                .encode_to_vec(),
+                2_020_000,
+            )
+            .unwrap();
+        let file = schlift_core::pb::GetWorkoutFileResponse::decode(answer.as_slice()).unwrap();
+        assert!(
+            file.tcx.contains("HeartRateBpm"),
+            "the file has the readings"
+        );
+        let export = temp("hr-export");
+        phone.export(&export).unwrap();
+        let conn = Connection::open(&export).unwrap();
+        let rows: i64 = conn
+            .query_row("SELECT COUNT(*) FROM workout_heart_rate_samples", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert_eq!(rows, 2);
     }
 
     /// A file from before 1.0 keeps who it's for and its events not yet

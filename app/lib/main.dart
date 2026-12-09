@@ -15,6 +15,7 @@ import 'gen/workout/v1/workout.pb.dart'
         GetProgramResponse,
         PastNote,
         WorkoutWithSummary;
+import 'services/server_fill.dart';
 import 'services/due_reminder.dart';
 import 'services/app_icon.dart' show AppIconChoice;
 import 'services/app_logger.dart';
@@ -161,6 +162,14 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
     await _settingsProvider.load();
     await _bodyWeightProvider.load();
     await _workoutProvider.loadActiveWorkout(userId);
+    _fillHeartRate();
+  }
+
+  /// Heart rate the server holds that this phone doesn't keep (an account
+  /// sent whole leaves it out), filled in behind whatever is on screen.
+  void _fillHeartRate() {
+    if (!_accountSync.connected) return;
+    unawaited(ServerFill.heartRate(_account, _grpcClient));
   }
 
   /// Open the account on this phone (restoring it from the server on a

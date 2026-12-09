@@ -204,6 +204,11 @@ fn json(event: &Event) -> String {
     serde_json::to_string(event).expect("an event serialises")
 }
 
+/// Heart rate files read at once: a read decodes whole row groups, so a
+/// rush of phones filling in theirs (after a release) waits its turn
+/// instead of taking every core.
+static BEATS_READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
+
 fn is_heart_rate(event: &Event) -> bool {
     matches!(event.fact, Fact::HeartRateRecorded(_))
 }
@@ -1281,10 +1286,50 @@ impl Ledger {
         let Some(file) = file else { return Ok(None) };
         let path = self.beats_dir().join(file);
         let (user, workout) = (user_id.to_string(), workout_id.to_string());
+        let _reading = BEATS_READS.acquire().await?;
         Ok(
             tokio::task::spawn_blocking(move || files::read_beats(&path, &user, &workout))
                 .await??,
         )
+    }
+
+    /// The account's workouts with heart rate written, from the index
+    /// alone.
+    pub async fn heart_rate_workouts(&self, user_id: &str) -> DbResult<Vec<String>> {
+        Ok(
+            sqlx::query_scalar("SELECT workout_id FROM heart_rate_files WHERE user_id = ?")
+                .bind(user_id)
+                .fetch_all(&self.read_pool)
+                .await?,
+        )
+    }
+
+    /// The heart rate of those of `workout_ids` written, each file read
+    /// once for all of the account's in it.
+    pub async fn heart_rates(&self, user_id: &str, workout_ids: &[String]) -> DbResult<Vec<Beats>> {
+        let found: Vec<(String, String)> = sqlx::query_as(
+            "SELECT workout_id, file FROM heart_rate_files
+             WHERE user_id = ? AND workout_id IN (SELECT value FROM json_each(?))",
+        )
+        .bind(user_id)
+        .bind(serde_json::to_string(workout_ids)?)
+        .fetch_all(&self.read_pool)
+        .await?;
+        let mut by_file: std::collections::BTreeMap<String, HashSet<String>> = Default::default();
+        for (workout, file) in found {
+            by_file.entry(file).or_default().insert(workout);
+        }
+        let mut out = Vec::new();
+        for (file, wanted) in by_file {
+            let path = self.beats_dir().join(file);
+            let user = user_id.to_string();
+            let _reading = BEATS_READS.acquire().await?;
+            let beats =
+                tokio::task::spawn_blocking(move || files::read_all_beats(&path, Some(&user)))
+                    .await??;
+            out.extend(beats.into_iter().filter(|b| wanted.contains(&b.workout_id)));
+        }
+        Ok(out)
     }
 
     // ── The index and the files ──

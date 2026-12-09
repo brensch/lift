@@ -751,6 +751,105 @@ class GetSessionRostersResponse extends $pb.GeneratedMessage {
   $pb.PbList<SessionRoster> get rosters => $_getList(0);
 }
 
+/// The phone keeping rosters the server sent (asked of its own file):
+/// `rosters` for those of `session_ids` the caller was in, and an empty one
+/// for each other asked.
+class KeepSessionRostersRequest extends $pb.GeneratedMessage {
+  factory KeepSessionRostersRequest({
+    $core.Iterable<$core.String>? sessionIds,
+    $core.Iterable<SessionRoster>? rosters,
+  }) {
+    final result = create();
+    if (sessionIds != null) result.sessionIds.addAll(sessionIds);
+    if (rosters != null) result.rosters.addAll(rosters);
+    return result;
+  }
+
+  KeepSessionRostersRequest._();
+
+  factory KeepSessionRostersRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory KeepSessionRostersRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'KeepSessionRostersRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..pPS(1, _omitFieldNames ? '' : 'sessionIds')
+    ..pPM<SessionRoster>(2, _omitFieldNames ? '' : 'rosters',
+        subBuilder: SessionRoster.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  KeepSessionRostersRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  KeepSessionRostersRequest copyWith(
+          void Function(KeepSessionRostersRequest) updates) =>
+      super.copyWith((message) => updates(message as KeepSessionRostersRequest))
+          as KeepSessionRostersRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static KeepSessionRostersRequest create() => KeepSessionRostersRequest._();
+  @$core.override
+  KeepSessionRostersRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static KeepSessionRostersRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<KeepSessionRostersRequest>(create);
+  static KeepSessionRostersRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbList<$core.String> get sessionIds => $_getList(0);
+
+  @$pb.TagNumber(2)
+  $pb.PbList<SessionRoster> get rosters => $_getList(1);
+}
+
+class KeepSessionRostersResponse extends $pb.GeneratedMessage {
+  factory KeepSessionRostersResponse() => create();
+
+  KeepSessionRostersResponse._();
+
+  factory KeepSessionRostersResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory KeepSessionRostersResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'KeepSessionRostersResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  KeepSessionRostersResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  KeepSessionRostersResponse copyWith(
+          void Function(KeepSessionRostersResponse) updates) =>
+      super.copyWith(
+              (message) => updates(message as KeepSessionRostersResponse))
+          as KeepSessionRostersResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static KeepSessionRostersResponse create() => KeepSessionRostersResponse._();
+  @$core.override
+  KeepSessionRostersResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static KeepSessionRostersResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<KeepSessionRostersResponse>(create);
+  static KeepSessionRostersResponse? _defaultInstance;
+}
+
 /// Everyone but the caller who was ever in a session, in the order they
 /// joined. It survives everyone leaving.
 class SessionRoster extends $pb.GeneratedMessage {

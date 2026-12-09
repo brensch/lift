@@ -34,6 +34,63 @@ impl WorkoutService for ServerWorkoutService {
         ))
     }
 
+    async fn list_heart_rates(
+        &self,
+        request: Request<ListHeartRatesRequest>,
+    ) -> Result<Response<ListHeartRatesResponse>, Status> {
+        let user_id = authed_user_id(&request, &self.db).await?;
+        info!(rpc = "ListHeartRates", %user_id, "request");
+        let workout_ids = self
+            .db
+            .heart_rate_workouts(&user_id)
+            .await
+            .map_err(internal_error)?;
+        Ok(Response::new(ListHeartRatesResponse { workout_ids }))
+    }
+
+    async fn get_heart_rates(
+        &self,
+        request: Request<GetHeartRatesRequest>,
+    ) -> Result<Response<GetHeartRatesResponse>, Status> {
+        /// Most workouts a call: a phone fills in years of them in turns.
+        const MOST: usize = 50;
+        let user_id = authed_user_id(&request, &self.db).await?;
+        let workout_ids = request.into_inner().workout_ids;
+        if workout_ids.len() > MOST {
+            return Err(Status::invalid_argument(format!(
+                "at most {MOST} workouts a call"
+            )));
+        }
+        info!(rpc = "GetHeartRates", %user_id, workouts = workout_ids.len(), "request");
+        let beats = self
+            .db
+            .heart_rates(&user_id, &workout_ids)
+            .await
+            .map_err(internal_error)?;
+        let heart_rates = beats
+            .into_iter()
+            .map(|b| {
+                let samples: Vec<WorkoutHeartRatePoint> = b
+                    .t_ms
+                    .iter()
+                    .zip(&b.bpm)
+                    .map(|(&sampled_at_ms, &bpm)| WorkoutHeartRatePoint {
+                        sampled_at_ms,
+                        bpm: f32::from(bpm),
+                    })
+                    .collect();
+                let recorded =
+                    schlift_core::events::HeartRateRecorded::new(&b.workout_id, &samples);
+                RecordedHeartRate {
+                    workout_id: b.workout_id,
+                    start_ms: recorded.start_ms,
+                    packed: recorded.packed,
+                }
+            })
+            .collect();
+        Ok(Response::new(GetHeartRatesResponse { heart_rates }))
+    }
+
     async fn get_workout_heart_rate(
         &self,
         request: Request<GetWorkoutHeartRateRequest>,
