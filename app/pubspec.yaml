@@ -63,3 +63,9 @@ flutter:
     # Rest-over notification sounds (previews); `make sounds` mirrors them
     # into the Android and iOS notification folders.
     - assets/sounds/
+    # Each lift's guide: its rep in frames, 1.webp on, looped
+    # (`lib/widgets/lift_guide.dart` names the lifts that have one).
+    - assets/guides/squat/
+    - assets/guides/overhead_press/
+    - assets/guides/bench_press/
+    - assets/guides/barbell_row/

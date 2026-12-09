@@ -824,7 +824,6 @@ plates:
 # The sheet for changing a lift's weight and reps mid-workout. {…} are
 # substituted. Placeholders.
 adjust_weight:
-  body: "Changes {name} for the rest of this workout and for next time."
   # During a warmup the sheet has two parts: the warmup in hand (it can't
   # be changed here, it follows the working weight), then the working sets
   # this sheet does change. Placeholders.

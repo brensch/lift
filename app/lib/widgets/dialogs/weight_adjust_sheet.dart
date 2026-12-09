@@ -9,6 +9,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../lift_guide.dart';
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/workout.pb.dart';
 import '../../logic/exercise_blocks.dart';
@@ -273,13 +274,15 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: Text(
-                copy.adjustWeight.body.replaceAll('{name}', name),
-                style: TextStyle(fontSize: t.size.body, color: t.muted),
+            // The lift's guide moving through a rep, for a lift that has
+            // one.
+            if (hasLiftGuide(widget.block.exercise))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Center(
+                  child: LiftGuide(exercise: widget.block.exercise, size: 150),
+                ),
               ),
-            ),
             // During a warmup the set in hand is not the one this sheet
             // sets: it says what the warmup is, then what it changes.
             // One line for it: "This warmup", its weight, the end of the
