@@ -259,9 +259,13 @@ class _ExerciseSectionState extends State<ExerciseSection> {
             _ToolIcon(
               icon: AppIcons.note,
               tooltip: copy.workoutNotes.button,
+              // A draft left on that set opens to be finished, not a
+              // blank page beside it.
               onTap: () => openNotePage(context, (
                 setId: about,
-                note: null,
+                note: wp.workout?.notes
+                    .where((n) => n.draft && n.setId == about)
+                    .lastOrNull,
                 fromLog: false,
               )),
             ),
