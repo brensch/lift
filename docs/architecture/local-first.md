@@ -173,9 +173,20 @@ history and forward N sessions; nothing is recorded) and `ListExercises`
 - Heart rate is gathered in the file's own `heart_rate` table while a
   workout runs, and recorded once it ends: one `HeartRateRecorded` with
   every reading, packed by the core (gaps and bpm deltas as varints,
-  zstd). The server's account (and so a base the server sent) leaves heart
-  rate out; a finished workout's chart the phone has none for comes from
-  `WorkoutService.GetWorkoutHeartRate`.
+  zstd). It is never folded into the phone's account: what each workout
+  recorded is kept apart, packed, in `workout_heart_rate` (by workout,
+  written in the same transaction as the event that says it; a discard
+  deletes it), so the account whole the server sends (which leaves heart
+  rate out, and comes after every release that changes the core) never
+  takes it. Readers that need it (the chart, the workout file, the export)
+  read it from there. A workout the phone keeps none for (a new install)
+  is filled in the background from `ListHeartRates` (which workouts the
+  server holds any for, from its index) and `GetHeartRates` (50 a call);
+  one the server holds none for is kept as none, once ended an hour.
+- Who trained in each group session is kept in `session_roster`, written
+  from History's one `GetSessionRosters` call, so a past workout opens with
+  it. A past workout missing either waits up to a second for the server
+  before it opens, online only.
 - A file from an earlier format (`PRAGMA user_version` other than the
   store's `FORMAT`, 4) keeps only whose it is and its pending events, moved
   to the current shape by `core/src/rewrite.rs`; the base and placed

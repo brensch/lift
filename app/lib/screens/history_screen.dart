@@ -9,10 +9,10 @@ import '../gen/copy.dart';
 import 'reload_on_account_change.dart';
 import '../logic/session_state.dart';
 import '../logic/weight_units.dart';
-import '../gen/workout/v1/group.pb.dart';
 import '../providers/settings_provider.dart';
 import '../services/grpc_client.dart';
-import '../services/multiplayer_service.dart';
+import '../services/account_sync.dart';
+import '../services/server_fill.dart';
 import '../services/workout_service.dart';
 import '../widgets/common/flat.dart';
 import '../theme/theme_spec.dart';
@@ -93,29 +93,34 @@ class _HistoryScreenState extends State<HistoryScreen>
 
   Future<void> _loadPartners(List<_HistoryItem> items) async {
     final grpc = context.read<GrpcClient>();
+    final service = context.read<WorkoutServiceWrapper>();
 
-    // Who you trained with, for group sessions (durable roster, minus you),
-    // asked of the server in one call once the list is up.
+    // Who you trained with, for group sessions (durable roster, minus you):
+    // as this phone keeps them, then as the server has them now, kept for
+    // the next open and for each workout's page.
     final sessionIds = {
       for (final item in items)
         if (item.workout.sessionId.isNotEmpty) item.workout.sessionId,
     };
     if (sessionIds.isEmpty) return;
-    final List<SessionRoster> rosters;
-    try {
-      rosters = await MultiplayerServiceWrapper(
-        grpc,
-      ).getSessionRosters(sessionIds);
-    } catch (_) {
-      return;
+    Future<void> show() async {
+      final rosters = await service.keptSessionRosters(sessionIds);
+      if (!mounted) return;
+      setState(
+        () => _partners = {
+          for (final r in rosters)
+            r.sessionId: [for (final u in r.partners) u.name],
+        },
+      );
     }
-    if (!mounted) return;
-    setState(
-      () => _partners = {
-        for (final r in rosters)
-          r.sessionId: [for (final u in r.partners) u.name],
-      },
-    );
+
+    try {
+      await show();
+      if (!mounted || !context.read<AccountSync>().connected) return;
+      if (await ServerFill.rosters(service, grpc, sessionIds)) await show();
+    } catch (_) {
+      // Best effort: the list is whole without them.
+    }
   }
 
   @override

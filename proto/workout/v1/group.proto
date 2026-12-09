@@ -111,6 +111,16 @@ message GetSessionRostersResponse {
   repeated SessionRoster rosters = 1;
 }
 
+// The phone keeping rosters the server sent (asked of its own file):
+// `rosters` for those of `session_ids` the caller was in, and an empty one
+// for each other asked.
+message KeepSessionRostersRequest {
+  repeated string session_ids = 1;
+  repeated SessionRoster rosters = 2;
+}
+
+message KeepSessionRostersResponse {}
+
 // Everyone but the caller who was ever in a session, in the order they
 // joined. It survives everyone leaving.
 message SessionRoster {

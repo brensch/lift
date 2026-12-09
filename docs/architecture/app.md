@@ -227,8 +227,8 @@ The page still reads for itself when opened without it, and again when the
 account changes. A programme editor's opener reads the document
 (`documentForEditor`).
 
-What only the server or another device knows (passkeys, assistants, a
-workout's heart rate) can't be read in a few ms: the page opens on what
+What only the server or another device knows (passkeys, assistants)
+can't be read in a few ms: the page opens on what
 was last read and has it again when the answer comes.
 
 To find a page that breaks this, look for the cause, not the spinner: an
@@ -328,11 +328,10 @@ given up on after ten tries.
 The heart rate it writes is the store's (`app/native/src/store.rs`): the
 watch's batches are appended there as each arrives (the bridge acks a batch
 once Dart has it, so nothing waits in memory), gathered until the end and
-then recorded as one `HeartRateRecorded`. The account whole the server
-sends leaves heart rate out, so when it names a pending `HeartRateRecorded`
-as already held (pushed, then the app closed before it came back), the
-store gathers its readings again and records them again rather than lose
-them.
+then recorded as one `HeartRateRecorded`, and kept apart from the account
+in `workout_heart_rate`, which the account whole the server sends never
+touches. `ServerFill` (`services/server_fill.dart`) fills in what the server
+holds that the phone doesn't keep: heart rate, and session rosters.
 
 Calorie estimation uses a MET-based formula (`_strengthTrainingMet = 3.5`) with a
 flat `_fallbackKcalPerMin = 5.0` when body weight is unknown. The body weight is

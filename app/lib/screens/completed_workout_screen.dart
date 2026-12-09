@@ -15,7 +15,8 @@ import '../logic/weight_units.dart';
 import '../providers/settings_provider.dart';
 import '../providers/workout_provider.dart';
 import '../services/grpc_client.dart';
-import '../services/multiplayer_service.dart';
+import '../services/account_sync.dart';
+import '../services/server_fill.dart';
 import '../services/workout_service.dart';
 import '../share/share_screen.dart';
 import '../share/share_workout.dart';
@@ -42,27 +43,71 @@ typedef EndedWorkout = ({CompletedWorkoutData? loaded, TemplateOffer? offer});
 typedef CompletedWorkoutData = ({
   GetWorkoutResponse response,
   List<WorkoutHeartRatePoint> heartRate,
+  List<User> partners,
 });
 
-/// [workoutId]'s summary, from the account on this phone: no wait on the
-/// network. Loaded before the page opens after a workout, so it slides in
-/// whole, with nothing to swap in mid-way.
+/// Longest a past workout waits to open on the server, for what this phone
+/// doesn't keep of it yet.
+const _serverWait = Duration(seconds: 1);
+
+/// [workoutId]'s summary, from the account on this phone: its heart rate
+/// and who trained with you are kept here too. Loaded before the page
+/// opens, so it slides in whole, with nothing to swap in mid-way. With
+/// [server] (online), what isn't kept yet (an account just sent whole, a
+/// session not yet asked about) is asked for first, a moment at most.
 Future<CompletedWorkoutData> loadCompletedWorkout(
   WorkoutServiceWrapper service,
-  String workoutId,
-) async {
+  String workoutId, {
+  GrpcClient? server,
+}) async {
   final response = await service.getWorkout(workoutId);
-  final heartRate = await service.getWorkoutHeartRate(workoutId);
-  return (response: response, heartRate: _plausible(heartRate));
+  final sessionId = response.workout.sessionId;
+  Future<List<User>> partners() async => sessionId.isEmpty
+      ? const []
+      : [
+          for (final r in await service.keptSessionRosters([sessionId]))
+            ...r.partners,
+        ];
+  var heartRate = await service.getWorkoutHeartRate(workoutId);
+  var people = await partners();
+  if (server != null && response.workout.endedAtMs != Int64.ZERO) {
+    final noHeartRate =
+        heartRate.isEmpty &&
+        (await service.workoutsWithoutHeartRate()).contains(workoutId);
+    final noRoster =
+        sessionId.isNotEmpty &&
+        (await service.keptSessionRosters([sessionId])).isEmpty;
+    await Future.wait([
+      if (noHeartRate)
+        ServerFill.workoutHeartRate(
+          service,
+          server,
+          workoutId,
+          wait: _serverWait,
+        ),
+      if (noRoster)
+        ServerFill.rosters(service, server, [sessionId], wait: _serverWait),
+    ]);
+    if (noHeartRate) heartRate = await service.getWorkoutHeartRate(workoutId);
+    if (noRoster) people = await partners();
+  }
+  return (
+    response: response,
+    heartRate: _plausible(heartRate),
+    partners: people,
+  );
 }
 
 /// Open a finished workout loaded ([openLoaded]); whether it changed.
 Future<bool?> openPastWorkout(BuildContext context, String workoutId) {
   final service = context.read<WorkoutServiceWrapper>();
+  final server = context.read<AccountSync>().connected
+      ? context.read<GrpcClient>()
+      : null;
   return openLoaded<bool>(
     context,
     '/workout/$workoutId/completed?isHistory=true',
-    () => loadCompletedWorkout(service, workoutId),
+    () => loadCompletedWorkout(service, workoutId, server: server),
   );
 }
 
@@ -73,31 +118,6 @@ List<WorkoutHeartRatePoint> _plausible(List<WorkoutHeartRatePoint> samples) => [
       ..sampledAtMs = point.sampledAtMs
       ..bpm = point.bpm,
 ];
-
-/// What the server answered for a workout's heart rate, by workout, while
-/// the app runs: asked once, not each time the workout is opened.
-final _serverHeartRate = <String, List<WorkoutHeartRatePoint>>{};
-
-/// [workoutId]'s heart rate from the server, for a phone that holds none
-/// for it: the account a phone is given whole (a new install) leaves the
-/// readings out, and the server keeps them by workout. Null offline.
-Future<List<WorkoutHeartRatePoint>?> _heartRateFromServer(
-  GrpcClient grpc,
-  String workoutId,
-) async {
-  final known = _serverHeartRate[workoutId];
-  if (known != null) return known;
-  try {
-    final samples = _plausible(
-      (await grpc.workoutService.getWorkoutHeartRate(
-        GetWorkoutHeartRateRequest()..workoutId = workoutId,
-      )).samples,
-    );
-    return _serverHeartRate[workoutId] = samples;
-  } catch (_) {
-    return null;
-  }
-}
 
 class CompletedWorkoutScreen extends StatefulWidget {
   final String workoutId;
@@ -146,8 +166,7 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
       _loadWorkout();
     } else {
       _show(loaded);
-      _loadFriends();
-      _loadHeartRate();
+      _fillLate();
     }
   }
 
@@ -159,35 +178,47 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
     _proposedSets = List.from(response.proposedSets);
     _completedSets = List.from(response.completedSets);
     _heartRateSamples = data.heartRate;
+    _sessionFriends = data.partners;
     _isLoading = false;
     _loadError = null;
-    _sessionFriends = [];
   }
 
-  Future<void> _loadFriends() async {
-    final sessionId = _workout?.sessionId ?? '';
-    if (sessionId.isEmpty) return;
-    await _loadSessionFriends(
-      sessionId,
-      MultiplayerServiceWrapper(context.read<GrpcClient>()),
-    );
-  }
-
-  /// The chart's readings from the server when this phone has none: the
-  /// page is already up, and the chart joins it when they come.
-  Future<void> _loadHeartRate() async {
+  /// What the page opened without, as the server has it, joining the page
+  /// when it comes: a group workout just ended (its roster not asked about
+  /// yet), or a past one the server didn't answer for in time.
+  Future<void> _fillLate() async {
     final workout = _workout;
-    if (workout == null ||
-        workout.endedAtMs == Int64.ZERO ||
-        _heartRateSamples.isNotEmpty) {
-      return;
+    if (workout == null || workout.endedAtMs == Int64.ZERO) return;
+    final missingRoster =
+        workout.sessionId.isNotEmpty && _sessionFriends.isEmpty;
+    final missingHeartRate = _heartRateSamples.isEmpty;
+    if (!missingRoster && !missingHeartRate) return;
+    if (!context.read<AccountSync>().connected) return;
+    final service = context.read<WorkoutServiceWrapper>();
+    final grpc = context.read<GrpcClient>();
+    try {
+      if (missingRoster &&
+          (await service.keptSessionRosters([workout.sessionId])).isEmpty) {
+        await ServerFill.rosters(service, grpc, [workout.sessionId]);
+      }
+      if (missingHeartRate &&
+          (await service.workoutsWithoutHeartRate()).contains(workout.id)) {
+        await ServerFill.workoutHeartRate(
+          service,
+          grpc,
+          workout.id,
+          wait: const Duration(seconds: 20),
+        );
+      }
+      final data = await loadCompletedWorkout(service, widget.workoutId);
+      if (!mounted) return;
+      setState(() {
+        _heartRateSamples = data.heartRate;
+        _sessionFriends = data.partners;
+      });
+    } catch (_) {
+      // Best effort: the page is whole without them.
     }
-    final samples = await _heartRateFromServer(
-      context.read<GrpcClient>(),
-      widget.workoutId,
-    );
-    if (!mounted || samples == null || samples.isEmpty) return;
-    setState(() => _heartRateSamples = samples);
   }
 
   Future<void> _loadWorkout() async {
@@ -197,8 +228,7 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
       final data = await loadCompletedWorkout(service, widget.workoutId);
       if (!mounted) return;
       setState(() => _show(data));
-      unawaited(_loadHeartRate());
-      await _loadFriends();
+      await _fillLate();
     } catch (e, st) {
       debugPrint(
         'CompletedWorkoutScreen: failed to load workout ${widget.workoutId}: $e\n$st',
@@ -209,22 +239,6 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
           _loadError = copy.summary.loadFailed;
         });
       }
-    }
-  }
-
-  Future<void> _loadSessionFriends(
-    String sessionId,
-    MultiplayerServiceWrapper service,
-  ) async {
-    List<User> friends = [];
-    try {
-      final rosters = await service.getSessionRosters([sessionId]);
-      friends = [for (final r in rosters) ...r.partners];
-    } catch (_) {
-      friends = [];
-    }
-    if (mounted) {
-      setState(() => _sessionFriends = friends);
     }
   }
 
@@ -454,8 +468,11 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
   }
 
   /// What this page holds, for the pages it opens: read already.
-  CompletedWorkoutData get _data =>
-      (response: _response, heartRate: _heartRateSamples);
+  CompletedWorkoutData get _data => (
+    response: _response,
+    heartRate: _heartRateSamples,
+    partners: _sessionFriends,
+  );
 
   /// Every set this workout did and its notes, as the live log has them.
   void _openLog() => context.push('/workout/${_workout!.id}/log', extra: _data);

@@ -74,6 +74,20 @@ impl ServerDb {
         self.ledger.heart_rate(user_id, workout_id).await
     }
 
+    /// The account's workouts with heart rate written.
+    pub async fn heart_rate_workouts(&self, user_id: &str) -> DbResult<Vec<String>> {
+        self.ledger.heart_rate_workouts(user_id).await
+    }
+
+    /// Those of `workout_ids` with heart rate written, theirs.
+    pub async fn heart_rates(
+        &self,
+        user_id: &str,
+        workout_ids: &[String],
+    ) -> DbResult<Vec<ledger::files::Beats>> {
+        self.ledger.heart_rates(user_id, workout_ids).await
+    }
+
     /// A device's events: those the account doesn't hold (by id; a device
     /// resends until it hears back; with `check_written`, a stream's first
     /// push, also against what was written while it was away). They go to

@@ -290,6 +290,51 @@ async fn heart_rate_is_stored_typed_and_fetched_by_workout() {
         .is_none());
 }
 
+/// A phone filling in heart rate: which workouts have it, from the index,
+/// then theirs for those asked, across files, the others' and an unknown
+/// left out.
+#[tokio::test]
+async fn heart_rate_is_listed_and_fetched_in_batches() {
+    let dir = dir();
+    let db = open(&dir, holding()).await;
+    let mut phone = Phone::new();
+    let first = phone.workout(now_ms() - 7_200_000, 1, true);
+    db.buffer_events("u", first.clone(), true).await.unwrap();
+    written(&db, first.len() as i64).await;
+    let second = phone.workout(now_ms() - 3_600_000, 1, true);
+    let head = (first.len() + second.len()) as i64;
+    db.buffer_events("u", second.clone(), true).await.unwrap();
+    written(&db, head).await;
+    let (a, b) = (first[0].id.clone(), second[0].id.clone());
+    let mut listed = db.heart_rate_workouts("u").await.unwrap();
+    listed.sort();
+    let mut both = vec![a.clone(), b.clone()];
+    both.sort();
+    assert_eq!(listed, both);
+    assert!(db
+        .heart_rate_workouts("someone else")
+        .await
+        .unwrap()
+        .is_empty());
+    let got = db
+        .heart_rates("u", &[b.clone(), "no such workout".to_string()])
+        .await
+        .unwrap();
+    assert_eq!(got.len(), 1);
+    assert_eq!(got[0].workout_id, b);
+    let recorded = phone.account.workout(&b).unwrap().heart_rate.clone();
+    assert_eq!(got[0].t_ms.len(), recorded.len());
+    let mut got: Vec<String> = db
+        .heart_rates("u", &both)
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|b| b.workout_id)
+        .collect();
+    got.sort();
+    assert_eq!(got, both);
+}
+
 /// A release that changes the rules: the snapshot is by other ones, and
 /// the account is folded again from the files, once.
 #[tokio::test]

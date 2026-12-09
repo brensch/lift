@@ -2497,6 +2497,107 @@ final $typed_data.Uint8List getWorkoutHeartRateResponseDescriptor =
         'ChtHZXRXb3Jrb3V0SGVhcnRSYXRlUmVzcG9uc2USOwoHc2FtcGxlcxgBIAMoCzIhLndvcmtvdX'
         'QudjEuV29ya291dEhlYXJ0UmF0ZVBvaW50UgdzYW1wbGVz');
 
+@$core.Deprecated('Use recordedHeartRateDescriptor instead')
+const RecordedHeartRate$json = {
+  '1': 'RecordedHeartRate',
+  '2': [
+    {'1': 'workout_id', '3': 1, '4': 1, '5': 9, '10': 'workoutId'},
+    {'1': 'start_ms', '3': 2, '4': 1, '5': 3, '10': 'startMs'},
+    {'1': 'packed', '3': 3, '4': 1, '5': 9, '10': 'packed'},
+  ],
+};
+
+/// Descriptor for `RecordedHeartRate`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List recordedHeartRateDescriptor = $convert.base64Decode(
+    'ChFSZWNvcmRlZEhlYXJ0UmF0ZRIdCgp3b3Jrb3V0X2lkGAEgASgJUgl3b3Jrb3V0SWQSGQoIc3'
+    'RhcnRfbXMYAiABKANSB3N0YXJ0TXMSFgoGcGFja2VkGAMgASgJUgZwYWNrZWQ=');
+
+@$core.Deprecated('Use listHeartRatesRequestDescriptor instead')
+const ListHeartRatesRequest$json = {
+  '1': 'ListHeartRatesRequest',
+};
+
+/// Descriptor for `ListHeartRatesRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List listHeartRatesRequestDescriptor =
+    $convert.base64Decode('ChVMaXN0SGVhcnRSYXRlc1JlcXVlc3Q=');
+
+@$core.Deprecated('Use listHeartRatesResponseDescriptor instead')
+const ListHeartRatesResponse$json = {
+  '1': 'ListHeartRatesResponse',
+  '2': [
+    {'1': 'workout_ids', '3': 1, '4': 3, '5': 9, '10': 'workoutIds'},
+  ],
+};
+
+/// Descriptor for `ListHeartRatesResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List listHeartRatesResponseDescriptor =
+    $convert.base64Decode(
+        'ChZMaXN0SGVhcnRSYXRlc1Jlc3BvbnNlEh8KC3dvcmtvdXRfaWRzGAEgAygJUgp3b3Jrb3V0SW'
+        'Rz');
+
+@$core.Deprecated('Use getHeartRatesRequestDescriptor instead')
+const GetHeartRatesRequest$json = {
+  '1': 'GetHeartRatesRequest',
+  '2': [
+    {'1': 'workout_ids', '3': 1, '4': 3, '5': 9, '10': 'workoutIds'},
+  ],
+};
+
+/// Descriptor for `GetHeartRatesRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getHeartRatesRequestDescriptor = $convert.base64Decode(
+    'ChRHZXRIZWFydFJhdGVzUmVxdWVzdBIfCgt3b3Jrb3V0X2lkcxgBIAMoCVIKd29ya291dElkcw'
+    '==');
+
+@$core.Deprecated('Use getHeartRatesResponseDescriptor instead')
+const GetHeartRatesResponse$json = {
+  '1': 'GetHeartRatesResponse',
+  '2': [
+    {
+      '1': 'heart_rates',
+      '3': 1,
+      '4': 3,
+      '5': 11,
+      '6': '.workout.v1.RecordedHeartRate',
+      '10': 'heartRates'
+    },
+  ],
+};
+
+/// Descriptor for `GetHeartRatesResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getHeartRatesResponseDescriptor = $convert.base64Decode(
+    'ChVHZXRIZWFydFJhdGVzUmVzcG9uc2USPgoLaGVhcnRfcmF0ZXMYASADKAsyHS53b3Jrb3V0Ln'
+    'YxLlJlY29yZGVkSGVhcnRSYXRlUgpoZWFydFJhdGVz');
+
+@$core.Deprecated('Use keepHeartRatesRequestDescriptor instead')
+const KeepHeartRatesRequest$json = {
+  '1': 'KeepHeartRatesRequest',
+  '2': [
+    {
+      '1': 'heart_rates',
+      '3': 1,
+      '4': 3,
+      '5': 11,
+      '6': '.workout.v1.RecordedHeartRate',
+      '10': 'heartRates'
+    },
+    {'1': 'none', '3': 2, '4': 3, '5': 9, '10': 'none'},
+  ],
+};
+
+/// Descriptor for `KeepHeartRatesRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List keepHeartRatesRequestDescriptor = $convert.base64Decode(
+    'ChVLZWVwSGVhcnRSYXRlc1JlcXVlc3QSPgoLaGVhcnRfcmF0ZXMYASADKAsyHS53b3Jrb3V0Ln'
+    'YxLlJlY29yZGVkSGVhcnRSYXRlUgpoZWFydFJhdGVzEhIKBG5vbmUYAiADKAlSBG5vbmU=');
+
+@$core.Deprecated('Use keepHeartRatesResponseDescriptor instead')
+const KeepHeartRatesResponse$json = {
+  '1': 'KeepHeartRatesResponse',
+};
+
+/// Descriptor for `KeepHeartRatesResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List keepHeartRatesResponseDescriptor =
+    $convert.base64Decode('ChZLZWVwSGVhcnRSYXRlc1Jlc3BvbnNl');
+
 @$core.Deprecated('Use getWorkoutFileRequestDescriptor instead')
 const GetWorkoutFileRequest$json = {
   '1': 'GetWorkoutFileRequest',

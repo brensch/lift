@@ -61,6 +61,22 @@ class WorkoutServiceClient extends $grpc.Client {
     return $createUnaryCall(_$getWorkoutHeartRate, request, options: options);
   }
 
+  /// Which of the caller's workouts the server holds heart rate for, and
+  /// then theirs in batches: a phone filling in what a restore left out.
+  $grpc.ResponseFuture<$0.ListHeartRatesResponse> listHeartRates(
+    $0.ListHeartRatesRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$listHeartRates, request, options: options);
+  }
+
+  $grpc.ResponseFuture<$0.GetHeartRatesResponse> getHeartRates(
+    $0.GetHeartRatesRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$getHeartRates, request, options: options);
+  }
+
   // method descriptors
 
   static final _$listWorkoutSummaries = $grpc.ClientMethod<
@@ -78,6 +94,16 @@ class WorkoutServiceClient extends $grpc.Client {
       '/workout.v1.WorkoutService/GetWorkoutHeartRate',
       ($0.GetWorkoutHeartRateRequest value) => value.writeToBuffer(),
       $0.GetWorkoutHeartRateResponse.fromBuffer);
+  static final _$listHeartRates =
+      $grpc.ClientMethod<$0.ListHeartRatesRequest, $0.ListHeartRatesResponse>(
+          '/workout.v1.WorkoutService/ListHeartRates',
+          ($0.ListHeartRatesRequest value) => value.writeToBuffer(),
+          $0.ListHeartRatesResponse.fromBuffer);
+  static final _$getHeartRates =
+      $grpc.ClientMethod<$0.GetHeartRatesRequest, $0.GetHeartRatesResponse>(
+          '/workout.v1.WorkoutService/GetHeartRates',
+          ($0.GetHeartRatesRequest value) => value.writeToBuffer(),
+          $0.GetHeartRatesResponse.fromBuffer);
 }
 
 @$pb.GrpcServiceName('workout.v1.WorkoutService')
@@ -112,6 +138,24 @@ abstract class WorkoutServiceBase extends $grpc.Service {
         ($core.List<$core.int> value) =>
             $0.GetWorkoutHeartRateRequest.fromBuffer(value),
         ($0.GetWorkoutHeartRateResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.ListHeartRatesRequest,
+            $0.ListHeartRatesResponse>(
+        'ListHeartRates',
+        listHeartRates_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) =>
+            $0.ListHeartRatesRequest.fromBuffer(value),
+        ($0.ListHeartRatesResponse value) => value.writeToBuffer()));
+    $addMethod(
+        $grpc.ServiceMethod<$0.GetHeartRatesRequest, $0.GetHeartRatesResponse>(
+            'GetHeartRates',
+            getHeartRates_Pre,
+            false,
+            false,
+            ($core.List<$core.int> value) =>
+                $0.GetHeartRatesRequest.fromBuffer(value),
+            ($0.GetHeartRatesResponse value) => value.writeToBuffer()));
   }
 
   $async.Future<$0.ListWorkoutSummariesResponse> listWorkoutSummaries_Pre(
@@ -140,6 +184,24 @@ abstract class WorkoutServiceBase extends $grpc.Service {
 
   $async.Future<$0.GetWorkoutHeartRateResponse> getWorkoutHeartRate(
       $grpc.ServiceCall call, $0.GetWorkoutHeartRateRequest request);
+
+  $async.Future<$0.ListHeartRatesResponse> listHeartRates_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.ListHeartRatesRequest> $request) async {
+    return listHeartRates($call, await $request);
+  }
+
+  $async.Future<$0.ListHeartRatesResponse> listHeartRates(
+      $grpc.ServiceCall call, $0.ListHeartRatesRequest request);
+
+  $async.Future<$0.GetHeartRatesResponse> getHeartRates_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.GetHeartRatesRequest> $request) async {
+    return getHeartRates($call, await $request);
+  }
+
+  $async.Future<$0.GetHeartRatesResponse> getHeartRates(
+      $grpc.ServiceCall call, $0.GetHeartRatesRequest request);
 }
 
 @$pb.GrpcServiceName('workout.v1.UserService')

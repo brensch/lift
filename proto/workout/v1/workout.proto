@@ -1040,6 +1040,42 @@ message GetWorkoutHeartRateResponse {
   repeated WorkoutHeartRatePoint samples = 1;
 }
 
+// A finished workout's heart rate as recorded: HeartRateRecorded's packed
+// form (schlift_core::events), a byte or so a reading. Empty packed: none.
+message RecordedHeartRate {
+  string workout_id = 1;
+  int64 start_ms = 2; // unix ms
+  string packed = 3;
+}
+
+message ListHeartRatesRequest {}
+
+// The caller's workouts the server holds heart rate for (written to its
+// files), from its index alone; on the phone (asked of its own file), its
+// finished workouts with none kept yet, newest first.
+message ListHeartRatesResponse {
+  repeated string workout_ids = 1;
+}
+
+// At most 50 workouts a call.
+message GetHeartRatesRequest {
+  repeated string workout_ids = 1;
+}
+
+// Those of the asked the server holds heart rate for.
+message GetHeartRatesResponse {
+  repeated RecordedHeartRate heart_rates = 1;
+}
+
+// The phone keeping heart rate the server sent (asked of its own file):
+// `heart_rates` as recorded, and `none`: workouts the server holds none for.
+message KeepHeartRatesRequest {
+  repeated RecordedHeartRate heart_rates = 1;
+  repeated string none = 2;
+}
+
+message KeepHeartRatesResponse {}
+
 // A finished workout as a file other training apps import (TCX: Strava,
 // intervals.icu, Garmin Connect), for the phone's share sheet.
 message GetWorkoutFileRequest {
@@ -1493,6 +1529,10 @@ service WorkoutService {
   // for a phone that doesn't hold it (one restored from the account whole,
   // which leaves heart rate out), and the website.
   rpc GetWorkoutHeartRate(GetWorkoutHeartRateRequest) returns (GetWorkoutHeartRateResponse);
+  // Which of the caller's workouts the server holds heart rate for, and
+  // then theirs in batches: a phone filling in what a restore left out.
+  rpc ListHeartRates(ListHeartRatesRequest) returns (ListHeartRatesResponse);
+  rpc GetHeartRates(GetHeartRatesRequest) returns (GetHeartRatesResponse);
 }
 
 message GetUserRequest {}

@@ -7823,6 +7823,374 @@ class GetWorkoutHeartRateResponse extends $pb.GeneratedMessage {
   $pb.PbList<WorkoutHeartRatePoint> get samples => $_getList(0);
 }
 
+/// A finished workout's heart rate as recorded: HeartRateRecorded's packed
+/// form (schlift_core::events), a byte or so a reading. Empty packed: none.
+class RecordedHeartRate extends $pb.GeneratedMessage {
+  factory RecordedHeartRate({
+    $core.String? workoutId,
+    $fixnum.Int64? startMs,
+    $core.String? packed,
+  }) {
+    final result = create();
+    if (workoutId != null) result.workoutId = workoutId;
+    if (startMs != null) result.startMs = startMs;
+    if (packed != null) result.packed = packed;
+    return result;
+  }
+
+  RecordedHeartRate._();
+
+  factory RecordedHeartRate.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory RecordedHeartRate.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'RecordedHeartRate',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'workoutId')
+    ..aInt64(2, _omitFieldNames ? '' : 'startMs')
+    ..aOS(3, _omitFieldNames ? '' : 'packed')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RecordedHeartRate clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RecordedHeartRate copyWith(void Function(RecordedHeartRate) updates) =>
+      super.copyWith((message) => updates(message as RecordedHeartRate))
+          as RecordedHeartRate;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static RecordedHeartRate create() => RecordedHeartRate._();
+  @$core.override
+  RecordedHeartRate createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static RecordedHeartRate getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<RecordedHeartRate>(create);
+  static RecordedHeartRate? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get workoutId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set workoutId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasWorkoutId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearWorkoutId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get startMs => $_getI64(1);
+  @$pb.TagNumber(2)
+  set startMs($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasStartMs() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearStartMs() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get packed => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set packed($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasPacked() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearPacked() => $_clearField(3);
+}
+
+class ListHeartRatesRequest extends $pb.GeneratedMessage {
+  factory ListHeartRatesRequest() => create();
+
+  ListHeartRatesRequest._();
+
+  factory ListHeartRatesRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ListHeartRatesRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListHeartRatesRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListHeartRatesRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListHeartRatesRequest copyWith(
+          void Function(ListHeartRatesRequest) updates) =>
+      super.copyWith((message) => updates(message as ListHeartRatesRequest))
+          as ListHeartRatesRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ListHeartRatesRequest create() => ListHeartRatesRequest._();
+  @$core.override
+  ListHeartRatesRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ListHeartRatesRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ListHeartRatesRequest>(create);
+  static ListHeartRatesRequest? _defaultInstance;
+}
+
+/// The caller's workouts the server holds heart rate for (written to its
+/// files), from its index alone; on the phone (asked of its own file), its
+/// finished workouts with none kept yet, newest first.
+class ListHeartRatesResponse extends $pb.GeneratedMessage {
+  factory ListHeartRatesResponse({
+    $core.Iterable<$core.String>? workoutIds,
+  }) {
+    final result = create();
+    if (workoutIds != null) result.workoutIds.addAll(workoutIds);
+    return result;
+  }
+
+  ListHeartRatesResponse._();
+
+  factory ListHeartRatesResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ListHeartRatesResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListHeartRatesResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..pPS(1, _omitFieldNames ? '' : 'workoutIds')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListHeartRatesResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListHeartRatesResponse copyWith(
+          void Function(ListHeartRatesResponse) updates) =>
+      super.copyWith((message) => updates(message as ListHeartRatesResponse))
+          as ListHeartRatesResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ListHeartRatesResponse create() => ListHeartRatesResponse._();
+  @$core.override
+  ListHeartRatesResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ListHeartRatesResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ListHeartRatesResponse>(create);
+  static ListHeartRatesResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbList<$core.String> get workoutIds => $_getList(0);
+}
+
+/// At most 50 workouts a call.
+class GetHeartRatesRequest extends $pb.GeneratedMessage {
+  factory GetHeartRatesRequest({
+    $core.Iterable<$core.String>? workoutIds,
+  }) {
+    final result = create();
+    if (workoutIds != null) result.workoutIds.addAll(workoutIds);
+    return result;
+  }
+
+  GetHeartRatesRequest._();
+
+  factory GetHeartRatesRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetHeartRatesRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetHeartRatesRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..pPS(1, _omitFieldNames ? '' : 'workoutIds')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetHeartRatesRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetHeartRatesRequest copyWith(void Function(GetHeartRatesRequest) updates) =>
+      super.copyWith((message) => updates(message as GetHeartRatesRequest))
+          as GetHeartRatesRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetHeartRatesRequest create() => GetHeartRatesRequest._();
+  @$core.override
+  GetHeartRatesRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GetHeartRatesRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetHeartRatesRequest>(create);
+  static GetHeartRatesRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbList<$core.String> get workoutIds => $_getList(0);
+}
+
+/// Those of the asked the server holds heart rate for.
+class GetHeartRatesResponse extends $pb.GeneratedMessage {
+  factory GetHeartRatesResponse({
+    $core.Iterable<RecordedHeartRate>? heartRates,
+  }) {
+    final result = create();
+    if (heartRates != null) result.heartRates.addAll(heartRates);
+    return result;
+  }
+
+  GetHeartRatesResponse._();
+
+  factory GetHeartRatesResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetHeartRatesResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetHeartRatesResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..pPM<RecordedHeartRate>(1, _omitFieldNames ? '' : 'heartRates',
+        subBuilder: RecordedHeartRate.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetHeartRatesResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetHeartRatesResponse copyWith(
+          void Function(GetHeartRatesResponse) updates) =>
+      super.copyWith((message) => updates(message as GetHeartRatesResponse))
+          as GetHeartRatesResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetHeartRatesResponse create() => GetHeartRatesResponse._();
+  @$core.override
+  GetHeartRatesResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GetHeartRatesResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetHeartRatesResponse>(create);
+  static GetHeartRatesResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbList<RecordedHeartRate> get heartRates => $_getList(0);
+}
+
+/// The phone keeping heart rate the server sent (asked of its own file):
+/// `heart_rates` as recorded, and `none`: workouts the server holds none for.
+class KeepHeartRatesRequest extends $pb.GeneratedMessage {
+  factory KeepHeartRatesRequest({
+    $core.Iterable<RecordedHeartRate>? heartRates,
+    $core.Iterable<$core.String>? none,
+  }) {
+    final result = create();
+    if (heartRates != null) result.heartRates.addAll(heartRates);
+    if (none != null) result.none.addAll(none);
+    return result;
+  }
+
+  KeepHeartRatesRequest._();
+
+  factory KeepHeartRatesRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory KeepHeartRatesRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'KeepHeartRatesRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..pPM<RecordedHeartRate>(1, _omitFieldNames ? '' : 'heartRates',
+        subBuilder: RecordedHeartRate.create)
+    ..pPS(2, _omitFieldNames ? '' : 'none')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  KeepHeartRatesRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  KeepHeartRatesRequest copyWith(
+          void Function(KeepHeartRatesRequest) updates) =>
+      super.copyWith((message) => updates(message as KeepHeartRatesRequest))
+          as KeepHeartRatesRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static KeepHeartRatesRequest create() => KeepHeartRatesRequest._();
+  @$core.override
+  KeepHeartRatesRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static KeepHeartRatesRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<KeepHeartRatesRequest>(create);
+  static KeepHeartRatesRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbList<RecordedHeartRate> get heartRates => $_getList(0);
+
+  @$pb.TagNumber(2)
+  $pb.PbList<$core.String> get none => $_getList(1);
+}
+
+class KeepHeartRatesResponse extends $pb.GeneratedMessage {
+  factory KeepHeartRatesResponse() => create();
+
+  KeepHeartRatesResponse._();
+
+  factory KeepHeartRatesResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory KeepHeartRatesResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'KeepHeartRatesResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  KeepHeartRatesResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  KeepHeartRatesResponse copyWith(
+          void Function(KeepHeartRatesResponse) updates) =>
+      super.copyWith((message) => updates(message as KeepHeartRatesResponse))
+          as KeepHeartRatesResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static KeepHeartRatesResponse create() => KeepHeartRatesResponse._();
+  @$core.override
+  KeepHeartRatesResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static KeepHeartRatesResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<KeepHeartRatesResponse>(create);
+  static KeepHeartRatesResponse? _defaultInstance;
+}
+
 /// A finished workout as a file other training apps import (TCX: Strava,
 /// intervals.icu, Garmin Connect), for the phone's share sheet.
 class GetWorkoutFileRequest extends $pb.GeneratedMessage {
