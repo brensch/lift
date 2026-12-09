@@ -1,0 +1,1 @@
+- The exercise list shows each lift's animated form guide in place of the old stick drawings.

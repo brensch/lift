@@ -1,6 +1,7 @@
 /// A lift's guide: its rep drawn in a few frames (standing, on the way
 /// down, the bottom, back up), looped with a short cross-fade so it reads
 /// as the movement. Only lifts with frames have one ([hasLiftGuide]).
+/// When the phone asks for less motion it holds still on its first frame.
 library;
 
 import 'dart:async';
@@ -66,9 +67,11 @@ class _LiftGuideState extends State<LiftGuide> {
     _schedule();
   }
 
+  bool get _still => MediaQuery.of(context).disableAnimations;
+
   void _schedule() {
     _next?.cancel();
-    if (_count < 2) return;
+    if (_count < 2 || _still) return;
     _next = Timer(Duration(milliseconds: _guide!.holds[_at]), () {
       if (!mounted) return;
       setState(() => _at = (_at + 1) % _count);
@@ -87,11 +90,16 @@ class _LiftGuideState extends State<LiftGuide> {
     final guide = _guide;
     if (guide == null) return const SizedBox.shrink();
     if (guide.holds.isEmpty) {
+      // An animated image plays only while its ticker runs: held off,
+      // it shows its first frame.
       return SizedBox.square(
         dimension: widget.size,
-        child: Image.asset(
-          'assets/guides/${widget.exercise}/guide.webp',
-          fit: BoxFit.contain,
+        child: TickerMode(
+          enabled: !_still,
+          child: Image.asset(
+            'assets/guides/${widget.exercise}/guide.webp',
+            fit: BoxFit.contain,
+          ),
         ),
       );
     }

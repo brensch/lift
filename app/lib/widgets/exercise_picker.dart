@@ -12,7 +12,7 @@ import '../theme/app_theme.dart';
 import '../theme/theme_spec.dart';
 import 'dialogs/confirm_dialog.dart';
 import 'common/flat.dart';
-import 'exercise_graphic.dart';
+import 'lift_guide.dart';
 import '../theme/app_icons.dart';
 
 /// Per-body-part accent colour, used for both the filter chips and the row tags.
@@ -400,7 +400,7 @@ class _ExerciseRow extends StatelessWidget {
               SizedBox(
                 width: 56,
                 height: 56,
-                child: ExerciseGraphic(exercise: info.key, size: 56),
+                child: LiftGuide(exercise: info.key, size: 56),
               ),
               const SizedBox(width: 14),
               Expanded(
