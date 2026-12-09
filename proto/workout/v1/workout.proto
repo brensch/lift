@@ -45,6 +45,9 @@ message Workout {
   string motivation = 9;
   // What the person wrote down during it, oldest first.
   repeated WorkoutNote notes = 10;
+  // How it went, as they said when they saved it: 1 (rough) to 5 (great);
+  // 0 when they didn't say.
+  int32 rating = 11;
 }
 
 // A note written during a workout, against one of its sets or the whole
@@ -677,6 +680,7 @@ message EndWorkoutRequest {
   string workout_id = 1;
 
   int64 ended_at_ms = 2; // unix ms; 0 = the event's time
+  int32 rating = 3; // 1 to 5; 0 = not said
 }
 
 // Throw a workout away, under way or finished: it is gone from the account

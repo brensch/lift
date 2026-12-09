@@ -402,6 +402,7 @@ impl Account {
                     return Ok(());
                 }
                 record.workout.ended_at_ms = ended.ended_at_ms;
+                record.workout.rating = ended.rating;
                 if self.active_workout_id == record.workout.id {
                     self.active_workout_id.clear();
                 }

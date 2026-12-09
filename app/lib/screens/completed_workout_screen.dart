@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:fixnum/fixnum.dart';
+import 'workout/save_workout_page.dart';
 import '../gen/workout/v1/settings.pb.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import '../logic/exercise_blocks.dart';
@@ -302,6 +303,20 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
           title: PageTitle(
             workout.name.isNotEmpty ? workout.name : copy.summary.title,
           ),
+          actions: [
+            // How it went, as said when it was saved.
+            if (workout.rating case final r when r >= 1 && r <= 5)
+              Padding(
+                padding: const EdgeInsets.only(right: 16),
+                child: Tooltip(
+                  message: ratingFaces[r - 1].$2,
+                  child: Text(
+                    ratingFaces[r - 1].$1,
+                    style: TextStyle(fontSize: context.tokens.size.title),
+                  ),
+                ),
+              ),
+          ],
         ),
         // Just finished: Done (or back) is the way on to home, which is
         // put together under this page before it goes.

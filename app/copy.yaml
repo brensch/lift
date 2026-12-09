@@ -339,8 +339,8 @@ workout:
   # A partner who is in your group but hasn't started a workout yet.
   choosing: Choosing workout
   end_workout: End workout
-  # Throwing a workout away: the quiet link under a live workout's exercises
-  # and at the foot of a finished one's summary, and the prompt it asks.
+  # Throwing a workout away: the quiet link at the foot of a finished one's
+  # summary (a live one's is on the save page), and the prompt it asks.
   # Placeholders.
   discard_workout: Discard workout
   discard_title: Discard this workout?
@@ -599,9 +599,34 @@ sort_lifts:
 
 # Ending a workout: the sheet the End workout buttons slide up first.
 # Placeholders.
-end_workout_sheet:
-  title: End workout?
-  confirm: End workout
+# The page "End workout" opens: how it went, a last note, then save it,
+# throw it away or go back to it. Placeholders.
+save_workout:
+  title: Save workout
+  # The figures at the top: its time so far, working sets done, volume.
+  time: Time
+  sets: Sets
+  volume: Volume
+  # Under the figures when sets of the plan weren't done.
+  sets_left_one: 1 planned set not done
+  sets_left: "{n} planned sets not done"
+  rating_title: How was it?
+  # The five answers, worst to best: a face, then its word.
+  rating_1_face: "😫"
+  rating_1: Rough
+  rating_2_face: "😕"
+  rating_2: Meh
+  rating_3_face: "😐"
+  rating_3: OK
+  rating_4_face: "🙂"
+  rating_4: Good
+  rating_5_face: "🔥"
+  rating_5: Great
+  note_title: Notes
+  note_hint: Anything to remember about this one?
+  save: Save
+  resume: Resume
+  discard: Discard
 
 # The exercise picker: the full-height sheet for adding lifts to a workout
 # or a template. Placeholders.
@@ -777,8 +802,6 @@ workout_notes:
   # says with none.
   lift_notes_title: "Notes on {lift}"
   lift_notes_empty: No notes on this lift yet. Write one with the Note button by a lift, or swipe a set in the log.
-  # Ending a workout: the box for a last note on it.
-  end_hint: Any notes for this session?
 
 # The page the clock opens: the stage in big numbers, where the time went,
 # and timers of your own. Placeholders.

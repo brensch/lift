@@ -1306,6 +1306,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> endWorkout({
     bool fireEndedCallback = true,
     int? endedAtMs,
+    int rating = 0,
   }) async {
     if (_workout == null) return;
     final at = endedAtMs ?? DateTime.now().millisecondsSinceEpoch;
@@ -1325,7 +1326,11 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
           bodyWeightKg: _bodyWeightKg,
         );
       }
-      final response = await _service.endWorkout(_workoutId, endedAtMs: at);
+      final response = await _service.endWorkout(
+        _workoutId,
+        endedAtMs: at,
+        rating: rating,
+      );
       final ended = response.workout;
       final endedWorkout = await _service.getWorkout(ended.id);
       _pendingTemplateOffer = response.hasTemplateOffer()

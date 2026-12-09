@@ -1403,6 +1403,7 @@ async fn the_live_stream_sends_each_event_once_and_only_the_persons() {
         fact: schlift_core::events::Fact::WorkoutEnded(schlift_core::events::WorkoutEnded {
             workout_id: "mine".into(),
             ended_at_ms: 1_800_000_100_000,
+            rating: 0,
         }),
     };
     mcp.db

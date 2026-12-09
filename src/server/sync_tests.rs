@@ -471,6 +471,7 @@ mod stream {
             call.end_workout(EndWorkoutRequest {
                 workout_id: started.id.clone(),
                 ended_at_ms: 0,
+                rating: 0,
             })
             .unwrap()
         });
@@ -567,6 +568,7 @@ mod stream {
             call.end_workout(EndWorkoutRequest {
                 workout_id: started.id.clone(),
                 ended_at_ms: 0,
+                rating: 0,
             })
             .unwrap()
         });
@@ -659,6 +661,7 @@ mod stream {
             call.end_workout(EndWorkoutRequest {
                 workout_id: first.id.clone(),
                 ended_at_ms: 0,
+                rating: 0,
             })
             .unwrap()
         });
@@ -727,6 +730,7 @@ mod stream {
             call.end_workout(EndWorkoutRequest {
                 workout_id: first.id.clone(),
                 ended_at_ms: 0,
+                rating: 0,
             })
             .unwrap()
         });
@@ -1088,6 +1092,7 @@ mod stream {
             call.end_workout(EndWorkoutRequest {
                 workout_id: started.id.clone(),
                 ended_at_ms: 0,
+                rating: 0,
             })
             .unwrap()
         });
@@ -1129,6 +1134,7 @@ mod stream {
             call.end_workout(EndWorkoutRequest {
                 workout_id: started.id.clone(),
                 ended_at_ms: 0,
+                rating: 0,
             })
             .unwrap()
         });
@@ -1185,6 +1191,7 @@ mod stream {
                     call.end_workout(EndWorkoutRequest {
                         workout_id: started.id.clone(),
                         ended_at_ms: at + 600_000,
+                        rating: 0,
                     })
                     .unwrap()
                 });

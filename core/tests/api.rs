@@ -219,6 +219,7 @@ fn finish(
         .end_workout(EndWorkoutRequest {
             workout_id: started.id.clone(),
             ended_at_ms: ts,
+            rating: 0,
         })
         .unwrap();
     ts
@@ -348,6 +349,7 @@ mod home_and_onboarding {
                 mutations: vec![mutation(Mutation::EndWorkout(EndWorkoutRequest {
                     workout_id: wid.clone(),
                     ended_at_ms: at + 60_000,
+                    rating: 0,
                 }))],
             })
             .unwrap();
@@ -709,6 +711,7 @@ mod templates {
                 .end_workout(EndWorkoutRequest {
                     workout_id: started.id,
                     ended_at_ms: now + 60_000,
+                    rating: 0,
                 })
                 .unwrap()
                 .template_offer
@@ -882,6 +885,7 @@ mod the_walk {
             .end_workout(EndWorkoutRequest {
                 workout_id: started.id.clone(),
                 ended_at_ms: ended + 500_000,
+                rating: 0,
             })
             .unwrap();
         assert_eq!(home(&mut app).plans, once);
@@ -1524,6 +1528,7 @@ mod calibration {
         done.push(mutation(Mutation::EndWorkout(EndWorkoutRequest {
             workout_id: started.id.clone(),
             ended_at_ms: NOW + 2_500_000,
+            rating: 0,
         })));
         app.call()
             .append_workout_mutations(AppendWorkoutMutationsRequest { mutations: done })
@@ -1609,6 +1614,7 @@ mod calibration {
             Mutation::EndWorkout(EndWorkoutRequest {
                 workout_id: started.id.clone(),
                 ended_at_ms: NOW + 400_000,
+                rating: 0,
             }),
         );
 
@@ -1689,6 +1695,7 @@ mod calibration {
             Mutation::EndWorkout(EndWorkoutRequest {
                 workout_id: started.id.clone(),
                 ended_at_ms: NOW + 400_000,
+                rating: 0,
             }),
         );
         let ramp_max = 160.0 * (1.0 + 3.0 / 30.0);
@@ -1757,6 +1764,7 @@ mod calibration {
             Mutation::EndWorkout(EndWorkoutRequest {
                 workout_id: started.id.clone(),
                 ended_at_ms: NOW + 400_000,
+                rating: 0,
             }),
         );
 
@@ -1813,6 +1821,7 @@ mod batches {
                 mutations: vec![mutation(Mutation::EndWorkout(EndWorkoutRequest {
                     workout_id: started.id.clone(),
                     ended_at_ms: NOW + 200_000,
+                    rating: 0,
                 }))],
             })
             .unwrap();
@@ -2075,6 +2084,7 @@ mod the_log {
             .end_workout(EndWorkoutRequest {
                 workout_id: started.id.clone(),
                 ended_at_ms: 0,
+                rating: 0,
             })
             .unwrap();
         assert!(app.view().get_active_workout().workout.is_none());
@@ -2541,6 +2551,7 @@ fn a_discarded_workout_is_gone() {
         .end_workout(EndWorkoutRequest {
             workout_id: kept.id.clone(),
             ended_at_ms: end,
+            rating: 0,
         })
         .unwrap();
     let tested = start(&mut app, &["bench_press"]);
@@ -2609,11 +2620,34 @@ fn end(app: &mut App, id: &str, at: i64) -> i64 {
         .end_workout(EndWorkoutRequest {
             workout_id: id.to_string(),
             ended_at_ms: at,
+            rating: 0,
         })
         .unwrap()
         .workout
         .unwrap()
         .ended_at_ms
+}
+
+/// Saved with how it went: the rating is the workout's, at most 5; ending
+/// again changes nothing.
+#[test]
+fn a_saved_workout_keeps_its_rating() {
+    let mut app = App::new();
+    let started = start(&mut app, &["squat"]);
+    let rate = |app: &mut App, rating: i32| {
+        app.call()
+            .end_workout(EndWorkoutRequest {
+                workout_id: started.id.clone(),
+                ended_at_ms: 1_800_000_000_000,
+                rating,
+            })
+            .unwrap()
+            .workout
+            .unwrap()
+            .rating
+    };
+    assert_eq!(rate(&mut app, 9), 5);
+    assert_eq!(rate(&mut app, 2), 5, "ended once");
 }
 
 /// A workout left running ends where the training did: its last set's end
@@ -3072,6 +3106,7 @@ mod settings {
             .end_workout(EndWorkoutRequest {
                 workout_id: started.id.clone(),
                 ended_at_ms: NOW + 200_000,
+                rating: 0,
             })
             .unwrap();
 

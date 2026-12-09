@@ -44,6 +44,7 @@ import 'providers/multiplayer_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/sound_provider.dart';
 import 'screens/workout/note_page.dart';
+import 'screens/workout/save_workout_page.dart';
 import 'screens/login_screen.dart';
 import 'screens/other_app_import_screen.dart';
 import 'screens/sort_lifts_screen.dart';
@@ -286,8 +287,14 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
         loaded: loaded,
         offer: _workoutProvider.takePendingTemplateOffer(),
       );
+      // Saved from the save page: the summary takes its place, so
+      // closing it goes home, not back to a workout that's over.
+      final from = _router.routerDelegate.currentConfiguration.last;
+      final path = '/workout/$workoutId/completed';
       unawaited(
-        _router.push<void>('/workout/$workoutId/completed', extra: ended),
+        from.matchedLocation == '/workout/save'
+            ? _router.pushReplacement<void>(path, extra: ended)
+            : _router.push<void>(path, extra: ended),
       );
       await WidgetsBinding.instance.endOfFrame;
       ModalRoute<dynamic>? top;
@@ -432,6 +439,14 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
             _route(
               path: '/workout/log',
               builder: (_, __) => const WorkoutLogPage(),
+            ),
+            _route(
+              path: '/workout/save',
+              builder: (_, state) => SaveWorkoutPage(
+                endedAtMs:
+                    loadedAs<int>(state) ??
+                    DateTime.now().millisecondsSinceEpoch,
+              ),
             ),
             _route(
               path: '/workout/note',

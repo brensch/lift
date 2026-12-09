@@ -684,12 +684,14 @@ fn run_user(
         let _ = sim.call(now_ms).end_workout(EndWorkoutRequest {
             workout_id: workout_id.clone(),
             ended_at_ms: now_ms,
+            rating: 0,
         });
         if rng.gen_bool(0.25) {
             let before = home_plans(sim.view(now_ms));
             let _ = sim.call(now_ms).end_workout(EndWorkoutRequest {
                 workout_id: workout_id.clone(),
                 ended_at_ms: now_ms,
+                rating: 0,
             });
             if home_plans(sim.view(now_ms)) != before {
                 violations.push(Violation {

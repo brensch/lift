@@ -22,11 +22,13 @@ void main() {
       await s.devLogin('discard_${DateTime.now().millisecondsSinceEpoch}');
       await s.completeOnboarding();
 
-      // Under way: a set done, then thrown away.
+      // Under way: a set done, then thrown away from the save page.
       await s.startWorkoutFromHome();
       await s.liftSet();
       await s.settle(seconds: 2);
-      await s.tapText(copy.workout.discardWorkout);
+      await s.tapText(copy.workout.endWorkout);
+      await s.mustSee(copy.saveWorkout.title, seconds: 6);
+      await s.tapText(copy.saveWorkout.discard);
       await s.mustSee(copy.workout.discardTitle, seconds: 6);
       await s.shot('Discard prompt, mid-workout');
       await s.tap(find.text(copy.workout.discardConfirm).last);

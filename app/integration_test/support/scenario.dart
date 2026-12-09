@@ -754,16 +754,15 @@ class Scenario {
     }
   }
 
-  /// End the live workout through the confirm dialog and wait for the
-  /// summary. "End workout" is the quiet link under the exercise list and,
-  /// once every set is done, the bar's big button; either opens the dialog.
+  /// End the live workout through the save page and wait for the summary.
+  /// "End workout" is the quiet link under the exercise list and, once
+  /// every set is done, the bar's big button; either opens the page.
   /// A session that didn't match its template opens the summary under the
   /// offer to save it as one; that is turned down, leaving the summary.
   Future<void> endWorkoutAndWaitForSummary() async {
     await tapText(copy.workout.endWorkout);
-    await mustSee(copy.endWorkoutSheet.title, seconds: 6);
-    // The dialog's confirm button.
-    await tap(find.text(copy.endWorkoutSheet.confirm).last);
+    await mustSee(copy.saveWorkout.title, seconds: 6);
+    await tap(find.text(copy.saveWorkout.save).last);
     // The summary's first section.
     await mustSee(copy.summary.duration, seconds: 15);
     await declineTemplateOffer();

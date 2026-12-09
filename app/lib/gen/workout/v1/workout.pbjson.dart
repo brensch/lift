@@ -358,6 +358,7 @@ const Workout$json = {
       '6': '.workout.v1.WorkoutNote',
       '10': 'notes'
     },
+    {'1': 'rating', '3': 11, '4': 1, '5': 5, '10': 'rating'},
   ],
 };
 
@@ -369,7 +370,7 @@ final $typed_data.Uint8List workoutDescriptor = $convert.base64Decode(
     'p0ZW1wbGF0ZUlkEiQKDmxpZnRpbmdfc2V0X2lkGAcgASgJUgxsaWZ0aW5nU2V0SWQSMQoVbGlm'
     'dGluZ19zdGFydGVkX2F0X21zGAggASgDUhJsaWZ0aW5nU3RhcnRlZEF0TXMSHgoKbW90aXZhdG'
     'lvbhgJIAEoCVIKbW90aXZhdGlvbhItCgVub3RlcxgKIAMoCzIXLndvcmtvdXQudjEuV29ya291'
-    'dE5vdGVSBW5vdGVz');
+    'dE5vdGVSBW5vdGVzEhYKBnJhdGluZxgLIAEoBVIGcmF0aW5n');
 
 @$core.Deprecated('Use workoutNoteDescriptor instead')
 const WorkoutNote$json = {
@@ -1500,13 +1501,14 @@ const EndWorkoutRequest$json = {
   '2': [
     {'1': 'workout_id', '3': 1, '4': 1, '5': 9, '10': 'workoutId'},
     {'1': 'ended_at_ms', '3': 2, '4': 1, '5': 3, '10': 'endedAtMs'},
+    {'1': 'rating', '3': 3, '4': 1, '5': 5, '10': 'rating'},
   ],
 };
 
 /// Descriptor for `EndWorkoutRequest`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List endWorkoutRequestDescriptor = $convert.base64Decode(
     'ChFFbmRXb3Jrb3V0UmVxdWVzdBIdCgp3b3Jrb3V0X2lkGAEgASgJUgl3b3Jrb3V0SWQSHgoLZW'
-    '5kZWRfYXRfbXMYAiABKANSCWVuZGVkQXRNcw==');
+    '5kZWRfYXRfbXMYAiABKANSCWVuZGVkQXRNcxIWCgZyYXRpbmcYAyABKAVSBnJhdGluZw==');
 
 @$core.Deprecated('Use discardWorkoutRequestDescriptor instead')
 const DiscardWorkoutRequest$json = {

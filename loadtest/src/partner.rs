@@ -284,6 +284,7 @@ async fn run(args: Args) -> Result<(), String> {
             EndWorkoutRequest {
                 workout_id: id,
                 ended_at_ms: now_ms(),
+                rating: 0,
             },
         )
         .await?;

@@ -9,8 +9,7 @@ import '../../logic/exercise_blocks.dart';
 import '../../logic/exercises.dart';
 import '../../providers/workout_provider.dart';
 import '../../widgets/common/quiet_link.dart';
-import '../../widgets/dialogs/discard_workout_dialog.dart';
-import '../../widgets/dialogs/end_workout_sheet.dart';
+import 'save_workout_page.dart';
 import '../../widgets/dialogs/weight_adjust_sheet.dart';
 import '../../widgets/exercise_picker.dart';
 import '../../widgets/notifications_off_notice.dart';
@@ -271,22 +270,14 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 divider,
               ],
 
-              // End or throw away: rare, one-way actions, so quiet links
-              // rather than full-width buttons.
+              // Ending: a quiet link to the save page, which saves it,
+              // throws it away or goes back to it.
               if (!isEnded)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-                  child: Column(
-                    children: [
-                      QuietLink(
-                        label: copy.workout.endWorkout,
-                        onPressed: () => endWorkout(context),
-                      ),
-                      QuietLink(
-                        label: copy.workout.discardWorkout,
-                        onPressed: () => _discard(context, wp),
-                      ),
-                    ],
+                  child: QuietLink(
+                    label: copy.workout.endWorkout,
+                    onPressed: () => openSaveWorkout(context),
                   ),
                 ),
             ],
@@ -318,12 +309,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           (block) => block!.exercise == focusedSet.exercise,
           orElse: () => null,
         );
-  }
-
-  /// Throw the workout away, once the person confirms: home is on screen.
-  Future<void> _discard(BuildContext context, WorkoutProvider wp) async {
-    if (!await confirmDiscardWorkout(context)) return;
-    await wp.discardWorkout();
   }
 
   void _showAddExercise(BuildContext context, WorkoutProvider wp) {
