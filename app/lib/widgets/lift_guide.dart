@@ -27,7 +27,6 @@ const _guides = {
   'dumbbell_shoulder_press',
   'lateral_raise',
   'face_pull',
-  'chin_up',
   'dumbbell_row',
   'seated_cable_row',
   'barbell_curl',
