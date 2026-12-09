@@ -628,8 +628,9 @@ class _Reveal extends StatefulWidget {
 
   static const duration = Duration(milliseconds: 420);
 
-  /// Long enough for a dropped exercise to land before its words come.
-  static const settle = Duration(milliseconds: 180);
+  /// How far behind the words going out the words coming in start: the
+  /// two cross, one a beat after the other.
+  static const settle = Duration(milliseconds: 100);
 
   const _Reveal({required this.open, required this.child});
 
@@ -675,8 +676,8 @@ class _RevealState extends State<_Reveal> with SingleTickerProviderStateMixin {
     final size = CurvedAnimation(parent: _c, curve: Curves.easeInOutCubic);
     final fade = CurvedAnimation(
       parent: _c,
-      curve: const Interval(0.35, 1, curve: Curves.easeOut),
-      reverseCurve: const Interval(0.5, 1, curve: Curves.easeIn),
+      curve: const Interval(0.1, 0.85, curve: Curves.easeOut),
+      reverseCurve: const Interval(0.15, 0.9, curve: Curves.easeIn),
     );
     return AnimatedBuilder(
       animation: _c,
