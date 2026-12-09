@@ -29,7 +29,23 @@ class WorkoutScreen extends StatefulWidget {
 
 class _WorkoutScreenState extends State<WorkoutScreen> {
   /// The exercise in hand, so a tap on the banner can bring it into view.
-  final _focusKey = GlobalKey();
+  /// Each exercise's own key, kept for good: scrolling finds the one in
+  /// hand by it, and a key that moved with focus would build the newly
+  /// focused exercise afresh, snapping in what should slide.
+  final _sectionKeys = <String, GlobalKey>{};
+
+  /// [section]'s key, filed under each of its lifts (focus names one of
+  /// a superset's lifts, any of them).
+  GlobalKey _sectionKey(List<ExerciseBlock> section) {
+    final key = _sectionKeys[section.first.stableId] ??= GlobalKey();
+    for (final b in section) {
+      _sectionKeys[b.stableId] = key;
+    }
+    return key;
+  }
+
+  BuildContext? get _focusContext =>
+      _focusedId == null ? null : _sectionKeys[_focusedId]?.currentContext;
 
   /// The last request answered: a tap made from another page lands before
   /// this screen is built, so it catches up on its first frame.
@@ -46,7 +62,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
   void _scrollFocusToTop() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final target = _focusKey.currentContext;
+      final target = _focusContext;
       if (target == null) return;
       Scrollable.ensureVisible(
         target,
@@ -77,7 +93,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     if (!mounted) return;
     _answered = workoutFocusRequests.value;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final target = _focusKey.currentContext;
+      final target = _focusContext;
       if (target == null) return;
       Scrollable.ensureVisible(
         target,
@@ -247,7 +263,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       ExerciseSection(
-                        key: focused ? _focusKey : null,
+                        key: _sectionKey(section),
                         blocks: section,
                         workout: sectionWorkout,
                         focused: focused,
