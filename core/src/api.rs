@@ -1188,7 +1188,7 @@ fn workout_fact(mutation: workout_mutation::Mutation, now_ms: i64) -> Fact {
         M::EndWorkout(r) => Fact::WorkoutEnded(WorkoutEnded {
             workout_id: r.workout_id,
             ended_at_ms: or_now(r.ended_at_ms),
-            rating: r.rating.clamp(0, 5),
+            rating: r.rating.map(|r| r.clamp(0, 4)),
         }),
     }
 }

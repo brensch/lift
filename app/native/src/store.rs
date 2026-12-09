@@ -1544,7 +1544,7 @@ mod tests {
                 &EndWorkoutRequest {
                     workout_id: workout_id.to_string(),
                     ended_at_ms: now,
-                    rating: 0,
+                    rating: None,
                 }
                 .encode_to_vec(),
                 now,

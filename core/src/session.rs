@@ -177,7 +177,7 @@ mod tests {
         call.end_workout(EndWorkoutRequest {
             workout_id: id.clone(),
             ended_at_ms: NOW - 100,
-            rating: 0,
+            rating: None,
         })
         .unwrap();
         events.append(&mut call.events);

@@ -244,7 +244,7 @@ fn end(store: &mut Store, lifter: &mut Lifter, id: String, start: i64, now: i64)
         EndWorkoutRequest {
             workout_id: id,
             ended_at_ms: now,
-            rating: 0,
+            rating: None,
         },
         now,
     )?;

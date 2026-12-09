@@ -189,12 +189,12 @@ class WorkoutServiceWrapper {
     AppendWorkoutMutationsResponse.fromBuffer,
   );
 
-  /// Ends the workout at [endedAtMs], with how it went (1 to 5; 0 not
+  /// Ends the workout at [endedAtMs], with how it went (0 to 4; null not
   /// said).
   Future<EndWorkoutResponse> endWorkout(
     String workoutId, {
     required int endedAtMs,
-    int rating = 0,
+    int? rating,
   }) => _call(
     'EndWorkout',
     EndWorkoutRequest(

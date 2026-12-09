@@ -1,8 +1,8 @@
-/// Ending a workout, on a page of its own: what was done (its time, sets
-/// and volume, and what of the plan wasn't), how it went (a rating), a last
-/// note on it, then Save, Resume or Discard. "End workout" opens it, and
+/// Ending a workout, on a page of its own: how it went (a rating, which
+/// rains its face down the screen when picked), a last note on it, then
+/// Save or Discard (back goes back to it). "End workout" opens it, and
 /// its time is the end's: the time spent here writing isn't training.
-/// Saved, the summary takes its place. Left without saving (Resume, back),
+/// Saved, the summary takes its place. Left without saving (back),
 /// the note is kept as a draft and the workout goes on.
 library;
 
@@ -14,20 +14,18 @@ import 'package:provider/provider.dart';
 
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/workout.pb.dart';
-import '../../logic/session_state.dart';
-import '../../logic/weight_units.dart';
-import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/dialogs/discard_workout_dialog.dart';
+import '../../widgets/emoji_shower.dart';
 
 /// Open the save page, the workout ending now: the tap's time.
 void openSaveWorkout(BuildContext context) =>
     context.push('/workout/save', extra: DateTime.now().millisecondsSinceEpoch);
 
-/// The answers to "How was it?", worst to best: rating 1 is the first.
-/// Each a face and its word.
+/// The answers to "How was it?", worst to best, by rating: 0 to 4. Each a
+/// face and its word.
 List<(String, String)> get ratingFaces {
   final c = copy.saveWorkout;
   return [
@@ -57,8 +55,8 @@ class _SaveWorkoutPageState extends State<SaveWorkoutPage> {
   late final WorkoutNote? _draft;
   late final TextEditingController _text;
 
-  /// 1 to 5; 0 while none is picked.
-  int _rating = 0;
+  /// 0 to 4; null while none is picked.
+  int? _rating;
 
   /// Saved or thrown away: nothing to keep on the way out.
   bool _done = false;
@@ -119,22 +117,7 @@ class _SaveWorkoutPageState extends State<SaveWorkoutPage> {
     final t = context.tokens;
     final c = copy.saveWorkout;
     final wp = context.watch<WorkoutProvider>();
-    final unit = context.watch<SettingsProvider>().weightUnit;
     final workout = wp.workout;
-    final summary = wp.summary;
-
-    final seconds = workout == null
-        ? 0
-        : ((widget.endedAtMs - workout.startedAtMs.toInt()) ~/ 1000)
-              .clamp(0, 1 << 31)
-              .toInt();
-    final sets =
-        summary?.exercises.fold<int>(0, (n, e) => n + e.totalSets) ?? 0;
-    final volume = summary?.totalVolume.toDouble() ?? 0;
-    final left = wp.proposedSets
-        .where((s) => !wp.isSetDone(s.id) && !wp.isPassedWarmup(s))
-        .length;
-
     final faces = ratingFaces;
 
     return Scaffold(
@@ -147,28 +130,6 @@ class _SaveWorkoutPageState extends State<SaveWorkoutPage> {
             Expanded(
               child: ListView(
                 children: [
-                  FlatMetricGrid(
-                    bottomLine: true,
-                    metrics: [
-                      (c.time, formatDurationSummary(seconds), null),
-                      (c.sets, '$sets', null),
-                      (
-                        c.volume,
-                        formatWeight(volume, unit, includeUnit: true),
-                        null,
-                      ),
-                    ],
-                  ),
-                  if (left > 0)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                      child: Text(
-                        left == 1
-                            ? c.setsLeftOne
-                            : c.setsLeft.replaceAll('{n}', '$left'),
-                        style: TextStyle(fontSize: t.size.body, color: t.muted),
-                      ),
-                    ),
                   _Label(c.ratingTitle),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -179,12 +140,17 @@ class _SaveWorkoutPageState extends State<SaveWorkoutPage> {
                             child: _Face(
                               face: faces[i].$1,
                               label: faces[i].$2,
-                              picked: _rating == i + 1,
-                              dimmed: _rating != 0 && _rating != i + 1,
-                              // Tapped again, it's unsaid.
-                              onTap: () => setState(
-                                () => _rating = _rating == i + 1 ? 0 : i + 1,
-                              ),
+                              picked: _rating == i,
+                              dimmed: _rating != null && _rating != i,
+                              // Tapped again, it's unsaid; picked, it
+                              // rains down the screen.
+                              onTap: (from) {
+                                final picked = _rating != i;
+                                setState(() => _rating = picked ? i : null);
+                                if (picked) {
+                                  showEmojiShower(context, faces[i].$1, from);
+                                }
+                              },
                             ),
                           ),
                       ],
@@ -219,28 +185,13 @@ class _SaveWorkoutPageState extends State<SaveWorkoutPage> {
                     onPressed: workout == null ? null : _save,
                     child: Text(c.save),
                   ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () => context.pop(),
-                          child: Text(c.resume),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: TextButton(
-                          onPressed: workout == null ? null : _discard,
-                          style: TextButton.styleFrom(
-                            foregroundColor: Theme.of(
-                              context,
-                            ).colorScheme.error,
-                          ),
-                          child: Text(c.discard),
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: 4),
+                  TextButton(
+                    onPressed: workout == null ? null : _discard,
+                    style: TextButton.styleFrom(
+                      foregroundColor: Theme.of(context).colorScheme.error,
+                    ),
+                    child: Text(c.discard),
                   ),
                 ],
               ),
@@ -272,7 +223,9 @@ class _Face extends StatelessWidget {
   final String label;
   final bool picked;
   final bool dimmed;
-  final VoidCallback onTap;
+
+  /// Tapped, with where (its centre, on screen).
+  final ValueChanged<Offset> onTap;
 
   const _Face({
     required this.face,
@@ -292,7 +245,10 @@ class _Face extends StatelessWidget {
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: onTap,
+        onTap: () {
+          final box = context.findRenderObject()! as RenderBox;
+          onTap(box.localToGlobal(box.size.center(Offset.zero)));
+        },
         child: AnimatedOpacity(
           duration: const Duration(milliseconds: 150),
           opacity: dimmed ? 0.35 : 1,
@@ -313,7 +269,7 @@ class _Face extends StatelessWidget {
                   maxLines: 1,
                   style: TextStyle(
                     fontSize: t.size.small,
-                    color: picked ? t.text : t.muted,
+                    color: picked ? t.primary : t.muted,
                     fontWeight: picked ? t.weight.bold : null,
                   ),
                 ),

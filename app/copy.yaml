@@ -599,17 +599,10 @@ sort_lifts:
 
 # Ending a workout: the sheet the End workout buttons slide up first.
 # Placeholders.
-# The page "End workout" opens: how it went, a last note, then save it,
-# throw it away or go back to it. Placeholders.
+# The page "End workout" opens: how it went, a last note, then save it
+# or throw it away (back goes back to it). Placeholders.
 save_workout:
   title: Save workout
-  # The figures at the top: its time so far, working sets done, volume.
-  time: Time
-  sets: Sets
-  volume: Volume
-  # Under the figures when sets of the plan weren't done.
-  sets_left_one: 1 planned set not done
-  sets_left: "{n} planned sets not done"
   rating_title: How was it?
   # The five answers, worst to best: a face, then its word.
   rating_1_face: "🧑‍🍳"
@@ -625,7 +618,6 @@ save_workout:
   note_title: Notes
   note_hint: Anything to remember about this one?
   save: Save
-  resume: Resume
   discard: Discard
 
 # The exercise picker: the full-height sheet for adding lifts to a workout

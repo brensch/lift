@@ -3281,11 +3281,21 @@ public final class WorkoutOuterClass {
 
     /**
      * <pre>
-     * How it went, as they said when they saved it: 1 (rough) to 5 (great);
-     * 0 when they didn't say.
+     * How it went, as they said when they saved it: 0 (cooked) to 4 (nice);
+     * unset when they didn't say.
      * </pre>
      *
-     * <code>int32 rating = 11 [json_name = "rating"];</code>
+     * <code>optional int32 rating = 11 [json_name = "rating"];</code>
+     * @return Whether the rating field is set.
+     */
+    boolean hasRating();
+    /**
+     * <pre>
+     * How it went, as they said when they saved it: 0 (cooked) to 4 (nice);
+     * unset when they didn't say.
+     * </pre>
+     *
+     * <code>optional int32 rating = 11 [json_name = "rating"];</code>
      * @return The rating.
      */
     int getRating();
@@ -3307,6 +3317,7 @@ public final class WorkoutOuterClass {
       motivation_ = "";
       notes_ = emptyProtobufList();
     }
+    private int bitField0_;
     public static final int ID_FIELD_NUMBER = 1;
     private java.lang.String id_;
     /**
@@ -3891,11 +3902,24 @@ public final class WorkoutOuterClass {
     private int rating_;
     /**
      * <pre>
-     * How it went, as they said when they saved it: 1 (rough) to 5 (great);
-     * 0 when they didn't say.
+     * How it went, as they said when they saved it: 0 (cooked) to 4 (nice);
+     * unset when they didn't say.
      * </pre>
      *
-     * <code>int32 rating = 11 [json_name = "rating"];</code>
+     * <code>optional int32 rating = 11 [json_name = "rating"];</code>
+     * @return Whether the rating field is set.
+     */
+    @java.lang.Override
+    public boolean hasRating() {
+      return ((bitField0_ & 0x00000001) != 0);
+    }
+    /**
+     * <pre>
+     * How it went, as they said when they saved it: 0 (cooked) to 4 (nice);
+     * unset when they didn't say.
+     * </pre>
+     *
+     * <code>optional int32 rating = 11 [json_name = "rating"];</code>
      * @return The rating.
      */
     @java.lang.Override
@@ -3904,27 +3928,27 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * How it went, as they said when they saved it: 1 (rough) to 5 (great);
-     * 0 when they didn't say.
+     * How it went, as they said when they saved it: 0 (cooked) to 4 (nice);
+     * unset when they didn't say.
      * </pre>
      *
-     * <code>int32 rating = 11 [json_name = "rating"];</code>
+     * <code>optional int32 rating = 11 [json_name = "rating"];</code>
      * @param value The rating to set.
      */
     private void setRating(int value) {
-      
+      bitField0_ |= 0x00000001;
       rating_ = value;
     }
     /**
      * <pre>
-     * How it went, as they said when they saved it: 1 (rough) to 5 (great);
-     * 0 when they didn't say.
+     * How it went, as they said when they saved it: 0 (cooked) to 4 (nice);
+     * unset when they didn't say.
      * </pre>
      *
-     * <code>int32 rating = 11 [json_name = "rating"];</code>
+     * <code>optional int32 rating = 11 [json_name = "rating"];</code>
      */
     private void clearRating() {
-      
+      bitField0_ = (bitField0_ & ~0x00000001);
       rating_ = 0;
     }
 
@@ -4635,11 +4659,24 @@ public final class WorkoutOuterClass {
 
       /**
        * <pre>
-       * How it went, as they said when they saved it: 1 (rough) to 5 (great);
-       * 0 when they didn't say.
+       * How it went, as they said when they saved it: 0 (cooked) to 4 (nice);
+       * unset when they didn't say.
        * </pre>
        *
-       * <code>int32 rating = 11 [json_name = "rating"];</code>
+       * <code>optional int32 rating = 11 [json_name = "rating"];</code>
+       * @return Whether the rating field is set.
+       */
+      @java.lang.Override
+      public boolean hasRating() {
+        return instance.hasRating();
+      }
+      /**
+       * <pre>
+       * How it went, as they said when they saved it: 0 (cooked) to 4 (nice);
+       * unset when they didn't say.
+       * </pre>
+       *
+       * <code>optional int32 rating = 11 [json_name = "rating"];</code>
        * @return The rating.
        */
       @java.lang.Override
@@ -4648,11 +4685,11 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * How it went, as they said when they saved it: 1 (rough) to 5 (great);
-       * 0 when they didn't say.
+       * How it went, as they said when they saved it: 0 (cooked) to 4 (nice);
+       * unset when they didn't say.
        * </pre>
        *
-       * <code>int32 rating = 11 [json_name = "rating"];</code>
+       * <code>optional int32 rating = 11 [json_name = "rating"];</code>
        * @param value The rating to set.
        * @return This builder for chaining.
        */
@@ -4663,11 +4700,11 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * How it went, as they said when they saved it: 1 (rough) to 5 (great);
-       * 0 when they didn't say.
+       * How it went, as they said when they saved it: 0 (cooked) to 4 (nice);
+       * unset when they didn't say.
        * </pre>
        *
-       * <code>int32 rating = 11 [json_name = "rating"];</code>
+       * <code>optional int32 rating = 11 [json_name = "rating"];</code>
        * @return This builder for chaining.
        */
       public Builder clearRating() {
@@ -4692,6 +4729,7 @@ public final class WorkoutOuterClass {
         }
         case BUILD_MESSAGE_INFO: {
             java.lang.Object[] objects = new java.lang.Object[] {
+              "bitField0_",
               "id_",
               "name_",
               "startedAtMs_",
@@ -4706,9 +4744,9 @@ public final class WorkoutOuterClass {
               "rating_",
             };
             java.lang.String info =
-                "\u0000\u000b\u0000\u0000\u0001\u000b\u000b\u0000\u0001\u0000\u0001\u0208\u0002\u0208" +
+                "\u0000\u000b\u0000\u0001\u0001\u000b\u000b\u0000\u0001\u0000\u0001\u0208\u0002\u0208" +
                 "\u0003\u0002\u0004\u0002\u0005\u0208\u0006\u0208\u0007\u0208\b\u0002\t\u0208\n\u001b" +
-                "\u000b\u0004";
+                "\u000b\u1004\u0000";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through
@@ -36442,10 +36480,19 @@ public final class WorkoutOuterClass {
 
     /**
      * <pre>
-     * 1 to 5; 0 = not said
+     * 0 to 4; unset = not said
      * </pre>
      *
-     * <code>int32 rating = 3 [json_name = "rating"];</code>
+     * <code>optional int32 rating = 3 [json_name = "rating"];</code>
+     * @return Whether the rating field is set.
+     */
+    boolean hasRating();
+    /**
+     * <pre>
+     * 0 to 4; unset = not said
+     * </pre>
+     *
+     * <code>optional int32 rating = 3 [json_name = "rating"];</code>
      * @return The rating.
      */
     int getRating();
@@ -36461,6 +36508,7 @@ public final class WorkoutOuterClass {
     private EndWorkoutRequest() {
       workoutId_ = "";
     }
+    private int bitField0_;
     public static final int WORKOUT_ID_FIELD_NUMBER = 1;
     private java.lang.String workoutId_;
     /**
@@ -36550,10 +36598,22 @@ public final class WorkoutOuterClass {
     private int rating_;
     /**
      * <pre>
-     * 1 to 5; 0 = not said
+     * 0 to 4; unset = not said
      * </pre>
      *
-     * <code>int32 rating = 3 [json_name = "rating"];</code>
+     * <code>optional int32 rating = 3 [json_name = "rating"];</code>
+     * @return Whether the rating field is set.
+     */
+    @java.lang.Override
+    public boolean hasRating() {
+      return ((bitField0_ & 0x00000001) != 0);
+    }
+    /**
+     * <pre>
+     * 0 to 4; unset = not said
+     * </pre>
+     *
+     * <code>optional int32 rating = 3 [json_name = "rating"];</code>
      * @return The rating.
      */
     @java.lang.Override
@@ -36562,25 +36622,25 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * 1 to 5; 0 = not said
+     * 0 to 4; unset = not said
      * </pre>
      *
-     * <code>int32 rating = 3 [json_name = "rating"];</code>
+     * <code>optional int32 rating = 3 [json_name = "rating"];</code>
      * @param value The rating to set.
      */
     private void setRating(int value) {
-      
+      bitField0_ |= 0x00000001;
       rating_ = value;
     }
     /**
      * <pre>
-     * 1 to 5; 0 = not said
+     * 0 to 4; unset = not said
      * </pre>
      *
-     * <code>int32 rating = 3 [json_name = "rating"];</code>
+     * <code>optional int32 rating = 3 [json_name = "rating"];</code>
      */
     private void clearRating() {
-      
+      bitField0_ = (bitField0_ & ~0x00000001);
       rating_ = 0;
     }
 
@@ -36770,10 +36830,22 @@ public final class WorkoutOuterClass {
 
       /**
        * <pre>
-       * 1 to 5; 0 = not said
+       * 0 to 4; unset = not said
        * </pre>
        *
-       * <code>int32 rating = 3 [json_name = "rating"];</code>
+       * <code>optional int32 rating = 3 [json_name = "rating"];</code>
+       * @return Whether the rating field is set.
+       */
+      @java.lang.Override
+      public boolean hasRating() {
+        return instance.hasRating();
+      }
+      /**
+       * <pre>
+       * 0 to 4; unset = not said
+       * </pre>
+       *
+       * <code>optional int32 rating = 3 [json_name = "rating"];</code>
        * @return The rating.
        */
       @java.lang.Override
@@ -36782,10 +36854,10 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * 1 to 5; 0 = not said
+       * 0 to 4; unset = not said
        * </pre>
        *
-       * <code>int32 rating = 3 [json_name = "rating"];</code>
+       * <code>optional int32 rating = 3 [json_name = "rating"];</code>
        * @param value The rating to set.
        * @return This builder for chaining.
        */
@@ -36796,10 +36868,10 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * 1 to 5; 0 = not said
+       * 0 to 4; unset = not said
        * </pre>
        *
-       * <code>int32 rating = 3 [json_name = "rating"];</code>
+       * <code>optional int32 rating = 3 [json_name = "rating"];</code>
        * @return This builder for chaining.
        */
       public Builder clearRating() {
@@ -36824,13 +36896,14 @@ public final class WorkoutOuterClass {
         }
         case BUILD_MESSAGE_INFO: {
             java.lang.Object[] objects = new java.lang.Object[] {
+              "bitField0_",
               "workoutId_",
               "endedAtMs_",
               "rating_",
             };
             java.lang.String info =
-                "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u0208\u0002\u0002" +
-                "\u0003\u0004";
+                "\u0000\u0003\u0000\u0001\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u0208\u0002\u0002" +
+                "\u0003\u1004\u0000";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through

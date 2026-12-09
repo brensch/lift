@@ -305,13 +305,15 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
           ),
           actions: [
             // How it went, as said when it was saved.
-            if (workout.rating case final r when r >= 1 && r <= 5)
+            if (workout.hasRating() &&
+                workout.rating >= 0 &&
+                workout.rating < ratingFaces.length)
               Padding(
                 padding: const EdgeInsets.only(right: 16),
                 child: Tooltip(
-                  message: ratingFaces[r - 1].$2,
+                  message: ratingFaces[workout.rating].$2,
                   child: Text(
-                    ratingFaces[r - 1].$1,
+                    ratingFaces[workout.rating].$1,
                     style: TextStyle(fontSize: context.tokens.size.title),
                   ),
                 ),

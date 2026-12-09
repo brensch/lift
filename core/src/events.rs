@@ -504,9 +504,9 @@ pub struct WorkoutEnded {
     pub workout_id: String,
     #[serde(skip_serializing_if = "crate::is_default")]
     pub ended_at_ms: i64,
-    /// How it went, 1 to 5, as said when it was saved; 0 when not said.
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub rating: i32,
+    /// How it went, 0 to 4, as said when it was saved; none when not said.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rating: Option<i32>,
 }
 
 /// A finished workout's heart rate, whole: every reading, in time order,

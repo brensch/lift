@@ -105,7 +105,8 @@ void main() {
       await until(tester, () => ended);
       expect(told, greaterThan(0));
       expect(h.provider.isWorkoutEnded, isTrue);
-      expect(h.provider.workout!.rating, 4);
+      // Good: the fourth face, 3 of 0 to 4.
+      expect(h.provider.workout!.rating, 3);
       expect(h.provider.workout!.endedAtMs.toInt(), at);
     },
   );

@@ -683,7 +683,7 @@ impl Client {
             EndWorkoutRequest {
                 workout_id: id,
                 ended_at_ms: 0,
-                rating: 0,
+                rating: None,
             },
         )?;
         self.push().await

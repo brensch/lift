@@ -1306,7 +1306,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> endWorkout({
     bool fireEndedCallback = true,
     int? endedAtMs,
-    int rating = 0,
+    int? rating,
   }) async {
     if (_workout == null) return;
     final at = endedAtMs ?? DateTime.now().millisecondsSinceEpoch;

@@ -315,8 +315,8 @@ class Workout extends $pb.GeneratedMessage {
   @$pb.TagNumber(10)
   $pb.PbList<WorkoutNote> get notes => $_getList(9);
 
-  /// How it went, as they said when they saved it: 1 (rough) to 5 (great);
-  /// 0 when they didn't say.
+  /// How it went, as they said when they saved it: 0 (cooked) to 4 (nice);
+  /// unset when they didn't say.
   @$pb.TagNumber(11)
   $core.int get rating => $_getIZ(10);
   @$pb.TagNumber(11)
