@@ -434,13 +434,17 @@ impl Account {
                     Some(i) if noted.text.is_empty() => {
                         notes.remove(i);
                     }
-                    Some(i) => notes[i].text = noted.text.clone(),
+                    Some(i) => {
+                        notes[i].text = noted.text.clone();
+                        notes[i].draft = noted.draft;
+                    }
                     None if noted.text.is_empty() => return Err(invalid("an empty note")),
                     None => notes.push(WorkoutNote {
                         id: noted.note_id.clone(),
                         at_ms: at,
                         text: noted.text.clone(),
                         set_id: noted.set_id.clone(),
+                        draft: noted.draft,
                     }),
                 }
             }

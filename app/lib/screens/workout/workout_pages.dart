@@ -19,6 +19,7 @@ import '../../widgets/common/flat.dart';
 import '../../widgets/heart_rate/heart_rate_chart.dart';
 import '../../widgets/set_log.dart';
 import '../completed_workout_screen.dart' show CompletedWorkoutData;
+import 'note_page.dart';
 import 'workout_clock_page.dart';
 import 'workout_panels.dart';
 
@@ -103,11 +104,18 @@ class WorkoutLogPage extends StatelessWidget {
           deletableWorkoutId: workout?.id,
           workoutOwnerEmojis: ownerEmojis,
           notes: workout?.notes ?? const [],
-          // In the note box over the status bar, on the set (or the
-          // workout) tapped, or the note to change.
+          // On the note page, about the set swiped (or the workout), or
+          // the note tapped to change; back here once submitted.
           onWriteNote: workout == null || wp.isWorkoutEnded
               ? null
-              : (note, setId) => wp.openNote(setId: setId, note: note),
+              : (note, setId) => openNotePage(context, (
+                  setId: setId,
+                  note: note,
+                  fromLog: true,
+                )),
+          onDeleteNote: workout == null || wp.isWorkoutEnded
+              ? null
+              : (note) => wp.writeNote('', noteId: note.id, setId: note.setId),
           stickyHeader: true,
         ),
       ),

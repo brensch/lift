@@ -43,6 +43,7 @@ import 'providers/workout_provider.dart';
 import 'providers/multiplayer_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/sound_provider.dart';
+import 'screens/workout/note_page.dart';
 import 'screens/login_screen.dart';
 import 'screens/other_app_import_screen.dart';
 import 'screens/sort_lifts_screen.dart';
@@ -431,6 +432,14 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
             _route(
               path: '/workout/log',
               builder: (_, __) => const WorkoutLogPage(),
+            ),
+            _route(
+              path: '/workout/note',
+              builder: (_, state) => NotePage(
+                target:
+                    loadedAs<NoteTarget>(state) ??
+                    (setId: '', note: null, fromLog: false),
+              ),
             ),
             _route(
               path: '/workout/clock',

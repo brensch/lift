@@ -1428,6 +1428,7 @@ async fn a_big_fact_is_truncated() {
             note_id: "note".into(),
             text: "x".repeat(10_000),
             set_id: String::new(),
+            draft: false,
         }),
     };
     let sent = live::event_json(&note);

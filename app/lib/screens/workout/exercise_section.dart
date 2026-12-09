@@ -12,6 +12,8 @@
 /// circles draw up under the header and back down from it.
 library;
 
+import 'note_page.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -223,6 +225,45 @@ class _ExerciseSectionState extends State<ExerciseSection> {
       ];
     }
 
+    // The row in hand (the set being lifted or up next is in it; with all
+    // done, the working row) ends with Note: about the set last done in
+    // that row, or the one up next before any is.
+    final rows = [warmups, working, drops, minis];
+    // Not in the tutorial's sandbox: no router there to open pages.
+    final handRow =
+        live && widget.focused && !finished && GoRouter.maybeOf(context) != null
+        ? (rows.where((r) => followIn(r) != null).firstOrNull ?? working)
+        : null;
+    Widget? noteFor(List<ProposedSet> row) {
+      if (!identical(row, handRow) || row.isEmpty) return null;
+      final about =
+          row.where((s) => w.isDone(s.id)).lastOrNull ??
+          row.firstWhere((s) => s.id == followIn(row), orElse: () => row.last);
+      return _NoteButton(
+        onTap: () => openNotePage(context, (
+          setId: about.id,
+          note: null,
+          fromLog: false,
+        )),
+      );
+    }
+
+    // What goes after a row's circles, side by side.
+    Widget? after(List<Widget?> widgets) {
+      final shown = widgets.nonNulls.toList();
+      if (shown.isEmpty) return null;
+      if (shown.length == 1) return shown.single;
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (i, w) in shown.indexed) ...[
+            if (i > 0) const SizedBox(width: _circleGap),
+            w,
+          ],
+        ],
+      );
+    }
+
     final folded = finished && !_unfolded;
     void toggle() => setState(() => _unfolded = !_unfolded);
     // The header's buttons, small enough that a folded exercise is one line.
@@ -382,9 +423,11 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                       label: copy.workout.warmupLabel,
                       follow: followIn(warmups),
                       ids: [for (final s in warmups) s.id],
-                      trailing: wp != null && openWarmup != null
-                          ? _SkipButton(onTap: () => wp.skipWarmup(openWarmup))
-                          : null,
+                      trailing: after([
+                        if (wp != null && openWarmup != null)
+                          _SkipButton(onTap: () => wp.skipWarmup(openWarmup)),
+                        noteFor(warmups),
+                      ]),
                       children: [for (final s in warmups) circle(s)],
                     ),
                   _CircleRow(
@@ -395,12 +438,13 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                         : copy.workout.workingLabel,
                     follow: followIn(working),
                     ids: [for (final s in working) s.id],
-                    trailing:
-                        wp != null &&
-                            askingId.isNotEmpty &&
-                            working.any((s) => s.id == askingId)
-                        ? _AnswerButtons(wp: wp, setId: askingId)
-                        : null,
+                    trailing: after([
+                      if (wp != null &&
+                          askingId.isNotEmpty &&
+                          working.any((s) => s.id == askingId))
+                        _AnswerButtons(wp: wp, setId: askingId),
+                      noteFor(working),
+                    ]),
                     children: captioned(working),
                   ),
                   if (drops.isNotEmpty)
@@ -408,6 +452,7 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                       label: copy.workout.dropLabel,
                       follow: followIn(drops),
                       ids: [for (final s in drops) s.id],
+                      trailing: noteFor(drops),
                       children: captioned(drops),
                     ),
                   if (minis.isNotEmpty)
@@ -415,6 +460,7 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                       label: copy.workout.miniLabel,
                       follow: followIn(minis),
                       ids: [for (final s in minis) s.id],
+                      trailing: noteFor(minis),
                       children: captioned(minis),
                     ),
                 ],
@@ -565,6 +611,46 @@ class _SkipButton extends StatelessWidget {
             fontWeight: t.weight.bold,
             color: t.muted,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Note" at the end of the row in hand: opens the note page on its set.
+class _NoteButton extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _NoteButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        height: SetCircle.diameter,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          border: Border.all(color: t.outline),
+          borderRadius: t.brSm,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(AppIcons.note, size: t.size.body, color: t.muted),
+            const SizedBox(width: 6),
+            Text(
+              copy.workoutNotes.button,
+              style: TextStyle(
+                fontSize: t.size.body,
+                fontWeight: t.weight.bold,
+                color: t.muted,
+              ),
+            ),
+          ],
         ),
       ),
     );

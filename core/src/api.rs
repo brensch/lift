@@ -304,6 +304,14 @@ impl<'a> Call<'a> {
         if text.chars().count() > MAX_WORKOUT_NOTE_CHARS {
             return Err(CoreError::InvalidArgument("That note is too long".into()));
         }
+        // A note already submitted stays submitted.
+        let submitted = !req.note_id.is_empty()
+            && self.account.workout(&req.workout_id).is_some_and(|w| {
+                w.workout
+                    .notes
+                    .iter()
+                    .any(|n| n.id == req.note_id && !n.draft)
+            });
         let note_id = if req.note_id.is_empty() {
             if text.is_empty() {
                 return Err(CoreError::InvalidArgument("An empty note".into()));
@@ -326,6 +334,7 @@ impl<'a> Call<'a> {
             note_id,
             text: text.to_string(),
             set_id: req.set_id,
+            draft: req.draft && !submitted,
         }))?;
         Ok(())
     }
@@ -1174,6 +1183,7 @@ fn workout_fact(mutation: workout_mutation::Mutation, now_ms: i64) -> Fact {
             note_id: r.note_id,
             text: r.text,
             set_id: r.set_id,
+            draft: r.draft,
         }),
         M::EndWorkout(r) => Fact::WorkoutEnded(WorkoutEnded {
             workout_id: r.workout_id,
@@ -1315,7 +1325,7 @@ impl<'a> View<'a> {
                 .workout
                 .notes
                 .iter()
-                .filter(|n| !n.set_id.is_empty())
+                .filter(|n| !n.set_id.is_empty() && !n.draft)
             {
                 let Some(set) = earlier.proposed_sets.iter().find(|s| s.id == note.set_id) else {
                     continue;

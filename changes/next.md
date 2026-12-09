@@ -3,3 +3,5 @@
 - A past workout opens with its heart rate and who you trained with already there, instead of filling in a moment later, and an app update no longer makes the heart rate download again.
 - With training partners in your workout, the count of who's training at the bottom left is now the same size as the boxes beside it.
 - A workout's summary shows who you trained with right under the heart rate, without a "Trained with" heading.
+- Notes have their own page: tap Note at the end of the row you're on (warmups or working sets), see exactly which set it's about, and Submit to see it in the log. A note you leave without submitting is kept as a draft to finish later.
+- In the log, swipe one of your sets right to write a note on it or left to delete it; tap a note to edit it. The Note box is gone from the bottom bar, and your rows in the log are no taller than your partners'.
