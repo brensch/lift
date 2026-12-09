@@ -17,6 +17,10 @@ path = "src/seed.rs"
 name = "ask"
 path = "src/ask.rs"
 
+[[bin]]
+name = "partner"
+path = "src/partner.rs"
+
 # `seed-population`: a million accounts written into a throwaway server's
 # data directory, for `schlift-population`.
 [[bin]]
