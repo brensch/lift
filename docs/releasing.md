@@ -12,8 +12,8 @@ or uploaded by hand.
 | Deploy the prod backend | merge to `main` | `backend-deploy.yml` | `schlift.com`, migration runs at boot |
 | Deploy the dev backend + dev app | push `dev-<anything>` | `dev-backend-deploy.yml`, `android-dev-release.yml` | `dev.schlift.com`, side-by-side APK ([dev channel](dev-channel.md)) |
 | Build the apps | push `vX.Y.Z` | `android-release.yml`, `ios-build.yml` | Play internal/alpha/beta + TestFlight |
-| Promote to production | push `prod-vX.Y.Z` | `store-promote.yml` | Play draft + App Store review, held |
-| Go live on both stores | hourly, or dispatch | `store-go-live.yml` | Both released once Apple approves |
+| Promote to production | push `prod-vX.Y.Z` | `store-promote.yml` | Play live after Google's review; App Store live once Apple approves |
+| Release a held promote | dispatch | `store-go-live.yml` | Only for a promote dispatched with `hold` |
 | Update the store listing | dispatch `store-assets.yml` | `store-assets.yml` | text + screenshots on both stores |
 | Refresh raw screenshots | `make store-capture` (local) | — | `store/screenshots/raw/` to commit |
 
@@ -249,7 +249,7 @@ Required GitHub Actions secrets:
 - `APP_STORE_CONNECT_ISSUER_ID`
 - `APP_STORE_CONNECT_PRIVATE_KEY_BASE64` (base64 of the `.p8` file)
 
-## Versions in the field, and releasing both stores together
+## Versions in the field, and each store as soon as it can
 
 The backend deploys on every merge to `main`; the apps reach people when
 each store releases them, Play in hours and the App Store after a review of
@@ -267,24 +267,18 @@ a day or more. Two things keep that safe:
   in `core/src/rewrite.rs`). Once it is set, a native call without
   `x-app-version` is refused as too old; the website (grpc-web) sends none
   and passes.
-- **Both stores go live together.** A `prod-v*` tag stages the release
-  (`hold`): the App Store version goes to review with a manual release, and
-  Play's production release is written as a draft, served to nobody.
-  `store-go-live.yml` runs every hour; once Apple has approved (the version
-  is *Pending Developer Release*) it sends Play's draft live and releases
-  the App Store version in the same run. Until then it changes nothing.
+- **Each store releases as soon as it can; neither waits for the other.**
+  A `prod-v*` tag sends Play's production release out (Google reviews it,
+  usually within hours, then it is live) and submits the App Store version
+  for review with an automatic release, so it is live the moment Apple
+  approves it, a day or more later. Android is normally out first, and
+  that is intended: don't hold Play back for Apple.
 
-Google reviews a production release once it stops being a draft, usually
-within hours, so Android follows iOS by that much at most. To release on
-your own schedule instead, dispatch Store Go Live with a `version` (it
-still waits for Apple's approval), or promote with `hold=false` for the
-old behaviour (each store live as soon as it can be). A release with no iOS
-build: promote with `platforms=android`, then Store Go Live with
-`android_only=true` and the `version`.
-
-If the `production` environment has required reviewers, each hourly run
-waits for one; dispatch Store Go Live by hand after Apple's approval email
-instead.
+To stage a release instead (both written but not released), dispatch Store
+Promote with `hold=true`, then dispatch Store Go Live with the `version`
+when you want it out: it releases Play's draft and, once Apple has
+approved, the App Store version (`android_only=true` releases Play's draft
+alone).
 
 ## Promote to production
 
@@ -300,9 +294,9 @@ and moves it to production on both stores by API:
 - **App Store:** finds the processed TestFlight build for that version,
   creates (or reuses) the App Store version record, attaches the build, sets
   "What's New", optionally enables phased release, and submits it for review.
-  Apple still reviews it. Held (the default for a tag), it waits after
-  approval for `store-go-live.yml` (`MANUAL`); otherwise it goes live as
-  soon as approved (`AFTER_APPROVAL`).
+  Apple still reviews it, and it goes live as soon as approved
+  (`AFTER_APPROVAL`); held (a dispatch with `hold`), it waits after
+  approval for `store-go-live.yml` (`MANUAL`).
   Script: `scripts/promote_app_store.py`.
 
 Both jobs run in the `production` GitHub environment, so any reviewers or
@@ -338,7 +332,7 @@ Manual flow — Actions → **Store Promote** → *Run workflow* — adds option
 | `platforms` | `both`, `android` or `ios` |
 | `play_rollout` | Play rollout fraction, `0.1` = 10 % of users; `1` = everyone |
 | `ios_phased_release` | App Store 7-day phased release after approval |
-| `hold` | Stage it on both stores for `store-go-live.yml` (default on) |
+| `hold` | Stage it on both stores for `store-go-live.yml` instead of releasing (default off) |
 | `dry_run` | Do every lookup and print the plan without committing |
 
 Or from the terminal:
@@ -354,16 +348,18 @@ against both stores' APIs and writes nothing.
 
 ### 3. Afterwards
 
-- **Held (the default):** nothing is live yet. Play shows a draft
-  production release; the App Store version goes through review and waits
-  in *Pending Developer Release*. `store-go-live.yml` releases both within
-  the hour of Apple's approval.
-- **Play, not held:** the release is live (or rolling out) as soon as the
-  edit commits. If the account has managed publishing on, it waits for you in the
-  console. To widen a staged rollout, rerun with a larger `play_rollout`.
+- **Play:** the release is live (or rolling out) once Google has reviewed
+  it, usually within hours of the edit committing. If the account has
+  managed publishing on, it waits for you in the console. To widen a
+  staged rollout, rerun with a larger `play_rollout`.
 - **App Store:** the version sits in *Waiting for Review*. Apple's review
-  takes hours to days; you get the usual emails. Rejections come back to
-  App Store Connect and the workflow can be rerun once fixed.
+  takes hours to days; you get the usual emails. Once approved it is
+  released on its own. Rejections come back to App Store Connect and the
+  workflow can be rerun once fixed.
+- **Held (a dispatch with `hold`):** nothing is live yet. Play shows a
+  draft production release; the App Store version waits in *Pending
+  Developer Release* after approval. Dispatch `store-go-live.yml` to
+  release them.
 
 ### What can go wrong
 

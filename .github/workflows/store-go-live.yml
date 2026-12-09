@@ -1,17 +1,14 @@
 name: Store Go Live
 
-# The cutover for a release staged with `hold` (store-promote.yml): once
-# Apple has approved the App Store version, Play's draft goes live and the
-# App Store version is released, in one run, so both stores ship together.
-# Until Apple approves it changes nothing.
+# The cutover for a release a dispatched promote staged with `hold`
+# (store-promote.yml; a tag never holds): once Apple has approved the App
+# Store version, Play's draft goes live and the App Store version is
+# released, in one run. Until Apple approves it changes nothing; with
+# `android_only` it releases Play's draft alone.
 #
-# Runs every hour, so the release follows Apple's approval within the hour,
-# and by hand: Actions -> Store Go Live -> Run workflow. See
-# docs/releasing.md.
+# By hand: Actions -> Store Go Live -> Run workflow. See docs/releasing.md.
 
 on:
-  schedule:
-    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       version:
