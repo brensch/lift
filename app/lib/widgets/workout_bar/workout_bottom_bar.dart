@@ -275,41 +275,58 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                     // Each only as wide as what it shows: to the right, the
                     // workout's; to the left, with the partners tucked away,
                     // how many are training (a tap brings them back).
-                    Row(
-                      children: [
-                        if (others.isNotEmpty)
-                          AnimatedBuilder(
-                            animation: _open,
-                            builder: (context, child) => IgnorePointer(
-                              ignoring: _open.value > 0.5,
-                              child: Opacity(
-                                opacity: 1 - _open.value,
-                                child: child,
-                              ),
-                            ),
-                            child: OpenBox(
-                              tooltip: copy.menu.multiplayer,
-                              onTap: () =>
-                                  _open.animateTo(1, curve: Curves.easeOut),
-                              children: [
-                                Icon(
-                                  AppIcons.multiplayer,
-                                  size: t.size.bodyLg,
-                                  color: t.text,
-                                ),
-                                const SizedBox(width: 6),
-                                Text('${others.length + 1}', style: figure),
-                              ],
-                            ),
+                    // One row, shrunk whole to fit a narrow phone rather
+                    // than spill off it, so every box stays the same size:
+                    // at least as wide as the bar, the partners' count at
+                    // its left, the workout's boxes at its right.
+                    LayoutBuilder(
+                      builder: (context, constraints) => FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minWidth: constraints.maxWidth,
                           ),
-                        // The workout's boxes, shrunk to fit a narrow
-                        // phone rather than spill off it.
-                        Expanded(
-                          child: Align(
-                            alignment: Alignment.centerRight,
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Row(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              if (others.isNotEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.only(right: _gap),
+                                  child: AnimatedBuilder(
+                                    animation: _open,
+                                    builder: (context, child) => IgnorePointer(
+                                      ignoring: _open.value > 0.5,
+                                      child: Opacity(
+                                        opacity: 1 - _open.value,
+                                        child: child,
+                                      ),
+                                    ),
+                                    child: OpenBox(
+                                      tooltip: copy.menu.multiplayer,
+                                      onTap: () => _open.animateTo(
+                                        1,
+                                        curve: Curves.easeOut,
+                                      ),
+                                      children: [
+                                        Icon(
+                                          AppIcons.multiplayer,
+                                          size: t.size.bodyLg,
+                                          color: t.text,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          '${others.length + 1}',
+                                          style: figure,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                )
+                              else
+                                const SizedBox.shrink(),
+                              Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   if (workout != null) ...[
@@ -435,10 +452,10 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                                   ),
                                 ],
                               ),
-                            ),
+                            ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
                     const SizedBox(height: _gap),
                     if (others.isNotEmpty) ...[
