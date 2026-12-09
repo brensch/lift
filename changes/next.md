@@ -8,3 +8,4 @@
 - In the log, swipe one of your sets right to write a note on it or left to delete it; tap a note to edit it. The Note box is gone from the bottom bar, and your rows in the log are no taller than your partners'.
 - Ending a workout opens a save page: see your time, sets and volume, rate how it went, write a last note, then Save, Resume or Discard. Your rating shows on the workout's summary.
 - A finished workout's totals (weight, sets, calories) always fit on one line.
+- The skip icon shows only while a warmup is the set you're on.

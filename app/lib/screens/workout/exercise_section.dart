@@ -235,8 +235,8 @@ class _ExerciseSectionState extends State<ExerciseSection> {
       held,
       nextId ?? '',
     ].where((id) => id.isNotEmpty && mine.contains(id)).firstOrNull;
-    // At the end of its row, on the lift in hand: skip (while warmups are
-    // left), then note. A note is about the set lifted or just done, else the
+    // At the end of its row, on the lift in hand: skip (only when the set
+    // in hand is a warmup), then note. A note is about the set lifted or just done, else the
     // last done on this lift, else the one up next.
     final tools = <String, Widget>{};
     if (wp != null && handId != null && widget.focused && !finished) {
@@ -270,18 +270,6 @@ class _ExerciseSectionState extends State<ExerciseSection> {
               )),
             ),
         ],
-      );
-    }
-    // Warmups left but the set in hand isn't one: skip at the end of
-    // theirs.
-    if (wp != null &&
-        openWarmup != null &&
-        !finished &&
-        !warmups.any((s) => s.id == handId)) {
-      tools[openWarmup.id] = _ToolIcon(
-        icon: AppIcons.skip,
-        tooltip: copy.workout.skipWarmups,
-        onTap: () => wp.skipWarmup(openWarmup),
       );
     }
 
