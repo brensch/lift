@@ -430,8 +430,9 @@ class _LogRow extends StatelessWidget {
 
 /// A row that swipes, as a message does: right (green) to write a note,
 /// left (red) to delete. The row springs back; the action does the rest.
-/// With neither, it doesn't swipe.
-class _Swipe extends StatelessWidget {
+/// With neither, it doesn't swipe. A drag begun at the screen's edge is
+/// the system's back gesture, not a swipe: it does nothing here.
+class _Swipe extends StatefulWidget {
   final VoidCallback? onNote;
   final VoidCallback? onDelete;
   final Widget child;
@@ -444,11 +445,30 @@ class _Swipe extends StatelessWidget {
   });
 
   @override
+  State<_Swipe> createState() => _SwipeState();
+}
+
+class _SwipeState extends State<_Swipe> {
+  /// The drag under way began at an edge (the back gesture).
+  bool _fromEdge = false;
+
+  void _down(PointerDownEvent e) {
+    final width = MediaQuery.sizeOf(context).width;
+    final insets = MediaQuery.systemGestureInsetsOf(context);
+    const atLeast = 32.0;
+    final x = e.position.dx;
+    final fromEdge =
+        x < max(insets.left, atLeast) || x > width - max(insets.right, atLeast);
+    // At the edge the row doesn't move at all.
+    if (fromEdge != _fromEdge) setState(() => _fromEdge = fromEdge);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final note = onNote;
-    final delete = onDelete;
-    if (note == null && delete == null) return child;
+    final note = widget.onNote;
+    final delete = widget.onDelete;
+    if (note == null && delete == null) return widget.child;
     Widget behind(Color color, IconData icon, Alignment side) => Container(
       color: color,
       alignment: side,
@@ -457,28 +477,34 @@ class _Swipe extends StatelessWidget {
     );
     final noteSide = behind(t.success, AppIcons.note, Alignment.centerLeft);
     final deleteSide = behind(t.error, AppIcons.delete, Alignment.centerRight);
-    return Dismissible(
-      key: key!,
-      direction: note != null && delete != null
-          ? DismissDirection.horizontal
-          : note != null
-          ? DismissDirection.startToEnd
-          : DismissDirection.endToStart,
-      dismissThresholds: const {
-        DismissDirection.startToEnd: 0.25,
-        DismissDirection.endToStart: 0.25,
-      },
-      background: note != null ? noteSide : deleteSide,
-      secondaryBackground: note != null && delete != null ? deleteSide : null,
-      confirmDismiss: (direction) async {
-        if (direction == DismissDirection.startToEnd) {
-          (note ?? delete)?.call();
-        } else {
-          (delete ?? note)?.call();
-        }
-        return false;
-      },
-      child: child,
+    return Listener(
+      onPointerDown: _down,
+      child: Dismissible(
+        key: widget.key!,
+        direction: _fromEdge
+            ? DismissDirection.none
+            : note != null && delete != null
+            ? DismissDirection.horizontal
+            : note != null
+            ? DismissDirection.startToEnd
+            : DismissDirection.endToStart,
+        dismissThresholds: const {
+          DismissDirection.startToEnd: 0.25,
+          DismissDirection.endToStart: 0.25,
+        },
+        background: note != null ? noteSide : deleteSide,
+        secondaryBackground: note != null && delete != null ? deleteSide : null,
+        confirmDismiss: (direction) async {
+          if (_fromEdge) return false;
+          if (direction == DismissDirection.startToEnd) {
+            (note ?? delete)?.call();
+          } else {
+            (delete ?? note)?.call();
+          }
+          return false;
+        },
+        child: widget.child,
+      ),
     );
   }
 }
