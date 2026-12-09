@@ -59,7 +59,8 @@ void main() {
       // Skip the warmups, one tap each: up next becomes the first working
       // set.
       for (var i = 0; i < warmupsBefore && s.nextSet?.warmup == true; i++) {
-        await s.tapText(copy.workout.skipWarmups);
+        // The skip icon at the end of the warmup row.
+        await s.tap(find.byTooltip(copy.workout.skipWarmups).first);
         await s.settle(seconds: 2);
       }
       await s.shot('Warmups skipped');
