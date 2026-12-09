@@ -16,7 +16,6 @@ const _guides = {
   'lat_pulldown',
   'incline_dumbbell_press',
   'deadlift',
-  'front_squat',
   'bulgarian_split_squat',
   'hip_thrust',
   'calf_raise',

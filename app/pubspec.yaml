@@ -73,7 +73,6 @@ flutter:
     - assets/guides/lat_pulldown/
     - assets/guides/incline_dumbbell_press/
     - assets/guides/deadlift/
-    - assets/guides/front_squat/
     - assets/guides/bulgarian_split_squat/
     - assets/guides/hip_thrust/
     - assets/guides/calf_raise/
