@@ -10,3 +10,4 @@
 - A finished workout's totals (weight, sets, calories) always fit on one line.
 - The skip icon shows only while a warmup is the set you're on.
 - Dragging a lift to the top no longer makes the page jump: its notes slide in smoothly once it lands.
+- When every set is done the band says Nice, and the End workout button under it is just as big.
