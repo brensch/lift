@@ -2,3 +2,4 @@
 - A workout's heart rate recorded again after it ended (late readings from the watch) now shows the newest readings everywhere.
 - A past workout opens with its heart rate and who you trained with already there, instead of filling in a moment later, and an app update no longer makes the heart rate download again.
 - With training partners in your workout, the count of who's training at the bottom left is now the same size as the boxes beside it.
+- A workout's summary shows who you trained with right under the heart rate, without a "Trained with" heading.

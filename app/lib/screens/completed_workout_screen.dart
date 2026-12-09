@@ -428,12 +428,10 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
                   ),
                 ),
               ),
-            // Who came, when someone did.
+            // Who came, when someone did: their chips alone, under the
+            // heart rate, no band of their own.
             if (_sessionFriends.isNotEmpty)
-              FlatSection(
-                label: copy.summary.trainedWith,
-                child: _buildFriends(context),
-              ),
+              FlatSection(child: _buildFriends(context)),
             // The workout's quote, last.
             FlatSection(
               child: Text(
