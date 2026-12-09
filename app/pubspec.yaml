@@ -75,7 +75,6 @@ flutter:
     - assets/guides/deadlift/
     - assets/guides/front_squat/
     - assets/guides/bulgarian_split_squat/
-    - assets/guides/lunge/
     - assets/guides/leg_press/
     - assets/guides/leg_extension/
     - assets/guides/leg_curl/
@@ -85,7 +84,6 @@ flutter:
     - assets/guides/dumbbell_shoulder_press/
     - assets/guides/lateral_raise/
     - assets/guides/face_pull/
-    - assets/guides/pull_up/
     - assets/guides/chin_up/
     - assets/guides/dumbbell_row/
     - assets/guides/seated_cable_row/
