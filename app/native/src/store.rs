@@ -258,6 +258,8 @@ impl Store {
         if format != FORMAT {
             before_1_0(&mut conn)?;
         }
+        // Tables added since a file was made (each `IF NOT EXISTS`).
+        conn.execute_batch(SCHEMA).map_err(storage)?;
         let owner: Option<String> = conn
             .query_row("SELECT value FROM meta WHERE key = 'user_id'", [], |r| {
                 r.get(0)
@@ -2255,6 +2257,30 @@ mod tests {
                 roster,
             ]
         );
+    }
+
+    /// A 1.0 file made before heart rate and rosters were kept gets their
+    /// tables when it opens, and moves its base's heart rate into one.
+    #[test]
+    fn a_file_from_before_the_kept_tables_opens() {
+        let path = temp("hr-before-tables");
+        let mut server = Vec::new();
+        let (phone, workout) = settled_workout(&path, &mut server);
+        drop(phone);
+        let conn = Connection::open(&path).unwrap();
+        let seq: i64 = conn
+            .query_row("SELECT seq FROM base", [], |r| r.get(0))
+            .unwrap();
+        let old = schlift_core::snapshot::snapshot(&Account::fold(&server[..seq as usize]), seq);
+        conn.execute("UPDATE base SET state = ?", [old]).unwrap();
+        conn.execute_batch(
+            "DROP TABLE workout_heart_rate; DROP TABLE session_roster;
+             DELETE FROM meta WHERE key = 'heart_rate_kept';",
+        )
+        .unwrap();
+        drop(conn);
+        let mut phone = Store::open(&path, U1, "").unwrap();
+        assert_eq!(shown_heart_rate(&mut phone, &workout), vec![1_000, 3_000]);
     }
 
     /// The workout file and the export carry the heart rate kept apart.
