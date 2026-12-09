@@ -400,6 +400,10 @@ void main() {
     await tester.tap(find.text('+5'));
     await tester.pump();
     expect(find.text('Save'), findsOneWidget);
+    // The lift's guide makes the sheet taller than this screen: it
+    // scrolls to Save.
+    await tester.ensureVisible(find.text('Save'));
+    await tester.pump();
     await tester.tap(find.text('Save'));
     for (var i = 0; i < 20; i++) {
       await tester.runAsync(
