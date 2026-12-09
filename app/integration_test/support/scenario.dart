@@ -757,8 +757,8 @@ class Scenario {
   /// End the live workout through the save page and wait for the summary.
   /// "End workout" is the quiet link under the exercise list and, once
   /// every set is done, the bar's big button; either opens the page.
-  /// A session that didn't match its template opens the summary under the
-  /// offer to save it as one; that is turned down, leaving the summary.
+  /// A session started from no template opens the summary under the offer
+  /// to save it as one; that is turned down, leaving the summary.
   Future<void> endWorkoutAndWaitForSummary() async {
     await tapText(copy.workout.endWorkout);
     await mustSee(copy.saveWorkout.title, seconds: 6);
@@ -768,19 +768,14 @@ class Scenario {
     await declineTemplateOffer();
   }
 
-  /// Turn down the "save / update the template?" offer if it is up.
+  /// Turn down the "save as a template?" offer if it is up.
   Future<void> declineTemplateOffer() async {
     await settle(seconds: 1);
-    for (final decline in [
-      copy.templateUpdate.updateDecline,
-      copy.templateUpdate.newDecline,
-    ]) {
-      if (isVisible(decline)) {
-        await shot('Template offer', note: 'Turned down.');
-        await tapText(decline);
-        await settle(seconds: 1);
-        return;
-      }
+    final decline = copy.templateUpdate.newDecline;
+    if (isVisible(decline)) {
+      await shot('Template offer', note: 'Turned down.');
+      await tapText(decline);
+      await settle(seconds: 1);
     }
   }
 }

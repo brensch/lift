@@ -697,12 +697,13 @@ message EndWorkoutResponse {
   TemplateOffer template_offer = 3;
 }
 
-// "Save these lifts as a template?", offered when a workout ends: the
-// lifts done (each with a done working set, in workout order) when they
-// are not the ones of the template it started from, or it started from
-// none.
+// "Save these lifts as a template?", offered when a workout that started
+// from no template ends: the lifts done (each with a done working set, in
+// workout order).
 message TemplateOffer {
-  // The template it started from; "" = none, so saving makes a new one.
+  // Always "": the offer is only ever a new template. (Once also the
+  // template a workout started from, offered for update; kept so older
+  // apps read it.)
   string template_id = 1;
   string template_name = 2;
   repeated string exercises = 4;

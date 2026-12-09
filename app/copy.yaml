@@ -849,17 +849,13 @@ weight_picker:
   dumbbell_total: "{total} total"
   one_dumbbell: one dumbbell
 
-# After a workout: offered when it was new (save it as a template) or
-# didn't match its template (update it). {…} are substituted. Placeholders.
+# After a workout that started from no template: save it as one. {…} are
+# substituted. Placeholders.
 template_update:
   new_title: Save as a template?
   new_body: "Keep this session one tap away next time:"
   new_confirm: Save template
   new_decline: No thanks
-  update_title: "Update '{name}'?"
-  update_body: "This session did not match the template. Make the template match what you did:"
-  update_confirm: Update template
-  update_decline: Keep as is
   name_label: Template name
   name_hint: e.g. Push, Tuesday
   save_failed: "Could not save: {error}"

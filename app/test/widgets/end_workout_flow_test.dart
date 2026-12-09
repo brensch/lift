@@ -11,11 +11,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:schlift/gen/copy.dart';
-import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/providers/workout_provider.dart';
 import 'package:schlift/theme/app_theme.dart';
 import 'package:schlift/screens/workout/save_workout_page.dart';
-import 'package:schlift/widgets/template_offer_section.dart';
 
 import '../support/provider_harness.dart';
 
@@ -132,47 +130,5 @@ void main() {
     final note = h.provider.workout!.notes.single;
     expect((note.text, note.draft, note.setId), ('Felt strong', true, ''));
     expect(h.provider.isWorkoutEnded, isFalse);
-  });
-
-  testWidgets('updating a template in rotation keeps it in rotation', (
-    tester,
-  ) async {
-    await boot(tester);
-    late WorkoutTemplate template;
-    await tester.runAsync(() async {
-      await h.provider.saveTemplate(
-        WorkoutTemplate(name: 'Legs', exercises: [squat], inRotation: true),
-      );
-      template = h.provider.templates.singleWhere((t) => t.name == 'Legs');
-    });
-    expect(template.inRotation, isTrue);
-
-    final offer = TemplateOffer(
-      templateId: template.id,
-      templateName: template.name,
-      exercises: [squat, raise],
-    );
-    var done = false;
-    unawaited(
-      navigator.currentState!.push(
-        MaterialPageRoute<void>(
-          builder: (_) => Scaffold(
-            body: TemplateOfferSection(
-              offer: offer,
-              provider: h.provider,
-              onDone: () => done = true,
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(copy.templateUpdate.updateConfirm));
-    await until(tester, () => done);
-
-    final saved = h.provider.templates.singleWhere((t) => t.id == template.id);
-    expect(saved.exercises, [squat, raise]);
-    expect(saved.name, 'Legs');
-    expect(saved.inRotation, isTrue);
   });
 }
