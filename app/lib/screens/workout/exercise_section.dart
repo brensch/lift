@@ -639,13 +639,9 @@ class _RevealState extends State<_Reveal> with SingleTickerProviderStateMixin {
     value: widget.open ? 1 : 0,
   );
 
-  /// What it showed last while open: kept on screen as it closes.
-  late Widget _shown = widget.child;
-
   @override
   void didUpdateWidget(_Reveal old) {
     super.didUpdateWidget(old);
-    if (widget.open) _shown = widget.child;
     if (widget.open == old.open) return;
     // In and out on the same clock: the words going out of one lift and
     // coming into the next start together and finish together.
@@ -669,7 +665,7 @@ class _RevealState extends State<_Reveal> with SingleTickerProviderStateMixin {
     final fade = CurvedAnimation(parent: _c, curve: Curves.easeInOut);
     return AnimatedBuilder(
       animation: _c,
-      child: _shown,
+      child: widget.child,
       builder: (context, child) {
         if (_c.value == 0) return const SizedBox(width: double.infinity);
         return ClipRect(

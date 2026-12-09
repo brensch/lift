@@ -268,7 +268,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                         workout: sectionWorkout,
                         focused: focused,
                         finished: false,
-                        note: focused ? const WorkoutNote() : null,
+                        note: WorkoutNote(live: focused),
                         dragIndex: isEnded || unfinishedSections.length < 2
                             ? null
                             : idx,
