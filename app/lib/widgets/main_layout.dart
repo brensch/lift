@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -189,7 +191,9 @@ class MainLayout extends StatelessWidget {
             inSession: inSession,
             child: child,
           );
-          final page = menu;
+          // The keyboard covers the workout bar: the page makes room for
+          // only what of it is above the bar.
+          final page = _KeyboardOverBar(child: menu);
           if (mp.incomingRequests.isEmpty) return page;
           return Column(
             children: [
@@ -211,6 +215,49 @@ class MainLayout extends StatelessWidget {
       bottomNavigationBar: WorkoutBottomBar(
         key: ValueKey(wp.workout?.id ?? 'none'),
       ),
+    );
+  }
+}
+
+/// [child] with the keyboard as it stands over it: the keyboard rises
+/// over the workout bar under [child] (the bar stays put), so a page makes
+/// room only for what of the keyboard is above the bar, not its whole
+/// height, which would leave a gap the bar's height over the keys.
+class _KeyboardOverBar extends StatefulWidget {
+  final Widget child;
+
+  const _KeyboardOverBar({required this.child});
+
+  @override
+  State<_KeyboardOverBar> createState() => _KeyboardOverBarState();
+}
+
+class _KeyboardOverBarState extends State<_KeyboardOverBar> {
+  /// How far the screen goes on below [child]: the bar, and the system's
+  /// edge under it.
+  double _below = 0;
+
+  void _measure() {
+    if (!mounted) return;
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return;
+    final bottom = box.localToGlobal(Offset(0, box.size.height)).dy;
+    final below = max(0.0, MediaQuery.sizeOf(context).height - bottom);
+    if ((below - _below).abs() > 0.5) setState(() => _below = below);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+    final media = MediaQuery.of(context);
+    final keyboard = media.viewInsets.bottom;
+    return MediaQuery(
+      data: media.copyWith(
+        viewInsets: media.viewInsets.copyWith(
+          bottom: max(0.0, keyboard - _below),
+        ),
+      ),
+      child: widget.child,
     );
   }
 }

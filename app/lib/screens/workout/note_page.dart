@@ -8,6 +8,8 @@
 /// to a submitted note as that note.
 library;
 
+import 'dart:async';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -41,7 +43,8 @@ class NotePage extends StatefulWidget {
 }
 
 class _NotePageState extends State<NotePage> {
-  late final WorkoutProvider _wp = context.read<WorkoutProvider>();
+  /// Read up front: on the way out (dispose) the page can't look it up.
+  late final WorkoutProvider _wp;
   late final _text = TextEditingController(
     text: widget.target.note?.text ?? '',
   );
@@ -54,6 +57,12 @@ class _NotePageState extends State<NotePage> {
   bool _done = false;
 
   WorkoutNote? get _note => widget.target.note;
+
+  @override
+  void initState() {
+    super.initState();
+    _wp = context.read<WorkoutProvider>();
+  }
 
   @override
   void dispose() {
@@ -71,11 +80,12 @@ class _NotePageState extends State<NotePage> {
     final text = _text.text.trim();
     final note = _note;
     if (text.isEmpty || text == note?.text) return;
-    _wp.writeNote(
-      text,
-      noteId: note?.id ?? '',
-      setId: note?.setId ?? _setId,
-      draft: true,
+    final wp = _wp;
+    final setId = note?.setId ?? _setId;
+    // After the tree is torn down: writing tells the pages to redraw.
+    scheduleMicrotask(
+      () =>
+          wp.writeNote(text, noteId: note?.id ?? '', setId: setId, draft: true),
     );
   }
 
