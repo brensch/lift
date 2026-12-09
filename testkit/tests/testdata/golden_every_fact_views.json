@@ -11459,6 +11459,31 @@
             "workout_order": 21
           }
         ],
+        "records": [
+          {
+            "exercise": "squat",
+            "kind": 1,
+            "previous": 135.0,
+            "value": 145.0
+          },
+          {
+            "exercise": "squat",
+            "kind": 2,
+            "previous": 171.0,
+            "value": 183.6666717529297
+          },
+          {
+            "exercise": "squat",
+            "kind": 4,
+            "previous": 2025.0,
+            "value": 2175.0
+          },
+          {
+            "kind": 5,
+            "previous": 2025.0,
+            "value": 5775.0
+          }
+        ],
         "state_snapshot": {
           "state": 1
         },
@@ -18653,6 +18678,32 @@
             "target_weight": 44.09245300292969,
             "workout_id": "0472cdd7-0530-41af-bca8-222cbe745bd2",
             "workout_order": 19
+          }
+        ],
+        "records": [
+          {
+            "exercise": "bench_press",
+            "kind": 1,
+            "previous": 115.0,
+            "value": 115.74269104003906
+          },
+          {
+            "exercise": "lateral_raise",
+            "kind": 1,
+            "previous": 15.0,
+            "value": 17.636981964111328
+          },
+          {
+            "exercise": "bench_press",
+            "kind": 2,
+            "previous": 151.41665649414062,
+            "value": 152.39453125
+          },
+          {
+            "exercise": "bench_press",
+            "kind": 4,
+            "previous": 2760.0,
+            "value": 2777.82470703125
           }
         ],
         "state_snapshot": {

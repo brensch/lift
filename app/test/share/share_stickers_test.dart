@@ -75,10 +75,20 @@ void _catalog() {
   ]);
 }
 
-/// StrongLifts B: squat 5×5 at 185 (a best), press 5×5 at 50, deadlift
-/// 1×5 at 250, a warmup that doesn't count.
-GetWorkoutResponse _response() {
+/// The squat's estimated max of 215 beat its best of 205: the record the
+/// core finds for [_response].
+final _squatMax = PersonalRecord(
+  kind: RecordKind.RECORD_KIND_ESTIMATED_MAX,
+  exercise: 'squat',
+  value: 215,
+  previous: 205,
+);
+
+/// StrongLifts B: squat 5×5 at 185 (a best, unless [records] says none),
+/// press 5×5 at 50, deadlift 1×5 at 250, a warmup that doesn't count.
+GetWorkoutResponse _response({List<PersonalRecord>? records}) {
   final r = GetWorkoutResponse()
+    ..records.addAll(records ?? [_squatMax])
     ..workout = (Workout()
       ..id = 'w1'
       ..name = 'StrongLifts B'
@@ -148,31 +158,6 @@ GetWorkoutResponse _response() {
   return r;
 }
 
-GetExerciseProgressResponse _progress({required double squatNow}) =>
-    GetExerciseProgressResponse()
-      ..exercises.addAll([
-        ExerciseProgress()
-          ..exercise = 'squat'
-          ..points.addAll([
-            ExerciseProgressPoint()
-              ..workoutId = 'w0'
-              ..estimatedMax = 205,
-            ExerciseProgressPoint()
-              ..workoutId = 'w1'
-              ..estimatedMax = squatNow,
-          ]),
-        ExerciseProgress()
-          ..exercise = 'deadlift'
-          ..points.addAll([
-            ExerciseProgressPoint()
-              ..workoutId = 'w0'
-              ..estimatedMax = 300,
-            ExerciseProgressPoint()
-              ..workoutId = 'w1'
-              ..estimatedMax = 290,
-          ]),
-      ]);
-
 List<WorkoutHeartRatePoint> _heart() => [
   for (var i = 0; i < 300; i++)
     WorkoutHeartRatePoint()
@@ -186,7 +171,6 @@ ShareWorkout _workout({List<String> friends = const ['Sam Lee', 'Alex']}) =>
       unit: WeightUnit.WEIGHT_UNIT_LB,
       heartRate: _heart(),
       friends: friends,
-      progress: _progress(squatNow: 215),
     );
 
 void main() {
@@ -221,9 +205,8 @@ void main() {
     expect(record.record, isTrue);
     // No better than before: the heaviest set, not a record.
     final none = ShareWorkout.from(
-      response: _response(),
+      response: _response(records: const []),
       unit: WeightUnit.WEIGHT_UNIT_LB,
-      progress: _progress(squatNow: 200),
     ).highlight!;
     expect(none.lift.exercise, 'deadlift');
     expect(none.record, isFalse);
@@ -243,68 +226,37 @@ void main() {
     expect(alone, contains(StickerKind.barbell));
   });
 
-  test(
-    'records: each kind, against everything before; none the first time',
-    () {
-      const squat = ShareLift(
-        exercise: 'squat',
-        name: 'Squat',
-        sets: 5,
-        reps: 25,
-        volumeLb: 4500,
-        topWeightLb: 185,
-        topReps: 5,
-      );
-      ExerciseProgressPoint point(
-        String workout,
-        int day,
-        double top,
-        int reps,
-        double volume,
-        double max,
-      ) => ExerciseProgressPoint(
-        workoutId: workout,
-        dateMs: Int64(_start + day * 86400000),
-        topWeight: top,
-        topReps: reps,
-        volume: volume,
-        estimatedMax: max,
-      );
-      final progress = GetExerciseProgressResponse(
-        exercises: [
-          ExerciseProgress(
-            exercise: 'squat',
-            points: [
-              point('a', -9, 190, 3, 2850, 205),
-              point('b', -5, 185, 4, 3700, 207),
-              point('w1', 0, 185, 5, 4500, 215),
-            ],
-          ),
-          // A lift done for the first time sets nothing.
-          ExerciseProgress(
-            exercise: 'press',
-            points: [point('w1', 0, 50, 5, 1250, 58)],
-          ),
-        ],
-      );
-      final records = workoutRecords([squat], 'w1', 5750, progress);
-      expect(
-        [
-          for (final r in records)
-            (r.kind, r.lift?.exercise, r.value, r.previous),
-        ],
-        [
-          // Not heaviest: 190 was heavier.
-          (RecordKind.estimatedMax, 'squat', 215.0, 207.0),
-          // 5 at 185, where 185 or more had gone for 4 at most.
-          (RecordKind.reps, 'squat', 5.0, 4.0),
-          (RecordKind.liftVolume, 'squat', 4500.0, 3700.0),
-          (RecordKind.workoutVolume, null, 5750.0, 3700.0),
-        ],
-      );
-      expect(workoutRecords([squat], 'w1', 5750, null), isEmpty);
-    },
-  );
+  test('the core\'s records go on their lifts, in its order', () {
+    const squat = ShareLift(
+      exercise: 'squat',
+      name: 'Squat',
+      sets: 5,
+      reps: 25,
+      volumeLb: 4500,
+      topWeightLb: 185,
+      topReps: 5,
+    );
+    PersonalRecord record(RecordKind kind, String exercise, double v) =>
+        PersonalRecord(kind: kind, exercise: exercise, value: v, previous: 1);
+    final records = workoutRecords(
+      [squat],
+      [
+        record(RecordKind.RECORD_KIND_ESTIMATED_MAX, 'squat', 215),
+        // A lift not in the workout's lifts, and a kind this app doesn't
+        // know: left out.
+        record(RecordKind.RECORD_KIND_HEAVIEST, 'press', 60),
+        record(RecordKind.RECORD_KIND_UNSPECIFIED, 'squat', 9),
+        record(RecordKind.RECORD_KIND_WORKOUT_VOLUME, '', 5750),
+      ],
+    );
+    expect(
+      [for (final r in records) (r.kind, r.lift?.exercise, r.value)],
+      [
+        (RecordKind.RECORD_KIND_ESTIMATED_MAX, 'squat', 215.0),
+        (RecordKind.RECORD_KIND_WORKOUT_VOLUME, null, 5750.0),
+      ],
+    );
+  });
 
   test('a card can feature another lift, never as a record', () {
     final w = _workout();
@@ -474,7 +426,11 @@ void main() {
     });
     tearDown(() => h.dispose());
 
-    Future<void> open(WidgetTester tester) async {
+    Future<void> open(
+      WidgetTester tester, {
+      ShareWorkout? workout,
+      String? record,
+    }) async {
       tester.view.physicalSize = const Size(1080, 2340);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
@@ -483,7 +439,10 @@ void main() {
           value: h.settings,
           child: MaterialApp(
             theme: AppTheme.theme,
-            home: ShareScreen(workout: _workout(friends: const [])),
+            home: ShareScreen(
+              workout: workout ?? _workout(friends: const []),
+              record: record,
+            ),
           ),
         ),
       );
@@ -497,6 +456,33 @@ void main() {
         .descendant(of: card(kind), matching: find.byIcon(AppIcons.check))
         .evaluate()
         .isNotEmpty;
+
+    testWidgets('opened on a record: the records card, with it alone', (
+      tester,
+    ) async {
+      final workout = ShareWorkout.from(
+        response: _response(
+          records: [
+            _squatMax,
+            PersonalRecord(
+              kind: RecordKind.RECORD_KIND_WORKOUT_VOLUME,
+              value: 7000,
+              previous: 6000,
+            ),
+          ],
+        ),
+        unit: WeightUnit.WEIGHT_UNIT_LB,
+      );
+      final volume = workout.records.last;
+      await open(tester, workout: workout, record: volume.key);
+      expect(picked(tester, StickerKind.records), isTrue);
+      Finder on(String text) => find.descendant(
+        of: card(StickerKind.records),
+        matching: find.textContaining(text, findRichText: true),
+      );
+      expect(on(recordName(volume.kind)), findsOneWidget);
+      expect(on(recordName(_squatMax.kind)), findsNothing);
+    });
 
     testWidgets('a card for each sticker, the records first and picked', (
       tester,

@@ -824,7 +824,6 @@ plates:
 # The sheet for changing a lift's weight and reps mid-workout. {…} are
 # substituted. Placeholders.
 adjust_weight:
-  body: "Changes {name} for the rest of this workout and for next time."
   # During a warmup the sheet has two parts: the warmup in hand (it can't
   # be changed here, it follows the working weight), then the working sets
   # this sheet does change. Placeholders.
@@ -1126,6 +1125,8 @@ summary:
   total: total
   # The totals' line under the time: "15 sets".
   sets_count: "{n} sets"
+  # The button beside each record the workout set: shares that one.
+  share_record: Share this record
   # The button under a just-finished workout's summary: on to home.
 
 # Settings, and the sheets it opens. {…} are substituted by the code.

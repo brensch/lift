@@ -507,6 +507,35 @@ message GetWorkoutResponse {
   // The last few notes from earlier workouts on each lift in this one,
   // newest first, at most three a lift.
   repeated PastNote past_notes = 17;
+  // The records a finished workout set, each against every finished
+  // workout that began before it; the biggest news first (by kind, then
+  // the heaviest lift). None while it runs.
+  repeated PersonalRecord records = 18;
+}
+
+// A best a workout beat: what kind, on which lift ("" for the workout's
+// own volume), the figure it set and the best before it (lb, or reps for
+// REPS). A lift done for the first time sets none: it beat nothing.
+message PersonalRecord {
+  RecordKind kind = 1;
+  string exercise = 2;
+  double value = 3;
+  double previous = 4;
+}
+
+enum RecordKind {
+  RECORD_KIND_UNSPECIFIED = 0;
+  // A heavier top set than ever.
+  RECORD_KIND_HEAVIEST = 1;
+  // A higher estimated max than ever.
+  RECORD_KIND_ESTIMATED_MAX = 2;
+  // More reps at the top set's weight than any session as heavy or
+  // heavier.
+  RECORD_KIND_REPS = 3;
+  // More working volume on the lift in one session than ever.
+  RECORD_KIND_LIFT_VOLUME = 4;
+  // More working volume in one workout than ever.
+  RECORD_KIND_WORKOUT_VOLUME = 5;
 }
 
 // A set is pending, done or cancelled. The workout's state is derived from

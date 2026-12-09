@@ -16,7 +16,6 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../gen/copy.dart';
-import '../gen/workout/v1/workout.pb.dart';
 import '../providers/settings_provider.dart';
 import '../services/error_modal_service.dart';
 import '../services/image_saver.dart';
@@ -27,29 +26,20 @@ import '../widgets/common/flat.dart';
 import 'share_stickers.dart';
 import 'share_workout.dart';
 
-/// Open the share page for a finished workout, with its records found
-/// first (the lifts' histories, from the phone), so it opens whole.
+/// Open the share page for a finished workout. With [record] (a
+/// [WorkoutRecord.key]) it opens on the records card showing that record
+/// alone.
 Future<void> openShareWorkout(
   BuildContext context,
-  ShareWorkout Function(GetExerciseProgressResponse? progress) build,
-) async {
-  GetExerciseProgressResponse? progress;
-  try {
-    progress = await context
-        .read<WorkoutServiceWrapper>()
-        .getExerciseProgress();
-  } catch (e) {
-    debugPrint('Share: no lift history, so no records: $e');
-  }
-  if (!context.mounted) return;
-  await Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      fullscreenDialog: true,
-      settings: const RouteSettings(name: '/workout/:id/share'),
-      builder: (_) => ShareScreen(workout: build(progress)),
-    ),
-  );
-}
+  ShareWorkout workout, {
+  String? record,
+}) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    fullscreenDialog: true,
+    settings: const RouteSettings(name: '/workout/:id/share'),
+    builder: (_) => ShareScreen(workout: workout, record: record),
+  ),
+);
 
 /// Each card's options as last left, and the card last picked: the next
 /// workout shared starts from them.
@@ -65,7 +55,12 @@ void resetShareCards() {
 
 class ShareScreen extends StatefulWidget {
   final ShareWorkout workout;
-  const ShareScreen({super.key, required this.workout});
+
+  /// The record it opens on ([WorkoutRecord.key]): the records card picked,
+  /// with only that record on it. Null: the card last picked.
+  final String? record;
+
+  const ShareScreen({super.key, required this.workout, this.record});
 
   @override
   State<ShareScreen> createState() => _ShareScreenState();
@@ -75,17 +70,48 @@ class _ShareScreenState extends State<ShareScreen> {
   static const _story = StoryCanvas.size;
 
   late final List<StickerKind> _kinds = stickersFor(widget.workout);
-  late StickerKind _picked = _kinds.contains(_lastPicked)
+
+  /// The record it opened on, when this workout set it.
+  late final String? _record =
+      widget.workout.records.any((r) => r.key == widget.record)
+      ? widget.record
+      : null;
+
+  late StickerKind _picked = _record != null
+      ? StickerKind.records
+      : _kinds.contains(_lastPicked)
       ? _lastPicked!
       : _kinds.first;
+
+  /// Options for this visit only, over the ones kept for the next workout:
+  /// the records card showing just the record it opened on.
+  late final Map<StickerKind, CardStyle> _visit = {
+    if (_record case final record?)
+      StickerKind.records: (_styles[StickerKind.records] ?? const CardStyle())
+          .copyWith(
+            hidden: {
+              for (final r in widget.workout.records)
+                if (r.key != record) r.key,
+            },
+          ),
+  };
   final _pictures = <StickerKind, GlobalKey>{};
   final _moreButton = GlobalKey();
   bool _busy = false;
 
-  CardStyle _style(StickerKind kind) => _styles[kind] ?? const CardStyle();
+  CardStyle _style(StickerKind kind) =>
+      _visit[kind] ?? _styles[kind] ?? const CardStyle();
 
-  void _restyle(StickerKind kind, CardStyle style) =>
-      setState(() => _styles[kind] = style);
+  /// [style] on [kind]'s card, kept for the next workout too: all but
+  /// which records this visit shows, which are this workout's.
+  void _restyle(StickerKind kind, CardStyle style) => setState(() {
+    if (_visit.containsKey(kind)) {
+      _visit[kind] = style;
+      _styles[kind] = style.copyWith(hidden: _styles[kind]?.hidden ?? const {});
+    } else {
+      _styles[kind] = style;
+    }
+  });
 
   void _pick(StickerKind kind) => setState(() => _picked = _lastPicked = kind);
 

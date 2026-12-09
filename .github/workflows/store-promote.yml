@@ -10,9 +10,11 @@ name: Store Promote
 # Release notes are read from release-notes/<version>.md at the ref this
 # workflow runs on, so tag the *current* main, not the build's commit.
 #
-# With `hold` (always, for a tag) neither store releases it yet: the App
-# Store version is submitted for a manual release and Play's is a draft.
-# `store-go-live.yml` releases both together once Apple has approved.
+# Each store releases it as soon as it can: Play's production release goes
+# out once Google has reviewed it, and the App Store version is released as
+# soon as Apple approves it. Neither waits for the other. A dispatch with
+# `hold` stages it instead (a manual App Store release, a Play draft) for
+# `store-go-live.yml`.
 
 on:
   workflow_dispatch:
@@ -38,9 +40,9 @@ on:
         default: false
         type: boolean
       hold:
-        description: "Stage it on both stores; store-go-live.yml releases both once Apple approves"
+        description: "Stage it instead of releasing: store-go-live.yml releases it later"
         required: true
-        default: true
+        default: false
         type: boolean
       dry_run:
         description: "Look everything up and print the plan without committing"
@@ -87,7 +89,7 @@ jobs:
             PLATFORMS=both
             PLAY_ROLLOUT=1
             IOS_PHASED=false
-            HOLD=true
+            HOLD=false
             DRY_RUN=false
           else
             VERSION="${VERSION_IN#v}"

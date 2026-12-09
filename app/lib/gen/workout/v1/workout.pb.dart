@@ -2805,6 +2805,7 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
     $core.Iterable<ExerciseInfo>? exercises,
     $core.String? effortQuestionSetId,
     $core.Iterable<PastNote>? pastNotes,
+    $core.Iterable<PersonalRecord>? records,
   }) {
     final result = create();
     if (workout != null) result.workout = workout;
@@ -2821,6 +2822,7 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
     if (effortQuestionSetId != null)
       result.effortQuestionSetId = effortQuestionSetId;
     if (pastNotes != null) result.pastNotes.addAll(pastNotes);
+    if (records != null) result.records.addAll(records);
     return result;
   }
 
@@ -2859,6 +2861,8 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
     ..aOS(16, _omitFieldNames ? '' : 'effortQuestionSetId')
     ..pPM<PastNote>(17, _omitFieldNames ? '' : 'pastNotes',
         subBuilder: PastNote.create)
+    ..pPM<PersonalRecord>(18, _omitFieldNames ? '' : 'records',
+        subBuilder: PersonalRecord.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2980,6 +2984,106 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
   /// newest first, at most three a lift.
   @$pb.TagNumber(17)
   $pb.PbList<PastNote> get pastNotes => $_getList(12);
+
+  /// The records a finished workout set, each against every finished
+  /// workout that began before it; the biggest news first (by kind, then
+  /// the heaviest lift). None while it runs.
+  @$pb.TagNumber(18)
+  $pb.PbList<PersonalRecord> get records => $_getList(13);
+}
+
+/// A best a workout beat: what kind, on which lift ("" for the workout's
+/// own volume), the figure it set and the best before it (lb, or reps for
+/// REPS). A lift done for the first time sets none: it beat nothing.
+class PersonalRecord extends $pb.GeneratedMessage {
+  factory PersonalRecord({
+    RecordKind? kind,
+    $core.String? exercise,
+    $core.double? value,
+    $core.double? previous,
+  }) {
+    final result = create();
+    if (kind != null) result.kind = kind;
+    if (exercise != null) result.exercise = exercise;
+    if (value != null) result.value = value;
+    if (previous != null) result.previous = previous;
+    return result;
+  }
+
+  PersonalRecord._();
+
+  factory PersonalRecord.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory PersonalRecord.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'PersonalRecord',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aE<RecordKind>(1, _omitFieldNames ? '' : 'kind',
+        enumValues: RecordKind.values)
+    ..aOS(2, _omitFieldNames ? '' : 'exercise')
+    ..aD(3, _omitFieldNames ? '' : 'value')
+    ..aD(4, _omitFieldNames ? '' : 'previous')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PersonalRecord clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PersonalRecord copyWith(void Function(PersonalRecord) updates) =>
+      super.copyWith((message) => updates(message as PersonalRecord))
+          as PersonalRecord;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static PersonalRecord create() => PersonalRecord._();
+  @$core.override
+  PersonalRecord createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static PersonalRecord getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<PersonalRecord>(create);
+  static PersonalRecord? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  RecordKind get kind => $_getN(0);
+  @$pb.TagNumber(1)
+  set kind(RecordKind value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasKind() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearKind() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get exercise => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set exercise($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasExercise() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearExercise() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.double get value => $_getN(2);
+  @$pb.TagNumber(3)
+  set value($core.double value) => $_setDouble(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasValue() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearValue() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.double get previous => $_getN(3);
+  @$pb.TagNumber(4)
+  set previous($core.double value) => $_setDouble(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasPrevious() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearPrevious() => $_clearField(4);
 }
 
 class WorkoutStateSnapshot extends $pb.GeneratedMessage {
@@ -4748,10 +4852,9 @@ class EndWorkoutResponse extends $pb.GeneratedMessage {
   TemplateOffer ensureTemplateOffer() => $_ensure(1);
 }
 
-/// "Save these lifts as a template?", offered when a workout ends: the
-/// lifts done (each with a done working set, in workout order) when they
-/// are not the ones of the template it started from, or it started from
-/// none.
+/// "Save these lifts as a template?", offered when a workout that started
+/// from no template ends: the lifts done (each with a done working set, in
+/// workout order).
 class TemplateOffer extends $pb.GeneratedMessage {
   factory TemplateOffer({
     $core.String? templateId,
@@ -4802,7 +4905,9 @@ class TemplateOffer extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<TemplateOffer>(create);
   static TemplateOffer? _defaultInstance;
 
-  /// The template it started from; "" = none, so saving makes a new one.
+  /// Always "": the offer is only ever a new template. (Once also the
+  /// template a workout started from, offered for update; kept so older
+  /// apps read it.)
   @$pb.TagNumber(1)
   $core.String get templateId => $_getSZ(0);
   @$pb.TagNumber(1)

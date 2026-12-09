@@ -1228,6 +1228,173 @@ public final class WorkoutOuterClass {
   }
 
   /**
+   * Protobuf enum {@code workout.v1.RecordKind}
+   */
+  public enum RecordKind
+      implements com.google.protobuf.Internal.EnumLite {
+    /**
+     * <code>RECORD_KIND_UNSPECIFIED = 0;</code>
+     */
+    RECORD_KIND_UNSPECIFIED(0),
+    /**
+     * <pre>
+     * A heavier top set than ever.
+     * </pre>
+     *
+     * <code>RECORD_KIND_HEAVIEST = 1;</code>
+     */
+    RECORD_KIND_HEAVIEST(1),
+    /**
+     * <pre>
+     * A higher estimated max than ever.
+     * </pre>
+     *
+     * <code>RECORD_KIND_ESTIMATED_MAX = 2;</code>
+     */
+    RECORD_KIND_ESTIMATED_MAX(2),
+    /**
+     * <pre>
+     * More reps at the top set's weight than any session as heavy or
+     * heavier.
+     * </pre>
+     *
+     * <code>RECORD_KIND_REPS = 3;</code>
+     */
+    RECORD_KIND_REPS(3),
+    /**
+     * <pre>
+     * More working volume on the lift in one session than ever.
+     * </pre>
+     *
+     * <code>RECORD_KIND_LIFT_VOLUME = 4;</code>
+     */
+    RECORD_KIND_LIFT_VOLUME(4),
+    /**
+     * <pre>
+     * More working volume in one workout than ever.
+     * </pre>
+     *
+     * <code>RECORD_KIND_WORKOUT_VOLUME = 5;</code>
+     */
+    RECORD_KIND_WORKOUT_VOLUME(5),
+    UNRECOGNIZED(-1),
+    ;
+
+    /**
+     * <code>RECORD_KIND_UNSPECIFIED = 0;</code>
+     */
+    public static final int RECORD_KIND_UNSPECIFIED_VALUE = 0;
+    /**
+     * <pre>
+     * A heavier top set than ever.
+     * </pre>
+     *
+     * <code>RECORD_KIND_HEAVIEST = 1;</code>
+     */
+    public static final int RECORD_KIND_HEAVIEST_VALUE = 1;
+    /**
+     * <pre>
+     * A higher estimated max than ever.
+     * </pre>
+     *
+     * <code>RECORD_KIND_ESTIMATED_MAX = 2;</code>
+     */
+    public static final int RECORD_KIND_ESTIMATED_MAX_VALUE = 2;
+    /**
+     * <pre>
+     * More reps at the top set's weight than any session as heavy or
+     * heavier.
+     * </pre>
+     *
+     * <code>RECORD_KIND_REPS = 3;</code>
+     */
+    public static final int RECORD_KIND_REPS_VALUE = 3;
+    /**
+     * <pre>
+     * More working volume on the lift in one session than ever.
+     * </pre>
+     *
+     * <code>RECORD_KIND_LIFT_VOLUME = 4;</code>
+     */
+    public static final int RECORD_KIND_LIFT_VOLUME_VALUE = 4;
+    /**
+     * <pre>
+     * More working volume in one workout than ever.
+     * </pre>
+     *
+     * <code>RECORD_KIND_WORKOUT_VOLUME = 5;</code>
+     */
+    public static final int RECORD_KIND_WORKOUT_VOLUME_VALUE = 5;
+
+
+    @java.lang.Override
+    public final int getNumber() {
+      if (this == UNRECOGNIZED) {
+        throw new java.lang.IllegalArgumentException(
+            "Can't get the number of an unknown enum value.");
+      }
+      return value;
+    }
+
+    /**
+     * @param value The number of the enum to look for.
+     * @return The enum associated with the given number.
+     * @deprecated Use {@link #forNumber(int)} instead.
+     */
+    @java.lang.Deprecated
+    public static RecordKind valueOf(int value) {
+      return forNumber(value);
+    }
+
+    public static RecordKind forNumber(int value) {
+      switch (value) {
+        case 0: return RECORD_KIND_UNSPECIFIED;
+        case 1: return RECORD_KIND_HEAVIEST;
+        case 2: return RECORD_KIND_ESTIMATED_MAX;
+        case 3: return RECORD_KIND_REPS;
+        case 4: return RECORD_KIND_LIFT_VOLUME;
+        case 5: return RECORD_KIND_WORKOUT_VOLUME;
+        default: return null;
+      }
+    }
+
+    public static com.google.protobuf.Internal.EnumLiteMap<RecordKind>
+        internalGetValueMap() {
+      return internalValueMap;
+    }
+    private static final com.google.protobuf.Internal.EnumLiteMap<
+        RecordKind> internalValueMap =
+          new com.google.protobuf.Internal.EnumLiteMap<RecordKind>() {
+            @java.lang.Override
+            public RecordKind findValueByNumber(int number) {
+              return RecordKind.forNumber(number);
+            }
+          };
+
+    public static com.google.protobuf.Internal.EnumVerifier 
+        internalGetVerifier() {
+      return RecordKindVerifier.INSTANCE;
+    }
+
+    private static final class RecordKindVerifier implements 
+         com.google.protobuf.Internal.EnumVerifier { 
+            static final com.google.protobuf.Internal.EnumVerifier           INSTANCE = new RecordKindVerifier();
+            @java.lang.Override
+            public boolean isInRange(int number) {
+              return RecordKind.forNumber(number) != null;
+            }
+          };
+
+    private final int value;
+
+    private RecordKind(int value) {
+      this.value = value;
+    }
+
+    // @@protoc_insertion_point(enum_scope:workout.v1.RecordKind)
+  }
+
+  /**
    * <pre>
    * A set is pending, done or cancelled. The workout's state is derived from
    * one moment, when the last set was done, and that set's prescribed rest:
@@ -23495,6 +23662,38 @@ public final class WorkoutOuterClass {
      * <code>repeated .workout.v1.PastNote past_notes = 17 [json_name = "pastNotes"];</code>
      */
     int getPastNotesCount();
+
+    /**
+     * <pre>
+     * The records a finished workout set, each against every finished
+     * workout that began before it; the biggest news first (by kind, then
+     * the heaviest lift). None while it runs.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.PersonalRecord records = 18 [json_name = "records"];</code>
+     */
+    java.util.List<workout.v1.WorkoutOuterClass.PersonalRecord> 
+        getRecordsList();
+    /**
+     * <pre>
+     * The records a finished workout set, each against every finished
+     * workout that began before it; the biggest news first (by kind, then
+     * the heaviest lift). None while it runs.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.PersonalRecord records = 18 [json_name = "records"];</code>
+     */
+    workout.v1.WorkoutOuterClass.PersonalRecord getRecords(int index);
+    /**
+     * <pre>
+     * The records a finished workout set, each against every finished
+     * workout that began before it; the biggest news first (by kind, then
+     * the heaviest lift). None while it runs.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.PersonalRecord records = 18 [json_name = "records"];</code>
+     */
+    int getRecordsCount();
   }
   /**
    * Protobuf type {@code workout.v1.GetWorkoutResponse}
@@ -23514,6 +23713,7 @@ public final class WorkoutOuterClass {
       exercises_ = emptyProtobufList();
       effortQuestionSetId_ = "";
       pastNotes_ = emptyProtobufList();
+      records_ = emptyProtobufList();
     }
     public static final int WORKOUT_FIELD_NUMBER = 1;
     private workout.v1.WorkoutOuterClass.Workout workout_;
@@ -24770,6 +24970,166 @@ public final class WorkoutOuterClass {
     private void removePastNotes(int index) {
       ensurePastNotesIsMutable();
       pastNotes_.remove(index);
+    }
+
+    public static final int RECORDS_FIELD_NUMBER = 18;
+    private com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.PersonalRecord> records_;
+    /**
+     * <pre>
+     * The records a finished workout set, each against every finished
+     * workout that began before it; the biggest news first (by kind, then
+     * the heaviest lift). None while it runs.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.PersonalRecord records = 18 [json_name = "records"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<workout.v1.WorkoutOuterClass.PersonalRecord> getRecordsList() {
+      return records_;
+    }
+    /**
+     * <pre>
+     * The records a finished workout set, each against every finished
+     * workout that began before it; the biggest news first (by kind, then
+     * the heaviest lift). None while it runs.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.PersonalRecord records = 18 [json_name = "records"];</code>
+     */
+    public java.util.List<? extends workout.v1.WorkoutOuterClass.PersonalRecordOrBuilder> 
+        getRecordsOrBuilderList() {
+      return records_;
+    }
+    /**
+     * <pre>
+     * The records a finished workout set, each against every finished
+     * workout that began before it; the biggest news first (by kind, then
+     * the heaviest lift). None while it runs.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.PersonalRecord records = 18 [json_name = "records"];</code>
+     */
+    @java.lang.Override
+    public int getRecordsCount() {
+      return records_.size();
+    }
+    /**
+     * <pre>
+     * The records a finished workout set, each against every finished
+     * workout that began before it; the biggest news first (by kind, then
+     * the heaviest lift). None while it runs.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.PersonalRecord records = 18 [json_name = "records"];</code>
+     */
+    @java.lang.Override
+    public workout.v1.WorkoutOuterClass.PersonalRecord getRecords(int index) {
+      return records_.get(index);
+    }
+    /**
+     * <pre>
+     * The records a finished workout set, each against every finished
+     * workout that began before it; the biggest news first (by kind, then
+     * the heaviest lift). None while it runs.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.PersonalRecord records = 18 [json_name = "records"];</code>
+     */
+    public workout.v1.WorkoutOuterClass.PersonalRecordOrBuilder getRecordsOrBuilder(
+        int index) {
+      return records_.get(index);
+    }
+    private void ensureRecordsIsMutable() {
+      com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.PersonalRecord> tmp = records_;
+      if (!tmp.isModifiable()) {
+        records_ =
+            com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+       }
+    }
+
+    /**
+     * <pre>
+     * The records a finished workout set, each against every finished
+     * workout that began before it; the biggest news first (by kind, then
+     * the heaviest lift). None while it runs.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.PersonalRecord records = 18 [json_name = "records"];</code>
+     */
+    private void setRecords(
+        int index, workout.v1.WorkoutOuterClass.PersonalRecord value) {
+      value.getClass();
+  ensureRecordsIsMutable();
+      records_.set(index, value);
+    }
+    /**
+     * <pre>
+     * The records a finished workout set, each against every finished
+     * workout that began before it; the biggest news first (by kind, then
+     * the heaviest lift). None while it runs.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.PersonalRecord records = 18 [json_name = "records"];</code>
+     */
+    private void addRecords(workout.v1.WorkoutOuterClass.PersonalRecord value) {
+      value.getClass();
+  ensureRecordsIsMutable();
+      records_.add(value);
+    }
+    /**
+     * <pre>
+     * The records a finished workout set, each against every finished
+     * workout that began before it; the biggest news first (by kind, then
+     * the heaviest lift). None while it runs.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.PersonalRecord records = 18 [json_name = "records"];</code>
+     */
+    private void addRecords(
+        int index, workout.v1.WorkoutOuterClass.PersonalRecord value) {
+      value.getClass();
+  ensureRecordsIsMutable();
+      records_.add(index, value);
+    }
+    /**
+     * <pre>
+     * The records a finished workout set, each against every finished
+     * workout that began before it; the biggest news first (by kind, then
+     * the heaviest lift). None while it runs.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.PersonalRecord records = 18 [json_name = "records"];</code>
+     */
+    private void addAllRecords(
+        java.lang.Iterable<? extends workout.v1.WorkoutOuterClass.PersonalRecord> values) {
+      ensureRecordsIsMutable();
+      com.google.protobuf.AbstractMessageLite.addAll(
+          values, records_);
+    }
+    /**
+     * <pre>
+     * The records a finished workout set, each against every finished
+     * workout that began before it; the biggest news first (by kind, then
+     * the heaviest lift). None while it runs.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.PersonalRecord records = 18 [json_name = "records"];</code>
+     */
+    private void clearRecords() {
+      records_ = emptyProtobufList();
+    }
+    /**
+     * <pre>
+     * The records a finished workout set, each against every finished
+     * workout that began before it; the biggest news first (by kind, then
+     * the heaviest lift). None while it runs.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.PersonalRecord records = 18 [json_name = "records"];</code>
+     */
+    private void removeRecords(int index) {
+      ensureRecordsIsMutable();
+      records_.remove(index);
     }
 
     public static workout.v1.WorkoutOuterClass.GetWorkoutResponse parseFrom(
@@ -26184,6 +26544,180 @@ public final class WorkoutOuterClass {
         return this;
       }
 
+      /**
+       * <pre>
+       * The records a finished workout set, each against every finished
+       * workout that began before it; the biggest news first (by kind, then
+       * the heaviest lift). None while it runs.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.PersonalRecord records = 18 [json_name = "records"];</code>
+       */
+      @java.lang.Override
+      public java.util.List<workout.v1.WorkoutOuterClass.PersonalRecord> getRecordsList() {
+        return java.util.Collections.unmodifiableList(
+            instance.getRecordsList());
+      }
+      /**
+       * <pre>
+       * The records a finished workout set, each against every finished
+       * workout that began before it; the biggest news first (by kind, then
+       * the heaviest lift). None while it runs.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.PersonalRecord records = 18 [json_name = "records"];</code>
+       */
+      @java.lang.Override
+      public int getRecordsCount() {
+        return instance.getRecordsCount();
+      }/**
+       * <pre>
+       * The records a finished workout set, each against every finished
+       * workout that began before it; the biggest news first (by kind, then
+       * the heaviest lift). None while it runs.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.PersonalRecord records = 18 [json_name = "records"];</code>
+       */
+      @java.lang.Override
+      public workout.v1.WorkoutOuterClass.PersonalRecord getRecords(int index) {
+        return instance.getRecords(index);
+      }
+      /**
+       * <pre>
+       * The records a finished workout set, each against every finished
+       * workout that began before it; the biggest news first (by kind, then
+       * the heaviest lift). None while it runs.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.PersonalRecord records = 18 [json_name = "records"];</code>
+       */
+      public Builder setRecords(
+          int index, workout.v1.WorkoutOuterClass.PersonalRecord value) {
+        copyOnWrite();
+        instance.setRecords(index, value);
+        return this;
+      }
+      /**
+       * <pre>
+       * The records a finished workout set, each against every finished
+       * workout that began before it; the biggest news first (by kind, then
+       * the heaviest lift). None while it runs.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.PersonalRecord records = 18 [json_name = "records"];</code>
+       */
+      public Builder setRecords(
+          int index, workout.v1.WorkoutOuterClass.PersonalRecord.Builder builderForValue) {
+        copyOnWrite();
+        instance.setRecords(index,
+            builderForValue.build());
+        return this;
+      }
+      /**
+       * <pre>
+       * The records a finished workout set, each against every finished
+       * workout that began before it; the biggest news first (by kind, then
+       * the heaviest lift). None while it runs.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.PersonalRecord records = 18 [json_name = "records"];</code>
+       */
+      public Builder addRecords(workout.v1.WorkoutOuterClass.PersonalRecord value) {
+        copyOnWrite();
+        instance.addRecords(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * The records a finished workout set, each against every finished
+       * workout that began before it; the biggest news first (by kind, then
+       * the heaviest lift). None while it runs.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.PersonalRecord records = 18 [json_name = "records"];</code>
+       */
+      public Builder addRecords(
+          int index, workout.v1.WorkoutOuterClass.PersonalRecord value) {
+        copyOnWrite();
+        instance.addRecords(index, value);
+        return this;
+      }
+      /**
+       * <pre>
+       * The records a finished workout set, each against every finished
+       * workout that began before it; the biggest news first (by kind, then
+       * the heaviest lift). None while it runs.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.PersonalRecord records = 18 [json_name = "records"];</code>
+       */
+      public Builder addRecords(
+          workout.v1.WorkoutOuterClass.PersonalRecord.Builder builderForValue) {
+        copyOnWrite();
+        instance.addRecords(builderForValue.build());
+        return this;
+      }
+      /**
+       * <pre>
+       * The records a finished workout set, each against every finished
+       * workout that began before it; the biggest news first (by kind, then
+       * the heaviest lift). None while it runs.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.PersonalRecord records = 18 [json_name = "records"];</code>
+       */
+      public Builder addRecords(
+          int index, workout.v1.WorkoutOuterClass.PersonalRecord.Builder builderForValue) {
+        copyOnWrite();
+        instance.addRecords(index,
+            builderForValue.build());
+        return this;
+      }
+      /**
+       * <pre>
+       * The records a finished workout set, each against every finished
+       * workout that began before it; the biggest news first (by kind, then
+       * the heaviest lift). None while it runs.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.PersonalRecord records = 18 [json_name = "records"];</code>
+       */
+      public Builder addAllRecords(
+          java.lang.Iterable<? extends workout.v1.WorkoutOuterClass.PersonalRecord> values) {
+        copyOnWrite();
+        instance.addAllRecords(values);
+        return this;
+      }
+      /**
+       * <pre>
+       * The records a finished workout set, each against every finished
+       * workout that began before it; the biggest news first (by kind, then
+       * the heaviest lift). None while it runs.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.PersonalRecord records = 18 [json_name = "records"];</code>
+       */
+      public Builder clearRecords() {
+        copyOnWrite();
+        instance.clearRecords();
+        return this;
+      }
+      /**
+       * <pre>
+       * The records a finished workout set, each against every finished
+       * workout that began before it; the biggest news first (by kind, then
+       * the heaviest lift). None while it runs.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.PersonalRecord records = 18 [json_name = "records"];</code>
+       */
+      public Builder removeRecords(int index) {
+        copyOnWrite();
+        instance.removeRecords(index);
+        return this;
+      }
+
       // @@protoc_insertion_point(builder_scope:workout.v1.GetWorkoutResponse)
     }
     @java.lang.Override
@@ -26218,11 +26752,13 @@ public final class WorkoutOuterClass {
               "effortQuestionSetId_",
               "pastNotes_",
               workout.v1.WorkoutOuterClass.PastNote.class,
+              "records_",
+              workout.v1.WorkoutOuterClass.PersonalRecord.class,
             };
             java.lang.String info =
-                "\u0000\r\u0000\u0000\u0001\u0011\r\u0000\u0007\u0000\u0001\t\u0003\u001b\u0004\u001b" +
-                "\u0005\t\u0007\t\t\t\n\u021a\u000b\u001b\f\u0208\u000e\u021a\u000f\u001b\u0010\u0208" +
-                "\u0011\u001b";
+                "\u0000\u000e\u0000\u0000\u0001\u0012\u000e\u0000\b\u0000\u0001\t\u0003\u001b\u0004" +
+                "\u001b\u0005\t\u0007\t\t\t\n\u021a\u000b\u001b\f\u0208\u000e\u021a\u000f\u001b\u0010" +
+                "\u0208\u0011\u001b\u0012\u001b";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through
@@ -26273,6 +26809,533 @@ public final class WorkoutOuterClass {
     private static volatile com.google.protobuf.Parser<GetWorkoutResponse> PARSER;
 
     public static com.google.protobuf.Parser<GetWorkoutResponse> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
+  public interface PersonalRecordOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.PersonalRecord)
+      com.google.protobuf.MessageLiteOrBuilder {
+
+    /**
+     * <code>.workout.v1.RecordKind kind = 1 [json_name = "kind"];</code>
+     * @return The enum numeric value on the wire for kind.
+     */
+    int getKindValue();
+    /**
+     * <code>.workout.v1.RecordKind kind = 1 [json_name = "kind"];</code>
+     * @return The kind.
+     */
+    workout.v1.WorkoutOuterClass.RecordKind getKind();
+
+    /**
+     * <code>string exercise = 2 [json_name = "exercise"];</code>
+     * @return The exercise.
+     */
+    java.lang.String getExercise();
+    /**
+     * <code>string exercise = 2 [json_name = "exercise"];</code>
+     * @return The bytes for exercise.
+     */
+    com.google.protobuf.ByteString
+        getExerciseBytes();
+
+    /**
+     * <code>double value = 3 [json_name = "value"];</code>
+     * @return The value.
+     */
+    double getValue();
+
+    /**
+     * <code>double previous = 4 [json_name = "previous"];</code>
+     * @return The previous.
+     */
+    double getPrevious();
+  }
+  /**
+   * <pre>
+   * A best a workout beat: what kind, on which lift ("" for the workout's
+   * own volume), the figure it set and the best before it (lb, or reps for
+   * REPS). A lift done for the first time sets none: it beat nothing.
+   * </pre>
+   *
+   * Protobuf type {@code workout.v1.PersonalRecord}
+   */
+  public  static final class PersonalRecord extends
+      com.google.protobuf.GeneratedMessageLite<
+          PersonalRecord, PersonalRecord.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.PersonalRecord)
+      PersonalRecordOrBuilder {
+    private PersonalRecord() {
+      exercise_ = "";
+    }
+    public static final int KIND_FIELD_NUMBER = 1;
+    private int kind_;
+    /**
+     * <code>.workout.v1.RecordKind kind = 1 [json_name = "kind"];</code>
+     * @return The enum numeric value on the wire for kind.
+     */
+    @java.lang.Override
+    public int getKindValue() {
+      return kind_;
+    }
+    /**
+     * <code>.workout.v1.RecordKind kind = 1 [json_name = "kind"];</code>
+     * @return The kind.
+     */
+    @java.lang.Override
+    public workout.v1.WorkoutOuterClass.RecordKind getKind() {
+      workout.v1.WorkoutOuterClass.RecordKind result = workout.v1.WorkoutOuterClass.RecordKind.forNumber(kind_);
+      return result == null ? workout.v1.WorkoutOuterClass.RecordKind.UNRECOGNIZED : result;
+    }
+    /**
+     * <code>.workout.v1.RecordKind kind = 1 [json_name = "kind"];</code>
+     * @param value The enum numeric value on the wire for kind to set.
+     */
+    private void setKindValue(int value) {
+        kind_ = value;
+    }
+    /**
+     * <code>.workout.v1.RecordKind kind = 1 [json_name = "kind"];</code>
+     * @param value The kind to set.
+     */
+    private void setKind(workout.v1.WorkoutOuterClass.RecordKind value) {
+      kind_ = value.getNumber();
+      
+    }
+    /**
+     * <code>.workout.v1.RecordKind kind = 1 [json_name = "kind"];</code>
+     */
+    private void clearKind() {
+      
+      kind_ = 0;
+    }
+
+    public static final int EXERCISE_FIELD_NUMBER = 2;
+    private java.lang.String exercise_;
+    /**
+     * <code>string exercise = 2 [json_name = "exercise"];</code>
+     * @return The exercise.
+     */
+    @java.lang.Override
+    public java.lang.String getExercise() {
+      return exercise_;
+    }
+    /**
+     * <code>string exercise = 2 [json_name = "exercise"];</code>
+     * @return The bytes for exercise.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getExerciseBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(exercise_);
+    }
+    /**
+     * <code>string exercise = 2 [json_name = "exercise"];</code>
+     * @param value The exercise to set.
+     */
+    private void setExercise(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      exercise_ = value;
+    }
+    /**
+     * <code>string exercise = 2 [json_name = "exercise"];</code>
+     */
+    private void clearExercise() {
+      
+      exercise_ = getDefaultInstance().getExercise();
+    }
+    /**
+     * <code>string exercise = 2 [json_name = "exercise"];</code>
+     * @param value The bytes for exercise to set.
+     */
+    private void setExerciseBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      exercise_ = value.toStringUtf8();
+      
+    }
+
+    public static final int VALUE_FIELD_NUMBER = 3;
+    private double value_;
+    /**
+     * <code>double value = 3 [json_name = "value"];</code>
+     * @return The value.
+     */
+    @java.lang.Override
+    public double getValue() {
+      return value_;
+    }
+    /**
+     * <code>double value = 3 [json_name = "value"];</code>
+     * @param value The value to set.
+     */
+    private void setValue(double value) {
+      
+      value_ = value;
+    }
+    /**
+     * <code>double value = 3 [json_name = "value"];</code>
+     */
+    private void clearValue() {
+      
+      value_ = 0D;
+    }
+
+    public static final int PREVIOUS_FIELD_NUMBER = 4;
+    private double previous_;
+    /**
+     * <code>double previous = 4 [json_name = "previous"];</code>
+     * @return The previous.
+     */
+    @java.lang.Override
+    public double getPrevious() {
+      return previous_;
+    }
+    /**
+     * <code>double previous = 4 [json_name = "previous"];</code>
+     * @param value The previous to set.
+     */
+    private void setPrevious(double value) {
+      
+      previous_ = value;
+    }
+    /**
+     * <code>double previous = 4 [json_name = "previous"];</code>
+     */
+    private void clearPrevious() {
+      
+      previous_ = 0D;
+    }
+
+    public static workout.v1.WorkoutOuterClass.PersonalRecord parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.PersonalRecord parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.PersonalRecord parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.PersonalRecord parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.PersonalRecord parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.PersonalRecord parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.PersonalRecord parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.PersonalRecord parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.PersonalRecord parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.PersonalRecord parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.PersonalRecord parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.PersonalRecord parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.WorkoutOuterClass.PersonalRecord prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * <pre>
+     * A best a workout beat: what kind, on which lift ("" for the workout's
+     * own volume), the figure it set and the best before it (lb, or reps for
+     * REPS). A lift done for the first time sets none: it beat nothing.
+     * </pre>
+     *
+     * Protobuf type {@code workout.v1.PersonalRecord}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.WorkoutOuterClass.PersonalRecord, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.PersonalRecord)
+        workout.v1.WorkoutOuterClass.PersonalRecordOrBuilder {
+      // Construct using workout.v1.WorkoutOuterClass.PersonalRecord.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      /**
+       * <code>.workout.v1.RecordKind kind = 1 [json_name = "kind"];</code>
+       * @return The enum numeric value on the wire for kind.
+       */
+      @java.lang.Override
+      public int getKindValue() {
+        return instance.getKindValue();
+      }
+      /**
+       * <code>.workout.v1.RecordKind kind = 1 [json_name = "kind"];</code>
+       * @param value The kind to set.
+       * @return This builder for chaining.
+       */
+      public Builder setKindValue(int value) {
+        copyOnWrite();
+        instance.setKindValue(value);
+        return this;
+      }
+      /**
+       * <code>.workout.v1.RecordKind kind = 1 [json_name = "kind"];</code>
+       * @return The kind.
+       */
+      @java.lang.Override
+      public workout.v1.WorkoutOuterClass.RecordKind getKind() {
+        return instance.getKind();
+      }
+      /**
+       * <code>.workout.v1.RecordKind kind = 1 [json_name = "kind"];</code>
+       * @param value The enum numeric value on the wire for kind to set.
+       * @return This builder for chaining.
+       */
+      public Builder setKind(workout.v1.WorkoutOuterClass.RecordKind value) {
+        copyOnWrite();
+        instance.setKind(value);
+        return this;
+      }
+      /**
+       * <code>.workout.v1.RecordKind kind = 1 [json_name = "kind"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearKind() {
+        copyOnWrite();
+        instance.clearKind();
+        return this;
+      }
+
+      /**
+       * <code>string exercise = 2 [json_name = "exercise"];</code>
+       * @return The exercise.
+       */
+      @java.lang.Override
+      public java.lang.String getExercise() {
+        return instance.getExercise();
+      }
+      /**
+       * <code>string exercise = 2 [json_name = "exercise"];</code>
+       * @return The bytes for exercise.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getExerciseBytes() {
+        return instance.getExerciseBytes();
+      }
+      /**
+       * <code>string exercise = 2 [json_name = "exercise"];</code>
+       * @param value The exercise to set.
+       * @return This builder for chaining.
+       */
+      public Builder setExercise(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setExercise(value);
+        return this;
+      }
+      /**
+       * <code>string exercise = 2 [json_name = "exercise"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearExercise() {
+        copyOnWrite();
+        instance.clearExercise();
+        return this;
+      }
+      /**
+       * <code>string exercise = 2 [json_name = "exercise"];</code>
+       * @param value The bytes for exercise to set.
+       * @return This builder for chaining.
+       */
+      public Builder setExerciseBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setExerciseBytes(value);
+        return this;
+      }
+
+      /**
+       * <code>double value = 3 [json_name = "value"];</code>
+       * @return The value.
+       */
+      @java.lang.Override
+      public double getValue() {
+        return instance.getValue();
+      }
+      /**
+       * <code>double value = 3 [json_name = "value"];</code>
+       * @param value The value to set.
+       * @return This builder for chaining.
+       */
+      public Builder setValue(double value) {
+        copyOnWrite();
+        instance.setValue(value);
+        return this;
+      }
+      /**
+       * <code>double value = 3 [json_name = "value"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearValue() {
+        copyOnWrite();
+        instance.clearValue();
+        return this;
+      }
+
+      /**
+       * <code>double previous = 4 [json_name = "previous"];</code>
+       * @return The previous.
+       */
+      @java.lang.Override
+      public double getPrevious() {
+        return instance.getPrevious();
+      }
+      /**
+       * <code>double previous = 4 [json_name = "previous"];</code>
+       * @param value The previous to set.
+       * @return This builder for chaining.
+       */
+      public Builder setPrevious(double value) {
+        copyOnWrite();
+        instance.setPrevious(value);
+        return this;
+      }
+      /**
+       * <code>double previous = 4 [json_name = "previous"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearPrevious() {
+        copyOnWrite();
+        instance.clearPrevious();
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.PersonalRecord)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.WorkoutOuterClass.PersonalRecord();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = new java.lang.Object[] {
+              "kind_",
+              "exercise_",
+              "value_",
+              "previous_",
+            };
+            java.lang.String info =
+                "\u0000\u0004\u0000\u0000\u0001\u0004\u0004\u0000\u0000\u0000\u0001\f\u0002\u0208" +
+                "\u0003\u0000\u0004\u0000";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.WorkoutOuterClass.PersonalRecord> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.WorkoutOuterClass.PersonalRecord.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.WorkoutOuterClass.PersonalRecord>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.PersonalRecord)
+    private static final workout.v1.WorkoutOuterClass.PersonalRecord DEFAULT_INSTANCE;
+    static {
+      PersonalRecord defaultInstance = new PersonalRecord();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        PersonalRecord.class, defaultInstance);
+    }
+
+    public static workout.v1.WorkoutOuterClass.PersonalRecord getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<PersonalRecord> PARSER;
+
+    public static com.google.protobuf.Parser<PersonalRecord> parser() {
       return DEFAULT_INSTANCE.getParserForType();
     }
   }
@@ -37890,7 +38953,9 @@ public final class WorkoutOuterClass {
 
     /**
      * <pre>
-     * The template it started from; "" = none, so saving makes a new one.
+     * Always "": the offer is only ever a new template. (Once also the
+     * template a workout started from, offered for update; kept so older
+     * apps read it.)
      * </pre>
      *
      * <code>string template_id = 1 [json_name = "templateId"];</code>
@@ -37899,7 +38964,9 @@ public final class WorkoutOuterClass {
     java.lang.String getTemplateId();
     /**
      * <pre>
-     * The template it started from; "" = none, so saving makes a new one.
+     * Always "": the offer is only ever a new template. (Once also the
+     * template a workout started from, offered for update; kept so older
+     * apps read it.)
      * </pre>
      *
      * <code>string template_id = 1 [json_name = "templateId"];</code>
@@ -37947,10 +39014,9 @@ public final class WorkoutOuterClass {
   }
   /**
    * <pre>
-   * "Save these lifts as a template?", offered when a workout ends: the
-   * lifts done (each with a done working set, in workout order) when they
-   * are not the ones of the template it started from, or it started from
-   * none.
+   * "Save these lifts as a template?", offered when a workout that started
+   * from no template ends: the lifts done (each with a done working set, in
+   * workout order).
    * </pre>
    *
    * Protobuf type {@code workout.v1.TemplateOffer}
@@ -37969,7 +39035,9 @@ public final class WorkoutOuterClass {
     private java.lang.String templateId_;
     /**
      * <pre>
-     * The template it started from; "" = none, so saving makes a new one.
+     * Always "": the offer is only ever a new template. (Once also the
+     * template a workout started from, offered for update; kept so older
+     * apps read it.)
      * </pre>
      *
      * <code>string template_id = 1 [json_name = "templateId"];</code>
@@ -37981,7 +39049,9 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * The template it started from; "" = none, so saving makes a new one.
+     * Always "": the offer is only ever a new template. (Once also the
+     * template a workout started from, offered for update; kept so older
+     * apps read it.)
      * </pre>
      *
      * <code>string template_id = 1 [json_name = "templateId"];</code>
@@ -37994,7 +39064,9 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * The template it started from; "" = none, so saving makes a new one.
+     * Always "": the offer is only ever a new template. (Once also the
+     * template a workout started from, offered for update; kept so older
+     * apps read it.)
      * </pre>
      *
      * <code>string template_id = 1 [json_name = "templateId"];</code>
@@ -38008,7 +39080,9 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * The template it started from; "" = none, so saving makes a new one.
+     * Always "": the offer is only ever a new template. (Once also the
+     * template a workout started from, offered for update; kept so older
+     * apps read it.)
      * </pre>
      *
      * <code>string template_id = 1 [json_name = "templateId"];</code>
@@ -38019,7 +39093,9 @@ public final class WorkoutOuterClass {
     }
     /**
      * <pre>
-     * The template it started from; "" = none, so saving makes a new one.
+     * Always "": the offer is only ever a new template. (Once also the
+     * template a workout started from, offered for update; kept so older
+     * apps read it.)
      * </pre>
      *
      * <code>string template_id = 1 [json_name = "templateId"];</code>
@@ -38255,10 +39331,9 @@ public final class WorkoutOuterClass {
 
     /**
      * <pre>
-     * "Save these lifts as a template?", offered when a workout ends: the
-     * lifts done (each with a done working set, in workout order) when they
-     * are not the ones of the template it started from, or it started from
-     * none.
+     * "Save these lifts as a template?", offered when a workout that started
+     * from no template ends: the lifts done (each with a done working set, in
+     * workout order).
      * </pre>
      *
      * Protobuf type {@code workout.v1.TemplateOffer}
@@ -38276,7 +39351,9 @@ public final class WorkoutOuterClass {
 
       /**
        * <pre>
-       * The template it started from; "" = none, so saving makes a new one.
+       * Always "": the offer is only ever a new template. (Once also the
+       * template a workout started from, offered for update; kept so older
+       * apps read it.)
        * </pre>
        *
        * <code>string template_id = 1 [json_name = "templateId"];</code>
@@ -38288,7 +39365,9 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * The template it started from; "" = none, so saving makes a new one.
+       * Always "": the offer is only ever a new template. (Once also the
+       * template a workout started from, offered for update; kept so older
+       * apps read it.)
        * </pre>
        *
        * <code>string template_id = 1 [json_name = "templateId"];</code>
@@ -38301,7 +39380,9 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * The template it started from; "" = none, so saving makes a new one.
+       * Always "": the offer is only ever a new template. (Once also the
+       * template a workout started from, offered for update; kept so older
+       * apps read it.)
        * </pre>
        *
        * <code>string template_id = 1 [json_name = "templateId"];</code>
@@ -38316,7 +39397,9 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * The template it started from; "" = none, so saving makes a new one.
+       * Always "": the offer is only ever a new template. (Once also the
+       * template a workout started from, offered for update; kept so older
+       * apps read it.)
        * </pre>
        *
        * <code>string template_id = 1 [json_name = "templateId"];</code>
@@ -38329,7 +39412,9 @@ public final class WorkoutOuterClass {
       }
       /**
        * <pre>
-       * The template it started from; "" = none, so saving makes a new one.
+       * Always "": the offer is only ever a new template. (Once also the
+       * template a workout started from, offered for update; kept so older
+       * apps read it.)
        * </pre>
        *
        * <code>string template_id = 1 [json_name = "templateId"];</code>

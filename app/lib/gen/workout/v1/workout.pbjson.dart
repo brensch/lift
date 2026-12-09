@@ -164,6 +164,26 @@ final $typed_data.Uint8List weightChangeCauseDescriptor = $convert.base64Decode(
     'RJT05fU0VUVExFRBADEiIKHldFSUdIVF9DSEFOR0VfQ0FVU0VfQ09SUkVDVElPThAEEhwKGFdF'
     'SUdIVF9DSEFOR0VfQ0FVU0VfTUlTUxAF');
 
+@$core.Deprecated('Use recordKindDescriptor instead')
+const RecordKind$json = {
+  '1': 'RecordKind',
+  '2': [
+    {'1': 'RECORD_KIND_UNSPECIFIED', '2': 0},
+    {'1': 'RECORD_KIND_HEAVIEST', '2': 1},
+    {'1': 'RECORD_KIND_ESTIMATED_MAX', '2': 2},
+    {'1': 'RECORD_KIND_REPS', '2': 3},
+    {'1': 'RECORD_KIND_LIFT_VOLUME', '2': 4},
+    {'1': 'RECORD_KIND_WORKOUT_VOLUME', '2': 5},
+  ],
+};
+
+/// Descriptor for `RecordKind`. Decode as a `google.protobuf.EnumDescriptorProto`.
+final $typed_data.Uint8List recordKindDescriptor = $convert.base64Decode(
+    'CgpSZWNvcmRLaW5kEhsKF1JFQ09SRF9LSU5EX1VOU1BFQ0lGSUVEEAASGAoUUkVDT1JEX0tJTk'
+    'RfSEVBVklFU1QQARIdChlSRUNPUkRfS0lORF9FU1RJTUFURURfTUFYEAISFAoQUkVDT1JEX0tJ'
+    'TkRfUkVQUxADEhsKF1JFQ09SRF9LSU5EX0xJRlRfVk9MVU1FEAQSHgoaUkVDT1JEX0tJTkRfV0'
+    '9SS09VVF9WT0xVTUUQBQ==');
+
 @$core.Deprecated('Use workoutStateDescriptor instead')
 const WorkoutState$json = {
   '1': 'WorkoutState',
@@ -1116,6 +1136,14 @@ const GetWorkoutResponse$json = {
       '6': '.workout.v1.PastNote',
       '10': 'pastNotes'
     },
+    {
+      '1': 'records',
+      '3': 18,
+      '4': 3,
+      '5': 11,
+      '6': '.workout.v1.PersonalRecord',
+      '10': 'records'
+    },
   ],
 };
 
@@ -1134,7 +1162,32 @@ final $typed_data.Uint8List getWorkoutResponseDescriptor = $convert.base64Decode
     'ZXJjaXNlTG9nUgxleGVyY2lzZUxvZ3MSNgoJZXhlcmNpc2VzGA8gAygLMhgud29ya291dC52MS'
     '5FeGVyY2lzZUluZm9SCWV4ZXJjaXNlcxIzChZlZmZvcnRfcXVlc3Rpb25fc2V0X2lkGBAgASgJ'
     'UhNlZmZvcnRRdWVzdGlvblNldElkEjMKCnBhc3Rfbm90ZXMYESADKAsyFC53b3Jrb3V0LnYxLl'
-    'Bhc3ROb3RlUglwYXN0Tm90ZXM=');
+    'Bhc3ROb3RlUglwYXN0Tm90ZXMSNAoHcmVjb3JkcxgSIAMoCzIaLndvcmtvdXQudjEuUGVyc29u'
+    'YWxSZWNvcmRSB3JlY29yZHM=');
+
+@$core.Deprecated('Use personalRecordDescriptor instead')
+const PersonalRecord$json = {
+  '1': 'PersonalRecord',
+  '2': [
+    {
+      '1': 'kind',
+      '3': 1,
+      '4': 1,
+      '5': 14,
+      '6': '.workout.v1.RecordKind',
+      '10': 'kind'
+    },
+    {'1': 'exercise', '3': 2, '4': 1, '5': 9, '10': 'exercise'},
+    {'1': 'value', '3': 3, '4': 1, '5': 1, '10': 'value'},
+    {'1': 'previous', '3': 4, '4': 1, '5': 1, '10': 'previous'},
+  ],
+};
+
+/// Descriptor for `PersonalRecord`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List personalRecordDescriptor = $convert.base64Decode(
+    'Cg5QZXJzb25hbFJlY29yZBIqCgRraW5kGAEgASgOMhYud29ya291dC52MS5SZWNvcmRLaW5kUg'
+    'RraW5kEhoKCGV4ZXJjaXNlGAIgASgJUghleGVyY2lzZRIUCgV2YWx1ZRgDIAEoAVIFdmFsdWUS'
+    'GgoIcHJldmlvdXMYBCABKAFSCHByZXZpb3Vz');
 
 @$core.Deprecated('Use workoutStateSnapshotDescriptor instead')
 const WorkoutStateSnapshot$json = {
