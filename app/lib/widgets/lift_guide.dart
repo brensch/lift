@@ -17,7 +17,6 @@ const _guides = {
   'incline_dumbbell_press',
   'deadlift',
   'bulgarian_split_squat',
-  'hip_thrust',
   'calf_raise',
   'dumbbell_bench_press',
   'dumbbell_shoulder_press',
