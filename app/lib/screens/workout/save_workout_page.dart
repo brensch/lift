@@ -153,6 +153,8 @@ class _SaveWorkoutPageState extends State<SaveWorkoutPage> {
                                     faces[i].$1,
                                     from,
                                     level: i / (faces.length - 1),
+                                    // Mid (the cheese) squirts.
+                                    squirt: i == 1,
                                   );
                                 }
                               },
