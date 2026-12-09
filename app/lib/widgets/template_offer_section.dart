@@ -1,5 +1,5 @@
-/// On the summary of a workout whose exercises diverged from its template,
-/// or that started empty: fold what you actually did back into a template.
+/// On the summary of a workout that started from no template: keep what
+/// you did as a new one.
 /// A section of the page, not a popup; answered either way, it goes.
 /// Templates stay lists of exercises — this saves the movements, never the
 /// weights (those are planned per exercise).
@@ -36,8 +36,6 @@ class _TemplateOfferSectionState extends State<TemplateOfferSection> {
   late final TextEditingController _nameController;
   bool _isSaving = false;
 
-  bool get _isNew => widget.offer.templateId.isEmpty;
-
   @override
   void initState() {
     super.initState();
@@ -51,27 +49,13 @@ class _TemplateOfferSectionState extends State<TemplateOfferSection> {
   }
 
   Future<void> _save() async {
-    final name = _isNew
-        ? _nameController.text.trim()
-        : widget.offer.templateName;
+    final name = _nameController.text.trim();
     if (name.isEmpty || _isSaving) return;
     setState(() => _isSaving = true);
     try {
-      // An existing template keeps everything but its exercises (its
-      // place in the rotation, where it came from).
-      final existing = _isNew
-          ? null
-          : widget.provider.templates
-                .where((t) => t.id == widget.offer.templateId)
-                .firstOrNull;
-      final template = existing != null
-          ? (existing.deepCopy()
-              ..exercises.clear()
-              ..exercises.addAll(widget.offer.exercises))
-          : (WorkoutTemplate()
-              ..id = widget.offer.templateId
-              ..name = name
-              ..exercises.addAll(widget.offer.exercises));
+      final template = WorkoutTemplate()
+        ..name = name
+        ..exercises.addAll(widget.offer.exercises);
       await widget.provider.saveTemplate(template);
       if (mounted) widget.onDone();
     } catch (e) {
@@ -94,19 +78,12 @@ class _TemplateOfferSectionState extends State<TemplateOfferSection> {
 
     final t = context.tokens;
     return FlatSection(
-      label: _isNew
-          ? copy.templateUpdate.newTitle
-          : copy.templateUpdate.updateTitle.replaceAll(
-              '{name}',
-              widget.offer.templateName,
-            ),
+      label: copy.templateUpdate.newTitle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            _isNew
-                ? copy.templateUpdate.newBody
-                : copy.templateUpdate.updateBody,
+            copy.templateUpdate.newBody,
             style: TextStyle(fontSize: t.size.body, color: t.muted),
           ),
           const SizedBox(height: 8),
@@ -118,36 +95,29 @@ class _TemplateOfferSectionState extends State<TemplateOfferSection> {
               color: t.text,
             ),
           ),
-          if (_isNew) ...[
-            const SizedBox(height: 14),
-            TextField(
-              controller: _nameController,
-              textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(
-                labelText: copy.templateUpdate.nameLabel,
-                hintText: copy.templateUpdate.nameHint,
-                border: const OutlineInputBorder(),
-                isDense: true,
-              ),
-              onChanged: (_) => setState(() {}),
+          const SizedBox(height: 14),
+          TextField(
+            controller: _nameController,
+            textCapitalization: TextCapitalization.words,
+            decoration: InputDecoration(
+              labelText: copy.templateUpdate.nameLabel,
+              hintText: copy.templateUpdate.nameHint,
+              border: const OutlineInputBorder(),
+              isDense: true,
             ),
-          ],
+            onChanged: (_) => setState(() {}),
+          ),
           const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               TextButton(
                 onPressed: _isSaving ? null : widget.onDone,
-                child: Text(
-                  _isNew
-                      ? copy.templateUpdate.newDecline
-                      : copy.templateUpdate.updateDecline,
-                ),
+                child: Text(copy.templateUpdate.newDecline),
               ),
               const SizedBox(width: 8),
               FilledButton(
-                onPressed:
-                    _isSaving || (_isNew && _nameController.text.trim().isEmpty)
+                onPressed: _isSaving || _nameController.text.trim().isEmpty
                     ? null
                     : _save,
                 child: _isSaving
@@ -156,11 +126,7 @@ class _TemplateOfferSectionState extends State<TemplateOfferSection> {
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : Text(
-                        _isNew
-                            ? copy.templateUpdate.newConfirm
-                            : copy.templateUpdate.updateConfirm,
-                      ),
+                    : Text(copy.templateUpdate.newConfirm),
               ),
             ],
           ),

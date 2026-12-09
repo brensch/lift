@@ -1209,10 +1209,10 @@ impl<'a> View<'a> {
         &self.account.program
     }
 
-    /// "Save these lifts as a template?" for a workout: the lifts with a
-    /// done working set, in workout order, unless they are the ones of the
-    /// template it started from. None when nothing was done, or the
-    /// template it started from is gone.
+    /// "Save these lifts as a template?" for a workout started from no
+    /// template: the lifts with a done working set, in workout order. None
+    /// when nothing was done, or it started from a template (a session
+    /// that went its own way is not asked to change its template).
     fn template_offer(&self, record: &WorkoutRecord) -> Option<TemplateOffer> {
         let mut exercises: Vec<String> = Vec::new();
         for set in &record.proposed_sets {
@@ -1224,24 +1224,12 @@ impl<'a> View<'a> {
                 exercises.push(set.exercise.clone());
             }
         }
-        if exercises.is_empty() {
+        if exercises.is_empty() || !record.workout.template_id.is_empty() {
             return None;
         }
-        let template_id = &record.workout.template_id;
-        if template_id.is_empty() {
-            return Some(TemplateOffer {
-                exercises,
-                ..Default::default()
-            });
-        }
-        let template = self.program().workout(template_id)?;
-        let planned: BTreeSet<&String> = template.exercises.iter().collect();
-        let same =
-            planned.len() == exercises.len() && exercises.iter().all(|e| planned.contains(e));
-        (!same).then(|| TemplateOffer {
-            template_id: template.id.clone(),
-            template_name: template.name.clone(),
+        Some(TemplateOffer {
             exercises,
+            ..Default::default()
         })
     }
 

@@ -11,3 +11,4 @@
 - The skip icon shows only while a warmup is the set you're on.
 - Dragging a lift to the top no longer makes the page jump: its notes slide in smoothly once it lands.
 - When every set is done the band says Nice, and the End workout button under it is just as big.
+- A workout that went differently from its plan no longer ends by asking to change the plan to match.

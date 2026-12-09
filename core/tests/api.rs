@@ -658,12 +658,11 @@ mod templates {
         assert_eq!(home(&mut app).templates.len(), 1);
     }
 
-    /// Ending a workout offers its lifts as a template when they are not
-    /// its template's: here only the squat of two was done. Done as
-    /// planned, or with nothing done, there is no offer; started from no
-    /// template, the offer is a new one.
+    /// Ending a workout started from no template offers its lifts as a new
+    /// one. Started from a template there is no offer, done as planned or
+    /// not (here only the squat of two); nor with nothing done.
     #[test]
-    fn ending_offers_the_lifts_done_when_they_differ() {
+    fn ending_offers_a_new_template_only_when_started_from_none() {
         let mut app = App::new();
         onboard(&mut app, WeightUnit::Lb);
         let legs = app
@@ -717,14 +716,11 @@ mod templates {
                 .template_offer
         };
 
-        let offer = end(&mut app, &legs.id, &["squat"]).expect("an offer");
-        assert_eq!(offer.template_id, legs.id);
-        assert_eq!(offer.template_name, "Legs");
-        assert_eq!(offer.exercises, vec!["squat".to_string()]);
-
+        assert_eq!(end(&mut app, &legs.id, &["squat"]), None);
         let both = ["calf_raise", "squat"];
         assert_eq!(end(&mut app, &legs.id, &both), None);
         assert_eq!(end(&mut app, &legs.id, &[]), None);
+        assert_eq!(end(&mut app, "", &[]), None);
 
         let offer = end(&mut app, "", &["squat"]).expect("an offer");
         assert_eq!(offer.template_id, "");
