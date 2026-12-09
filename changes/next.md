@@ -1,1 +1,2 @@
 - After a workout, tapping the time, the heart rate or a lift on its summary opens that page on top, instead of behind the summary.
+- A workout's heart rate recorded again after it ended (late readings from the watch) now shows the newest readings everywhere.
