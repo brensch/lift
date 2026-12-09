@@ -7,3 +7,4 @@
 - Skipping warmups is a skip icon at the end of the warmup row, and typing on a page during a workout no longer makes the bar at the bottom jump: the keyboard comes up over it.
 - In the log, swipe one of your sets right to write a note on it or left to delete it; tap a note to edit it. The Note box is gone from the bottom bar, and your rows in the log are no taller than your partners'.
 - Ending a workout opens a save page: see your time, sets and volume, rate how it went, write a last note, then Save, Resume or Discard. Your rating shows on the workout's summary.
+- A finished workout's totals (weight, sets, calories) always fit on one line.

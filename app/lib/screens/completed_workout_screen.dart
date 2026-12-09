@@ -389,25 +389,33 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
                       color: context.tokens.text,
                     ),
                     const SizedBox(width: 6),
+                    // One line always: shrinks to fit rather than wrap.
                     Expanded(
-                      child: Text(
-                        [
-                          '${copy.summary.total} ${summary.volumeLabel}',
-                          copy.summary.setsCount.replaceAll(
-                            '{n}',
-                            '${summary.workingSets}',
-                          ),
-                          summary.caloriesLabel,
-                        ].join(' · '),
-                        style: context.tokens.mono(
-                          TextStyle(
-                            fontSize: context.tokens.size.bodyLg,
-                            fontWeight: context.tokens.weight.bold,
-                            color: context.tokens.text,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          [
+                            '${copy.summary.total} ${summary.volumeLabel}',
+                            copy.summary.setsCount.replaceAll(
+                              '{n}',
+                              '${summary.workingSets}',
+                            ),
+                            summary.caloriesLabel,
+                          ].join(' · '),
+                          maxLines: 1,
+                          softWrap: false,
+                          style: context.tokens.mono(
+                            TextStyle(
+                              fontSize: context.tokens.size.bodyLg,
+                              fontWeight: context.tokens.weight.bold,
+                              color: context.tokens.text,
+                            ),
                           ),
                         ),
                       ),
                     ),
+                    const SizedBox(width: 8),
                     const _GoTo(),
                   ],
                 ),
