@@ -9,3 +9,4 @@
 - Ending a workout opens a save page: see your time, sets and volume, rate how it went, write a last note, then Save, Resume or Discard. Your rating shows on the workout's summary.
 - A finished workout's totals (weight, sets, calories) always fit on one line.
 - The skip icon shows only while a warmup is the set you're on.
+- Dragging a lift to the top no longer makes the page jump: its notes slide in smoothly once it lands.

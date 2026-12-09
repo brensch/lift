@@ -12,6 +12,8 @@
 /// circles draw up under the header and back down from it.
 library;
 
+import 'dart:async';
+
 import 'note_page.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -400,11 +402,25 @@ class _ExerciseSectionState extends State<ExerciseSection> {
         children: [
           for (final (i, m) in widget.blocks.indexed)
             headerFor(m, first: i == 0),
-          if (widget.note != null) widget.note!,
-          // The lift in hand: what you wrote about it before.
-          if (wp != null && widget.focused && !finished)
-            for (final m in widget.blocks)
-              PastNotes(notes: wp.pastNotesFor(m.exercise), inset: _padding),
+          // The lift in hand's words: why it has its numbers, then what
+          // you wrote about it before. They slide in once it becomes the
+          // lift in hand (dropped at the top, say) and out of the one that
+          // stops being it, never snapping the rows under them.
+          _Reveal(
+            open: wp != null && widget.focused && !finished,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (widget.note != null) widget.note!,
+                if (wp != null)
+                  for (final m in widget.blocks)
+                    PastNotes(
+                      notes: wp.pastNotesFor(m.exercise),
+                      inset: _padding,
+                    ),
+              ],
+            ),
+          ),
           // The circles. A finished exercise's step back so the one in hand
           // stands out, and fold away: they draw up under the header as it
           // closes and come back down from it as it opens.
@@ -476,8 +492,10 @@ class _ExerciseSectionState extends State<ExerciseSection> {
       ),
     );
 
-    return ColoredBox(
-      color: focused ? t.panel : Colors.transparent,
+    return AnimatedContainer(
+      duration: _Reveal.duration,
+      curve: Curves.easeInOutCubic,
+      color: focused ? t.panel : t.panel.withValues(alpha: 0),
       child: content,
     );
   }
@@ -596,6 +614,89 @@ class _CircleRowState extends State<_CircleRow> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// [child] while [open], coming and going smoothly: it opens downward as
+/// it fades in and settles from a little above, once whatever moved it
+/// here (a drag's drop) has landed; it closes the same way back. Open from
+/// the start, it is simply there: a page opens whole.
+class _Reveal extends StatefulWidget {
+  final bool open;
+  final Widget child;
+
+  static const duration = Duration(milliseconds: 420);
+
+  /// Long enough for a dropped exercise to land before its words come.
+  static const settle = Duration(milliseconds: 180);
+
+  const _Reveal({required this.open, required this.child});
+
+  @override
+  State<_Reveal> createState() => _RevealState();
+}
+
+class _RevealState extends State<_Reveal> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: _Reveal.duration,
+    value: widget.open ? 1 : 0,
+  );
+  Timer? _wait;
+
+  /// What it showed last while open: kept on screen as it closes.
+  late Widget _shown = widget.child;
+
+  @override
+  void didUpdateWidget(_Reveal old) {
+    super.didUpdateWidget(old);
+    if (widget.open) _shown = widget.child;
+    if (widget.open == old.open) return;
+    _wait?.cancel();
+    if (widget.open) {
+      _wait = Timer(_Reveal.settle, () {
+        if (mounted) _c.forward();
+      });
+    } else {
+      _c.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _wait?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = CurvedAnimation(parent: _c, curve: Curves.easeInOutCubic);
+    final fade = CurvedAnimation(
+      parent: _c,
+      curve: const Interval(0.35, 1, curve: Curves.easeOut),
+      reverseCurve: const Interval(0.5, 1, curve: Curves.easeIn),
+    );
+    return AnimatedBuilder(
+      animation: _c,
+      child: _shown,
+      builder: (context, child) {
+        if (_c.value == 0) return const SizedBox(width: double.infinity);
+        return ClipRect(
+          child: Align(
+            alignment: Alignment.topLeft,
+            heightFactor: size.value,
+            child: Opacity(
+              opacity: fade.value,
+              child: Transform.translate(
+                offset: Offset(0, -8 * (1 - fade.value)),
+                child: child,
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
