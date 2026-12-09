@@ -148,7 +148,12 @@ class _SaveWorkoutPageState extends State<SaveWorkoutPage> {
                                 final picked = _rating != i;
                                 setState(() => _rating = picked ? i : null);
                                 if (picked) {
-                                  showEmojiShower(context, faces[i].$1, from);
+                                  showEmojiShower(
+                                    context,
+                                    faces[i].$1,
+                                    from,
+                                    level: i / (faces.length - 1),
+                                  );
                                 }
                               },
                             ),
