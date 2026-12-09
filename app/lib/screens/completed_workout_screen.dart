@@ -35,6 +35,10 @@ import 'exercise_detail_screen.dart';
 import 'open_loaded.dart';
 
 /// What a workout's summary shows: the workout and its heart rate.
+/// A workout just ended, as its summary opens: loaded when it could be, and
+/// the offer to fold it back into its template.
+typedef EndedWorkout = ({CompletedWorkoutData? loaded, TemplateOffer? offer});
+
 typedef CompletedWorkoutData = ({
   GetWorkoutResponse response,
   List<WorkoutHeartRatePoint> heartRate,

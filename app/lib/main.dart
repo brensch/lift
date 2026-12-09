@@ -268,19 +268,24 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
       }
       final navigator = ErrorModalService.rootNavigatorKey.currentState;
       if (navigator == null) return;
-      final route = MaterialPageRoute<void>(
-        settings: const RouteSettings(name: '/workout/:id/completed'),
-        fullscreenDialog: true,
-        // If the session diverged from its template (or started empty),
-        // the summary offers to fold it back.
-        builder: (_) => CompletedWorkoutScreen(
-          workoutId: workoutId,
-          templateOffer: _workoutProvider.takePendingTemplateOffer(),
-          loaded: loaded,
-        ),
+      // One of the router's pages, as its history twin is: what it opens
+      // (the log, the heart rate, a lift) then goes over it, not under.
+      // If the session diverged from its template (or started empty), the
+      // summary offers to fold it back.
+      final EndedWorkout ended = (
+        loaded: loaded,
+        offer: _workoutProvider.takePendingTemplateOffer(),
       );
-      unawaited(navigator.push(route));
-      await transitionDone(route);
+      unawaited(
+        _router.push<void>('/workout/$workoutId/completed', extra: ended),
+      );
+      await WidgetsBinding.instance.endOfFrame;
+      ModalRoute<dynamic>? top;
+      navigator.popUntil((route) {
+        top ??= route is ModalRoute ? route : null;
+        return true;
+      });
+      if (top case final route?) await transitionDone(route);
     };
 
     // Listen to auth changes: clear state on logout, load settings on login.
@@ -438,15 +443,34 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
                 loaded: loadedAs<CompletedWorkoutData>(state),
               ),
             ),
-            _route(
+            GoRoute(
               path: '/workout/:id/completed',
-              builder: (_, state) => CompletedWorkoutScreen(
-                workoutId: state.pathParameters['id']!,
-                isHistory: state.uri.queryParameters['isHistory'] == 'true',
-                // Loaded before it opens (openPastWorkout): whole from the
-                // first frame.
-                loaded: loadedAs<CompletedWorkoutData>(state),
-              ),
+              pageBuilder: (_, state) {
+                final ended = loadedAs<EndedWorkout>(state);
+                final page = _page(
+                  state,
+                  CompletedWorkoutScreen(
+                    workoutId: state.pathParameters['id']!,
+                    isHistory: state.uri.queryParameters['isHistory'] == 'true',
+                    templateOffer: ended?.offer,
+                    // Loaded before it opens (openPastWorkout, or as the
+                    // workout ended): whole from the first frame.
+                    loaded:
+                        ended?.loaded ?? loadedAs<CompletedWorkoutData>(state),
+                  ),
+                );
+                // Just ended: it rises over the workout, as a dialog does.
+                return ended == null
+                    ? page
+                    : MaterialPage<void>(
+                        key: page.key,
+                        name: page.name,
+                        arguments: page.arguments,
+                        restorationId: page.restorationId,
+                        fullscreenDialog: true,
+                        child: page.child,
+                      );
+              },
             ),
             _route(
               path: '/progress',
