@@ -162,6 +162,7 @@ class Workout extends $pb.GeneratedMessage {
     $fixnum.Int64? liftingStartedAtMs,
     $core.String? motivation,
     $core.Iterable<WorkoutNote>? notes,
+    $core.int? rating,
   }) {
     final result = create();
     if (id != null) result.id = id;
@@ -175,6 +176,7 @@ class Workout extends $pb.GeneratedMessage {
       result.liftingStartedAtMs = liftingStartedAtMs;
     if (motivation != null) result.motivation = motivation;
     if (notes != null) result.notes.addAll(notes);
+    if (rating != null) result.rating = rating;
     return result;
   }
 
@@ -202,6 +204,7 @@ class Workout extends $pb.GeneratedMessage {
     ..aOS(9, _omitFieldNames ? '' : 'motivation')
     ..pPM<WorkoutNote>(10, _omitFieldNames ? '' : 'notes',
         subBuilder: WorkoutNote.create)
+    ..aI(11, _omitFieldNames ? '' : 'rating')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -311,6 +314,17 @@ class Workout extends $pb.GeneratedMessage {
   /// What the person wrote down during it, oldest first.
   @$pb.TagNumber(10)
   $pb.PbList<WorkoutNote> get notes => $_getList(9);
+
+  /// How it went, as they said when they saved it: 0 (cooked) to 4 (nice);
+  /// unset when they didn't say.
+  @$pb.TagNumber(11)
+  $core.int get rating => $_getIZ(10);
+  @$pb.TagNumber(11)
+  set rating($core.int value) => $_setSignedInt32(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasRating() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearRating() => $_clearField(11);
 }
 
 /// A note written during a workout, against one of its sets or the whole
@@ -4491,10 +4505,12 @@ class EndWorkoutRequest extends $pb.GeneratedMessage {
   factory EndWorkoutRequest({
     $core.String? workoutId,
     $fixnum.Int64? endedAtMs,
+    $core.int? rating,
   }) {
     final result = create();
     if (workoutId != null) result.workoutId = workoutId;
     if (endedAtMs != null) result.endedAtMs = endedAtMs;
+    if (rating != null) result.rating = rating;
     return result;
   }
 
@@ -4513,6 +4529,7 @@ class EndWorkoutRequest extends $pb.GeneratedMessage {
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'workoutId')
     ..aInt64(2, _omitFieldNames ? '' : 'endedAtMs')
+    ..aI(3, _omitFieldNames ? '' : 'rating')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -4551,6 +4568,15 @@ class EndWorkoutRequest extends $pb.GeneratedMessage {
   $core.bool hasEndedAtMs() => $_has(1);
   @$pb.TagNumber(2)
   void clearEndedAtMs() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.int get rating => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set rating($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasRating() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearRating() => $_clearField(3);
 }
 
 /// Throw a workout away, under way or finished: it is gone from the account

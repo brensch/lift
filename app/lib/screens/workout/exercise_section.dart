@@ -235,8 +235,8 @@ class _ExerciseSectionState extends State<ExerciseSection> {
       held,
       nextId ?? '',
     ].where((id) => id.isNotEmpty && mine.contains(id)).firstOrNull;
-    // At the end of its row, on the lift in hand: skip (while warmups are
-    // left), then note. A note is about the set lifted or just done, else the
+    // At the end of its row, on the lift in hand: skip (only when the set
+    // in hand is a warmup), then note. A note is about the set lifted or just done, else the
     // last done on this lift, else the one up next.
     final tools = <String, Widget>{};
     if (wp != null && handId != null && widget.focused && !finished) {
@@ -270,18 +270,6 @@ class _ExerciseSectionState extends State<ExerciseSection> {
               )),
             ),
         ],
-      );
-    }
-    // Warmups left but the set in hand isn't one: skip at the end of
-    // theirs.
-    if (wp != null &&
-        openWarmup != null &&
-        !finished &&
-        !warmups.any((s) => s.id == handId)) {
-      tools[openWarmup.id] = _ToolIcon(
-        icon: AppIcons.skip,
-        tooltip: copy.workout.skipWarmups,
-        onTap: () => wp.skipWarmup(openWarmup),
       );
     }
 
@@ -412,11 +400,25 @@ class _ExerciseSectionState extends State<ExerciseSection> {
         children: [
           for (final (i, m) in widget.blocks.indexed)
             headerFor(m, first: i == 0),
-          if (widget.note != null) widget.note!,
-          // The lift in hand: what you wrote about it before.
-          if (wp != null && widget.focused && !finished)
-            for (final m in widget.blocks)
-              PastNotes(notes: wp.pastNotesFor(m.exercise), inset: _padding),
+          // The lift in hand's words: why it has its numbers, then what
+          // you wrote about it before. They slide in once it becomes the
+          // lift in hand (dropped at the top, say) and out of the one that
+          // stops being it, never snapping the rows under them.
+          _Reveal(
+            open: wp != null && widget.focused && !finished,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (widget.note != null) widget.note!,
+                if (wp != null)
+                  for (final m in widget.blocks)
+                    PastNotes(
+                      notes: wp.pastNotesFor(m.exercise),
+                      inset: _padding,
+                    ),
+              ],
+            ),
+          ),
           // The circles. A finished exercise's step back so the one in hand
           // stands out, and fold away: they draw up under the header as it
           // closes and come back down from it as it opens.
@@ -488,8 +490,10 @@ class _ExerciseSectionState extends State<ExerciseSection> {
       ),
     );
 
-    return ColoredBox(
-      color: focused ? t.panel : Colors.transparent,
+    return AnimatedContainer(
+      duration: _Reveal.duration,
+      curve: Curves.easeInOutCubic,
+      color: focused ? t.panel : t.panel.withValues(alpha: 0),
       child: content,
     );
   }
@@ -608,6 +612,76 @@ class _CircleRowState extends State<_CircleRow> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// [child] while [open], coming and going smoothly: it opens downward as
+/// it fades in and settles from a little above; it closes the same way
+/// back, on the same clock, so one closing as another opens match. Open from
+/// the start, it is simply there: a page opens whole.
+class _Reveal extends StatefulWidget {
+  final bool open;
+  final Widget child;
+
+  static const duration = Duration(milliseconds: 420);
+
+  const _Reveal({required this.open, required this.child});
+
+  @override
+  State<_Reveal> createState() => _RevealState();
+}
+
+class _RevealState extends State<_Reveal> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: _Reveal.duration,
+    value: widget.open ? 1 : 0,
+  );
+
+  @override
+  void didUpdateWidget(_Reveal old) {
+    super.didUpdateWidget(old);
+    if (widget.open == old.open) return;
+    // In and out on the same clock: the words going out of one lift and
+    // coming into the next start together and finish together.
+    if (widget.open) {
+      _c.forward();
+    } else {
+      _c.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = CurvedAnimation(parent: _c, curve: Curves.easeInOutCubic);
+    // One curve both ways, so a fade out mirrors the fade in beside it.
+    final fade = CurvedAnimation(parent: _c, curve: Curves.easeInOut);
+    return AnimatedBuilder(
+      animation: _c,
+      child: widget.child,
+      builder: (context, child) {
+        if (_c.value == 0) return const SizedBox(width: double.infinity);
+        return ClipRect(
+          child: Align(
+            alignment: Alignment.topLeft,
+            heightFactor: size.value,
+            child: Opacity(
+              opacity: fade.value,
+              child: Transform.translate(
+                offset: Offset(0, -8 * (1 - fade.value)),
+                child: child,
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

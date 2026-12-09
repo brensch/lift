@@ -28,7 +28,7 @@ import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
 import '../common/horizontal_shaker.dart';
 import '../../logic/motivation.dart';
-import '../dialogs/end_workout_sheet.dart';
+import '../../screens/workout/save_workout_page.dart';
 import '../dialogs/motivation_dialog.dart';
 import '../dialogs/participant_workout_modal.dart';
 import '../dialogs/weight_adjust_sheet.dart';
@@ -494,12 +494,23 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                       SizedBox(
                         height: 56,
                         child: FilledButton(
-                          onPressed: () => endWorkout(context),
-                          child: Text(
-                            copy.workout.endWorkout,
-                            style: TextStyle(
-                              fontSize: t.size.bodyLg,
-                              fontWeight: t.weight.heavy,
+                          onPressed: () => openSaveWorkout(context),
+                          // In the band's own type, as big as its stage over
+                          // it ("Nice"): the page's text, not the buttons'.
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              copy.workout.endWorkout,
+                              maxLines: 1,
+                              style: Theme.of(context).textTheme.bodyMedium!
+                                  .copyWith(
+                                    fontSize: t.size.headlineLg,
+                                    fontWeight: t.weight.bold,
+                                    height: 1,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onPrimary,
+                                  ),
                             ),
                           ),
                         ),

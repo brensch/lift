@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:fixnum/fixnum.dart';
+import 'workout/save_workout_page.dart';
 import '../gen/workout/v1/settings.pb.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import '../logic/exercise_blocks.dart';
@@ -302,6 +303,22 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
           title: PageTitle(
             workout.name.isNotEmpty ? workout.name : copy.summary.title,
           ),
+          actions: [
+            // How it went, as said when it was saved.
+            if (workout.hasRating() &&
+                workout.rating >= 0 &&
+                workout.rating < ratingFaces.length)
+              Padding(
+                padding: const EdgeInsets.only(right: 16),
+                child: Tooltip(
+                  message: ratingFaces[workout.rating].$2,
+                  child: Text(
+                    ratingFaces[workout.rating].$1,
+                    style: TextStyle(fontSize: context.tokens.size.title),
+                  ),
+                ),
+              ),
+          ],
         ),
         // Just finished: Done (or back) is the way on to home, which is
         // put together under this page before it goes.
@@ -374,25 +391,33 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
                       color: context.tokens.text,
                     ),
                     const SizedBox(width: 6),
+                    // One line always: shrinks to fit rather than wrap.
                     Expanded(
-                      child: Text(
-                        [
-                          '${copy.summary.total} ${summary.volumeLabel}',
-                          copy.summary.setsCount.replaceAll(
-                            '{n}',
-                            '${summary.workingSets}',
-                          ),
-                          summary.caloriesLabel,
-                        ].join(' · '),
-                        style: context.tokens.mono(
-                          TextStyle(
-                            fontSize: context.tokens.size.bodyLg,
-                            fontWeight: context.tokens.weight.bold,
-                            color: context.tokens.text,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          [
+                            '${copy.summary.total} ${summary.volumeLabel}',
+                            copy.summary.setsCount.replaceAll(
+                              '{n}',
+                              '${summary.workingSets}',
+                            ),
+                            summary.caloriesLabel,
+                          ].join(' · '),
+                          maxLines: 1,
+                          softWrap: false,
+                          style: context.tokens.mono(
+                            TextStyle(
+                              fontSize: context.tokens.size.bodyLg,
+                              fontWeight: context.tokens.weight.bold,
+                              color: context.tokens.text,
+                            ),
                           ),
                         ),
                       ),
                     ),
+                    const SizedBox(width: 8),
                     const _GoTo(),
                   ],
                 ),

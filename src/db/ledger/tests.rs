@@ -110,6 +110,7 @@ impl Phone {
                 call.end_workout(EndWorkoutRequest {
                     workout_id: workout_id.clone(),
                     ended_at_ms: now + 900_000,
+                    rating: None,
                 })
                 .unwrap();
             }));

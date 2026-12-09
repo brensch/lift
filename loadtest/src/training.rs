@@ -184,6 +184,7 @@ impl Phone {
                         EndWorkoutRequest {
                             workout_id: id.clone(),
                             ended_at_ms: now,
+                            rating: None,
                         },
                         now,
                     )?;

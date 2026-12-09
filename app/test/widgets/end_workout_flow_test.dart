@@ -1,6 +1,7 @@
-/// Ending on the phone goes the watch's way: the end is recorded, then the
-/// app shell's onWorkoutEnded opens the summary, which carries any template
-/// offer.
+/// Ending on the phone goes the watch's way: the save page records the end
+/// (with how it went), then the app shell's onWorkoutEnded opens the
+/// summary, which carries any template offer. Left without saving, its
+/// note is kept as a draft.
 /// Accepting an offer for an existing template changes only its lifts.
 library;
 
@@ -13,7 +14,7 @@ import 'package:schlift/gen/copy.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/providers/workout_provider.dart';
 import 'package:schlift/theme/app_theme.dart';
-import 'package:schlift/widgets/dialogs/end_workout_sheet.dart';
+import 'package:schlift/screens/workout/save_workout_page.dart';
 import 'package:schlift/widgets/template_offer_section.dart';
 
 import '../support/provider_harness.dart';
@@ -60,7 +61,7 @@ void main() {
   tearDown(() => h.dispose());
 
   testWidgets(
-    'End opens the summary, and the workout under it moves on once it is in',
+    'Save opens the summary, and the workout under it moves on once it is in',
     (tester) async {
       await boot(tester);
       await tester.runAsync(() => h.start([raise]));
@@ -75,9 +76,18 @@ void main() {
       h.provider.addListener(() => told++);
 
       var ended = false;
-      endWorkout(navigator.currentContext!).then((_) => ended = true);
+      h.provider.addListener(() => ended = h.provider.isWorkoutEnded);
+      final at = DateTime.now().millisecondsSinceEpoch;
+      unawaited(
+        navigator.currentState!.push(
+          MaterialPageRoute<void>(
+            builder: (_) => SaveWorkoutPage(endedAtMs: at),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
-      await tester.tap(find.text(copy.endWorkoutSheet.confirm));
+      await tester.tap(find.text(copy.saveWorkout.rating4));
+      await tester.tap(find.text(copy.saveWorkout.save));
       await until(tester, () => opened.isNotEmpty);
 
       // Pushed over the workout as it was: nothing under it changes while
@@ -95,8 +105,34 @@ void main() {
       await until(tester, () => ended);
       expect(told, greaterThan(0));
       expect(h.provider.isWorkoutEnded, isTrue);
+      // Good: the fourth face, 3 of 0 to 4.
+      expect(h.provider.workout!.rating, 3);
+      expect(h.provider.workout!.endedAtMs.toInt(), at);
     },
   );
+
+  testWidgets('Back from the save page keeps its note as a draft', (
+    tester,
+  ) async {
+    await boot(tester);
+    await tester.runAsync(() => h.start([raise]));
+    unawaited(
+      navigator.currentState!.push(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              SaveWorkoutPage(endedAtMs: DateTime.now().millisecondsSinceEpoch),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Felt strong');
+    navigator.currentState!.pop();
+    await tester.pumpAndSettle();
+    await until(tester, () => h.provider.workout!.notes.isNotEmpty);
+    final note = h.provider.workout!.notes.single;
+    expect((note.text, note.draft, note.setId), ('Felt strong', true, ''));
+    expect(h.provider.isWorkoutEnded, isFalse);
+  });
 
   testWidgets('updating a template in rotation keeps it in rotation', (
     tester,

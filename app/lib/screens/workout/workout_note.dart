@@ -72,8 +72,19 @@ String workoutNote(WorkoutProvider wp, int nowMs, WeightUnit unit) =>
 
 /// [workoutNote] as a line of text, kept up with the stage (a rest runs
 /// out by time alone); nothing at all when there is nothing to say.
-class WorkoutNote extends StatelessWidget {
-  const WorkoutNote({super.key});
+/// Not [live] (its lift no longer in hand, fading out), it keeps the last
+/// thing it said rather than speak for the lift that is.
+class WorkoutNote extends StatefulWidget {
+  final bool live;
+
+  const WorkoutNote({super.key, this.live = true});
+
+  @override
+  State<WorkoutNote> createState() => _WorkoutNoteState();
+}
+
+class _WorkoutNoteState extends State<WorkoutNote> {
+  String _said = '';
 
   @override
   Widget build(BuildContext context) {
@@ -83,7 +94,8 @@ class WorkoutNote extends StatelessWidget {
     return MomentsBuilder(
       moments: [wp.stateSnapshot?.restUntilMs.toInt() ?? 0],
       builder: (context, nowMs) {
-        final note = workoutNote(wp, nowMs, unit);
+        final note = widget.live ? workoutNote(wp, nowMs, unit) : _said;
+        _said = note;
         if (note.isEmpty) return const SizedBox.shrink();
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),

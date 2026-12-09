@@ -1161,6 +1161,7 @@ impl<'a> Runner<'a> {
                         c.end_workout(EndWorkoutRequest {
                             workout_id,
                             ended_at_ms: t,
+                            rating: None,
                         })
                     });
                     ended = true;
@@ -1185,6 +1186,7 @@ impl<'a> Runner<'a> {
                 c.end_workout(EndWorkoutRequest {
                     workout_id,
                     ended_at_ms: t,
+                    rating: None,
                 })
             });
         }
@@ -2051,6 +2053,7 @@ fn lift_everything(
         c.end_workout(EndWorkoutRequest {
             workout_id: id.to_string(),
             ended_at_ms: t,
+            rating: None,
         })
     });
     (t, working)

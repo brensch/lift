@@ -305,6 +305,7 @@ fn forward(
         let _ = call.end_workout(EndWorkoutRequest {
             workout_id: active,
             ended_at_ms: now_ms,
+            rating: None,
         });
     }
     let every = i64::from(if req.every_days > 0 {
@@ -446,6 +447,7 @@ fn forward(
         let _ = call.end_workout(EndWorkoutRequest {
             workout_id: workout_id.clone(),
             ended_at_ms: clock,
+            rating: None,
         });
         let Some(record) = sim.workout(&workout_id) else {
             break;
