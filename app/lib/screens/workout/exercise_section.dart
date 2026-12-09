@@ -12,8 +12,6 @@
 /// circles draw up under the header and back down from it.
 library;
 
-import 'dart:async';
-
 import 'note_page.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -619,18 +617,14 @@ class _CircleRowState extends State<_CircleRow> {
 }
 
 /// [child] while [open], coming and going smoothly: it opens downward as
-/// it fades in and settles from a little above, once whatever moved it
-/// here (a drag's drop) has landed; it closes the same way back. Open from
+/// it fades in and settles from a little above; it closes the same way
+/// back, on the same clock, so one closing as another opens match. Open from
 /// the start, it is simply there: a page opens whole.
 class _Reveal extends StatefulWidget {
   final bool open;
   final Widget child;
 
   static const duration = Duration(milliseconds: 420);
-
-  /// How far behind the words going out the words coming in start: the
-  /// two cross, one a beat after the other.
-  static const settle = Duration(milliseconds: 100);
 
   const _Reveal({required this.open, required this.child});
 
@@ -644,7 +638,6 @@ class _RevealState extends State<_Reveal> with SingleTickerProviderStateMixin {
     duration: _Reveal.duration,
     value: widget.open ? 1 : 0,
   );
-  Timer? _wait;
 
   /// What it showed last while open: kept on screen as it closes.
   late Widget _shown = widget.child;
@@ -654,11 +647,10 @@ class _RevealState extends State<_Reveal> with SingleTickerProviderStateMixin {
     super.didUpdateWidget(old);
     if (widget.open) _shown = widget.child;
     if (widget.open == old.open) return;
-    _wait?.cancel();
+    // In and out on the same clock: the words going out of one lift and
+    // coming into the next start together and finish together.
     if (widget.open) {
-      _wait = Timer(_Reveal.settle, () {
-        if (mounted) _c.forward();
-      });
+      _c.forward();
     } else {
       _c.reverse();
     }
@@ -666,7 +658,6 @@ class _RevealState extends State<_Reveal> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
-    _wait?.cancel();
     _c.dispose();
     super.dispose();
   }
@@ -674,11 +665,8 @@ class _RevealState extends State<_Reveal> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final size = CurvedAnimation(parent: _c, curve: Curves.easeInOutCubic);
-    final fade = CurvedAnimation(
-      parent: _c,
-      curve: const Interval(0.1, 0.85, curve: Curves.easeOut),
-      reverseCurve: const Interval(0.15, 0.9, curve: Curves.easeIn),
-    );
+    // One curve both ways, so a fade out mirrors the fade in beside it.
+    final fade = CurvedAnimation(parent: _c, curve: Curves.easeInOut);
     return AnimatedBuilder(
       animation: _c,
       child: _shown,
