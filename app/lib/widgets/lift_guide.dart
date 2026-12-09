@@ -28,6 +28,15 @@ const _guides = {
   'hammer_curl',
   'tricep_pushdown',
   'skull_crusher',
+  'pull_up',
+  'chin_up',
+  'lunge',
+  'hip_thrust',
+  'front_squat',
+  'leg_curl',
+  'leg_extension',
+  'leg_press',
+  'incline_bench_press',
 };
 
 bool hasLiftGuide(String exercise) => _guides.contains(exercise);
