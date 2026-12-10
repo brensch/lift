@@ -84,7 +84,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      // Save waits for a rating.
       await tester.tap(find.text(copy.saveWorkout.rating4));
+      await tester.pump();
       await tester.tap(find.text(copy.saveWorkout.save));
       await until(tester, () => opened.isNotEmpty);
 

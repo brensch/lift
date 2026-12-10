@@ -183,9 +183,7 @@ class _HistoryScreenState extends State<HistoryScreen>
               ),
             );
           }
-          final row = rows[index - 1];
-          if (row is String) return FlatHeading(row);
-          final item = row as _HistoryItem;
+          final item = rows[index - 1];
           return _HistoryCard(
             item: item,
             partners: _partners[item.workout.sessionId] ?? const [],
@@ -198,21 +196,8 @@ class _HistoryScreenState extends State<HistoryScreen>
     );
   }
 
-  /// Full-width rows grouped under a month heading, so a long history stays
-  /// scannable: each heading (a String) followed by its workouts.
-  List<Object> _rows() {
-    final out = <Object>[];
-    String? currentMonth;
-    for (final item in _items!) {
-      final label = monthYear(item.date);
-      if (label != currentMonth) {
-        out.add(label);
-        currentMonth = label;
-      }
-      out.add(item);
-    }
-    return out;
-  }
+  /// Full-width rows, newest first, each dated in full.
+  List<_HistoryItem> _rows() => _items ?? const [];
 }
 
 class _HistoryCard extends StatelessWidget {
@@ -264,55 +249,59 @@ class _HistoryCard extends StatelessWidget {
           decoration: BoxDecoration(
             border: Border(bottom: BorderSide(color: context.tokens.hairline)),
           ),
-          // The date fills the row's height, split from the rest by one
-          // vertical hairline.
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _DateBadge(date: date, cs: cs),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 8, 16, 8),
-                    child: Row(
+          // The date and the name on one line, every figure of it in full
+          // on the line under them.
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
                       children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontWeight: context.tokens.weight.heavy,
-                                  fontSize: context.tokens.size.bodyLg,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text.rich(
-                                context.tokens.figuresIn(
-                                  details,
-                                  TextStyle(
-                                    fontSize: context.tokens.size.small,
-                                    fontWeight: context.tokens.weight.bold,
-                                    color: cs.onSurface,
-                                  ),
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
+                        Text(
+                          numericDate(date),
+                          style: context.tokens.mono(
+                            TextStyle(
+                              fontSize: context.tokens.size.small,
+                              fontWeight: context.tokens.weight.bold,
+                              color: cs.tertiary,
+                            ),
                           ),
                         ),
-                        Icon(AppIcons.forward, color: cs.tertiary),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontWeight: context.tokens.weight.heavy,
+                              fontSize: context.tokens.size.bodyLg,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
-                  ),
+                    const SizedBox(height: 2),
+                    Text.rich(
+                      context.tokens.figuresIn(
+                        details,
+                        TextStyle(
+                          fontSize: context.tokens.size.small,
+                          fontWeight: context.tokens.weight.bold,
+                          color: cs.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              Icon(AppIcons.forward, color: cs.tertiary),
+            ],
           ),
         ),
       ),
@@ -332,45 +321,6 @@ class _HistoryCard extends StatelessWidget {
 
   String _formatDuration(Duration d) =>
       d.inMinutes < 1 ? '<1m' : formatDurationShort(d.inSeconds);
-}
-
-class _DateBadge extends StatelessWidget {
-  final DateTime date;
-  final ColorScheme cs;
-  const _DateBadge({required this.date, required this.cs});
-
-  @override
-  Widget build(BuildContext context) {
-    // As tall as the row's two lines; the vertical hairline on its right
-    // the only line around it.
-    return Container(
-      width: 64,
-      decoration: BoxDecoration(
-        border: Border(right: BorderSide(color: context.tokens.hairline)),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            shortMonth(date),
-            style: TextStyle(
-              color: cs.primary,
-              fontSize: context.tokens.size.small,
-              fontWeight: context.tokens.weight.heavy,
-            ),
-          ),
-          Text(
-            '${date.day}',
-            style: TextStyle(
-              fontSize: context.tokens.size.title,
-              fontWeight: context.tokens.weight.heavy,
-              height: 1,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 String _names(List<String> names) {

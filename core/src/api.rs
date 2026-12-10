@@ -1067,6 +1067,110 @@ impl<'a> Call<'a> {
         Ok(RecordBodyWeightResponse { recorded: true })
     }
 
+    // ── Body measurements ──
+
+    /// Start measuring something, by the name and unit asked (trimmed).
+    pub fn add_body_measure(
+        &mut self,
+        req: AddBodyMeasureRequest,
+    ) -> Result<AddBodyMeasureResponse, CoreError> {
+        let (name, unit) = (req.name.trim(), req.unit.trim());
+        crate::account::check_measure(&self.account.measures, None, name, unit)?;
+        let id = self.record(Fact::BodyMeasureAdded(BodyMeasureAdded {
+            name: name.into(),
+            unit: unit.into(),
+        }))?;
+        Ok(AddBodyMeasureResponse { id })
+    }
+
+    /// A body measure's name and unit, as asked (trimmed).
+    pub fn edit_body_measure(
+        &mut self,
+        req: EditBodyMeasureRequest,
+    ) -> Result<EditBodyMeasureResponse, CoreError> {
+        let (name, unit) = (req.name.trim(), req.unit.trim());
+        self.record(Fact::BodyMeasureEdited(BodyMeasureEdited {
+            measure_id: req.id,
+            name: name.into(),
+            unit: unit.into(),
+        }))?;
+        Ok(EditBodyMeasureResponse {})
+    }
+
+    pub fn remove_body_measure(
+        &mut self,
+        req: RemoveBodyMeasureRequest,
+    ) -> Result<RemoveBodyMeasureResponse, CoreError> {
+        self.record(Fact::BodyMeasureRemoved(BodyMeasureRemoved {
+            measure_id: req.id,
+        }))?;
+        Ok(RemoveBodyMeasureResponse {})
+    }
+
+    /// What was measured at one time: the body weight (as one entered) and
+    /// the measures' values, all or none of them recorded.
+    pub fn record_measurements(
+        &mut self,
+        req: RecordMeasurementsRequest,
+    ) -> Result<RecordMeasurementsResponse, CoreError> {
+        let measured_at_ms = if req.measured_at_ms > 0 {
+            req.measured_at_ms
+        } else {
+            self.now_ms
+        };
+        let weighed = req.weight_kg != 0.0;
+        if weighed
+            && !(req.weight_kg.is_finite()
+                && req.weight_kg > 0.0
+                && req.weight_kg <= MAX_BODY_WEIGHT_KG)
+        {
+            return Err(CoreError::InvalidArgument(
+                "A body weight is more than 0 and at most 650 kg".into(),
+            ));
+        }
+        if !weighed && req.values.is_empty() {
+            return Err(CoreError::InvalidArgument("Nothing was measured".into()));
+        }
+        // Every value checked before anything is recorded.
+        let mut seen = BTreeSet::new();
+        for v in &req.values {
+            if !v.value.is_finite() {
+                return Err(CoreError::InvalidArgument(
+                    "A measurement is a number".into(),
+                ));
+            }
+            if !self.account.measures.iter().any(|m| m.id == v.id) {
+                return Err(CoreError::NotFound("No such measurement".into()));
+            }
+            if !seen.insert(v.id.as_str()) {
+                return Err(CoreError::InvalidArgument(
+                    "A measurement is taken once at a time".into(),
+                ));
+            }
+        }
+        if weighed {
+            self.record(Fact::BodyWeightMeasured(BodyWeightMeasured {
+                weight_kg: req.weight_kg,
+                measured_at_ms,
+                from_health: false,
+            }))?;
+        }
+        if !req.values.is_empty() {
+            self.record(Fact::BodyMeasured(BodyMeasured {
+                measured_at_ms,
+                values: req
+                    .values
+                    .into_iter()
+                    .map(|v| BodyMeasuredValue {
+                        measure_id: v.id,
+                        value: v.value,
+                    })
+                    .collect(),
+            }))?;
+        }
+        Ok(RecordMeasurementsResponse {})
+    }
+
     // ── Settings ──
 
     pub fn update_setting(
@@ -1571,6 +1675,13 @@ impl<'a> View<'a> {
             }
         }
         series
+    }
+
+    /// Everything else measured of the body, in the order it was added.
+    pub fn get_body_measures(&self) -> GetBodyMeasuresResponse {
+        GetBodyMeasuresResponse {
+            measures: self.account.measures.clone(),
+        }
     }
 
     /// Every body weight recorded, oldest first.
@@ -2090,6 +2201,7 @@ pub fn exercise_info(program: &Program, e: &crate::program::ExerciseDef) -> Exer
         short_name: e.short_name.clone(),
         equipment: e.equipment.to_proto() as i32,
         description: e.description.clone(),
+        form: crate::program::form(e).to_string(),
         class_name: e.class.clone(),
         progression: program.progression_name(&e.key).to_string(),
         weights: program
@@ -2280,6 +2392,10 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "ResetProgram" => reset_program,
             "AnswerSuggestion" => answer_suggestion,
             "RecordBodyWeight" => record_body_weight,
+            "AddBodyMeasure" => add_body_measure,
+            "EditBodyMeasure" => edit_body_measure,
+            "RemoveBodyMeasure" => remove_body_measure,
+            "RecordMeasurements" => record_measurements,
             "SortExercise" => sort_exercise,
         }
         reads {
@@ -2307,6 +2423,7 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "ListExercises" => list_exercises,
             "GetSuggestions" => get_suggestions,
             "GetBodyWeight" => get_body_weight,
+            "GetBodyMeasures" => get_body_measures,
         }
     })
 }

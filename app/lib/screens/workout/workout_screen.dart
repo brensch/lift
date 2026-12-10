@@ -333,7 +333,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     // Nothing lands until SAVE; adjusting numbers is a separate flow.
     showExercisePicker(
       context: context,
-      plans: wp.plans,
       initialSelected: const {},
       // An exercise already in the workout can't be added again.
       excluded: {for (final b in wp.exerciseBlocks) b.exercise},

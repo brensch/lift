@@ -95,13 +95,8 @@ class _ProgramDocumentScreenState extends State<ProgramDocumentScreen> {
   }
 
   Future<void> _copy() async {
-    final cs = Theme.of(context).colorScheme;
     await Clipboard.setData(ClipboardData(text: _json ?? ''));
-    showToast(
-      msg: copy.program.copied,
-      backgroundColor: cs.inverseSurface,
-      textColor: cs.onInverseSurface,
-    );
+    showToast(msg: copy.program.copied);
   }
 
   Future<void> _goBack() async {

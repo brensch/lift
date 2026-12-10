@@ -19,6 +19,7 @@ object AppIcon {
             "lifting" to "IconLifting",
             "resting" to "IconResting",
             "yapping" to "IconYapping",
+            "pride" to "IconPride",
         )
 
     // The aliases are declared in the manifest's namespace, whatever the

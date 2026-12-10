@@ -112,7 +112,11 @@ Outside workouts: `ProgramSet` (a new program, by `author`, with `note`),
 `SuggestionAnswered`, `OverrideSet` (a lift's weight and reps set by hand
 for next time), `SettingUpdated`, `Onboarded`, `HistoryImported`,
 `BodyWeightMeasured` (their body weight, `weight_kg`, measured at
-`measured_at_ms`; `from_health` when read from Health). A kind
+`measured_at_ms`; `from_health` when read from Health),
+`BodyMeasureAdded` (something else they measure of their body, its `name`
+and `unit`; its id is the event's), `BodyMeasureEdited` and
+`BodyMeasureRemoved` (by `measure_id`), and `BodyMeasured` (`values`, each
+a `measure_id` and `value`, measured at `measured_at_ms`). A kind
 not listed here is newer than this guide: its `text` is missing and its
 `fact` says what it can.
 "#;

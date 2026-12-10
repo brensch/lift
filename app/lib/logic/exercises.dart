@@ -48,6 +48,9 @@ class CatalogExercise {
 
   /// Plain words on how to do it: shown for a lift with no picture.
   final String description;
+
+  /// Good form in a few short cues: its info sheet ([showLiftInfo]).
+  final String form;
   final String className;
   final Measure measure;
   final bool perSide;
@@ -66,6 +69,7 @@ class CatalogExercise {
     this.weights = const [],
     this.equipment = EquipmentKind.EQUIPMENT_KIND_UNSPECIFIED,
     this.description = '',
+    this.form = '',
     this.className = '',
     this.measure = Measure.MEASURE_UNSPECIFIED,
     this.perSide = false,
@@ -80,6 +84,7 @@ class CatalogExercise {
     weights: [for (final w in proto.weights) MuscleShare(w.muscle, w.sets)],
     equipment: proto.equipment,
     description: proto.description,
+    form: proto.form,
     className: proto.className,
     measure: proto.measure,
     perSide: proto.perSide,
@@ -190,3 +195,9 @@ String exerciseName(String key) =>
 /// An exercise's short name.
 String exerciseShortName(String key) =>
     ExerciseCatalog.of(key)?.shortName ?? _readable(key);
+
+/// A share of a set as said: "1", "0.5", "0.25".
+String shareText(double sets) {
+  final text = sets.toStringAsFixed(2);
+  return text.replaceFirst(RegExp(r'\.?0+$'), '');
+}

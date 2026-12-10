@@ -212,6 +212,9 @@ Each one looks like this:
 - `description`: plain words on how to do it, up to 500 characters. The app
   shows it for lifts it has no picture of, which includes every lift you
   add.
+- `form` (optional): good form in a few short cues, up to 500 characters:
+  what the lift's info sheet shows beside its picture. Left out, a built-in
+  lift has the app's own cues; give one for every lift you add.
 - `params` (optional): this lift's own values for numbers of the rule it
   follows, so one rule serves lifts that differ in a number. See "One rule,
   several lifts" under `progressions`.

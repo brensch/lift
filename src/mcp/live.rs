@@ -518,6 +518,10 @@ fn text(fact: &Fact) -> Option<String> {
             (f.weight_kg * 10.0).round() / 10.0,
             if f.from_health { ", from Health" } else { "" }
         ),
+        Fact::BodyMeasureAdded(f) => format!("Started measuring {}", f.name),
+        Fact::BodyMeasureEdited(f) => format!("A measurement renamed {}", f.name),
+        Fact::BodyMeasureRemoved(_) => "A measurement no longer kept".into(),
+        Fact::BodyMeasured(f) => format!("{} body measurements taken", f.values.len()),
         Fact::Unknown(_) => return None,
     })
 }

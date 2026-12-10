@@ -247,10 +247,20 @@ class AppTheme {
       listTileTheme: const ListTileThemeData(
         contentPadding: EdgeInsets.symmetric(horizontal: 16),
       ),
+      // A message is a flat bar the width of the screen, in the app's own
+      // face, lifted clear of the bottom edge (and of anything pinned
+      // there); square, as the rows and tables are.
       snackBarTheme: SnackBarThemeData(
         backgroundColor: s.primary,
-        contentTextStyle: TextStyle(color: s.onPrimary),
-        behavior: SnackBarBehavior.fixed,
+        contentTextStyle: GoogleFonts.getFont(
+          s.bodyFont,
+          fontSize: s.size.bodyLg,
+          fontWeight: s.weight.bold,
+          color: s.onPrimary,
+        ),
+        behavior: SnackBarBehavior.floating,
+        insetPadding: const EdgeInsets.only(bottom: 32),
+        shape: const RoundedRectangleBorder(),
         elevation: 0,
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: s.primary),

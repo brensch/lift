@@ -536,4 +536,50 @@ class WorkoutServiceWrapper {
     ),
     RecordBodyWeightResponse.fromBuffer,
   )).recorded;
+
+  /// Everything else the person measures of their body, in the order they
+  /// added it, each with its readings oldest first.
+  Future<List<BodyMeasure>> getBodyMeasures() async => (await _call(
+    'GetBodyMeasures',
+    GetBodyMeasuresRequest(),
+    GetBodyMeasuresResponse.fromBuffer,
+  )).measures;
+
+  /// Start measuring something: its id.
+  Future<String> addBodyMeasure(String name, String unit) async => (await _call(
+    'AddBodyMeasure',
+    AddBodyMeasureRequest(name: name, unit: unit),
+    AddBodyMeasureResponse.fromBuffer,
+  )).id;
+
+  Future<void> editBodyMeasure(String id, String name, String unit) => _call(
+    'EditBodyMeasure',
+    EditBodyMeasureRequest(id: id, name: name, unit: unit),
+    EditBodyMeasureResponse.fromBuffer,
+  );
+
+  Future<void> removeBodyMeasure(String id) => _call(
+    'RemoveBodyMeasure',
+    RemoveBodyMeasureRequest(id: id),
+    RemoveBodyMeasureResponse.fromBuffer,
+  );
+
+  /// What was measured at [measuredAtMs]: the weight in kg (null: not
+  /// weighed) and the measures' values by id, all recorded or none.
+  Future<void> recordMeasurements({
+    required int measuredAtMs,
+    double? weightKg,
+    Map<String, double> values = const {},
+  }) => _call(
+    'RecordMeasurements',
+    RecordMeasurementsRequest(
+      measuredAtMs: Int64(measuredAtMs),
+      weightKg: weightKg ?? 0,
+      values: [
+        for (final MapEntry(:key, :value) in values.entries)
+          BodyMeasureValue(id: key, value: value),
+      ],
+    ),
+    RecordMeasurementsResponse.fromBuffer,
+  );
 }

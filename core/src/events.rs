@@ -186,6 +186,10 @@ pub enum Fact {
     WorkoutEndMoved(WorkoutEndMoved),
     WorkoutNoted(WorkoutNoted),
     BodyWeightMeasured(BodyWeightMeasured),
+    BodyMeasureAdded(BodyMeasureAdded),
+    BodyMeasureEdited(BodyMeasureEdited),
+    BodyMeasureRemoved(BodyMeasureRemoved),
+    BodyMeasured(BodyMeasured),
     /// Of a kind this version doesn't know: kept, folded as nothing.
     #[serde(skip)]
     Unknown(UnknownFact),
@@ -221,6 +225,10 @@ impl Fact {
         "WorkoutEndMoved",
         "WorkoutNoted",
         "BodyWeightMeasured",
+        "BodyMeasureAdded",
+        "BodyMeasureEdited",
+        "BodyMeasureRemoved",
+        "BodyMeasured",
     ];
 
     /// The fact's name: its key in the event's JSON.
@@ -253,6 +261,10 @@ impl Fact {
             Fact::WorkoutEndMoved(_) => "WorkoutEndMoved",
             Fact::WorkoutNoted(_) => "WorkoutNoted",
             Fact::BodyWeightMeasured(_) => "BodyWeightMeasured",
+            Fact::BodyMeasureAdded(_) => "BodyMeasureAdded",
+            Fact::BodyMeasureEdited(_) => "BodyMeasureEdited",
+            Fact::BodyMeasureRemoved(_) => "BodyMeasureRemoved",
+            Fact::BodyMeasured(_) => "BodyMeasured",
             Fact::Unknown(unknown) => &unknown.name,
         }
     }
@@ -495,6 +507,60 @@ pub struct BodyWeightMeasured {
     pub measured_at_ms: i64,
     #[serde(skip_serializing_if = "crate::is_default")]
     pub from_health: bool,
+}
+
+/// Something the person starts measuring of their body besides their
+/// weight (a waist, an arm, body fat): named by them, in a unit they say
+/// (cm, in, %; or none). Its id is the event's. Like a body weight it is
+/// the person's own, never a session partner's.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(default)]
+pub struct BodyMeasureAdded {
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub name: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub unit: String,
+}
+
+/// A body measure's name and unit, changed; its readings stay as they were.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(default)]
+pub struct BodyMeasureEdited {
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub measure_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub name: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub unit: String,
+}
+
+/// A body measure no longer kept: it goes from the account, readings and
+/// all.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(default)]
+pub struct BodyMeasureRemoved {
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub measure_id: String,
+}
+
+/// What was measured at one time (the tap's): a value for each of some of
+/// the body measures, in its unit.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(default)]
+pub struct BodyMeasured {
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub measured_at_ms: i64,
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub values: Vec<BodyMeasuredValue>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(default)]
+pub struct BodyMeasuredValue {
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub measure_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub value: f32,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]

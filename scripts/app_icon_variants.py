@@ -6,7 +6,9 @@
 The icon (scripts/render_brand.py: `icon`) has one plate in the signal
 orange. Each variant here is the same icon with that plate in another stage's
 colour (app/lib/theme/schlift_spec.dart: lifting, resting, yapping); the
-orange one is the default icon and is not made here. For every variant it
+orange one is the default icon and is not made here. "pride" blends that
+plate top to bottom through the rainbow flag's stripes instead
+(schlift_spec.dart: pride). For every variant it
 writes
 
   Android  res/mipmap-*/ic_launcher_<name>.png        the legacy icon
@@ -29,7 +31,7 @@ import json
 import shutil
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageColor, ImageDraw
 from replace_app_icons import ADAPTIVE_DENSITIES, adaptive_foreground
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -39,11 +41,13 @@ IOS_ASSETS = ROOT / "app/ios/Runner/Assets.xcassets"
 GROUND = "#DBDAD2"
 INK = "#111111"
 
-# name → the plate's colour: the stage colours of schlift_spec.dart.
-VARIANTS = {
+# name → the plate's colour: the stage colours of schlift_spec.dart; or
+# the rainbow's six, blended down it top to bottom.
+VARIANTS: dict[str, str | tuple[str, ...]] = {
     "lifting": "#3D8B4A",
     "resting": "#3C5FB0",
     "yapping": "#D94F8C",
+    "pride": ("#E40303", "#FF8C00", "#FFED00", "#008026", "#004DFF", "#750787"),
 }
 
 # (x, width, height, is the coloured one), on a 100 grid, lightest first;
@@ -61,8 +65,10 @@ LEGACY_DENSITIES = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi
 OVERSAMPLE = 4
 
 
-def master(colour: str) -> Image.Image:
-    """The 1024x1024 icon with its coloured plate in `colour`."""
+def master(colour: str | tuple[str, ...]) -> Image.Image:
+    """The 1024x1024 icon with its coloured plate in `colour`, or blended
+    top to bottom through the colours when there are several."""
+    stops = colour if isinstance(colour, tuple) else (colour,)
     size = 1024 * OVERSAMPLE
     unit = size / 100
     image = Image.new("RGB", (size, size), GROUND)
@@ -78,7 +84,30 @@ def master(colour: str) -> Image.Image:
     rect(14, 47, 52, 6, 1, INK)
     rect(60, 48, 40, 4, 0, INK)
     for x, width, height, coloured in PLATES:
-        rect(x, 50 - height / 2, width, height, 1.5, colour if coloured else INK)
+        top = 50 - height / 2
+        if not coloured or len(stops) == 1:
+            rect(x, top, width, height, 1.5, stops[0] if coloured else INK)
+            continue
+        # The plate's shape as a mask over the colours, blended a row at a
+        # time between the stops, top to bottom.
+        mask = Image.new("L", (size, size), 0)
+        ImageDraw.Draw(mask).rounded_rectangle(
+            (x * unit, top * unit, (x + width) * unit, (top + height) * unit),
+            radius=1.5 * unit,
+            fill=255,
+        )
+        fill = Image.new("RGB", (size, size), INK)
+        rows = ImageDraw.Draw(fill)
+        y0, y1 = int(top * unit), int((top + height) * unit)
+        rgb = [ImageColor.getrgb(c) for c in stops]
+        for y in range(y0, y1 + 1):
+            at = (y - y0) / max(1, y1 - y0) * (len(rgb) - 1)
+            i = min(int(at), len(rgb) - 2) if len(rgb) > 1 else 0
+            f = at - i if len(rgb) > 1 else 0
+            a, b = rgb[i], rgb[min(i + 1, len(rgb) - 1)]
+            mixed = tuple(round(a[k] + (b[k] - a[k]) * f) for k in range(3))
+            rows.line((0, y, size, y), fill=mixed)
+        image.paste(fill, (0, 0), mask)
     return image.resize((1024, 1024), Image.Resampling.LANCZOS).convert("RGBA")
 
 

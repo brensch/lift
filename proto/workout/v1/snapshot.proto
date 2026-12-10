@@ -35,6 +35,8 @@ message AccountSnapshot {
   bool without_heart_rate = 13;
   // Oldest first.
   repeated BodyWeightReading body_weights = 14;
+  // In the order they were added.
+  repeated BodyMeasure measures = 15;
 }
 
 message SnapshotProgramVersion {

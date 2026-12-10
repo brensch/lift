@@ -699,3 +699,32 @@ fn stronglifts_through_the_api() {
         ]
     );
 }
+
+/// An export doesn't time its sets: each is a minute's lifting and the
+/// rest of the workout is rest between them, never yapping.
+#[test]
+fn imported_sets_rest_between_them() {
+    let export = read(HEVY, Weights::AsStated(lb()), 0).unwrap();
+    let p = Program::builtin();
+    let chosen: HashMap<String, String> = [
+        ("Bench Press (Barbell)", "bench_press"),
+        ("Pull Up", "pull_up"),
+    ]
+    .into_iter()
+    .map(|(a, b)| (a.to_string(), b.to_string()))
+    .collect();
+    let held: Vec<WorkoutRecord> = Vec::new();
+    let (out, _) = workouts(&export, &p, &chosen, &held);
+    let w = &out[0];
+    let summary = crate::progress::compute_workout_summary(
+        w.workout.as_ref().unwrap(),
+        &w.proposed_sets,
+        &w.completed_sets,
+    );
+    assert_eq!(summary.yapping_ms, 0);
+    assert_eq!(summary.lifting_ms, 3 * 60_000);
+    // Lifting and resting fill the workout from its first set's start.
+    let first = w.completed_sets[0].started_at_ms;
+    let end = w.workout.as_ref().unwrap().ended_at_ms;
+    assert_eq!(summary.lifting_ms + summary.resting_ms, end - first);
+}

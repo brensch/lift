@@ -762,10 +762,17 @@ class Scenario {
   Future<void> endWorkoutAndWaitForSummary() async {
     await tapText(copy.workout.endWorkout);
     await mustSee(copy.saveWorkout.title, seconds: 6);
+    await rateWorkout();
     await tap(find.text(copy.saveWorkout.save).last);
     // The summary's first section.
     await mustSee(copy.summary.duration, seconds: 15);
     await declineTemplateOffer();
+  }
+
+  /// Pick a rating on the save page: Save waits for one.
+  Future<void> rateWorkout() async {
+    await tap(find.text(copy.saveWorkout.rating3).last);
+    await settle(seconds: 1);
   }
 
   /// Turn down the "save as a template?" offer if it is up.

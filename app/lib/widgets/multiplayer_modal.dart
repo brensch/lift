@@ -385,7 +385,6 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
                     FlatRow(
                       label: template.name,
                       onTap: () async {
-                        final cs = Theme.of(sheet).colorScheme;
                         final error = await mp.suggestWorkout(
                           p.user.id,
                           template.id,
@@ -393,8 +392,6 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
                         showToast(
                           msg:
                               error ?? c.sent.replaceAll('{name}', p.user.name),
-                          backgroundColor: cs.inverseSurface,
-                          textColor: cs.onInverseSurface,
                         );
                         if (error == null && sheet.mounted) {
                           Navigator.of(sheet).pop();

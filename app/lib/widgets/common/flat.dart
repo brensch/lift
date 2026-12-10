@@ -375,13 +375,25 @@ class HeadStat extends StatelessWidget {
   final double? size;
   final Color? color;
 
-  const HeadStat(this.value, this.label, {super.key, this.size, this.color});
+  /// Set flush right (the right of a row), not left.
+  final bool end;
+
+  const HeadStat(
+    this.value,
+    this.label, {
+    super.key,
+    this.size,
+    this.color,
+    this.end = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: end
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.start,
       children: [
         Text(
           value,

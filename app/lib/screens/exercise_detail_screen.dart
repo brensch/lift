@@ -15,17 +15,16 @@ import '../services/workout_service.dart';
 import '../widgets/common/flat.dart';
 import '../theme/app_icons.dart';
 import 'program/exercise_edit_screen.dart';
-import 'program/muscles_screen.dart' show shareText;
 import '../theme/theme_spec.dart';
 import 'reload_on_account_change.dart';
-import 'completed_workout_screen.dart';
-import 'exercise_notes_screen.dart';
+import 'exercise_log_screen.dart';
 import 'open_loaded.dart';
+import '../widgets/lift_guide.dart';
 
-/// One lift, in depth: tap a card on Progress to see its history over the
+/// One lift, in depth: tap a row on Lifts to see its history over the
 /// span picked — the estimated max after each session with the heaviest set
 /// under it, the totals, the records and when they happened, and every
-/// session by month. Progress shows the trend across lifts; this is the
+/// session by month. Lifts shows the trend across lifts; this is the
 /// drill-down for a single one.
 class ExerciseDetailScreen extends StatefulWidget {
   final String exercise;
@@ -135,6 +134,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
           ),
         )
         .toList();
+    _fitMax(sessions);
     _sessions = sessions;
     _bodyweight = ep.bodyweight;
     _isLoading = false;
@@ -149,44 +149,54 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
     // guide there is.
     final lift = ExerciseCatalog.of(widget.exercise);
     final description = lift?.description ?? '';
-    // What one working set counts for each muscle it trains.
-    final counts = [
-      for (final w in lift?.weights ?? const <MuscleShare>[])
-        '${muscleName(w.muscle)} ${shareText(w.sets)}',
-    ].join(' · ');
-    final quiet = TextStyle(
-      fontSize: context.tokens.size.body,
-      color: cs.onSurface.withValues(alpha: 0.7),
-    );
-    final about = description.isEmpty && counts.isEmpty
-        ? null
-        : FlatSection(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (description.isNotEmpty) Text(description, style: quiet),
-                if (description.isNotEmpty && counts.isNotEmpty)
-                  const SizedBox(height: 8),
-                if (counts.isNotEmpty)
-                  Text(
-                    '${copy.exerciseEditor.countsHeading}: $counts',
-                    style: quiet,
-                  ),
-              ],
-            ),
-          );
+    final t = context.tokens;
+    // The program's words on it: below the numbers, not above them. What
+    // a set counts for is in its info sheet.
+    final about = <Widget>[
+      if (description.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          child: Text(
+            description,
+            style: TextStyle(fontSize: t.size.body, color: t.muted),
+          ),
+        ),
+    ];
 
-    // Every note written on its sets, on a page of their own.
-    final notes = FlatRow(
-      icon: AppIcons.note,
-      label: copy.workoutNotes.allNotes,
-      onTap: () => openExerciseNotes(context, widget.exercise),
+    // Every session and every note, on a page of their own: a line over
+    // it as under it, set apart from what comes before.
+    // Under the records, at the right: a button its own size, with the
+    // workout's note icon after its word.
+    final log = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      child: Align(
+        alignment: Alignment.centerRight,
+        child: OutlinedButton.icon(
+          key: const Key('exercise-log'),
+          onPressed: () => openExerciseLog(context, widget.exercise),
+          iconAlignment: IconAlignment.end,
+          // Even on both sides: the icon'd button's own padding is wider at
+          // the end, for an icon at the start.
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+          ),
+          icon: const Icon(AppIcons.note),
+          label: Text(copy.exerciseLog.row),
+        ),
+      ),
     );
 
     Widget scaffold(Widget body) => Scaffold(
       appBar: AppBar(
         title: PageTitle(name),
         actions: [
+          if (hasLiftInfo(widget.exercise))
+            IconButton(
+              key: const Key('exercise-info'),
+              tooltip: copy.liftInfo.open,
+              icon: const Icon(AppIcons.info),
+              onPressed: () => showLiftInfo(context, widget.exercise),
+            ),
           if (lift != null)
             IconButton(
               tooltip: copy.exerciseEditor.editButton,
@@ -210,20 +220,13 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
         child: Text(copy.exercise.empty, style: TextStyle(color: cs.tertiary)),
       );
       return scaffold(
-        about == null
-            ? Column(
-                children: [
-                  notes,
-                  Expanded(child: empty),
-                ],
-              )
-            : Column(
-                children: [
-                  about,
-                  notes,
-                  Expanded(child: empty),
-                ],
-              ),
+        Column(
+          children: [
+            Expanded(child: empty),
+            log,
+            ...about,
+          ],
+        ),
       );
     }
 
@@ -238,22 +241,17 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
     final totalVolume = inSpan.fold<double>(0, (a, s) => a + s.volume);
     final totalSets = inSpan.fold<int>(0, (a, s) => a + s.sets);
 
+    // The chart's lines: the heaviest set solid ink, the estimated max
+    // quieter, fitted to it.
+    final liftedColor = t.text;
+    final maxColor = t.outline;
     final header = <Widget>[
-      ?about,
-      notes,
-      // Headline: the estimated max now, and the heaviest set last time,
-      // in the chart's colours.
+      // Headline: the heaviest set last time, and on the right the
+      // estimated max now, in the chart's colours.
       FlatSection(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            HeadStat(
-              maxText(maxNow, unit, bodyweight: bodyweight),
-              copy.exercise.estimatedMax,
-              size: context.tokens.size.headline,
-              color: context.tokens.series.first,
-            ),
-            const Spacer(),
             HeadStat(
               bodyweight
                   ? copy.exercise.reps.replaceAll(
@@ -262,8 +260,16 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                     )
                   : formatWeight(current, unit, includeUnit: true),
               copy.exercise.heaviestLastTime,
-              size: context.tokens.size.subtitle,
-              color: context.tokens.series[1],
+              size: context.tokens.size.headlineLg,
+              color: liftedColor,
+            ),
+            const Spacer(),
+            HeadStat(
+              maxText(maxNow, unit, bodyweight: bodyweight),
+              copy.exercise.estimatedMax,
+              size: context.tokens.size.headlineLg,
+              color: maxColor,
+              end: true,
             ),
           ],
         ),
@@ -279,7 +285,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
       ),
       FlatSection(
         child: SizedBox(
-          height: 200,
+          height: 150,
           child: LayoutBuilder(
             builder: (context, constraints) {
               // The session nearest the finger at `x`, within the span.
@@ -358,8 +364,8 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                           animate: _gestureSpan == null,
                           bodyweight: bodyweight,
                           unit: unit,
-                          maxColor: context.tokens.series.first,
-                          liftedColor: context.tokens.series[1],
+                          maxColor: maxColor,
+                          liftedColor: liftedColor,
                           cs: cs,
                         ),
                       ),
@@ -441,47 +447,13 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
           unit: unit,
         ),
       ],
+      log,
+      // What it trains and how to do it, under the numbers.
+      ...about,
     ];
 
-    // Every session in the span, newest first under its month's heading
-    // (a String), as History lists workouts; built as they scroll in.
-    final rows = <Object>[];
-    (int, int)? month;
-    for (final s in inSpan.reversed) {
-      final key = (s.date.year, s.date.month);
-      if (key != month) {
-        month = key;
-        rows.add(monthYear(s.date));
-      }
-      rows.add(s);
-    }
-
     return scaffold(
-      ListView.builder(
-        padding: const EdgeInsets.only(bottom: 24),
-        itemCount: header.length + rows.length,
-        itemBuilder: (context, index) {
-          if (index < header.length) return header[index];
-          final row = rows[index - header.length];
-          if (row is String) return FlatHeading(row);
-          final session = row as _Session;
-          // Each session opens the workout it was in.
-          return InkWell(
-            onTap: session.workoutId.isEmpty
-                ? null
-                : () => openPastWorkout(context, session.workoutId),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: context.tokens.hairline),
-                ),
-              ),
-              child: _SessionRow(session: session, unit: unit, cs: cs),
-            ),
-          );
-        },
-      ),
+      ListView(padding: const EdgeInsets.only(bottom: 24), children: header),
     );
   }
 
@@ -663,12 +635,53 @@ class _Records extends StatelessWidget {
         ),
     ];
 
-    // Two to a row, so each has room for its date.
-    return FlatMetricGrid(
-      columns: 2,
-      bottomLine: true,
-      metrics: [for (final r in records) (r.$1, r.$2, r.$3)],
-      notes: [for (final r in records) r.$4],
+    // One line each: what it is and when, then the figure on the right,
+    // so they all show without scrolling.
+    final t = context.tokens;
+    return Column(
+      children: [
+        for (final (label, value, color, date) in records)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: t.hairline)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: t.size.body,
+                    fontWeight: t.weight.bold,
+                    color: t.text,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    date ?? '',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: t.size.caption, color: t.muted),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  value,
+                  style: t.mono(
+                    TextStyle(
+                      fontSize: t.size.body,
+                      fontWeight: t.weight.heavy,
+                      color: color ?? t.text,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
@@ -753,7 +766,7 @@ class _TrendChart extends StatelessWidget {
     final vals = [
       for (final s in inSpan.isEmpty ? sessions : inSpan) ...[
         bodyweight ? s.topReps.toDouble() : s.topWeight,
-        if (s.estimatedMax > 0) s.estimatedMax,
+        if (s.fittedMax > 0) s.fittedMax,
       ],
     ];
     final minV = vals.reduce((a, b) => a < b ? a : b);
@@ -776,13 +789,15 @@ class _TrendChart extends StatelessWidget {
     return 10 * magnitude;
   }
 
-  LineChartBarData _line(List<FlSpot> spots, Color color) => LineChartBarData(
+  /// The fitted max: one smooth line, its last point marked.
+  LineChartBarData _trend(List<FlSpot> spots, Color color) => LineChartBarData(
     spots: spots,
     isCurved: true,
-    curveSmoothness: 0.2,
+    curveSmoothness: 0.35,
     preventCurveOverShooting: true,
     color: color,
-    barWidth: 2.5,
+    barWidth: 3,
+    isStrokeCapRound: true,
     dotData: FlDotData(
       show: true,
       checkToShowDot: (spot, bar) => spot == spots.last,
@@ -795,12 +810,29 @@ class _TrendChart extends StatelessWidget {
     ),
   );
 
+  /// Each session's heaviest set: a dot, unjoined, so a light day reads
+  /// as one point under the trend rather than a dip in a line.
+  LineChartBarData _dots(List<FlSpot> spots, Color color) => LineChartBarData(
+    spots: spots,
+    color: color.withValues(alpha: 0),
+    barWidth: 1,
+    dotData: FlDotData(
+      show: true,
+      getDotPainter: (spot, pct, bar, i) => FlDotCirclePainter(
+        radius: 2.5,
+        color: color,
+        strokeWidth: 0,
+        strokeColor: color,
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final liftedSpots = _series(sessions, _lifted);
     final maxSpots = _series(
-      sessions.where((s) => s.estimatedMax > 0),
-      (s) => s.estimatedMax,
+      sessions.where((s) => s.fittedMax > 0),
+      (s) => s.fittedMax,
     );
     final (:minY, :maxY, :step) = range(sessions, inSpan, bodyweight);
     final minX = _x(from);
@@ -883,8 +915,11 @@ class _TrendChart extends StatelessWidget {
         // the chart with two (above).
         lineTouchData: const LineTouchData(enabled: false),
         lineBarsData: [
-          _line(liftedSpots, liftedColor),
-          _line(maxSpots, maxColor),
+          _trend(maxSpots, maxColor),
+          _dots([
+            for (final s in liftedSpots)
+              if (!s.isNull()) s,
+          ], liftedColor),
         ],
       ),
     );
@@ -956,14 +991,14 @@ class _ScanOverlay extends StatelessWidget {
             style: t.label(),
           ),
           const SizedBox(height: 4),
-          if (session.estimatedMax > 0)
+          if (session.fittedMax > 0)
             line(
-              t.series.first,
+              t.outline,
               c.legendMax,
-              maxText(session.estimatedMax, unit, bodyweight: bodyweight),
+              maxText(session.fittedMax, unit, bodyweight: bodyweight),
             ),
           line(
-            t.series[1],
+            t.text,
             bodyweight ? c.legendReps : c.legendHeaviest,
             bodyweight
                 ? '${session.topReps}'
@@ -1004,11 +1039,10 @@ class _ScanOverlay extends StatelessWidget {
               height: plotHeight,
               child: ColoredBox(color: t.muted),
             ),
-            if (session.estimatedMax > 0)
-              dot(session.estimatedMax, t.series.first),
+            if (session.fittedMax > 0) dot(session.fittedMax, t.outline),
             dot(
               bodyweight ? session.topReps.toDouble() : session.topWeight,
-              t.series[1],
+              t.text,
             ),
             Positioned(
               top: 0,
@@ -1023,63 +1057,41 @@ class _ScanOverlay extends StatelessWidget {
   }
 }
 
-class _SessionRow extends StatelessWidget {
-  final _Session session;
-  final WeightUnit unit;
-  final ColorScheme cs;
-  const _SessionRow({
-    required this.session,
-    required this.unit,
-    required this.cs,
-  });
+/// How far either side a session's neighbours count toward its fitted
+/// max: a Gaussian in time, this many days to one standard deviation.
+const _fitDays = 10.0;
 
-  @override
-  Widget build(BuildContext context) {
-    final suffix = weightUnitSuffix(unit);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 52,
-            child: Text(
-              shortDate(session.date),
-              style: TextStyle(
-                color: cs.tertiary,
-                fontSize: context.tokens.size.small,
-                fontWeight: context.tokens.weight.bold,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              '${formatWeight(session.topWeight, unit, includeUnit: true)} × ${session.topReps}',
-              style: context.tokens.mono(
-                TextStyle(
-                  fontWeight: context.tokens.weight.heavy,
-                  fontSize: context.tokens.size.body,
-                ),
-              ),
-            ),
-          ),
-          Text.rich(
-            context.tokens.figuresIn(
-              copy.exercise.sessionLine
-                  .replaceAll('{sets}', '${session.sets}')
-                  .replaceAll(
-                    '{volume}',
-                    '${compactVolume(session.volume, unit)} $suffix',
-                  ),
-              TextStyle(
-                color: cs.tertiary,
-                fontSize: context.tokens.size.small,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+/// Sets each session's [_Session.fittedMax]: the estimated maxes of the
+/// sessions around it, weighted by how close in time they are (both
+/// sides, so the line doesn't lag), never across a break.
+void _fitMax(List<_Session> sessions) {
+  final withMax = [
+    for (final s in sessions)
+      if (s.estimatedMax > 0) s,
+  ];
+  for (var i = 0; i < withMax.length; i++) {
+    final at = withMax[i].date;
+    var sum = 0.0;
+    var weights = 0.0;
+    void add(_Session s) {
+      final days = s.date.difference(at).inHours / Duration.hoursPerDay;
+      final w = exp(-0.5 * pow(days / _fitDays, 2));
+      sum += w * s.estimatedMax;
+      weights += w;
+    }
+
+    add(withMax[i]);
+    // Outward each way, to a break or three deviations off.
+    for (final step in const [-1, 1]) {
+      for (var j = i + step; j >= 0 && j < withMax.length; j += step) {
+        final near = withMax[j - step].date;
+        final gap = withMax[j].date.difference(near).abs().inDays;
+        final off = withMax[j].date.difference(at).abs().inDays;
+        if (gap > _breakDays || off > 3 * _fitDays) break;
+        add(withMax[j]);
+      }
+    }
+    withMax[i].fittedMax = sum / weights;
   }
 }
 
@@ -1091,6 +1103,11 @@ class _Session {
   final double topWeight;
   final int topReps;
   final double estimatedMax;
+
+  /// The estimated max smoothed over the sessions around it (see
+  /// [_fitMax]): what the chart's trend line draws, so one light day or
+  /// one good one doesn't swing it. 0 when [estimatedMax] is.
+  double fittedMax = 0;
   final double volume;
   final int sets;
   _Session({

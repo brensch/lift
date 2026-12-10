@@ -185,7 +185,10 @@ graph TD
     shell --> home["HomeScreen<br/>each template's plan and length,<br/>readiness"]
     shell --> workout["WorkoutTab → WorkoutScreen"]
     shell --> history["HistoryScreen"]
-    shell --> progress["ProgressScreen"]
+    shell --> lifts["LiftsScreen<br/>every lift as a table row"]
+    shell --> body["BodyScreen<br/>weight and measurements"]
+    body -->|"Record new"| bodyRecord["BodyRecordScreen"]
+    body -->|"a row"| bodyMeasure["BodyMeasureScreen<br/>its chart and readings"]
     shell --> settings["SettingsScreen"]
 
     home -->|"Start"| workout
@@ -335,7 +338,7 @@ holds that the phone doesn't keep: heart rate, and session rosters.
 
 Calorie estimation uses a MET-based formula (`_strengthTrainingMet = 3.5`) with a
 flat `_fallbackKcalPerMin = 5.0` when body weight is unknown. The body weight is
-`BodyWeightProvider`'s: the account's latest reading, Health's taken when it is
+`BodyProvider`'s: the account's latest reading, Health's taken when it is
 newer (on opening the account, signing in and each workout's start). Derivation is in
 [`docs/calorie_maths.md`](../calorie_maths.md).
 

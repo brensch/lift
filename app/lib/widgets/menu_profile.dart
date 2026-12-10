@@ -9,13 +9,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../gen/copy.dart';
+import '../logic/weight_units.dart';
 import '../logic/session_state.dart';
 import '../logic/user_profile.dart';
 import '../providers/auth_provider.dart';
 import '../services/workout_service.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
-import 'common/flat.dart';
 import 'split_bar.dart';
 
 class MenuProfile extends StatelessWidget {
@@ -80,8 +80,8 @@ class MenuProfile extends StatelessWidget {
   }
 }
 
-/// Your totals across every finished workout, under a Lifetime heading:
-/// how many, how long, and that time split into lifting, resting and
+/// Your totals across every finished workout, on one line: how many, how
+/// long and the calories burned in burgers, then that time split into lifting, resting and
 /// yapping. Under the banner, at the top of the menu.
 class MenuLifetime extends StatefulWidget {
   const MenuLifetime({super.key});
@@ -224,19 +224,27 @@ class _MenuLifetimeState extends State<MenuLifetime> {
           maxLines: 1,
         )..layout()).width;
         double sum(Iterable<double> xs) => xs.fold(0.0, (a, b) => a + b);
-        final base = t.size.displayLg;
+        final base = t.size.headline;
         // As the label is drawn: the page's text style, with the label's on it.
         final label = DefaultTextStyle.of(context).style.merge(t.label());
         double room(List<(String, String)> cells) =>
             constraints.maxWidth - pad * cells.length - (cells.length - 1);
-        var fit = 1.0;
-        for (final cells in rows) {
-          final total = sum([
-            for (final c in cells) measure(c.$2, figure(base)),
-          ]);
-          if (total > 0) fit = math.min(fit, room(cells) / total);
+        // A cell is as wide as its figure or its label, whichever is
+        // wider, and labels don't shrink: the figures' size is the largest
+        // at which every row's cells fit, labels and all, so no figure is
+        // squeezed smaller than the rest by its cell.
+        bool fits(double size) => rows.every(
+          (cells) =>
+              sum([
+                for (final c in cells)
+                  math.max(measure(c.$2, figure(size)), measure(c.$1, label)),
+              ]) <=
+              room(cells),
+        );
+        var size = base;
+        while (size > 1 && !fits(size)) {
+          size -= 0.5;
         }
-        final size = base * fit;
 
         Widget line(List<(String, String)> cells) {
           final needs = [
@@ -282,13 +290,12 @@ class _MenuLifetimeState extends State<MenuLifetime> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FlatHeading(copy.menu.lifetime),
         shared([
           [
             (copy.menu.workouts, show((x) => x.workouts, (v) => '$v')),
             (copy.menu.time, show((x) => x.seconds, formatHoursMinutes)),
+            (copy.menu.burgers, show((x) => x.kcal, _burgers)),
           ],
-          [(copy.menu.calories, show((x) => x.kcal, _kcal))],
         ]),
         SplitBar(
           parts: [
@@ -304,13 +311,9 @@ class _MenuLifetimeState extends State<MenuLifetime> {
   }
 }
 
-/// A lifetime's calories, grouped in thousands: "123,456 kcal".
-String _kcal(int kcal) {
-  final digits = '$kcal';
-  final grouped = StringBuffer();
-  for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) grouped.write(',');
-    grouped.write(digits[i]);
-  }
-  return copy.summary.kcal.replaceAll('{kcal}', '$grouped');
-}
+/// The calories in an average fast-food burger: a cheeseburger is about
+/// 300, a Big Mac or a Whopper 550 to 650. What a lifetime is counted in.
+const kcalPerBurger = 500;
+
+/// A lifetime's calories in burgers, short: "173", "1.2k", "3M".
+String _burgers(int kcal) => compactNumber(kcal / kcalPerBurger);

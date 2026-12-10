@@ -1183,6 +1183,74 @@ message GetBodyWeightResponse {
   repeated BodyWeightReading readings = 1;
 }
 
+// ─── Body measurements ───────────────────────────────────────────────────────
+
+// Something the person measures of their body besides their weight (a waist,
+// an arm, body fat): named by them, in a unit they say, with every reading.
+message BodyMeasure {
+  string id = 1;
+  string name = 2;
+  // As they write it: cm, in, %. May be empty.
+  string unit = 3;
+  // By when each was measured, oldest first.
+  repeated BodyMeasureReading readings = 4;
+}
+
+message BodyMeasureReading {
+  int64 measured_at_ms = 1;
+  float value = 2;
+}
+
+// Start measuring something.
+message AddBodyMeasureRequest {
+  string name = 1;
+  string unit = 2;
+}
+
+message AddBodyMeasureResponse {
+  string id = 1;
+}
+
+// A measure's name and unit, changed. Its readings stay as they were.
+message EditBodyMeasureRequest {
+  string id = 1;
+  string name = 2;
+  string unit = 3;
+}
+
+message EditBodyMeasureResponse {}
+
+// Stop measuring something: it goes, with its readings.
+message RemoveBodyMeasureRequest {
+  string id = 1;
+}
+
+message RemoveBodyMeasureResponse {}
+
+// One measure's value, in its unit.
+message BodyMeasureValue {
+  string id = 1;
+  float value = 2;
+}
+
+// What was measured at one time: the body weight, and any of the measures.
+message RecordMeasurementsRequest {
+  // Unix ms: the tap's time. 0 = now.
+  int64 measured_at_ms = 1;
+  // 0 = not weighed.
+  float weight_kg = 2;
+  repeated BodyMeasureValue values = 3;
+}
+
+message RecordMeasurementsResponse {}
+
+message GetBodyMeasuresRequest {}
+
+message GetBodyMeasuresResponse {
+  // In the order they were added.
+  repeated BodyMeasure measures = 1;
+}
+
 message WorkoutMutation {
   oneof mutation {
     CompleteSetRequest complete_set = 11;
@@ -1499,6 +1567,9 @@ message ExerciseInfo {
   // Made by an import for an exercise none of the lifts was, and not yet
   // sorted out (SortExerciseRequest).
   bool unsorted = 15;
+  // How to do it well, in a few short cues: its own, or the app's for a
+  // built-in lift.
+  string form = 16;
 }
 
 message MuscleWeight {

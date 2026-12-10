@@ -116,6 +116,11 @@ String shortDate(DateTime d) => '${_months[d.month - 1]} ${d.day}';
 String dayDate(DateTime d) =>
     d.year == DateTime.now().year ? shortDate(d) : '${shortDate(d)}, ${d.year}';
 
+/// "2026/12/09": a day in figures, as a list of sessions dates its rows.
+String numericDate(DateTime d) =>
+    '${d.year}/${d.month.toString().padLeft(2, '0')}/'
+    '${d.day.toString().padLeft(2, '0')}';
+
 /// "October 2026": a month heading.
 String monthYear(DateTime d) => '${_monthNames[d.month - 1]} ${d.year}';
 

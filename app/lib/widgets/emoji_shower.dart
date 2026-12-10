@@ -8,6 +8,7 @@
 library;
 
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -395,7 +396,7 @@ final List<List<_Pattern>> _patterns = [
         ),
     ],
   ],
-  // 4, Nice: a show. The most, the biggest, the whole screen.
+  // 4, Cool: a show. The most, the biggest, the whole screen.
   [
     // Mega burst: every way, all at once.
     (r, from, _) => [
@@ -499,6 +500,36 @@ List<_Flake> _shell(Random r, Offset from, Size screen, int s) {
   ];
 }
 
+/// [emoji] drawn once to an image [px] pixels square, kept for the next
+/// shower of it: every flake is that image, placed, turned and faded.
+ui.Image _sprite(String emoji, int px) {
+  final key = '$emoji@$px';
+  final kept = _sprites[key];
+  if (kept != null) return kept;
+  final painter = TextPainter(
+    text: TextSpan(
+      text: emoji,
+      style: TextStyle(fontSize: px * 0.8, height: 1),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  final recorder = ui.PictureRecorder();
+  painter.paint(
+    Canvas(recorder),
+    Offset((px - painter.width) / 2, (px - painter.height) / 2),
+  );
+  painter.dispose();
+  final picture = recorder.endRecording();
+  final image = picture.toImageSync(px, px);
+  picture.dispose();
+  // A few emoji at a few sizes: the oldest is let go once there are more
+  // (not disposed: a shower still falling may be drawing it).
+  if (_sprites.length >= 16) _sprites.remove(_sprites.keys.first);
+  return _sprites[key] = image;
+}
+
+final _sprites = <String, ui.Image>{};
+
 class _Shower extends StatefulWidget {
   final String emoji;
   final double size;
@@ -536,61 +567,112 @@ class _ShowerState extends State<_Shower> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
+    // The sprite as big as the biggest flake gets, at the screen's pixels.
+    // Rounded up to a half, so a few sizes serve every shower.
+    final biggest =
+        (widget.flakes.fold<double>(1, (m, f) => max(m, f.scale)) * 2).ceil() /
+        2;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final px = (widget.size * biggest * 1.15 * dpr).ceil();
+    // One painter, repainted by the clock: no widgets rebuilt a frame, and
+    // every flake in one draw.
     return IgnorePointer(
-      child: AnimatedBuilder(
-        animation: _c,
-        builder: (context, _) {
-          final now = _c.value * _seconds;
-          final width = MediaQuery.sizeOf(context).width;
-          return Stack(
-            children: [
-              for (final f in widget.flakes)
-                if (now > f.delay && now < f.delay + f.life)
-                  () {
-                    final t = now - f.delay;
-                    final at =
-                        f.origin +
-                        f.velocity * t +
-                        Offset(0, f.gravity * t * t / 2);
-                    // In at once, out over the end of its life.
-                    final fadeFor = min(0.5, f.life * 0.3);
-                    final fade = ((f.life - t) / fadeFor).clamp(0.0, 1.0);
-                    final grow = Curves.easeOutBack.transform(
-                      (t / 0.2).clamp(0.0, 1.0),
-                    );
-                    final side = widget.size * f.scale;
-                    // Off a side and back: kept within the screen's width.
-                    final x = _bounce(at.dx, side / 2, width - side / 2);
-                    return Positioned(
-                      left: x - side / 2,
-                      top: at.dy - side / 2,
-                      child: Opacity(
-                        opacity: fade,
-                        child: Transform.rotate(
-                          angle: f.tilt + f.spin * t,
-                          child: Transform.scale(
-                            scale: grow,
-                            child: Text(
-                              widget.emoji,
-                              // Over everything, so under no page's text
-                              // style: none, not the debug underline.
-                              style: TextStyle(
-                                fontSize: side,
-                                height: 1,
-                                decoration: TextDecoration.none,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  }(),
-            ],
-          );
-        },
+      key: const Key('emoji-shower'),
+      child: RepaintBoundary(
+        child: CustomPaint(
+          size: Size.infinite,
+          painter: _ShowerPainter(
+            clock: _c,
+            seconds: _seconds,
+            flakes: widget.flakes,
+            size: widget.size,
+            sprite: _sprite(widget.emoji, px),
+          ),
+        ),
       ),
     );
   }
+}
+
+class _ShowerPainter extends CustomPainter {
+  final Animation<double> clock;
+  final double seconds;
+  final List<_Flake> flakes;
+  final double size;
+  final ui.Image sprite;
+
+  _ShowerPainter({
+    required this.clock,
+    required this.seconds,
+    required this.flakes,
+    required this.size,
+    required this.sprite,
+  }) : super(repaint: clock);
+
+  // Kept between frames: one each a flake on screen.
+  final _transforms = <RSTransform>[];
+  final _rects = <Rect>[];
+  final _colors = <Color>[];
+  final _paint = Paint()..filterQuality = FilterQuality.low;
+
+  @override
+  void paint(Canvas canvas, Size screen) {
+    final now = clock.value * seconds;
+    final px = sprite.width.toDouble();
+    final whole = Rect.fromLTWH(0, 0, px, px);
+    _transforms.clear();
+    _rects.clear();
+    _colors.clear();
+    for (final f in flakes) {
+      if (now <= f.delay || now >= f.delay + f.life) continue;
+      final t = now - f.delay;
+      final y = f.origin.dy + f.velocity.dy * t + f.gravity * t * t / 2;
+      // Fallen off the bottom: nothing to draw.
+      if (y > screen.height + size * 2) continue;
+      // In at once, out over the end of its life.
+      final fadeFor = min(0.5, f.life * 0.3);
+      final fade = ((f.life - t) / fadeFor).clamp(0.0, 1.0);
+      if (fade <= 0) continue;
+      final grow = Curves.easeOutBack.transform((t / 0.2).clamp(0.0, 1.0));
+      final side = size * f.scale;
+      // Off a side and back: kept within the screen's width.
+      final x = _bounce(
+        f.origin.dx + f.velocity.dx * t,
+        side / 2,
+        screen.width - side / 2,
+      );
+      // The sprite is drawn [px] logical pixels wide at scale 1; it is
+      // [side] wide here, times its pop.
+      final scale = side * 1.15 / px * grow;
+      _transforms.add(
+        RSTransform.fromComponents(
+          rotation: f.tilt + f.spin * t,
+          scale: scale,
+          anchorX: px / 2,
+          anchorY: px / 2,
+          translateX: x,
+          translateY: y,
+        ),
+      );
+      _rects.add(whole);
+      // White, faded: the sprite's own colours, at that alpha.
+      _colors.add(Color.fromRGBO(255, 255, 255, fade));
+    }
+    if (_transforms.isEmpty) return;
+    canvas.drawAtlas(
+      sprite,
+      _transforms,
+      _rects,
+      _colors,
+      BlendMode.modulate,
+      null,
+      _paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ShowerPainter old) =>
+      old.sprite != sprite || old.flakes != flakes;
 }
 
 /// [x] as if bouncing between [min] and [max]: whatever goes past one

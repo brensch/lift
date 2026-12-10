@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../gen/copy.dart';
+import '../../logic/exercises.dart' show shareText;
 import '../../logic/program_doc.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/workout_provider.dart';
@@ -387,12 +388,6 @@ class _MuscleScreenState extends State<MuscleScreen> {
         FlatRow(icon: AppIcons.delete, label: c.remove, onTap: _remove),
     ];
   }
-}
-
-/// A share of a set as said: "1", "0.5", "0.25".
-String shareText(double sets) {
-  final text = sets.toStringAsFixed(2);
-  return text.replaceFirst(RegExp(r'\.?0+$'), '');
 }
 
 /// A text field as a full-width row.

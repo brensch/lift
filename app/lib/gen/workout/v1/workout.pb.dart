@@ -8985,6 +8985,772 @@ class GetBodyWeightResponse extends $pb.GeneratedMessage {
   $pb.PbList<BodyWeightReading> get readings => $_getList(0);
 }
 
+/// Something the person measures of their body besides their weight (a waist,
+/// an arm, body fat): named by them, in a unit they say, with every reading.
+class BodyMeasure extends $pb.GeneratedMessage {
+  factory BodyMeasure({
+    $core.String? id,
+    $core.String? name,
+    $core.String? unit,
+    $core.Iterable<BodyMeasureReading>? readings,
+  }) {
+    final result = create();
+    if (id != null) result.id = id;
+    if (name != null) result.name = name;
+    if (unit != null) result.unit = unit;
+    if (readings != null) result.readings.addAll(readings);
+    return result;
+  }
+
+  BodyMeasure._();
+
+  factory BodyMeasure.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory BodyMeasure.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'BodyMeasure',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..aOS(2, _omitFieldNames ? '' : 'name')
+    ..aOS(3, _omitFieldNames ? '' : 'unit')
+    ..pPM<BodyMeasureReading>(4, _omitFieldNames ? '' : 'readings',
+        subBuilder: BodyMeasureReading.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  BodyMeasure clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  BodyMeasure copyWith(void Function(BodyMeasure) updates) =>
+      super.copyWith((message) => updates(message as BodyMeasure))
+          as BodyMeasure;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static BodyMeasure create() => BodyMeasure._();
+  @$core.override
+  BodyMeasure createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static BodyMeasure getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<BodyMeasure>(create);
+  static BodyMeasure? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get name => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set name($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasName() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearName() => $_clearField(2);
+
+  /// As they write it: cm, in, %. May be empty.
+  @$pb.TagNumber(3)
+  $core.String get unit => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set unit($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasUnit() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearUnit() => $_clearField(3);
+
+  /// By when each was measured, oldest first.
+  @$pb.TagNumber(4)
+  $pb.PbList<BodyMeasureReading> get readings => $_getList(3);
+}
+
+class BodyMeasureReading extends $pb.GeneratedMessage {
+  factory BodyMeasureReading({
+    $fixnum.Int64? measuredAtMs,
+    $core.double? value,
+  }) {
+    final result = create();
+    if (measuredAtMs != null) result.measuredAtMs = measuredAtMs;
+    if (value != null) result.value = value;
+    return result;
+  }
+
+  BodyMeasureReading._();
+
+  factory BodyMeasureReading.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory BodyMeasureReading.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'BodyMeasureReading',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aInt64(1, _omitFieldNames ? '' : 'measuredAtMs')
+    ..aD(2, _omitFieldNames ? '' : 'value', fieldType: $pb.PbFieldType.OF)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  BodyMeasureReading clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  BodyMeasureReading copyWith(void Function(BodyMeasureReading) updates) =>
+      super.copyWith((message) => updates(message as BodyMeasureReading))
+          as BodyMeasureReading;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static BodyMeasureReading create() => BodyMeasureReading._();
+  @$core.override
+  BodyMeasureReading createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static BodyMeasureReading getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<BodyMeasureReading>(create);
+  static BodyMeasureReading? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get measuredAtMs => $_getI64(0);
+  @$pb.TagNumber(1)
+  set measuredAtMs($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasMeasuredAtMs() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearMeasuredAtMs() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.double get value => $_getN(1);
+  @$pb.TagNumber(2)
+  set value($core.double value) => $_setFloat(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasValue() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearValue() => $_clearField(2);
+}
+
+/// Start measuring something.
+class AddBodyMeasureRequest extends $pb.GeneratedMessage {
+  factory AddBodyMeasureRequest({
+    $core.String? name,
+    $core.String? unit,
+  }) {
+    final result = create();
+    if (name != null) result.name = name;
+    if (unit != null) result.unit = unit;
+    return result;
+  }
+
+  AddBodyMeasureRequest._();
+
+  factory AddBodyMeasureRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory AddBodyMeasureRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'AddBodyMeasureRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'name')
+    ..aOS(2, _omitFieldNames ? '' : 'unit')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AddBodyMeasureRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AddBodyMeasureRequest copyWith(
+          void Function(AddBodyMeasureRequest) updates) =>
+      super.copyWith((message) => updates(message as AddBodyMeasureRequest))
+          as AddBodyMeasureRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static AddBodyMeasureRequest create() => AddBodyMeasureRequest._();
+  @$core.override
+  AddBodyMeasureRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static AddBodyMeasureRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<AddBodyMeasureRequest>(create);
+  static AddBodyMeasureRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get name => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set name($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasName() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearName() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get unit => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set unit($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasUnit() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearUnit() => $_clearField(2);
+}
+
+class AddBodyMeasureResponse extends $pb.GeneratedMessage {
+  factory AddBodyMeasureResponse({
+    $core.String? id,
+  }) {
+    final result = create();
+    if (id != null) result.id = id;
+    return result;
+  }
+
+  AddBodyMeasureResponse._();
+
+  factory AddBodyMeasureResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory AddBodyMeasureResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'AddBodyMeasureResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AddBodyMeasureResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AddBodyMeasureResponse copyWith(
+          void Function(AddBodyMeasureResponse) updates) =>
+      super.copyWith((message) => updates(message as AddBodyMeasureResponse))
+          as AddBodyMeasureResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static AddBodyMeasureResponse create() => AddBodyMeasureResponse._();
+  @$core.override
+  AddBodyMeasureResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static AddBodyMeasureResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<AddBodyMeasureResponse>(create);
+  static AddBodyMeasureResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+}
+
+/// A measure's name and unit, changed. Its readings stay as they were.
+class EditBodyMeasureRequest extends $pb.GeneratedMessage {
+  factory EditBodyMeasureRequest({
+    $core.String? id,
+    $core.String? name,
+    $core.String? unit,
+  }) {
+    final result = create();
+    if (id != null) result.id = id;
+    if (name != null) result.name = name;
+    if (unit != null) result.unit = unit;
+    return result;
+  }
+
+  EditBodyMeasureRequest._();
+
+  factory EditBodyMeasureRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory EditBodyMeasureRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'EditBodyMeasureRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..aOS(2, _omitFieldNames ? '' : 'name')
+    ..aOS(3, _omitFieldNames ? '' : 'unit')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  EditBodyMeasureRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  EditBodyMeasureRequest copyWith(
+          void Function(EditBodyMeasureRequest) updates) =>
+      super.copyWith((message) => updates(message as EditBodyMeasureRequest))
+          as EditBodyMeasureRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static EditBodyMeasureRequest create() => EditBodyMeasureRequest._();
+  @$core.override
+  EditBodyMeasureRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static EditBodyMeasureRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<EditBodyMeasureRequest>(create);
+  static EditBodyMeasureRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get name => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set name($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasName() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearName() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get unit => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set unit($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasUnit() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearUnit() => $_clearField(3);
+}
+
+class EditBodyMeasureResponse extends $pb.GeneratedMessage {
+  factory EditBodyMeasureResponse() => create();
+
+  EditBodyMeasureResponse._();
+
+  factory EditBodyMeasureResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory EditBodyMeasureResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'EditBodyMeasureResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  EditBodyMeasureResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  EditBodyMeasureResponse copyWith(
+          void Function(EditBodyMeasureResponse) updates) =>
+      super.copyWith((message) => updates(message as EditBodyMeasureResponse))
+          as EditBodyMeasureResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static EditBodyMeasureResponse create() => EditBodyMeasureResponse._();
+  @$core.override
+  EditBodyMeasureResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static EditBodyMeasureResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<EditBodyMeasureResponse>(create);
+  static EditBodyMeasureResponse? _defaultInstance;
+}
+
+/// Stop measuring something: it goes, with its readings.
+class RemoveBodyMeasureRequest extends $pb.GeneratedMessage {
+  factory RemoveBodyMeasureRequest({
+    $core.String? id,
+  }) {
+    final result = create();
+    if (id != null) result.id = id;
+    return result;
+  }
+
+  RemoveBodyMeasureRequest._();
+
+  factory RemoveBodyMeasureRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory RemoveBodyMeasureRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'RemoveBodyMeasureRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RemoveBodyMeasureRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RemoveBodyMeasureRequest copyWith(
+          void Function(RemoveBodyMeasureRequest) updates) =>
+      super.copyWith((message) => updates(message as RemoveBodyMeasureRequest))
+          as RemoveBodyMeasureRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static RemoveBodyMeasureRequest create() => RemoveBodyMeasureRequest._();
+  @$core.override
+  RemoveBodyMeasureRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static RemoveBodyMeasureRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<RemoveBodyMeasureRequest>(create);
+  static RemoveBodyMeasureRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+}
+
+class RemoveBodyMeasureResponse extends $pb.GeneratedMessage {
+  factory RemoveBodyMeasureResponse() => create();
+
+  RemoveBodyMeasureResponse._();
+
+  factory RemoveBodyMeasureResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory RemoveBodyMeasureResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'RemoveBodyMeasureResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RemoveBodyMeasureResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RemoveBodyMeasureResponse copyWith(
+          void Function(RemoveBodyMeasureResponse) updates) =>
+      super.copyWith((message) => updates(message as RemoveBodyMeasureResponse))
+          as RemoveBodyMeasureResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static RemoveBodyMeasureResponse create() => RemoveBodyMeasureResponse._();
+  @$core.override
+  RemoveBodyMeasureResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static RemoveBodyMeasureResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<RemoveBodyMeasureResponse>(create);
+  static RemoveBodyMeasureResponse? _defaultInstance;
+}
+
+/// One measure's value, in its unit.
+class BodyMeasureValue extends $pb.GeneratedMessage {
+  factory BodyMeasureValue({
+    $core.String? id,
+    $core.double? value,
+  }) {
+    final result = create();
+    if (id != null) result.id = id;
+    if (value != null) result.value = value;
+    return result;
+  }
+
+  BodyMeasureValue._();
+
+  factory BodyMeasureValue.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory BodyMeasureValue.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'BodyMeasureValue',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..aD(2, _omitFieldNames ? '' : 'value', fieldType: $pb.PbFieldType.OF)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  BodyMeasureValue clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  BodyMeasureValue copyWith(void Function(BodyMeasureValue) updates) =>
+      super.copyWith((message) => updates(message as BodyMeasureValue))
+          as BodyMeasureValue;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static BodyMeasureValue create() => BodyMeasureValue._();
+  @$core.override
+  BodyMeasureValue createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static BodyMeasureValue getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<BodyMeasureValue>(create);
+  static BodyMeasureValue? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.double get value => $_getN(1);
+  @$pb.TagNumber(2)
+  set value($core.double value) => $_setFloat(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasValue() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearValue() => $_clearField(2);
+}
+
+/// What was measured at one time: the body weight, and any of the measures.
+class RecordMeasurementsRequest extends $pb.GeneratedMessage {
+  factory RecordMeasurementsRequest({
+    $fixnum.Int64? measuredAtMs,
+    $core.double? weightKg,
+    $core.Iterable<BodyMeasureValue>? values,
+  }) {
+    final result = create();
+    if (measuredAtMs != null) result.measuredAtMs = measuredAtMs;
+    if (weightKg != null) result.weightKg = weightKg;
+    if (values != null) result.values.addAll(values);
+    return result;
+  }
+
+  RecordMeasurementsRequest._();
+
+  factory RecordMeasurementsRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory RecordMeasurementsRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'RecordMeasurementsRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aInt64(1, _omitFieldNames ? '' : 'measuredAtMs')
+    ..aD(2, _omitFieldNames ? '' : 'weightKg', fieldType: $pb.PbFieldType.OF)
+    ..pPM<BodyMeasureValue>(3, _omitFieldNames ? '' : 'values',
+        subBuilder: BodyMeasureValue.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RecordMeasurementsRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RecordMeasurementsRequest copyWith(
+          void Function(RecordMeasurementsRequest) updates) =>
+      super.copyWith((message) => updates(message as RecordMeasurementsRequest))
+          as RecordMeasurementsRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static RecordMeasurementsRequest create() => RecordMeasurementsRequest._();
+  @$core.override
+  RecordMeasurementsRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static RecordMeasurementsRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<RecordMeasurementsRequest>(create);
+  static RecordMeasurementsRequest? _defaultInstance;
+
+  /// Unix ms: the tap's time. 0 = now.
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get measuredAtMs => $_getI64(0);
+  @$pb.TagNumber(1)
+  set measuredAtMs($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasMeasuredAtMs() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearMeasuredAtMs() => $_clearField(1);
+
+  /// 0 = not weighed.
+  @$pb.TagNumber(2)
+  $core.double get weightKg => $_getN(1);
+  @$pb.TagNumber(2)
+  set weightKg($core.double value) => $_setFloat(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasWeightKg() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearWeightKg() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $pb.PbList<BodyMeasureValue> get values => $_getList(2);
+}
+
+class RecordMeasurementsResponse extends $pb.GeneratedMessage {
+  factory RecordMeasurementsResponse() => create();
+
+  RecordMeasurementsResponse._();
+
+  factory RecordMeasurementsResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory RecordMeasurementsResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'RecordMeasurementsResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RecordMeasurementsResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RecordMeasurementsResponse copyWith(
+          void Function(RecordMeasurementsResponse) updates) =>
+      super.copyWith(
+              (message) => updates(message as RecordMeasurementsResponse))
+          as RecordMeasurementsResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static RecordMeasurementsResponse create() => RecordMeasurementsResponse._();
+  @$core.override
+  RecordMeasurementsResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static RecordMeasurementsResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<RecordMeasurementsResponse>(create);
+  static RecordMeasurementsResponse? _defaultInstance;
+}
+
+class GetBodyMeasuresRequest extends $pb.GeneratedMessage {
+  factory GetBodyMeasuresRequest() => create();
+
+  GetBodyMeasuresRequest._();
+
+  factory GetBodyMeasuresRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetBodyMeasuresRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetBodyMeasuresRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetBodyMeasuresRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetBodyMeasuresRequest copyWith(
+          void Function(GetBodyMeasuresRequest) updates) =>
+      super.copyWith((message) => updates(message as GetBodyMeasuresRequest))
+          as GetBodyMeasuresRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetBodyMeasuresRequest create() => GetBodyMeasuresRequest._();
+  @$core.override
+  GetBodyMeasuresRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GetBodyMeasuresRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetBodyMeasuresRequest>(create);
+  static GetBodyMeasuresRequest? _defaultInstance;
+}
+
+class GetBodyMeasuresResponse extends $pb.GeneratedMessage {
+  factory GetBodyMeasuresResponse({
+    $core.Iterable<BodyMeasure>? measures,
+  }) {
+    final result = create();
+    if (measures != null) result.measures.addAll(measures);
+    return result;
+  }
+
+  GetBodyMeasuresResponse._();
+
+  factory GetBodyMeasuresResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetBodyMeasuresResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetBodyMeasuresResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..pPM<BodyMeasure>(1, _omitFieldNames ? '' : 'measures',
+        subBuilder: BodyMeasure.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetBodyMeasuresResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetBodyMeasuresResponse copyWith(
+          void Function(GetBodyMeasuresResponse) updates) =>
+      super.copyWith((message) => updates(message as GetBodyMeasuresResponse))
+          as GetBodyMeasuresResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetBodyMeasuresResponse create() => GetBodyMeasuresResponse._();
+  @$core.override
+  GetBodyMeasuresResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GetBodyMeasuresResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetBodyMeasuresResponse>(create);
+  static GetBodyMeasuresResponse? _defaultInstance;
+
+  /// In the order they were added.
+  @$pb.TagNumber(1)
+  $pb.PbList<BodyMeasure> get measures => $_getList(0);
+}
+
 enum WorkoutMutation_Mutation {
   completeSet,
   deleteCompletedSet,
@@ -11762,6 +12528,7 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     $core.bool? builtin,
     $core.bool? oneDumbbell,
     $core.bool? unsorted,
+    $core.String? form,
   }) {
     final result = create();
     if (key != null) result.key = key;
@@ -11777,6 +12544,7 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     if (builtin != null) result.builtin = builtin;
     if (oneDumbbell != null) result.oneDumbbell = oneDumbbell;
     if (unsorted != null) result.unsorted = unsorted;
+    if (form != null) result.form = form;
     return result;
   }
 
@@ -11809,6 +12577,7 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     ..aOB(12, _omitFieldNames ? '' : 'builtin')
     ..aOB(14, _omitFieldNames ? '' : 'oneDumbbell')
     ..aOB(15, _omitFieldNames ? '' : 'unsorted')
+    ..aOS(16, _omitFieldNames ? '' : 'form')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -11945,6 +12714,17 @@ class ExerciseInfo extends $pb.GeneratedMessage {
   $core.bool hasUnsorted() => $_has(12);
   @$pb.TagNumber(15)
   void clearUnsorted() => $_clearField(15);
+
+  /// How to do it well, in a few short cues: its own, or the app's for a
+  /// built-in lift.
+  @$pb.TagNumber(16)
+  $core.String get form => $_getSZ(13);
+  @$pb.TagNumber(16)
+  set form($core.String value) => $_setString(13, value);
+  @$pb.TagNumber(16)
+  $core.bool hasForm() => $_has(13);
+  @$pb.TagNumber(16)
+  void clearForm() => $_clearField(16);
 }
 
 class MuscleWeight extends $pb.GeneratedMessage {

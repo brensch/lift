@@ -186,10 +186,55 @@ fn record_every_fact() -> Vec<Event> {
     })
     .unwrap();
     events.append(&mut call.events);
+    events.append(&mut record_measures(&mut account, ended + 7_500_000));
     for (n, event) in events.iter_mut().enumerate() {
         event.seq = n as i64 + 1;
     }
     events
+}
+
+/// Body measurements: two kept, one renamed, measured with the weight,
+/// then one no longer kept.
+fn record_measures(account: &mut Account, at_ms: i64) -> Vec<Event> {
+    let mut call = Call::new(account, at_ms, "golden-measures");
+    let waist = call
+        .add_body_measure(schlift_core::pb::AddBodyMeasureRequest {
+            name: "Waist".into(),
+            unit: "cm".into(),
+        })
+        .unwrap()
+        .id;
+    let arm = call
+        .add_body_measure(schlift_core::pb::AddBodyMeasureRequest {
+            name: "Arm".into(),
+            unit: "cm".into(),
+        })
+        .unwrap()
+        .id;
+    call.edit_body_measure(schlift_core::pb::EditBodyMeasureRequest {
+        id: arm.clone(),
+        name: "Left arm".into(),
+        unit: "cm".into(),
+    })
+    .unwrap();
+    call.record_measurements(schlift_core::pb::RecordMeasurementsRequest {
+        measured_at_ms: 0,
+        weight_kg: 84.0,
+        values: vec![
+            schlift_core::pb::BodyMeasureValue {
+                id: waist,
+                value: 86.5,
+            },
+            schlift_core::pb::BodyMeasureValue {
+                id: arm.clone(),
+                value: 38.0,
+            },
+        ],
+    })
+    .unwrap();
+    call.remove_body_measure(schlift_core::pb::RemoveBodyMeasureRequest { id: arm })
+        .unwrap();
+    call.events
 }
 
 /// What `views` reads, and every workout whole (its sets, logs, heart rate)
@@ -216,6 +261,7 @@ fn views_full(account: &Account) -> Value {
         "starting_weights": account.starting_weights,
         "overrides": format!("{:?}", account.overrides),
         "body_weight": view.get_body_weight(),
+        "body_measures": view.get_body_measures(),
     })
 }
 

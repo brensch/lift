@@ -32,6 +32,7 @@ import '../../theme/theme_spec.dart';
 import 'section_workout.dart';
 import 'live_set_circle.dart';
 import 'set_circle.dart';
+import '../../widgets/lift_guide.dart';
 
 const double _padding = 16;
 const double _circleGap = 8;
@@ -323,7 +324,20 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                   ),
                 ),
               ),
-              // The pencil, then the target flush with the right margin.
+              // The lift's info sheet, then the pencil, then the target
+              // flush with the right margin.
+              if (!folded && hasLiftInfo(m.exercise))
+                IconButton(
+                  key: Key('lift-info-${m.exercise}'),
+                  tooltip: copy.liftInfo.open,
+                  onPressed: () => showLiftInfo(context, m.exercise),
+                  padding: EdgeInsets.zero,
+                  constraints: tight,
+                  style: IconButton.styleFrom(
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  icon: Icon(AppIcons.info, size: t.size.title, color: t.muted),
+                ),
               if (live && onEdit != null && !folded)
                 IconButton(
                   tooltip: copy.workoutPage.weightAndReps,

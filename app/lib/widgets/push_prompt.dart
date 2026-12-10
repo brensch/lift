@@ -61,12 +61,7 @@ Future<void> openPushPayload(
 ) async {
   if (payload.expiredAt(DateTime.now().millisecondsSinceEpoch)) {
     unawaited(PushService.dismiss(payload.group));
-    final cs = Theme.of(context).colorScheme;
-    showToast(
-      msg: copy.push.expired,
-      backgroundColor: cs.inverseSurface,
-      textColor: cs.onInverseSurface,
-    );
+    showToast(msg: copy.push.expired);
     return;
   }
   final prompt = payload.prompt;

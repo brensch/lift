@@ -44,6 +44,22 @@ pub const DEFAULT_JSON: &str = include_str!("../../programs/default.json");
 /// What a program is and how to write one, for an assistant.
 pub const GUIDE: &str = include_str!("../../programs/GUIDE.md");
 
+/// The app's words on good form for each built-in lift, by key.
+const FORM_JSON: &str = include_str!("../../programs/form.json");
+
+/// How to do `exercise` well: its own [`ExerciseDef::form`], else the
+/// app's words for a built-in lift, else "".
+pub fn form(exercise: &ExerciseDef) -> &str {
+    static BUILTIN: std::sync::OnceLock<BTreeMap<String, String>> = std::sync::OnceLock::new();
+    if !exercise.form.is_empty() {
+        return &exercise.form;
+    }
+    BUILTIN
+        .get_or_init(|| serde_json::from_str(FORM_JSON).expect("form.json reads"))
+        .get(&exercise.key)
+        .map_or("", String::as_str)
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Program {
     pub schema: String,
@@ -128,6 +144,10 @@ pub struct ExerciseDef {
     pub progression: Option<String>,
     /// A plain description, for a lift the app has no picture of.
     pub description: String,
+    /// How to do it well, in a few short cues: the lift's info sheet. Empty
+    /// for a built-in lift means the app's own words for it ([`form`]).
+    #[serde(default, skip_serializing_if = "crate::is_default")]
+    pub form: String,
     /// This lift's own values for numbers of the rule it follows (see
     /// [`tune`]): one rule for several lifts that differ in a number, like
     /// a bigger step for legs. None in a program from before it existed.
@@ -897,6 +917,7 @@ fn unknown_exercise() -> &'static ExerciseDef {
         class: String::new(),
         progression: None,
         description: String::new(),
+        form: String::new(),
         params: BTreeMap::new(),
         measure: Measure::Reps,
         per_side: false,

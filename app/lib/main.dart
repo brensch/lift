@@ -10,11 +10,7 @@ import 'package:app_links/app_links.dart' as app_links;
 
 import 'gen/copy.dart';
 import 'gen/workout/v1/workout.pb.dart'
-    show
-        GetExerciseProgressResponse,
-        GetProgramResponse,
-        PastNote,
-        WorkoutWithSummary;
+    show GetExerciseProgressResponse, GetProgramResponse, WorkoutWithSummary;
 import 'services/server_fill.dart';
 import 'services/due_reminder.dart';
 import 'services/app_icon.dart' show AppIconChoice;
@@ -36,7 +32,7 @@ import 'widgets/push_prompt.dart';
 import 'services/wearable_bridge_service.dart';
 import 'services/wearable_sync_coordinator.dart';
 import 'providers/auth_provider.dart';
-import 'providers/body_weight_provider.dart';
+import 'providers/body_provider.dart';
 import 'widgets/common/transition_done.dart';
 import 'widgets/update_required_banner.dart';
 import 'providers/workout_provider.dart';
@@ -55,10 +51,13 @@ import 'screens/workout/workout_pages.dart';
 import 'screens/workout_tab.dart';
 import 'screens/completed_workout_screen.dart';
 import 'screens/open_loaded.dart';
-import 'screens/progress_screen.dart';
+import 'screens/body_measure_screen.dart';
+import 'screens/body_record_screen.dart';
+import 'screens/body_screen.dart';
+import 'screens/lifts_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/exercise_detail_screen.dart';
-import 'screens/exercise_notes_screen.dart';
+import 'screens/exercise_log_screen.dart';
 import 'screens/sound_settings_screen.dart';
 import 'screens/debug_notifications_screen.dart';
 import 'screens/debug_logs_screen.dart';
@@ -127,7 +126,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
   late final WorkoutServiceWrapper _account;
   late final AuthService _authService;
   late final AuthProvider _authProvider;
-  late final BodyWeightProvider _bodyWeightProvider;
+  late final BodyProvider _bodyProvider;
   late final WorkoutProvider _workoutProvider;
   late final MultiplayerProvider _multiplayerProvider;
   late final SettingsProvider _settingsProvider;
@@ -154,7 +153,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
   /// the account has: on opening the account, on signing in to the server
   /// and at the start of each workout (whose calories count it).
   Future<void> _syncBodyWeightFromHealth() async {
-    await _bodyWeightProvider.syncFromHealth();
+    await _bodyProvider.syncFromHealth();
   }
 
   /// Everything that reads the account, read again.
@@ -162,7 +161,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
     final userId = _authProvider.userId;
     if (userId == null) return;
     await _settingsProvider.load();
-    await _bodyWeightProvider.load();
+    await _bodyProvider.load();
     await _workoutProvider.loadActiveWorkout(userId);
     _fillHeartRate();
   }
@@ -189,7 +188,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
       return;
     }
     await _settingsProvider.load();
-    await _bodyWeightProvider.load();
+    await _bodyProvider.load();
     await _workoutProvider.loadActiveWorkout(userId);
     // Health's weight reads on the phone, signed in to the server or not.
     unawaited(_syncBodyWeightFromHealth());
@@ -229,10 +228,10 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
     _settingsProvider = SettingsProvider(_account);
     _soundProvider = SoundProvider();
     _workoutProvider = WorkoutProvider(_account, _settingsProvider);
-    _bodyWeightProvider = BodyWeightProvider(_account, _authProvider);
+    _bodyProvider = BodyProvider(_account, _authProvider);
     // A workout's calories count the person's latest weight.
-    _bodyWeightProvider.addListener(
-      () => _workoutProvider.setBodyWeightKg(_bodyWeightProvider.kg),
+    _bodyProvider.addListener(
+      () => _workoutProvider.setBodyWeightKg(_bodyProvider.kg),
     );
     _workoutProvider.setSoundProvider(_soundProvider);
     // The startup error's Retry opens the account again (a no-op when it is
@@ -321,7 +320,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
           // workout after the watch was told it had ended.
           _workoutProvider.clear();
           _settingsProvider.clear();
-          _bodyWeightProvider.clear();
+          _bodyProvider.clear();
           unawaited(_soundProvider.reset());
           unawaited(_accountSync.signOut());
           _multiplayerProvider.clear();
@@ -506,10 +505,20 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
               },
             ),
             _route(
-              path: '/progress',
-              builder: (_, state) => ProgressScreen(
+              path: '/lifts',
+              builder: (_, state) => LiftsScreen(
                 loaded: loadedAs<GetExerciseProgressResponse>(state),
               ),
+            ),
+            _route(path: '/body', builder: (_, __) => const BodyScreen()),
+            _route(
+              path: '/body/record',
+              builder: (_, __) => const BodyRecordScreen(),
+            ),
+            _route(
+              path: '/body/measure/:id',
+              builder: (_, state) =>
+                  BodyMeasureScreen(id: state.pathParameters['id']!),
             ),
             _route(
               path: '/history',
@@ -522,10 +531,10 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
               builder: (_, __) => const ConnectAiScreen(),
             ),
             _route(
-              path: '/exercise/:ex/notes',
-              builder: (_, state) => ExerciseNotesScreen(
+              path: '/exercise/:ex/log',
+              builder: (_, state) => ExerciseLogScreen(
                 exercise: state.pathParameters['ex'] ?? '',
-                loaded: loadedAs<List<PastNote>>(state),
+                loaded: loadedAs<ExerciseLog>(state),
               ),
             ),
             _route(
@@ -731,9 +740,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
         Provider<AuthService>.value(value: _authService),
         Provider<WearableBridgeService>.value(value: _wearableBridgeService),
         ChangeNotifierProvider<AuthProvider>.value(value: _authProvider),
-        ChangeNotifierProvider<BodyWeightProvider>.value(
-          value: _bodyWeightProvider,
-        ),
+        ChangeNotifierProvider<BodyProvider>.value(value: _bodyProvider),
         ChangeNotifierProvider<WorkoutProvider>.value(value: _workoutProvider),
         ChangeNotifierProvider<MultiplayerProvider>.value(
           value: _multiplayerProvider,

@@ -65,7 +65,7 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await settle(tester);
-    expect(find.text(copy.exercisePicker.title), findsOneWidget);
+    expect(find.text(copy.exercisePicker.searchHint), findsOneWidget);
     return saved;
   }
 
@@ -93,14 +93,14 @@ void main() {
     await tester.tap(find.text(copy.exercisePicker.discardCancel));
     await settle(tester);
     expect(find.text(copy.exercisePicker.discardTitle), findsNothing);
-    expect(find.text(copy.exercisePicker.title), findsOneWidget);
+    expect(find.text(copy.exercisePicker.searchHint), findsOneWidget);
 
     await tester.tap(find.text(copy.exercisePicker.save));
     await settle(tester);
     expect(saved, [
       {exerciseCatalog.first.key},
     ]);
-    expect(find.text(copy.exercisePicker.title), findsNothing);
+    expect(find.text(copy.exercisePicker.searchHint), findsNothing);
   });
 
   testWidgets('discarding from the prompt closes it without saving', (
@@ -113,7 +113,7 @@ void main() {
     await dragDown(tester);
     await tester.tap(find.text(copy.exercisePicker.discardConfirm));
     await settle(tester);
-    expect(find.text(copy.exercisePicker.title), findsNothing);
+    expect(find.text(copy.exercisePicker.searchHint), findsNothing);
     expect(saved, isEmpty);
   });
 
@@ -123,10 +123,10 @@ void main() {
     await open(tester);
     await dragDown(tester);
     expect(find.text(copy.exercisePicker.discardTitle), findsNothing);
-    expect(find.text(copy.exercisePicker.title), findsNothing);
+    expect(find.text(copy.exercisePicker.searchHint), findsNothing);
   });
 
-  testWidgets('dragging the header down with a pick unsaved asks first', (
+  testWidgets('dragging the search line down with a pick unsaved asks first', (
     tester,
   ) async {
     final saved = await open(tester);
@@ -134,7 +134,7 @@ void main() {
     await tester.pump();
 
     await tester.drag(
-      find.text(copy.exercisePicker.title),
+      find.text(copy.exercisePicker.searchHint),
       const Offset(0, 500),
     );
     await settle(tester);
@@ -142,7 +142,7 @@ void main() {
 
     await tester.tap(find.text(copy.exercisePicker.discardConfirm));
     await settle(tester);
-    expect(find.text(copy.exercisePicker.title), findsNothing);
+    expect(find.text(copy.exercisePicker.searchHint), findsNothing);
     expect(saved, isEmpty);
   });
 }

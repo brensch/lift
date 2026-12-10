@@ -19,7 +19,8 @@ import '../theme/theme_spec.dart';
 import '../theme/app_icons.dart';
 import '../screens/history_screen.dart';
 import '../screens/program_screen.dart';
-import '../screens/progress_screen.dart';
+import '../screens/body_screen.dart';
+import '../screens/lifts_screen.dart';
 import '../screens/build_info_screen.dart';
 
 /// The shell every signed-in page sits in: the menu (a drawer from the
@@ -75,10 +76,19 @@ class MainLayout extends StatelessWidget {
                         FlatRow(
                           icon: AppIcons.progress,
                           large: true,
-                          label: copy.menu.progress,
+                          label: copy.menu.lifts,
                           onTap: () {
                             Navigator.pop(context);
-                            openProgress(context);
+                            openLifts(context);
+                          },
+                        ),
+                        FlatRow(
+                          icon: AppIcons.bodyWeight,
+                          large: true,
+                          label: copy.menu.body,
+                          onTap: () {
+                            Navigator.pop(context);
+                            openBody(context);
                           },
                         ),
                         FlatRow(

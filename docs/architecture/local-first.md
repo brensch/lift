@@ -104,13 +104,24 @@ happened, while its events stay in the log.
 weight: entered (at the tap's time) or read from Health (at when Health
 measured it). The fold keeps every one, by when it was measured
 (`Account::body_weights`); the last is the person's weight, shown first on
-Progress and counted in a workout's calories. The core records Health's
+Body and counted in a workout's calories. The core records Health's
 only when it was measured after the latest (`RecordBodyWeight` with
 `if_newer`), so reading Health on every open and every workout's start
 writes nothing until it changes. It isn't a workout's, so session partners
 never get it. The server's `users.body_weight_kg` still holds the latest
 for apps from before the account kept them: the app writes a weight there
 too, and carries one set there by such an app into the account.
+
+Whatever else the person measures of their body is theirs to name.
+`BodyMeasureAdded { name, unit }` starts a measure (its id is the event's),
+`BodyMeasureEdited { measure_id, name, unit }` renames it, and
+`BodyMeasureRemoved { measure_id }` takes it away with its readings.
+`BodyMeasured { measured_at_ms, values }` is one sitting: a value for each
+of some of the measures, kept in each one's readings by when it was taken
+(`Account::measures`). The Record page sends the weight and the measures
+together (`RecordMeasurements`): a `BodyWeightMeasured` and a
+`BodyMeasured` at the same time, both checked before either is recorded.
+Like a weight, none of these is a workout's, so partners never get them.
 
 So `Account::fold(events)` is deterministic: the phone and the server build
 the same account from the same history, ids and times included. Every test

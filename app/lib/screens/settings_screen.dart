@@ -8,7 +8,7 @@ import '../gen/copy.dart';
 import '../gen/workout/v1/settings.pb.dart';
 import '../logic/weight_units.dart';
 import '../providers/auth_provider.dart';
-import '../providers/body_weight_provider.dart';
+import '../providers/body_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/workout_provider.dart';
 
@@ -33,7 +33,7 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsProvider>();
-    final bodyWeight = context.watch<BodyWeightProvider>();
+    final bodyWeight = context.watch<BodyProvider>();
     final c = copy.settings;
     final unitLabel = isMetricUnit(settings.weightUnit)
         ? c.kilograms
@@ -165,7 +165,7 @@ class SettingsScreen extends StatelessWidget {
 
   Future<void> _syncBodyWeightFromHealth(
     BuildContext context,
-    BodyWeightProvider bodyWeight,
+    BodyProvider bodyWeight,
     WeightUnit unit,
   ) async {
     final messenger = ScaffoldMessenger.of(context);

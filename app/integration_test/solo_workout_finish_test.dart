@@ -35,6 +35,7 @@ void main() {
       await s.tapText(copy.workout.endWorkout);
       await s.mustSee(copy.saveWorkout.title, seconds: 6);
       await s.shot('Save-workout page');
+      await s.rateWorkout();
       await s.tap(find.text(copy.saveWorkout.save).last);
 
       // Land on the workout summary.
