@@ -1468,6 +1468,9 @@ app_icon:
   lifting: do you even lift bro
   resting: rest when you're dead
   yapping: the yapper - the point of all this
+  # The rainbow icon: its name over its line, as a stage's is.
+  pride_name: Pride
+  pride: for Kenneth
   # The button under the list; and what it says when the one picked is
   # already the phone's icon. Placeholders.
   use: Use this icon

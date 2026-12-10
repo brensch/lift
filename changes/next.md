@@ -7,3 +7,4 @@
 - History dates every workout in full, like 2026/12/09, beside its name, with all its figures on the line below; a lift's sessions are dated the same way, without month headings.
 - Messages that pop up at the bottom are a flat full-width bar in the app's colours and font, a little higher and in bigger text.
 - Imported workouts count each set as a minute of lifting and the time between sets as rest, instead of as yapping (import them again to update ones already in).
+- Settings → App icon has a rainbow Pride icon.

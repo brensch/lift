@@ -14,6 +14,7 @@ public class AppIconPlugin: NSObject, FlutterPlugin {
         "lifting": "AppIconLifting",
         "resting": "AppIconResting",
         "yapping": "AppIconYapping",
+        "pride": "AppIconPride",
     ]
 
     public static func register(with registrar: FlutterPluginRegistrar) {

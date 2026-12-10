@@ -6,7 +6,9 @@
 The icon (scripts/render_brand.py: `icon`) has one plate in the signal
 orange. Each variant here is the same icon with that plate in another stage's
 colour (app/lib/theme/schlift_spec.dart: lifting, resting, yapping); the
-orange one is the default icon and is not made here. For every variant it
+orange one is the default icon and is not made here. "pride" colours every
+plate and the bar's end in the rainbow flag's stripes instead
+(schlift_spec.dart: pride). For every variant it
 writes
 
   Android  res/mipmap-*/ic_launcher_<name>.png        the legacy icon
@@ -39,11 +41,13 @@ IOS_ASSETS = ROOT / "app/ios/Runner/Assets.xcassets"
 GROUND = "#DBDAD2"
 INK = "#111111"
 
-# name → the plate's colour: the stage colours of schlift_spec.dart.
-VARIANTS = {
+# name → the plate's colour: the stage colours of schlift_spec.dart; or
+# the six of the rainbow, for every plate and then the bar's end.
+VARIANTS: dict[str, str | tuple[str, ...]] = {
     "lifting": "#3D8B4A",
     "resting": "#3C5FB0",
     "yapping": "#D94F8C",
+    "pride": ("#E40303", "#FF8C00", "#FFED00", "#008026", "#004DFF", "#750787"),
 }
 
 # (x, width, height, is the coloured one), on a 100 grid, lightest first;
@@ -61,8 +65,10 @@ LEGACY_DENSITIES = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi
 OVERSAMPLE = 4
 
 
-def master(colour: str) -> Image.Image:
-    """The 1024x1024 icon with its coloured plate in `colour`."""
+def master(colour: str | tuple[str, ...]) -> Image.Image:
+    """The 1024x1024 icon with its coloured plate in `colour`, or every
+    plate and the bar's end in the rainbow's when it is six."""
+    rainbow = colour if isinstance(colour, tuple) else None
     size = 1024 * OVERSAMPLE
     unit = size / 100
     image = Image.new("RGB", (size, size), GROUND)
@@ -76,9 +82,15 @@ def master(colour: str) -> Image.Image:
         )
 
     rect(14, 47, 52, 6, 1, INK)
-    rect(60, 48, 40, 4, 0, INK)
-    for x, width, height, coloured in PLATES:
-        rect(x, 50 - height / 2, width, height, 1.5, colour if coloured else INK)
+    rect(60, 48, 40, 4, 0, rainbow[-1] if rainbow else INK)
+    for i, (x, width, height, coloured) in enumerate(PLATES):
+        if rainbow:
+            fill = rainbow[i]
+        elif coloured and isinstance(colour, str):
+            fill = colour
+        else:
+            fill = INK
+        rect(x, 50 - height / 2, width, height, 1.5, fill)
     return image.resize((1024, 1024), Image.Resampling.LANCZOS).convert("RGBA")
 
 

@@ -4,6 +4,7 @@
 /// makes it the phone's icon.
 library;
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../gen/copy.dart';
@@ -65,23 +66,28 @@ class _AppIconScreenState extends State<AppIconScreen> {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = copy.appIcon;
-    Color colourOf(AppIconChoice choice) => switch (choice) {
-      AppIconChoice.ready => t.ready,
-      AppIconChoice.lifting => t.lifting,
-      AppIconChoice.resting => t.resting,
-      AppIconChoice.yapping => t.yapping,
+    // Each icon's colours: one for a stage's plate, the rainbow's six for
+    // Pride.
+    List<Color> coloursOf(AppIconChoice choice) => switch (choice) {
+      AppIconChoice.ready => [t.ready],
+      AppIconChoice.lifting => [t.lifting],
+      AppIconChoice.resting => [t.resting],
+      AppIconChoice.yapping => [t.yapping],
+      AppIconChoice.pride => t.pride,
     };
     String lineOf(AppIconChoice choice) => switch (choice) {
       AppIconChoice.ready => c.ready,
       AppIconChoice.lifting => c.lifting,
       AppIconChoice.resting => c.resting,
       AppIconChoice.yapping => c.yapping,
+      AppIconChoice.pride => c.pride,
     };
     String stageOf(AppIconChoice choice) => switch (choice) {
       AppIconChoice.ready => copy.workout.ready,
       AppIconChoice.lifting => copy.workout.lifting,
       AppIconChoice.resting => copy.workout.resting,
       AppIconChoice.yapping => copy.workout.yapping,
+      AppIconChoice.pride => c.prideName,
     };
 
     return Scaffold(
@@ -100,7 +106,7 @@ class _AppIconScreenState extends State<AppIconScreen> {
                     aspectRatio: 1,
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 220),
-                      child: AppIconArt(colour: colourOf(_picked)),
+                      child: AppIconArt(colours: coloursOf(_picked)),
                     ),
                   ),
                 ),
@@ -108,7 +114,7 @@ class _AppIconScreenState extends State<AppIconScreen> {
             ),
             for (final choice in AppIconChoice.values)
               _ChoiceRow(
-                colour: colourOf(choice),
+                colours: coloursOf(choice),
                 stage: stageOf(choice),
                 line: lineOf(choice),
                 picked: choice == _picked,
@@ -137,16 +143,16 @@ class _AppIconScreenState extends State<AppIconScreen> {
   }
 }
 
-/// One icon to pick: its colour as a block, the stage it is, and its line.
+/// One icon to pick: its colours as a block, the stage it is, and its line.
 class _ChoiceRow extends StatelessWidget {
-  final Color colour;
+  final List<Color> colours;
   final String stage;
   final String line;
   final bool picked;
   final VoidCallback onTap;
 
   const _ChoiceRow({
-    required this.colour,
+    required this.colours,
     required this.stage,
     required this.line,
     required this.picked,
@@ -168,8 +174,17 @@ class _ChoiceRow extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // The stage's colour, edge to edge down the row's side.
-                Container(width: picked ? 20 : 8, color: colour),
+                // The icon's colours, edge to edge down the row's side: a
+                // stage's one, or the rainbow's stripes.
+                SizedBox(
+                  width: picked ? 20 : 8,
+                  child: Column(
+                    children: [
+                      for (final colour in colours)
+                        Expanded(child: ColoredBox(color: colour)),
+                    ],
+                  ),
+                ),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
@@ -202,9 +217,11 @@ class _ChoiceRow extends StatelessWidget {
 /// plate in [colour]. The same shapes as the icon itself
 /// (scripts/render_brand.py: `icon`), on its 100 grid.
 class AppIconArt extends StatelessWidget {
-  final Color colour;
+  /// The coloured plate's colour; or six, the rainbow's, for every plate
+  /// and the bar's end, left to right.
+  final List<Color> colours;
 
-  const AppIconArt({super.key, required this.colour});
+  const AppIconArt({super.key, required this.colours});
 
   @override
   Widget build(BuildContext context) {
@@ -213,7 +230,7 @@ class AppIconArt extends StatelessWidget {
       borderRadius: BorderRadius.circular(t.radiusXl * 3),
       child: CustomPaint(
         painter: _IconPainter(
-          colour: colour,
+          colours: colours,
           ink: t.text,
           ground: t.background,
         ),
@@ -223,12 +240,12 @@ class AppIconArt extends StatelessWidget {
 }
 
 class _IconPainter extends CustomPainter {
-  final Color colour;
+  final List<Color> colours;
   final Color ink;
   final Color ground;
 
   const _IconPainter({
-    required this.colour,
+    required this.colours,
     required this.ink,
     required this.ground,
   });
@@ -262,13 +279,21 @@ class _IconPainter extends CustomPainter {
 
     rect(0, 0, 100, 100, 0, ground);
     rect(14, 47, 52, 6, 1, ink);
-    rect(60, 48, 40, 4, 0, ink);
-    for (final (x, width, height, coloured) in _plates) {
-      rect(x, 50 - height / 2, width, height, 1.5, coloured ? colour : ink);
+    final rainbow = colours.length > 1;
+    rect(60, 48, 40, 4, 0, rainbow ? colours.last : ink);
+    for (final (i, (x, width, height, coloured)) in _plates.indexed) {
+      final fill = rainbow
+          ? colours[i]
+          : coloured
+          ? colours.first
+          : ink;
+      rect(x, 50 - height / 2, width, height, 1.5, fill);
     }
   }
 
   @override
   bool shouldRepaint(_IconPainter old) =>
-      old.colour != colour || old.ink != ink || old.ground != ground;
+      !listEquals(old.colours, colours) ||
+      old.ink != ink ||
+      old.ground != ground;
 }

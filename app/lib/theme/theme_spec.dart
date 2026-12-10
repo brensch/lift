@@ -109,6 +109,7 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
     required this.machine,
     required this.scrim,
     required this.series,
+    required this.pride,
     required this.bodyParts,
     required this.bodyFont,
     required this.headingFont,
@@ -225,6 +226,10 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
   // ─── Categorical ───────────────────────────────────────────────────
   /// Chart lines, one per exercise (cycled), first one for single charts.
   final List<Color> series;
+
+  /// The rainbow flag's six stripes, top to bottom: the Pride app icon's
+  /// plates and the bar's end, left to right.
+  final List<Color> pride;
 
   /// One per BodyPart, in enum order (chest, back, shoulders, arms, legs,
   /// ass, core).

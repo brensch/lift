@@ -64,6 +64,15 @@ const schliftSpec = ThemeSpec(
     Color(0xFF00796B), // teal
     Color(0xFF8D5A00), // ochre
   ],
+  // The rainbow flag, as it is flown.
+  pride: [
+    Color(0xFFE40303), // red
+    Color(0xFFFF8C00), // orange
+    Color(0xFFFFED00), // yellow
+    Color(0xFF008026), // green
+    Color(0xFF004DFF), // blue
+    Color(0xFF750787), // violet
+  ],
   // Muscle groups (the exercise picker's tags and filters): deep enough to
   // read as text on the warm grey and to carry light text when filled.
   bodyParts: [

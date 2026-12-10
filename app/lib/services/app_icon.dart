@@ -14,9 +14,10 @@ import 'package:flutter/services.dart';
 
 import 'app_logger.dart';
 
-/// The icons, by the stage each is coloured for. The names are the ones the
-/// native sides know: add one there, in the script and here together.
-enum AppIconChoice { ready, lifting, resting, yapping }
+/// The icons: one by the stage each is coloured for, and the rainbow. The
+/// names are the ones the native sides know: add one there, in the script
+/// and here together.
+enum AppIconChoice { ready, lifting, resting, yapping, pride }
 
 class AppIconService {
   static const _channel = MethodChannel('schlift/app_icon');
