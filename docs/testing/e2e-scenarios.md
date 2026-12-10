@@ -131,8 +131,9 @@ rather than waited out. `scripts/check_e2e_waits.sh` (part of `make
 lint-check`) fails on a timed pump, a delay or a sleep in
 `app/integration_test/`.
 
-So the suite runs in about a minute, every scenario at once, one per core:
-CI builds and runs it in a single job.
+So the suite runs in about a minute on a workstation, one scenario per
+core. CI splits it in three jobs side by side (a shared runner has four
+cores and draws in software), each building the binary from the cache.
 
 Key `Scenario` methods:
 

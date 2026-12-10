@@ -61,4 +61,3 @@ pub mod template_library;
 pub mod volume;
 pub mod weight_units;
 pub mod workout;
-// TEMP: warm-cache measurement

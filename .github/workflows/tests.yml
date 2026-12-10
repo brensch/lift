@@ -7,7 +7,10 @@ on:
     branches:
       - main
 
-# Jobs run in parallel; wall time is the slowest one (the load test).
+# Jobs run in parallel; wall time is the slowest one. Every job is meant to
+# finish within about three minutes: a job that grows past it is split or
+# cut, not waited for. Cargo builds are cached per commit of main and only
+# what changed since rebuilds (scripts/ci_mtimes.sh).
 # Rust, Flutter and web only run when their inputs changed, so a docs-only or
 # release-notes-only change finishes in seconds.
 #
@@ -183,11 +186,11 @@ jobs:
         run: cargo check --bin schlift --features test-auth
 
       - name: Record the commit the build is of
-        if: github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min'
+        if: github.ref == 'refs/heads/main'
         run: scripts/ci_mtimes.sh --record target
 
       - name: Save the cargo build
-        if: github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min'
+        if: github.ref == 'refs/heads/main'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
@@ -262,11 +265,11 @@ jobs:
         run: ./target/ci/schlift-load --server-bin target/ci/schlift --profile ${{ matrix.profile }} ${{ matrix.args }}
 
       - name: Record the commit the build is of
-        if: (github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min') && matrix.profile == 'smoke'
+        if: github.ref == 'refs/heads/main' && matrix.profile == 'smoke'
         run: scripts/ci_mtimes.sh --record target
 
       - name: Save the cargo build
-        if: (github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min') && matrix.profile == 'smoke'
+        if: github.ref == 'refs/heads/main' && matrix.profile == 'smoke'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
@@ -320,11 +323,11 @@ jobs:
         run: make fuzz-api-ci
 
       - name: Record the commit the build is of
-        if: github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min'
+        if: github.ref == 'refs/heads/main'
         run: scripts/ci_mtimes.sh --record target
 
       - name: Save the cargo build
-        if: github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min'
+        if: github.ref == 'refs/heads/main'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
@@ -404,11 +407,11 @@ jobs:
         run: scripts/flutter_test_part.sh ${{ matrix.shard }} 3
 
       - name: Record the commit the build is of
-        if: (github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min') && matrix.shard == '0'
+        if: github.ref == 'refs/heads/main' && matrix.shard == '0'
         run: scripts/ci_mtimes.sh --record target
 
       - name: Save the cargo build
-        if: (github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min') && matrix.shard == '0'
+        if: github.ref == 'refs/heads/main' && matrix.shard == '0'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
@@ -455,21 +458,20 @@ jobs:
   # The e2e scenarios: the real app against a real backend, every scenario
   # built into one Linux binary and all of them run side by side on Xvfb,
   # one per core (scripts/run_e2e.sh; docs/testing/e2e-scenarios.md). They
-  # never sleep (scripts/check_e2e_waits.sh), so the whole suite is about a
-  # minute: one job builds and runs it, with no shards to set up or binaries
-  # to hand between jobs.
+  # never sleep (scripts/check_e2e_waits.sh). Each part builds the binary
+  # itself, from the cache: no binaries handed between jobs.
   e2e:
     needs: changes
     if: needs.changes.outputs.flutter == 'true' || needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-24.04
-    # Two halves side by side: a shared runner's four cores draw the apps in
-    # software, so the scenarios take as long as there are scenarios per
-    # core. Each half builds for itself (from the cache, seconds).
+    # Three parts side by side: a shared runner's four cores draw the apps
+    # in software, so the scenarios take as long as there are scenarios per
+    # core. Each part builds for itself (from the cache).
     strategy:
       fail-fast: false
       matrix:
-        half: [1, 2]
-    name: e2e (${{ matrix.half }})
+        part: [1, 2, 3]
+    name: e2e (${{ matrix.part }})
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -543,14 +545,14 @@ jobs:
           for _ in $(seq 60); do curl -fsS http://127.0.0.1:50051/api/health && exit 0; sleep 1; done
           cat .tmp/e2e-backend.log; exit 1
 
-      - name: Run this half's scenarios, one per core
-        run: E2E_JOBS=$(nproc) scripts/run_e2e.sh --no-build --shard ${{ matrix.half }}/2
+      - name: Run this part's scenarios, one per core
+        run: E2E_JOBS=$(nproc) scripts/run_e2e.sh --no-build --shard ${{ matrix.part }}/3
 
       - name: Upload the report, screenshots and logs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: e2e-report-${{ matrix.half }}
+          name: e2e-report-${{ matrix.part }}
           path: |
             app/test_screenshots/report.html
             app/test_screenshots/*.png
@@ -558,11 +560,11 @@ jobs:
           retention-days: 14
 
       - name: Record the commit the build is of
-        if: (github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min') && matrix.half == 1
+        if: github.ref == 'refs/heads/main' && matrix.part == 1
         run: scripts/ci_mtimes.sh --record target
 
       - name: Save the cargo build
-        if: (github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min') && matrix.half == 1
+        if: github.ref == 'refs/heads/main' && matrix.part == 1
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
