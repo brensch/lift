@@ -39,6 +39,7 @@ import 'package:schlift/screens/exercise_detail_screen.dart';
 import 'dart:ui' as ui;
 import 'package:schlift/widgets/heart_rate/heart_rate_chart.dart';
 import 'package:schlift/widgets/common/horizontal_shaker.dart';
+import 'package:schlift/logic/clock.dart';
 
 import 'support/scenario.dart';
 
@@ -53,7 +54,7 @@ Future<void> feedHeartRate(WidgetTester tester, {required int sinceMs}) async {
   );
   final workout = wp.workout;
   if (workout == null) return;
-  final nowMs = DateTime.now().millisecondsSinceEpoch;
+  final nowMs = Clock.nowMs();
   final startMs = workout.startedAtMs.toInt();
   final samples = <WorkoutHeartRatePoint>[];
   for (var t = math.max(sinceMs, startMs); t <= nowMs; t += 2000) {

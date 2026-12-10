@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
+import 'package:schlift/logic/clock.dart';
 
 import 'support/scenario.dart';
 
@@ -25,7 +26,7 @@ void main() {
 
   testWidgets('solo — play an entire workout to completion', (tester) async {
     final s = Scenario(binding, tester, 'solo_workout_full');
-    final username = 'e2e_full_${DateTime.now().millisecondsSinceEpoch}';
+    final username = 'e2e_full_${Clock.nowMs()}';
 
     await s.run(() async {
       await s.launch();

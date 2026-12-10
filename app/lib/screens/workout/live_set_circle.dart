@@ -17,6 +17,7 @@ import '../../theme/theme_spec.dart';
 import '../../widgets/common/weight_selector.dart';
 import 'section_workout.dart';
 import 'set_circle.dart';
+import '../../logic/clock.dart';
 
 class LiveSetCircle extends StatelessWidget {
   final SectionWorkout workout;
@@ -99,7 +100,7 @@ class LiveSetCircle extends StatelessWidget {
     ProposedSet set, {
     int? atMs,
   }) {
-    final at = atMs ?? DateTime.now().millisecondsSinceEpoch;
+    final at = atMs ?? Clock.nowMs();
     final done = w.doneFor(set.id);
     if (done != null) {
       return set.amrap ? wp.addRepToDoneSet(done.id) : wp.tapDoneSet(done.id);

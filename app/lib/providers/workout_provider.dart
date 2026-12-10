@@ -34,6 +34,7 @@ import '../logic/exercises.dart';
 import '../services/grpc_client.dart';
 import '../services/app_logger.dart';
 import '../theme/schlift_spec.dart';
+import '../logic/clock.dart';
 
 /// The workout under way and the home around it, as the core on this phone
 /// says they are. Every action is one call into the core (see
@@ -156,7 +157,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   final bool _sandbox;
   late final HealthSaves? _healthSaves;
 
-  int get _nowMs => DateTime.now().millisecondsSinceEpoch;
+  int get _nowMs => Clock.nowMs();
 
   void setSoundProvider(SoundProvider provider) {
     _soundProvider = provider;
@@ -192,7 +193,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       if (!_sandbox) unawaited(NotificationService.cancelRest());
     } else {
       final snapshot = _snapshot;
-      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      final nowMs = Clock.nowMs();
       if (!_sandbox &&
           snapshot != null &&
           stateAt(snapshot, nowMs) == WorkoutState.WORKOUT_STATE_RESTING) {
@@ -237,7 +238,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       unawaited(LiveStatus.cancel());
       return;
     }
-    final now = DateTime.now().millisecondsSinceEpoch;
+    final now = Clock.nowMs();
     final stage = stageOf(snapshot, now);
     final restEnd = snapshot?.restUntilMs.toInt() ?? 0;
     final resting =
@@ -434,7 +435,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       // A rest cut short (the next set started) takes its notification with
       // it. One that ran out leaves it be: off screen it is ringing now, and
       // on screen nothing is scheduled.
-      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      final nowMs = Clock.nowMs();
       if ((oldRestUntil ?? 0) > nowMs) {
         unawaited(NotificationService.cancelRest());
       }
@@ -635,7 +636,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     final w = _workout;
     final until = _askedUntil;
     if (_asked.isEmpty || w == null || until == null) return '';
-    if (w.liftingSetId.isNotEmpty || !DateTime.now().isBefore(until)) return '';
+    if (w.liftingSetId.isNotEmpty || !Clock.now().isBefore(until)) return '';
     return _asked;
   }
 
@@ -645,7 +646,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   void _keepInBanner(String setId) {
     _asked = setId;
-    _askedUntil = DateTime.now().add(oneLessWindow);
+    _askedUntil = Clock.now().add(oneLessWindow);
     _askedTimer?.cancel();
     _askedTimer = Timer(oneLessWindow, () {
       _endAsking();
@@ -694,7 +695,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       _workout != null && _workout!.endedAtMs == Int64.ZERO;
   bool get isWorkoutEnded =>
       _workout != null && _workout!.endedAtMs != Int64.ZERO;
-  DateTime get now => DateTime.now();
+  DateTime get now => Clock.now();
 
   /// The newest heart rate from the watch: told as each arrives, without
   /// rebuilding what listens to the whole workout.
@@ -1015,7 +1016,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// Begin a set: the workout is LIFTING it until its Done, the timer
   /// counting up from [startedAtMs], the tap (now when not given).
   Future<void> startSet(String proposedSetId, {int? startedAtMs}) async {
-    final at = startedAtMs ?? DateTime.now().millisecondsSinceEpoch;
+    final at = startedAtMs ?? Clock.nowMs();
     if (_workout == null) return;
     await _mutate(
       WorkoutMutation()
@@ -1033,7 +1034,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     double actualWeight, {
     int? completedAtMs,
   }) async {
-    final at = completedAtMs ?? DateTime.now().millisecondsSinceEpoch;
+    final at = completedAtMs ?? Clock.nowMs();
     if (_workout == null) return;
     await _mutate(
       WorkoutMutation()
@@ -1309,7 +1310,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     int? rating,
   }) async {
     if (_workout == null) return;
-    final at = endedAtMs ?? DateTime.now().millisecondsSinceEpoch;
+    final at = endedAtMs ?? Clock.nowMs();
     try {
       // Every sample heard is written before the end, which records them.
       await _saveHeartRate();

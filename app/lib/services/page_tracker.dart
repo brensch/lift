@@ -24,6 +24,7 @@ import 'package:uuid/uuid.dart';
 import '../gen/workout/v1/analytics.pb.dart';
 import 'app_logger.dart';
 import 'grpc_client.dart';
+import '../logic/clock.dart';
 
 class PageTracker with WidgetsBindingObserver {
   PageTracker._();
@@ -106,7 +107,7 @@ class PageTracker with WidgetsBindingObserver {
     _close();
     if (page == null || page.isEmpty) return;
     _page = page;
-    _enteredAt = DateTime.now();
+    _enteredAt = Clock.now();
     _onPage
       ..reset()
       ..start();

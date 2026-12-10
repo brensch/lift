@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
 import 'package:schlift/gen/copy.dart';
+import 'package:schlift/logic/clock.dart';
 
 import 'support/scenario.dart';
 
@@ -13,7 +14,7 @@ void main() {
 
   testWidgets('history + progress — populated views', (tester) async {
     final s = Scenario(binding, tester, 'history_graphs');
-    final username = 'hist_${DateTime.now().millisecondsSinceEpoch}';
+    final username = 'hist_${Clock.nowMs()}';
 
     await s.launch();
     await s.devLogin(username);

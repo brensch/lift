@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../gen/native/api/logs.dart' as native;
 import 'local_core.dart';
+import '../logic/clock.dart';
 
 enum LogLevel { debug, info, warn, error }
 
@@ -93,7 +94,7 @@ class AppLogger {
     Map<String, dynamic>? fields,
   ]) {
     final entry = LogEntry(
-      timestamp: DateTime.now(),
+      timestamp: Clock.now(),
       level: level,
       tag: tag,
       message: message,
@@ -229,7 +230,7 @@ class AppLogger {
   /// Every entry logged in the last [window], oldest first, one per line:
   /// what a bug report sends.
   Future<String> since(Duration window) async {
-    final cutoff = DateTime.now().subtract(window);
+    final cutoff = Clock.now().subtract(window);
     final recent = <LogEntry>[];
     var before = 0;
     while (true) {

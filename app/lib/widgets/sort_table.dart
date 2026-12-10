@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../gen/copy.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
+import '../logic/clock.dart';
 
 const _rowHeight = 40.0;
 const _headerHeight = 32.0;
@@ -37,7 +38,7 @@ typedef TrendPoint = ({DateTime at, double value});
 /// 4y.
 String agoText(DateTime d) {
   final a = copy.ago;
-  final since = DateTime.now().difference(d);
+  final since = Clock.now().difference(d);
   final days = since.inDays;
   String n(String s, int v) => s.replaceAll('{n}', '$v');
   if (days < 1) return n(a.hours, since.inHours.clamp(0, 23));

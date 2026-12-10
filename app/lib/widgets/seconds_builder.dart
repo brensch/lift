@@ -10,6 +10,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import '../logic/session_state.dart';
+import '../logic/clock.dart';
 
 class SecondsBuilder extends _TimedBuilder {
   /// The moments (unix ms) the clocks it shows count up from or down to.
@@ -70,7 +71,7 @@ class _TimedBuilderState extends State<_TimedBuilder> {
 
   @override
   Widget build(BuildContext context) {
-    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final nowMs = Clock.nowMs();
     _next?.cancel();
     _next = null;
     // Out of sight, nothing to keep up: TickerMode turning back on

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:schlift/gen/copy.dart';
 import 'package:schlift/theme/app_icons.dart';
+import 'package:schlift/logic/clock.dart';
 
 import 'support/scenario.dart';
 
@@ -19,7 +20,7 @@ void main() {
 
     await s.run(() async {
       await s.launch();
-      await s.devLogin('discard_${DateTime.now().millisecondsSinceEpoch}');
+      await s.devLogin('discard_${Clock.nowMs()}');
       await s.completeOnboarding();
 
       // Under way: a set done, then thrown away from the save page.

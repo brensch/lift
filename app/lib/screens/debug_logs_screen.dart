@@ -13,6 +13,7 @@ import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
 import 'open_loaded.dart';
+import '../logic/clock.dart';
 
 /// The app's log, newest first, by day: what happened and when, to the
 /// second. Pick a level, search, or tap a tag to see only it; tap an entry
@@ -299,7 +300,7 @@ class _DebugLogsScreenState extends State<DebugLogsScreen> {
 
 /// "Today", "Yesterday", or "Nov 3" ("Nov 3, 2025" in another year).
 String _dayLabel(DateTime d) {
-  return switch (calendarDaysBetween(d, DateTime.now())) {
+  return switch (calendarDaysBetween(d, Clock.now())) {
     0 => 'Today',
     1 => 'Yesterday',
     _ => dayDate(d),

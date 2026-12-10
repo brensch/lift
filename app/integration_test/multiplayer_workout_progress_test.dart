@@ -5,6 +5,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
+import 'package:schlift/logic/clock.dart';
 
 import 'support/scenario.dart';
 
@@ -15,7 +16,7 @@ void main() {
     'multiplayer — a peer joining mid-workout shows on the workout screen',
     (tester) async {
       final s = Scenario(binding, tester, 'multiplayer_workout_progress');
-      final stamp = DateTime.now().millisecondsSinceEpoch;
+      final stamp = Clock.nowMs();
       final username = 'lifter_$stamp';
 
       await s.run(() async {

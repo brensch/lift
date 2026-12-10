@@ -17,6 +17,7 @@ import '../../screens/workout/live_set_circle.dart';
 import '../../screens/workout/section_workout.dart';
 import '../../screens/workout/set_circle.dart';
 import '../../theme/theme_spec.dart';
+import '../../logic/clock.dart';
 
 class QuickQuestion extends StatelessWidget {
   final String setId;
@@ -109,7 +110,7 @@ class _Countdown extends StatelessWidget {
     final end = until;
     if (end == null) return child;
     final total = WorkoutProvider.oneLessWindow.inMilliseconds;
-    final left = end.difference(DateTime.now()).inMilliseconds.clamp(0, total);
+    final left = end.difference(Clock.now()).inMilliseconds.clamp(0, total);
     // Just outside the circle's edge, as thick as the up-next ring: drawn
     // over its surroundings, so it takes no room and nothing moves.
     const width = SetCircle.outlineNext;

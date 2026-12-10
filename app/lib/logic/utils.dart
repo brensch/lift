@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:passkeys/exceptions.dart';
 import '../gen/copy.dart';
+import 'clock.dart';
 
 String formatPlatformError(PlatformException error) {
   final message = error.message?.trim();
@@ -114,7 +115,7 @@ String shortDate(DateTime d) => '${_months[d.month - 1]} ${d.day}';
 
 /// "Oct 3", or "Oct 3, 2024" outside this year.
 String dayDate(DateTime d) =>
-    d.year == DateTime.now().year ? shortDate(d) : '${shortDate(d)}, ${d.year}';
+    d.year == Clock.now().year ? shortDate(d) : '${shortDate(d)}, ${d.year}';
 
 /// "2026/12/09": a day in figures, as a list of sessions dates its rows.
 String numericDate(DateTime d) =>
@@ -162,7 +163,7 @@ const chartWindows = <({String label, int? days})>[
 /// The span a chart covers for `window` (an index into [chartWindows]):
 /// that long before now, or for all time from `first`. Never under a day.
 ({DateTime from, DateTime to}) chartSpan(int window, DateTime? first) {
-  final to = DateTime.now();
+  final to = Clock.now();
   final days = chartWindows[window].days;
   var from = days != null ? to.subtract(Duration(days: days)) : (first ?? to);
   if (to.difference(from) < const Duration(days: 1)) {
@@ -182,7 +183,7 @@ Duration retryDelay(int failures) {
 /// A day as History says it: today, yesterday, so many days ago, last
 /// week, or the date.
 String relativeDay(DateTime d) {
-  final days = calendarDaysBetween(d, DateTime.now());
+  final days = calendarDaysBetween(d, Clock.now());
   final h = copy.history;
   if (days == 0) return h.today;
   if (days == 1) return h.yesterday;

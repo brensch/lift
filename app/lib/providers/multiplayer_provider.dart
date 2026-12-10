@@ -15,6 +15,7 @@ import '../services/app_logger.dart';
 import '../services/error_modal_service.dart';
 import '../services/multiplayer_service.dart';
 import '../theme/schlift_spec.dart';
+import '../logic/clock.dart';
 
 /// The caller's multiplayer session and the requests to join them.
 ///
@@ -70,7 +71,7 @@ class MultiplayerProvider extends ChangeNotifier {
   /// Show those of [requests] that can still be answered, until the first
   /// of them can't.
   void _showRequests(List<JoinRequest> requests) {
-    final now = DateTime.now().millisecondsSinceEpoch;
+    final now = Clock.nowMs();
     final since = now - _requestsLast.inMilliseconds;
     requests = requests.where((r) => r.createdAtMs.toInt() >= since).toList();
     final changed =
@@ -150,10 +151,10 @@ class MultiplayerProvider extends ChangeNotifier {
 
   /// Whether a request sent to [partnerUserId] is still waiting on them.
   bool isAskPending(String partnerUserId) =>
-      _askedUntil[partnerUserId]?.isAfter(DateTime.now()) ?? false;
+      _askedUntil[partnerUserId]?.isAfter(Clock.now()) ?? false;
 
   void _markAsked(String partnerUserId) {
-    _askedUntil[partnerUserId] = DateTime.now().add(_requestLifetime);
+    _askedUntil[partnerUserId] = Clock.now().add(_requestLifetime);
     _askExpiries[partnerUserId]?.cancel();
     _askExpiries[partnerUserId] = Timer(_requestLifetime, () {
       _askedUntil.remove(partnerUserId);

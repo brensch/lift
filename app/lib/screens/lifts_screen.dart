@@ -17,6 +17,7 @@ import '../widgets/sort_table.dart';
 import 'exercise_detail_screen.dart';
 import 'reload_on_account_change.dart';
 import 'open_loaded.dart';
+import '../logic/clock.dart';
 
 /// Open Lifts loaded ([openLoaded]).
 Future<void> openLifts(BuildContext context) => openLoaded(
@@ -49,7 +50,7 @@ class _LiftsScreenState extends State<LiftsScreen> with ReloadOnAccountChange {
   List<_ExerciseProgress> _windowed(List<_ExerciseProgress> all) {
     final days = chartWindows[_windowIdx].days;
     if (days == null) return all;
-    final cutoff = DateTime.now().subtract(Duration(days: days));
+    final cutoff = Clock.now().subtract(Duration(days: days));
     final out = <_ExerciseProgress>[];
     for (final s in all) {
       final pts = s.points.where((p) => p.date.isAfter(cutoff)).toList();

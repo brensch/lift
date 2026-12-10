@@ -12,6 +12,7 @@ import '../../providers/body_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/theme_spec.dart';
+import '../../logic/clock.dart';
 
 /// Ask for a body weight and enter it into the account, at the time Save
 /// was tapped. Says so when it couldn't be kept.
@@ -78,7 +79,7 @@ class _BodyWeightSheetState extends State<_BodyWeightSheet> {
 
   Future<void> _save() async {
     // The tap's time is when it was weighed.
-    final atMs = DateTime.now().millisecondsSinceEpoch;
+    final atMs = Clock.nowMs();
     final raw = parseDisplayWeight(_controller.text);
     if (raw == null || raw <= 0) {
       Navigator.pop(context);

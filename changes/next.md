@@ -1,0 +1,1 @@
+- Behind the scenes, every part of the app now reads the time from one clock, so a workout's timers and dates always agree.

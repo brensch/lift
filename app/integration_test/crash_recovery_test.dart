@@ -6,6 +6,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:schlift/screens/workout/workout_screen.dart';
+import 'package:schlift/logic/clock.dart';
 
 import 'support/scenario.dart';
 
@@ -14,7 +15,7 @@ void main() {
 
   testWidgets('workout — survives a cold restart mid-session', (tester) async {
     final s = Scenario(binding, tester, 'crash_recovery');
-    final username = 'crash_${DateTime.now().millisecondsSinceEpoch}';
+    final username = 'crash_${Clock.nowMs()}';
 
     await s.run(() async {
       await s.launch();

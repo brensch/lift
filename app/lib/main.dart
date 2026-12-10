@@ -77,6 +77,7 @@ import 'widgets/exit_guard.dart';
 import 'widgets/main_layout.dart';
 import 'widgets/recovery_alert_banner.dart';
 import 'widgets/session_expired_banner.dart';
+import 'logic/clock.dart';
 
 // Configure server address. Debug builds default to localhost, but can be
 // overridden with --dart-define=SERVER_HOST=... and --dart-define=SERVER_PORT=...
@@ -442,9 +443,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
             _route(
               path: '/workout/save',
               builder: (_, state) => SaveWorkoutPage(
-                endedAtMs:
-                    loadedAs<int>(state) ??
-                    DateTime.now().millisecondsSinceEpoch,
+                endedAtMs: loadedAs<int>(state) ?? Clock.nowMs(),
               ),
             ),
             _route(

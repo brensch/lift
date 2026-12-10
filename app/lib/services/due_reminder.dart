@@ -11,6 +11,7 @@ import '../gen/workout/v1/workout.pb.dart';
 import '../logic/next_due.dart';
 import 'app_logger.dart';
 import 'notification_service.dart';
+import '../logic/clock.dart';
 
 class DueReminder {
   static const _key = 'due_reminders';
@@ -57,7 +58,7 @@ class DueReminder {
     final id = home.suggestedTemplateId;
     final template = home.templates.where((t) => t.id == id).firstOrNull;
     final dueAtMs = home.suggestionReason.dueAtMs.toInt();
-    final none = template == null || dueNow(dueAtMs, DateTime.now());
+    final none = template == null || dueNow(dueAtMs, Clock.now());
     final want = none
         ? ''
         : '${template.name}@${reminderAt(dueAtMs).millisecondsSinceEpoch}';

@@ -42,6 +42,7 @@ import '../../widgets/next_workout.dart';
 import '../schedule_screen.dart';
 import '../../widgets/template_row.dart';
 import '../../theme/app_icons.dart';
+import '../../logic/clock.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -67,7 +68,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _atMidnight() {
-    final now = DateTime.now();
+    final now = Clock.now();
     final next = DateTime(now.year, now.month, now.day + 1);
     _midnight = Timer(next.difference(now), () {
       if (!mounted) return;
@@ -263,7 +264,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   laterDueAtMs: [
                     for (final u in home.upcoming.skip(1)) u.dueAtMs.toInt(),
                   ],
-                  now: DateTime.now(),
+                  now: Clock.now(),
                 ),
               ),
             TutorialTarget(

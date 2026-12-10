@@ -16,6 +16,7 @@ import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
 import 'body_screen.dart' show measureValueText;
+import '../logic/clock.dart';
 
 /// Open the Record page: what it shows, Body has read already.
 Future<void> openBodyRecord(BuildContext context) =>
@@ -124,7 +125,7 @@ class _BodyRecordScreenState extends State<BodyRecordScreen> {
 
   Future<void> _save() async {
     // The tap's time is when it was measured.
-    final atMs = DateTime.now().millisecondsSinceEpoch;
+    final atMs = Clock.nowMs();
     final entered = _entered();
     if (entered == null) return;
     final unit = context.read<SettingsProvider>().weightUnit;

@@ -12,6 +12,7 @@ import '../../theme/theme_spec.dart';
 import 'legend.dart';
 import 'models.dart';
 import 'zone_summary.dart';
+import '../../logic/clock.dart';
 
 /// The zones as last read: a chart draws them from its first frame, and
 /// has them again when Health answers.
@@ -165,14 +166,14 @@ class _HeartRateChartState extends State<HeartRateChart> {
     if (!mounted) {
       _uiHeartRateSamples = widget.heartRateSamples;
       _uiCompletedSets = widget.completedSets;
-      _uiNow = widget.followLiveClock ? DateTime.now() : widget.now;
+      _uiNow = widget.followLiveClock ? Clock.now() : widget.now;
       _uiStateSnapshot = widget.stateSnapshot;
       return;
     }
     setState(() {
       _uiHeartRateSamples = widget.heartRateSamples;
       _uiCompletedSets = widget.completedSets;
-      _uiNow = widget.followLiveClock ? DateTime.now() : widget.now;
+      _uiNow = widget.followLiveClock ? Clock.now() : widget.now;
       _uiStateSnapshot = widget.stateSnapshot;
     });
   }
@@ -203,7 +204,7 @@ class _HeartRateChartState extends State<HeartRateChart> {
     final colorScheme = Theme.of(context).colorScheme;
     final heartRateSamples = _uiHeartRateSamples;
     final startMs = widget.workoutStartedAtMs.toInt();
-    final localNow = DateTime.now();
+    final localNow = Clock.now();
     final effectiveNow = widget.followLiveClock
         ? (_uiNow.isAfter(localNow) ? _uiNow : localNow)
         : _uiNow;

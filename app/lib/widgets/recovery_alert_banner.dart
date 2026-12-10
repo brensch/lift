@@ -15,6 +15,7 @@ import '../providers/auth_provider.dart';
 import '../services/app_logger.dart';
 import '../services/auth_service.dart';
 import '../theme/theme_spec.dart';
+import '../logic/clock.dart';
 
 class RecoveryAlertBanner extends StatefulWidget {
   final Widget child;
@@ -70,7 +71,7 @@ class _RecoveryAlertBannerState extends State<RecoveryAlertBanner>
   Future<void> _ask() async {
     if (!_signedIn) return;
     final asked = _askedAt;
-    final now = DateTime.now();
+    final now = Clock.now();
     if (asked != null && now.difference(asked) < _askEvery) return;
     _askedAt = now;
     try {

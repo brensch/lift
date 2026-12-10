@@ -6,6 +6,7 @@
 import 'package:schlift/gen/copy.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:schlift/logic/clock.dart';
 
 import 'support/scenario.dart';
 
@@ -19,7 +20,7 @@ void main() {
 
     await s.run(() async {
       await s.launch();
-      await s.devLogin('e2e_finish_${DateTime.now().millisecondsSinceEpoch}');
+      await s.devLogin('e2e_finish_${Clock.nowMs()}');
       await s.completeOnboarding();
 
       // Home → live workout; a tap starts the first set (a calibration

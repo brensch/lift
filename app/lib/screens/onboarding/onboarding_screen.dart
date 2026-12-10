@@ -36,6 +36,7 @@ import 'steps/unit_step.dart';
 import 'steps/weight_step.dart';
 import 'widgets/profile_marker_widgets.dart'
     show emojiWindowSize, shuffledEmojiWindow, withSelectedVisible;
+import '../../logic/clock.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -196,7 +197,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Future<void> _finish() async {
     if (_isSaving) return;
     // The tap's time: when the body weight entered was weighed.
-    final tappedAtMs = DateTime.now().millisecondsSinceEpoch;
+    final tappedAtMs = Clock.nowMs();
     setState(() => _isSaving = true);
     try {
       // The core records the starting weights and the chosen templates:

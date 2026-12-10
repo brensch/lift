@@ -10,6 +10,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'clock.dart';
 
 class WorkoutTimers extends ChangeNotifier {
   WorkoutTimers._();
@@ -35,7 +36,7 @@ class WorkoutTimers extends ChangeNotifier {
   void _scheduleTick() {
     _tick?.cancel();
     _tick = null;
-    final now = DateTime.now();
+    final now = Clock.now();
     final waits = <int>[
       if (stopwatchRunning) 1000 - stopwatchAt(now).inMilliseconds % 1000,
       // The countdown shows its seconds rounded up: it turns over as what
@@ -63,7 +64,7 @@ class WorkoutTimers extends ChangeNotifier {
           : now.difference(_stopwatchFrom!));
 
   void toggleStopwatch() {
-    final now = DateTime.now();
+    final now = Clock.now();
     if (_stopwatchFrom == null) {
       _stopwatchFrom = now;
     } else {
@@ -108,7 +109,7 @@ class WorkoutTimers extends ChangeNotifier {
   }
 
   void toggleCountdown() {
-    final now = DateTime.now();
+    final now = Clock.now();
     if (_countdownEnds != null) {
       _countdownLeftPaused = countdownLeft(now);
       _stopCountdown();

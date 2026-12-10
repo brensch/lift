@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
 import 'package:fixnum/fixnum.dart';
+import 'package:schlift/logic/clock.dart';
 import 'support/scenario.dart';
 
 void main() {
@@ -19,7 +20,7 @@ void main() {
     tester,
   ) async {
     final s = Scenario(binding, tester, 'workout_home_after_finish');
-    final username = 'after_${DateTime.now().millisecondsSinceEpoch}';
+    final username = 'after_${Clock.nowMs()}';
 
     await s.run(() async {
       await s.launch();

@@ -9,6 +9,7 @@ import '../../gen/workout/v1/group.pb.dart';
 import '../../gen/workout/v1/workout.pb.dart';
 import '../../logic/session_state.dart';
 import '../../providers/workout_provider.dart';
+import '../../logic/clock.dart';
 
 class SectionWorkout {
   final List<CompletedSet> completedSets;
@@ -73,7 +74,7 @@ class SectionWorkout {
   /// A session partner's workout, to look at.
   factory SectionWorkout.of(ParticipantStatus p) {
     final snapshot = p.hasStateSnapshot() ? p.stateSnapshot : null;
-    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final nowMs = Clock.nowMs();
     return SectionWorkout(
       completedSets: p.completedSets,
       liftingSetId: p.hasActiveWorkout() ? p.activeWorkout.liftingSetId : '',
