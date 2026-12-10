@@ -3,10 +3,14 @@
 /// back to the built-in rules — and the assistants allowed to set it.
 library;
 
+import 'dart:io';
+
 import 'package:fixnum/fixnum.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../gen/copy.dart';
 import '../gen/workout/v1/assistant.pb.dart';
@@ -196,6 +200,41 @@ class _ProgramScreenState extends State<ProgramScreen> {
     );
   }
 
+  /// The programme in use, as a header: Current, its name under it, and
+  /// a way to send its document on. It opens nothing; the rows under it
+  /// are its parts.
+  Widget _currentRow(GetProgramResponse program) {
+    final s = program.summary;
+    return FlatRow(
+      icon: AppIcons.maths,
+      label: copy.program.currentHeading,
+      subtitle: s.name.isEmpty ? copy.program.authorBuiltin : s.name,
+      trailing: IconButton(
+        key: const ValueKey('program-export'),
+        icon: const Icon(AppIcons.export),
+        tooltip: copy.program.export,
+        onPressed: () => _export(program.programJson),
+      ),
+    );
+  }
+
+  /// The programme's document, as a file to the share sheet.
+  Future<void> _export(String json) async {
+    final box = context.findRenderObject() as RenderBox?;
+    final file = File(
+      '${(await getTemporaryDirectory()).path}/schlift-programme.json',
+    );
+    await file.writeAsString(json);
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(file.path, mimeType: 'application/json')],
+        sharePositionOrigin: box == null
+            ? null
+            : box.localToGlobal(Offset.zero) & box.size,
+      ),
+    );
+  }
+
   Widget _grantRow(AssistantGrant g) {
     final t = copy.program;
     return FlatRow(
@@ -235,11 +274,7 @@ class _ProgramScreenState extends State<ProgramScreen> {
           : ListView(
               children: [
                 const LetAiDoIt(),
-                _summaryRow(
-                  program.summary,
-                  icon: AppIcons.maths,
-                  current: true,
-                ),
+                _currentRow(program),
                 FlatRow(
                   icon: AppIcons.progress,
                   label: copy.rules.programRow,

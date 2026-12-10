@@ -1232,6 +1232,10 @@ program:
   set_by: "Set by {author}"
   set_on: "on {date}"
   builtin: The built-in rules
+  # The first row: the programme in use, its name under it, and the button
+  # that shares its document.
+  current_heading: Current
+  export: Export
   author_app: you, in the app
   author_builtin: Schlift
   history_heading: Earlier programmes
