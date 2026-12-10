@@ -29,7 +29,7 @@ void main() {
       await s.startWorkoutFromHome();
       await s.liftSet();
       expect(s.questionShowing, isFalse, reason: 'the question is answered');
-      await s.settle(seconds: 2);
+      await s.quiet();
       await s.shot('One set logged, mid-workout');
 
       // End the workout on the save page (the link under the list).

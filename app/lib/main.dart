@@ -78,6 +78,7 @@ import 'widgets/main_layout.dart';
 import 'widgets/recovery_alert_banner.dart';
 import 'widgets/session_expired_banner.dart';
 import 'logic/clock.dart';
+import 'logic/busy.dart';
 
 // Configure server address. Debug builds default to localhost, but can be
 // overridden with --dart-define=SERVER_HOST=... and --dart-define=SERVER_PORT=...
@@ -366,7 +367,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
       navigatorKey: ErrorModalService.rootNavigatorKey,
       // Page-view tracking. Each navigator needs its own observer; routes
       // added below are picked up with no further code.
-      observers: [PageTrackObserver()],
+      observers: [PageTrackObserver(), RouteMotion()],
       refreshListenable: Listenable.merge([
         _authProvider,
         _workoutProvider.onboarded,
@@ -419,7 +420,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
           builder: (_, __) => const OnboardingScreen(),
         ),
         ShellRoute(
-          observers: [PageTrackObserver()],
+          observers: [PageTrackObserver(), RouteMotion()],
           // The banner here, not in MainLayout: the tutorial's sandbox
           // layout has no session to lose.
           pageBuilder: (context, state, child) => _page(

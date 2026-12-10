@@ -117,6 +117,23 @@ testWidgets('solo — new user is routed to onboarding', (tester) async {
 });
 ```
 
+### Waiting, never sleeping
+
+A scenario never waits for a while. Each action waits for its target to be
+there and tappable, then for the app to go **quiet**: no call into the core
+or to the server, no page being read before it opens, no route moving
+(`Busy` and `RouteMotion` in `app/lib/logic/busy.dart`, counted in
+`LocalCore.call`, the gRPC client and `openLoaded`). A check polls for what
+it expects (`until`, `eventually`, `mustSee`). A timeout only bounds how
+long a failure takes to say so. Time a scenario needs to pass, a set's
+lifting or a rest, is run on with `Clock.advance` (`app/lib/logic/clock.dart`)
+rather than waited out. `scripts/check_e2e_waits.sh` (part of `make
+lint-check`) fails on a timed pump, a delay or a sleep in
+`app/integration_test/`.
+
+So the suite runs in about a minute, every scenario at once, one per core:
+CI builds and runs it in a single job.
+
 Key `Scenario` methods:
 
 | Method | Purpose |
@@ -126,10 +143,12 @@ Key `Scenario` methods:
 | `completeOnboarding()` | Walk onboarding with the defaults, skip the tutorial, land on home. No-op for a returning user. |
 | `skipTutorial()` | Dismiss the first-run walkthrough if it is showing. |
 | `startWorkoutFromHome()` | Tap START and wait for the bar's Done. |
-| `liftSet(missed:, rungAnswer:)` | Start the up-next set on its circle, finish it, tap off missed reps. A full calibration rung's question is answered `rungAnswer` (0–1 by default: the ramp ends); missed reps on a rung are tapped on the dialog's circle, then OK. |
+| `liftSet(missed:, rungAnswer:, liftFor:)` | Start the up-next set on its circle, run the clock on `liftFor` (30 s), finish it, tap off missed reps. A full calibration rung's question is answered `rungAnswer` (0–1 by default: the ramp ends); missed reps on a rung are tapped on the dialog's circle, then OK. |
 | `startWorkoutInApp` / `finishWorkoutInApp` / `doWorkoutInApp` | A workout through the app's own account (overrides set, every working set done, ended). |
 | `endWorkoutAndWaitForSummary()` | End workout → confirm dialog → "Session snapshot". |
-| `tap(finder)` / `tapText(label)` | Scroll into view, then tap. |
+| `tap(finder)` / `tapText(label)` | Wait for it, scroll it into view, tap it, wait for the app to go quiet. |
+| `quiet()` | Until the app has nothing in hand and nothing moving. |
+| `until(ok, what)` / `eventually(ok)` | Poll a condition each frame (sync or async): `until` fails naming `what`, `eventually` says whether it came. |
 | `typeInto(field, text)` | Focus and enter text. |
 | `waitForText(text)` / `mustSee(text)` | Poll until text appears (backend round-trips are async); `mustSee` throws with what *was* on screen. |
 | `waitForSessionOf(n)` / `waitForSolo()` | Poll the header's multiplayer badge: `n` people, or no count at all. |

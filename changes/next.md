@@ -1,1 +1,2 @@
 - Behind the scenes, every part of the app now reads the time from one clock, so a workout's timers and dates always agree.
+- Behind the scenes, the app's automated tests now run in about a minute instead of ten, so fixes reach you sooner.

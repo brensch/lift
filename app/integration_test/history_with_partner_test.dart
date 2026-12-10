@@ -39,11 +39,10 @@ void main() {
     );
     final sessionId = s.accountSync.session.sessionId;
     await s.startWorkoutInApp('Squat day', [MapEntry('squat', 45.0)]);
-    var recorded = false;
-    for (var i = 0; i < 20 && !recorded; i++) {
-      recorded = s.workout.workout?.sessionId == sessionId;
-      if (!recorded) await s.settle(seconds: 1);
-    }
+    final recorded = await s.eventually(
+      () => s.workout.workout?.sessionId == sessionId,
+      seconds: 20,
+    );
     expect(
       recorded,
       isTrue,

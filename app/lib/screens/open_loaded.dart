@@ -6,6 +6,7 @@ library;
 
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import '../logic/busy.dart';
 
 /// Read [read], then open [path] with it as the route's `extra` (the
 /// page's `loaded`). If it can't be read the page opens without it and
@@ -17,7 +18,7 @@ Future<T?> openLoaded<T>(
 ) async {
   Object? loaded;
   try {
-    loaded = await read();
+    loaded = await Busy.during(read());
   } catch (e) {
     debugPrint('Reading $path before opening it failed: $e');
   }

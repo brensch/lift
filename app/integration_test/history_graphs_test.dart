@@ -34,13 +34,13 @@ void main() {
     // Progress (graphs).
     await s.openMenu();
     await s.tapText(copy.menu.lifts);
-    await s.settle(seconds: 4);
+    await s.quiet();
     await s.shot('Lifts screen', note: 'Every lift, one row each.');
 
     // History.
     await s.openMenu();
     await s.tapText('History');
-    await s.settle(seconds: 3);
+    await s.quiet();
     await s.shot('History screen', note: 'Past workouts list.');
 
     await s.report();

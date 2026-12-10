@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
 import 'support/scenario.dart';
+import 'support/quiet.dart';
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -12,8 +13,9 @@ void main() {
   testWidgets('app launches to the login screen', (tester) async {
     await pumpApp(binding, tester);
     var seen = false;
-    for (var i = 0; i < 30 && !seen; i++) {
-      await tester.pump(const Duration(milliseconds: 500));
+    final waited = Stopwatch()..start();
+    while (!seen && waited.elapsed.inSeconds < 15) {
+      await tester.pump(frame);
       seen = find.text('Dev Login').evaluate().isNotEmpty;
     }
     await screenshot('smoke_00_login');

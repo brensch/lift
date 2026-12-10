@@ -18,9 +18,9 @@ void main() {
 
     // Settings is the cog at the foot of the menu.
     await s.openMenu();
-    await s.settle(seconds: 1);
+    await s.quiet();
     await s.tap(find.byIcon(AppIcons.settings));
-    await s.settle(seconds: 2);
+    await s.quiet();
     await s.shot('Settings — debug tiles (U5)');
     await s.report();
   });

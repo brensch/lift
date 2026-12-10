@@ -10,6 +10,7 @@ import '../gen/workout/v1/auth.pbgrpc.dart';
 import '../gen/workout/v1/analytics.pbgrpc.dart';
 import '../gen/workout/v1/assistant.pbgrpc.dart';
 import 'app_logger.dart';
+import '../logic/busy.dart';
 
 class AuthInterceptor extends ClientInterceptor {
   String? _token;
@@ -131,6 +132,8 @@ class LoggingInterceptor extends ClientInterceptor {
     }
 
     final response = invoker(method, request, options);
+    // Counted while it runs: a scenario waits for none (Busy.idle).
+    Busy.track(response);
 
     // Attach completion logging.
     unawaited(

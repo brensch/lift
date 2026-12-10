@@ -62,11 +62,10 @@ void main() {
         // as the app holds it, since the server holds a workout's events
         // until it ends.
         GetWorkoutResponse? myWorkout;
-        for (var i = 0; i < 10; i++) {
+        await s.eventually(() async {
           myWorkout = await s.appWorkoutDetail();
-          if (myWorkout?.workout.sessionId.isNotEmpty ?? false) break;
-          await s.settle(seconds: 1);
-        }
+          return myWorkout?.workout.sessionId.isNotEmpty ?? false;
+        }, seconds: 10);
         s.note(
           'App user workout session',
           detail: 'session=${myWorkout?.workout.sessionId ?? "?"}',

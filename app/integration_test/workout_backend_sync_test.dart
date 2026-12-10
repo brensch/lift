@@ -28,7 +28,7 @@ void main() {
       final workoutId = s.workout.workout?.id;
       expect(workoutId, isNotNull, reason: 'a workout is under way');
       await s.liftSet();
-      await s.settle(seconds: 3);
+      await s.quiet();
       await s.shot('Set completed in the UI');
 
       // The server writes a workout when it ends: then cross-check against
