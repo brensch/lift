@@ -165,15 +165,17 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
 
     // Every session and every note, on a page of their own: a line over
     // it as under it, set apart from what comes before.
-    // Held at the bottom of the page, whatever is above it.
-    final log = SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-        child: OutlinedButton(
+    // Under the records: a button its own size, at the left.
+    final log = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: OutlinedButton.icon(
           key: const Key('exercise-log'),
           onPressed: () => openExerciseLog(context, widget.exercise),
-          child: Text(copy.exerciseLog.row),
+          iconAlignment: IconAlignment.end,
+          icon: const Icon(AppIcons.forward),
+          label: Text(copy.exerciseLog.row),
         ),
       ),
     );
@@ -201,7 +203,6 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
         ],
       ),
       body: body,
-      bottomNavigationBar: _isLoading ? null : log,
     );
 
     if (_isLoading) {
@@ -216,6 +217,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
         Column(
           children: [
             Expanded(child: empty),
+            log,
             ...about,
           ],
         ),
@@ -439,7 +441,8 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
           unit: unit,
         ),
       ],
-      // What it trains and how to do it, under the numbers; its log is held at the bottom.
+      log,
+      // What it trains and how to do it, under the numbers.
       ...about,
     ];
 
