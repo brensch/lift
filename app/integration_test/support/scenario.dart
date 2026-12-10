@@ -19,6 +19,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:provider/provider.dart';
 import 'package:schlift/gen/copy.dart';
 import 'package:schlift/logic/clock.dart';
+import 'package:schlift/tutorial/tutorial_seen.dart';
 import 'package:schlift/main.dart';
 import 'package:schlift/providers/sound_provider.dart';
 import 'package:schlift/providers/workout_provider.dart';
@@ -343,7 +344,12 @@ class Scenario {
 
   /// One line in the log per action, so it says how far a scenario got even
   /// when the app dies before the step log is printed.
-  void _progress(String what) => debugPrint('E2E> $name: $what');
+  void _progress(String what) => debugPrint(
+    'E2E> ${(_clock.elapsedMilliseconds / 1000).toStringAsFixed(1)}s $name: $what',
+  );
+
+  /// Since the scenario began: each progress line says when it came.
+  final Stopwatch _clock = Stopwatch()..start();
 
   Future<void> tap(Finder f, {String? shot}) async {
     // Said once, up front: a finder printed later lists what it last
@@ -481,6 +487,18 @@ class Scenario {
           setOffered,
       'the app past the login',
     );
+  }
+
+  /// Sign the app in as [username], already set up: the account is
+  /// onboarded through the API (onboarding's defaults) and its walkthrough
+  /// marked seen on this device, so the app lands on home. Scenarios that
+  /// aren't testing onboarding start here; walking it takes a dozen taps.
+  Future<void> signIn(String username) async {
+    final peer = await api.login(username);
+    await peer.onboard();
+    await TutorialSeen.checkAndMark(peer.userId);
+    await devLogin(username);
+    await mustSee(homeStart, seconds: 15);
   }
 
   /// Walk the whole onboarding flow (marker → unit → strength → bodyweight → bot →

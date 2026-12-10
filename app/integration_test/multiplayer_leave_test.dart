@@ -23,8 +23,7 @@ void main() {
     final username = 'host_$stamp';
 
     await s.launch();
-    await s.devLogin(username);
-    await s.completeOnboarding();
+    await s.signIn(username);
 
     // Same user over the API, to read the invite token and later leave.
     final host = await s.api.login(username);

@@ -23,8 +23,7 @@ void main() {
 
     await s.run(() async {
       await s.launch();
-      await s.devLogin('e2e_workout_${Clock.nowMs()}');
-      await s.completeOnboarding();
+      await s.signIn('e2e_workout_${Clock.nowMs()}');
       await s.shot(
         'Home — proposed workout',
         note: 'StrongLifts A: Squat / Row / Bench, the plan from the core.',

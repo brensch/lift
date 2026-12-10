@@ -20,8 +20,7 @@ void main() {
     final username = 'alice_$stamp';
 
     await s.launch();
-    await s.devLogin(username);
-    await s.completeOnboarding();
+    await s.signIn(username);
     await s.shot(
       'Home — solo',
       note: 'The app user is on home, not yet in a session.',

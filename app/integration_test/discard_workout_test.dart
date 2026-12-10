@@ -20,8 +20,7 @@ void main() {
 
     await s.run(() async {
       await s.launch();
-      await s.devLogin('discard_${Clock.nowMs()}');
-      await s.completeOnboarding();
+      await s.signIn('discard_${Clock.nowMs()}');
 
       // Under way: a set done, then thrown away from the save page.
       await s.startWorkoutFromHome();

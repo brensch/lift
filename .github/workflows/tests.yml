@@ -21,6 +21,10 @@ env:
   # formats the code has to be the version that checks it. Bump this together
   # with the local SDK, and re-run `scripts/lint.sh fmt dart` when you do.
   FLUTTER_VERSION: "3.50.1"
+  # Debug builds without debug info: nobody steps through CI's binaries, and
+  # it is a good part of compiling and linking them (and of their caches).
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
 
 jobs:
   # Store text is committed: release-notes/<version>.md (read by
@@ -154,6 +158,12 @@ jobs:
         with:
           prefix-key: rust-dev
           save-if: ${{ github.ref == 'refs/heads/main' }}
+          # This repo's own crates too: with scripts/ci_mtimes.sh only what
+          # changed since the cached build rebuilds.
+          cache-workspace-crates: true
+
+      - name: Reuse what the cached build has of this commit
+        run: scripts/ci_mtimes.sh target
 
       - name: Format check (cargo fmt) and lint (clippy, deny warnings)
         run: scripts/lint.sh check rust
@@ -165,6 +175,10 @@ jobs:
       # nothing else does, such as the demo seed; keep it building.
       - name: Check the test-auth build
         run: cargo check --bin schlift --features test-auth
+
+      - name: Record the commit the cache is built at
+        if: github.ref == 'refs/heads/main'
+        run: scripts/ci_mtimes.sh --record target
 
   # Clients running the phone's core sign up with passkeys, train and sync
   # against a real server; every account must match the server's copy and
@@ -182,7 +196,9 @@ jobs:
           - profile: smoke
             args: ""
           - profile: long
-            args: "--clients 24"
+            # A year of history each, on a short clock: two-minute holds
+            # are for make loadtest.
+            args: "--clients 24 --ramp 10 --seconds 30"
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -200,15 +216,31 @@ jobs:
       - name: Cache cargo (release profile)
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
-          prefix-key: rust-release
+          prefix-key: rust-ci
           save-if: ${{ github.ref == 'refs/heads/main' }}
+          # This repo's own crates too: with scripts/ci_mtimes.sh only what
+          # changed since the cached build rebuilds.
+          cache-workspace-crates: true
 
+      - name: Reuse what the cached build has of this commit
+        run: scripts/ci_mtimes.sh target
+
+      # The ci profile: optimised enough to push, quicker to build than
+      # release (Cargo.toml). One build: two would unify features
+      # differently and rebuild shared crates.
+      - name: Build the server and the load test
+        run: cargo build --profile ci -p schlift -p schlift-load --bin schlift --bin schlift-load
+
+      # A write outside a workout is placed once it is quiet: 90 s in
+      # production, which a restore would sit out; a second here.
       - name: Load test (${{ matrix.profile }}, correctness)
-        run: |
-          # One build: two would unify features differently and rebuild
-          # shared crates (~1.5 min).
-          cargo build --release -p schlift -p schlift-load --bin schlift --bin schlift-load
-          ./target/release/schlift-load --profile ${{ matrix.profile }} ${{ matrix.args }}
+        env:
+          LEDGER_QUIET_MS: "1000"
+        run: ./target/ci/schlift-load --server-bin target/ci/schlift --profile ${{ matrix.profile }} ${{ matrix.args }}
+
+      - name: Record the commit the cache is built at
+        if: github.ref == 'refs/heads/main'
+        run: scripts/ci_mtimes.sh --record target
 
   # Randomised API sequences through the core, checking state invariants
   # after every mutation and that every log replays to the same account.
@@ -237,14 +269,32 @@ jobs:
         with:
           prefix-key: rust-release
           save-if: ${{ github.ref == 'refs/heads/main' }}
+          # This repo's own crates too: with scripts/ci_mtimes.sh only what
+          # changed since the cached build rebuilds.
+          cache-workspace-crates: true
+
+      - name: Reuse what the cached build has of this commit
+        run: scripts/ci_mtimes.sh target
 
       - name: Run API invariant harness
         run: make fuzz-api-ci
 
+      - name: Record the commit the cache is built at
+        if: github.ref == 'refs/heads/main'
+        run: scripts/ci_mtimes.sh --record target
+
+  # The Dart tests in three parts, side by side: on a shared runner's few
+  # cores they take minutes in one. The first part also checks formatting
+  # and lints, and runs the daylight-saving tests.
   flutter:
     needs: changes
     if: needs.changes.outputs.flutter == 'true'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+    name: flutter (${{ matrix.shard }})
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -265,6 +315,7 @@ jobs:
         run: flutter pub get
 
       - name: Format check (dart format) and lint (flutter analyze, infos fatal)
+        if: matrix.shard == 0
         run: scripts/lint.sh check dart
 
       # The Dart tests run the real core: the host build of app/native.
@@ -281,16 +332,29 @@ jobs:
         with:
           prefix-key: rust-native
           save-if: ${{ github.ref == 'refs/heads/main' }}
+          # This repo's own crates too: with scripts/ci_mtimes.sh only what
+          # changed since the cached build rebuilds.
+          cache-workspace-crates: true
+
+      - name: Reuse what the cached build has of this commit
+        run: scripts/ci_mtimes.sh target
 
       - name: Build the core for the host
         run: cargo build -p schlift_native
 
-      - name: Run Flutter tests
+      - name: Run Flutter tests (part ${{ matrix.shard }} of 3)
         working-directory: app
-        # The `dst` tests need a zone with daylight saving (the runner is UTC).
-        run: |
-          flutter test --exclude-tags dst
-          TZ=America/Los_Angeles flutter test --tags dst
+        run: flutter test --exclude-tags dst --total-shards 3 --shard-index ${{ matrix.shard }}
+
+      # They need a zone with daylight saving (the runner is UTC).
+      - name: Run the daylight-saving tests
+        if: matrix.shard == 0
+        working-directory: app
+        run: TZ=America/Los_Angeles flutter test --tags dst
+
+      - name: Record the commit the cache is built at
+        if: github.ref == 'refs/heads/main'
+        run: scripts/ci_mtimes.sh --record target
 
   web:
     needs: changes
@@ -370,23 +434,38 @@ jobs:
         with:
           prefix-key: rust-e2e
           save-if: ${{ github.ref == 'refs/heads/main' }}
+          # This repo's own crates too: with scripts/ci_mtimes.sh only what
+          # changed since the cached build rebuilds.
+          cache-workspace-crates: true
 
-      - name: Build and start the backend (dev login)
+      - name: Reuse what the cached build has of this commit
+        run: scripts/ci_mtimes.sh target
+
+      # The backend (dev login) builds beside the app, not before it. The
+      # app's core, which cargokit builds into the app's build dir, builds
+      # into target/cargokit instead (its own target dir, so neither waits
+      # on the other's lock), where the cache keeps it.
+      - name: Build the backend and every scenario
         run: |
-          cargo build --bin schlift --features test-auth
+          mkdir -p .tmp target/cargokit app/build/linux/x64/debug/plugins/schlift_native
+          ln -sfn "$PWD/target/cargokit" app/build/linux/x64/debug/plugins/schlift_native/cargokit_build
+          cargo build --bin schlift --features test-auth > .tmp/backend-build.log 2>&1 &
+          backend=$!
+          (cd app && flutter pub get)
+          scripts/run_e2e.sh --build-only
+          wait "$backend" || { cat .tmp/backend-build.log; exit 1; }
+
+      - name: Start the backend
+        run: |
           mkdir -p .tmp/e2e-backend
-          # A write outside a workout is placed a second after it goes quiet
-          # (90 s in production): the peers wait for what they seed.
-          DATA_DIR=.tmp/e2e-backend RUST_LOG=warn LEDGER_QUIET_MS=1000 \
+          # A write outside a workout is placed when it goes quiet (90 s in
+          # production; 50 ms here, as in the server's own tests): the peers
+          # wait for what they seed.
+          DATA_DIR=.tmp/e2e-backend RUST_LOG=warn LEDGER_QUIET_MS=50 \
             WEBAUTHN_RP_ID=localhost WEBAUTHN_RP_ORIGIN=http://localhost:5173 \
             target/debug/schlift > .tmp/e2e-backend.log 2>&1 &
           for _ in $(seq 60); do curl -fsS http://127.0.0.1:50051/api/health && exit 0; sleep 1; done
           cat .tmp/e2e-backend.log; exit 1
-
-      - name: Build every scenario into one binary
-        run: |
-          (cd app && flutter pub get)
-          scripts/run_e2e.sh --build-only
 
       - name: Run every scenario, one per core
         run: E2E_JOBS=$(nproc) scripts/run_e2e.sh --no-build
@@ -401,3 +480,7 @@ jobs:
             app/test_screenshots/*.png
             app/test_screenshots/*.log
           retention-days: 14
+
+      - name: Record the commit the cache is built at
+        if: github.ref == 'refs/heads/main'
+        run: scripts/ci_mtimes.sh --record target

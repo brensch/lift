@@ -70,3 +70,10 @@ members = ["core", "app/native", "loadtest", "testkit"]
 # freed).
 [target.'cfg(not(target_env = "msvc"))'.dependencies]
 tikv-jemallocator = "0.7"
+
+# CI's load test: optimised enough to push a server, a good deal quicker to
+# build than release (tests.yml).
+[profile.ci]
+inherits = "release"
+opt-level = 1
+codegen-units = 256
