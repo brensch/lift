@@ -15,3 +15,4 @@
 - The workout note on the save page now invites you: "I want to hear what you have to say".
 - Saving a workout waits for you to rate it: nothing is picked to start, and Save turns on once you pick a face.
 - The add-exercise list is A to Z with plain muscle pills, New exercise is its first row, and the Show machines switch is gone.
+- The add-exercise sheet opens straight onto its search, with no title above it.

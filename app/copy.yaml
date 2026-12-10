@@ -623,7 +623,6 @@ save_workout:
 # The exercise picker: the full-height sheet for adding lifts to a workout
 # or a template. Placeholders.
 exercise_picker:
-  title: Select exercises
   search_hint: Search exercises…
   # The first filter chip: every body part.
   all: All

@@ -188,52 +188,34 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
               decoration: BoxDecoration(color: AppTheme.sheetColor(context)),
               child: Column(
                 children: [
-                  // grab handle and header: dragging them moves the sheet
+                  // grab handle: dragging it moves the sheet
                   GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onVerticalDragUpdate: (d) => _dragSheet(context, d),
-                    child: Column(
-                      children: [
-                        AppTheme.sheetHandle(context),
-                        // header
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  copy.exercisePicker.title,
-                                  style: TextStyle(
-                                    fontSize: context.tokens.size.subtitle,
-                                    fontWeight: context.tokens.weight.heavy,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                    child: Column(children: [AppTheme.sheetHandle(context)]),
                   ),
-                  // search: a full-width line, hairline under it
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: Border(
-                        top: BorderSide(color: context.tokens.hairline),
-                        bottom: BorderSide(color: context.tokens.hairline),
+                  // search: right under the handle, a hairline under it;
+                  // dragging it moves the sheet as the handle does
+                  GestureDetector(
+                    onVerticalDragUpdate: (d) => _dragSheet(context, d),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(color: context.tokens.hairline),
+                        ),
                       ),
-                    ),
-                    child: TextField(
-                      controller: _searchController,
-                      decoration: InputDecoration(
-                        hintText: copy.exercisePicker.searchHint,
-                        prefixIcon: const Icon(AppIcons.search, size: 20),
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        filled: false,
-                        contentPadding: const EdgeInsets.symmetric(
-                          vertical: 14,
+                      child: TextField(
+                        controller: _searchController,
+                        decoration: InputDecoration(
+                          hintText: copy.exercisePicker.searchHint,
+                          prefixIcon: const Icon(AppIcons.search, size: 20),
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          filled: false,
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 14,
+                          ),
                         ),
                       ),
                     ),
