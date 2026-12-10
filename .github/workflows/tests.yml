@@ -283,9 +283,10 @@ jobs:
         if: github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min'
         run: scripts/ci_mtimes.sh --record target
 
-  # The Dart tests in three parts, side by side: on a shared runner's few
-  # cores they take minutes in one. The first part also checks formatting
-  # and lints, and runs the daylight-saving tests.
+  # The Dart tests in three parts by file, side by side, and the
+  # daylight-saving ones in a zone with it (scripts/flutter_test_part.sh):
+  # on a shared runner's few cores they take minutes in one. The first part
+  # also checks formatting and lints.
   flutter:
     needs: changes
     if: needs.changes.outputs.flutter == 'true'
@@ -293,7 +294,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2]
+        shard: ["0", "1", "2", "dst"]
     name: flutter (${{ matrix.shard }})
     steps:
       - name: Checkout
@@ -315,7 +316,7 @@ jobs:
         run: flutter pub get
 
       - name: Format check (dart format) and lint (flutter analyze, infos fatal)
-        if: matrix.shard == 0
+        if: matrix.shard == '0'
         run: scripts/lint.sh check dart
 
       # The Dart tests run the real core: the host build of app/native.
@@ -342,15 +343,8 @@ jobs:
       - name: Build the core for the host
         run: cargo build -p schlift_native
 
-      - name: Run Flutter tests (part ${{ matrix.shard }} of 3)
-        working-directory: app
-        run: flutter test --exclude-tags dst --total-shards 3 --shard-index ${{ matrix.shard }}
-
-      # They need a zone with daylight saving (the runner is UTC).
-      - name: Run the daylight-saving tests
-        if: matrix.shard == 0
-        working-directory: app
-        run: TZ=America/Los_Angeles flutter test --tags dst
+      - name: Run Flutter tests (${{ matrix.shard }})
+        run: scripts/flutter_test_part.sh ${{ matrix.shard }} 3
 
       - name: Record the commit the cache is built at
         if: github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min'

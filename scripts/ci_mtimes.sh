@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# A fresh checkout makes every file newer than any build, so cargo (and
-# ninja, and cmake) rebuild all of this repo's own code even from a warm
-# cache. A cached build dir records the commit it was built at
-# (`--record DIR...`, run at the end of a job on main, before the cache is
-# saved); given those dirs, this sets every tracked file to an old time and
-# then the files changed since that commit back to now, so a build reuses
-# what didn't change and rebuilds what did.
+# CI only: it rewrites the checkout's file times. A fresh checkout makes
+# every file newer than any build, so cargo (and ninja, and cmake) rebuild
+# all of this repo's own code even from a warm cache. A cached build dir
+# records the commit it was built at (`--record DIR...`, run at the end of a
+# job on main, before the cache is saved) as an empty directory,
+# DIR/.source/<commit>: the Rust cache keeps directories but deletes loose
+# files. Given those dirs, this sets every tracked file to an old time and
+# the files changed since that commit back to now, so a build reuses what
+# didn't change and rebuilds what did.
 #
 #   scripts/ci_mtimes.sh --record target     # after building, on main
 #   scripts/ci_mtimes.sh target              # after restoring the cache
@@ -15,15 +17,22 @@ cd "$(dirname "$0")/.."
 if [ "${1:-}" = "--record" ]; then
 	shift
 	for dir in "$@"; do
-		mkdir -p "$dir"
-		git rev-parse HEAD >"$dir/.source-sha"
+		rm -rf "$dir/.source"
+		mkdir -p "$dir/.source/$(git rev-parse HEAD)"
 	done
 	exit 0
 fi
 
+if [ -z "${CI:-}" ]; then
+	echo "ci_mtimes.sh rewrites file times: CI only" >&2
+	exit 1
+fi
+
 bases=()
 for dir in "$@"; do
-	[ -f "$dir/.source-sha" ] && bases+=("$(cat "$dir/.source-sha")")
+	for recorded in "$dir"/.source/*/; do
+		[ -d "$recorded" ] && bases+=("$(basename "$recorded")")
+	done
 done
 if [ "${#bases[@]}" -eq 0 ]; then
 	echo "no cached build records its commit: everything builds"
