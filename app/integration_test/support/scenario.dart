@@ -346,13 +346,16 @@ class Scenario {
   void _progress(String what) => debugPrint('E2E> $name: $what');
 
   Future<void> tap(Finder f, {String? shot}) async {
-    _progress('tap ${f.describeMatch(Plurality.one)}');
-    await until(() => f.evaluate().isNotEmpty, 'something to tap: $f');
+    // Said once, up front: a finder printed later lists what it last
+    // found, and an element the app has since rebuilt can't be printed.
+    final what = f.describeMatch(Plurality.one);
+    _progress('tap $what');
+    await until(() => f.evaluate().isNotEmpty, 'something to tap: $what');
     await quiet();
     await _reveal(f);
     await until(
       () => f.hitTestable().evaluate().isNotEmpty,
-      'a tappable $f',
+      'a tappable $what',
       seconds: 5,
     );
     await tester.tap(f.hitTestable().first);
