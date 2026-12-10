@@ -1,4 +1,4 @@
 - Nine more lifts have an animated form guide: pull-ups, chin-ups, lunges, hip thrusts, front squats, incline bench press and the leg curl, extension and press machines.
 - Progress is now Lifts: each lift is one compact row in a table. Tap a column to sort by it, and narrow the list with the search, the body parts, the equipment and whether a lift is going up.
 - A new Body page in the menu holds your weight and anything else you measure. Add your own (waist, arms, body fat) and record them all at once with Record new.
-- The menu's lifetime stats now sit on one line.
+- The menu's lifetime stats now sit on one line, with the calories you've burned counted in burgers.
