@@ -12,3 +12,4 @@
 - A lift's page ends with one Log row: every session and note on that lift in one timeline, with pills to show sessions, notes or both.
 - The best rating for a workout says Cool, to match its 🆒.
 - Saving a workout starts on Solid and always has a rating; tapping a face rains its emoji every time, and the shower runs smoothly on slower phones.
+- The workout note on the save page now invites you: "I want to hear what you have to say".

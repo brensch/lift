@@ -616,7 +616,7 @@ save_workout:
   rating_5_face: "🆒"
   rating_5: Cool
   note_title: Notes
-  note_hint: Anything to remember about this one?
+  note_hint: I want to hear what you have to say
   save: Save
   discard: Discard
 
