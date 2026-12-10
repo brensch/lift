@@ -23,8 +23,7 @@ void main() {
     final username = 'alice_$stamp';
 
     await s.launch();
-    await s.devLogin(username);
-    await s.completeOnboarding();
+    await s.signIn(username);
 
     // Bob joins Alice's invite → both in a session. Alice then trains in the
     // app, and the workout records the session it was done in.

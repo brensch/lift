@@ -20,8 +20,7 @@ void main() {
 
     await s.run(() async {
       await s.launch();
-      await s.devLogin('e2e_finish_${Clock.nowMs()}');
-      await s.completeOnboarding();
+      await s.signIn('e2e_finish_${Clock.nowMs()}');
 
       // Home → live workout; a tap starts the first set (a calibration
       // rung), a tap logs it in full, and the banner's question is answered

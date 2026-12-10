@@ -24,8 +24,7 @@ void main() {
 
     await s.run(() async {
       await s.launch();
-      await s.devLogin(username);
-      await s.completeOnboarding();
+      await s.signIn(username);
 
       final api = await s.api.login(username);
       final before = (await api.planFor('squat'))!;

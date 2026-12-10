@@ -17,18 +17,20 @@ void main() {
     final username = 'hist_${Clock.nowMs()}';
 
     await s.launch();
-    await s.devLogin(username);
-    await s.completeOnboarding();
+    await s.signIn(username);
 
     // Seed 5 sessions of Squat / Bench / Row climbing over time.
     final api = await s.api.login(username);
-    for (var i = 0; i < 5; i++) {
-      await api.doWorkout('Workout ${i + 1}', [
-        MapEntry('squat', 45 + i * 5.0),
-        MapEntry('bench_press', 45 + i * 2.5),
-        MapEntry('barbell_row', 45 + i * 5.0),
-      ]);
-    }
+    // One phone's history, recorded offline and synced once.
+    await api.offline(() async {
+      for (var i = 0; i < 5; i++) {
+        await api.doWorkout('Workout ${i + 1}', [
+          MapEntry('squat', 45 + i * 5.0),
+          MapEntry('bench_press', 45 + i * 2.5),
+          MapEntry('barbell_row', 45 + i * 5.0),
+        ]);
+      }
+    });
     s.note('Seeded 5 progressive workouts', kind: 'api');
 
     // Progress (graphs).

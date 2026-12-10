@@ -19,8 +19,7 @@ void main() {
 
     await s.run(() async {
       await s.launch();
-      await s.devLogin(username);
-      await s.completeOnboarding();
+      await s.signIn(username);
 
       await s.startWorkoutFromHome();
       await s.liftSet();

@@ -18,6 +18,7 @@ import 'package:protobuf/protobuf.dart' show GeneratedMessage;
 import 'package:schlift/gen/workout/v1/account.pbgrpc.dart';
 import 'package:schlift/gen/workout/v1/auth.pbgrpc.dart';
 import 'package:schlift/gen/workout/v1/group.pbgrpc.dart';
+import 'package:schlift/gen/workout/v1/settings.pb.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/services/local_core.dart';
 
@@ -132,7 +133,30 @@ class Peer {
     String method,
     GeneratedMessage request,
     T Function(List<int>) parse,
-  ) async => (await _synced()).call(method, request, parse);
+  ) async => (await _current()).call(method, request, parse);
+
+  /// While [offline] runs, this peer's phone has no signal: its writes are
+  /// recorded on its core and read back from it, and none is synced.
+  bool _offline = false;
+
+  /// The account as this peer holds it: level with the server, or while
+  /// offline as it recorded it.
+  Future<LocalCore> _current() async =>
+      _offline && _core != null ? _core! : await _synced();
+
+  /// Run [writes] as a phone with no signal would, then sync once: a
+  /// history seeded in one go instead of a round trip a set. What it
+  /// records reaches the server, and the app, all at once at the end.
+  Future<void> offline(Future<void> Function() writes) async {
+    await _synced();
+    _offline = true;
+    try {
+      await writes();
+    } finally {
+      _offline = false;
+    }
+    await _synced();
+  }
 
   /// A write, as this peer's phone would make it: recorded on its core,
   /// then synced until the server has placed it.
@@ -146,11 +170,22 @@ class Peer {
         'one phone records an account: $username is the app under test',
       );
     }
-    final core = await _synced();
+    final core = await _current();
     final response = await core.call(method, request, parse);
-    await _synced();
+    if (!_offline) await _synced();
     return response;
   }
+
+  /// Set up the account as onboarding's defaults do (pounds, the strength
+  /// slider in the middle, the library's default workouts), recorded on
+  /// this peer's phone and placed: an app signing in as it lands on home.
+  Future<void> onboard() => _write(
+    'CompleteOnboarding',
+    CompleteOnboardingRequest()
+      ..unit = WeightUnit.WEIGHT_UNIT_LB
+      ..strength = 0.5,
+    CompleteOnboardingResponse.fromBuffer,
+  );
 
   Future<String> inviteToken() async {
     final r = await _api.multiplayer.getMyInviteToken(

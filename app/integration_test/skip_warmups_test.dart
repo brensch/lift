@@ -27,8 +27,7 @@ void main() {
 
     await s.run(() async {
       await s.launch();
-      await s.devLogin(username);
-      await s.completeOnboarding();
+      await s.signIn(username);
 
       // History first: a session of every lift the default templates can
       // prescribe, so the next session opens with warmups instead of a

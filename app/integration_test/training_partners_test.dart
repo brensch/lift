@@ -19,8 +19,7 @@ void main() {
     final username = 'host_$stamp';
 
     await s.launch();
-    await s.devLogin(username);
-    await s.completeOnboarding();
+    await s.signIn(username);
 
     // A peer joins the app user's session (Model B), then leaves.
     final me = await s.api.login(username);

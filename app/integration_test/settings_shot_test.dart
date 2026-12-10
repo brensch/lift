@@ -13,8 +13,7 @@ void main() {
   testWidgets('review — capture settings', (tester) async {
     final s = Scenario(binding, tester, 'settings_shot');
     await s.launch();
-    await s.devLogin('set_${Clock.nowMs()}');
-    await s.completeOnboarding();
+    await s.signIn('set_${Clock.nowMs()}');
 
     // Settings is the cog at the foot of the menu.
     await s.openMenu();

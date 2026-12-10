@@ -131,14 +131,16 @@ rather than waited out. `scripts/check_e2e_waits.sh` (part of `make
 lint-check`) fails on a timed pump, a delay or a sleep in
 `app/integration_test/`.
 
-So the suite runs in about a minute, every scenario at once, one per core:
-CI builds and runs it in a single job.
+So the suite runs in about a minute on a workstation, one scenario per
+core. CI splits it in three jobs side by side (a shared runner has four
+cores and draws in software), each building the binary from the cache.
 
 Key `Scenario` methods:
 
 | Method | Purpose |
 | --- | --- |
 | `launch()` | Pump the app at the phone's size (1080 × 2337 at 420 dpi), ready to screenshot. |
+| `signIn(name)` | The usual start: the account set up through the API (onboarding's defaults) and its walkthrough marked seen, then dev-login straight to home. Only the onboarding scenarios walk onboarding. |
 | `devLogin(name)` | Dev-login; a new account lands on onboarding, a returning one on home. |
 | `completeOnboarding()` | Walk onboarding with the defaults, skip the tutorial, land on home. No-op for a returning user. |
 | `skipTutorial()` | Dismiss the first-run walkthrough if it is showing. |
@@ -152,6 +154,7 @@ Key `Scenario` methods:
 | `typeInto(field, text)` | Focus and enter text. |
 | `waitForText(text)` / `mustSee(text)` | Poll until text appears (backend round-trips are async); `mustSee` throws with what *was* on screen. |
 | `waitForSessionOf(n)` / `waitForSolo()` | Poll the header's multiplayer badge: `n` people, or no count at all. |
+| `peer.offline(() async { ... })` | Seed a peer's history as a phone with no signal would: every write recorded on its core, one sync at the end, instead of a round trip a set. |
 | `waitForAppToCatchUp(peer)` | After a peer signed in as the app's own user seeded history, wait until the app has pulled all of it. |
 | `expectVisible` / `isVisible` | Assert / query on-screen text. |
 | `scroll(dy)` | Drag the nearest scrollable. |
@@ -180,7 +183,7 @@ throws. Reads pull the account into the peer's core and answer from it,
 exactly as a reinstalled phone would.
 
 The server holds a workout's events until it ends and writes it then (other
-writes once they are quiet: 90 s in production, a second for the e2e
+writes once they are quiet: 90 s in production, 50 ms for the e2e
 backend, `LEDGER_QUIET_MS`). So a peer sees the app's workout only once it
 has ended (`endedWorkoutDetail`); while it is under way, read it from the
 app (`s.appWorkoutDetail()`). A peer's own write waits until it is placed,

@@ -19,8 +19,7 @@ void main() {
     final username = 'alice_$stamp';
 
     await s.launch();
-    await s.devLogin(username);
-    await s.completeOnboarding();
+    await s.signIn(username);
 
     // Establish a prior pairing (required to request): Bob joins Alice's invite,
     // then both leave so they're solo again.
