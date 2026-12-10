@@ -149,7 +149,6 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
   void _addExercises() {
     showExercisePicker(
       context: context,
-      plans: context.read<WorkoutProvider>().plans,
       initialSelected: _exercises.toSet(),
       onSave: (selected) {
         // Keep the existing order for retained exercises; append the newly
