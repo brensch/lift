@@ -55,9 +55,10 @@ class _SaveWorkoutPageState extends State<SaveWorkoutPage> {
   late final WorkoutNote? _draft;
   late final TextEditingController _text;
 
-  /// 0 to 4: Solid until another is picked. There is always one; a
-  /// workout saved before ratings has none, and shows none.
-  int _rating = 2;
+  /// 0 to 4; null until one is picked, and it can't be saved till then.
+  /// Once picked it stays picked. A workout saved before ratings has none,
+  /// and shows none.
+  int? _rating;
 
   /// Saved or thrown away: nothing to keep on the way out.
   bool _done = false;
@@ -144,6 +145,8 @@ class _SaveWorkoutPageState extends State<SaveWorkoutPage> {
                               face: faces[i].$1,
                               label: faces[i].$2,
                               picked: _rating == i,
+                              // Until one is picked, none is set back.
+                              dimmed: _rating != null && _rating != i,
                               // Every tap rains it down the screen, again
                               // and again; tapping the one picked keeps it.
                               onTap: (from) {
@@ -186,7 +189,10 @@ class _SaveWorkoutPageState extends State<SaveWorkoutPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   FilledButton(
-                    onPressed: workout == null ? null : _save,
+                    // Not till it's rated.
+                    onPressed: workout == null || _rating == null
+                        ? null
+                        : _save,
                     child: Text(c.save),
                   ),
                   const SizedBox(height: 4),
@@ -227,6 +233,9 @@ class _Face extends StatelessWidget {
   final String label;
   final bool picked;
 
+  /// Another is picked: this one sits back.
+  final bool dimmed;
+
   /// Tapped, with where (its centre, on screen).
   final ValueChanged<Offset> onTap;
 
@@ -234,6 +243,7 @@ class _Face extends StatelessWidget {
     required this.face,
     required this.label,
     required this.picked,
+    required this.dimmed,
     required this.onTap,
   });
 
@@ -259,11 +269,15 @@ class _Face extends StatelessWidget {
               // The one picked a size up, with a little spring.
               AnimatedOpacity(
                 duration: quick,
-                opacity: picked ? 1 : 0.45,
+                opacity: dimmed ? 0.45 : 1,
                 child: AnimatedScale(
                   duration: const Duration(milliseconds: 260),
                   curve: Curves.easeOutBack,
-                  scale: picked ? 1.25 : 0.9,
+                  scale: picked
+                      ? 1.25
+                      : dimmed
+                      ? 0.9
+                      : 1,
                   child: Text(face, style: TextStyle(fontSize: t.size.titleLg)),
                 ),
               ),
@@ -277,7 +291,7 @@ class _Face extends StatelessWidget {
                 style: TextStyle(
                   fontSize: t.size.small,
                   fontWeight: picked ? t.weight.heavy : t.weight.bold,
-                  color: picked ? t.text : t.muted,
+                  color: dimmed ? t.muted : t.text,
                 ),
               ),
             ],
