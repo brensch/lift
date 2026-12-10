@@ -8,7 +8,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../gen/copy.dart';
 import '../logic/exercises.dart';
+import '../theme/app_theme.dart';
 import '../theme/theme_spec.dart';
+import 'common/flat.dart';
 
 /// The lifts with a guide, by key.
 const _guides = {
@@ -97,40 +99,61 @@ class LiftInfoSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
-    final form = liftForm(exercise);
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-        child: Column(
-          key: const Key('lift-info'),
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              exerciseName(exercise),
-              style: TextStyle(
-                fontSize: t.size.title,
-                fontWeight: t.weight.heavy,
-                color: t.text,
+    // Headed as the lift's edit sheet is: the handle, then its name.
+    return Container(
+      color: AppTheme.sheetColor(context),
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: 24),
+          child: Column(
+            key: const Key('lift-info'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppTheme.sheetHandle(context, gap: 0),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+                child: PageTitle(exerciseName(exercise)),
               ),
-            ),
-            if (hasLiftGuide(exercise)) ...[
-              const SizedBox(height: 12),
-              Center(child: LiftGuide(exercise: exercise, size: 220)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: _InfoBody(exercise: exercise),
+              ),
             ],
-            const SizedBox(height: 12),
-            Text(
-              form.isEmpty ? copy.liftInfo.none : form,
-              style: TextStyle(
-                fontSize: t.size.bodyLg,
-                height: 1.4,
-                color: form.isEmpty ? t.muted : t.text,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+/// The guide, then the form cues.
+class _InfoBody extends StatelessWidget {
+  final String exercise;
+
+  const _InfoBody({required this.exercise});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final form = liftForm(exercise);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (hasLiftGuide(exercise)) ...[
+          const SizedBox(height: 12),
+          Center(child: LiftGuide(exercise: exercise, size: 220)),
+        ],
+        const SizedBox(height: 12),
+        Text(
+          form.isEmpty ? copy.liftInfo.none : form,
+          style: TextStyle(
+            fontSize: t.size.bodyLg,
+            height: 1.4,
+            color: form.isEmpty ? t.muted : t.text,
+          ),
+        ),
+      ],
     );
   }
 }

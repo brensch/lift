@@ -1714,6 +1714,8 @@ exercise_editor:
   name: Name
   short_name: Short name
   description: How to do it (optional)
+  # Its form cues: what its info sheet says. Placeholder.
+  form: Good form (optional)
   equipment: Equipment
   equipment_names:
     barbell: Barbell

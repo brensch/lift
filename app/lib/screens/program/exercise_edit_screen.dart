@@ -15,6 +15,7 @@ import '../../theme/theme_spec.dart';
 import '../../widgets/common/flat.dart';
 import 'muscles_screen.dart';
 import 'rule_fields.dart';
+import '../../logic/exercises.dart';
 
 /// Open the editor: for [exerciseKey], or a new lift when null. The lift's
 /// key when it was saved.
@@ -72,6 +73,11 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
   final _name = TextEditingController();
   final _short = TextEditingController();
   final _description = TextEditingController();
+  final _form = TextEditingController();
+
+  /// The app's own form cues for a built-in lift that has none of its own:
+  /// shown to start from, and saved only once they are changed.
+  String _appForm = '';
 
   bool get _isNew => widget.exerciseKey == null;
 
@@ -94,6 +100,7 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
     _name.dispose();
     _short.dispose();
     _description.dispose();
+    _form.dispose();
     super.dispose();
   }
 
@@ -129,6 +136,11 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
     _name.text = e['name'] as String? ?? '';
     _short.text = e['short_name'] as String? ?? '';
     _description.text = e['description'] as String? ?? '';
+    final ownForm = e['form'] as String? ?? '';
+    _appForm = ownForm.isEmpty
+        ? ExerciseCatalog.of(e['key'] as String? ?? '')?.form ?? ''
+        : '';
+    _form.text = ownForm.isEmpty ? _appForm : ownForm;
   }
 
   void _tell(String text) => ScaffoldMessenger.of(context)
@@ -162,6 +174,13 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
       ..['short_name'] = short
       ..['description'] = _description.text.trim()
       ..['weights'] = weights;
+    // The app's cues left as they were stay the app's.
+    final form = _form.text.trim();
+    if (form.isEmpty || form == _appForm.trim()) {
+      _e.remove('form');
+    } else {
+      _e['form'] = form;
+    }
     // Only a dumbbell lift is done with one dumbbell.
     if (_e['equipment'] != 'dumbbell') _e.remove('one_dumbbell');
     doc.saveExercise(_e);
@@ -260,6 +279,12 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
                         controller: _description,
                         label: c.description,
                         maxLines: 4,
+                        maxLength: 500,
+                      ),
+                      TextFieldRow(
+                        controller: _form,
+                        label: c.form,
+                        maxLines: 5,
                         maxLength: 500,
                       ),
                     ],
