@@ -278,14 +278,14 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                     )
                   : formatWeight(current, unit, includeUnit: true),
               copy.exercise.heaviestLastTime,
-              size: context.tokens.size.subtitle,
+              size: context.tokens.size.headlineLg,
               color: liftedColor,
             ),
             const Spacer(),
             HeadStat(
               maxText(maxNow, unit, bodyweight: bodyweight),
               copy.exercise.estimatedMax,
-              size: context.tokens.size.headline,
+              size: context.tokens.size.headlineLg,
               color: maxColor,
               end: true,
             ),
