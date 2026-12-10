@@ -55,8 +55,9 @@ class _SaveWorkoutPageState extends State<SaveWorkoutPage> {
   late final WorkoutNote? _draft;
   late final TextEditingController _text;
 
-  /// 0 to 4; null while none is picked.
-  int? _rating;
+  /// 0 to 4: Solid until another is picked. There is always one; a
+  /// workout saved before ratings has none, and shows none.
+  int _rating = 2;
 
   /// Saved or thrown away: nothing to keep on the way out.
   bool _done = false;
@@ -141,20 +142,17 @@ class _SaveWorkoutPageState extends State<SaveWorkoutPage> {
                               face: faces[i].$1,
                               label: faces[i].$2,
                               picked: _rating == i,
-                              dimmed: _rating != null && _rating != i,
-                              // Tapped again, it's unsaid; picked, it
-                              // rains down the screen.
+                              dimmed: _rating != i,
+                              // Every tap rains it down the screen, again
+                              // and again; tapping the one picked keeps it.
                               onTap: (from) {
-                                final picked = _rating != i;
-                                setState(() => _rating = picked ? i : null);
-                                if (picked) {
-                                  showEmojiShower(
-                                    context,
-                                    faces[i].$1,
-                                    from,
-                                    level: i,
-                                  );
-                                }
+                                setState(() => _rating = i);
+                                showEmojiShower(
+                                  context,
+                                  faces[i].$1,
+                                  from,
+                                  level: i,
+                                );
                               },
                             ),
                           ),
