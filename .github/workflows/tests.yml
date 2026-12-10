@@ -480,10 +480,18 @@ jobs:
 
       # The Linux build tools, Xvfb, and the GL libraries the app draws with
       # (Mesa's EGL, GLES and software drivers).
+      # Quickly, on a machine thrown away after: only Ubuntu's own archive is
+      # refreshed (the image lists a dozen others), nothing recommended, no
+      # docs, and dpkg doesn't sync every file it writes.
       - name: Install the Linux build tools and Xvfb
         run: |
-          sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev \
+          echo force-unsafe-io | sudo tee /etc/dpkg/dpkg.cfg.d/unsafe-io >/dev/null
+          printf 'path-exclude=/usr/share/doc/*\npath-exclude=/usr/share/man/*\npath-exclude=/usr/share/locale/*\n' |
+            sudo tee /etc/dpkg/dpkg.cfg.d/no-docs >/dev/null
+          ubuntu=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
+          sudo apt-get "${ubuntu[@]}" update
+          sudo apt-get "${ubuntu[@]}" install -y --no-install-recommends \
+            clang cmake ninja-build pkg-config libgtk-3-dev \
             xvfb libgtk-3-0 libegl1 libgles2 libgl1-mesa-dri
 
       - name: Set up Flutter
