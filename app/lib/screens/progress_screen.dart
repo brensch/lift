@@ -185,7 +185,6 @@ class _ProgressScreenState extends State<ProgressScreen>
         a.exercise,
       ).toLowerCase().compareTo(exerciseShortName(b.exercise).toLowerCase()),
       _Col.now => a.current.compareTo(b.current),
-      _Col.gain => a.gain.compareTo(b.gain),
       _Col.max => a.maxNow.compareTo(b.maxNow),
       _Col.best => a.best.compareTo(b.best),
       _Col.last => a.lastDone.compareTo(b.lastDone),
@@ -262,121 +261,112 @@ class _ProgressScreenState extends State<ProgressScreen>
       ),
     );
 
+    const cols = _Col.values;
     return scaffold(
-      LayoutBuilder(
-        builder: (context, box) {
-          // Best only where there is room for it beside the rest.
-          final cols = [
-            for (final c in _Col.values)
-              if (c != _Col.best || box.maxWidth >= 390) c,
-          ];
-          return CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
-                child: FlatSection(
-                  child: _SummaryHeader(
-                    workoutCount: _workoutCount,
-                    totalVolume: _totalVolume,
-                    since: _since,
-                    unit: unit,
-                    cs: cs,
-                  ),
-                ),
+      CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: FlatSection(
+              child: _SummaryHeader(
+                workoutCount: _workoutCount,
+                totalVolume: _totalVolume,
+                since: _since,
+                unit: unit,
+                cs: cs,
               ),
-              SliverToBoxAdapter(
-                child: FlatTabs(
-                  labels: [for (final w in chartWindows) w.label],
-                  selected: _windowIdx,
-                  onSelect: (i) => setState(() => _windowIdx = i),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: _BodyWeightCard(
-                  bodyWeight: bodyWeight,
-                  unit: unit,
-                  cs: cs,
-                  from: from,
-                  to: to,
-                ),
-              ),
-              SliverToBoxAdapter(child: _searchLine(context)),
-              SliverToBoxAdapter(
-                child: FlatScrollTabs(
-                  key: const ValueKey('progress-parts'),
-                  labels: [
-                    copy.progress.all,
-                    for (final part in BodyPart.values) bodyPartLabels[part]!,
-                  ],
-                  colors: [
-                    t.text,
-                    for (final part in BodyPart.values)
-                      bodyPartColor(context, part),
-                  ],
-                  selected: _part == null ? 0 : _part!.index + 1,
-                  onSelect: (i) => setState(
-                    () => _part = i == null || i == 0
-                        ? null
-                        : BodyPart.values[i - 1],
-                  ),
-                  toggles: true,
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: _FilterChips(
-                  equipment: _equipment,
-                  gaining: _gaining,
-                  onEquipment: (e) =>
-                      setState(() => _equipment = _equipment == e ? null : e),
-                  onGaining: (g) =>
-                      setState(() => _gaining = _gaining == g ? null : g),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: _CountLine(
-                  shown: rows.length,
-                  total: shown.length,
-                  onClear: _filtering ? _clearFilters : null,
-                ),
-              ),
-              if (shown.isEmpty)
-                SliverToBoxAdapter(
-                  child: note(
-                    copy.progress.noneInSpan.replaceAll(
-                      '{span}',
-                      chartWindows[_windowIdx].label,
-                    ),
-                  ),
-                )
-              else ...[
-                SliverPersistentHeader(
-                  pinned: true,
-                  delegate: _HeaderDelegate(
-                    cols: cols,
-                    sortBy: _sortBy,
-                    descending: _descending,
-                    onSort: _sortOn,
-                    background: Theme.of(context).scaffoldBackgroundColor,
-                  ),
-                ),
-                if (rows.isEmpty)
-                  SliverToBoxAdapter(child: note(copy.progress.noneMatch))
-                else
-                  SliverList.builder(
-                    itemCount: rows.length,
-                    itemBuilder: (context, i) => _LiftRow(
-                      // Keyed: a filter that drops a lift doesn't hand its
-                      // row to the next one.
-                      key: ValueKey(rows[i].exercise),
-                      series: rows[i],
-                      cols: cols,
-                      unit: unit,
-                    ),
-                  ),
-                const SliverToBoxAdapter(child: SizedBox(height: 24)),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: FlatTabs(
+              labels: [for (final w in chartWindows) w.label],
+              selected: _windowIdx,
+              onSelect: (i) => setState(() => _windowIdx = i),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: _BodyWeightCard(
+              bodyWeight: bodyWeight,
+              unit: unit,
+              cs: cs,
+              from: from,
+              to: to,
+            ),
+          ),
+          SliverToBoxAdapter(child: _searchLine(context)),
+          SliverToBoxAdapter(
+            child: FlatScrollTabs(
+              key: const ValueKey('progress-parts'),
+              labels: [
+                copy.progress.all,
+                for (final part in BodyPart.values) bodyPartLabels[part]!,
               ],
-            ],
-          );
-        },
+              colors: [
+                t.text,
+                for (final part in BodyPart.values)
+                  bodyPartColor(context, part),
+              ],
+              selected: _part == null ? 0 : _part!.index + 1,
+              onSelect: (i) => setState(
+                () =>
+                    _part = i == null || i == 0 ? null : BodyPart.values[i - 1],
+              ),
+              toggles: true,
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: _FilterChips(
+              equipment: _equipment,
+              gaining: _gaining,
+              onEquipment: (e) =>
+                  setState(() => _equipment = _equipment == e ? null : e),
+              onGaining: (g) =>
+                  setState(() => _gaining = _gaining == g ? null : g),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: _CountLine(
+              shown: rows.length,
+              total: shown.length,
+              onClear: _filtering ? _clearFilters : null,
+            ),
+          ),
+          if (shown.isEmpty)
+            SliverToBoxAdapter(
+              child: note(
+                copy.progress.noneInSpan.replaceAll(
+                  '{span}',
+                  chartWindows[_windowIdx].label,
+                ),
+              ),
+            )
+          else ...[
+            SliverPersistentHeader(
+              pinned: true,
+              delegate: _HeaderDelegate(
+                cols: cols,
+                sortBy: _sortBy,
+                descending: _descending,
+                onSort: _sortOn,
+                background: Theme.of(context).scaffoldBackgroundColor,
+              ),
+            ),
+            if (rows.isEmpty)
+              SliverToBoxAdapter(child: note(copy.progress.noneMatch))
+            else
+              SliverList.builder(
+                itemCount: rows.length,
+                itemBuilder: (context, i) => _LiftRow(
+                  // Keyed: a filter that drops a lift doesn't hand its
+                  // row to the next one.
+                  key: ValueKey(rows[i].exercise),
+                  series: rows[i],
+                  cols: cols,
+                  unit: unit,
+                ),
+              ),
+            const SliverToBoxAdapter(child: SizedBox(height: 24)),
+          ],
+        ],
       ),
     );
   }
@@ -628,12 +618,11 @@ class _SummaryHeader extends StatelessWidget {
 }
 
 /// The lifts table's columns, left to right: what a header tap sorts by.
-enum _Col { lift, now, gain, max, best, last }
+enum _Col { lift, now, max, best, last }
 
 /// A number column's width; the lift's name takes what is left.
 const _colWidth = {
   _Col.now: 48.0,
-  _Col.gain: 48.0,
   _Col.max: 44.0,
   _Col.best: 44.0,
   _Col.last: 40.0,
@@ -647,7 +636,6 @@ const _headerHeight = 32.0;
 String _colLabel(_Col c) => switch (c) {
   _Col.lift => copy.progress.colLift,
   _Col.now => copy.progress.colNow,
-  _Col.gain => copy.progress.colGain,
   _Col.max => copy.progress.max,
   _Col.best => copy.progress.best,
   _Col.last => copy.progress.colLast,
@@ -770,7 +758,6 @@ class _LiftRow extends StatelessWidget {
     final t = context.tokens;
     final cs = Theme.of(context).colorScheme;
     final color = series.colorIn(t);
-    final gain = series.gain;
     TextStyle mono(Color c, {bool heavy = false}) => t.mono(
       TextStyle(
         fontSize: t.size.small,
@@ -785,12 +772,6 @@ class _LiftRow extends StatelessWidget {
         _Col.now => (
           formatWeight(series.current, unit),
           mono(color, heavy: true),
-        ),
-        _Col.gain => (
-          gain == 0
-              ? '–'
-              : '${gain > 0 ? '+' : '−'}${formatWeight(gain.abs(), unit)}',
-          mono(gain > 0 ? t.ready : cs.tertiary),
         ),
         _Col.max => (
           series.bodyweight

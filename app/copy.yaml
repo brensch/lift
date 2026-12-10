@@ -973,7 +973,6 @@ progress:
   # above head theirs.
   col_lift: Lift
   col_now: Now
-  col_gain: Gain
   col_last: Last
   # How long ago a lift was last done, in the Last column: {n} is a count.
   age_today: today
