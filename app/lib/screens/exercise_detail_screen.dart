@@ -165,16 +165,17 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
 
     // Every session and every note, on a page of their own: a line over
     // it as under it, set apart from what comes before.
-    // Under the records: a button its own size, at the left.
+    // Under the records, at the right: a button its own size, with the
+    // workout's note icon after its word.
     final log = Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Align(
-        alignment: Alignment.centerLeft,
+        alignment: Alignment.centerRight,
         child: OutlinedButton.icon(
           key: const Key('exercise-log'),
           onPressed: () => openExerciseLog(context, widget.exercise),
           iconAlignment: IconAlignment.end,
-          icon: const Icon(AppIcons.forward),
+          icon: const Icon(AppIcons.note),
           label: Text(copy.exerciseLog.row),
         ),
       ),
