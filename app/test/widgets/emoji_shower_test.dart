@@ -27,10 +27,18 @@ void main() {
       }
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text('🗿'), findsWidgets, reason: 'level $level shows');
+      expect(
+        find.byKey(const Key('emoji-shower')),
+        findsWidgets,
+        reason: 'level $level shows',
+      );
       await tester.pump(const Duration(seconds: 5));
       await tester.pump();
-      expect(find.text('🗿'), findsNothing, reason: 'level $level clears');
+      expect(
+        find.byKey(const Key('emoji-shower')),
+        findsNothing,
+        reason: 'level $level clears',
+      );
     }
   });
 }

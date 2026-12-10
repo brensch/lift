@@ -577,6 +577,7 @@ class _ShowerState extends State<_Shower> with SingleTickerProviderStateMixin {
     // One painter, repainted by the clock: no widgets rebuilt a frame, and
     // every flake in one draw.
     return IgnorePointer(
+      key: const Key('emoji-shower'),
       child: RepaintBoundary(
         child: CustomPaint(
           size: Size.infinite,

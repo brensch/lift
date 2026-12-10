@@ -132,31 +132,40 @@ class _SaveWorkoutPageState extends State<SaveWorkoutPage> {
               child: ListView(
                 children: [
                   _Label(c.ratingTitle),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Row(
-                      children: [
-                        for (var i = 0; i < faces.length; i++)
-                          Expanded(
-                            child: _Face(
-                              face: faces[i].$1,
-                              label: faces[i].$2,
-                              picked: _rating == i,
-                              dimmed: _rating != i,
-                              // Every tap rains it down the screen, again
-                              // and again; tapping the one picked keeps it.
-                              onTap: (from) {
-                                setState(() => _rating = i);
-                                showEmojiShower(
-                                  context,
-                                  faces[i].$1,
-                                  from,
-                                  level: i,
-                                );
-                              },
+                  // One strip, edge to edge, split by hairlines as the
+                  // tables are: the one picked filled in.
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border.symmetric(
+                        horizontal: BorderSide(color: t.hairline),
+                      ),
+                    ),
+                    child: IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (var i = 0; i < faces.length; i++)
+                            Expanded(
+                              child: _Face(
+                                face: faces[i].$1,
+                                label: faces[i].$2,
+                                picked: _rating == i,
+                                last: i == faces.length - 1,
+                                // Every tap rains it down the screen, again
+                                // and again; tapping the one picked keeps it.
+                                onTap: (from) {
+                                  setState(() => _rating = i);
+                                  showEmojiShower(
+                                    context,
+                                    faces[i].$1,
+                                    from,
+                                    level: i,
+                                  );
+                                },
+                              ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                   _Label(c.noteTitle),
@@ -225,7 +234,9 @@ class _Face extends StatelessWidget {
   final String face;
   final String label;
   final bool picked;
-  final bool dimmed;
+
+  /// The strip's last: no hairline after it.
+  final bool last;
 
   /// Tapped, with where (its centre, on screen).
   final ValueChanged<Offset> onTap;
@@ -234,13 +245,14 @@ class _Face extends StatelessWidget {
     required this.face,
     required this.label,
     required this.picked,
-    required this.dimmed,
+    required this.last,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    const quick = Duration(milliseconds: 180);
     return Semantics(
       button: true,
       selected: picked,
@@ -252,32 +264,37 @@ class _Face extends StatelessWidget {
           final box = context.findRenderObject()! as RenderBox;
           onTap(box.localToGlobal(box.size.center(Offset.zero)));
         },
-        child: AnimatedOpacity(
-          duration: const Duration(milliseconds: 150),
-          opacity: dimmed ? 0.35 : 1,
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 4),
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            decoration: BoxDecoration(
-              color: picked ? t.panel : null,
-              border: Border.all(color: picked ? t.text : t.hairline),
-              borderRadius: BorderRadius.circular(t.radiusMd),
+        child: AnimatedContainer(
+          duration: quick,
+          curve: Curves.easeOut,
+          padding: const EdgeInsets.fromLTRB(2, 14, 2, 12),
+          decoration: BoxDecoration(
+            color: picked ? t.text : Colors.transparent,
+            border: Border(
+              right: last ? BorderSide.none : BorderSide(color: t.hairline),
             ),
-            child: Column(
-              children: [
-                Text(face, style: TextStyle(fontSize: t.size.titleLg)),
-                const SizedBox(height: 4),
-                Text(
-                  label,
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: t.size.small,
-                    color: picked ? t.primary : t.muted,
-                    fontWeight: picked ? t.weight.bold : null,
-                  ),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              // The one picked a size up, with a little spring.
+              AnimatedScale(
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeOutBack,
+                scale: picked ? 1.2 : 0.9,
+                child: Text(face, style: TextStyle(fontSize: t.size.titleLg)),
+              ),
+              const SizedBox(height: 8),
+              AnimatedDefaultTextStyle(
+                duration: quick,
+                style: TextStyle(
+                  fontSize: t.size.small,
+                  fontWeight: t.weight.bold,
+                  color: picked ? t.panel : t.muted,
                 ),
-              ],
-            ),
+                child: Text(label, maxLines: 1, overflow: TextOverflow.fade),
+              ),
+            ],
           ),
         ),
       ),
