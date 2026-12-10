@@ -1,12 +1,11 @@
-// Seeds progressive workouts, opens Progress, taps an exercise to open the
-// per-lift detail view: the estimated max now, the trend (the max after each
-// session with the heaviest set under it), the totals, the records and every
-// session by month.
+// Seeds progressive workouts, opens Lifts, taps an exercise to open the
+// per-lift detail view: the latest set and the estimated max over the
+// trend, then its log, one row per session.
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:schlift/logic/utils.dart';
+import 'package:schlift/gen/copy.dart';
 
 import 'support/scenario.dart';
 
@@ -33,40 +32,39 @@ void main() {
     await s.waitForAppToCatchUp(api);
 
     await s.openMenu();
-    await s.tapText('Progress');
-    await s.settle(seconds: 4);
-    await s.shot('Progress screen');
+    await s.tapText(copy.menu.lifts);
+    await s.mustSee('Squat', seconds: 10);
+    await s.shot('Lifts table');
 
-    // Open the Squat detail.
+    // Open the Squat detail: the latest set beside the estimated max.
     await s.tapText('Squat');
-    expect(
-      await s.waitForText('estimated max', seconds: 6),
-      isTrue,
-      reason: 'the exercise detail view should open',
-    );
-    expect(
-      s.isVisible('heaviest set last time'),
-      isTrue,
-      reason: 'the headline should show the last session beside the max',
-    );
-    await s.shot('String detail — the max and its trend');
+    await s.mustSee(copy.exercise.estimatedMax, seconds: 6);
+    s.expectVisible(copy.exercise.heaviestLastTime);
+    await s.shot('Squat detail — the max and its trend');
 
-    // The per-session breakdown, under this month's heading: one row per
-    // seeded session. The list builds rows as they scroll in, so go to its
-    // end, where all five are.
-    await tester.drag(find.byType(ListView).first, const Offset(0, -4000));
-    await s.settle(seconds: 1);
+    // Its log: one row per seeded session, newest first.
+    await s.tap(find.byKey(const Key('exercise-log')));
     expect(
-      find.text(monthYear(DateTime.now())),
-      findsOneWidget,
-      reason: "the sessions sit under this month's heading",
+      await s.waitFor(
+        find.byWidgetPredicate(
+          (w) =>
+              w.key is ValueKey<String> &&
+              (w.key! as ValueKey<String>).value.startsWith('log-session-'),
+        ),
+      ),
+      isTrue,
+      reason: 'the log opens on its sessions',
     );
     expect(
-      find.textContaining(RegExp(r'^\d+ sets · ')),
+      find.byWidgetPredicate(
+        (w) =>
+            w.key is ValueKey<String> &&
+            (w.key! as ValueKey<String>).value.startsWith('log-session-'),
+      ),
       findsNWidgets(5),
-      reason: 'every seeded session should have its row',
+      reason: 'every seeded session has its row in the log',
     );
-    await s.shot('String detail — every session');
+    await s.shot('Squat log — every session');
 
     s.note('String detail drill-down verified', kind: 'assert');
     await s.report();

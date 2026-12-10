@@ -4,6 +4,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
+import 'package:schlift/gen/copy.dart';
+
 import 'support/scenario.dart';
 
 void main() {
@@ -30,9 +32,9 @@ void main() {
 
     // Progress (graphs).
     await s.openMenu();
-    await s.tapText('Progress');
+    await s.tapText(copy.menu.lifts);
     await s.settle(seconds: 4);
-    await s.shot('Progress screen', note: 'Weight-over-time per exercise.');
+    await s.shot('Lifts screen', note: 'Every lift, one row each.');
 
     // History.
     await s.openMenu();
