@@ -520,7 +520,7 @@ exercise:
   none_here: Nothing in this stretch.
   empty: No completed sets for this lift yet.
   # The headline: the estimated max now, and the heaviest set last time.
-  estimated_max: estimated max
+  estimated_max: estimated 1 rep max
   heaviest_last_time: heaviest set last time
   # The scanline's readout (hold or tap the chart): each line's value
   # that session, named. Placeholders.
