@@ -262,21 +262,14 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
     // The chart's lines: the heaviest set solid ink, the estimated max
     // quieter, fitted to it.
     final liftedColor = t.text;
-    final maxColor = t.muted;
+    final maxColor = t.outline;
     final header = <Widget>[
-      // Headline: the estimated max now, and the heaviest set last time,
-      // in the chart's colours.
+      // Headline: the heaviest set last time, and on the right the
+      // estimated max now, in the chart's colours.
       FlatSection(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            HeadStat(
-              maxText(maxNow, unit, bodyweight: bodyweight),
-              copy.exercise.estimatedMax,
-              size: context.tokens.size.headline,
-              color: maxColor,
-            ),
-            const Spacer(),
             HeadStat(
               bodyweight
                   ? copy.exercise.reps.replaceAll(
@@ -287,6 +280,14 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
               copy.exercise.heaviestLastTime,
               size: context.tokens.size.subtitle,
               color: liftedColor,
+            ),
+            const Spacer(),
+            HeadStat(
+              maxText(maxNow, unit, bodyweight: bodyweight),
+              copy.exercise.estimatedMax,
+              size: context.tokens.size.headline,
+              color: maxColor,
+              end: true,
             ),
           ],
         ),
@@ -1037,7 +1038,7 @@ class _ScanOverlay extends StatelessWidget {
           const SizedBox(height: 4),
           if (session.fittedMax > 0)
             line(
-              t.muted,
+              t.outline,
               c.legendMax,
               maxText(session.fittedMax, unit, bodyweight: bodyweight),
             ),
@@ -1083,7 +1084,7 @@ class _ScanOverlay extends StatelessWidget {
               height: plotHeight,
               child: ColoredBox(color: t.muted),
             ),
-            if (session.fittedMax > 0) dot(session.fittedMax, t.muted),
+            if (session.fittedMax > 0) dot(session.fittedMax, t.outline),
             dot(
               bodyweight ? session.topReps.toDouble() : session.topWeight,
               t.text,

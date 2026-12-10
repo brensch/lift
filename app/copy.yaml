@@ -521,7 +521,7 @@ exercise:
   empty: No completed sets for this lift yet.
   # The headline: the estimated max now, and the heaviest set last time.
   estimated_max: estimated 1 rep max
-  heaviest_last_time: heaviest set last time
+  heaviest_last_time: latest
   # The scanline's readout (hold or tap the chart): each line's value
   # that session, named. Placeholders.
   legend_max: 1RM trend
