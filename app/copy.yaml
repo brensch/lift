@@ -959,6 +959,28 @@ progress:
   bodyweight_measured: "weighed {date}"
   bodyweight_none: No weight yet
   bodyweight_add: Tap to add your weight
+  # The lifts table. Placeholders. Its filters: the search line, the
+  # body parts' "all", the trend filters (gaining over the span, or not),
+  # how many rows show of how many, and the button that clears them.
+  search_hint: Search lifts
+  all: All
+  trend_up: Going up
+  trend_flat: Stalled
+  showing: "{shown} of {total} lifts"
+  clear: Clear
+  none_match: No lifts match these filters.
+  # The columns; a tap sorts by one, again reverses it. `max` and `best`
+  # above head theirs.
+  col_lift: Lift
+  col_now: Now
+  col_gain: Gain
+  col_last: Last
+  # How long ago a lift was last done, in the Last column: {n} is a count.
+  age_today: today
+  age_days: "{n}d"
+  age_weeks: "{n}w"
+  age_months: "{n}mo"
+  age_years: "{n}y"
 
 # Home: the chips and the workout cards. {…} are substituted by the code.
 # Placeholders.

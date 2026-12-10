@@ -77,7 +77,7 @@ void main() {
   ) async {
     await boot(tester, lifts: {squat: (185, 5)}, weighedKg: 80);
 
-    final row = find.text(copy.progress.bodyweight);
+    final row = find.byKey(const ValueKey('progress-bodyweight'));
     expect(row, findsOneWidget);
     // 80 kg, in pounds: the account's unit.
     expect(find.text('176.4 lb'), findsOneWidget);
@@ -85,7 +85,7 @@ void main() {
       find.textContaining(copy.progress.bodyweightMeasured.split(' ').first),
       findsOneWidget,
     );
-    final lift = find.text(exerciseName(squat));
+    final lift = find.text(exerciseShortName(squat));
     expect(lift, findsOneWidget);
     expect(
       tester.getTopLeft(row).dy,

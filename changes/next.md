@@ -1,0 +1,2 @@
+- Nine more lifts have an animated form guide: pull-ups, chin-ups, lunges, hip thrusts, front squats, incline bench press and the leg curl, extension and press machines.
+- On Progress each lift is now one compact row in a table: tap a column to sort by it, and narrow the list with the search, the body parts, the equipment and whether a lift is going up.
