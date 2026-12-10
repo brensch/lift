@@ -71,7 +71,7 @@ void main() {
             await s.shot('Lifted ×$dones');
           }
         }
-        await s.settle(seconds: 1);
+        await s.quiet();
       }
 
       if (!reachedEnd) {

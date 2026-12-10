@@ -57,6 +57,8 @@ lint_dart() {
 	(cd app && flutter analyze --fatal-infos --fatal-warnings)
 	# The time only through the app's clock (a test moves it on).
 	scripts/check_clock.sh
+	# The e2e scenarios wait for conditions, never for a while.
+	scripts/check_e2e_waits.sh
 }
 
 # ── rust ──

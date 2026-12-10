@@ -24,7 +24,7 @@ void main() {
 
       await s.startWorkoutFromHome();
       await s.liftSet();
-      await s.settle(seconds: 3);
+      await s.quiet();
       await s.shot('Mid-workout, one set logged');
 
       // Cold restart.

@@ -26,7 +26,7 @@ void main() {
       // Under way: a set done, then thrown away from the save page.
       await s.startWorkoutFromHome();
       await s.liftSet();
-      await s.settle(seconds: 2);
+      await s.quiet();
       await s.tapText(copy.workout.endWorkout);
       await s.mustSee(copy.saveWorkout.title, seconds: 6);
       await s.tapText(copy.saveWorkout.discard);
@@ -39,13 +39,13 @@ void main() {
       // Finished: ended, then thrown away from its summary in History.
       await s.startWorkoutFromHome();
       await s.liftSet();
-      await s.settle(seconds: 2);
+      await s.quiet();
       await s.endWorkoutAndWaitForSummary();
       await s.tap(find.byIcon(AppIcons.back));
-      await s.settle(seconds: 2);
+      await s.quiet();
       await s.openMenu();
       await s.tapText('History');
-      await s.settle(seconds: 3);
+      await s.quiet();
       await s.shot('History: one workout');
       await s.tap(find.textContaining('StrongLifts').first);
       await s.mustSee(copy.summary.duration, seconds: 15);

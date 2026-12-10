@@ -13,6 +13,7 @@ import 'package:protobuf/protobuf.dart';
 import '../gen/native/api.dart' as native;
 import '../gen/native/frb_generated.dart';
 import '../gen/workout/v1/group.pb.dart';
+import '../logic/busy.dart';
 
 /// A write or read the core refused: `code` is invalid_argument, not_found,
 /// failed_precondition or storage.
@@ -78,10 +79,12 @@ class LocalCore {
     final List<int> response;
     final bool recorded;
     try {
-      (response, recorded) = await native.call(
-        handle: _handle,
-        method: method,
-        request: request.writeToBuffer(),
+      (response, recorded) = await Busy.during(
+        native.call(
+          handle: _handle,
+          method: method,
+          request: request.writeToBuffer(),
+        ),
       );
     } catch (e) {
       throw CoreException.from(e);

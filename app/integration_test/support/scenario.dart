@@ -7,6 +7,7 @@
 // timers resolve naturally — no fake-async workarounds. scripts/run_e2e.sh
 // builds every scenario into one Linux binary and runs many at once.
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -17,6 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:provider/provider.dart';
 import 'package:schlift/gen/copy.dart';
+import 'package:schlift/logic/clock.dart';
 import 'package:schlift/main.dart';
 import 'package:schlift/providers/sound_provider.dart';
 import 'package:schlift/providers/workout_provider.dart';
@@ -28,6 +30,7 @@ import 'package:schlift/widgets/workout_bar/quick_question.dart';
 
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'api.dart';
+import 'quiet.dart';
 
 /// The rest-over sound, muted: a headless run has no audio device, and sound
 /// is not under test here. The scenario swaps this in after each pump.
@@ -126,7 +129,7 @@ class Scenario {
     // permissions screen and its native dialogs never appear.
     await NotificationService.init();
     await pumpApp(binding, tester);
-    await settle();
+    await quiet();
     _muteRestSound();
   }
 
@@ -146,20 +149,49 @@ class Scenario {
   Future<void> relaunch() async {
     await tester.pumpWidget(const SizedBox());
     await pumpApp(binding, tester);
-    await settle(seconds: 4);
+    await quiet();
     _muteRestSound();
   }
 
-  /// Let real gRPC, timers, and animations resolve. `pumpAndSettle` never
-  /// completes here (the app polls every second), so pump in real-time bursts.
-  Future<void> settle({int seconds = 3}) async {
-    // On integration_test's live binding, pump() advances real async (gRPC,
-    // timers) — no extra Future.delayed needed, and delays here can revert the
-    // converted screenshot surface.
-    for (var i = 0; i < seconds * 2; i++) {
-      await tester.pump(const Duration(milliseconds: 500));
+  // ── Waiting, never sleeping ──
+  //
+  // Nothing here waits for a while and hopes. An action waits for its
+  // target to be there and tappable, then for the app to go quiet: no call
+  // into the core or to the server, no page being read, no route moving
+  // (Busy, in the app). A check polls for what it expects. A timeout only
+  // bounds how long a failure takes to say so.
+
+  /// Pump frames until [ok] holds; fail naming [what] after [seconds].
+  Future<void> until(
+    FutureOr<bool> Function() ok,
+    String what, {
+    int seconds = 15,
+  }) async {
+    final waited = Stopwatch()..start();
+    while (!await ok()) {
+      if (waited.elapsed.inSeconds >= seconds) {
+        throw StateError('waited ${seconds}s for $what');
+      }
+      await tester.pump(frame);
     }
   }
+
+  /// Whether [ok] comes to hold within [seconds], polled each frame.
+  Future<bool> eventually(
+    FutureOr<bool> Function() ok, {
+    int seconds = 15,
+  }) async {
+    final waited = Stopwatch()..start();
+    while (!await ok()) {
+      if (waited.elapsed.inSeconds >= seconds) return false;
+      await tester.pump(frame);
+    }
+    return true;
+  }
+
+  /// Until the app has nothing in hand and nothing moving, two frames
+  /// running: whatever a tap set off has landed on screen.
+  Future<void> quiet({int seconds = 15}) => quietApp(tester, seconds: seconds);
 
   /// Finish: shut the API channel and emit the step log to stdout, one short
   /// line per step. integration_test delivers EITHER screenshots (onScreenshot)
@@ -264,12 +296,8 @@ class Scenario {
   /// Wait for [text] and throw an explicit error if it never appears. Prefer
   /// this over `expect(isVisible(...), isTrue)` at scenario gates: paired with
   /// run(), a miss reports what text WAS on screen instead of a bare `false`.
-  Future<void> mustSee(String text, {int seconds = 8}) async {
-    if (await waitForText(text, seconds: seconds)) return;
-    throw StateError(
-      'expected "$text" on screen within ${seconds}s — not found',
-    );
-  }
+  Future<void> mustSee(String text, {int seconds = 8}) =>
+      until(() => isVisible(text), '"$text" on screen', seconds: seconds);
 
   // ── Capture ──
 
@@ -285,8 +313,7 @@ class Scenario {
     String? file,
     List<int> widths = const [],
   }) async {
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pump(const Duration(milliseconds: 300));
+    await quiet();
     final base = file ?? '${name}_${_n.toString().padLeft(2, '0')}';
     _progress('shot $base: $title');
     await screenshot(base, widths: widths);
@@ -308,7 +335,7 @@ class Scenario {
   Future<void> _reveal(Finder f) async {
     try {
       await tester.ensureVisible(f.first);
-      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
     } catch (_) {
       // Not inside a Scrollable (or already visible) — ensureVisible throws; fine.
     }
@@ -320,10 +347,16 @@ class Scenario {
 
   Future<void> tap(Finder f, {String? shot}) async {
     _progress('tap ${f.describeMatch(Plurality.one)}');
-    expect(f, findsWidgets, reason: 'nothing to tap: $f');
+    await until(() => f.evaluate().isNotEmpty, 'something to tap: $f');
+    await quiet();
     await _reveal(f);
-    await tester.tap(f.first);
-    await settle();
+    await until(
+      () => f.hitTestable().evaluate().isNotEmpty,
+      'a tappable $f',
+      seconds: 5,
+    );
+    await tester.tap(f.hitTestable().first);
+    await quiet();
     if (shot != null) await this.shot(shot);
   }
 
@@ -336,13 +369,9 @@ class Scenario {
     await tester.tap(field.first);
     await tester.enterText(field.first, text);
     // Drop the soft keyboard before we move on — left up, it covers the button
-    // below the field (e.g. Dev Login), and the next tap silently misses. Use
-    // plain pump, not pumpAndSettle: login/onboarding animate continuously (the
-    // creature/marker), so pumpAndSettle would block waiting to settle.
+    // below the field (e.g. Dev Login), and the next tap silently misses.
     FocusManager.instance.primaryFocus?.unfocus();
-    for (var i = 0; i < 4; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
+    await quiet();
   }
 
   void expectVisible(String text) => expect(
@@ -361,13 +390,8 @@ class Scenario {
       .isNotEmpty;
 
   /// Poll until the badge reads [people] (it arrives on the Sync stream).
-  Future<bool> waitForSessionOf(int people, {int seconds = 15}) async {
-    for (var i = 0; i < seconds * 2; i++) {
-      if (showsSessionOf(people)) return true;
-      await tester.pump(const Duration(milliseconds: 500));
-    }
-    return false;
-  }
+  Future<bool> waitForSessionOf(int people, {int seconds = 15}) =>
+      eventually(() => showsSessionOf(people), seconds: seconds);
 
   /// The header's multiplayer button carries no count: nobody else is in
   /// a session with you.
@@ -378,13 +402,8 @@ class Scenario {
 
   /// Poll until the badge's count is gone (the leave arrives on the Sync
   /// stream).
-  Future<bool> waitForSolo({int seconds = 15}) async {
-    for (var i = 0; i < seconds * 2; i++) {
-      if (showsSolo) return true;
-      await tester.pump(const Duration(milliseconds: 500));
-    }
-    return false;
-  }
+  Future<bool> waitForSolo({int seconds = 15}) =>
+      eventually(() => showsSolo, seconds: seconds);
 
   /// Open the menu. It lives on home (and the live workout) only: from a
   /// page pushed over it, go back until home is on show.
@@ -395,7 +414,6 @@ class Scenario {
       i++
     ) {
       await tap(find.byIcon(AppIcons.back));
-      await settle(seconds: 1);
     }
     await tap(find.byIcon(AppIcons.menu));
   }
@@ -403,7 +421,6 @@ class Scenario {
   /// Log out from the open menu: the corner button, then its prompt.
   Future<void> logout() async {
     await tap(find.byTooltip(copy.menu.logout));
-    await settle(seconds: 1);
     await tap(find.widgetWithText(FilledButton, copy.menu.logout));
   }
 
@@ -416,7 +433,6 @@ class Scenario {
     final edit = find.byTooltip(copy.workoutPage.weightAndReps);
     for (var i = 0; i < 3 && edit.evaluate().isEmpty; i++) {
       await tap(find.byIcon(AppIcons.back));
-      await settle(seconds: 1);
     }
     await tap(edit.first);
   }
@@ -428,31 +444,19 @@ class Scenario {
   Future<void> openMultiplayer() => tap(find.byTooltip(copy.menu.multiplayer));
 
   /// Poll until [finder] finds something.
-  Future<bool> waitFor(Finder finder, {int seconds = 8}) async {
-    for (var i = 0; i < seconds * 2; i++) {
-      if (finder.evaluate().isNotEmpty) return true;
-      await tester.pump(const Duration(milliseconds: 500));
-    }
-    return false;
-  }
+  Future<bool> waitFor(Finder finder, {int seconds = 8}) =>
+      eventually(() => finder.evaluate().isNotEmpty, seconds: seconds);
 
   /// Poll until [text] appears (backend round-trips resolve asynchronously).
-  Future<bool> waitForText(String text, {int seconds = 8}) async {
-    for (var i = 0; i < seconds * 2; i++) {
-      if (isVisible(text)) return true;
-      await tester.pump(const Duration(milliseconds: 500));
-    }
-    return false;
-  }
+  Future<bool> waitForText(String text, {int seconds = 8}) =>
+      eventually(() => isVisible(text), seconds: seconds);
 
   /// Poll until a text containing [text] appears.
-  Future<bool> waitForTextContaining(String text, {int seconds = 8}) async {
-    for (var i = 0; i < seconds * 2; i++) {
-      if (find.textContaining(text).evaluate().isNotEmpty) return true;
-      await tester.pump(const Duration(milliseconds: 500));
-    }
-    return false;
-  }
+  Future<bool> waitForTextContaining(String text, {int seconds = 8}) =>
+      eventually(
+        () => find.textContaining(text).evaluate().isNotEmpty,
+        seconds: seconds,
+      );
 
   /// Dev-login (test-auth) as [username] via the login screen's dev field. A
   /// brand-new account lands on onboarding; a returning one on home (or
@@ -464,7 +468,16 @@ class Scenario {
     final target = field.evaluate().isNotEmpty ? field : find.byType(TextField);
     await typeInto(target, username);
     await tapText(copy.login.devLogin);
-    await settle(seconds: 5);
+    // In: onboarding for a new account, home (or its tutorial, or its live
+    // workout) for one that has been here.
+    await until(
+      () =>
+          isVisible(copy.onboarding.marker.title) ||
+          isVisible(homeStart) ||
+          isVisible(copy.tutorial.skip) ||
+          setOffered,
+      'the app past the login',
+    );
   }
 
   /// Walk the whole onboarding flow (marker → unit → strength → bodyweight → bot →
@@ -474,7 +487,7 @@ class Scenario {
   /// set-up user but aren't testing onboarding itself. A no-op for a
   /// returning user, who is routed past onboarding.
   Future<void> completeOnboarding() async {
-    if (!await waitForText(copy.onboarding.marker.title, seconds: 10)) {
+    if (!isVisible(copy.onboarding.marker.title)) {
       await skipTutorial();
       return; // already past onboarding (e.g. a returning user)
     }
@@ -513,13 +526,10 @@ class Scenario {
   static const homeStart = 'Start';
 
   /// The first arrival at home shows the walkthrough once per account; it is
-  /// not under test here, so dismiss it. Plain pumps only — the tutorial
-  /// animates continuously, so pumpAndSettle would never return.
+  /// not under test here, so dismiss it.
   Future<void> skipTutorial() async {
-    if (await waitForText(copy.tutorial.skip, seconds: 8)) {
-      await tapText(copy.tutorial.skip);
-      await settle(seconds: 2);
-    }
+    await quiet();
+    if (isVisible(copy.tutorial.skip)) await tapText(copy.tutorial.skip);
   }
 
   /// The app's workout state, read straight from its provider.
@@ -552,7 +562,7 @@ class Scenario {
       scrollable: find.byType(Scrollable).first,
       maxScrolls: 30,
     );
-    await tester.pump(const Duration(milliseconds: 200));
+    await quiet();
   }
 
   /// From home, start the expanded template's workout (the suggestion by
@@ -561,10 +571,7 @@ class Scenario {
   Future<void> startWorkoutFromHome() async {
     await mustSee(homeStart, seconds: 10);
     await tapText(homeStart);
-    for (var i = 0; i < 12 && !setOffered; i++) {
-      await settle(seconds: 1);
-    }
-    expect(setOffered, isTrue, reason: 'no set circle after Start');
+    await until(() => setOffered, 'a set circle after Start');
   }
 
   /// Every working set of the live workout done at its target through the
@@ -588,7 +595,7 @@ class Scenario {
       });
       done++;
     }
-    await settle(seconds: 1);
+    await quiet();
     return done;
   }
 
@@ -614,7 +621,7 @@ class Scenario {
         exercises: [for (final lift in lifts) lift.key],
       );
     });
-    await settle(seconds: 1);
+    await quiet();
   }
 
   /// Every working set of the live workout done, then the workout ended,
@@ -626,7 +633,7 @@ class Scenario {
       // Its summary left: home, moved on.
       await workout.dismissEndedWorkout();
     });
-    await settle(seconds: 1);
+    await quiet();
   }
 
   /// A whole session through the app's own account, for history: [lifts]
@@ -671,17 +678,16 @@ class Scenario {
   /// reloads. Until then a screen can show the account mid-seed.
   Future<void> waitForAppToCatchUp(Peer peer, {int seconds = 30}) async {
     final head = await peer.serverSeq();
-    for (var i = 0; i < seconds * 2; i++) {
-      final core = accountSync.core;
-      final seq = core == null ? 0 : await core.confirmed();
-      if (seq >= head) {
-        // The reload that follows lands a beat later.
-        await settle(seconds: 2);
-        return;
-      }
-      await tester.pump(const Duration(milliseconds: 500));
-    }
-    throw StateError('the app never caught up to the server (seq $head)');
+    await until(
+      () async {
+        final core = accountSync.core;
+        return (core == null ? 0 : await core.confirmed()) >= head;
+      },
+      'the app to catch up to the server (seq $head)',
+      seconds: seconds,
+    );
+    // The reload that follows: it reads the core.
+    await quiet();
   }
 
   /// A first-ever exercise asks where its ramp starts: test me from the
@@ -690,7 +696,6 @@ class Scenario {
     final button = find.textContaining(testMe);
     if (button.evaluate().isEmpty) return;
     await tap(button);
-    await settle(seconds: 1);
   }
 
   /// The first-time dialog's one button, up to the weight it names.
@@ -703,11 +708,10 @@ class Scenario {
 
   /// Wait for the question on [setId] when the core has opened one.
   Future<bool> _waitForQuestion(String setId, {int seconds = 6}) async {
-    for (var i = 0; i < seconds * 2; i++) {
-      if (questionShowing) return true;
-      if (workout.questionSetId != setId) return false;
-      await tester.pump(const Duration(milliseconds: 500));
-    }
+    await eventually(
+      () => questionShowing || workout.questionSetId != setId,
+      seconds: seconds,
+    );
     return questionShowing;
   }
 
@@ -726,16 +730,13 @@ class Scenario {
     int missed = 0,
     QuickAnswer rungAnswer = QuickAnswer.QUICK_ANSWER_HARD,
     Future<void> Function()? whileLifting,
+    Duration liftFor = const Duration(seconds: 30),
   }) async {
-    for (var i = 0; i < 16 && !setOffered; i++) {
-      await settle(seconds: 1);
-    }
+    await eventually(() => setOffered);
     final set = nextSet;
     expect(set, isNotNull, reason: 'no set to lift');
     await revealNextSet();
     await tap(circleFor(set!.id));
-    // The core answers asynchronously; give it a beat.
-    await settle(seconds: 1);
     await testMeIfAsked();
     expect(
       workout.workout?.liftingSetId,
@@ -743,6 +744,8 @@ class Scenario {
       reason: 'the first tap starts the set',
     );
     if (whileLifting != null) await whileLifting();
+    // The set takes as long as one does, on the app's clock: no one waits.
+    Clock.advance(liftFor);
     await tap(circleFor(set.id));
     final asked = set.calibration && await _waitForQuestion(set.id);
     if (asked && missed == 0) {
@@ -772,17 +775,15 @@ class Scenario {
   /// Pick a rating on the save page: Save waits for one.
   Future<void> rateWorkout() async {
     await tap(find.text(copy.saveWorkout.rating3).last);
-    await settle(seconds: 1);
   }
 
   /// Turn down the "save as a template?" offer if it is up.
   Future<void> declineTemplateOffer() async {
-    await settle(seconds: 1);
+    await quiet();
     final decline = copy.templateUpdate.newDecline;
     if (isVisible(decline)) {
       await shot('Template offer', note: 'Turned down.');
       await tapText(decline);
-      await settle(seconds: 1);
     }
   }
 }

@@ -38,11 +38,7 @@ void main() {
       ]);
       // The server writes a workout with the batch after it ends.
       final api = await s.api.login(username);
-      var performed = false;
-      for (var i = 0; i < 15 && !performed; i++) {
-        performed = await api.hasPerformed('squat');
-        if (!performed) await s.settle(seconds: 1);
-      }
+      final performed = await s.eventually(() => api.hasPerformed('squat'));
       if (!performed) {
         throw StateError('the seeded session did not mark Squat performed');
       }
@@ -62,7 +58,7 @@ void main() {
       for (var i = 0; i < warmupsBefore && s.nextSet?.warmup == true; i++) {
         // The skip icon at the end of the warmup row.
         await s.tap(find.byTooltip(copy.workout.skipWarmups).first);
-        await s.settle(seconds: 2);
+        await s.quiet();
       }
       await s.shot('Warmups skipped');
       final next = s.nextSet;

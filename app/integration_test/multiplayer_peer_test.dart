@@ -57,7 +57,7 @@ void main() {
 
     // Open the multiplayer modal — it lists the session participants.
     await s.openMultiplayer();
-    await s.settle(seconds: 2);
+    await s.quiet();
     await s.shot(
       'Multiplayer modal',
       note: 'Session participants as the app renders them.',

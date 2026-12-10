@@ -48,8 +48,6 @@ void main() {
       // The first tap on the up-next circle asks for the weight (a first
       // time); "test me" starts the set: LIFTING, the banner counting up.
       await s.tap(s.circleFor(first.id));
-      await s.settle(seconds: 1);
-      await s.settle(seconds: 1);
       expect(find.textContaining(Scenario.testMe), findsOneWidget);
       await s.shot('First time — test me from a weight');
       await s.testMeIfAsked();
@@ -88,7 +86,6 @@ void main() {
       // A rep off its circle is a miss: the question closes, the ramp
       // settles.
       await s.tap(s.circleFor(first.id));
-      await s.settle(seconds: 1);
       expect(s.questionShowing, isFalse, reason: 'a miss asks nothing');
       await s.shot('A rep off the rung — the ramp settles');
       expect(

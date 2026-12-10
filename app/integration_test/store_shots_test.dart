@@ -42,6 +42,7 @@ import 'package:schlift/widgets/common/horizontal_shaker.dart';
 import 'package:schlift/logic/clock.dart';
 
 import 'support/scenario.dart';
+import 'support/quiet.dart';
 
 /// Feed heart rate the way the watch does: a batch of samples into the
 /// provider's wearable ingest path, covering the workout so far. Each call
@@ -76,7 +77,7 @@ Future<void> feedHeartRate(WidgetTester tester, {required int sinceMs}) async {
       ..workoutId = workout.id
       ..heartRate.addAll(samples),
   );
-  await tester.pump(const Duration(milliseconds: 300));
+  await quietApp(tester);
 }
 
 /// A year of Strong workouts, as its export writes them: what the import
@@ -138,9 +139,10 @@ Future<bool> until(
   bool Function() done, {
   int seconds = 15,
 }) async {
-  for (var i = 0; i < seconds * 10; i++) {
+  final waited = Stopwatch()..start();
+  while (waited.elapsed.inSeconds < seconds) {
     if (done()) return true;
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(frame);
   }
   return done();
 }
@@ -319,9 +321,7 @@ Future<void> drawPiece(
     ),
   );
   // Its data (a page loads its own) and its first frames.
-  for (var i = 0; i < 10; i++) {
-    await tester.pump(const Duration(milliseconds: 200));
-  }
+  await quietApp(tester);
   // `scroll_to`: a page scrolled to the first text that contains it.
   final scrollTo = spec['scroll_to'] as String?;
   if (scrollTo != null) {
@@ -331,7 +331,7 @@ Future<void> drawPiece(
     );
     if (anchor.evaluate().isEmpty) throw StateError('$file: no "$scrollTo"');
     await Scrollable.ensureVisible(tester.element(anchor.first));
-    await tester.pump(const Duration(milliseconds: 300));
+    await quietApp(tester);
   }
   await waitOutShake(tester);
   final render =
@@ -386,7 +386,7 @@ Future<void> drawPiece(
     ..parent.createSync(recursive: true)
     ..writeAsBytesSync(png!.buffer.asUint8List());
   navigator.pop();
-  await tester.pump(const Duration(milliseconds: 300));
+  await quietApp(tester);
 }
 
 /// A shot's `regions`, measured: each the smallest widget holding all of
@@ -474,7 +474,7 @@ Future<void> tapWhenStill(WidgetTester tester, Finder f) async {
     final at = tester.getCenter(f.first);
     if (at == last) break;
     last = at;
-    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pump(frame);
   }
   await tester.tap(f.first);
 }
@@ -529,7 +529,7 @@ void main() {
             account,
           );
           FocusManager.instance.primaryFocus?.unfocus();
-          await tester.pump(const Duration(milliseconds: 100));
+          await quietApp(tester);
           await tester.tap(devLogin);
           // In: the tutorial first (skipped), then Home or the workout.
           // In: Home (or the workout under way). Home opens the intro over
@@ -561,11 +561,11 @@ void main() {
         final route = shot['route'] as String? ?? '/';
         GoRouter.of(screen()).go('/');
         if (route != '/') {
-          await s.settle(seconds: 1);
+          await s.quiet();
           unawaited(GoRouter.of(screen()).push(route));
         }
         // The page's transition, then its data.
-        await s.settle(seconds: 1);
+        await s.quiet();
         switch (shot['open']) {
           case 'workouts':
             await s.tap(
@@ -585,12 +585,12 @@ void main() {
                 ),
               ),
             );
-            await s.settle(seconds: 2);
+            await s.quiet();
           case 'plates':
             await s.openEdit();
           case 'motivation':
             await s.tap(find.text(copy.motivation.button));
-            await s.settle(seconds: 1);
+            await s.quiet();
           case null:
             break;
           default:
@@ -625,7 +625,7 @@ void main() {
               ),
             );
           }
-          await s.settle(seconds: 1);
+          await s.quiet();
         }
         mark('ready');
         if (showing(find.byType(TutorialScreen))) {
@@ -658,7 +658,7 @@ void main() {
           screen(),
           rootNavigator: true,
         ).popUntil((route) => route.settings is Page);
-        await s.settle(seconds: 1);
+        await s.quiet();
       }
     });
   });
