@@ -395,7 +395,7 @@ final List<List<_Pattern>> _patterns = [
         ),
     ],
   ],
-  // 4, Nice: a show. The most, the biggest, the whole screen.
+  // 4, Cool: a show. The most, the biggest, the whole screen.
   [
     // Mega burst: every way, all at once.
     (r, from, _) => [

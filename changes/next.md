@@ -10,3 +10,4 @@
 - Settings → App icon has a rainbow Pride icon.
 - Every lift has short notes on good form: tap the (i) by a lift in a workout, or at the top of its page, for its animation and how to do it well.
 - A lift's page ends with one Log row: every session and note on that lift in one timeline, with pills to show sessions, notes or both.
+- The best rating for a workout says Cool, to match its 🆒.
