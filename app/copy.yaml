@@ -947,7 +947,7 @@ lifts:
   since: "since {date}"
   # {span} is the span picked: 1Y, 6M, …
   none_in_span: "No lifts in the last {span}."
-  max: Max
+  max: 1RM
   best: Best
   empty: No workout history yet
   empty_body: Finish a workout and your lifts show up here.
