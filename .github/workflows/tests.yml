@@ -157,7 +157,7 @@ jobs:
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           prefix-key: rust-dev
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min' }}
           # This repo's own crates too: with scripts/ci_mtimes.sh only what
           # changed since the cached build rebuilds.
           cache-workspace-crates: true
@@ -177,7 +177,7 @@ jobs:
         run: cargo check --bin schlift --features test-auth
 
       - name: Record the commit the cache is built at
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min'
         run: scripts/ci_mtimes.sh --record target
 
   # Clients running the phone's core sign up with passkeys, train and sync
@@ -217,7 +217,7 @@ jobs:
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           prefix-key: rust-ci
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min' }}
           # This repo's own crates too: with scripts/ci_mtimes.sh only what
           # changed since the cached build rebuilds.
           cache-workspace-crates: true
@@ -239,7 +239,7 @@ jobs:
         run: ./target/ci/schlift-load --server-bin target/ci/schlift --profile ${{ matrix.profile }} ${{ matrix.args }}
 
       - name: Record the commit the cache is built at
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min'
         run: scripts/ci_mtimes.sh --record target
 
   # Randomised API sequences through the core, checking state invariants
@@ -268,7 +268,7 @@ jobs:
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           prefix-key: rust-release
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min' }}
           # This repo's own crates too: with scripts/ci_mtimes.sh only what
           # changed since the cached build rebuilds.
           cache-workspace-crates: true
@@ -280,7 +280,7 @@ jobs:
         run: make fuzz-api-ci
 
       - name: Record the commit the cache is built at
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min'
         run: scripts/ci_mtimes.sh --record target
 
   # The Dart tests in three parts, side by side: on a shared runner's few
@@ -331,7 +331,7 @@ jobs:
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           prefix-key: rust-native
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min' }}
           # This repo's own crates too: with scripts/ci_mtimes.sh only what
           # changed since the cached build rebuilds.
           cache-workspace-crates: true
@@ -353,7 +353,7 @@ jobs:
         run: TZ=America/Los_Angeles flutter test --tags dst
 
       - name: Record the commit the cache is built at
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min'
         run: scripts/ci_mtimes.sh --record target
 
   web:
@@ -433,7 +433,7 @@ jobs:
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           prefix-key: rust-e2e
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min' }}
           # This repo's own crates too: with scripts/ci_mtimes.sh only what
           # changed since the cached build rebuilds.
           cache-workspace-crates: true
@@ -482,5 +482,5 @@ jobs:
           retention-days: 14
 
       - name: Record the commit the cache is built at
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min'
         run: scripts/ci_mtimes.sh --record target
