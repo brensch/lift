@@ -149,32 +149,59 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
     // guide there is.
     final lift = ExerciseCatalog.of(widget.exercise);
     final description = lift?.description ?? '';
-    // What one working set counts for each muscle it trains.
-    final counts = [
-      for (final w in lift?.weights ?? const <MuscleShare>[])
-        '${muscleName(w.muscle)} ${shareText(w.sets)}',
-    ].join(' · ');
-    final quiet = TextStyle(
-      fontSize: context.tokens.size.body,
-      color: cs.onSurface.withValues(alpha: 0.7),
-    );
-    final about = description.isEmpty && counts.isEmpty
-        ? null
-        : FlatSection(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (description.isNotEmpty) Text(description, style: quiet),
-                if (description.isNotEmpty && counts.isNotEmpty)
-                  const SizedBox(height: 8),
-                if (counts.isNotEmpty)
-                  Text(
-                    '${copy.exerciseEditor.countsHeading}: $counts',
-                    style: quiet,
+    final t = context.tokens;
+    // What one working set counts for each muscle it trains, as pills,
+    // then the program's words on it: below the numbers, not above them.
+    final shares = lift?.weights ?? const <MuscleShare>[];
+    final about = <Widget>[
+      if (shares.isNotEmpty) ...[
+        FlatHeading(copy.exerciseEditor.countsHeading),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final w in shares)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
                   ),
-              ],
-            ),
-          );
+                  decoration: BoxDecoration(
+                    borderRadius: t.brSm,
+                    border: Border.all(color: t.hairline),
+                  ),
+                  child: Text.rich(
+                    TextSpan(
+                      text: muscleName(w.muscle),
+                      children: [
+                        TextSpan(
+                          text: '  ${shareText(w.sets)}',
+                          style: TextStyle(color: t.muted),
+                        ),
+                      ],
+                    ),
+                    style: TextStyle(
+                      fontSize: t.size.small,
+                      fontWeight: t.weight.bold,
+                      color: t.text,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+      if (description.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          child: Text(
+            description,
+            style: TextStyle(fontSize: t.size.body, color: t.muted),
+          ),
+        ),
+    ];
 
     // Every note written on its sets, on a page of their own.
     final notes = FlatRow(
@@ -210,20 +237,13 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
         child: Text(copy.exercise.empty, style: TextStyle(color: cs.tertiary)),
       );
       return scaffold(
-        about == null
-            ? Column(
-                children: [
-                  notes,
-                  Expanded(child: empty),
-                ],
-              )
-            : Column(
-                children: [
-                  about,
-                  notes,
-                  Expanded(child: empty),
-                ],
-              ),
+        Column(
+          children: [
+            Expanded(child: empty),
+            ...about,
+            notes,
+          ],
+        ),
       );
     }
 
@@ -238,9 +258,11 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
     final totalVolume = inSpan.fold<double>(0, (a, s) => a + s.volume);
     final totalSets = inSpan.fold<int>(0, (a, s) => a + s.sets);
 
+    // The chart's lines: the heaviest set solid ink, the estimated max
+    // quieter, fitted to it.
+    final liftedColor = t.text;
+    final maxColor = t.muted;
     final header = <Widget>[
-      ?about,
-      notes,
       // Headline: the estimated max now, and the heaviest set last time,
       // in the chart's colours.
       FlatSection(
@@ -251,7 +273,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
               maxText(maxNow, unit, bodyweight: bodyweight),
               copy.exercise.estimatedMax,
               size: context.tokens.size.headline,
-              color: context.tokens.series.first,
+              color: maxColor,
             ),
             const Spacer(),
             HeadStat(
@@ -263,7 +285,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                   : formatWeight(current, unit, includeUnit: true),
               copy.exercise.heaviestLastTime,
               size: context.tokens.size.subtitle,
-              color: context.tokens.series[1],
+              color: liftedColor,
             ),
           ],
         ),
@@ -279,7 +301,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
       ),
       FlatSection(
         child: SizedBox(
-          height: 200,
+          height: 150,
           child: LayoutBuilder(
             builder: (context, constraints) {
               // The session nearest the finger at `x`, within the span.
@@ -358,8 +380,8 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
                           animate: _gestureSpan == null,
                           bodyweight: bodyweight,
                           unit: unit,
-                          maxColor: context.tokens.series.first,
-                          liftedColor: context.tokens.series[1],
+                          maxColor: maxColor,
+                          liftedColor: liftedColor,
                           cs: cs,
                         ),
                       ),
@@ -441,6 +463,10 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
           unit: unit,
         ),
       ],
+      // What it trains, how to do it and its notes, under the numbers,
+      // before every session.
+      ...about,
+      notes,
     ];
 
     // Every session in the span, newest first under its month's heading
@@ -663,12 +689,53 @@ class _Records extends StatelessWidget {
         ),
     ];
 
-    // Two to a row, so each has room for its date.
-    return FlatMetricGrid(
-      columns: 2,
-      bottomLine: true,
-      metrics: [for (final r in records) (r.$1, r.$2, r.$3)],
-      notes: [for (final r in records) r.$4],
+    // One line each: what it is and when, then the figure on the right,
+    // so they all show without scrolling.
+    final t = context.tokens;
+    return Column(
+      children: [
+        for (final (label, value, color, date) in records)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: t.hairline)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: t.size.body,
+                    fontWeight: t.weight.bold,
+                    color: t.text,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    date ?? '',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: t.size.caption, color: t.muted),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  value,
+                  style: t.mono(
+                    TextStyle(
+                      fontSize: t.size.body,
+                      fontWeight: t.weight.heavy,
+                      color: color ?? t.text,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
@@ -958,12 +1025,12 @@ class _ScanOverlay extends StatelessWidget {
           const SizedBox(height: 4),
           if (session.estimatedMax > 0)
             line(
-              t.series.first,
+              t.muted,
               c.legendMax,
               maxText(session.estimatedMax, unit, bodyweight: bodyweight),
             ),
           line(
-            t.series[1],
+            t.text,
             bodyweight ? c.legendReps : c.legendHeaviest,
             bodyweight
                 ? '${session.topReps}'
@@ -1004,11 +1071,10 @@ class _ScanOverlay extends StatelessWidget {
               height: plotHeight,
               child: ColoredBox(color: t.muted),
             ),
-            if (session.estimatedMax > 0)
-              dot(session.estimatedMax, t.series.first),
+            if (session.estimatedMax > 0) dot(session.estimatedMax, t.muted),
             dot(
               bodyweight ? session.topReps.toDouble() : session.topWeight,
-              t.series[1],
+              t.text,
             ),
             Positioned(
               top: 0,

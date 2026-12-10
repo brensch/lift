@@ -3,3 +3,4 @@
 - A new Body page in the menu holds your weight and anything else you measure, in a table like Lifts. Add your own (waist, arms, body fat), record them all at once with Record new, and tap one for its chart and every reading.
 - The menu's lifetime stats now sit on one line, with the calories you've burned counted in burgers.
 - On the Programme page the top row is now a Current header with an Export button that shares your programme as a file.
+- A lift's page is tidier: the estimated max is a quiet line under your heaviest sets, the chart is shorter, the records are one line each, and the muscles it trains (as pills), how to do it and its notes sit below them.
