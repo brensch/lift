@@ -153,14 +153,20 @@ jobs:
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Cache cargo (dev profile)
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      # The build as of main's newest commit with this Cargo.lock: saved
+      # at every commit on main (a key is never overwritten, so each has
+      # its own), and scripts/ci_mtimes.sh then rebuilds only what changed
+      # since. A new Cargo.lock starts afresh, so old builds don't pile up.
+      - name: Restore the cargo build (dev profile)
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          prefix-key: rust-dev
-          save-if: ${{ github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min' }}
-          # This repo's own crates too: with scripts/ci_mtimes.sh only what
-          # changed since the cached build rebuilds.
-          cache-workspace-crates: true
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: rust-dev-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: rust-dev-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}-
 
       - name: Reuse what the cached build has of this commit
         run: scripts/ci_mtimes.sh target
@@ -176,9 +182,20 @@ jobs:
       - name: Check the test-auth build
         run: cargo check --bin schlift --features test-auth
 
-      - name: Record the commit the cache is built at
+      - name: Record the commit the build is of
         if: github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min'
         run: scripts/ci_mtimes.sh --record target
+
+      - name: Save the cargo build
+        if: github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: rust-dev-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
 
   # Clients running the phone's core sign up with passkeys, train and sync
   # against a real server; every account must match the server's copy and
@@ -213,14 +230,20 @@ jobs:
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Cache cargo (release profile)
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      # The build as of main's newest commit with this Cargo.lock: saved
+      # at every commit on main (a key is never overwritten, so each has
+      # its own), and scripts/ci_mtimes.sh then rebuilds only what changed
+      # since. A new Cargo.lock starts afresh, so old builds don't pile up.
+      - name: Restore the cargo build (release profile)
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          prefix-key: rust-ci
-          save-if: ${{ github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min' }}
-          # This repo's own crates too: with scripts/ci_mtimes.sh only what
-          # changed since the cached build rebuilds.
-          cache-workspace-crates: true
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: rust-ci-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: rust-ci-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}-
 
       - name: Reuse what the cached build has of this commit
         run: scripts/ci_mtimes.sh target
@@ -238,9 +261,20 @@ jobs:
           LEDGER_QUIET_MS: "1000"
         run: ./target/ci/schlift-load --server-bin target/ci/schlift --profile ${{ matrix.profile }} ${{ matrix.args }}
 
-      - name: Record the commit the cache is built at
-        if: github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min'
+      - name: Record the commit the build is of
+        if: (github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min') && matrix.profile == 'smoke'
         run: scripts/ci_mtimes.sh --record target
+
+      - name: Save the cargo build
+        if: (github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min') && matrix.profile == 'smoke'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: rust-ci-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
 
   # Randomised API sequences through the core, checking state invariants
   # after every mutation and that every log replays to the same account.
@@ -264,14 +298,20 @@ jobs:
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Cache cargo (release profile)
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      # The build as of main's newest commit with this Cargo.lock: saved
+      # at every commit on main (a key is never overwritten, so each has
+      # its own), and scripts/ci_mtimes.sh then rebuilds only what changed
+      # since. A new Cargo.lock starts afresh, so old builds don't pile up.
+      - name: Restore the cargo build (release profile)
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          prefix-key: rust-release
-          save-if: ${{ github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min' }}
-          # This repo's own crates too: with scripts/ci_mtimes.sh only what
-          # changed since the cached build rebuilds.
-          cache-workspace-crates: true
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: rust-release-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: rust-release-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}-
 
       - name: Reuse what the cached build has of this commit
         run: scripts/ci_mtimes.sh target
@@ -279,9 +319,20 @@ jobs:
       - name: Run API invariant harness
         run: make fuzz-api-ci
 
-      - name: Record the commit the cache is built at
+      - name: Record the commit the build is of
         if: github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min'
         run: scripts/ci_mtimes.sh --record target
+
+      - name: Save the cargo build
+        if: github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: rust-release-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
 
   # The Dart tests in three parts by file, side by side, and the
   # daylight-saving ones in a zone with it (scripts/flutter_test_part.sh):
@@ -328,14 +379,20 @@ jobs:
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Cache cargo (native)
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      # The build as of main's newest commit with this Cargo.lock: saved
+      # at every commit on main (a key is never overwritten, so each has
+      # its own), and scripts/ci_mtimes.sh then rebuilds only what changed
+      # since. A new Cargo.lock starts afresh, so old builds don't pile up.
+      - name: Restore the cargo build (native)
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          prefix-key: rust-native
-          save-if: ${{ github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min' }}
-          # This repo's own crates too: with scripts/ci_mtimes.sh only what
-          # changed since the cached build rebuilds.
-          cache-workspace-crates: true
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: rust-native-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: rust-native-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}-
 
       - name: Reuse what the cached build has of this commit
         run: scripts/ci_mtimes.sh target
@@ -346,9 +403,20 @@ jobs:
       - name: Run Flutter tests (${{ matrix.shard }})
         run: scripts/flutter_test_part.sh ${{ matrix.shard }} 3
 
-      - name: Record the commit the cache is built at
-        if: github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min'
+      - name: Record the commit the build is of
+        if: (github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min') && matrix.shard == '0'
         run: scripts/ci_mtimes.sh --record target
+
+      - name: Save the cargo build
+        if: (github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min') && matrix.shard == '0'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: rust-native-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
 
   web:
     needs: changes
@@ -394,6 +462,14 @@ jobs:
     needs: changes
     if: needs.changes.outputs.flutter == 'true' || needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-24.04
+    # Two halves side by side: a shared runner's four cores draw the apps in
+    # software, so the scenarios take as long as there are scenarios per
+    # core. Each half builds for itself (from the cache, seconds).
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [1, 2]
+    name: e2e (${{ matrix.half }})
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -423,14 +499,20 @@ jobs:
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Cache cargo (e2e)
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      # The build as of main's newest commit with this Cargo.lock: saved
+      # at every commit on main (a key is never overwritten, so each has
+      # its own), and scripts/ci_mtimes.sh then rebuilds only what changed
+      # since. A new Cargo.lock starts afresh, so old builds don't pile up.
+      - name: Restore the cargo build (e2e)
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          prefix-key: rust-e2e
-          save-if: ${{ github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min' }}
-          # This repo's own crates too: with scripts/ci_mtimes.sh only what
-          # changed since the cached build rebuilds.
-          cache-workspace-crates: true
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: rust-e2e-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: rust-e2e-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}-
 
       - name: Reuse what the cached build has of this commit
         run: scripts/ci_mtimes.sh target
@@ -461,20 +543,31 @@ jobs:
           for _ in $(seq 60); do curl -fsS http://127.0.0.1:50051/api/health && exit 0; sleep 1; done
           cat .tmp/e2e-backend.log; exit 1
 
-      - name: Run every scenario, one per core
-        run: E2E_JOBS=$(nproc) scripts/run_e2e.sh --no-build
+      - name: Run this half's scenarios, one per core
+        run: E2E_JOBS=$(nproc) scripts/run_e2e.sh --no-build --shard ${{ matrix.half }}/2
 
       - name: Upload the report, screenshots and logs
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: e2e-report
+          name: e2e-report-${{ matrix.half }}
           path: |
             app/test_screenshots/report.html
             app/test_screenshots/*.png
             app/test_screenshots/*.log
           retention-days: 14
 
-      - name: Record the commit the cache is built at
-        if: github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min'
+      - name: Record the commit the build is of
+        if: (github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min') && matrix.half == 1
         run: scripts/ci_mtimes.sh --record target
+
+      - name: Save the cargo build
+        if: (github.ref == 'refs/heads/main' || github.head_ref == 'ci-3min') && matrix.half == 1
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: rust-e2e-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
