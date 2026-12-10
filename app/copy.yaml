@@ -965,6 +965,14 @@ lifts:
   # above head theirs.
   col_lift: Lift
   col_now: Now
+  col_last: Last
+  # How long ago a lift was last done, in the Last column, at most three
+  # characters: {n} is a count of hours, days, weeks, months or years.
+  ago_hours: "{n}h"
+  ago_days: "{n}d"
+  ago_weeks: "{n}w"
+  ago_months: "{n}m"
+  ago_years: "{n}y"
 
 
 # The Body page, from the menu: the body weight and whatever else the

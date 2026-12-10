@@ -175,13 +175,14 @@ class _LiftsScreenState extends State<LiftsScreen> with ReloadOnAccountChange {
       _Col.now => a.current.compareTo(b.current),
       _Col.max => a.maxNow.compareTo(b.maxNow),
       _Col.best => a.best.compareTo(b.best),
+      _Col.last => a.lastDone.compareTo(b.lastDone),
     };
     out.sort((a, b) => _descending ? compare(b, a) : compare(a, b));
     return out;
   }
 
-  /// A tap on a column: sort by it (names A to Z, numbers highest
-  /// first), or reverse it if it already is.
+  /// A tap on a column: sort by it (names A to Z, numbers highest and
+  /// dates latest first), or reverse it if it already is.
   void _sortOn(_Col col) => setState(() {
     if (_sortBy == col) {
       _descending = !_descending;
@@ -402,22 +403,37 @@ class _SummaryHeader extends StatelessWidget {
 }
 
 /// The lifts table's columns, left to right: what a header tap sorts by.
-enum _Col { lift, now, max, best }
+enum _Col { lift, now, max, best, last }
 
 /// Every number column's width, the same for each; the lift's name takes
 /// what is left.
-const _colWidth = 56.0;
+const _colWidth = 52.0;
 
 /// The trend's width, between the name and the numbers.
 const _sparkWidth = 40.0;
 const _rowHeight = 40.0;
 const _headerHeight = 32.0;
 
+/// How long ago [d] was, in at most three characters: 16h, 23d, 6w, 8m,
+/// 4y.
+String _ago(DateTime d) {
+  final p = copy.lifts;
+  final since = DateTime.now().difference(d);
+  final days = since.inDays;
+  String n(String s, int v) => s.replaceAll('{n}', '$v');
+  if (days < 1) return n(p.agoHours, since.inHours.clamp(0, 23));
+  if (days < 30) return n(p.agoDays, days);
+  if (days < 91) return n(p.agoWeeks, days ~/ 7);
+  if (days < 365) return n(p.agoMonths, days ~/ 30);
+  return n(p.agoYears, (days ~/ 365).clamp(1, 99));
+}
+
 String _colLabel(_Col c) => switch (c) {
   _Col.lift => copy.lifts.colLift,
   _Col.now => copy.lifts.colNow,
   _Col.max => copy.lifts.max,
   _Col.best => copy.lifts.best,
+  _Col.last => copy.lifts.colLast,
 };
 
 /// The column headings, pinned over the rows as they scroll: a tap sorts
@@ -546,6 +562,7 @@ class _LiftRow extends StatelessWidget {
                 ? '${series.maxNow.round()}'
                 : whole(series.maxNow),
           _Col.best => whole(series.best),
+          _Col.last => _ago(series.lastDone),
         },
         maxLines: 1,
         softWrap: false,
@@ -816,4 +833,7 @@ class _ExerciseProgress {
       points.map((p) => p.weight).reduce((a, b) => a > b ? a : b);
   double get maxNow => points.last.estimatedMax;
   double get gain => current - start;
+
+  /// When it was last done: the span's latest is the latest of all.
+  DateTime get lastDone => points.last.date;
 }
