@@ -175,6 +175,11 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
           key: const Key('exercise-log'),
           onPressed: () => openExerciseLog(context, widget.exercise),
           iconAlignment: IconAlignment.end,
+          // Even on both sides: the icon'd button's own padding is wider at
+          // the end, for an icon at the start.
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+          ),
           icon: const Icon(AppIcons.note),
           label: Text(copy.exerciseLog.row),
         ),
