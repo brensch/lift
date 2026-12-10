@@ -5,6 +5,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:schlift/gen/copy.dart';
+import 'package:schlift/logic/clock.dart';
 
 import 'support/scenario.dart';
 
@@ -17,7 +18,7 @@ void main() {
 
     await s.run(() async {
       await s.launch();
-      await s.devLogin('e2e_full_${DateTime.now().millisecondsSinceEpoch}');
+      await s.devLogin('e2e_full_${Clock.nowMs()}');
 
       // Step 1 — marker (emoji + colour). Defaults are valid, so just advance.
       await s.mustSee(o.marker.title, seconds: 10);

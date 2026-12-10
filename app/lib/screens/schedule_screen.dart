@@ -15,6 +15,7 @@ import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
 import 'home/home_screen.dart' show VolumeCard;
 import 'program/muscles_screen.dart' show editMuscles;
+import '../logic/clock.dart';
 
 /// Open Schedule over Home.
 Future<void> openSchedule(BuildContext context) {
@@ -39,7 +40,7 @@ class ScheduleScreen extends StatelessWidget {
     final n = copy.next;
     final home = context.watch<WorkoutProvider>().home;
     final names = {for (final w in home?.templates ?? const []) w.id: w.name};
-    final now = DateTime.now();
+    final now = Clock.now();
     final suggested = names[home?.suggestedTemplateId] ?? '';
     final why = home != null && home.hasSuggestionReason()
         ? suggestionLine(home.suggestionReason)

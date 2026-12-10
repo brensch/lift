@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:health/health.dart';
 import 'app_logger.dart';
+import '../logic/clock.dart';
 
 class HeartRateZoneProfile {
   final int? ageYears;
@@ -229,7 +230,7 @@ class HealthService {
       // which comes back empty when it was declined.
       if (hasPerms == false) return null;
 
-      final now = DateTime.now();
+      final now = Clock.now();
       final recentPoints = await health.getHealthDataFromTypes(
         types: [type],
         startTime: now.subtract(const Duration(days: 30)),
@@ -379,7 +380,7 @@ class HealthService {
       // which comes back empty when it was declined.
       if (hasPerms == false) return null;
 
-      final now = DateTime.now();
+      final now = Clock.now();
       final lookback = Platform.isAndroid
           ? now.subtract(const Duration(days: 30))
           : DateTime(now.year - 2, now.month, now.day);
@@ -505,7 +506,7 @@ class HealthService {
         final year = _toInt(metadata['year']);
         final month = _toInt(metadata['month']) ?? 1;
         final day = _toInt(metadata['day']) ?? 1;
-        if (year != null && year >= 1900 && year <= DateTime.now().year) {
+        if (year != null && year >= 1900 && year <= Clock.now().year) {
           return DateTime(year, month.clamp(1, 12), day.clamp(1, 31));
         }
       }
@@ -514,7 +515,7 @@ class HealthService {
   }
 
   static bool _looksLikeBirthDate(DateTime dt) {
-    final now = DateTime.now();
+    final now = Clock.now();
     return dt.year >= 1900 &&
         dt.isBefore(now) &&
         now.difference(dt).inDays > 3650;
@@ -522,7 +523,7 @@ class HealthService {
 
   static DateTime? _birthDateFromNumeric(num? value) {
     if (value == null) return null;
-    final now = DateTime.now();
+    final now = Clock.now();
 
     if (value >= 1900 && value <= now.year) {
       return DateTime(value.toInt(), 1, 1);

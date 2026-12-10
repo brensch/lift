@@ -12,6 +12,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:schlift/gen/copy.dart';
+import 'package:schlift/logic/clock.dart';
 
 import 'support/scenario.dart';
 
@@ -22,7 +23,7 @@ void main() {
     tester,
   ) async {
     final s = Scenario(binding, tester, 'skip_warmups');
-    final username = 'warm_${DateTime.now().millisecondsSinceEpoch}';
+    final username = 'warm_${Clock.nowMs()}';
 
     await s.run(() async {
       await s.launch();

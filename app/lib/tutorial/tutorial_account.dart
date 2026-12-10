@@ -11,6 +11,7 @@ import '../gen/workout/v1/settings.pb.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import '../services/local_core.dart';
 import '../services/workout_service.dart';
+import '../logic/clock.dart';
 
 class TutorialAccount {
   final LocalCore core;
@@ -46,7 +47,7 @@ class TutorialAccount {
   static Future<TutorialAccount> create(WeightUnit unit) async {
     final core = await LocalCore.memory('tutorial');
     final service = WorkoutServiceWrapper(FixedCore(core));
-    final now = DateTime.now().millisecondsSinceEpoch;
+    final now = Clock.nowMs();
     await service.updateSetting(
       UserSetting(weightUnit: WeightUnitConfig(unit: unit)),
     );

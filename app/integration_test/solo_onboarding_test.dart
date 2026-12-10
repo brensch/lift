@@ -4,6 +4,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:schlift/gen/copy.dart';
+import 'package:schlift/logic/clock.dart';
 
 import 'support/scenario.dart';
 
@@ -21,7 +22,7 @@ void main() {
         note: 'The real app, connected to the backend.',
       );
 
-      final username = 'e2e_onboard_${DateTime.now().millisecondsSinceEpoch}';
+      final username = 'e2e_onboard_${Clock.nowMs()}';
       await s.devLogin(username);
       await s.shot(
         'After dev login',

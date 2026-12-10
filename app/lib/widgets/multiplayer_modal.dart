@@ -25,6 +25,7 @@ import '../logic/session_state.dart';
 import 'participant_ticker.dart';
 import 'seconds_builder.dart';
 import '../theme/app_icons.dart';
+import '../logic/clock.dart';
 
 String _shareUrl(String inviteToken) =>
     'https://schlift.com/?join=$inviteToken';
@@ -154,7 +155,7 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
   String _relativeDay(int atMs) {
     if (atMs <= 0) return copy.multiplayer.recently;
     final then = DateTime.fromMillisecondsSinceEpoch(atMs);
-    final days = DateTime.now().difference(then).inDays;
+    final days = Clock.now().difference(then).inDays;
     if (days <= 0) return copy.multiplayer.today;
     if (days == 1) return copy.multiplayer.yesterday;
     if (days < 7) return copy.multiplayer.daysAgo.replaceAll('{n}', '$days');

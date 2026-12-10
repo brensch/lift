@@ -35,6 +35,7 @@ import 'app_logger.dart';
 import 'grpc_client.dart';
 import 'local_core.dart';
 import 'workout_service.dart';
+import '../logic/clock.dart';
 
 class AccountSync extends ChangeNotifier
     with WidgetsBindingObserver
@@ -120,11 +121,11 @@ class AccountSync extends ChangeNotifier
   ResponseStream<SyncResponse>? _down;
   Timer? _heartbeat;
   Timer? _redial;
-  DateTime _lastHeard = DateTime.now();
+  DateTime _lastHeard = Clock.now();
 
   /// When the heartbeat last ran: one running far later than due means the
   /// app was frozen in the background meanwhile.
-  DateTime _lastBeat = DateTime.now();
+  DateTime _lastBeat = Clock.now();
 
   /// A probe waiting for its answer ([_probe]).
   Timer? _probing;
@@ -233,7 +234,7 @@ class AccountSync extends ChangeNotifier
   Future<File> export(String label) async {
     final core = await ready;
     final dir = await getTemporaryDirectory();
-    final day = DateTime.now().toIso8601String().substring(0, 10);
+    final day = Clock.now().toIso8601String().substring(0, 10);
     final safe = label.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '');
     final file = File(
       '${dir.path}/schlift-${safe.isEmpty ? 'account' : safe}-$day.sqlite',
@@ -309,8 +310,8 @@ class AccountSync extends ChangeNotifier
     final up = StreamController<SyncRequest>();
     _up = up;
     _sentUpTo = null;
-    _lastHeard = DateTime.now();
-    _lastBeat = DateTime.now();
+    _lastHeard = Clock.now();
+    _lastBeat = Clock.now();
     final generation = _generation;
     // The stream opens with what this phone holds, the rules it folds by,
     // and what it has waiting; the server sends the rest (or, far behind,
@@ -367,7 +368,7 @@ class AccountSync extends ChangeNotifier
     down.listen(
       (message) {
         // Heard now, however long the messages ahead of it take.
-        if (generation == _generation) _lastHeard = DateTime.now();
+        if (generation == _generation) _lastHeard = Clock.now();
         inTurn(() => _heard(message));
       },
       onError: (Object e) => inTurn(() async => _lost(e)),
@@ -378,7 +379,7 @@ class AccountSync extends ChangeNotifier
   }
 
   Future<void> _heard(SyncResponse message) async {
-    _lastHeard = DateTime.now();
+    _lastHeard = Clock.now();
     if (!_connected) {
       _connected = true;
       _failures = 0;
@@ -552,9 +553,7 @@ class AccountSync extends ChangeNotifier
     if (core == null) return;
     final oldest = await core.oldestPendingAtMs();
     final waitedLong =
-        oldest > 0 &&
-        DateTime.now().millisecondsSinceEpoch - oldest >
-            _unsyncedAfter.inMilliseconds;
+        oldest > 0 && Clock.nowMs() - oldest > _unsyncedAfter.inMilliseconds;
     final unsynced = waitedLong ? await core.pendingCount() : 0;
     if (unsynced != _unsynced) {
       _unsynced = unsynced;
@@ -565,7 +564,7 @@ class AccountSync extends ChangeNotifier
   void _beat() {
     final up = _up;
     if (up == null || up.isClosed) return;
-    final now = DateTime.now();
+    final now = Clock.now();
     final overslept = now.difference(_lastBeat) > _heartbeatEvery * 2;
     _lastBeat = now;
     if (overslept) {
@@ -591,13 +590,13 @@ class AccountSync extends ChangeNotifier
   void _probe() {
     final up = _up;
     if (up == null || up.isClosed || _probing != null) return;
-    final asked = DateTime.now();
+    final asked = Clock.now();
     final generation = _generation;
     up.add(SyncRequest(heartbeat: Heartbeat()));
     _probing = Timer(probeTimeout, () {
       _probing = null;
       if (generation != _generation) return;
-      if (DateTime.now().difference(asked) > probeTimeout * 2) {
+      if (Clock.now().difference(asked) > probeTimeout * 2) {
         // Frozen again while it waited: no verdict. Asked afresh.
         _probe();
         return;
@@ -684,7 +683,7 @@ class AccountSync extends ChangeNotifier
   void didChangeAppLifecycleState(AppLifecycleState state) {
     switch (state) {
       case AppLifecycleState.hidden || AppLifecycleState.paused:
-        _awaySince ??= DateTime.now();
+        _awaySince ??= Clock.now();
       case AppLifecycleState.resumed:
         final away = _awaySince;
         _awaySince = null;

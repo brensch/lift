@@ -36,6 +36,7 @@ import '../theme/app_icons.dart';
 import '../gen/copy.dart';
 import 'exercise_detail_screen.dart';
 import 'open_loaded.dart';
+import '../logic/clock.dart';
 
 /// What a workout's summary shows: the workout and its heart rate.
 /// A workout just ended, as its summary opens: loaded when it could be, and
@@ -290,7 +291,7 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
         workout.startedAtMs != Int64.ZERO && _heartRateSamples.isNotEmpty;
     final chartNow = workout.endedAtMs != Int64.ZERO
         ? DateTime.fromMillisecondsSinceEpoch(workout.endedAtMs.toInt())
-        : DateTime.now();
+        : Clock.now();
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {

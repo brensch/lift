@@ -55,6 +55,8 @@ lint_dart() {
 	# with the app, so its dependencies must be fetched too.
 	(cd app/rust_builder/cargokit/build_tool && flutter pub get >/dev/null)
 	(cd app && flutter analyze --fatal-infos --fatal-warnings)
+	# The time only through the app's clock (a test moves it on).
+	scripts/check_clock.sh
 }
 
 # ── rust ──

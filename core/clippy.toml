@@ -1,0 +1,6 @@
+# The core folds events deterministically: no clock, no randomness. The time
+# comes in as `now_ms` from whoever calls it (AGENTS.md, local-first.md).
+disallowed-methods = [
+    { path = "std::time::SystemTime::now", reason = "the core takes now_ms from its caller" },
+    { path = "std::time::Instant::now", reason = "the core takes now_ms from its caller" },
+]

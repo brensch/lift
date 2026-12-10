@@ -7,6 +7,7 @@ import '../gen/workout/v1/settings.pb.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import '../logic/exercises.dart';
 import 'local_core.dart';
+import '../logic/clock.dart';
 
 /// Where the account is: the signed-in user's file once it's open, or a
 /// sandbox (the tutorial's in-memory account).
@@ -219,7 +220,7 @@ class WorkoutServiceWrapper {
       'GetHome',
       GetHomeRequest(
         // Which day it is here, for a program that schedules by the day.
-        utcOffsetSeconds: DateTime.now().timeZoneOffset.inSeconds,
+        utcOffsetSeconds: Clock.now().timeZoneOffset.inSeconds,
       ),
       GetHomeResponse.fromBuffer,
     );
@@ -306,7 +307,7 @@ class WorkoutServiceWrapper {
       csv: csv,
       unit: unit,
       unitChosen: unitChosen,
-      utcOffsetSeconds: DateTime.now().timeZoneOffset.inSeconds,
+      utcOffsetSeconds: Clock.now().timeZoneOffset.inSeconds,
     ),
     PreviewImportResponse.fromBuffer,
   );
@@ -327,7 +328,7 @@ class WorkoutServiceWrapper {
         csv: csv,
         unit: unit,
         unitChosen: unitChosen,
-        utcOffsetSeconds: DateTime.now().timeZoneOffset.inSeconds,
+        utcOffsetSeconds: Clock.now().timeZoneOffset.inSeconds,
         exercises: exercises.entries,
         newExercises: newExercises,
       ),

@@ -20,6 +20,7 @@ import 'reload_on_account_change.dart';
 import 'exercise_log_screen.dart';
 import 'open_loaded.dart';
 import '../widgets/lift_guide.dart';
+import '../logic/clock.dart';
 
 /// One lift, in depth: tap a row on Lifts to see its history over the
 /// span picked — the estimated max after each session with the heaviest set
@@ -480,7 +481,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
   void _gestureMoved(double x, double scale, double width, DateTime first) {
     final start = _gestureSpan;
     if (start == null) return;
-    final now = DateTime.now();
+    final now = Clock.now();
     final longest = now.difference(first) + const Duration(days: 7);
     final startMs = start.to.difference(start.from).inMilliseconds;
     final spanMs = (startMs / scale).clamp(
@@ -578,7 +579,7 @@ class _Records extends StatelessWidget {
     final weeks = to.difference(spanStart).inHours / (24 * 7);
     final pace = sessions.length / (weeks < 1 ? 1 : weeks);
 
-    final ago = calendarDaysBetween(last.date, DateTime.now());
+    final ago = calendarDaysBetween(last.date, Clock.now());
     final lastText = switch (ago) {
       0 => c.today,
       1 => c.yesterday,

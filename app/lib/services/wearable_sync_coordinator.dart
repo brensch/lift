@@ -13,6 +13,7 @@ import '../screens/workout/live_set_circle.dart';
 import '../screens/workout/section_workout.dart';
 import 'wearable_bridge_service.dart';
 import 'wearable_snapshot_builder.dart';
+import '../logic/clock.dart';
 
 class WearableSyncCoordinator {
   final WorkoutProvider _workoutProvider;
@@ -205,7 +206,7 @@ class WearableSyncCoordinator {
   /// off would otherwise move a set by as much: a rest started minutes ago.
   static int? _tapMs(Int64 atMs, {int? nowMs}) {
     final at = atMs.toInt();
-    final now = nowMs ?? DateTime.now().millisecondsSinceEpoch;
+    final now = nowMs ?? Clock.nowMs();
     if (at <= 0 || at < now - tapDeliveryMs || at > now + 1000) return null;
     return at;
   }
@@ -300,8 +301,7 @@ class WearableSyncCoordinator {
   Future<void> _tellWatchEnded(String workoutId) async {
     _endCommandSentForWorkoutId = workoutId;
     _noWorkout = _ended(workoutId);
-    final ended = _noWorkout.deepCopy()
-      ..emittedAtMs = Int64(DateTime.now().millisecondsSinceEpoch);
+    final ended = _noWorkout.deepCopy()..emittedAtMs = Int64(Clock.nowMs());
     _lastPublishedSnapshotKey = _snapshotPublishKey(ended);
     _watchToldNone = true;
     await _bridgeService.publishSnapshot(ended);
@@ -353,8 +353,7 @@ class WearableSyncCoordinator {
       // No workout under way, in the account itself: a watch still in one
       // ends it, and asking again is answered the same.
       if (!force && _watchToldNone) return;
-      snapshot = _noWorkout.deepCopy()
-        ..emittedAtMs = Int64(DateTime.now().millisecondsSinceEpoch);
+      snapshot = _noWorkout.deepCopy()..emittedAtMs = Int64(Clock.nowMs());
     } else {
       return;
     }

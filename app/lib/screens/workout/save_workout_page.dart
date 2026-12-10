@@ -19,10 +19,11 @@ import '../../theme/theme_spec.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/dialogs/discard_workout_dialog.dart';
 import '../../widgets/emoji_shower.dart';
+import '../../logic/clock.dart';
 
 /// Open the save page, the workout ending now: the tap's time.
 void openSaveWorkout(BuildContext context) =>
-    context.push('/workout/save', extra: DateTime.now().millisecondsSinceEpoch);
+    context.push('/workout/save', extra: Clock.nowMs());
 
 /// The answers to "How was it?", worst to best, by rating: 0 to 4. Each a
 /// face and its word.

@@ -8,6 +8,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:schlift/logic/clock.dart';
 
 import 'support/scenario.dart';
 
@@ -18,7 +19,7 @@ void main() {
     tester,
   ) async {
     final s = Scenario(binding, tester, 'history_with_partner');
-    final stamp = DateTime.now().millisecondsSinceEpoch;
+    final stamp = Clock.nowMs();
     final username = 'alice_$stamp';
 
     await s.launch();

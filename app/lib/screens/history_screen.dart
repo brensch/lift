@@ -19,6 +19,7 @@ import '../theme/theme_spec.dart';
 import '../theme/app_icons.dart';
 import 'completed_workout_screen.dart';
 import 'open_loaded.dart';
+import '../logic/clock.dart';
 
 /// Open History loaded ([openLoaded]).
 Future<void> openHistory(BuildContext context) => openLoaded(
@@ -160,7 +161,7 @@ class _HistoryScreenState extends State<HistoryScreen>
       );
     }
 
-    final now = DateTime.now();
+    final now = Clock.now();
     final thisWeek = _items!.where((i) {
       final d = i.date;
       return now.difference(d).inDays < 7;

@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'app_logger.dart';
 import 'health_service.dart';
 import 'notification_service.dart';
+import '../logic/clock.dart';
 
 /// A permission the app uses.
 enum AppPermission {
@@ -253,7 +254,7 @@ class PermissionsService extends ChangeNotifier with WidgetsBindingObserver {
     try {
       final marker = await _platform.askedMarker();
       await marker.parent.create(recursive: true);
-      await marker.writeAsString('${DateTime.now().millisecondsSinceEpoch}');
+      await marker.writeAsString('${Clock.nowMs()}');
     } catch (e) {
       _warn('marker write failed', e);
     }

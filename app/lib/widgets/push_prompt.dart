@@ -6,6 +6,7 @@ import '../gen/copy.dart';
 import '../services/push_service.dart';
 import '../services/toast.dart';
 import '../theme/theme_spec.dart';
+import '../logic/clock.dart';
 
 /// What the app does for a prompt's answers ([PushAction.doing]): the
 /// verbs the server may use. A new notification built from these needs no
@@ -59,7 +60,7 @@ Future<void> openPushPayload(
   PushPayload payload,
   PushActions actions,
 ) async {
-  if (payload.expiredAt(DateTime.now().millisecondsSinceEpoch)) {
+  if (payload.expiredAt(Clock.nowMs())) {
     unawaited(PushService.dismiss(payload.group));
     showToast(msg: copy.push.expired);
     return;

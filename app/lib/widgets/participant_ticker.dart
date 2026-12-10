@@ -6,6 +6,7 @@ import '../logic/session_state.dart';
 import '../logic/user_profile.dart';
 import '../theme/theme_spec.dart';
 import '../gen/copy.dart';
+import '../logic/clock.dart';
 
 String participantProfileEmoji(ParticipantStatus participant) {
   return normalizedProfileEmoji(participant.user.profileEmoji);
@@ -20,7 +21,7 @@ ParticipantVisualStatus describeParticipantStatus(
   required ThemeSpec tokens,
   int? nowMs,
 }) {
-  nowMs ??= DateTime.now().millisecondsSinceEpoch;
+  nowMs ??= Clock.nowMs();
   final nextSet = participant.hasNextUpSet() ? participant.nextUpSet : null;
   // Their state is the server's snapshot of their workout, the same one
   // their own phone draws.

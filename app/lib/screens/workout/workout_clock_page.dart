@@ -25,6 +25,7 @@ import '../../widgets/common/flat.dart';
 import '../../widgets/participant_ticker.dart';
 import '../../widgets/seconds_builder.dart';
 import '../../widgets/split_bar.dart';
+import '../../logic/clock.dart';
 
 class WorkoutClockPage extends StatefulWidget {
   const WorkoutClockPage({super.key});
@@ -492,7 +493,7 @@ List<int> workoutOrigins(WorkoutProvider wp) {
   if (w == null || w.startedAtMs.toInt() == 0 || w.endedAtMs.toInt() > 0) {
     return const [];
   }
-  final running = _breakdown(wp, DateTime.now().millisecondsSinceEpoch).from;
+  final running = _breakdown(wp, Clock.nowMs()).from;
   return [w.startedAtMs.toInt(), ...stageOrigins(wp.stateSnapshot), ?running];
 }
 

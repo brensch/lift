@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:schlift/gen/copy.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
+import 'package:schlift/logic/clock.dart';
 
 import 'support/scenario.dart';
 
@@ -22,7 +23,7 @@ void main() {
 
     await s.run(() async {
       await s.launch();
-      await s.devLogin('e2e_workout_${DateTime.now().millisecondsSinceEpoch}');
+      await s.devLogin('e2e_workout_${Clock.nowMs()}');
       await s.completeOnboarding();
       await s.shot(
         'Home — proposed workout',

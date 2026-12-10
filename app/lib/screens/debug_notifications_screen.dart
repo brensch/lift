@@ -11,6 +11,7 @@ import '../services/wearable_bridge_service.dart';
 import '../theme/theme_spec.dart';
 import '../theme/app_icons.dart';
 import 'open_loaded.dart';
+import '../logic/clock.dart';
 
 class DebugNotificationsScreen extends StatefulWidget {
   /// The notifications, read before the page opened
@@ -93,7 +94,7 @@ class _DebugNotificationsScreenState extends State<DebugNotificationsScreen> {
     // Redrawn by its own poll each second.
     return Builder(
       builder: (context) {
-        final nowMs = DateTime.now().millisecondsSinceEpoch;
+        final nowMs = Clock.nowMs();
         final hr60s =
             wp.wearHeartRateSamples
                 .where((s) => s.sampledAtMs.toInt() >= nowMs - 60000)

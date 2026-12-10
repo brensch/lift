@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:schlift/gen/copy.dart';
+import 'package:schlift/logic/clock.dart';
 
 import 'support/scenario.dart';
 
@@ -14,7 +15,7 @@ void main() {
 
   testWidgets('progress — exercise detail drill-down', (tester) async {
     final s = Scenario(binding, tester, 'exercise_detail');
-    final username = 'exdet_${DateTime.now().millisecondsSinceEpoch}';
+    final username = 'exdet_${Clock.nowMs()}';
 
     await s.launch();
     await s.devLogin(username);
