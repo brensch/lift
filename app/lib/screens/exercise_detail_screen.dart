@@ -135,6 +135,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
           ),
         )
         .toList();
+    _fitMax(sessions);
     _sessions = sessions;
     _bodyweight = ep.bodyweight;
     _isLoading = false;
@@ -820,7 +821,7 @@ class _TrendChart extends StatelessWidget {
     final vals = [
       for (final s in inSpan.isEmpty ? sessions : inSpan) ...[
         bodyweight ? s.topReps.toDouble() : s.topWeight,
-        if (s.estimatedMax > 0) s.estimatedMax,
+        if (s.fittedMax > 0) s.fittedMax,
       ],
     ];
     final minV = vals.reduce((a, b) => a < b ? a : b);
@@ -843,13 +844,15 @@ class _TrendChart extends StatelessWidget {
     return 10 * magnitude;
   }
 
-  LineChartBarData _line(List<FlSpot> spots, Color color) => LineChartBarData(
+  /// The fitted max: one smooth line, its last point marked.
+  LineChartBarData _trend(List<FlSpot> spots, Color color) => LineChartBarData(
     spots: spots,
     isCurved: true,
-    curveSmoothness: 0.2,
+    curveSmoothness: 0.35,
     preventCurveOverShooting: true,
     color: color,
-    barWidth: 2.5,
+    barWidth: 3,
+    isStrokeCapRound: true,
     dotData: FlDotData(
       show: true,
       checkToShowDot: (spot, bar) => spot == spots.last,
@@ -862,12 +865,29 @@ class _TrendChart extends StatelessWidget {
     ),
   );
 
+  /// Each session's heaviest set: a dot, unjoined, so a light day reads
+  /// as one point under the trend rather than a dip in a line.
+  LineChartBarData _dots(List<FlSpot> spots, Color color) => LineChartBarData(
+    spots: spots,
+    color: color.withValues(alpha: 0),
+    barWidth: 1,
+    dotData: FlDotData(
+      show: true,
+      getDotPainter: (spot, pct, bar, i) => FlDotCirclePainter(
+        radius: 2.5,
+        color: color,
+        strokeWidth: 0,
+        strokeColor: color,
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final liftedSpots = _series(sessions, _lifted);
     final maxSpots = _series(
-      sessions.where((s) => s.estimatedMax > 0),
-      (s) => s.estimatedMax,
+      sessions.where((s) => s.fittedMax > 0),
+      (s) => s.fittedMax,
     );
     final (:minY, :maxY, :step) = range(sessions, inSpan, bodyweight);
     final minX = _x(from);
@@ -950,8 +970,11 @@ class _TrendChart extends StatelessWidget {
         // the chart with two (above).
         lineTouchData: const LineTouchData(enabled: false),
         lineBarsData: [
-          _line(liftedSpots, liftedColor),
-          _line(maxSpots, maxColor),
+          _trend(maxSpots, maxColor),
+          _dots([
+            for (final s in liftedSpots)
+              if (!s.isNull()) s,
+          ], liftedColor),
         ],
       ),
     );
@@ -1023,11 +1046,11 @@ class _ScanOverlay extends StatelessWidget {
             style: t.label(),
           ),
           const SizedBox(height: 4),
-          if (session.estimatedMax > 0)
+          if (session.fittedMax > 0)
             line(
               t.muted,
               c.legendMax,
-              maxText(session.estimatedMax, unit, bodyweight: bodyweight),
+              maxText(session.fittedMax, unit, bodyweight: bodyweight),
             ),
           line(
             t.text,
@@ -1071,7 +1094,7 @@ class _ScanOverlay extends StatelessWidget {
               height: plotHeight,
               child: ColoredBox(color: t.muted),
             ),
-            if (session.estimatedMax > 0) dot(session.estimatedMax, t.muted),
+            if (session.fittedMax > 0) dot(session.fittedMax, t.muted),
             dot(
               bodyweight ? session.topReps.toDouble() : session.topWeight,
               t.text,
@@ -1149,6 +1172,44 @@ class _SessionRow extends StatelessWidget {
   }
 }
 
+/// How far either side a session's neighbours count toward its fitted
+/// max: a Gaussian in time, this many days to one standard deviation.
+const _fitDays = 10.0;
+
+/// Sets each session's [_Session.fittedMax]: the estimated maxes of the
+/// sessions around it, weighted by how close in time they are (both
+/// sides, so the line doesn't lag), never across a break.
+void _fitMax(List<_Session> sessions) {
+  final withMax = [
+    for (final s in sessions)
+      if (s.estimatedMax > 0) s,
+  ];
+  for (var i = 0; i < withMax.length; i++) {
+    final at = withMax[i].date;
+    var sum = 0.0;
+    var weights = 0.0;
+    void add(_Session s) {
+      final days = s.date.difference(at).inHours / Duration.hoursPerDay;
+      final w = exp(-0.5 * pow(days / _fitDays, 2));
+      sum += w * s.estimatedMax;
+      weights += w;
+    }
+
+    add(withMax[i]);
+    // Outward each way, to a break or three deviations off.
+    for (final step in const [-1, 1]) {
+      for (var j = i + step; j >= 0 && j < withMax.length; j += step) {
+        final near = withMax[j - step].date;
+        final gap = withMax[j].date.difference(near).abs().inDays;
+        final off = withMax[j].date.difference(at).abs().inDays;
+        if (gap > _breakDays || off > 3 * _fitDays) break;
+        add(withMax[j]);
+      }
+    }
+    withMax[i].fittedMax = sum / weights;
+  }
+}
+
 class _Session {
   final DateTime date;
 
@@ -1157,6 +1218,11 @@ class _Session {
   final double topWeight;
   final int topReps;
   final double estimatedMax;
+
+  /// The estimated max smoothed over the sessions around it (see
+  /// [_fitMax]): what the chart's trend line draws, so one light day or
+  /// one good one doesn't swing it. 0 when [estimatedMax] is.
+  double fittedMax = 0;
   final double volume;
   final int sets;
   _Session({

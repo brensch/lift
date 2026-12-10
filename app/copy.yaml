@@ -524,7 +524,7 @@ exercise:
   heaviest_last_time: heaviest set last time
   # The scanline's readout (hold or tap the chart): each line's value
   # that session, named. Placeholders.
-  legend_max: Estimated max
+  legend_max: 1RM trend
   legend_heaviest: Heaviest set
   # A bodyweight lift's lower line.
   legend_reps: Most reps
