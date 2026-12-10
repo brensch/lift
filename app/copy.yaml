@@ -966,23 +966,35 @@ lifts:
   col_lift: Lift
   col_now: Now
   col_last: Last
-  # How long ago a lift was last done, in the Last column, at most three
-  # characters: {n} is a count of hours, days, weeks, months or years.
-  ago_hours: "{n}h"
-  ago_days: "{n}d"
-  ago_weeks: "{n}w"
-  ago_months: "{n}m"
-  ago_years: "{n}y"
 
+
+# How long ago, in a table's Last column, in at most three characters: {n}
+# is a count of hours, days, weeks, months or years. Placeholders.
+ago:
+  hours: "{n}h"
+  days: "{n}d"
+  weeks: "{n}w"
+  months: "{n}m"
+  years: "{n}y"
 
 # The Body page, from the menu: the body weight and whatever else the
 # person measures, each with its latest, its change over the span and its
 # chart. Placeholders.
 body:
   title: Body
-  # The button along the bottom: opens the Record page.
+  # The button at the top: opens the Record page.
   record: Record new
   weight: Weight
+  # The table's columns: the measure, its latest, its change over the span
+  # and how long ago it was measured.
+  col_name: Measure
+  col_now: Now
+  col_change: Change
+  col_last: Last
+  # A measure's own page: its readings, newest first, under this heading,
+  # and the buttons that change it or stop measuring it.
+  readings: Readings
+  edit: Edit
   # Under a measure's latest: when it was taken ({date} as the charts say
   # it), or that it hasn't been yet.
   measured: "measured {date}"

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../gen/workout/v1/workout.pb.dart' show BodyMeasure, BodyWeightReading;
@@ -100,7 +102,9 @@ class BodyProvider extends ChangeNotifier {
       values: values,
     );
     await load();
-    if (weightKg != null) await _auth.saveBodyWeight(weightKg);
+    // Not waited for: the profile changing refreshes the router, which
+    // must find the Record page already closed, or it opens it again.
+    if (weightKg != null) unawaited(_auth.saveBodyWeight(weightKg));
   }
 
   /// Start measuring something: its id.

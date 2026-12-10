@@ -55,6 +55,7 @@ import 'screens/workout/workout_pages.dart';
 import 'screens/workout_tab.dart';
 import 'screens/completed_workout_screen.dart';
 import 'screens/open_loaded.dart';
+import 'screens/body_measure_screen.dart';
 import 'screens/body_record_screen.dart';
 import 'screens/body_screen.dart';
 import 'screens/lifts_screen.dart';
@@ -517,6 +518,11 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
             _route(
               path: '/body/record',
               builder: (_, __) => const BodyRecordScreen(),
+            ),
+            _route(
+              path: '/body/measure/:id',
+              builder: (_, state) =>
+                  BodyMeasureScreen(id: state.pathParameters['id']!),
             ),
             _route(
               path: '/history',

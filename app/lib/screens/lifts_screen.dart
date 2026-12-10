@@ -13,6 +13,7 @@ import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
 import '../widgets/exercise_picker.dart' show bodyPartColor;
+import '../widgets/sort_table.dart';
 import 'exercise_detail_screen.dart';
 import 'reload_on_account_change.dart';
 import 'open_loaded.dart';
@@ -181,7 +182,8 @@ class _LiftsScreenState extends State<LiftsScreen> with ReloadOnAccountChange {
 
   /// A tap on a column: sort by it (names A to Z, numbers highest and
   /// dates latest first), or reverse it if it already is.
-  void _sortOn(_Col col) => setState(() {
+  void _sortOn(String id) => setState(() {
+    final col = _Col.values.byName(id);
     if (_sortBy == col) {
       _descending = !_descending;
     } else {
@@ -221,7 +223,7 @@ class _LiftsScreenState extends State<LiftsScreen> with ReloadOnAccountChange {
       ),
     );
 
-    const cols = _Col.values;
+    final columns = _columns();
     return scaffold(
       CustomScrollView(
         slivers: [
@@ -293,12 +295,13 @@ class _LiftsScreenState extends State<LiftsScreen> with ReloadOnAccountChange {
           else ...[
             SliverPersistentHeader(
               pinned: true,
-              delegate: _HeaderDelegate(
-                cols: cols,
-                sortBy: _sortBy,
+              delegate: SortTableHeader(
+                columns: columns,
+                sortBy: _sortBy.name,
                 descending: _descending,
                 onSort: _sortOn,
                 background: Theme.of(context).scaffoldBackgroundColor,
+                keyPrefix: 'lifts',
               ),
             ),
             if (rows.isEmpty)
@@ -306,14 +309,8 @@ class _LiftsScreenState extends State<LiftsScreen> with ReloadOnAccountChange {
             else
               SliverList.builder(
                 itemCount: rows.length,
-                itemBuilder: (context, i) => _LiftRow(
-                  // Keyed: a filter that drops a lift doesn't hand its
-                  // row to the next one.
-                  key: ValueKey(rows[i].exercise),
-                  series: rows[i],
-                  cols: cols,
-                  unit: unit,
-                ),
+                itemBuilder: (context, i) =>
+                    _liftRow(context, rows[i], columns, unit),
               ),
             const SliverToBoxAdapter(child: SizedBox(height: 24)),
           ],
@@ -403,257 +400,52 @@ class _SummaryHeader extends StatelessWidget {
 /// The lifts table's columns, left to right: what a header tap sorts by.
 enum _Col { lift, now, max, best, last }
 
-/// A column's width: the weights' fit four digits, Last its three
-/// characters; the lift's name takes what is left.
-double _colWidth(_Col c) => c == _Col.last ? 40 : 46;
+/// The columns as the table draws them: the weights fit four digits,
+/// Last its three characters, and the name takes what is left.
+List<SortColumn> _columns() => [
+  for (final c in _Col.values)
+    SortColumn(
+      c.name,
+      switch (c) {
+        _Col.lift => copy.lifts.colLift,
+        _Col.now => copy.lifts.colNow,
+        _Col.max => copy.lifts.max,
+        _Col.best => copy.lifts.best,
+        _Col.last => copy.lifts.colLast,
+      },
+      width: switch (c) {
+        _Col.lift => null,
+        _Col.last => 40,
+        _ => 46,
+      },
+    ),
+];
 
-/// The trend's width, between the name and the numbers, with a gap before
-/// it so a long name's ellipsis doesn't touch it.
-const _sparkWidth = 36.0;
-const _sparkGap = 8.0;
-const _rowHeight = 40.0;
-const _headerHeight = 32.0;
-
-/// How long ago [d] was, in at most three characters: 16h, 23d, 6w, 8m,
-/// 4y.
-String _ago(DateTime d) {
-  final p = copy.lifts;
-  final since = DateTime.now().difference(d);
-  final days = since.inDays;
-  String n(String s, int v) => s.replaceAll('{n}', '$v');
-  if (days < 1) return n(p.agoHours, since.inHours.clamp(0, 23));
-  if (days < 30) return n(p.agoDays, days);
-  if (days < 91) return n(p.agoWeeks, days ~/ 7);
-  if (days < 365) return n(p.agoMonths, days ~/ 30);
-  return n(p.agoYears, (days ~/ 365).clamp(1, 99));
-}
-
-String _colLabel(_Col c) => switch (c) {
-  _Col.lift => copy.lifts.colLift,
-  _Col.now => copy.lifts.colNow,
-  _Col.max => copy.lifts.max,
-  _Col.best => copy.lifts.best,
-  _Col.last => copy.lifts.colLast,
-};
-
-/// The column headings, pinned over the rows as they scroll: a tap sorts
-/// by one, the sorted one in ink with a caret for its direction.
-class _HeaderDelegate extends SliverPersistentHeaderDelegate {
-  final List<_Col> cols;
-  final _Col? sortBy;
-  final bool descending;
-  final ValueChanged<_Col> onSort;
-  final Color background;
-  _HeaderDelegate({
-    required this.cols,
-    required this.sortBy,
-    required this.descending,
-    required this.onSort,
-    required this.background,
-  });
-
-  @override
-  double get minExtent => _headerHeight;
-  @override
-  double get maxExtent => _headerHeight;
-
-  @override
-  bool shouldRebuild(_HeaderDelegate old) =>
-      old.cols.length != cols.length ||
-      old.sortBy != sortBy ||
-      old.descending != descending ||
-      old.background != background;
-
-  @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlaps) {
-    final t = context.tokens;
-    Widget head(_Col c) {
-      final on = c == sortBy;
-      final label = Text(
-        _colLabel(c),
-        maxLines: 1,
-        style: TextStyle(
-          fontSize: t.size.caption,
-          fontWeight: t.weight.heavy,
-          color: on ? t.text : t.muted,
-        ),
-      );
-      final caret = Icon(
-        descending ? AppIcons.expandDown : AppIcons.expandUp,
-        size: 12,
-        color: on ? t.text : Colors.transparent,
-      );
-      final number = c != _Col.lift;
-      return GestureDetector(
-        key: ValueKey('lifts-sort-${c.name}'),
-        behavior: HitTestBehavior.opaque,
-        onTap: () => onSort(c),
-        child: SizedBox(
-          height: _headerHeight,
-          child: Row(
-            mainAxisAlignment: number
-                ? MainAxisAlignment.end
-                : MainAxisAlignment.start,
-            children: number ? [caret, label] : [label, caret],
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      color: background,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: null,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: t.hairline)),
-        ),
-        child: Row(
-          children: [
-            for (final c in cols)
-              if (c == _Col.lift) ...[
-                Expanded(child: head(c)),
-                const SizedBox(width: _sparkGap + _sparkWidth),
-              ] else
-                SizedBox(width: _colWidth(c), child: head(c)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// One lift: its name, its trend over the span, then the columns.
-/// A tap opens the lift.
-class _LiftRow extends StatelessWidget {
-  final _ExerciseProgress series;
-  final List<_Col> cols;
-  final WeightUnit unit;
-  const _LiftRow({
-    super.key,
-    required this.series,
-    required this.cols,
-    required this.unit,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    // One style for every cell: the body font, digits all one width so
-    // the columns line up, in ink.
-    final style = TextStyle(
-      fontSize: t.size.body,
-      fontWeight: t.weight.regular,
-      color: t.text,
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
-    // Whole numbers in the user's unit: no decimals on this page.
-    String whole(double pounds) =>
-        '${displayWeightFromPounds(pounds, unit).round()}';
-    Widget cell(_Col c) => SizedBox(
-      width: _colWidth(c),
-      child: Text(
-        switch (c) {
-          _Col.lift => '',
-          _Col.now => whole(series.current),
-          // A bodyweight lift's max is a rep count, not a weight.
-          _Col.max =>
-            series.bodyweight
-                ? '${series.maxNow.round()}'
-                : whole(series.maxNow),
-          _Col.best => whole(series.best),
-          _Col.last => _ago(series.lastDone),
-        },
-        maxLines: 1,
-        softWrap: false,
-        textAlign: TextAlign.end,
-        style: style,
-      ),
-    );
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () => openExercise(context, series.exercise),
-        child: Container(
-          height: _rowHeight,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: t.hairline)),
-          ),
-          child: Row(
-            children: [
-              for (final c in cols)
-                if (c == _Col.lift) ...[
-                  Expanded(
-                    child: Text(
-                      exerciseName(series.exercise),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: style,
-                    ),
-                  ),
-                  const SizedBox(width: _sparkGap),
-                  SizedBox(
-                    width: _sparkWidth,
-                    height: 20,
-                    child: CustomPaint(
-                      painter: _Spark(points: series.points, color: t.muted),
-                    ),
-                  ),
-                ] else
-                  cell(c),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A lift's top weights over the span as one thin line, the latest a dot:
-/// its shape, not its numbers (the columns have those).
-class _Spark extends CustomPainter {
-  final List<_Point> points;
-  final Color color;
-  _Spark({required this.points, required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (points.isEmpty) return;
-    final t0 = points.first.date.millisecondsSinceEpoch.toDouble();
-    final t1 = points.last.date.millisecondsSinceEpoch.toDouble();
-    var lo = points.first.weight, hi = lo;
-    for (final p in points) {
-      if (p.weight < lo) lo = p.weight;
-      if (p.weight > hi) hi = p.weight;
-    }
-    const inset = 3.0;
-    final w = size.width - 2 * inset, h = size.height - 2 * inset;
-    Offset at(_Point p) => Offset(
-      inset +
-          (t1 == t0 ? w : w * (p.date.millisecondsSinceEpoch - t0) / (t1 - t0)),
-      inset + (hi == lo ? h / 2 : h * (1 - (p.weight - lo) / (hi - lo))),
-    );
-    final line = Path()..moveTo(at(points.first).dx, at(points.first).dy);
-    for (final p in points.skip(1)) {
-      final o = at(p);
-      line.lineTo(o.dx, o.dy);
-    }
-    canvas.drawPath(
-      line,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
-        ..strokeJoin = StrokeJoin.round,
-    );
-    canvas.drawCircle(at(points.last), 2.5, Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(_Spark old) =>
-      old.color != color || !identical(old.points, points);
+/// One lift's row: its name, its trend over the span, then its numbers,
+/// whole, in the user's unit. A tap opens the lift.
+Widget _liftRow(
+  BuildContext context,
+  _ExerciseProgress series,
+  List<SortColumn> columns,
+  WeightUnit unit,
+) {
+  String whole(double pounds) =>
+      '${displayWeightFromPounds(pounds, unit).round()}';
+  return SortTableRow(
+    // Keyed: a filter that drops a lift doesn't hand its row to the next.
+    key: ValueKey(series.exercise),
+    columns: columns,
+    name: exerciseName(series.exercise),
+    trend: [for (final p in series.points) (at: p.date, value: p.weight)],
+    cells: [
+      whole(series.current),
+      // A bodyweight lift's max is a rep count, not a weight.
+      series.bodyweight ? '${series.maxNow.round()}' : whole(series.maxNow),
+      whole(series.best),
+      agoText(series.lastDone),
+    ],
+    onTap: () => openExercise(context, series.exercise),
+  );
 }
 
 /// The equipment and the trend: one row of toggles, scrolling sideways.

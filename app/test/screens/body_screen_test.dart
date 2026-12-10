@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:schlift/gen/copy.dart';
 import 'package:schlift/providers/auth_provider.dart';
 import 'package:schlift/providers/body_provider.dart';
+import 'package:schlift/screens/body_measure_screen.dart';
 import 'package:schlift/screens/body_record_screen.dart';
 import 'package:schlift/screens/body_screen.dart';
 import 'package:schlift/services/account_sync.dart';
@@ -13,11 +14,12 @@ import 'package:schlift/services/auth_service.dart';
 import 'package:schlift/services/grpc_client.dart';
 import 'package:schlift/services/workout_service.dart';
 import 'package:schlift/theme/app_theme.dart';
+import 'package:schlift/widgets/sort_table.dart';
 
 import '../support/provider_harness.dart';
 
-/// Body: the weight and whatever else the person measures, each with its
-/// latest and its chart, and Record new to take them all at once.
+/// Body: the weight and whatever else the person measures as a table,
+/// Record new to take them all at once, and a page for each.
 void main() {
   Future<(ProviderHarness, BodyProvider)> boot(
     WidgetTester tester, {
@@ -75,6 +77,11 @@ void main() {
                 path: '/body/record',
                 builder: (_, _) => const BodyRecordScreen(),
               ),
+              GoRoute(
+                path: '/body/measure/:id',
+                builder: (_, state) =>
+                    BodyMeasureScreen(id: state.pathParameters['id']!),
+              ),
             ],
           ),
         ),
@@ -84,27 +91,31 @@ void main() {
     return booted;
   }
 
+  final weightRow = find.byKey(const ValueKey('body-weight'));
+
   testWidgets('the weight is the first row, in the user\'s unit', (
     tester,
   ) async {
     await boot(tester, weighedKg: 80, measures: [('Waist', 'cm')]);
 
-    final row = find.byKey(const ValueKey('body-weight'));
-    expect(row, findsOneWidget);
+    expect(weightRow, findsOneWidget);
     // 80 kg, in pounds: the account's unit.
-    expect(find.text('176.4 lb'), findsOneWidget);
-    expect(find.byKey(const ValueKey('body-weight-measured')), findsOneWidget);
-    final waist = find.text('Waist');
+    expect(
+      find.descendant(of: weightRow, matching: find.text('176.4')),
+      findsOneWidget,
+    );
+    final waist = find.textContaining('Waist', findRichText: true);
     expect(waist, findsOneWidget);
-    expect(tester.getTopLeft(row).dy, lessThan(tester.getTopLeft(waist).dy));
-    expect(find.text(copy.body.notMeasured), findsOneWidget, reason: 'waist');
+    expect(
+      tester.getTopLeft(weightRow).dy,
+      lessThan(tester.getTopLeft(waist).dy),
+    );
   });
 
   testWidgets('Record new takes a new measure and the weight at once', (
     tester,
   ) async {
     final (_, body) = await boot(tester);
-    expect(find.text(copy.body.notMeasured), findsOneWidget);
     expect(find.text(copy.body.addHint), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('body-record')));
@@ -138,10 +149,13 @@ void main() {
 
     expect(body.kg, closeTo(81.6, 0.05), reason: '180 lb');
     expect(body.measures.single.readings.single.value, 33.5);
-    // Back on Body, both shown.
-    expect(find.text('180 lb'), findsOneWidget);
-    expect(find.text('33.5 in'), findsOneWidget);
-    expect(find.text(copy.body.notMeasured), findsNothing);
+    // Back on Body, the Record page gone, both shown.
+    expect(find.byType(BodyRecordScreen), findsNothing);
+    expect(
+      find.descendant(of: weightRow, matching: find.text('180')),
+      findsOneWidget,
+    );
+    expect(find.text('33.5'), findsOneWidget);
   });
 
   testWidgets('a name already measured can\'t be added again', (tester) async {
@@ -156,27 +170,62 @@ void main() {
     expect(tester.widget<FilledButton>(add).onPressed, isNull);
   });
 
-  testWidgets('a measure tapped can be removed', (tester) async {
+  testWidgets('a row opens its page; one of their own is renamed there', (
+    tester,
+  ) async {
     final (_, body) = await boot(tester, measures: [('Waist', 'cm')]);
-    await tester.tap(find.text('Waist'));
+    await tester.tap(find.textContaining('Waist', findRichText: true));
+    await tester.pumpAndSettle();
+    expect(find.byType(BodyMeasureScreen), findsOneWidget);
+    expect(find.text(copy.body.notMeasured), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('body-measure-edit')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('measure-name')), 'Hips');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('body-measure-save')));
+    await settle(tester);
+    await tester.pumpAndSettle();
+    expect(body.measures.single.name, 'Hips');
+    expect(find.text('Hips'), findsOneWidget, reason: 'the page title');
+  });
+
+  testWidgets('one of their own is removed from its page', (tester) async {
+    final (_, body) = await boot(tester, measures: [('Waist', 'cm')]);
+    await tester.tap(find.textContaining('Waist', findRichText: true));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('body-measure-remove')));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, copy.body.remove));
+    await tester.tap(find.byKey(const ValueKey('body-measure-remove-confirm')));
     await settle(tester);
     await tester.pumpAndSettle();
     expect(body.measures, isEmpty);
-    expect(find.text('Waist'), findsNothing);
+    expect(find.byType(BodyMeasureScreen), findsNothing);
+    expect(find.byType(SortTableRow), findsOneWidget, reason: 'the weight');
   });
 
-  group('the body weight chart', () {
-    final card = find.byKey(const ValueKey('body-weight'));
+  testWidgets('the weight\'s page can be neither renamed nor removed', (
+    tester,
+  ) async {
+    await boot(tester, weighedKg: 80);
+    await tester.tap(weightRow);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('body-measure-edit')), findsNothing);
+    expect(find.byKey(const ValueKey('body-measure-remove')), findsNothing);
+    expect(find.text('176.4 lb'), findsWidgets);
+  });
+
+  group('the weight\'s chart', () {
     final chart = find.descendant(
-      of: card,
+      of: find.byKey(const ValueKey('body-measure-chart')),
       matching: find.byType(ScatterChart),
     );
     final labels = find.descendant(of: chart, matching: find.byType(Text));
-    final caption = find.byKey(const ValueKey('body-weight-measured'));
+
+    Future<void> open(WidgetTester tester) async {
+      await tester.tap(weightRow);
+      await tester.pumpAndSettle();
+    }
 
     /// The dates along the bottom, and where each is.
     List<(String, Rect)> axis(WidgetTester tester) => [
@@ -184,8 +233,7 @@ void main() {
         ((e.widget as Text).data!, tester.getRect(find.byWidget(e.widget))),
     ];
 
-    /// Every date once, none on another or on the caption, the caption
-    /// above the dates' row, and the latest dot drawn whole.
+    /// Every date once, none on another, and the latest dot drawn whole.
     void looksRight(WidgetTester tester) {
       expect(chart, findsOneWidget);
       final dates = axis(tester);
@@ -201,16 +249,6 @@ void main() {
           );
         }
       }
-      final said = tester.getRect(caption);
-      for (final (text, rect) in dates) {
-        expect(said.overlaps(rect), isFalse, reason: 'caption on $text');
-        expect(
-          said.bottom,
-          lessThanOrEqualTo(rect.top),
-          reason: 'the caption is level with the dots, not the dates',
-        );
-      }
-
       // The latest dot, in pixels on the plot: a radius in from each edge.
       final data = tester.widget<ScatterChart>(chart).data;
       final size = tester.getSize(chart);
@@ -225,20 +263,12 @@ void main() {
 
     testWidgets('one reading: one whole dot, no date twice', (tester) async {
       await boot(tester, weighings: [(80, const Duration(minutes: 1))]);
+      await open(tester);
       looksRight(tester);
       expect(
         tester.widget<ScatterChart>(chart).data.scatterSpots,
         hasLength(1),
       );
-    });
-
-    testWidgets('one reading beside a measure: no date twice', (tester) async {
-      await boot(
-        tester,
-        measures: [('Waist', 'cm')],
-        weighings: [(80, const Duration(minutes: 1))],
-      );
-      looksRight(tester);
     });
 
     testWidgets('two readings the same day: no date twice', (tester) async {
@@ -249,6 +279,7 @@ void main() {
           (79.5, const Duration(minutes: 1)),
         ],
       );
+      await open(tester);
       looksRight(tester);
     });
 
@@ -263,6 +294,7 @@ void main() {
           (80, const Duration(days: 2)),
         ],
       );
+      await open(tester);
       looksRight(tester);
       expect(axis(tester), hasLength(3));
     });

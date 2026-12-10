@@ -188,6 +188,7 @@ graph TD
     shell --> lifts["LiftsScreen<br/>every lift as a table row"]
     shell --> body["BodyScreen<br/>weight and measurements"]
     body -->|"Record new"| bodyRecord["BodyRecordScreen"]
+    body -->|"a row"| bodyMeasure["BodyMeasureScreen<br/>its chart and readings"]
     shell --> settings["SettingsScreen"]
 
     home -->|"Start"| workout
