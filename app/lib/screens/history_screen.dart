@@ -249,55 +249,59 @@ class _HistoryCard extends StatelessWidget {
           decoration: BoxDecoration(
             border: Border(bottom: BorderSide(color: context.tokens.hairline)),
           ),
-          // The date fills the row's height, split from the rest by one
-          // vertical hairline.
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _DateBadge(date: date, cs: cs),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 8, 16, 8),
-                    child: Row(
+          // The date and the name on one line, every figure of it in full
+          // on the line under them.
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
                       children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontWeight: context.tokens.weight.heavy,
-                                  fontSize: context.tokens.size.bodyLg,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text.rich(
-                                context.tokens.figuresIn(
-                                  details,
-                                  TextStyle(
-                                    fontSize: context.tokens.size.small,
-                                    fontWeight: context.tokens.weight.bold,
-                                    color: cs.onSurface,
-                                  ),
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
+                        Text(
+                          numericDate(date),
+                          style: context.tokens.mono(
+                            TextStyle(
+                              fontSize: context.tokens.size.small,
+                              fontWeight: context.tokens.weight.bold,
+                              color: cs.tertiary,
+                            ),
                           ),
                         ),
-                        Icon(AppIcons.forward, color: cs.tertiary),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontWeight: context.tokens.weight.heavy,
+                              fontSize: context.tokens.size.bodyLg,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
-                  ),
+                    const SizedBox(height: 2),
+                    Text.rich(
+                      context.tokens.figuresIn(
+                        details,
+                        TextStyle(
+                          fontSize: context.tokens.size.small,
+                          fontWeight: context.tokens.weight.bold,
+                          color: cs.onSurface,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              Icon(AppIcons.forward, color: cs.tertiary),
+            ],
           ),
         ),
       ),
@@ -317,35 +321,6 @@ class _HistoryCard extends StatelessWidget {
 
   String _formatDuration(Duration d) =>
       d.inMinutes < 1 ? '<1m' : formatDurationShort(d.inSeconds);
-}
-
-class _DateBadge extends StatelessWidget {
-  final DateTime date;
-  final ColorScheme cs;
-  const _DateBadge({required this.date, required this.cs});
-
-  @override
-  Widget build(BuildContext context) {
-    // As tall as the row's two lines; the vertical hairline on its right
-    // the only line around it.
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        border: Border(right: BorderSide(color: context.tokens.hairline)),
-      ),
-      child: Text(
-        numericDate(date),
-        style: context.tokens.mono(
-          TextStyle(
-            fontSize: context.tokens.size.small,
-            fontWeight: context.tokens.weight.bold,
-            color: cs.onSurface,
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 String _names(List<String> names) {
