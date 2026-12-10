@@ -167,9 +167,9 @@ class _LiftsScreenState extends State<LiftsScreen> with ReloadOnAccountChange {
     }).toList();
     final by = _sortBy;
     int compare(_ExerciseProgress a, _ExerciseProgress b) => switch (by) {
-      _Col.lift => exerciseShortName(
+      _Col.lift => exerciseName(
         a.exercise,
-      ).toLowerCase().compareTo(exerciseShortName(b.exercise).toLowerCase()),
+      ).toLowerCase().compareTo(exerciseName(b.exercise).toLowerCase()),
       _Col.now => a.current.compareTo(b.current),
       _Col.max => a.maxNow.compareTo(b.maxNow),
       _Col.best => a.best.compareTo(b.best),
@@ -403,12 +403,14 @@ class _SummaryHeader extends StatelessWidget {
 /// The lifts table's columns, left to right: what a header tap sorts by.
 enum _Col { lift, now, max, best, last }
 
-/// Every number column's width, the same for each; the lift's name takes
-/// what is left.
-const _colWidth = 52.0;
+/// A column's width: the weights' fit four digits, Last its three
+/// characters; the lift's name takes what is left.
+double _colWidth(_Col c) => c == _Col.last ? 40 : 46;
 
-/// The trend's width, between the name and the numbers.
-const _sparkWidth = 40.0;
+/// The trend's width, between the name and the numbers, with a gap before
+/// it so a long name's ellipsis doesn't touch it.
+const _sparkWidth = 36.0;
+const _sparkGap = 8.0;
 const _rowHeight = 40.0;
 const _headerHeight = 32.0;
 
@@ -511,9 +513,9 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
             for (final c in cols)
               if (c == _Col.lift) ...[
                 Expanded(child: head(c)),
-                const SizedBox(width: _sparkWidth),
+                const SizedBox(width: _sparkGap + _sparkWidth),
               ] else
-                SizedBox(width: _colWidth, child: head(c)),
+                SizedBox(width: _colWidth(c), child: head(c)),
           ],
         ),
       ),
@@ -521,7 +523,7 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
   }
 }
 
-/// One lift: its short name, its trend over the span, then the columns.
+/// One lift: its name, its trend over the span, then the columns.
 /// A tap opens the lift.
 class _LiftRow extends StatelessWidget {
   final _ExerciseProgress series;
@@ -549,7 +551,7 @@ class _LiftRow extends StatelessWidget {
     String whole(double pounds) =>
         '${displayWeightFromPounds(pounds, unit).round()}';
     Widget cell(_Col c) => SizedBox(
-      width: _colWidth,
+      width: _colWidth(c),
       child: Text(
         switch (c) {
           _Col.lift => '',
@@ -585,12 +587,13 @@ class _LiftRow extends StatelessWidget {
                 if (c == _Col.lift) ...[
                   Expanded(
                     child: Text(
-                      exerciseShortName(series.exercise),
+                      exerciseName(series.exercise),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: style,
                     ),
                   ),
+                  const SizedBox(width: _sparkGap),
                   SizedBox(
                     width: _sparkWidth,
                     height: 20,

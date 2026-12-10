@@ -62,7 +62,7 @@ void main() {
 
   /// The lifts' rows, top to bottom.
   List<String> order(WidgetTester tester) {
-    final names = [for (final k in lifts.keys) exerciseShortName(k)];
+    final names = [for (final k in lifts.keys) exerciseName(k)];
     final found = [
       for (final n in names)
         if (find.text(n).evaluate().isNotEmpty) n,
@@ -76,7 +76,7 @@ void main() {
     return found;
   }
 
-  String short(String k) => exerciseShortName(k);
+  String short(String k) => exerciseName(k);
 
   testWidgets('a column sorts, and again reverses', (tester) async {
     await boot(tester);
