@@ -28,7 +28,6 @@ const _guides = {
   'hammer_curl',
   'tricep_pushdown',
   'skull_crusher',
-  'pull_up',
   'chin_up',
   'lunge',
   'hip_thrust',

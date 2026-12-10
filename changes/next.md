@@ -1,3 +1,0 @@
-- The old stick drawings are gone; seven lifts (squat, bench, row, Romanian deadlift, overhead press, lat pulldown and incline dumbbell press) now show an animated form guide in the exercise list and on the weight sheet, with more to come.
-- Thirteen more lifts have an animated form guide, among them deadlift, Bulgarian split squats, curls and the common cable lifts.
-- Nine more lifts have an animated form guide: pull-ups, chin-ups, lunges, hip thrusts, front squats, incline bench press and the leg curl, extension and press machines.
