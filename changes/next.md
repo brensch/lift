@@ -1,21 +1,14 @@
-- Nine more lifts have an animated form guide: pull-ups, chin-ups, lunges, hip thrusts, front squats, incline bench press and the leg curl, extension and press machines.
 - Progress is now Lifts: each lift is one compact row in a table, with when you last did it. Tap a column to sort by it, and narrow the list with the search, the body parts, the equipment and whether a lift is going up.
 - A new Body page in the menu holds your weight and anything else you measure, in a table like Lifts. Add your own (waist, arms, body fat), record them all at once with Record new, and tap one for its chart and every reading.
 - The menu's lifetime stats now sit on one line, with the calories you've burned counted in burgers.
 - On the Programme page the top row is now a Current header with an Export button that shares your programme as a file.
-- A lift's page is easier to read: the chart shows each session's heaviest set as a dot under one smooth 1RM trend line, the records are one line each, and the muscles it trains (as pills), how to do it and its notes sit below them.
-- History dates every workout in full, like 2026/12/09, beside its name, with all its figures on the line below; a lift's sessions are dated the same way, without month headings.
+- A lift's page is easier to read: the chart shows each session's heaviest set as a dot under one smooth 1RM trend line, your latest and estimated 1 rep max sit side by side over it, and the records are one line each.
+- A lift's Log, just under its records, puts every session and note on that lift in one timeline, with pills to show sessions, notes or both.
+- Every lift has short notes on good form: tap the (i) by a lift in a workout, or at the top of its page, for its animation, how to do it well and what one set counts for each muscle. You can write your own in the exercise editor.
+- History dates every workout in full, like 2026/12/09, beside its name, with all its figures on the line below.
 - Messages that pop up at the bottom are a flat full-width bar in the app's colours and font, a little higher and in bigger text.
 - Imported workouts count each set as a minute of lifting and the time between sets as rest, instead of as yapping (import them again to update ones already in).
 - Settings → App icon has a rainbow Pride icon.
-- Every lift has short notes on good form: tap the (i) by a lift in a workout, or at the top of its page, for its animation and how to do it well.
-- A lift's page ends with one Log row: every session and note on that lift in one timeline, with pills to show sessions, notes or both.
-- The best rating for a workout says Cool, to match its 🆒.
-- Saving a workout starts on Solid and always has a rating; tapping a face rains its emoji every time, and the shower runs smoothly on slower phones.
-- The workout note on the save page now invites you: "I want to hear what you have to say".
-- Saving a workout waits for you to rate it: nothing is picked to start, and Save turns on once you pick a face.
-- The add-exercise list is A to Z with plain muscle pills, New exercise is its first row, and the Show machines switch is gone.
-- The add-exercise sheet opens straight onto its search, with no title above it.
-- In the add-exercise list each name starts at the left edge, with the lift's animation beside its plus.
-- What one set of a lift counts for each muscle has moved from the lift's page to its info sheet, so it shows from a workout too.
-- A lift's Log is a button just under its records.
+- Saving a workout asks you to rate it first; the best rating now says Cool, every tap on a face rains its emoji, and the shower runs smoothly on slower phones.
+- The note when saving a workout now says "I want to hear what you have to say".
+- The add-exercise sheet opens straight onto its search; the list is A to Z with plain muscle pills and each lift's animation beside its plus, New exercise is its first row, and the Show machines switch is gone.
