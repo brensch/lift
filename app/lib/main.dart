@@ -10,11 +10,7 @@ import 'package:app_links/app_links.dart' as app_links;
 
 import 'gen/copy.dart';
 import 'gen/workout/v1/workout.pb.dart'
-    show
-        GetExerciseProgressResponse,
-        GetProgramResponse,
-        PastNote,
-        WorkoutWithSummary;
+    show GetExerciseProgressResponse, GetProgramResponse, WorkoutWithSummary;
 import 'services/server_fill.dart';
 import 'services/due_reminder.dart';
 import 'services/app_icon.dart' show AppIconChoice;
@@ -61,7 +57,7 @@ import 'screens/body_screen.dart';
 import 'screens/lifts_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/exercise_detail_screen.dart';
-import 'screens/exercise_notes_screen.dart';
+import 'screens/exercise_log_screen.dart';
 import 'screens/sound_settings_screen.dart';
 import 'screens/debug_notifications_screen.dart';
 import 'screens/debug_logs_screen.dart';
@@ -535,10 +531,10 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
               builder: (_, __) => const ConnectAiScreen(),
             ),
             _route(
-              path: '/exercise/:ex/notes',
-              builder: (_, state) => ExerciseNotesScreen(
+              path: '/exercise/:ex/log',
+              builder: (_, state) => ExerciseLogScreen(
                 exercise: state.pathParameters['ex'] ?? '',
-                loaded: loadedAs<List<PastNote>>(state),
+                loaded: loadedAs<ExerciseLog>(state),
               ),
             ),
             _route(

@@ -786,13 +786,9 @@ workout_notes:
   # A note's top line in the log when it's about the whole workout (one
   # about a set names the lift and which set).
   workout_note: Workout note
-  # The row on a lift's Progress page that opens every note on it (and
-  # what the latest note under the lift in hand says to a screen reader).
+  # What the latest note under the lift in hand says to a screen reader:
+  # it opens the lift's log.
   all_notes: All notes on this lift
-  # The lift's page of notes: its title ({lift} is its name), and what it
-  # says with none.
-  lift_notes_title: "Notes on {lift}"
-  lift_notes_empty: No notes on this lift yet. Write one with the Note button by a lift, or swipe a set in the log.
 
 # The page the clock opens: the stage in big numbers, where the time went,
 # and timers of your own. Placeholders.
@@ -1475,6 +1471,23 @@ app_icon:
   # already the phone's icon. Placeholders.
   use: Use this icon
   in_use: This is your icon
+
+# A lift's log: every session of it and every note on it, newest first. The
+# row on its page that opens it, the page's title ({lift} is its name), the
+# pills that show sessions or notes, and what it says with nothing to show.
+# Placeholders.
+exercise_log:
+  row: Log
+  title: "{lift} log"
+  lifts: Lifts
+  notes: Notes
+  empty: Nothing here yet.
+
+# A lift's info sheet: its guide and how to do it well (the (i) on a lift
+# in a workout and on its page). Placeholders.
+lift_info:
+  open: How to do it
+  none: No form notes for this lift yet. Add some by editing it.
 
 # Changes others suggest (docs/plans/set-types.md). Placeholders: the owner
 # writes these.

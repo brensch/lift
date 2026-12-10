@@ -320,6 +320,9 @@ fn check_exercises(p: &Program, c: &mut Checker) {
         if e.description.chars().count() > 500 {
             c.err(format!("{at}.description"), "at most 500 characters");
         }
+        if e.form.chars().count() > 500 {
+            c.err(format!("{at}.form"), "at most 500 characters");
+        }
         check_weights(p, e, &at, c);
         if !p.classes.contains_key(&e.class) {
             c.err(format!("{at}.class"), format!("no class {:?}", e.class));

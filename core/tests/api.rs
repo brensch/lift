@@ -3851,6 +3851,7 @@ mod programs {
             class: "heavy".into(),
             progression: Some("lp".into()),
             description: "The bar in the crooks of the elbows.".into(),
+            form: String::new(),
             params: Default::default(),
             measure: Default::default(),
             per_side: false,

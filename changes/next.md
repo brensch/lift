@@ -8,3 +8,5 @@
 - Messages that pop up at the bottom are a flat full-width bar in the app's colours and font, a little higher and in bigger text.
 - Imported workouts count each set as a minute of lifting and the time between sets as rest, instead of as yapping (import them again to update ones already in).
 - Settings → App icon has a rainbow Pride icon.
+- Every lift has short notes on good form: tap the (i) by a lift in a workout, or at the top of its page, for its animation and how to do it well.
+- A lift's page ends with one Log row: every session and note on that lift in one timeline, with pills to show sessions, notes or both.

@@ -12528,6 +12528,7 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     $core.bool? builtin,
     $core.bool? oneDumbbell,
     $core.bool? unsorted,
+    $core.String? form,
   }) {
     final result = create();
     if (key != null) result.key = key;
@@ -12543,6 +12544,7 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     if (builtin != null) result.builtin = builtin;
     if (oneDumbbell != null) result.oneDumbbell = oneDumbbell;
     if (unsorted != null) result.unsorted = unsorted;
+    if (form != null) result.form = form;
     return result;
   }
 
@@ -12575,6 +12577,7 @@ class ExerciseInfo extends $pb.GeneratedMessage {
     ..aOB(12, _omitFieldNames ? '' : 'builtin')
     ..aOB(14, _omitFieldNames ? '' : 'oneDumbbell')
     ..aOB(15, _omitFieldNames ? '' : 'unsorted')
+    ..aOS(16, _omitFieldNames ? '' : 'form')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -12711,6 +12714,17 @@ class ExerciseInfo extends $pb.GeneratedMessage {
   $core.bool hasUnsorted() => $_has(12);
   @$pb.TagNumber(15)
   void clearUnsorted() => $_clearField(15);
+
+  /// How to do it well, in a few short cues: its own, or the app's for a
+  /// built-in lift.
+  @$pb.TagNumber(16)
+  $core.String get form => $_getSZ(13);
+  @$pb.TagNumber(16)
+  set form($core.String value) => $_setString(13, value);
+  @$pb.TagNumber(16)
+  $core.bool hasForm() => $_has(13);
+  @$pb.TagNumber(16)
+  void clearForm() => $_clearField(16);
 }
 
 class MuscleWeight extends $pb.GeneratedMessage {

@@ -1567,6 +1567,9 @@ message ExerciseInfo {
   // Made by an import for an exercise none of the lifts was, and not yet
   // sorted out (SortExerciseRequest).
   bool unsorted = 15;
+  // How to do it well, in a few short cues: its own, or the app's for a
+  // built-in lift.
+  string form = 16;
 }
 
 message MuscleWeight {

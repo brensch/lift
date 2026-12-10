@@ -2201,6 +2201,7 @@ pub fn exercise_info(program: &Program, e: &crate::program::ExerciseDef) -> Exer
         short_name: e.short_name.clone(),
         equipment: e.equipment.to_proto() as i32,
         description: e.description.clone(),
+        form: crate::program::form(e).to_string(),
         class_name: e.class.clone(),
         progression: program.progression_name(&e.key).to_string(),
         weights: program

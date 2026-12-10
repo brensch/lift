@@ -6,6 +6,10 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../gen/copy.dart';
+import '../logic/exercises.dart';
+import '../theme/theme_spec.dart';
+
 /// The lifts with a guide, by key.
 const _guides = {
   'squat',
@@ -58,6 +62,73 @@ class LiftGuide extends StatelessWidget {
         child: Image.asset(
           'assets/guides/$exercise/guide.webp',
           fit: BoxFit.contain,
+        ),
+      ),
+    );
+  }
+}
+
+/// How to do [exercise] well: its own form cues, else its description.
+String liftForm(String exercise) {
+  final lift = ExerciseCatalog.of(exercise);
+  if (lift == null) return '';
+  return lift.form.isNotEmpty ? lift.form : lift.description;
+}
+
+/// Whether [exercise] has anything for its info sheet: a guide or words.
+bool hasLiftInfo(String exercise) =>
+    hasLiftGuide(exercise) || liftForm(exercise).isNotEmpty;
+
+/// The lift's info sheet: its guide moving through a rep, and its form
+/// cues under it. The same from a workout and from the lift's page.
+Future<void> showLiftInfo(BuildContext context, String exercise) =>
+    showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      routeSettings: const RouteSettings(name: 'lift-info'),
+      builder: (_) => LiftInfoSheet(exercise: exercise),
+    );
+
+class LiftInfoSheet extends StatelessWidget {
+  final String exercise;
+
+  const LiftInfoSheet({super.key, required this.exercise});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final form = liftForm(exercise);
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+        child: Column(
+          key: const Key('lift-info'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              exerciseName(exercise),
+              style: TextStyle(
+                fontSize: t.size.title,
+                fontWeight: t.weight.heavy,
+                color: t.text,
+              ),
+            ),
+            if (hasLiftGuide(exercise)) ...[
+              const SizedBox(height: 12),
+              Center(child: LiftGuide(exercise: exercise, size: 220)),
+            ],
+            const SizedBox(height: 12),
+            Text(
+              form.isEmpty ? copy.liftInfo.none : form,
+              style: TextStyle(
+                fontSize: t.size.bodyLg,
+                height: 1.4,
+                color: form.isEmpty ? t.muted : t.text,
+              ),
+            ),
+          ],
         ),
       ),
     );

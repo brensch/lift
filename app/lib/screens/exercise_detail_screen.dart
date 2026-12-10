@@ -18,9 +18,9 @@ import 'program/exercise_edit_screen.dart';
 import 'program/muscles_screen.dart' show shareText;
 import '../theme/theme_spec.dart';
 import 'reload_on_account_change.dart';
-import 'completed_workout_screen.dart';
-import 'exercise_notes_screen.dart';
+import 'exercise_log_screen.dart';
 import 'open_loaded.dart';
+import '../widgets/lift_guide.dart';
 
 /// One lift, in depth: tap a row on Lifts to see its history over the
 /// span picked — the estimated max after each session with the heaviest set
@@ -204,17 +204,30 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
         ),
     ];
 
-    // Every note written on its sets, on a page of their own.
-    final notes = FlatRow(
-      icon: AppIcons.note,
-      label: copy.workoutNotes.allNotes,
-      onTap: () => openExerciseNotes(context, widget.exercise),
+    // Every session and every note, on a page of their own: a line over
+    // it as under it, set apart from what comes before.
+    final log = DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: context.tokens.hairline)),
+      ),
+      child: FlatRow(
+        key: const Key('exercise-log'),
+        label: copy.exerciseLog.row,
+        onTap: () => openExerciseLog(context, widget.exercise),
+      ),
     );
 
     Widget scaffold(Widget body) => Scaffold(
       appBar: AppBar(
         title: PageTitle(name),
         actions: [
+          if (hasLiftInfo(widget.exercise))
+            IconButton(
+              key: const Key('exercise-info'),
+              tooltip: copy.liftInfo.open,
+              icon: const Icon(AppIcons.info),
+              onPressed: () => showLiftInfo(context, widget.exercise),
+            ),
           if (lift != null)
             IconButton(
               tooltip: copy.exerciseEditor.editButton,
@@ -242,7 +255,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
           children: [
             Expanded(child: empty),
             ...about,
-            notes,
+            log,
           ],
         ),
       );
@@ -465,40 +478,13 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
           unit: unit,
         ),
       ],
-      // What it trains, how to do it and its notes, under the numbers,
-      // before every session.
+      // What it trains and how to do it, under the numbers; then its log.
       ...about,
-      notes,
+      log,
     ];
 
-    // Every session in the span, newest first, each dated in full; built
-    // as they scroll in.
-    final rows = inSpan.reversed.toList();
-
     return scaffold(
-      ListView.builder(
-        padding: const EdgeInsets.only(bottom: 24),
-        itemCount: header.length + rows.length,
-        itemBuilder: (context, index) {
-          if (index < header.length) return header[index];
-          final session = rows[index - header.length];
-          // Each session opens the workout it was in.
-          return InkWell(
-            onTap: session.workoutId.isEmpty
-                ? null
-                : () => openPastWorkout(context, session.workoutId),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: context.tokens.hairline),
-                ),
-              ),
-              child: _SessionRow(session: session, unit: unit, cs: cs),
-            ),
-          );
-        },
-      ),
+      ListView(padding: const EdgeInsets.only(bottom: 24), children: header),
     );
   }
 
@@ -1098,65 +1084,6 @@ class _ScanOverlay extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-}
-
-class _SessionRow extends StatelessWidget {
-  final _Session session;
-  final WeightUnit unit;
-  final ColorScheme cs;
-  const _SessionRow({
-    required this.session,
-    required this.unit,
-    required this.cs,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final suffix = weightUnitSuffix(unit);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
-      child: Row(
-        children: [
-          Text(
-            numericDate(session.date),
-            style: context.tokens.mono(
-              TextStyle(
-                color: cs.tertiary,
-                fontSize: context.tokens.size.small,
-                fontWeight: context.tokens.weight.bold,
-              ),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              '${formatWeight(session.topWeight, unit, includeUnit: true)} × ${session.topReps}',
-              style: context.tokens.mono(
-                TextStyle(
-                  fontWeight: context.tokens.weight.heavy,
-                  fontSize: context.tokens.size.body,
-                ),
-              ),
-            ),
-          ),
-          Text.rich(
-            context.tokens.figuresIn(
-              copy.exercise.sessionLine
-                  .replaceAll('{sets}', '${session.sets}')
-                  .replaceAll(
-                    '{volume}',
-                    '${compactVolume(session.volume, unit)} $suffix',
-                  ),
-              TextStyle(
-                color: cs.tertiary,
-                fontSize: context.tokens.size.small,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

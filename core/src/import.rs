@@ -398,6 +398,7 @@ pub fn exercise_from_draft(draft: &ExerciseDraft) -> ExerciseDef {
         class: draft.class_name.clone(),
         progression: None,
         description: draft.description.trim().to_string(),
+        form: String::new(),
         params: BTreeMap::new(),
         measure,
         per_side: draft.per_side,

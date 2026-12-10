@@ -3870,6 +3870,7 @@ const ExerciseInfo$json = {
     {'1': 'builtin', '3': 12, '4': 1, '5': 8, '10': 'builtin'},
     {'1': 'one_dumbbell', '3': 14, '4': 1, '5': 8, '10': 'oneDumbbell'},
     {'1': 'unsorted', '3': 15, '4': 1, '5': 8, '10': 'unsorted'},
+    {'1': 'form', '3': 16, '4': 1, '5': 9, '10': 'form'},
   ],
 };
 
@@ -3883,7 +3884,7 @@ final $typed_data.Uint8List exerciseInfoDescriptor = $convert.base64Decode(
     'VpZ2h0Ugd3ZWlnaHRzEi0KB21lYXN1cmUYCiABKA4yEy53b3Jrb3V0LnYxLk1lYXN1cmVSB21l'
     'YXN1cmUSGQoIcGVyX3NpZGUYCyABKAhSB3BlclNpZGUSGAoHYnVpbHRpbhgMIAEoCFIHYnVpbH'
     'RpbhIhCgxvbmVfZHVtYmJlbGwYDiABKAhSC29uZUR1bWJiZWxsEhoKCHVuc29ydGVkGA8gASgI'
-    'Ugh1bnNvcnRlZA==');
+    'Ugh1bnNvcnRlZBISCgRmb3JtGBAgASgJUgRmb3Jt');
 
 @$core.Deprecated('Use muscleWeightDescriptor instead')
 const MuscleWeight$json = {

@@ -11,7 +11,7 @@ import '../gen/workout/v1/workout.pb.dart';
 import '../logic/utils.dart';
 import '../logic/weight_units.dart';
 import '../providers/settings_provider.dart';
-import '../screens/exercise_notes_screen.dart';
+import '../screens/exercise_log_screen.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 
@@ -78,7 +78,7 @@ class PastNotes extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(inset, 0, inset, 0),
       child: openAll
           ? InkWell(
-              onTap: () => openExerciseNotes(context, n.exercise),
+              onTap: () => openExerciseLog(context, n.exercise),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Semantics(
