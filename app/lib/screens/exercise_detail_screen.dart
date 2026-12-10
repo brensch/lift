@@ -470,18 +470,9 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
       notes,
     ];
 
-    // Every session in the span, newest first under its month's heading
-    // (a String), as History lists workouts; built as they scroll in.
-    final rows = <Object>[];
-    (int, int)? month;
-    for (final s in inSpan.reversed) {
-      final key = (s.date.year, s.date.month);
-      if (key != month) {
-        month = key;
-        rows.add(monthYear(s.date));
-      }
-      rows.add(s);
-    }
+    // Every session in the span, newest first, each dated in full; built
+    // as they scroll in.
+    final rows = inSpan.reversed.toList();
 
     return scaffold(
       ListView.builder(
@@ -489,9 +480,7 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
         itemCount: header.length + rows.length,
         itemBuilder: (context, index) {
           if (index < header.length) return header[index];
-          final row = rows[index - header.length];
-          if (row is String) return FlatHeading(row);
-          final session = row as _Session;
+          final session = rows[index - header.length];
           // Each session opens the workout it was in.
           return InkWell(
             onTap: session.workoutId.isEmpty
@@ -1129,18 +1118,17 @@ class _SessionRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 7),
       child: Row(
         children: [
-          SizedBox(
-            width: 52,
-            child: Text(
-              shortDate(session.date),
-              style: TextStyle(
+          Text(
+            numericDate(session.date),
+            style: context.tokens.mono(
+              TextStyle(
                 color: cs.tertiary,
                 fontSize: context.tokens.size.small,
                 fontWeight: context.tokens.weight.bold,
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 14),
           Expanded(
             child: Text(
               '${formatWeight(session.topWeight, unit, includeUnit: true)} × ${session.topReps}',
