@@ -726,8 +726,8 @@ menu:
   workouts: Workouts
   time: Time
   # Every workout's estimated calories added up (the Calorie maths page's
-  # formula). Placeholder.
-  calories: Calories
+  # formula), counted in burgers of 500 kcal. Placeholder.
+  burgers: Burgers
   # The app's version, above Settings; tap for the build info. Placeholder.
   version: "v{version} · {hash}"
   # The programme: every rule that plans your workouts. Placeholder.

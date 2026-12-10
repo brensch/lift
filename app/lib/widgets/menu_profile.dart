@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../gen/copy.dart';
+import '../logic/weight_units.dart';
 import '../logic/session_state.dart';
 import '../logic/user_profile.dart';
 import '../providers/auth_provider.dart';
@@ -80,7 +81,7 @@ class MenuProfile extends StatelessWidget {
 }
 
 /// Your totals across every finished workout, on one line: how many, how
-/// long and the calories, then that time split into lifting, resting and
+/// long and the calories burned in burgers, then that time split into lifting, resting and
 /// yapping. Under the banner, at the top of the menu.
 class MenuLifetime extends StatefulWidget {
   const MenuLifetime({super.key});
@@ -285,7 +286,7 @@ class _MenuLifetimeState extends State<MenuLifetime> {
           [
             (copy.menu.workouts, show((x) => x.workouts, (v) => '$v')),
             (copy.menu.time, show((x) => x.seconds, formatHoursMinutes)),
-            (copy.menu.calories, show((x) => x.kcal, _kcal)),
+            (copy.menu.burgers, show((x) => x.kcal, _burgers)),
           ],
         ]),
         SplitBar(
@@ -302,13 +303,9 @@ class _MenuLifetimeState extends State<MenuLifetime> {
   }
 }
 
-/// A lifetime's calories, grouped in thousands: "123,456 kcal".
-String _kcal(int kcal) {
-  final digits = '$kcal';
-  final grouped = StringBuffer();
-  for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) grouped.write(',');
-    grouped.write(digits[i]);
-  }
-  return copy.summary.kcal.replaceAll('{kcal}', '$grouped');
-}
+/// The calories in an average fast-food burger: a cheeseburger is about
+/// 300, a Big Mac or a Whopper 550 to 650. What a lifetime is counted in.
+const kcalPerBurger = 500;
+
+/// A lifetime's calories in burgers, short: "173", "1.2k", "3M".
+String _burgers(int kcal) => compactNumber(kcal / kcalPerBurger);
