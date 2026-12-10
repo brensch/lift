@@ -126,23 +126,22 @@ class SortTableHeader extends SliverPersistentHeaderDelegate {
       );
     }
 
+    // The hairline under the headings runs edge to edge, like the rows'.
     return Container(
-      color: background,
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: t.hairline)),
-        ),
-        child: Row(
-          children: [
-            for (final c in columns)
-              if (c.isName) ...[
-                Expanded(child: head(c)),
-                const SizedBox(width: _sparkGap + _sparkWidth),
-              ] else
-                SizedBox(width: c.width, child: head(c)),
-          ],
-        ),
+      decoration: BoxDecoration(
+        color: background,
+        border: Border(bottom: BorderSide(color: t.hairline)),
+      ),
+      child: Row(
+        children: [
+          for (final c in columns)
+            if (c.isName) ...[
+              Expanded(child: head(c)),
+              const SizedBox(width: _sparkGap + _sparkWidth),
+            ] else
+              SizedBox(width: c.width, child: head(c)),
+        ],
       ),
     );
   }

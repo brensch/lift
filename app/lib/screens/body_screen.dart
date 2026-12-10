@@ -92,10 +92,12 @@ List<SortColumn> _columns() => [
         _Col.change => copy.body.colChange,
         _Col.last => copy.body.colLast,
       },
+      // Change's heading is the longest, with room for its caret.
       width: switch (c) {
         _Col.name => null,
+        _Col.now => 52,
+        _Col.change => 68,
         _Col.last => 40,
-        _ => 52,
       },
     ),
 ];
