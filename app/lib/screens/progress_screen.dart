@@ -187,14 +187,13 @@ class _ProgressScreenState extends State<ProgressScreen>
       _Col.now => a.current.compareTo(b.current),
       _Col.max => a.maxNow.compareTo(b.maxNow),
       _Col.best => a.best.compareTo(b.best),
-      _Col.last => a.lastDone.compareTo(b.lastDone),
     };
     out.sort((a, b) => _descending ? compare(b, a) : compare(a, b));
     return out;
   }
 
-  /// A tap on a column: sort by it (names A to Z, numbers and dates
-  /// highest and latest first), or reverse it if it already is.
+  /// A tap on a column: sort by it (names A to Z, numbers highest
+  /// first), or reverse it if it already is.
   void _sortOn(_Col col) => setState(() {
     if (_sortBy == col) {
       _descending = !_descending;
@@ -618,7 +617,7 @@ class _SummaryHeader extends StatelessWidget {
 }
 
 /// The lifts table's columns, left to right: what a header tap sorts by.
-enum _Col { lift, now, max, best, last }
+enum _Col { lift, now, max, best }
 
 /// Every number column's width, the same for each; the lift's name takes
 /// what is left.
@@ -634,20 +633,7 @@ String _colLabel(_Col c) => switch (c) {
   _Col.now => copy.progress.colNow,
   _Col.max => copy.progress.max,
   _Col.best => copy.progress.best,
-  _Col.last => copy.progress.colLast,
 };
-
-/// How long ago [d] was, short enough for the Last column.
-String _age(DateTime d) {
-  final days = calendarDaysBetween(d, DateTime.now());
-  final p = copy.progress;
-  String n(String s, int v) => s.replaceAll('{n}', '$v');
-  if (days <= 0) return p.ageToday;
-  if (days < 14) return n(p.ageDays, days);
-  if (days < 60) return n(p.ageWeeks, days ~/ 7);
-  if (days < 365) return n(p.ageMonths, days ~/ 30);
-  return n(p.ageYears, days ~/ 365);
-}
 
 /// The column headings, pinned over the rows as they scroll: a tap sorts
 /// by one, the sorted one in ink with a caret for its direction.
@@ -775,7 +761,6 @@ class _LiftRow extends StatelessWidget {
                 ? '${series.maxNow.round()}'
                 : whole(series.maxNow),
           _Col.best => whole(series.best),
-          _Col.last => _age(series.lastDone),
         },
         maxLines: 1,
         softWrap: false,
@@ -1183,7 +1168,4 @@ class _ExerciseProgress {
       points.map((p) => p.weight).reduce((a, b) => a > b ? a : b);
   double get maxNow => points.last.estimatedMax;
   double get gain => current - start;
-
-  /// When it was last done, whatever the span.
-  DateTime get lastDone => history.last.date;
 }
