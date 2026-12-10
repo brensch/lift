@@ -229,14 +229,22 @@ class _MenuLifetimeState extends State<MenuLifetime> {
         final label = DefaultTextStyle.of(context).style.merge(t.label());
         double room(List<(String, String)> cells) =>
             constraints.maxWidth - pad * cells.length - (cells.length - 1);
-        var fit = 1.0;
-        for (final cells in rows) {
-          final total = sum([
-            for (final c in cells) measure(c.$2, figure(base)),
-          ]);
-          if (total > 0) fit = math.min(fit, room(cells) / total);
+        // A cell is as wide as its figure or its label, whichever is
+        // wider, and labels don't shrink: the figures' size is the largest
+        // at which every row's cells fit, labels and all, so no figure is
+        // squeezed smaller than the rest by its cell.
+        bool fits(double size) => rows.every(
+          (cells) =>
+              sum([
+                for (final c in cells)
+                  math.max(measure(c.$2, figure(size)), measure(c.$1, label)),
+              ]) <=
+              room(cells),
+        );
+        var size = base;
+        while (size > 1 && !fits(size)) {
+          size -= 0.5;
         }
-        final size = base * fit;
 
         Widget line(List<(String, String)> cells) {
           final needs = [
