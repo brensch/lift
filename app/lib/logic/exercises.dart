@@ -195,3 +195,9 @@ String exerciseName(String key) =>
 /// An exercise's short name.
 String exerciseShortName(String key) =>
     ExerciseCatalog.of(key)?.shortName ?? _readable(key);
+
+/// A share of a set as said: "1", "0.5", "0.25".
+String shareText(double sets) {
+  final text = sets.toStringAsFixed(2);
+  return text.replaceFirst(RegExp(r'\.?0+$'), '');
+}

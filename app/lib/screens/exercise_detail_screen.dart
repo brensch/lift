@@ -15,7 +15,6 @@ import '../services/workout_service.dart';
 import '../widgets/common/flat.dart';
 import '../theme/app_icons.dart';
 import 'program/exercise_edit_screen.dart';
-import 'program/muscles_screen.dart' show shareText;
 import '../theme/theme_spec.dart';
 import 'reload_on_account_change.dart';
 import 'exercise_log_screen.dart';
@@ -151,49 +150,9 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
     final lift = ExerciseCatalog.of(widget.exercise);
     final description = lift?.description ?? '';
     final t = context.tokens;
-    // What one working set counts for each muscle it trains, as pills,
-    // then the program's words on it: below the numbers, not above them.
-    final shares = lift?.weights ?? const <MuscleShare>[];
+    // The program's words on it: below the numbers, not above them. What
+    // a set counts for is in its info sheet.
     final about = <Widget>[
-      if (shares.isNotEmpty) ...[
-        FlatHeading(copy.exerciseEditor.countsHeading),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-          child: Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final w in shares)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    borderRadius: t.brSm,
-                    border: Border.all(color: t.hairline),
-                  ),
-                  child: Text.rich(
-                    TextSpan(
-                      text: muscleName(w.muscle),
-                      children: [
-                        TextSpan(
-                          text: '  ${shareText(w.sets)}',
-                          style: TextStyle(color: t.muted),
-                        ),
-                      ],
-                    ),
-                    style: TextStyle(
-                      fontSize: t.size.small,
-                      fontWeight: t.weight.bold,
-                      color: t.text,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ],
       if (description.isNotEmpty)
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),

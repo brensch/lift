@@ -79,7 +79,9 @@ String liftForm(String exercise) {
 
 /// Whether [exercise] has anything for its info sheet: a guide or words.
 bool hasLiftInfo(String exercise) =>
-    hasLiftGuide(exercise) || liftForm(exercise).isNotEmpty;
+    hasLiftGuide(exercise) ||
+    liftForm(exercise).isNotEmpty ||
+    (ExerciseCatalog.of(exercise)?.weights.isNotEmpty ?? false);
 
 /// The lift's info sheet: its guide moving through a rep, and its form
 /// cues under it. The same from a workout and from the lift's page.
@@ -137,6 +139,8 @@ class _InfoBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final form = liftForm(exercise);
+    final shares =
+        ExerciseCatalog.of(exercise)?.weights ?? const <MuscleShare>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -153,6 +157,45 @@ class _InfoBody extends StatelessWidget {
             color: form.isEmpty ? t.muted : t.text,
           ),
         ),
+        // What one working set counts for each muscle it trains, as pills.
+        if (shares.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          SectionLabel(copy.exerciseEditor.countsHeading),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final w in shares)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: t.brSm,
+                    border: Border.all(color: t.hairline),
+                  ),
+                  child: Text.rich(
+                    TextSpan(
+                      text: muscleName(w.muscle),
+                      children: [
+                        TextSpan(
+                          text: '  ${shareText(w.sets)}',
+                          style: TextStyle(color: t.muted),
+                        ),
+                      ],
+                    ),
+                    style: TextStyle(
+                      fontSize: t.size.small,
+                      fontWeight: t.weight.bold,
+                      color: t.text,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
       ],
     );
   }

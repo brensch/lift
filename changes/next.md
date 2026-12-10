@@ -17,3 +17,4 @@
 - The add-exercise list is A to Z with plain muscle pills, New exercise is its first row, and the Show machines switch is gone.
 - The add-exercise sheet opens straight onto its search, with no title above it.
 - In the add-exercise list each name starts at the left edge, with the lift's animation beside its plus.
+- What one set of a lift counts for each muscle has moved from the lift's page to its info sheet, so it shows from a workout too.
