@@ -18,3 +18,4 @@
 - The add-exercise sheet opens straight onto its search, with no title above it.
 - In the add-exercise list each name starts at the left edge, with the lift's animation beside its plus.
 - What one set of a lift counts for each muscle has moved from the lift's page to its info sheet, so it shows from a workout too.
+- A lift's Log is a button held at the bottom of its page.
