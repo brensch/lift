@@ -36,6 +36,7 @@ class AccountSnapshot extends $pb.GeneratedMessage {
     $core.bool? onboarded,
     $core.bool? withoutHeartRate,
     $core.Iterable<$1.BodyWeightReading>? bodyWeights,
+    $core.Iterable<$1.BodyMeasure>? measures,
   }) {
     final result = create();
     if (fold != null) result.fold = fold;
@@ -52,6 +53,7 @@ class AccountSnapshot extends $pb.GeneratedMessage {
     if (onboarded != null) result.onboarded = onboarded;
     if (withoutHeartRate != null) result.withoutHeartRate = withoutHeartRate;
     if (bodyWeights != null) result.bodyWeights.addAll(bodyWeights);
+    if (measures != null) result.measures.addAll(measures);
     return result;
   }
 
@@ -89,6 +91,8 @@ class AccountSnapshot extends $pb.GeneratedMessage {
     ..aOB(13, _omitFieldNames ? '' : 'withoutHeartRate')
     ..pPM<$1.BodyWeightReading>(14, _omitFieldNames ? '' : 'bodyWeights',
         subBuilder: $1.BodyWeightReading.create)
+    ..pPM<$1.BodyMeasure>(15, _omitFieldNames ? '' : 'measures',
+        subBuilder: $1.BodyMeasure.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -193,6 +197,10 @@ class AccountSnapshot extends $pb.GeneratedMessage {
   /// Oldest first.
   @$pb.TagNumber(14)
   $pb.PbList<$1.BodyWeightReading> get bodyWeights => $_getList(13);
+
+  /// In the order they were added.
+  @$pb.TagNumber(15)
+  $pb.PbList<$1.BodyMeasure> get measures => $_getList(14);
 }
 
 class SnapshotProgramVersion extends $pb.GeneratedMessage {

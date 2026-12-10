@@ -1,12 +1,13 @@
 import 'package:fl_chart/fl_chart.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:schlift/gen/copy.dart';
-import 'package:schlift/logic/exercises.dart';
 import 'package:schlift/providers/auth_provider.dart';
-import 'package:schlift/providers/body_weight_provider.dart';
-import 'package:schlift/screens/progress_screen.dart';
+import 'package:schlift/providers/body_provider.dart';
+import 'package:schlift/screens/body_record_screen.dart';
+import 'package:schlift/screens/body_screen.dart';
 import 'package:schlift/services/account_sync.dart';
 import 'package:schlift/services/auth_service.dart';
 import 'package:schlift/services/grpc_client.dart';
@@ -15,15 +16,13 @@ import 'package:schlift/theme/app_theme.dart';
 
 import '../support/provider_harness.dart';
 
-/// Progress opens on the person's body weight: the latest, above every
-/// lift, or with none yet a row that enters one.
+/// Body: the weight and whatever else the person measures, each with its
+/// latest and its chart, and Record new to take them all at once.
 void main() {
-  const squat = 'squat';
-
-  Future<(ProviderHarness, BodyWeightProvider)> boot(
+  Future<(ProviderHarness, BodyProvider)> boot(
     WidgetTester tester, {
-    Map<String, (double, int)> lifts = const {},
     double? weighedKg,
+    List<(String, String)> measures = const [],
     List<(double, Duration)> weighings = const [],
   }) async {
     final grpc = GrpcClient(host: '127.0.0.1', port: 1);
@@ -33,7 +32,9 @@ void main() {
     );
     final booted = (await tester.runAsync(() async {
       final h = await ProviderHarness.boot();
-      if (lifts.isNotEmpty) await h.seedHistory(lifts);
+      for (final (name, unit) in measures) {
+        await h.service.addBodyMeasure(name, unit);
+      }
       final now = DateTime.now().millisecondsSinceEpoch;
       if (weighedKg != null) {
         await h.service.recordBodyWeight(
@@ -49,7 +50,7 @@ void main() {
         );
       }
       await h.settings.load();
-      final bodyWeight = BodyWeightProvider(h.service, auth);
+      final bodyWeight = BodyProvider(h.service, auth);
       await bodyWeight.load();
       return (h, bodyWeight);
     }))!;
@@ -65,64 +66,117 @@ void main() {
           ChangeNotifierProvider.value(value: bodyWeight),
           ChangeNotifierProvider.value(value: h.provider),
         ],
-        child: MaterialApp(theme: AppTheme.theme, home: const ProgressScreen()),
+        child: MaterialApp.router(
+          theme: AppTheme.theme,
+          routerConfig: GoRouter(
+            routes: [
+              GoRoute(path: '/', builder: (_, _) => const BodyScreen()),
+              GoRoute(
+                path: '/body/record',
+                builder: (_, _) => const BodyRecordScreen(),
+              ),
+            ],
+          ),
+        ),
       ),
     );
     await settle(tester);
     return booted;
   }
 
-  testWidgets('the body weight is the first item, in the user\'s unit', (
+  testWidgets('the weight is the first row, in the user\'s unit', (
     tester,
   ) async {
-    await boot(tester, lifts: {squat: (185, 5)}, weighedKg: 80);
+    await boot(tester, weighedKg: 80, measures: [('Waist', 'cm')]);
 
-    final row = find.byKey(const ValueKey('progress-bodyweight'));
+    final row = find.byKey(const ValueKey('body-weight'));
     expect(row, findsOneWidget);
     // 80 kg, in pounds: the account's unit.
     expect(find.text('176.4 lb'), findsOneWidget);
-    expect(
-      find.textContaining(copy.progress.bodyweightMeasured.split(' ').first),
-      findsOneWidget,
-    );
-    final lift = find.text(exerciseShortName(squat));
-    expect(lift, findsOneWidget);
-    expect(
-      tester.getTopLeft(row).dy,
-      lessThan(tester.getTopLeft(lift).dy),
-      reason: 'above every lift',
-    );
+    expect(find.byKey(const ValueKey('body-weight-measured')), findsOneWidget);
+    final waist = find.text('Waist');
+    expect(waist, findsOneWidget);
+    expect(tester.getTopLeft(row).dy, lessThan(tester.getTopLeft(waist).dy));
+    expect(find.text(copy.body.notMeasured), findsOneWidget, reason: 'waist');
   });
 
-  testWidgets('with no weight yet, a tap enters one', (tester) async {
-    final (_, bodyWeight) = await boot(tester);
+  testWidgets('Record new takes a new measure and the weight at once', (
+    tester,
+  ) async {
+    final (_, body) = await boot(tester);
+    expect(find.text(copy.body.notMeasured), findsOneWidget);
+    expect(find.text(copy.body.addHint), findsOneWidget);
 
-    expect(find.text(copy.progress.bodyweight), findsOneWidget);
-    expect(find.text(copy.progress.bodyweightNone), findsOneWidget);
-    expect(find.text(copy.progress.bodyweightAdd), findsOneWidget);
-    // Still there with no workout done.
-    expect(find.text(copy.progress.empty), findsOneWidget);
-
-    await tester.tap(find.text(copy.progress.bodyweight));
+    await tester.tap(find.byKey(const ValueKey('body-record')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '180');
-    await tester.tap(find.text(copy.settings.save));
-    await settle(tester);
+    // Nothing typed: nothing to save.
+    final save = find.byKey(const ValueKey('body-record-save'));
+    expect(tester.widget<FilledButton>(save).onPressed, isNull);
 
-    expect(bodyWeight.readings, hasLength(1));
-    expect(bodyWeight.kg, closeTo(81.6, 0.05), reason: '180 lb');
-    expect(find.text('180.0 lb'), findsOneWidget);
-    expect(find.text(copy.progress.bodyweightNone), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('body-record-add')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('measure-name')), 'Waist');
+    await tester.enterText(find.byKey(const ValueKey('measure-unit')), 'in');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('measure-add')));
+    await settle(tester);
+    expect(body.measures.single.name, 'Waist');
+    final waist = find.byKey(
+      ValueKey('body-record-${body.measures.single.id}'),
+    );
+    expect(waist, findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('body-record-weight')),
+      '180',
+    );
+    await tester.enterText(waist, '33.5');
+    await tester.pump();
+    await tester.tap(save);
+    await settle(tester);
+    await tester.pumpAndSettle();
+
+    expect(body.kg, closeTo(81.6, 0.05), reason: '180 lb');
+    expect(body.measures.single.readings.single.value, 33.5);
+    // Back on Body, both shown.
+    expect(find.text('180 lb'), findsOneWidget);
+    expect(find.text('33.5 in'), findsOneWidget);
+    expect(find.text(copy.body.notMeasured), findsNothing);
+  });
+
+  testWidgets('a name already measured can\'t be added again', (tester) async {
+    await boot(tester, measures: [('Waist', 'cm')]);
+    await tester.tap(find.byKey(const ValueKey('body-record')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('body-record-add')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('measure-name')), 'waist');
+    await tester.pump();
+    final add = find.byKey(const ValueKey('measure-add'));
+    expect(tester.widget<FilledButton>(add).onPressed, isNull);
+  });
+
+  testWidgets('a measure tapped can be removed', (tester) async {
+    final (_, body) = await boot(tester, measures: [('Waist', 'cm')]);
+    await tester.tap(find.text('Waist'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('body-measure-remove')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, copy.body.remove));
+    await settle(tester);
+    await tester.pumpAndSettle();
+    expect(body.measures, isEmpty);
+    expect(find.text('Waist'), findsNothing);
   });
 
   group('the body weight chart', () {
-    final card = find.byKey(const ValueKey('progress-bodyweight'));
+    final card = find.byKey(const ValueKey('body-weight'));
     final chart = find.descendant(
       of: card,
       matching: find.byType(ScatterChart),
     );
     final labels = find.descendant(of: chart, matching: find.byType(Text));
-    final caption = find.byKey(const ValueKey('progress-bodyweight-measured'));
+    final caption = find.byKey(const ValueKey('body-weight-measured'));
 
     /// The dates along the bottom, and where each is.
     List<(String, Rect)> axis(WidgetTester tester) => [
@@ -178,10 +232,10 @@ void main() {
       );
     });
 
-    testWidgets('one reading beside lifts: no date twice', (tester) async {
+    testWidgets('one reading beside a measure: no date twice', (tester) async {
       await boot(
         tester,
-        lifts: {squat: (185, 5)},
+        measures: [('Waist', 'cm')],
         weighings: [(80, const Duration(minutes: 1))],
       );
       looksRight(tester);

@@ -4944,5 +4944,46 @@
       "measured_at_ms": 1793590000000,
       "from_health": true
     }
+  },
+  {
+    "seq": 38,
+    "id": "since-1-3-0",
+    "at_ms": 1793601005000,
+    "BodyMeasureAdded": {
+      "name": "Waist",
+      "unit": "cm"
+    }
+  },
+  {
+    "seq": 39,
+    "id": "since-1-3-0-1",
+    "at_ms": 1793601006000,
+    "BodyMeasureEdited": {
+      "measure_id": "since-1-3-0",
+      "name": "Waist at the navel",
+      "unit": "in"
+    }
+  },
+  {
+    "seq": 40,
+    "id": "since-1-3-0-2",
+    "at_ms": 1793601007000,
+    "BodyMeasured": {
+      "measured_at_ms": 1793601007000,
+      "values": [
+        {
+          "measure_id": "since-1-3-0",
+          "value": 33.5
+        }
+      ]
+    }
+  },
+  {
+    "seq": 41,
+    "id": "since-1-3-0-3",
+    "at_ms": 1793601008000,
+    "BodyMeasureRemoved": {
+      "measure_id": "since-1-3-0"
+    }
   }
 ]

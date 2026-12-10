@@ -2,7 +2,7 @@ import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart' show User;
 import 'package:schlift/providers/auth_provider.dart';
-import 'package:schlift/providers/body_weight_provider.dart';
+import 'package:schlift/providers/body_provider.dart';
 import 'package:schlift/services/auth_service.dart';
 import 'package:schlift/services/grpc_client.dart';
 
@@ -15,7 +15,7 @@ void main() {
 
   late ProviderHarness h;
   late AuthProvider auth;
-  late BodyWeightProvider bodyWeight;
+  late BodyProvider bodyWeight;
 
   setUp(() async {
     h = await ProviderHarness.boot();
@@ -24,7 +24,7 @@ void main() {
       authService: AuthService(grpcClient: grpc),
       grpcClient: grpc,
     );
-    bodyWeight = BodyWeightProvider(h.service, auth);
+    bodyWeight = BodyProvider(h.service, auth);
   });
 
   tearDown(() => h.dispose());

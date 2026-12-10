@@ -1,10 +1,29 @@
 {
+  "body_measures": {
+    "measures": [
+      {
+        "id": "golden-measures",
+        "name": "Waist",
+        "readings": [
+          {
+            "measured_at_ms": 1787768540000,
+            "value": 86.5
+          }
+        ],
+        "unit": "cm"
+      }
+    ]
+  },
   "body_weight": {
     "readings": [
       {
         "from_health": true,
         "measured_at_ms": 1787768040000,
         "weight_kg": 84.5
+      },
+      {
+        "measured_at_ms": 1787768540000,
+        "weight_kg": 84.0
       }
     ]
   },

@@ -22,10 +22,10 @@ import 'completed_workout_screen.dart';
 import 'exercise_notes_screen.dart';
 import 'open_loaded.dart';
 
-/// One lift, in depth: tap a card on Progress to see its history over the
+/// One lift, in depth: tap a row on Lifts to see its history over the
 /// span picked — the estimated max after each session with the heaviest set
 /// under it, the totals, the records and when they happened, and every
-/// session by month. Progress shows the trend across lifts; this is the
+/// session by month. Lifts shows the trend across lifts; this is the
 /// drill-down for a single one.
 class ExerciseDetailScreen extends StatefulWidget {
   final String exercise;

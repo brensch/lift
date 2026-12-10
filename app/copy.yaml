@@ -712,7 +712,8 @@ multiplayer:
 
 # The side menu. Placeholders.
 menu:
-  progress: Progress
+  lifts: Lifts
+  body: Body
   history: History
   logout: Logout
   # The prompt before logging out; its confirm button is `logout`.
@@ -721,9 +722,7 @@ menu:
   logout_body: This is permanent until you log back in again
   logout_cancel: Cancel
   settings: Settings
-  # The heading over your totals at the top of the menu, and their labels.
-  # Placeholders.
-  lifetime: Lifetime stats
+  # Your totals at the top of the menu: their labels. Placeholders.
   workouts: Workouts
   time: Time
   # Every workout's estimated calories added up (the Calorie maths page's
@@ -938,10 +937,10 @@ history:
   days_ago: "{days} days ago"
   last_week: Last week
 
-# Progress: a card per lift. {…} are substituted by the code.
-# Placeholders.
-progress:
-  title: Progress
+# Lifts: a table of every lift, sorted and filtered. {…} are substituted
+# by the code. Placeholders.
+lifts:
+  title: Lifts
   workouts: workouts
   # {unit} is lb or kg.
   lifted: "{unit} lifted"
@@ -951,14 +950,7 @@ progress:
   max: Max
   best: Best
   empty: No workout history yet
-  empty_body: Finish a workout and your progress shows up here.
-  # The body-weight row at the top: its name, when the latest was weighed
-  # ({date} is the day, as the charts say it), and with no weight yet.
-  # Tapping it enters one.
-  bodyweight: Bodyweight
-  bodyweight_measured: "weighed {date}"
-  bodyweight_none: No weight yet
-  bodyweight_add: Tap to add your weight
+  empty_body: Finish a workout and your lifts show up here.
   # The lifts table. Placeholders. Its filters: the search line, the
   # body parts' "all", the trend filters (gaining over the span, or not),
   # how many rows show of how many, and the button that clears them.
@@ -973,6 +965,47 @@ progress:
   # above head theirs.
   col_lift: Lift
   col_now: Now
+
+
+# The Body page, from the menu: the body weight and whatever else the
+# person measures, each with its latest, its change over the span and its
+# chart. Placeholders.
+body:
+  title: Body
+  # The button along the bottom: opens the Record page.
+  record: Record new
+  weight: Weight
+  # Under a measure's latest: when it was taken ({date} as the charts say
+  # it), or that it hasn't been yet.
+  measured: "measured {date}"
+  not_measured: Not measured yet
+  # Under the weight, when nothing else is measured yet.
+  add_hint: Waist, arms, body fat? Add your own when you record.
+  # Tapping a measure of their own: change its name or unit, or stop
+  # measuring it (its readings go too).
+  edit_title: Edit measurement
+  remove: Remove
+  remove_title: "Remove {name}?"
+  remove_body: Every reading of it goes too.
+  cancel: Cancel
+  save: Save
+
+# The Record page: a field for the weight and one for each measure, all
+# saved together at the tap. Placeholders.
+body_record:
+  title: Record
+  save: Save
+  # A field's hint: its last value, in its unit.
+  last: "last {value}"
+  # Below the fields: start measuring something else.
+  add: Measure something else
+  add_title: New measurement
+  name: Name
+  name_hint: eg. Waist
+  unit: Unit
+  unit_hint: eg. cm
+  add_confirm: Add
+  failed: "Couldn't save that: {error}"
 
 # Home: the chips and the workout cards. {…} are substituted by the code.
 # Placeholders.

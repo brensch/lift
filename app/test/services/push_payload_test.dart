@@ -29,11 +29,11 @@ void main() {
       open: (_) {},
     );
     final payload = PushPayload.parse(
-      '{"v":1,"open":"/progress","prompt":{"title":"t","actions":['
+      '{"v":1,"open":"/lifts","prompt":{"title":"t","actions":['
       '{"label":"Fly","do":"fly"},{"label":"Go","do":"open","args":{"path":"/history"}},'
       '{"label":"Join","do":"join_invite","args":{}}]}}',
     )!;
-    expect(payload.open, '/progress');
+    expect(payload.open, '/lifts');
     expect(payload.expiredAt(1 << 52), isFalse);
     expect(payload.prompt!.actions.where(actions.knows).map((a) => a.label), [
       'Go',

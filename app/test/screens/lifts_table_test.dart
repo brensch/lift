@@ -4,8 +4,8 @@ import 'package:provider/provider.dart';
 import 'package:schlift/gen/copy.dart';
 import 'package:schlift/logic/exercises.dart';
 import 'package:schlift/providers/auth_provider.dart';
-import 'package:schlift/providers/body_weight_provider.dart';
-import 'package:schlift/screens/progress_screen.dart';
+import 'package:schlift/providers/body_provider.dart';
+import 'package:schlift/screens/lifts_screen.dart';
 import 'package:schlift/services/account_sync.dart';
 import 'package:schlift/services/auth_service.dart';
 import 'package:schlift/services/grpc_client.dart';
@@ -14,7 +14,7 @@ import 'package:schlift/theme/app_theme.dart';
 
 import '../support/provider_harness.dart';
 
-/// Progress lists the lifts as a table: a row each, sorted by any column,
+/// Lifts lists the lifts as a table: a row each, sorted by any column,
 /// narrowed by the search and the filters.
 void main() {
   const lifts = {
@@ -33,7 +33,7 @@ void main() {
       final h = await ProviderHarness.boot();
       await h.seedHistory(lifts);
       await h.settings.load();
-      final bodyWeight = BodyWeightProvider(h.service, auth);
+      final bodyWeight = BodyProvider(h.service, auth);
       await bodyWeight.load();
       return (h, bodyWeight);
     }))!;
@@ -50,7 +50,7 @@ void main() {
           ChangeNotifierProvider.value(value: bodyWeight),
           ChangeNotifierProvider.value(value: h.provider),
         ],
-        child: MaterialApp(theme: AppTheme.theme, home: const ProgressScreen()),
+        child: MaterialApp(theme: AppTheme.theme, home: const LiftsScreen()),
       ),
     );
     for (var i = 0; i < 5; i++) {
@@ -80,14 +80,14 @@ void main() {
 
   testWidgets('a column sorts, and again reverses', (tester) async {
     await boot(tester);
-    await tester.tap(find.byKey(const ValueKey('progress-sort-now')));
+    await tester.tap(find.byKey(const ValueKey('lifts-sort-now')));
     await tester.pumpAndSettle();
     expect(order(tester), [
       short('bench_press'),
       short('squat'),
       short('barbell_curl'),
     ]);
-    await tester.tap(find.byKey(const ValueKey('progress-sort-now')));
+    await tester.tap(find.byKey(const ValueKey('lifts-sort-now')));
     await tester.pumpAndSettle();
     expect(order(tester), [
       short('barbell_curl'),
@@ -98,27 +98,27 @@ void main() {
 
   testWidgets('the search narrows, and clear brings them back', (tester) async {
     await boot(tester);
-    final total = copy.progress.showing
+    final total = copy.lifts.showing
         .replaceAll('{shown}', '3')
         .replaceAll('{total}', '3');
     expect(find.text(total), findsOneWidget);
     await tester.enterText(
-      find.byKey(const ValueKey('progress-search')),
+      find.byKey(const ValueKey('lifts-search')),
       short('squat').substring(0, 3),
     );
     await tester.pumpAndSettle();
     expect(order(tester), [short('squat')]);
-    await tester.tap(find.byKey(const ValueKey('progress-clear')));
+    await tester.tap(find.byKey(const ValueKey('lifts-clear')));
     await tester.pumpAndSettle();
     expect(order(tester).length, 3);
-    expect(find.byKey(const ValueKey('progress-clear')), findsNothing);
+    expect(find.byKey(const ValueKey('lifts-clear')), findsNothing);
   });
 
   testWidgets('a filter with no lift says so', (tester) async {
     await boot(tester);
-    await tester.tap(find.byKey(const ValueKey('progress-filter-up')));
+    await tester.tap(find.byKey(const ValueKey('lifts-filter-up')));
     await tester.pumpAndSettle();
     expect(order(tester), isEmpty);
-    expect(find.text(copy.progress.noneMatch), findsOneWidget);
+    expect(find.text(copy.lifts.noneMatch), findsOneWidget);
   });
 }

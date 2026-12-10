@@ -84,7 +84,7 @@ class AuthProvider extends ChangeNotifier {
 
   /// The body weight the server's profile holds (0: none): what an older
   /// app on another phone set, and what it reads. The person's weight is
-  /// the account's (BodyWeightProvider).
+  /// the account's (BodyProvider).
   double get bodyWeightKg => _bodyWeightKg;
   int get bodyWeightSetAtMs => _bodyWeightSetAtMs;
   int get createdAtMs => _createdAtMs;

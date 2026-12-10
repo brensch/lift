@@ -1,5 +1,5 @@
 /// The body-weight sheet: a weight typed in the user's unit, entered when
-/// Save is tapped. Settings and Progress both open it.
+/// Save is tapped. Settings opens it.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -8,7 +8,7 @@ import 'package:provider/provider.dart';
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/settings.pb.dart';
 import '../../logic/weight_units.dart';
-import '../../providers/body_weight_provider.dart';
+import '../../providers/body_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/theme_spec.dart';
@@ -16,7 +16,7 @@ import '../../theme/theme_spec.dart';
 /// Ask for a body weight and enter it into the account, at the time Save
 /// was tapped. Says so when it couldn't be kept.
 Future<void> enterBodyWeight(BuildContext context) async {
-  final bodyWeight = context.read<BodyWeightProvider>();
+  final bodyWeight = context.read<BodyProvider>();
   final unit = context.read<SettingsProvider>().weightUnit;
   final messenger = ScaffoldMessenger.of(context);
   final entered = await showModalBottomSheet<({double kg, int atMs})>(

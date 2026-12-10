@@ -15,7 +15,6 @@ import '../providers/auth_provider.dart';
 import '../services/workout_service.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
-import 'common/flat.dart';
 import 'split_bar.dart';
 
 class MenuProfile extends StatelessWidget {
@@ -80,8 +79,8 @@ class MenuProfile extends StatelessWidget {
   }
 }
 
-/// Your totals across every finished workout, under a Lifetime heading:
-/// how many, how long, and that time split into lifting, resting and
+/// Your totals across every finished workout, on one line: how many, how
+/// long and the calories, then that time split into lifting, resting and
 /// yapping. Under the banner, at the top of the menu.
 class MenuLifetime extends StatefulWidget {
   const MenuLifetime({super.key});
@@ -224,7 +223,7 @@ class _MenuLifetimeState extends State<MenuLifetime> {
           maxLines: 1,
         )..layout()).width;
         double sum(Iterable<double> xs) => xs.fold(0.0, (a, b) => a + b);
-        final base = t.size.displayLg;
+        final base = t.size.headline;
         // As the label is drawn: the page's text style, with the label's on it.
         final label = DefaultTextStyle.of(context).style.merge(t.label());
         double room(List<(String, String)> cells) =>
@@ -282,13 +281,12 @@ class _MenuLifetimeState extends State<MenuLifetime> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FlatHeading(copy.menu.lifetime),
         shared([
           [
             (copy.menu.workouts, show((x) => x.workouts, (v) => '$v')),
             (copy.menu.time, show((x) => x.seconds, formatHoursMinutes)),
+            (copy.menu.calories, show((x) => x.kcal, _kcal)),
           ],
-          [(copy.menu.calories, show((x) => x.kcal, _kcal))],
         ]),
         SplitBar(
           parts: [

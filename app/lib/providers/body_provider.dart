@@ -1,18 +1,19 @@
 import 'package:flutter/foundation.dart';
 
-import '../gen/workout/v1/workout.pb.dart' show BodyWeightReading;
+import '../gen/workout/v1/workout.pb.dart' show BodyMeasure, BodyWeightReading;
 import '../services/app_logger.dart';
 import '../services/health_service.dart';
 import '../services/workout_service.dart';
 import 'auth_provider.dart';
 
-/// The person's body weight, and every one they have had: the account's
-/// readings (`BodyWeightMeasured`), entered here or read from Health.
+/// The person's body: their weight and every one they have had (the
+/// account's `BodyWeightMeasured`, entered here or read from Health), and
+/// whatever else they measure, each with its readings (`BodyMeasured`).
 ///
 /// The server's profile keeps the latest too, for an app from before the
 /// account kept them (on another phone, say): a weight entered goes there
 /// as well, and one set there by such an app is carried into the account.
-class BodyWeightProvider extends ChangeNotifier {
+class BodyProvider extends ChangeNotifier {
   final WorkoutServiceWrapper _account;
   final AuthProvider _auth;
 
@@ -21,8 +22,9 @@ class BodyWeightProvider extends ChangeNotifier {
   bool _syncing = false;
 
   List<BodyWeightReading> _readings = const [];
+  List<BodyMeasure> _measures = const [];
 
-  BodyWeightProvider(this._account, this._auth) {
+  BodyProvider(this._account, this._auth) {
     // The profile's weight stands in until the account has one.
     _auth.addListener(notifyListeners);
   }
@@ -33,8 +35,11 @@ class BodyWeightProvider extends ChangeNotifier {
     super.dispose();
   }
 
-  /// Oldest first.
+  /// The weights, oldest first.
   List<BodyWeightReading> get readings => _readings;
+
+  /// What else they measure, in the order they added it.
+  List<BodyMeasure> get measures => _measures;
 
   /// The person's weight in kg (0: none yet): the account's latest, or
   /// until it has one, the profile's.
@@ -51,6 +56,7 @@ class BodyWeightProvider extends ChangeNotifier {
   Future<void> load() async {
     try {
       _readings = await _account.getBodyWeight();
+      _measures = await _account.getBodyMeasures();
       notifyListeners();
     } on StaleAccountError {
       // Another account opened meanwhile: it loads its own.
@@ -63,6 +69,7 @@ class BodyWeightProvider extends ChangeNotifier {
 
   void clear() {
     _readings = const [];
+    _measures = const [];
     notifyListeners();
   }
 
@@ -77,6 +84,40 @@ class BodyWeightProvider extends ChangeNotifier {
     await _account.recordBodyWeight(kg, measuredAtMs: atMs);
     await load();
     if (toProfile) await _auth.saveBodyWeight(kg);
+  }
+
+  /// What the person measured at [atMs] (the tap): the weight in kg (null:
+  /// not weighed), onto the profile too, and the measures' values by id.
+  /// Throws when the account won't take it, and then records none of it.
+  Future<void> record({
+    required int atMs,
+    double? weightKg,
+    Map<String, double> values = const {},
+  }) async {
+    await _account.recordMeasurements(
+      measuredAtMs: atMs,
+      weightKg: weightKg,
+      values: values,
+    );
+    await load();
+    if (weightKg != null) await _auth.saveBodyWeight(weightKg);
+  }
+
+  /// Start measuring something: its id.
+  Future<String> addMeasure(String name, String unit) async {
+    final id = await _account.addBodyMeasure(name, unit);
+    await load();
+    return id;
+  }
+
+  Future<void> editMeasure(String id, String name, String unit) async {
+    await _account.editBodyMeasure(id, name, unit);
+    await load();
+  }
+
+  Future<void> removeMeasure(String id) async {
+    await _account.removeBodyMeasure(id);
+    await load();
   }
 
   /// Health's latest weight into the account, when it was measured after

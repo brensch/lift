@@ -6,12 +6,16 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
 
 use crate::events::{
-    BodyWeightMeasured, Event, Fact, HistoryImported, OverrideSet, ProgramEdited, ProgramSet,
-    ProgramSuggested, WorkoutStarted, WorkoutsEdit,
+    BodyMeasureAdded, BodyMeasureEdited, BodyMeasured, BodyWeightMeasured, Event, Fact,
+    HistoryImported, OverrideSet, ProgramEdited, ProgramSet, ProgramSuggested, WorkoutStarted,
+    WorkoutsEdit,
 };
 use crate::history::WorkoutRecord;
 use crate::ids::Ids;
-use crate::pb::{user_setting, BodyWeightReading, UserSetting, Workout, WorkoutNote};
+use crate::pb::{
+    user_setting, BodyMeasure, BodyMeasureReading, BodyWeightReading, UserSetting, Workout,
+    WorkoutNote,
+};
 use crate::plan::Override;
 use crate::program::{Program, ProgramRef};
 use crate::weight_units::{unit_from_proto, AppWeightUnit};
@@ -41,6 +45,35 @@ impl From<WorkoutError> for CoreError {
             WorkoutError::FailedPrecondition(m) => Self::FailedPrecondition(m.to_string()),
         }
     }
+}
+
+/// The longest a body measure's name and unit may be, in characters.
+pub const MEASURE_NAME_MAX: usize = 40;
+pub const MEASURE_UNIT_MAX: usize = 12;
+
+/// Whether [name] and [unit] are a body measure's, beside [measures] (but
+/// [except], the one being renamed): a name, trimmed, no other measure's
+/// (in any case), neither too long.
+pub fn check_measure(
+    measures: &[BodyMeasure],
+    except: Option<&str>,
+    name: &str,
+    unit: &str,
+) -> Result<(), CoreError> {
+    if name.trim().is_empty() || name.trim() != name || unit.trim() != unit {
+        return Err(invalid("a measurement has a name, trimmed"));
+    }
+    if name.chars().count() > MEASURE_NAME_MAX || unit.chars().count() > MEASURE_UNIT_MAX {
+        return Err(invalid("a measurement's name or unit is too long"));
+    }
+    let lower = name.to_lowercase();
+    if measures
+        .iter()
+        .any(|m| Some(m.id.as_str()) != except && m.name.to_lowercase() == lower)
+    {
+        return Err(invalid("there is a measurement by that name already"));
+    }
+    Ok(())
 }
 
 fn invalid(message: impl Into<String>) -> CoreError {
@@ -95,6 +128,9 @@ pub struct Account {
     /// (in the order they came for the same time): the last is the
     /// person's weight.
     pub body_weights: Vec<BodyWeightReading>,
+    /// What else the person measures of their body, in the order they were
+    /// added, each with its readings oldest first.
+    pub measures: Vec<BodyMeasure>,
     /// Heart-rate readings are left out: the server never reads them (the
     /// phone shows them), and they are most of what an account holds.
     pub without_heart_rate: bool,
@@ -209,6 +245,13 @@ impl Account {
                 }
             }
             Fact::BodyWeightMeasured(measured) => self.measure_body_weight(measured)?,
+            Fact::BodyMeasureAdded(added) => self.add_measure(added, &event.id)?,
+            Fact::BodyMeasureEdited(edited) => self.edit_measure(edited)?,
+            Fact::BodyMeasureRemoved(removed) => {
+                let index = self.measure_index(&removed.measure_id)?;
+                self.measures.remove(index);
+            }
+            Fact::BodyMeasured(measured) => self.measure_body(measured)?,
             // Recorded by a newer app: it folds once this one is updated.
             Fact::Unknown(unknown) => {
                 return Err(invalid(format!(
@@ -319,6 +362,75 @@ impl Account {
                 from_health: measured.from_health,
             },
         );
+        Ok(())
+    }
+
+    /// The place of the body measure [id] in [Account::measures].
+    fn measure_index(&self, id: &str) -> Result<usize, CoreError> {
+        self.measures
+            .iter()
+            .position(|m| m.id == id)
+            .ok_or_else(|| CoreError::NotFound("No such measurement".into()))
+    }
+
+    /// A new body measure, its id the event's.
+    fn add_measure(&mut self, added: &BodyMeasureAdded, id: &str) -> Result<(), CoreError> {
+        check_measure(&self.measures, None, &added.name, &added.unit)?;
+        if self.measures.iter().any(|m| m.id == id) {
+            return Err(invalid("that measurement is added already"));
+        }
+        self.measures.push(BodyMeasure {
+            id: id.to_string(),
+            name: added.name.clone(),
+            unit: added.unit.clone(),
+            readings: vec![],
+        });
+        Ok(())
+    }
+
+    fn edit_measure(&mut self, edited: &BodyMeasureEdited) -> Result<(), CoreError> {
+        let index = self.measure_index(&edited.measure_id)?;
+        check_measure(
+            &self.measures,
+            Some(&edited.measure_id),
+            &edited.name,
+            &edited.unit,
+        )?;
+        let measure = &mut self.measures[index];
+        measure.name = edited.name.clone();
+        measure.unit = edited.unit.clone();
+        Ok(())
+    }
+
+    /// Each value into its measure's readings, in its place by when it was
+    /// measured.
+    fn measure_body(&mut self, measured: &BodyMeasured) -> Result<(), CoreError> {
+        if measured.values.is_empty() {
+            return Err(invalid("a measurement holds a value"));
+        }
+        let at = measured.measured_at_ms;
+        let mut indexes = Vec::with_capacity(measured.values.len());
+        for v in &measured.values {
+            if !v.value.is_finite() {
+                return Err(invalid("a measurement is a number"));
+            }
+            let index = self.measure_index(&v.measure_id)?;
+            if indexes.contains(&index) {
+                return Err(invalid("a measurement is taken once at a time"));
+            }
+            indexes.push(index);
+        }
+        for (v, index) in measured.values.iter().zip(indexes) {
+            let readings = &mut self.measures[index].readings;
+            let place = readings.partition_point(|r| r.measured_at_ms <= at);
+            readings.insert(
+                place,
+                BodyMeasureReading {
+                    measured_at_ms: at,
+                    value: v.value,
+                },
+            );
+        }
         Ok(())
     }
 

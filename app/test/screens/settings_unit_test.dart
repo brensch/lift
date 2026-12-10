@@ -5,7 +5,7 @@ import 'package:schlift/gen/copy.dart';
 import 'package:schlift/gen/workout/v1/settings.pb.dart';
 import 'package:schlift/logic/weight_units.dart';
 import 'package:schlift/providers/auth_provider.dart';
-import 'package:schlift/providers/body_weight_provider.dart';
+import 'package:schlift/providers/body_provider.dart';
 import 'package:schlift/screens/settings_screen.dart';
 import 'package:schlift/services/account_sync.dart';
 import 'package:schlift/services/auth_service.dart';
@@ -41,9 +41,7 @@ void main() {
           ChangeNotifierProvider.value(value: h.settings),
           ChangeNotifierProvider(create: (_) => AccountSync(grpc)),
           ChangeNotifierProvider.value(value: auth),
-          ChangeNotifierProvider(
-            create: (_) => BodyWeightProvider(h.service, auth),
-          ),
+          ChangeNotifierProvider(create: (_) => BodyProvider(h.service, auth)),
         ],
         child: MaterialApp(theme: AppTheme.theme, home: const SettingsScreen()),
       ),

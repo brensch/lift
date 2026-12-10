@@ -21,7 +21,7 @@ import '../../logic/user_profile.dart';
 import '../../logic/whimsical_emojis.dart';
 import '../../logic/weight_units.dart';
 import '../../providers/auth_provider.dart';
-import '../../providers/body_weight_provider.dart';
+import '../../providers/body_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../services/grpc_client.dart';
@@ -216,7 +216,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       final bodyWeightKg = _parsedBodyWeightKg();
       if (bodyWeightKg > 0) {
         try {
-          await context.read<BodyWeightProvider>().enter(
+          await context.read<BodyProvider>().enter(
             bodyWeightKg,
             atMs: tappedAtMs,
             toProfile: false,
