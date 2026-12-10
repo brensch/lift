@@ -5,3 +5,4 @@
 - On the Programme page the top row is now a Current header with an Export button that shares your programme as a file.
 - A lift's page is easier to read: the chart shows each session's heaviest set as a dot under one smooth 1RM trend line, the records are one line each, and the muscles it trains (as pills), how to do it and its notes sit below them.
 - History dates every workout in full, like 2026/12/09, beside its name, with all its figures on the line below; a lift's sessions are dated the same way, without month headings.
+- Messages that pop up at the bottom are a flat full-width bar in the app's colours and font, a little higher and in bigger text.

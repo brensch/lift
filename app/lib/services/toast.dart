@@ -10,13 +10,14 @@ final appMessengerKey = GlobalKey<ScaffoldMessengerState>();
 /// was the phone's own toast, which on Android is the system's grey pill
 /// with the app's icon in it, whatever colours it is asked for.
 ///
-/// [backgroundColor] and [textColor] say what kind of message it is (the
-/// callers pass the theme's); with no app on screen there is nowhere to
-/// show it and nothing happens.
+/// It looks as every message does (the theme's snack bar); an outcome
+/// that went well or badly can colour it with [backgroundColor] and
+/// [textColor]. With no app on screen there is nowhere to show it and
+/// nothing happens.
 void showToast({
   required String msg,
-  required Color backgroundColor,
-  required Color textColor,
+  Color? backgroundColor,
+  Color? textColor,
 }) {
   final messenger = appMessengerKey.currentState;
   if (messenger == null) return;
@@ -26,7 +27,6 @@ void showToast({
       SnackBar(
         content: Text(msg, style: TextStyle(color: textColor)),
         backgroundColor: backgroundColor,
-        behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 3),
       ),
     );

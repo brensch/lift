@@ -60,11 +60,7 @@ class _ReportBugScreenState extends State<ReportBugScreen> {
         body: _more.text.trim(),
         logs: 'build $_gitHash\n$logs',
       );
-      showToast(
-        msg: copy.reportBug.sent,
-        backgroundColor: cs.inverseSurface,
-        textColor: cs.onInverseSurface,
-      );
+      showToast(msg: copy.reportBug.sent);
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       showToast(

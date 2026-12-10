@@ -117,12 +117,7 @@ class _SuggestionScreenState extends State<SuggestionScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (problem != null) {
-      final cs = Theme.of(context).colorScheme;
-      showToast(
-        msg: problem,
-        backgroundColor: cs.inverseSurface,
-        textColor: cs.onInverseSurface,
-      );
+      showToast(msg: problem);
       return;
     }
     Navigator.of(context).pop();
