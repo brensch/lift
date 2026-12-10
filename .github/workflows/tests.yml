@@ -7,7 +7,7 @@ on:
     branches:
       - main
 
-# Jobs run in parallel; wall time is the slowest one (the fuzz harness).
+# Jobs run in parallel; wall time is the slowest one (the load test).
 # Rust, Flutter and web only run when their inputs changed, so a docs-only or
 # release-notes-only change finishes in seconds.
 #
@@ -55,9 +55,13 @@ jobs:
 
   changes:
     runs-on: ubuntu-latest
+    # A push to main runs the Rust and Flutter jobs whatever changed: their
+    # caches are saved only from main (save-if below), so main keeps them
+    # warm for every pull request. Skipped there, a pull request finds no
+    # cache and compiles the release server from scratch (~6 min).
     outputs:
-      rust: ${{ steps.filter.outputs.rust }}
-      flutter: ${{ steps.filter.outputs.flutter }}
+      rust: ${{ github.event_name == 'push' || steps.filter.outputs.rust == 'true' }}
+      flutter: ${{ github.event_name == 'push' || steps.filter.outputs.flutter == 'true' }}
       web: ${{ steps.filter.outputs.web }}
     steps:
       - name: Checkout
@@ -149,6 +153,7 @@ jobs:
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           prefix-key: rust-dev
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Format check (cargo fmt) and lint (clippy, deny warnings)
         run: scripts/lint.sh check rust
@@ -196,11 +201,13 @@ jobs:
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           prefix-key: rust-release
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Load test (${{ matrix.profile }}, correctness)
         run: |
-          cargo build --release -p schlift --bin schlift
-          cargo build --release -p schlift-load
+          # One build: two would unify features differently and rebuild
+          # shared crates (~1.5 min).
+          cargo build --release -p schlift -p schlift-load --bin schlift --bin schlift-load
           ./target/release/schlift-load --profile ${{ matrix.profile }} ${{ matrix.args }}
 
   # Randomised API sequences through the core, checking state invariants
@@ -229,6 +236,7 @@ jobs:
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           prefix-key: rust-release
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Run API invariant harness
         run: make fuzz-api-ci
@@ -272,6 +280,7 @@ jobs:
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           prefix-key: rust-native
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Build the core for the host
         run: cargo build -p schlift_native
@@ -354,6 +363,7 @@ jobs:
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           prefix-key: rust-e2e
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Build the backend (dev login)
         run: cargo build --bin schlift --features test-auth
