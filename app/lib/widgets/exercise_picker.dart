@@ -330,14 +330,10 @@ class _ExerciseRow extends StatelessWidget {
           decoration: BoxDecoration(
             border: Border(bottom: BorderSide(color: t.hairline)),
           ),
+          // Every row as tall as one with a guide.
+          constraints: const BoxConstraints(minHeight: 56 + 16),
           child: Row(
             children: [
-              SizedBox(
-                width: 56,
-                height: 56,
-                child: LiftGuide(exercise: info.key, size: 56),
-              ),
-              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -361,6 +357,12 @@ class _ExerciseRow extends StatelessWidget {
                   ],
                 ),
               ),
+              // The guide by the plus, for a lift that has one: the name
+              // starts at the edge either way.
+              if (hasLiftGuide(info.key)) ...[
+                const SizedBox(width: 12),
+                LiftGuide(exercise: info.key, size: 56),
+              ],
               const SizedBox(width: 12),
               Icon(
                 selected ? AppIcons.check : AppIcons.add,
