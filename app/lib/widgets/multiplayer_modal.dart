@@ -233,7 +233,10 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
-            copy.multiplayer.friendsBody,
+            partners.isEmpty
+                ? copy.multiplayer.friendsBody
+                : '${copy.multiplayer.friendsBody} '
+                      '${copy.suggestions.canSuggestBody}',
             style: TextStyle(
               fontSize: context.tokens.size.body,
               height: 1.35,
@@ -262,35 +265,89 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
             ),
           )
         else
-          _Rows(
+          _Rows(children: [for (final p in partners) _friendRow(p, cs)]),
+      ],
+    );
+  }
+
+  /// A friend: their emoji, their name (any length: it wraps to a second
+  /// line, then ellipses), how often and how lately you've trained, the
+  /// bell and Ask. Under the name, in the open: whether they may suggest
+  /// workouts to you and, when they let you, sending them one of yours.
+  Widget _friendRow(TrainingPartner p, ColorScheme cs) {
+    final t = context.tokens;
+    final c = copy.suggestions;
+    final mine = context.watch<WorkoutProvider>().home?.templates ?? const [];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              for (final p in partners)
-                ListTile(
-                  dense: true,
-                  onTap: () => _friendOptions(p),
-                  leading: _Avatar(user: p.user),
-                  title: Text(
-                    p.user.name,
-                    style: TextStyle(
-                      fontWeight: context.tokens.weight.bold,
-                      fontSize: context.tokens.size.body,
+              _Avatar(user: p.user, size: 40),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      p.user.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: t.size.bodyLg,
+                        fontWeight: t.weight.bold,
+                        height: 1.2,
+                        color: t.text,
+                      ),
                     ),
-                  ),
-                  subtitle: Text(
-                    _partnerSubtitle(p),
-                    style: TextStyle(
-                      fontSize: context.tokens.size.small,
-                      color: cs.tertiary,
+                    const SizedBox(height: 2),
+                    Text(
+                      _partnerSubtitle(p),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: t.size.small,
+                        color: cs.tertiary,
+                      ),
                     ),
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [_bell(p, cs), _askButton(p)],
-                  ),
+                  ],
                 ),
+              ),
+              const SizedBox(width: 4),
+              _bell(p, cs),
+              _askButton(p),
             ],
           ),
-      ],
+          const SizedBox(height: 10),
+          Padding(
+            // Under the name, not the emoji.
+            padding: const EdgeInsets.only(left: 52, right: 8),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _Pill(
+                  icon: p.canSuggestToMe ? AppIcons.check : AppIcons.add,
+                  label: c.canSuggest,
+                  on: p.canSuggestToMe,
+                  onTap: () => context
+                      .read<MultiplayerProvider>()
+                      .setCanSuggest(p.user.id, !p.canSuggestToMe),
+                ),
+                if (p.letsMeSuggest && mine.isNotEmpty)
+                  _Pill(
+                    icon: AppIcons.multiplayer,
+                    label: c.suggestWorkout,
+                    on: false,
+                    onTap: () => _suggestTo(p),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -336,9 +393,8 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
           );
   }
 
-  /// A friend's options: whether they may suggest workouts to you, and,
-  /// when they let you, one of yours to suggest to them.
-  Future<void> _friendOptions(TrainingPartner partner) {
+  /// One of your workouts to suggest to [partner], picked from a sheet.
+  Future<void> _suggestTo(TrainingPartner partner) {
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -346,12 +402,7 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
       builder: (sheet) {
         final t = sheet.tokens;
         final c = copy.suggestions;
-        final mp = sheet.watch<MultiplayerProvider>();
-        final p =
-            mp.trainingPartners
-                .where((x) => x.user.id == partner.user.id)
-                .firstOrNull ??
-            partner;
+        final mp = sheet.read<MultiplayerProvider>();
         final mine = sheet.watch<WorkoutProvider>().home?.templates ?? const [];
         return SafeArea(
           top: false,
@@ -364,42 +415,34 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
                   child: Text(
-                    p.user.name,
+                    partner.user.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: t.size.titleLg,
                       fontWeight: t.weight.heavy,
                     ),
                   ),
                 ),
-                SwitchListTile(
-                  title: Text(c.canSuggest),
-                  subtitle: Text(
-                    c.canSuggestBody,
-                    style: TextStyle(fontSize: t.size.small, color: t.muted),
+                FlatHeading(c.suggestWorkout),
+                for (final template in mine)
+                  FlatRow(
+                    label: template.name,
+                    onTap: () async {
+                      final error = await mp.suggestWorkout(
+                        partner.user.id,
+                        template.id,
+                      );
+                      showToast(
+                        msg:
+                            error ??
+                            c.sent.replaceAll('{name}', partner.user.name),
+                      );
+                      if (error == null && sheet.mounted) {
+                        Navigator.of(sheet).pop();
+                      }
+                    },
                   ),
-                  value: p.canSuggestToMe,
-                  onChanged: (allowed) => mp.setCanSuggest(p.user.id, allowed),
-                ),
-                if (p.letsMeSuggest && mine.isNotEmpty) ...[
-                  FlatHeading(c.suggestWorkout),
-                  for (final template in mine)
-                    FlatRow(
-                      label: template.name,
-                      onTap: () async {
-                        final error = await mp.suggestWorkout(
-                          p.user.id,
-                          template.id,
-                        );
-                        showToast(
-                          msg:
-                              error ?? c.sent.replaceAll('{name}', p.user.name),
-                        );
-                        if (error == null && sheet.mounted) {
-                          Navigator.of(sheet).pop();
-                        }
-                      },
-                    ),
-                ],
                 const SizedBox(height: 8),
               ],
             ),
@@ -666,6 +709,61 @@ class _SessionRow extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A small rounded toggle or action under a friend's name: on, filled in
+/// the accent; off, an outline.
+class _Pill extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool on;
+  final VoidCallback onTap;
+
+  const _Pill({
+    required this.icon,
+    required this.label,
+    required this.on,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final ink = on ? t.onPrimary : t.text;
+    return Material(
+      color: on ? t.primary : Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: t.brXl,
+        side: BorderSide(color: on ? t.primary : t.outline),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 16, color: ink),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: t.size.small,
+                    fontWeight: t.weight.bold,
+                    color: ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

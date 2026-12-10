@@ -1,3 +1,4 @@
 - Behind the scenes, every part of the app now reads the time from one clock, so a workout's timers and dates always agree.
 - Behind the scenes, the app's automated tests now run in about a minute instead of ten, so fixes reach you sooner.
 - An assistant connected to your account can now change the workout you're doing as you do it: add, drop or reorder lifts, change a lift's weight, reps or sets, skip warmups or fix a set, and your phone and watch update straight away.
+- Whether a friend can suggest workouts to you is now a switch right on their row in Friends, and long names fit.

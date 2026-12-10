@@ -4,6 +4,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:schlift/gen/copy.dart';
 import 'package:schlift/logic/clock.dart';
 
 import 'support/scenario.dart';
@@ -35,6 +36,14 @@ void main() {
 
     await bob.leaveSession();
     s.note('Peer left the session', kind: 'peer');
+
+    // A second friend with a name far longer than a row: it wraps, then
+    // ellipses, and never pushes the bell and Ask off the row.
+    final longName = 'maximiliana_featherstonehaugh_the_third_$stamp';
+    final max = await s.api.login(longName);
+    await max.joinViaInvite(await me.inviteToken());
+    expect(await s.waitForSessionOf(2, seconds: 15), isTrue);
+    await max.leaveSession();
 
     // The durable roster should still list the peer as a training partner — for
     // both users, symmetrically.
@@ -87,6 +96,13 @@ void main() {
       s.isVisible('bob_$stamp'),
       isTrue,
       reason: 'the peer should be listed as a training partner in the UI',
+    );
+
+    // Whether a friend may suggest workouts is on their row, no sheet:
+    // one tap turns it on.
+    await s.tap(
+      find.text(copy.suggestions.canSuggest).first,
+      shot: 'A friend may suggest workouts',
     );
 
     s.note(
