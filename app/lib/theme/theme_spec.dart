@@ -227,8 +227,8 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
   /// Chart lines, one per exercise (cycled), first one for single charts.
   final List<Color> series;
 
-  /// The rainbow flag's six stripes, top to bottom: the Pride app icon's
-  /// plates and the bar's end, left to right.
+  /// The rainbow flag's six stripes, top to bottom: blended down the Pride
+  /// app icon's coloured plate.
   final List<Color> pride;
 
   /// One per BodyPart, in enum order (chest, back, shoulders, arms, legs,

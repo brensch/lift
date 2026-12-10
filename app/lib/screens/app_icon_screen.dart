@@ -217,8 +217,8 @@ class _ChoiceRow extends StatelessWidget {
 /// plate in [colour]. The same shapes as the icon itself
 /// (scripts/render_brand.py: `icon`), on its 100 grid.
 class AppIconArt extends StatelessWidget {
-  /// The coloured plate's colour; or six, the rainbow's, for every plate
-  /// and the bar's end, left to right.
+  /// The coloured plate's colour; or several (the rainbow's), blended down
+  /// it top to bottom.
   final List<Color> colours;
 
   const AppIconArt({super.key, required this.colours});
@@ -279,15 +279,32 @@ class _IconPainter extends CustomPainter {
 
     rect(0, 0, 100, 100, 0, ground);
     rect(14, 47, 52, 6, 1, ink);
-    final rainbow = colours.length > 1;
-    rect(60, 48, 40, 4, 0, rainbow ? colours.last : ink);
-    for (final (i, (x, width, height, coloured)) in _plates.indexed) {
-      final fill = rainbow
-          ? colours[i]
-          : coloured
-          ? colours.first
-          : ink;
-      rect(x, 50 - height / 2, width, height, 1.5, fill);
+    rect(60, 48, 40, 4, 0, ink);
+    for (final (x, width, height, coloured) in _plates) {
+      if (!coloured) {
+        rect(x, 50 - height / 2, width, height, 1.5, ink);
+        continue;
+      }
+      final box = Rect.fromLTWH(
+        x * unit,
+        (50 - height / 2) * unit,
+        width * unit,
+        height * unit,
+      );
+      final paint = Paint();
+      if (colours.length > 1) {
+        paint.shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: colours,
+        ).createShader(box);
+      } else {
+        paint.color = colours.first;
+      }
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(box, Radius.circular(1.5 * unit)),
+        paint,
+      );
     }
   }
 
