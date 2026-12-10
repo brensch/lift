@@ -119,14 +119,13 @@ class _LiftsScreenState extends State<LiftsScreen> with ReloadOnAccountChange {
     _isLoading = false;
   }
 
-  // The table's filters and sort. The sort is null for the core's order
-  // (most improved first).
+  // The table's filters and sort: last done, latest first, to begin with.
   final _search = TextEditingController();
   String _query = '';
   BodyPart? _part;
   EquipmentKind? _equipment;
   bool? _gaining;
-  _Col? _sortBy;
+  _Col _sortBy = _Col.last;
   bool _descending = true;
 
   @override
@@ -167,7 +166,6 @@ class _LiftsScreenState extends State<LiftsScreen> with ReloadOnAccountChange {
       return true;
     }).toList();
     final by = _sortBy;
-    if (by == null) return out;
     int compare(_ExerciseProgress a, _ExerciseProgress b) => switch (by) {
       _Col.lift => exerciseShortName(
         a.exercise,
