@@ -620,13 +620,9 @@ class _SummaryHeader extends StatelessWidget {
 /// The lifts table's columns, left to right: what a header tap sorts by.
 enum _Col { lift, now, max, best, last }
 
-/// A number column's width; the lift's name takes what is left.
-const _colWidth = {
-  _Col.now: 48.0,
-  _Col.max: 44.0,
-  _Col.best: 44.0,
-  _Col.last: 40.0,
-};
+/// Every number column's width, the same for each; the lift's name takes
+/// what is left.
+const _colWidth = 56.0;
 
 /// The trend's width, between the name and the numbers.
 const _sparkWidth = 40.0;
@@ -732,7 +728,7 @@ class _HeaderDelegate extends SliverPersistentHeaderDelegate {
                 Expanded(child: head(c)),
                 const SizedBox(width: _sparkWidth),
               ] else
-                SizedBox(width: _colWidth[c], child: head(c)),
+                SizedBox(width: _colWidth, child: head(c)),
           ],
         ),
       ),
@@ -756,44 +752,37 @@ class _LiftRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final cs = Theme.of(context).colorScheme;
-    final color = series.colorIn(t);
-    TextStyle mono(Color c, {bool heavy = false}) => t.mono(
-      TextStyle(
-        fontSize: t.size.small,
-        fontWeight: heavy ? t.weight.heavy : t.weight.bold,
-        color: c,
-        fontFeatures: const [FontFeature.tabularFigures()],
+    // One style for every cell: the body font, digits all one width so
+    // the columns line up, in ink.
+    final style = TextStyle(
+      fontSize: t.size.body,
+      fontWeight: t.weight.regular,
+      color: t.text,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    // Whole numbers in the user's unit: no decimals on this page.
+    String whole(double pounds) =>
+        '${displayWeightFromPounds(pounds, unit).round()}';
+    Widget cell(_Col c) => SizedBox(
+      width: _colWidth,
+      child: Text(
+        switch (c) {
+          _Col.lift => '',
+          _Col.now => whole(series.current),
+          // A bodyweight lift's max is a rep count, not a weight.
+          _Col.max =>
+            series.bodyweight
+                ? '${series.maxNow.round()}'
+                : whole(series.maxNow),
+          _Col.best => whole(series.best),
+          _Col.last => _age(series.lastDone),
+        },
+        maxLines: 1,
+        softWrap: false,
+        textAlign: TextAlign.end,
+        style: style,
       ),
     );
-    Widget cell(_Col c) {
-      final (text, style) = switch (c) {
-        _Col.lift => ('', mono(cs.onSurface)),
-        _Col.now => (
-          formatWeight(series.current, unit),
-          mono(color, heavy: true),
-        ),
-        _Col.max => (
-          series.bodyweight
-              ? '${series.maxNow.round()}'
-              : formatWeight(series.maxNow, unit),
-          mono(cs.onSurface),
-        ),
-        _Col.best => (formatWeight(series.best, unit), mono(cs.onSurface)),
-        _Col.last => (_age(series.lastDone), mono(cs.tertiary)),
-      };
-      return SizedBox(
-        width: _colWidth[c],
-        child: Text(
-          text,
-          maxLines: 1,
-          softWrap: false,
-          overflow: TextOverflow.fade,
-          textAlign: TextAlign.end,
-          style: style,
-        ),
-      );
-    }
 
     return Material(
       color: Colors.transparent,
@@ -814,18 +803,14 @@ class _LiftRow extends StatelessWidget {
                       exerciseShortName(series.exercise),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: t.size.body,
-                        fontWeight: t.weight.bold,
-                        color: cs.onSurface,
-                      ),
+                      style: style,
                     ),
                   ),
                   SizedBox(
                     width: _sparkWidth,
                     height: 20,
                     child: CustomPaint(
-                      painter: _Spark(points: series.points, color: color),
+                      painter: _Spark(points: series.points, color: t.muted),
                     ),
                   ),
                 ] else
