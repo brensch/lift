@@ -269,6 +269,7 @@ async fn an_assistant_connects_and_sets_a_program() {
             "validate_program",
             "simulate_program",
             "set_program",
+            "edit_workout",
             "list_exercises",
             "list_library",
             "get_program_part",
@@ -1598,4 +1599,177 @@ async fn an_assistant_sorts_an_imports_lifts() {
         .await
         .unwrap_err()
         .contains("not a lift waiting"));
+}
+
+/// The phone, mid-workout: a squat and bench workout started and the first
+/// set done, sent as the phone sends them (not written yet).
+async fn training(mcp: &Mcp) -> String {
+    use schlift_core::pb::{workout_mutation::Mutation, *};
+    let mut account = mcp.db.read_account("u1", Clone::clone).await.unwrap();
+    let at = crate::time::now_ms();
+    // Lifts they know their weights for: straight sets, no ramp.
+    for (exercise, weight) in [("squat", 225.0), ("bench_press", 165.0)] {
+        let mut call =
+            schlift_core::api::Call::new(&mut account, at - 1, format!("known-{exercise}"));
+        call.set_override(SetOverrideRequest {
+            exercise: exercise.into(),
+            weight,
+            reps: 5,
+            sets: Some(3),
+        })
+        .unwrap();
+        let events = std::mem::take(&mut call.events);
+        mcp.db.buffer_events("u1", events, true).await.unwrap();
+    }
+    let mut call = schlift_core::api::Call::new(&mut account, at, "phone-start");
+    let started = call
+        .start_workout(StartWorkoutRequest {
+            exercises: vec!["squat".into(), "bench_press".into()],
+            ..Default::default()
+        })
+        .unwrap();
+    let set = started.next_up_set.clone().unwrap();
+    call.append_workout_mutations(AppendWorkoutMutationsRequest {
+        mutations: vec![WorkoutMutation {
+            mutation: Some(Mutation::CompleteSet(CompleteSetRequest {
+                workout_id: started.id.clone(),
+                proposed_set_id: set.id,
+                actual_reps: 5,
+                actual_weight: 45.0,
+                completed_at_ms: at,
+            })),
+        }],
+    })
+    .unwrap();
+    let events = std::mem::take(&mut call.events);
+    mcp.db.buffer_events("u1", events, true).await.unwrap();
+    started.id
+}
+
+/// An assistant changes the workout under way the way the phone could, and
+/// the phone (any device folding the account) gets the same workout; a
+/// change that can't apply changes nothing and says which.
+#[tokio::test]
+async fn an_assistant_changes_the_workout_under_way() {
+    let mcp = mcp().await;
+    let none = tool(
+        &mcp,
+        "edit_workout",
+        json!({ "changes": [{ "skip_warmups": "squat" }] }),
+    )
+    .await
+    .unwrap_err();
+    assert!(none.contains("no workout is under way"), "{none}");
+
+    let workout_id = training(&mcp).await;
+    let mut live = mcp.db.watch(crate::db::Topic::User("u1".into()));
+    let changed = tool(
+        &mcp,
+        "edit_workout",
+        json!({ "changes": [
+            { "adjust": "bench_press", "weight_lb": 155, "reps": 8, "sets": 4 },
+            { "add": ["barbell_row"] },
+            { "order": ["barbell_row", "squat"] },
+            { "remove": "squat" }
+        ] }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(changed["changed"], 4, "{changed}");
+    let workout = &changed["workout"];
+    assert_eq!(workout["id"], workout_id.as_str());
+    let lifts: Vec<&str> = workout["lifts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|l| l["exercise"].as_str().unwrap())
+        .collect();
+    // Squat keeps the set done; its undone ones are gone.
+    assert_eq!(lifts, ["barbell_row", "squat", "bench_press"], "{workout}");
+    let squat = &workout["lifts"][1]["sets"];
+    assert!(
+        squat
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|s| !s["done"].is_null()),
+        "{workout}"
+    );
+    let bench: Vec<&Value> = workout["lifts"][2]["sets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|s| s["kind"] == "working")
+        .collect();
+    assert_eq!(bench.len(), 4, "{workout}");
+    assert!(bench.iter().all(|s| s["target"] == "8 × 155"), "{workout}");
+
+    // Placed at once, and sent to the person's phones as it was.
+    let account = mcp.db.read_account("u1", Clone::clone).await.unwrap();
+    let ours = account.active_workout().unwrap();
+    assert_eq!(ours.workout.id, workout_id);
+    assert!(
+        tokio::time::timeout(std::time::Duration::from_secs(2), live.recv())
+            .await
+            .is_ok(),
+        "the phones hear of it"
+    );
+
+    // A done set corrected by its id.
+    let done_id = workout["lifts"][1]["sets"][0]["done_id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let fixed = tool(
+        &mcp,
+        "edit_workout",
+        json!({ "changes": [{ "fix_set": done_id, "reps": 6 }] }),
+    )
+    .await
+    .unwrap();
+    assert!(
+        fixed["workout"]["lifts"][1]["sets"][0]["done"]
+            .as_str()
+            .unwrap()
+            .starts_with("6 ×"),
+        "{fixed}"
+    );
+
+    // All or nothing: the second change names a lift not in the workout.
+    let before = mcp.db.read_account("u1", Clone::clone).await.unwrap();
+    let refused = tool(
+        &mcp,
+        "edit_workout",
+        json!({ "changes": [{ "skip_warmups": "bench_press" }, { "remove": "deadlift" }] }),
+    )
+    .await
+    .unwrap_err();
+    assert!(
+        refused.contains("changes[1]") && refused.contains("deadlift"),
+        "{refused}"
+    );
+    let after = mcp.db.read_account("u1", Clone::clone).await.unwrap();
+    assert_eq!(
+        before.active_workout().unwrap().proposed_sets,
+        after.active_workout().unwrap().proposed_sets
+    );
+    for bad in [
+        json!({ "changes": [{ "add": ["nope"] }] }),
+        json!({ "changes": [{ "adjust": "bench_press" }] }),
+        json!({ "changes": [{ "remove": "squat", "add": ["squat"] }] }),
+        json!({ "changes": [] }),
+    ] {
+        assert!(
+            tool(&mcp, "edit_workout", bad.clone()).await.is_err(),
+            "{bad}"
+        );
+    }
+    let someone = tool(
+        &mcp,
+        "edit_workout",
+        json!({ "person": "sam", "changes": [{ "skip_warmups": "bench_press" }] }),
+    )
+    .await
+    .unwrap_err();
+    assert!(someone.contains("no one else"), "{someone}");
 }
