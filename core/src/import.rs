@@ -464,7 +464,10 @@ pub fn workouts(
         }
         let workout_id = derived_id(&format!("import:{}", s.start), 0);
         // Spread the sets over the workout: its length, or two minutes a
-        // set when the export doesn't say.
+        // set when the export doesn't say. An export has no set's own
+        // times, so each is a minute's lifting (less when the sets are
+        // closer) and the time to the next is rest: none of it is called
+        // yapping, which only a set timed in the app can say.
         let length = if s.end > s.start {
             s.end - s.start
         } else {
@@ -501,6 +504,14 @@ pub fn workouts(
             };
             let set_id = derived_id(&workout_id, 2 * i + 1);
             let ended = s.start + step * (i as i64 + 1);
+            let lifting = LIFTING_MS.min(step);
+            // Rest runs until the next set starts; the last set's until
+            // the workout ends.
+            let rest_until = if i + 1 < rows.len() {
+                ended + step - LIFTING_MS.min(step)
+            } else {
+                s.start + length
+            };
             proposed.push(ProposedSet {
                 id: set_id.clone(),
                 workout_id: workout_id.clone(),
@@ -522,9 +533,9 @@ pub fn workouts(
                 proposed_set_id: set_id,
                 actual_reps: count,
                 actual_weight: weight,
-                started_at_ms: ended - 30_000.min(step),
+                started_at_ms: ended - lifting,
                 ended_at_ms: ended,
-                rest_until_ms: ended,
+                rest_until_ms: rest_until,
                 ..Default::default()
             });
         }
@@ -550,6 +561,9 @@ pub fn workouts(
     }
     (out, already)
 }
+
+/// An imported set's lifting time: an export doesn't time its sets.
+const LIFTING_MS: i64 = 60_000;
 
 #[cfg(test)]
 mod tests;
