@@ -293,6 +293,8 @@ class MultiplayerProvider extends ChangeNotifier {
     AppLogger.instance.info('Multiplayer', 'startSync');
     _syncEnabled = true;
     unawaited(_ensureInviteToken());
+    // Read now, so the gym bros are there the first time the page opens.
+    unawaited(loadTrainingPartners());
     _heard();
   }
 
