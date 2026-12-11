@@ -469,45 +469,39 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                         ),
                       ),
                       const SizedBox(height: _gap),
-                      if (drawer) ...[
-                        // The partners' boxes and the timers, drawn away
-                        // under the finger; tucked, nothing of them is left.
-                        AnimatedBuilder(
-                          animation: _open,
-                          builder: (context, child) => ClipRect(
-                            child: Align(
-                              alignment: Alignment.bottomCenter,
-                              heightFactor: _open.value,
-                              child: Opacity(
-                                opacity: _open.value,
-                                child: child,
-                              ),
-                            ),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: _gap),
-                            child: KeyedSubtree(
-                              key: _stackKey,
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                spacing: _gap,
-                                children: [
-                                  if (others.isNotEmpty)
-                                    _PartnerStack(
-                                      count: others.length,
-                                      builder: (i, key) =>
-                                          partnerCard(others[i], key: key),
-                                    ),
-                                  // Always under the partners, next to yours.
-                                  for (final w in timers)
-                                    TimerRow(key: ValueKey(w.id), timer: w),
-                                ],
-                              ),
-                            ),
+                      // The partners' boxes and the timers, drawn away
+                      // under the finger; tucked, nothing of them is left.
+                      // Always built, so the last timer can fade out.
+                      AnimatedBuilder(
+                        animation: _open,
+                        builder: (context, child) => ClipRect(
+                          child: Align(
+                            alignment: Alignment.bottomCenter,
+                            heightFactor: _open.value,
+                            child: Opacity(opacity: _open.value, child: child),
                           ),
                         ),
-                      ],
+                        child: KeyedSubtree(
+                          key: _stackKey,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (others.isNotEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: _gap),
+                                  child: _PartnerStack(
+                                    count: others.length,
+                                    builder: (i, key) =>
+                                        partnerCard(others[i], key: key),
+                                  ),
+                                ),
+                              // Always under the partners, next to yours.
+                              _FadingTimers(timers: timers),
+                            ],
+                          ),
+                        ),
+                      ),
                       HorizontalShaker(
                         active: iAmNext,
                         child: StatusBox(
@@ -592,6 +586,73 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
           ),
         );
       },
+    );
+  }
+}
+
+/// The timers' rows, each fading and growing in as it is added and
+/// fading and shrinking away as it is removed.
+class _FadingTimers extends StatefulWidget {
+  final List<WorkoutTimer> timers;
+
+  const _FadingTimers({required this.timers});
+
+  @override
+  State<_FadingTimers> createState() => _FadingTimersState();
+}
+
+class _FadingTimersState extends State<_FadingTimers> {
+  /// What is shown: the timers, and those removed until they have faded.
+  late List<WorkoutTimer> _shown = [...widget.timers];
+  final _leaving = <int>{};
+
+  @override
+  void didUpdateWidget(_FadingTimers old) {
+    super.didUpdateWidget(old);
+    final now = {for (final w in widget.timers) w.id};
+    for (final w in _shown) {
+      if (!now.contains(w.id)) _leaving.add(w.id);
+    }
+    final shownIds = {for (final w in _shown) w.id};
+    _shown = [
+      ..._shown,
+      for (final w in widget.timers)
+        if (!shownIds.contains(w.id)) w,
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final w in _shown)
+          TweenAnimationBuilder<double>(
+            key: ValueKey(w.id),
+            tween: Tween(begin: 0, end: _leaving.contains(w.id) ? 0 : 1),
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOut,
+            onEnd: () {
+              if (!_leaving.contains(w.id) || !mounted) return;
+              setState(() {
+                _leaving.remove(w.id);
+                _shown.removeWhere((s) => s.id == w.id);
+              });
+            },
+            builder: (context, v, child) => ClipRect(
+              child: Align(
+                alignment: Alignment.topCenter,
+                heightFactor: v,
+                child: Opacity(opacity: v, child: child),
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: _gap),
+              child: TimerRow(timer: w),
+            ),
+          ),
+      ],
     );
   }
 }
