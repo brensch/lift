@@ -11,7 +11,11 @@ ink). Writes:
   app/lib/widgets/body/body_regions.dart each muscle's outlines, and the
                                          silhouette's under ''
 
-    segment.py chart.jpg <repo root> [preview.png]
+Each figure is then made symmetric, its left half mirrored onto its
+right.
+
+    segment.py tools/body_map/chart.jpg . [preview.png] \
+        --seeds tools/body_map/seeds_bare.json
 """
 
 import argparse
@@ -19,7 +23,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage
 from skimage import measure, segmentation
 
@@ -97,6 +101,11 @@ SEEDS = {
     "calves": [(1497, 815), (1645, 815)],
 }
 
+# Lines the chart doesn't draw but a muscle ends at, as walls the regions
+# meet at and the lines picture doesn't show: (x, y, x, y) in the seeds'
+# points. The abs end across the tips of the obliques.
+CUTS = [(979, 523, 1033, 524)]
+
 # Darker than this is ink.
 INK = 150
 # How far a traced outline may stray from the pixels, in pixels.
@@ -116,6 +125,34 @@ def outlines(mask: np.ndarray, min_px: int) -> list[np.ndarray]:
         if area >= min_px:
             out.append(c)
     return out
+
+
+def axis(solid: np.ndarray, lo: int, hi: int) -> int:
+    """Twice the column the figure in columns lo to hi is most nearly
+    symmetric about."""
+    cols = np.nonzero(solid[:, lo:hi].any(axis=0))[0] + lo
+    left, right = cols[0], cols[-1]
+    best, best_miss = left + right, None
+    for twice in range(left + right - 20, left + right + 21):
+        xs = np.arange(lo, hi)
+        mx = twice - xs
+        ok = (mx >= lo) & (mx < hi)
+        miss = np.count_nonzero(solid[:, xs[ok]] != solid[:, mx[ok]])
+        if best_miss is None or miss < best_miss:
+            best, best_miss = twice, miss
+    return best
+
+
+def mirrored(a: np.ndarray, lo: int, hi: int, twice: int) -> np.ndarray:
+    """a with columns lo to hi right of the axis (twice its column) the
+    mirror of those left of it."""
+    a = a.copy()
+    xs = np.arange(lo, hi)
+    xs = xs[2 * xs > twice]
+    mx = twice - xs
+    ok = mx >= lo
+    a[:, xs[ok]] = a[:, mx[ok]]
+    return a
 
 
 def main() -> None:
@@ -144,7 +181,11 @@ def main() -> None:
             markers[y - 4 : y + 5, x - 4 : x + 5] = i
     markers[~solid] = 0
     # Flood from the seeds up the ink: lines wall the regions.
-    elevation = ndimage.gaussian_filter(255 - grey, 1.0)
+    walls = Image.new("L", (grey.shape[1], grey.shape[0]))
+    draw = ImageDraw.Draw(walls)
+    for cut in CUTS:
+        draw.line([round(v * SEED_SCALE) for v in cut], fill=255, width=5)
+    elevation = np.maximum(ndimage.gaussian_filter(255 - grey, 1.0), np.asarray(walls))
     labels = segmentation.watershed(elevation, markers, mask=solid)
 
     # Crop to the figures, with a margin.
@@ -161,6 +202,13 @@ def main() -> None:
     if len(empty) > GAP:
         keep = np.r_[0 : empty[0] + GAP // 2, empty[-1] - GAP // 2 + 1 : width]
         labels, solid, g = labels[:, keep], solid[:, keep], g[:, keep]
+    # Each figure is its left half and that half mirrored: the drawing
+    # isn't quite symmetric, and the regions grown on it are less so.
+    filled = solid.any(axis=0)
+    gap = [i for i in range(len(filled) // 4, 3 * len(filled) // 4) if not filled[i]]
+    split = (gap[0] + gap[-1]) // 2
+    for lo, hi in ((0, split), (split, len(filled))):
+        labels, solid, g = (mirrored(a, lo, hi, axis(solid, lo, hi)) for a in (labels, solid, g))
     h, w = solid.shape
     min_px = int(0.00005 * w * h)
 
