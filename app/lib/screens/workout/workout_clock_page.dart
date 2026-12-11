@@ -189,7 +189,7 @@ class _FullscreenTimerState extends State<FullscreenTimer>
     // Opens as the phone is held, upright; turned, it turns. All four:
     // Android then follows the phone itself, auto-rotate off or on.
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
-    // The status bar goes the moment it opens, not once it has slid in.
+    // The status bar goes the moment it opens, not once it has faded in.
     _hideBars();
   }
 
