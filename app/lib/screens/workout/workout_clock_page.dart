@@ -118,7 +118,7 @@ void openFullscreenTimer(
   Navigator.of(context, rootNavigator: true).push(
     PageRouteBuilder<void>(
       opaque: true,
-      transitionDuration: FullscreenTimer.fade,
+      transitionDuration: FullscreenTimer.fadeIn,
       reverseTransitionDuration: FullscreenTimer.fade,
       // It fades in over the page, and out to it.
       transitionsBuilder: (_, animation, __, child) =>
@@ -156,6 +156,9 @@ String? setInHand(BuildContext context, DateTime now) {
 class FullscreenTimer extends StatefulWidget {
   /// How long it takes to fade in, and out.
   static const fade = Duration(milliseconds: 250);
+
+  /// Going in is quicker: it is wanted at once.
+  static const fadeIn = Duration(milliseconds: 90);
 
   final ReadTimer read;
   final BelowTimer? below;
