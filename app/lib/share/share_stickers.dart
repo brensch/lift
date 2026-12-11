@@ -512,19 +512,21 @@ Widget _stat(
 
 /// How the SCHLIFT on the cards wobbles: one still moment of the app's
 /// wobble, drawn afresh each time the share screen opens
-/// ([newShareWobble]) and the same on every card while it is open.
+/// ([newShareWobble]), each card its own.
 int _wobbleSeed = 0;
 
 /// A new wobble for the wordmark on the cards: the share screen, opening.
 void newShareWobble() => _wobbleSeed = math.Random().nextInt(1 << 31);
 
-Widget _wobbly(TextStyle style) =>
-    StillWordmark(style: style, seed: _wobbleSeed);
+/// [card] tells the cards apart: each wobbles its own way.
+Widget _wobbly(TextStyle style, {required int card}) =>
+    StillWordmark(style: style, seed: _wobbleSeed + card * 7919, amount: 0.5);
 
 Widget _wordmark(ThemeSpec t, _Ink i) => _wobbly(
   t.wordmark(
     TextStyle(fontSize: t.size.titleLg, color: i.fg, shadows: i.shadows),
   ),
+  card: 1,
 );
 
 Widget _bestSet(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
@@ -1335,6 +1337,7 @@ Widget _edge(ThemeSpec t, _Ink i, ShareWorkout w, bool weights, bool heart) {
                 shadows: i.shadows,
               ),
             ),
+            card: 2,
           ),
         ),
         Positioned(
@@ -1562,6 +1565,7 @@ class _Receipt extends StatelessWidget {
               children: [
                 _wobbly(
                   t.wordmark(TextStyle(fontSize: t.size.titleLg, color: ink)),
+                  card: 3,
                 ),
                 const SizedBox(height: 4),
                 Text(
