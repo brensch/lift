@@ -73,28 +73,12 @@ class _WobblyLetterState extends State<_WobblyLetter> {
   /// not at every refresh of the screen.
   Timer? _step;
 
-  /// Per axis (x, y, tilt): two phases and the speed of the first wave.
-  late final List<double> _phases;
-  late final List<double> _speeds;
+  late final _drift = _Drift(widget.rng);
 
   /// Frames a second the drift is drawn at. It moves a few pixels over
   /// seconds, so 20 looks as smooth as 60 at a third of the work: the
   /// wordmark is on Home for as long as Home is open.
   static const _fps = 20;
-
-  /// Seconds for the first wave to come round once.
-  static const _period = 13.0;
-
-  /// The second wave's speed over the first's. Irrational, so the two never
-  /// come back into line and the sum never retraces itself.
-  static const _ratio = 1.6180339887;
-
-  @override
-  void initState() {
-    super.initState();
-    _phases = [for (var i = 0; i < 6; i++) widget.rng.nextDouble() * 2 * pi];
-    _speeds = [for (var i = 0; i < 3; i++) 0.7 + widget.rng.nextDouble() * 0.6];
-  }
 
   @override
   void didChangeDependencies() {
@@ -125,32 +109,19 @@ class _WobblyLetterState extends State<_WobblyLetter> {
     super.dispose();
   }
 
-  /// -1..1: the sum of two waves whose speeds never line up.
-  double _drift(int axis, double t) {
-    final w = t * 2 * pi / _period * _speeds[axis];
-    return (sin(w + _phases[axis * 2]) +
-            sin(w * _ratio + _phases[axis * 2 + 1])) /
-        2;
-  }
-
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<double>(
       valueListenable: _seconds,
       builder: (context, t, child) {
-        final wobble = widget.maxOffset;
         // One transform, drawn from the letter rasterised once and sampled
         // smoothly. Re-laying the glyph at each sub-pixel offset snapped it
         // to the pixel grid, a shake along the path.
         return Transform(
           alignment: Alignment.center,
           filterQuality: FilterQuality.medium,
-          transform: Matrix4.translationValues(
-            _drift(0, t) * wobble,
-            _drift(1, t) * wobble,
-            0,
-          )..rotateZ(_drift(2, t) * 0.0125 * wobble),
-          child: child,
+          transform: _drift.at(t, widget.maxOffset),
+          child: child!,
         );
       },
       child: _letter(context),
@@ -162,6 +133,71 @@ class _WobblyLetterState extends State<_WobblyLetter> {
     return Text(
       widget.char,
       style: context.tokens.wordmark(TextStyle(fontSize: widget.fontSize)),
+    );
+  }
+}
+
+/// A letter's drift: per axis (x, y, tilt) two waves whose speeds never
+/// line up, their phases and the first's speed drawn from the rng.
+class _Drift {
+  _Drift(Random rng)
+    : _phases = [for (var i = 0; i < 6; i++) rng.nextDouble() * 2 * pi],
+      _speeds = [for (var i = 0; i < 3; i++) 0.7 + rng.nextDouble() * 0.6];
+
+  final List<double> _phases;
+  final List<double> _speeds;
+
+  /// Seconds for the first wave to come round once.
+  static const _period = 13.0;
+
+  /// The second wave's speed over the first's. Irrational, so the two never
+  /// come back into line and the sum never retraces itself.
+  static const _ratio = 1.6180339887;
+
+  /// -1..1: the sum of two waves whose speeds never line up.
+  double _axis(int axis, double t) {
+    final w = t * 2 * pi / _period * _speeds[axis];
+    return (sin(w + _phases[axis * 2]) +
+            sin(w * _ratio + _phases[axis * 2 + 1])) /
+        2;
+  }
+
+  /// Where the letter is [t] seconds in, drifting up to [wobble] pixels.
+  Matrix4 at(double t, double wobble) =>
+      Matrix4.translationValues(_axis(0, t) * wobble, _axis(1, t) * wobble, 0)
+        ..rotateZ(_axis(2, t) * 0.0125 * wobble);
+}
+
+/// The SCHLIFT wordmark as a picture holds it: each letter where the
+/// wobble of [Wordmark] would have it at one moment, still. The moment and
+/// the wobble come from [seed], so the same seed draws the same letters
+/// (a picture drawn again for sharing matches the one shown).
+class StillWordmark extends StatelessWidget {
+  /// The wordmark's style, its size included (`ThemeSpec.wordmark`).
+  final TextStyle style;
+  final int seed;
+
+  const StillWordmark({super.key, required this.style, required this.seed});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final fontSize = style.fontSize ?? t.size.titleLg;
+    final wobble = t.wordmarkWobble * fontSize / t.size.titleLg;
+    final rng = Random(seed);
+    // Somewhere in the first minutes: any moment of the drift.
+    final moment = rng.nextDouble() * 600;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final ch in 'SCHLIFT'.split(''))
+          Transform(
+            alignment: Alignment.center,
+            filterQuality: FilterQuality.medium,
+            transform: _Drift(rng).at(moment, wobble),
+            child: Text(ch, style: style),
+          ),
+      ],
     );
   }
 }
