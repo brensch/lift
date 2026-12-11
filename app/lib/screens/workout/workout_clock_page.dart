@@ -151,7 +151,7 @@ String? setInHand(BuildContext context, DateTime now) {
 
 /// One timer and nothing else over the whole screen: the set in hand
 /// along its top, and its buttons (start, pause, reset) under it. It opens upright, the minutes over the seconds; the phone turned,
-/// it turns, the time on one line. Back, a swipe across it, or the button
+/// it turns, the time on one line. Back, or the button
 /// in its corner brings the page back, upright.
 class FullscreenTimer extends StatefulWidget {
   /// How long it takes to fade in, and out.
@@ -242,18 +242,9 @@ class _FullscreenTimerState extends State<FullscreenTimer>
   /// The room kept at the edges, upright (true) and sideways: see build.
   final _edges = <bool, EdgeInsets>{};
 
-  /// How near an edge a back swipe starts, and how far in it must go.
-  static const _edge = 40.0;
-  static const _swipeIn = 60.0;
-  double? _swipeFrom;
-  double _swipeTo = 0;
-
   /// Leaving: done once the screen is upright, its bars back, and still.
   Completer<void>? _leaving;
   Timer? _settled;
-
-  /// May go: see [_leaving].
-  bool _mayPop = false;
 
   /// How long the screen is still before it counts as settled.
   static const _still = Duration(milliseconds: 150);
@@ -280,7 +271,6 @@ class _FullscreenTimerState extends State<FullscreenTimer>
     // Never stuck if the screen won't turn or settle.
     await leaving.future.timeout(const Duration(seconds: 2), onTimeout: () {});
     if (!mounted) return;
-    setState(() => _mayPop = true);
     Navigator.of(context).pop();
   }
 
@@ -291,121 +281,101 @@ class _FullscreenTimerState extends State<FullscreenTimer>
     final size = MediaQuery.sizeOf(context);
     final upright = size.height > size.width;
     return PopScope(
-      canPop: _mayPop,
+      // Back is Android's own, its click and all: it fades out at once,
+      // the screen turning upright and its bars coming back meanwhile.
+      // Only the collapse button waits for the screen to settle first.
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop) return;
-        // Android plays no click for a back it hands to the app: its own.
-        unawaited(HapticFeedback.lightImpact());
-        unawaited(_leave());
+        if (!didPop || _leaving != null) return;
+        _leaving = Completer<void>();
+        SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+        SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
       },
       child: Scaffold(
         backgroundColor: t.background,
-        body: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          // With the bars hidden, Android hands the app the first swipe in
-          // from an edge (it only shows the bars): back, as the swipe meant.
-          // Only a swipe that starts at an edge and goes a way in; a tap, or
-          // a finger that wanders on the clock, leaves it be. The edges are
-          // the screen's own, however the timer is drawn.
-          onHorizontalDragStart: (d) {
-            final width = MediaQuery.sizeOf(context).width;
-            final x = d.globalPosition.dx;
-            _swipeFrom = x < _edge || x > width - _edge ? x : null;
-            _swipeTo = x;
-          },
-          onHorizontalDragUpdate: (d) => _swipeTo = d.globalPosition.dx,
-          onHorizontalDragEnd: (_) {
-            final from = _swipeFrom;
-            _swipeFrom = null;
-            if (from != null && (_swipeTo - from).abs() > _swipeIn) {
-              unawaited(_leave());
-            }
-          },
-          child: ListenableBuilder(
-            listenable: Listenable.merge([wp, WorkoutTimers.instance]),
-            builder: (context, _) => SecondsBuilder(
-              origins: workoutOrigins(wp),
-              builder: (context, nowMs) {
-                final now = DateTime.fromMillisecondsSinceEpoch(nowMs);
-                final r = widget.read(context, now);
-                final below = widget.below;
-                final controls = widget.controls;
-                final set = setInHand(context, now);
-                // Clear of the system's bars and the camera at the sides
-                // and bottom: the most they have taken while turned this
-                // way, so their hiding and showing moves nothing. Right to
-                // the top: its first line's middle, where the camera is, is
-                // empty.
-                final seen = MediaQuery.viewPaddingOf(context);
-                final kept = _edges[upright] ?? EdgeInsets.zero;
-                final edges = _edges[upright] = EdgeInsets.fromLTRB(
-                  max(seen.left, kept.left),
-                  0,
-                  max(seen.right, kept.right),
-                  max(seen.bottom, kept.bottom),
-                );
-                return Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    24 + edges.left,
-                    8,
-                    24 + edges.right,
-                    16 + edges.bottom,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Text(r.label, style: t.label(color: r.color)),
-                          const SizedBox(width: 16),
-                          if (set != null && !upright)
-                            Expanded(
-                              child: Text.rich(
-                                t.figuresIn(set, t.label(color: t.text)),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                textAlign: TextAlign.end,
-                              ),
-                            )
-                          else
-                            const Spacer(),
-                          IconButton(
-                            tooltip: copy.clockPage.exitFullscreen,
-                            onPressed: () => unawaited(_leave()),
-                            icon: Icon(AppIcons.exitFullscreen, color: t.muted),
-                          ),
-                        ],
-                      ),
-                      // Upright there is no room for it on one line: the
-                      // lift, the set and its weight each on their own.
-                      if (set != null && upright)
-                        for (final part in set.split(' · '))
-                          Text.rich(
-                            t.figuresIn(part, t.label(color: t.text)),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+        body: ListenableBuilder(
+          listenable: Listenable.merge([wp, WorkoutTimers.instance]),
+          builder: (context, _) => SecondsBuilder(
+            origins: workoutOrigins(wp),
+            builder: (context, nowMs) {
+              final now = DateTime.fromMillisecondsSinceEpoch(nowMs);
+              final r = widget.read(context, now);
+              final below = widget.below;
+              final controls = widget.controls;
+              final set = setInHand(context, now);
+              // Clear of the system's bars and the camera at the sides
+              // and bottom: the most they have taken while turned this
+              // way, so their hiding and showing moves nothing. Right to
+              // the top: its first line's middle, where the camera is, is
+              // empty.
+              final seen = MediaQuery.viewPaddingOf(context);
+              final kept = _edges[upright] ?? EdgeInsets.zero;
+              final edges = _edges[upright] = EdgeInsets.fromLTRB(
+                max(seen.left, kept.left),
+                0,
+                max(seen.right, kept.right),
+                max(seen.bottom, kept.bottom),
+              );
+              return Padding(
+                padding: EdgeInsets.fromLTRB(
+                  24 + edges.left,
+                  8,
+                  24 + edges.right,
+                  16 + edges.bottom,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Text(r.label, style: t.label(color: r.color)),
+                        const SizedBox(width: 16),
+                        if (set != null && !upright)
+                          Expanded(
+                            child: Text.rich(
+                              t.figuresIn(set, t.label(color: t.text)),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.end,
+                            ),
+                          )
+                        else
+                          const Spacer(),
+                        IconButton(
+                          tooltip: copy.clockPage.exitFullscreen,
+                          onPressed: () => unawaited(_leave()),
+                          icon: Icon(AppIcons.exitFullscreen, color: t.muted),
+                        ),
+                      ],
+                    ),
+                    // Upright there is no room for it on one line: the
+                    // lift, the set and its weight each on their own.
+                    if (set != null && upright)
+                      for (final part in set.split(' · '))
+                        Text.rich(
+                          t.figuresIn(part, t.label(color: t.text)),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                    const SizedBox(height: 12),
+                    Expanded(
+                      // Upright, the minutes over the seconds, as big
+                      // as the narrow screen allows.
+                      child: upright
+                          ? _Stacked(r.text, color: r.color)
+                          : Center(child: _Huge(r.text, color: r.color)),
+                    ),
+                    if (below != null) ...[
                       const SizedBox(height: 12),
-                      Expanded(
-                        // Upright, the minutes over the seconds, as big
-                        // as the narrow screen allows.
-                        child: upright
-                            ? _Stacked(r.text, color: r.color)
-                            : Center(child: _Huge(r.text, color: r.color)),
-                      ),
-                      if (below != null) ...[
-                        const SizedBox(height: 12),
-                        below(context, now),
-                      ],
-                      if (controls != null) ...[
-                        const SizedBox(height: 12),
-                        controls(context),
-                      ],
+                      below(context, now),
                     ],
-                  ),
-                );
-              },
-            ),
+                    if (controls != null) ...[
+                      const SizedBox(height: 12),
+                      controls(context),
+                    ],
+                  ],
+                ),
+              );
+            },
           ),
         ),
       ),
