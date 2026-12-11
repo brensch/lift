@@ -304,7 +304,7 @@ class _FullscreenTimerState extends State<FullscreenTimer>
                         children: [
                           Text(r.label, style: t.label(color: r.color)),
                           const SizedBox(width: 16),
-                          if (set != null)
+                          if (set != null && !upright)
                             Expanded(
                               child: Text.rich(
                                 t.figuresIn(set, t.label(color: t.text)),
@@ -322,6 +322,15 @@ class _FullscreenTimerState extends State<FullscreenTimer>
                           ),
                         ],
                       ),
+                      // Upright there is no room for it on one line: the
+                      // lift, the set and its weight each on their own.
+                      if (set != null && upright)
+                        for (final part in set.split(' · '))
+                          Text.rich(
+                            t.figuresIn(part, t.label(color: t.text)),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                       const SizedBox(height: 12),
                       Expanded(
                         // Upright, the minutes over the seconds, as big
