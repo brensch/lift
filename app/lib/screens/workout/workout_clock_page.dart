@@ -118,11 +118,19 @@ void openFullscreenTimer(
   Navigator.of(context, rootNavigator: true).push(
     PageRouteBuilder<void>(
       opaque: true,
-      transitionDuration: FullscreenTimer.fade,
-      reverseTransitionDuration: FullscreenTimer.fade,
-      // It fades in over the page, and out to it.
-      transitionsBuilder: (_, animation, __, child) =>
-          FadeTransition(opacity: animation, child: child),
+      transitionDuration: FullscreenTimer.slide,
+      reverseTransitionDuration: FullscreenTimer.slide,
+      // It slides up over the page, and back down off it.
+      transitionsBuilder: (_, animation, __, child) => SlideTransition(
+        position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(
+          CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeInCubic,
+          ),
+        ),
+        child: child,
+      ),
       pageBuilder: (_, __, ___) =>
           FullscreenTimer(read: read, below: below, controls: controls),
     ),
@@ -154,8 +162,8 @@ String? setInHand(BuildContext context, DateTime now) {
 /// it turns, the time on one line. Back, or the button
 /// in its corner brings the page back, upright.
 class FullscreenTimer extends StatefulWidget {
-  /// How long it takes to fade in, and out.
-  static const fade = Duration(milliseconds: 250);
+  /// How long it takes to slide in, and out.
+  static const slide = Duration(milliseconds: 250);
 
   final ReadTimer read;
   final BelowTimer? below;
@@ -176,12 +184,11 @@ class FullscreenTimer extends StatefulWidget {
 
 class _FullscreenTimerState extends State<FullscreenTimer>
     with WidgetsBindingObserver {
-  // Nothing on the screen jumps. It fades in over the page with the
-  // system's bars showing and hides them once it covers it; it keeps the
-  // room they took (see build), so their going moves nothing. Leaving, it
-  // brings them back and turns upright while still the clock, and fades
-  // out only once the screen has settled: the page under it is laid out
-  // as it will stay before any of it shows.
+  // Nothing on it jumps. It slides up over the page and hides the status
+  // bar at once, keeping the room the bars took (see build), so their
+  // going moves nothing. Leaving by its button, it brings the bar back and
+  // turns upright while still the clock, and slides away only once the
+  // screen has settled: the page under it is laid out as it will stay.
 
   @override
   void initState() {
@@ -190,26 +197,8 @@ class _FullscreenTimerState extends State<FullscreenTimer>
     // Opens as the phone is held, upright; turned, it turns. All four:
     // Android then follows the phone itself, auto-rotate off or on.
     SystemChrome.setPreferredOrientations(DeviceOrientation.values);
-  }
-
-  Animation<double>? _in;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_in != null) return;
-    final animation = _in = ModalRoute.of(context)?.animation;
-    if (animation == null || animation.isCompleted) {
-      _hideBars();
-    } else {
-      void covered(AnimationStatus status) {
-        if (status != AnimationStatus.completed) return;
-        animation.removeStatusListener(covered);
-        _hideBars();
-      }
-
-      animation.addStatusListener(covered);
-    }
+    // The status bar goes the moment it opens, not once it has slid in.
+    _hideBars();
   }
 
   /// Hides the status bar only: with the navigation bar hidden too, the
@@ -229,7 +218,7 @@ class _FullscreenTimerState extends State<FullscreenTimer>
   @override
   void didChangeMetrics() {
     if (_leaving == null) {
-      if (_in?.isCompleted ?? true) _hideBars();
+      _hideBars();
     } else {
       _settle();
     }
@@ -265,8 +254,8 @@ class _FullscreenTimerState extends State<FullscreenTimer>
     });
   }
 
-  /// Turns upright with the bars back, still the clock; then fades out to
-  /// the page.
+  /// Turns upright with the bars back, still the clock; then slides
+  /// away.
   Future<void> _leave() async {
     if (_leaving != null || !mounted) return;
     final leaving = _leaving = Completer<void>();
@@ -286,7 +275,7 @@ class _FullscreenTimerState extends State<FullscreenTimer>
     final size = MediaQuery.sizeOf(context);
     final upright = size.height > size.width;
     return PopScope(
-      // Back is Android's own, its click and all: it fades out at once,
+      // Back is Android's own, its click and all: it slides off at once,
       // the screen turning upright and its bars coming back meanwhile.
       // Only the collapse button waits for the screen to settle first.
       onPopInvokedWithResult: (didPop, _) {
