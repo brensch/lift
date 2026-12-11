@@ -1812,7 +1812,28 @@ next:
   # The page the arrow on Next workout opens. Placeholders.
   schedule_title: Schedule
   why_heading: "Why {workout}"
-  upcoming_heading: Coming up
+  # Schedule's calendar: the workouts done and those coming, by the day.
+  # Placeholders.
+  calendar_heading: Calendar
+  previous_month: Previous month
+  next_month: Next month
+  months:
+    - January
+    - February
+    - March
+    - April
+    - May
+    - June
+    - July
+    - August
+    - September
+    - October
+    - November
+    - December
+  # Under a workout on the picked day.
+  done: Done
+  planned: Planned
+  nothing_on_day: Nothing this day
   muscles_heading: Your muscles now
   # When it's due: a day, never a time (past a week, a date: "Dec 15").
   due_now: Due now
