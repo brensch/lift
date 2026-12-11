@@ -750,9 +750,10 @@ message WorkoutTemplate {
   // In the rotation the suggestion picks from; out of it, a reserve (on
   // Home, never suggested).
   bool in_rotation = 9;
-  // The library entry it was copied from, empty for one made from scratch.
-  // A library entry is copied, never followed.
-  string origin_library_id = 10;
+  // 10 was the library entry it was copied from: a workout is the entry of
+  // its name now, names being each workout's own.
+  reserved 10;
+  reserved "origin_library_id";
   // Free text from whoever wrote it.
   string notes = 12;
 }

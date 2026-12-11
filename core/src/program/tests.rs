@@ -77,7 +77,7 @@ fn names_resolve_and_numbers_are_in_range() {
     v["sets"]["per_lift"] = 0.into();
     v["equipment"]["plates"]["lb"] = serde_json::json!([45.0, 45.0]);
     v["workouts"] = serde_json::json!([
-        {"id": "a", "name": "A", "exercises": ["squat", "squat", "nope"], "rotation": true, "notes": "", "from_library": ""}
+        {"id": "a", "name": "A", "exercises": ["squat", "squat", "nope"], "rotation": true, "notes": ""}
     ]);
     let errs = errors(&problems_of(&v));
     for path in [
@@ -224,8 +224,8 @@ mod edits {
     fn program() -> Program {
         let mut v = default_json();
         v["workouts"] = json!([
-            {"id": "a", "name": "A", "exercises": ["squat", "bench_press"], "rotation": true, "notes": "", "from_library": ""},
-            {"id": "b", "name": "B", "exercises": ["deadlift"], "rotation": true, "notes": "", "from_library": ""}
+            {"id": "a", "name": "A", "exercises": ["squat", "bench_press"], "rotation": true, "notes": ""},
+            {"id": "b", "name": "B", "exercises": ["deadlift"], "rotation": true, "notes": ""}
         ]);
         serde_json::from_value(v).unwrap()
     }
@@ -685,4 +685,57 @@ mod muscles {
             .map(|p| format!("{}: {}", p.path, p.message))
             .collect()
     }
+}
+
+/// Two workouts with one name (case and spaces aside) is an error: an
+/// assistant's program names each its own, as the app does.
+#[test]
+fn workouts_have_names_of_their_own() {
+    let mut p = (*Program::builtin()).clone();
+    let lift = p.exercises[0].key.clone();
+    let workout = |id: &str, name: &str| WorkoutDef {
+        id: id.into(),
+        name: name.into(),
+        exercises: vec![lift.clone()],
+        rotation: true,
+        notes: String::new(),
+        groups: Vec::new(),
+    };
+    p.workouts = vec![workout("a", "Day A"), workout("b", "  day a")];
+    let (_, problems) = validate(&serde_json::to_string(&p).unwrap());
+    assert!(
+        problems
+            .iter()
+            .any(|x| x.error && x.message.contains("another workout's name")),
+        "{problems:?}"
+    );
+}
+
+/// A workout suggested to someone who has one by its name arrives under
+/// the first name of theirs free ("Push 2"), and is accepted whole.
+#[test]
+fn a_suggested_workout_takes_a_free_name() {
+    let push = |id: &str, name: &str| WorkoutDef {
+        id: id.into(),
+        name: name.into(),
+        exercises: vec!["bench_press".into()],
+        rotation: true,
+        notes: String::new(),
+        groups: Vec::new(),
+    };
+    let mut from = (*Program::builtin()).clone();
+    from.workouts.push(push("theirs", "Push"));
+    let mut to = (*Program::builtin()).clone();
+    to.workouts.push(push("mine", "push"));
+    let named = |to: &Program| {
+        let edits = edit::workout_suggestion(&from, to, "theirs", "new").unwrap();
+        let doc = edit::apply(to, &edits).unwrap();
+        let (program, problems) = validate(&doc.to_string());
+        assert!(!problems.iter().any(|p| p.error), "{problems:?}");
+        program.unwrap().workout("new").unwrap().name.clone()
+    };
+    assert_eq!(named(&to), "Push 2");
+    to.workouts.push(push("mine2", "Push 2"));
+    assert_eq!(named(&to), "Push 3");
+    assert_eq!(named(&Program::builtin()), "Push");
 }

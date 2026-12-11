@@ -203,9 +203,19 @@ fn run_user(
                 let rotation: Vec<&str> = after
                     .iter()
                     .filter(|t| t.in_rotation)
-                    .map(|t| t.origin_library_id.as_str())
+                    .map(|t| t.name.as_str())
                     .collect();
-                if rotation != plan.library_ids {
+                let names: Vec<&str> = plan
+                    .library_ids
+                    .iter()
+                    .filter_map(|id| {
+                        schlift_core::template_library::library()
+                            .iter()
+                            .find(|e| e.id == *id)
+                    })
+                    .map(|e| e.name.as_str())
+                    .collect();
+                if rotation != names {
                     violations.push(Violation {
                         user: username.clone(),
                         workout_id: String::new(),

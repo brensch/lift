@@ -10,22 +10,28 @@ import 'package:provider/provider.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/settings.pb.dart' show WeightUnit;
 import '../gen/workout/v1/workout.pb.dart';
+import '../logic/busy.dart';
 import '../logic/weight_units.dart';
 import '../providers/settings_provider.dart';
 import '../providers/workout_provider.dart';
+import '../services/app_logger.dart';
 import '../services/toast.dart';
 import '../theme/theme_spec.dart';
 import 'common/flat.dart';
 
-/// Opens [suggestion] as a page of its own over the current one.
-Future<void> openSuggestion(BuildContext context, Suggestion suggestion) {
+/// Opens [suggestion] as a page of its own over the current one: what
+/// it changes worked out first (on this phone, by the core), so the page
+/// opens whole.
+Future<void> openSuggestion(BuildContext context, Suggestion suggestion) async {
   final provider = context.read<WorkoutProvider>();
-  return Navigator.of(context).push<void>(
+  final shown = await Busy.during(provider.explainSuggestion(suggestion.id));
+  if (!context.mounted) return;
+  await Navigator.of(context).push<void>(
     MaterialPageRoute(
       settings: const RouteSettings(name: '/suggestion'),
       builder: (_) => ChangeNotifierProvider.value(
         value: provider,
-        child: SuggestionScreen(suggestion: suggestion),
+        child: SuggestionScreen(suggestion: suggestion, shown: shown),
       ),
     ),
   );
@@ -87,19 +93,24 @@ String _number(double v) =>
 class SuggestionScreen extends StatefulWidget {
   final Suggestion suggestion;
 
-  const SuggestionScreen({super.key, required this.suggestion});
+  /// What it changes, as read before opening; null if that failed, and
+  /// the page reads it itself.
+  final ExplainSuggestionResponse? shown;
+
+  const SuggestionScreen({super.key, required this.suggestion, this.shown});
 
   @override
   State<SuggestionScreen> createState() => _SuggestionScreenState();
 }
 
 class _SuggestionScreenState extends State<SuggestionScreen> {
-  ExplainSuggestionResponse? _shown;
+  late ExplainSuggestionResponse? _shown = widget.shown;
   bool _busy = false;
 
   @override
   void initState() {
     super.initState();
+    if (_shown != null) return;
     context
         .read<WorkoutProvider>()
         .explainSuggestion(widget.suggestion.id)
@@ -110,10 +121,20 @@ class _SuggestionScreenState extends State<SuggestionScreen> {
 
   Future<void> _answer(bool accept) async {
     setState(() => _busy = true);
-    final problem = await context.read<WorkoutProvider>().answerSuggestion(
-      widget.suggestion.id,
-      accept,
-    );
+    String? problem;
+    try {
+      problem = await context.read<WorkoutProvider>().answerSuggestion(
+        widget.suggestion.id,
+        accept,
+      );
+    } catch (e) {
+      // Said, never swallowed: the buttons come back to try again.
+      AppLogger.instance.warn('Suggestion', 'answer failed', {
+        'error': '$e',
+        'accept': accept,
+      });
+      problem = copy.suggestions.answerFailed.replaceAll('{error}', '$e');
+    }
     if (!mounted) return;
     setState(() => _busy = false);
     if (problem != null) {

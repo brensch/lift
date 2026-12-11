@@ -412,13 +412,8 @@ mod home_and_onboarding {
             .unwrap();
         let home = app.view().home();
         assert!(home.onboarded);
-        let ids: Vec<&str> = home
-            .templates
-            .iter()
-            .map(|t| t.origin_library_id.as_str())
-            .collect();
-        assert_eq!(ids, vec!["stronglifts_a", "butt_stuff"]);
-        assert_eq!(home.templates[0].name, "StrongLifts A");
+        let names: Vec<&str> = home.templates.iter().map(|t| t.name.as_str()).collect();
+        assert_eq!(names, vec!["StrongLifts A", "Butt Stuff"]);
         assert_eq!(home.template_plans.len(), 2, "each template previewed");
 
         // An unknown id is refused outright.
@@ -447,13 +442,14 @@ mod home_and_onboarding {
 
         let home = onboard(&mut app, WeightUnit::Lb);
         let before = home.templates.len();
-        assert!(home
-            .templates
-            .iter()
-            .all(|t| !t.origin_library_id.is_empty()));
 
         // Adding one new and one already present adds exactly one.
-        let already = home.templates[0].origin_library_id.clone();
+        let already = library
+            .iter()
+            .find(|e| e.name == home.templates[0].name)
+            .unwrap()
+            .id
+            .clone();
         app.call()
             .add_library_templates(AddLibraryTemplatesRequest {
                 library_ids: vec!["butt_stuff".into(), already.clone()],
@@ -463,12 +459,12 @@ mod home_and_onboarding {
         let home = app.view().home();
         assert_eq!(home.templates.len(), before + 1);
         let added = home.templates.last().unwrap();
-        assert_eq!(added.origin_library_id, "butt_stuff");
         assert_eq!(added.name, "Butt Stuff");
 
-        // A copy is the user's own: saved unchanged it records nothing;
-        // renamed it keeps where it came from, and the entry is not added
-        // again beside it.
+        // A copy is the user's own: saved unchanged it records nothing.
+        // A workout is the entry of its name, so the entry is not added
+        // again beside it; renamed, it is the user's own, and the entry
+        // can be added again.
         let events = app.log.len();
         app.call()
             .save_template(SaveTemplateRequest {
@@ -476,6 +472,13 @@ mod home_and_onboarding {
             })
             .unwrap();
         assert_eq!(app.log.len(), events, "nothing changed");
+        app.call()
+            .add_library_templates(AddLibraryTemplatesRequest {
+                library_ids: vec!["butt_stuff".into()],
+                ..Default::default()
+            })
+            .unwrap();
+        assert_eq!(app.log.len(), events, "it has one of that name");
         let mut mine = added.clone();
         mine.name = "Cake Day".into();
         app.call()
@@ -486,17 +489,42 @@ mod home_and_onboarding {
         let home = self::home(&mut app);
         let renamed = home.templates.iter().find(|t| t.id == added.id).unwrap();
         assert_eq!(renamed.name, "Cake Day");
-        assert_eq!(renamed.origin_library_id, "butt_stuff");
-        let events = app.log.len();
         app.call()
             .add_library_templates(AddLibraryTemplatesRequest {
                 library_ids: vec!["butt_stuff".into()],
                 ..Default::default()
             })
             .unwrap();
-        let home = app.view().home();
-        assert_eq!(home.templates.len(), before + 1, "no duplicate");
-        assert_eq!(app.log.len(), events, "nothing to record");
+        let home = self::home(&mut app);
+        assert_eq!(home.templates.len(), before + 2, "added beside Cake Day");
+
+        // Two workouts never share a name (case and spaces aside): saving
+        // one under another's is refused, and a new one too.
+        let mut clash = renamed.clone();
+        clash.name = " BUTT stuff ".into();
+        assert!(app
+            .call()
+            .save_template(SaveTemplateRequest {
+                template: Some(clash),
+            })
+            .is_err());
+        let mut fresh = renamed.clone();
+        fresh.id = String::new();
+        assert!(
+            app.call()
+                .save_template(SaveTemplateRequest {
+                    template: Some(fresh.clone()),
+                })
+                .is_err(),
+            "a copy needs a name of its own"
+        );
+        fresh.name = "Cake Day 2".into();
+        app.call()
+            .save_template(SaveTemplateRequest {
+                template: Some(fresh),
+            })
+            .unwrap();
+        assert_eq!(self::home(&mut app).templates.len(), before + 3);
 
         // Deletion of the copy leaves the library untouched.
         app.call()
@@ -550,7 +578,6 @@ mod home_and_onboarding {
             exercises: vec!["bench_press".into(), "overhead_press".into()],
             rotation: true,
             notes: String::new(),
-            from_library: String::new(),
             groups: vec![],
         }];
         let set = app
@@ -2144,10 +2171,15 @@ mod starting_weights {
 mod rotation {
     use super::*;
 
+    /// The workout of library entry `id`: the one of its name.
     fn by_library(home: &GetHomeResponse, id: &str) -> WorkoutTemplate {
+        let entry = schlift_core::template_library::library()
+            .iter()
+            .find(|e| e.id == id)
+            .unwrap();
         home.templates
             .iter()
-            .find(|t| t.origin_library_id == id)
+            .find(|t| t.name == entry.name)
             .cloned()
             .unwrap()
     }
@@ -2217,8 +2249,8 @@ mod rotation {
 
     /// A ready-made plan becomes the rotation in its order: the entries
     /// the user lacks are added, the old rotation moves to the reserves
-    /// (nothing is deleted), and the user's own copy of an entry is used
-    /// rather than a second one. The replay (App's drop) rebuilds it all.
+    /// (nothing is deleted), and the user's workout of an entry's name is
+    /// used, however changed, rather than a second one. The replay (App's drop) rebuilds it all.
     #[test]
     fn applying_a_plan_makes_it_the_main_plan() {
         let mut app = App::new();
@@ -2229,7 +2261,7 @@ mod rotation {
                 ..Default::default()
             })
             .unwrap();
-        // Pull, made the user's own: it stands for the entry.
+        // Pull, its lifts changed: by its name it stands for the entry.
         app.call()
             .add_library_templates(AddLibraryTemplatesRequest {
                 library_ids: vec!["pull".into()],
@@ -2237,7 +2269,7 @@ mod rotation {
             })
             .unwrap();
         let mut pull = by_library(&home(&mut app), "pull");
-        pull.name = "My Pull".into();
+        pull.exercises.truncate(1);
         app.call()
             .save_template(SaveTemplateRequest {
                 template: Some(pull.clone()),
@@ -2249,7 +2281,7 @@ mod rotation {
         assert_eq!(
             sections(&home),
             (
-                vec!["Push".into(), "My Pull".into(), "Legs".into()],
+                vec!["Push".into(), "Pull".into(), "Legs".into()],
                 vec![
                     "StrongLifts A".into(),
                     "StrongLifts B".into(),
@@ -2258,6 +2290,7 @@ mod rotation {
             ),
         );
         assert_eq!(home.templates.len(), before + 2, "push and legs added");
+        assert_eq!(by_library(&home, "pull").exercises, pull.exercises);
         assert_eq!(home.current_plan_id, "push_pull_legs");
         for had in ["push", "pull", "legs", "arms"] {
             assert!(
@@ -2285,12 +2318,7 @@ mod rotation {
             sections(&home),
             (
                 vec!["StrongLifts A".into(), "StrongLifts B".into()],
-                vec![
-                    "Push".into(),
-                    "My Pull".into(),
-                    "Legs".into(),
-                    "Arms".into()
-                ],
+                vec!["Push".into(), "Pull".into(), "Legs".into(), "Arms".into()],
             ),
         );
     }
@@ -2336,7 +2364,6 @@ mod rotation {
             .template
             .unwrap();
         assert!(saved.in_rotation, "{saved:?}");
-        assert_eq!(saved.origin_library_id, "full_body");
         assert_eq!(app.log.len(), events + 1);
         let after = by_library(&home(&mut app), "full_body");
         assert!(after.in_rotation);
@@ -2374,23 +2401,12 @@ mod rotation {
         assert!(!by_library(&after, "arms").in_rotation);
     }
 
-    /// A copy keeps where it came from when edited, and the entry is
-    /// never added again beside it, into the rotation or not.
+    /// A copy renamed is the user's own: the entry can be added again
+    /// beside it. One of the entry's name is the entry, never added twice.
     #[test]
-    fn an_edited_copy_is_not_offered_again() {
+    fn a_renamed_copy_is_the_users_own() {
         let mut app = App::new();
         let onboarded = onboard(&mut app, WeightUnit::Lb);
-        let mut edited = by_library(&onboarded, "stronglifts_b");
-        edited.name = "Legs, mine".into();
-        let saved = app
-            .call()
-            .save_template(SaveTemplateRequest {
-                template: Some(edited),
-            })
-            .unwrap()
-            .template
-            .unwrap();
-        assert_eq!(saved.origin_library_id, "stronglifts_b");
         let events = app.log.len();
         app.call()
             .add_library_templates(AddLibraryTemplatesRequest {
@@ -2398,9 +2414,23 @@ mod rotation {
                 in_rotation: true,
             })
             .unwrap();
+        assert_eq!(app.log.len(), events, "it has StrongLifts B");
+        let mut edited = by_library(&onboarded, "stronglifts_b");
+        edited.name = "Legs, mine".into();
+        app.call()
+            .save_template(SaveTemplateRequest {
+                template: Some(edited),
+            })
+            .unwrap();
+        app.call()
+            .add_library_templates(AddLibraryTemplatesRequest {
+                library_ids: vec!["stronglifts_b".into()],
+                in_rotation: true,
+            })
+            .unwrap();
         let after = app.view().home();
-        assert_eq!(after.templates.len(), onboarded.templates.len());
-        assert_eq!(app.log.len(), events);
+        assert_eq!(after.templates.len(), onboarded.templates.len() + 1);
+        assert!(by_library(&after, "stronglifts_b").in_rotation);
     }
 
     /// Home's rotation check names what each reserve and each library
@@ -3858,6 +3888,7 @@ mod programs {
             tempo: String::new(),
             scheme: None,
             unsorted: false,
+            also_called: Vec::new(),
         }
     }
 
@@ -3975,7 +4006,6 @@ mod programs {
             exercises: vec!["zercher_squat".into(), "pull_up".into()],
             rotation: true,
             notes: String::new(),
-            from_library: String::new(),
             groups: Vec::new(),
         });
         assert_eq!(
@@ -4560,7 +4590,6 @@ mod set_types {
             exercises: vec!["bench_press".into(), "barbell_row".into()],
             rotation: true,
             notes: String::new(),
-            from_library: String::new(),
             groups: vec![GroupDef {
                 exercises: vec!["bench_press".into(), "barbell_row".into()],
                 rest_seconds: Some(90),

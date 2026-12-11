@@ -320,6 +320,17 @@ fn check_exercises(p: &Program, c: &mut Checker) {
         if e.description.chars().count() > 500 {
             c.err(format!("{at}.description"), "at most 500 characters");
         }
+        if e.also_called.len() > crate::import::MAX_ALSO_CALLED {
+            c.err(
+                format!("{at}.also_called"),
+                format!("at most {}", crate::import::MAX_ALSO_CALLED),
+            );
+        }
+        for (j, name) in e.also_called.iter().enumerate() {
+            if name.trim().is_empty() || name.chars().count() > 60 {
+                c.err(format!("{at}.also_called[{j}]"), "1 to 60 characters");
+            }
+        }
         if e.form.chars().count() > 500 {
             c.err(format!("{at}.form"), "at most 500 characters");
         }
@@ -528,6 +539,7 @@ fn check_workouts(p: &Program, c: &mut Checker) {
         c.err("workouts", format!("more than {MAX_WORKOUTS}"));
     }
     let mut ids = BTreeSet::new();
+    let mut names = BTreeSet::new();
     for (i, w) in p.workouts.iter().enumerate() {
         let at = format!("workouts[{i}]");
         if w.id.is_empty() || w.id.len() > 64 || w.id.chars().any(char::is_whitespace) {
@@ -538,6 +550,16 @@ fn check_workouts(p: &Program, c: &mut Checker) {
         }
         if w.name.trim().is_empty() || w.name.chars().count() > 60 {
             c.err(format!("{at}.name"), "1 to 60 characters");
+        }
+        let name = w.name.trim().to_lowercase();
+        if !name.is_empty() && !names.insert(name) {
+            c.err(
+                format!("{at}.name"),
+                format!(
+                    "{:?} is another workout's name: each has its own",
+                    w.name.trim()
+                ),
+            );
         }
         if w.exercises.is_empty() {
             c.err(format!("{at}.exercises"), "a workout needs an exercise");

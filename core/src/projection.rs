@@ -107,7 +107,6 @@ CREATE TABLE IF NOT EXISTS workout_templates (
     position INTEGER NOT NULL,
     exercises TEXT NOT NULL,
     in_rotation INTEGER NOT NULL DEFAULT 0,
-    from_library TEXT NOT NULL DEFAULT '',
     notes TEXT NOT NULL DEFAULT ''
 );
 
@@ -315,8 +314,8 @@ pub fn account_export_statements(user_id: &str, account: &Account) -> Vec<Statem
     for (n, t) in program.workouts.iter().enumerate() {
         out.push(statement(
             "INSERT INTO workout_templates (id, user_id, name, position, exercises,
-             in_rotation, from_library, notes)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+             in_rotation, notes)
+             VALUES (?, ?, ?, ?, ?, ?, ?)",
             vec![
                 t.id.as_str().into(),
                 user_id.into(),
@@ -324,7 +323,6 @@ pub fn account_export_statements(user_id: &str, account: &Account) -> Vec<Statem
                 (n as i64).into(),
                 t.exercises.join(",").into(),
                 t.rotation.into(),
-                t.from_library.as_str().into(),
                 t.notes.as_str().into(),
             ],
         ));

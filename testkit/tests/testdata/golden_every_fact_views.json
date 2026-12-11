@@ -44,7 +44,6 @@
         "lateral_raise",
         "skull_crusher"
       ],
-      "from_library": "push",
       "id": "38b4e1ae-5911-5389-bc17-edf0bf9b0226",
       "name": "Push",
       "notes": "",
@@ -56,7 +55,6 @@
         "overhead_press",
         "deadlift"
       ],
-      "from_library": "stronglifts_b",
       "id": "a1c803a1-76c3-5626-a408-75859d8809e9",
       "name": "StrongLifts B",
       "notes": "",
@@ -68,7 +66,6 @@
         "barbell_row",
         "bench_press"
       ],
-      "from_library": "stronglifts_a",
       "groups": [
         {
           "exercises": [
@@ -91,7 +88,6 @@
         "calf_raise",
         "crunch"
       ],
-      "from_library": "lower",
       "id": "7c543b94-ea4b-57bb-9f10-c352a7b12eb0",
       "name": "Lower",
       "notes": "",
@@ -105,7 +101,6 @@
         "chin_up",
         "skull_crusher"
       ],
-      "from_library": "upper",
       "id": "3a8baae7-9e9a-5846-a25c-6693be36684c",
       "name": "Upper",
       "notes": "",
@@ -116,7 +111,6 @@
         "barbell_curl",
         "skull_crusher"
       ],
-      "from_library": "",
       "id": "sam_arms",
       "name": "Sam's arms",
       "notes": "",
@@ -126,6 +120,7 @@
   "views": {
     "home": {
       "addable_library_ids": [
+        "stronglifts_a",
         "big_three",
         "full_body",
         "pull",
@@ -2132,6 +2127,14 @@
             "template_id": "3a8baae7-9e9a-5846-a25c-6693be36684c"
           },
           {
+            "library_id": "stronglifts_a",
+            "muscle_keys": [
+              "back",
+              "quads",
+              "glutes"
+            ]
+          },
+          {
             "library_id": "big_three",
             "muscle_keys": [
               "back",
@@ -3252,8 +3255,7 @@
           ],
           "id": "38b4e1ae-5911-5389-bc17-edf0bf9b0226",
           "in_rotation": true,
-          "name": "Push",
-          "origin_library_id": "push"
+          "name": "Push"
         },
         {
           "exercises": [
@@ -3262,8 +3264,7 @@
             "deadlift"
           ],
           "id": "a1c803a1-76c3-5626-a408-75859d8809e9",
-          "name": "StrongLifts B",
-          "origin_library_id": "stronglifts_b"
+          "name": "StrongLifts B"
         },
         {
           "exercises": [
@@ -3272,8 +3273,7 @@
             "bench_press"
           ],
           "id": "0c04a304-89b9-5463-88bf-7d307e8019f5",
-          "name": "StrongLifts A (mine)",
-          "origin_library_id": "stronglifts_a"
+          "name": "StrongLifts A (mine)"
         },
         {
           "exercises": [
@@ -3284,8 +3284,7 @@
             "crunch"
           ],
           "id": "7c543b94-ea4b-57bb-9f10-c352a7b12eb0",
-          "name": "Lower",
-          "origin_library_id": "lower"
+          "name": "Lower"
         },
         {
           "exercises": [
@@ -3296,8 +3295,7 @@
             "skull_crusher"
           ],
           "id": "3a8baae7-9e9a-5846-a25c-6693be36684c",
-          "name": "Upper",
-          "origin_library_id": "upper"
+          "name": "Upper"
         },
         {
           "exercises": [
@@ -3336,6 +3334,62 @@
         },
         {
           "due_at_ms": 1791036800000,
+          "template_id": "38b4e1ae-5911-5389-bc17-edf0bf9b0226"
+        },
+        {
+          "due_at_ms": 1791209600000,
+          "template_id": "sam_arms"
+        },
+        {
+          "due_at_ms": 1791382400000,
+          "template_id": "38b4e1ae-5911-5389-bc17-edf0bf9b0226"
+        },
+        {
+          "due_at_ms": 1791555200000,
+          "template_id": "sam_arms"
+        },
+        {
+          "due_at_ms": 1791728000000,
+          "template_id": "38b4e1ae-5911-5389-bc17-edf0bf9b0226"
+        },
+        {
+          "due_at_ms": 1791900800000,
+          "template_id": "sam_arms"
+        },
+        {
+          "due_at_ms": 1792073600000,
+          "template_id": "38b4e1ae-5911-5389-bc17-edf0bf9b0226"
+        },
+        {
+          "due_at_ms": 1792246400000,
+          "template_id": "sam_arms"
+        },
+        {
+          "due_at_ms": 1792419200000,
+          "template_id": "38b4e1ae-5911-5389-bc17-edf0bf9b0226"
+        },
+        {
+          "due_at_ms": 1792592000000,
+          "template_id": "sam_arms"
+        },
+        {
+          "due_at_ms": 1792764800000,
+          "template_id": "38b4e1ae-5911-5389-bc17-edf0bf9b0226"
+        },
+        {
+          "due_at_ms": 1792937600000,
+          "template_id": "sam_arms"
+        },
+        {
+          "due_at_ms": 1793110400000,
+          "template_id": "38b4e1ae-5911-5389-bc17-edf0bf9b0226"
+        },
+        {
+          "due_at_ms": 1793283200000,
+          "template_id": "sam_arms"
+        },
+        {
+          "due_at_ms": 1793456000000,
           "template_id": "38b4e1ae-5911-5389-bc17-edf0bf9b0226"
         }
       ],

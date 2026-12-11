@@ -824,7 +824,11 @@ impl<'a> Runner<'a> {
                     .program
                     .workouts
                     .iter()
-                    .find(|t| t.from_library == library_id)
+                    .find(|t| {
+                        schlift_core::template_library::library()
+                            .iter()
+                            .any(|e| e.id == library_id && e.name == t.name)
+                    })
                     .expect("onboarding copied it"),
             );
             t.exercises = lifts.iter().map(|e| e.to_string()).collect();

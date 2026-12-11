@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:grpc/grpc.dart' show GrpcError, StatusCode;
 import '../services/toast.dart';
@@ -14,7 +14,6 @@ import '../services/account_sync.dart';
 import '../services/app_logger.dart';
 import '../services/error_modal_service.dart';
 import '../services/multiplayer_service.dart';
-import '../theme/schlift_spec.dart';
 import '../logic/clock.dart';
 
 /// The caller's multiplayer session and the requests to join them.
@@ -112,17 +111,32 @@ class MultiplayerProvider extends ChangeNotifier {
     if (refresh != _refreshes || _disposed) return;
     final id = session.sessionId.isEmpty ? null : session.sessionId;
     if (id == _sessionId && listEquals(participants, _participants)) return;
+    final joined = !setEquals(
+      _memberIds(participants),
+      _memberIds(_participants),
+    );
     _sessionId = id;
     _participants = participants;
     notifyListeners();
+    // Someone new trained with you is a gym bro now: fetch them.
+    if (joined) unawaited(loadTrainingPartners());
   }
+
+  static Set<String> _memberIds(List<ParticipantStatus> participants) => {
+    for (final p in participants) p.user.id,
+  };
 
   void _clearSession() {
     _refreshes++;
     if (_sessionId == null && _participants.isEmpty) return;
+    final had = _participants.isNotEmpty;
     _sessionId = null;
     _participants = const [];
-    if (!_disposed) notifyListeners();
+    if (_disposed) return;
+    notifyListeners();
+    // Those you trained with come back to the gym bros: fetched again, in
+    // case they are new.
+    if (had) unawaited(loadTrainingPartners());
   }
 
   /// Load the caller's training-partner history (people they've trained with),
@@ -353,11 +367,7 @@ class MultiplayerProvider extends ChangeNotifier {
     try {
       await _service.joinViaInvite(token);
       _syncEnabled = true;
-      showToast(
-        msg: copy.invite.joined,
-        backgroundColor: schliftSpec.success,
-        textColor: schliftSpec.onPrimary,
-      );
+      // The session fills in where they are: nothing to toast.
       return null;
     } catch (e) {
       AppLogger.instance.error('Multiplayer', 'joinViaInvite failed', {

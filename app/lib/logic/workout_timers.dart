@@ -2,7 +2,7 @@
 /// under every screen. They run from the time they were started, so they
 /// keep going wherever you are and read right whenever they are looked at;
 /// a timer rings (the rest-over sound, and a buzz) when it runs out,
-/// wherever you are in the app. Only on this phone, for as long as the app
+/// wherever you are in the app, and the phone shows a notification for it. Only on this phone, for as long as the app
 /// is open, and only for the workout they were added in: they are not the
 /// workout's.
 library;
@@ -62,6 +62,15 @@ class WorkoutTimers extends ChangeNotifier {
   /// Rings when a timer runs out; the Time page sets it.
   Future<void> Function()? ring;
 
+  /// The phone's notification for a timer running out. Shown the moment
+  /// it does ([notifyNow]); and, in case the app is closed by then, booked
+  /// with the phone for that moment when it starts ([notifyAt]), the same
+  /// notification, so never both. Taken back ([unnotify]) when it stops,
+  /// resets or goes. The Time page sets them.
+  void Function(WorkoutTimer w, DateTime at)? notifyAt;
+  void Function(WorkoutTimer w)? notifyNow;
+  void Function(WorkoutTimer w)? unnotify;
+
   final _all = <WorkoutTimer>[];
 
   /// Told only when one is added or removed, not on every second: what
@@ -111,23 +120,21 @@ class WorkoutTimers extends ChangeNotifier {
   /// over the keyboard to show it.
   final editing = ValueNotifier<int?>(null);
 
-  /// A stopwatch for [workoutId], running from now. Those of other
-  /// workouts are let go.
-  WorkoutTimer addStopwatch(String workoutId) =>
-      _add(workoutId, null, start: true);
+  /// A stopwatch for [workoutId], stopped at nothing: its play starts it.
+  /// Those of other workouts are let go.
+  WorkoutTimer addStopwatch(String workoutId) => _add(workoutId, null);
 
   /// A timer of [length] for [workoutId], stopped: its pencil changes how
   /// long, its play starts it.
   WorkoutTimer addTimer(String workoutId, Duration length) =>
-      _add(workoutId, length, start: false);
+      _add(workoutId, length);
 
-  WorkoutTimer _add(String workoutId, Duration? length, {required bool start}) {
+  WorkoutTimer _add(String workoutId, Duration? length) {
     for (final w in _all.where((w) => w.workoutId != workoutId).toList()) {
       _drop(w);
     }
     final w = WorkoutTimer._(_nextId++, workoutId, length);
     _all.add(w);
-    if (start) _start(w, Clock.now());
     notifyListeners();
     roster.value++;
     return w;
@@ -141,6 +148,7 @@ class WorkoutTimers extends ChangeNotifier {
       w._from = null;
       w._ringer?.cancel();
       w._ringer = null;
+      unnotify?.call(w);
     } else {
       if (w.ranOut(now)) w._before = Duration.zero;
       _start(w, now);
@@ -152,6 +160,7 @@ class WorkoutTimers extends ChangeNotifier {
   void reset(WorkoutTimer w) {
     w._ringer?.cancel();
     w._ringer = null;
+    unnotify?.call(w);
     w._from = null;
     w._before = Duration.zero;
     notifyListeners();
@@ -173,13 +182,16 @@ class WorkoutTimers extends ChangeNotifier {
 
   void _drop(WorkoutTimer w) {
     w._ringer?.cancel();
+    unnotify?.call(w);
     _all.remove(w);
   }
 
   void _start(WorkoutTimer w, DateTime now) {
     w._from = now;
     if (w.length != null) {
-      w._ringer = Timer(w.at(now), () => _ranOut(w));
+      final left = w.at(now);
+      w._ringer = Timer(left, () => _ranOut(w));
+      notifyAt?.call(w, now.add(left));
     }
   }
 
@@ -189,6 +201,7 @@ class WorkoutTimers extends ChangeNotifier {
     w._from = null;
     w._ringer = null;
     notifyListeners();
+    notifyNow?.call(w);
     unawaited(HapticFeedback.heavyImpact());
     final ring = this.ring;
     if (ring != null) unawaited(ring());

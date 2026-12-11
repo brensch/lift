@@ -1,8 +1,8 @@
-/// Schedule: why Home suggests the workout it does, a calendar of the
-/// workouts done and those to come (as the program projects them, each as
-/// if the one before were done when due), and the muscles' week (sets and
-/// recovery) it's picked by. Opened from the arrow on Home's Next workout,
-/// with the history read first; the rest is Home's, already loaded.
+/// Schedule: a calendar of the workouts done and those to come (as the
+/// program projects them, each as if the one before were done when due).
+/// Opened from the fortnight on Home, with the history read first; the
+/// rest is Home's, already loaded. Why the next workout is its own page
+/// (`next_workout_screen.dart`), the muscles theirs (`muscle_map_screen`).
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -10,40 +10,20 @@ import 'package:provider/provider.dart';
 
 import '../gen/copy.dart';
 import '../gen/workout/v1/workout.pb.dart';
-import '../logic/busy.dart';
-import '../logic/rotation_text.dart';
 import '../providers/workout_provider.dart';
 import '../services/workout_service.dart';
-import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
 import '../widgets/schedule_calendar.dart';
 import 'completed_workout_screen.dart' show openPastWorkout;
-import 'home/home_screen.dart' show VolumeCard;
-import 'program/muscles_screen.dart' show editMuscles;
+import 'open_loaded.dart';
 import '../logic/clock.dart';
 
-/// Open Schedule over Home, the history read first: whole on its first
-/// frame. If it can't be read the calendar has only what's coming.
-Future<void> openSchedule(BuildContext context) async {
-  final wp = context.read<WorkoutProvider>();
-  final service = context.read<WorkoutServiceWrapper>();
-  var history = const <WorkoutWithSummary>[];
-  try {
-    history = await Busy.during(service.listWorkoutSummaries());
-  } catch (e) {
-    debugPrint('Reading history for Schedule failed: $e');
-  }
-  if (!context.mounted) return;
-  await Navigator.of(context, rootNavigator: true).push(
-    MaterialPageRoute<void>(
-      settings: const RouteSettings(name: '/schedule'),
-      builder: (_) => ChangeNotifierProvider.value(
-        value: wp,
-        child: ScheduleScreen(history: history),
-      ),
-    ),
-  );
-}
+/// Open Schedule loaded ([openLoaded]): the history read first.
+Future<void> openSchedule(BuildContext context) => openLoaded(
+  context,
+  '/schedule',
+  context.read<WorkoutServiceWrapper>().listWorkoutSummaries,
+);
 
 class ScheduleScreen extends StatelessWidget {
   /// The finished workouts, newest first.
@@ -81,7 +61,6 @@ class ScheduleScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.tokens;
     final n = copy.next;
     final home = context.watch<WorkoutProvider>().home;
     final names = <String, String>{
@@ -89,10 +68,6 @@ class ScheduleScreen extends StatelessWidget {
         w.id: w.name,
     };
     final now = Clock.now();
-    final suggested = names[home?.suggestedTemplateId] ?? '';
-    final why = home != null && home.hasSuggestionReason()
-        ? suggestionLine(home.suggestionReason)
-        : '';
     final upcoming = home?.upcoming ?? const <UpcomingWorkout>[];
     final days = _days(history, upcoming, names, now);
     // From the month of the first workout done to the last one coming's,
@@ -113,16 +88,10 @@ class ScheduleScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.only(top: 1, bottom: 24),
         children: [
-          if (suggested.isNotEmpty && why.isNotEmpty)
-            FlatSection(
-              label: n.whyHeading.replaceAll('{workout}', suggested),
-              child: Text(
-                why,
-                style: TextStyle(fontSize: t.size.body, color: t.text),
-              ),
-            ),
+          // No heading: the page is the calendar.
           FlatSection(
-            label: n.calendarHeading,
+            // Edge to edge: the weeks' lines run the full width.
+            flush: true,
             child: ScheduleCalendar(
               days: days,
               first: first,
@@ -131,16 +100,6 @@ class ScheduleScreen extends StatelessWidget {
               onOpen: (id) => openPastWorkout(context, id),
             ),
           ),
-          if (home != null)
-            FlatSection(
-              label: n.musclesHeading,
-              onEdit: () => editMuscles(context),
-              child: VolumeCard(
-                volume: home.volume,
-                recovery: home.recovery,
-                boxed: false,
-              ),
-            ),
         ],
       ),
     );

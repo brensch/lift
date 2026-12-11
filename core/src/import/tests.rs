@@ -195,9 +195,15 @@ fn stronglifts_names() {
     ] {
         assert_eq!(m(name).as_deref(), Some(key), "{name}");
     }
-    // A name's own s stays: still the press, not a "pres".
-    assert_eq!(singular("Biceps Curls (Dumbbell)"), "Bicep Curl (Dumbbell)");
-    assert_eq!(singular("Overhead Press"), "Overhead Press");
+    // A name's own s stays: still the press, not a "pres"; "presses",
+    // "crunches" and "flies" are one each.
+    assert_eq!(
+        said("Biceps Curls (Dumbbell)"),
+        said("bicep curl (dumbbell)")
+    );
+    assert_eq!(said("Overhead Presses"), said("overhead press"));
+    assert_eq!(said("Crunches"), said("crunch"));
+    assert_eq!(said("Flies"), said("fly"));
 }
 
 /// Each app's export is read by its own format and no other's, and no
@@ -572,6 +578,13 @@ fn an_imported_lift_sorted_into_another() {
     assert_eq!(done.workouts, 1);
     for account in [&account, &fold(&events)] {
         assert!(!account.program.knows(&key));
+        // It remembers the import's name: the next import of it is it.
+        let press = account.program.exercise("overhead_press").unwrap();
+        assert_eq!(press.also_called, ["Landmine Press"]);
+        assert_eq!(
+            match_exercise(&account.program, "landmine press", LiftMeasure::Reps).as_deref(),
+            Some("overhead_press")
+        );
         assert_eq!(account.workouts.len(), before);
         let push = &account.workouts[0];
         assert_eq!(push.workout.name, "Push, heavy");
@@ -727,4 +740,101 @@ fn imported_sets_rest_between_them() {
     let first = w.completed_sets[0].started_at_ms;
     let end = w.workout.as_ref().unwrap().ended_at_ms;
     assert_eq!(summary.lifting_ms + summary.resting_ms, end - first);
+}
+
+/// Names people type in Strong for the built-in lifts, from a real export:
+/// the equipment among the words and written apart ("dumb bells"), words
+/// in any order, position words the lift's name leaves out, a letter off.
+/// And what is none of them, or could be two, stays a lift of its own to
+/// sort rather than a guess: equipment that loads another way, a position
+/// that contradicts, help (assisted), a name several lifts fit.
+#[test]
+fn names_people_type() {
+    let p = Program::builtin();
+    let m = |name: &str| match_exercise(&p, name, LiftMeasure::Reps);
+    for (name, key) in [
+        ("Incline press dumb bells", "incline_dumbbell_press"),
+        ("Incline Bench Press (Dumbbell)", "incline_dumbbell_press"),
+        ("incline DB press", "incline_dumbbell_press"),
+        ("Press, incline, dumbbells", "incline_dumbbell_press"),
+        ("Incline Dumbell Press", "incline_dumbbell_press"),
+        ("Inclne Dumbbell Press", "incline_dumbbell_press"),
+        ("Dumb bell row", "dumbbell_row"),
+        ("Bent Over One Arm Row (Dumbbell)", "dumbbell_row"),
+        ("Seated Leg Press (Machine)", "leg_press"),
+        ("Seated Calf Raise (Plate Loaded)", "seated_calf_raise"),
+        ("Standing Calf Raises", "calf_raise"),
+        ("Strict Military Press (Barbell)", "overhead_press"),
+        ("OHP", "overhead_press"),
+        ("RDL", "romanian_deadlift"),
+        ("Skull Crushers (EZ Bar)", "skull_crusher"),
+        ("Triceps Extension", "overhead_tricep_extension"),
+        ("Pull-Ups", "pull_up"),
+        ("Chest Flyes (Cable)", "cable_fly"),
+        ("Crunches", "crunch"),
+        ("Bench Press", "bench_press"),
+    ] {
+        assert_eq!(m(name).as_deref(), Some(key), "{name}");
+    }
+    for name in [
+        "Standing Calf Raise (Machine)",
+        "Lat Pulldown (Machine)",
+        "Squat (Dumbbell)",
+        "Chin Up (Assisted)",
+        "Chest Fly",
+        "Curl",
+        "Row",
+        "Rotator cuff dumb Bell",
+        "Decline Bench Press (Barbell)",
+        "prayo",
+        "21",
+    ] {
+        assert_eq!(m(name), None, "{name}");
+    }
+}
+
+/// A lift picked in the preview for a name the import gave another (or
+/// none) remembers the name, in the program the import records; one it
+/// matched anyway learns nothing.
+#[test]
+fn a_lift_picked_for_a_name_remembers_it() {
+    let mut account = Account::default();
+    let preview = call(&mut account, 0)
+        .view()
+        .preview_import(PreviewImportRequest {
+            csv: STRONG.into(),
+            unit: WeightUnit::Lb as i32,
+            utc_offset_seconds: 0,
+            unit_chosen: false,
+        })
+        .unwrap();
+    let mut chosen: HashMap<String, String> = preview
+        .exercises
+        .iter()
+        .filter(|e| !e.exercise.is_empty())
+        .map(|e| (e.name.clone(), e.exercise.clone()))
+        .collect();
+    chosen.insert("Landmine Press".into(), "overhead_press".into());
+    let mut c = call(&mut account, 1);
+    c.import_file(ImportFileRequest {
+        csv: STRONG.into(),
+        unit: WeightUnit::Lb as i32,
+        utc_offset_seconds: 0,
+        unit_chosen: false,
+        exercises: chosen,
+        new_exercises: Vec::new(),
+    })
+    .unwrap();
+    let events = std::mem::take(&mut c.events);
+    drop(c);
+    for account in [&account, &fold(&events)] {
+        let press = account.program.exercise("overhead_press").unwrap();
+        assert_eq!(press.also_called, ["Landmine Press"]);
+        assert!(account
+            .program
+            .exercise("squat")
+            .unwrap()
+            .also_called
+            .is_empty());
+    }
 }

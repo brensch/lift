@@ -39,7 +39,7 @@ Every training rule is one JSON document the account holds, its
 |---|---|
 | `muscles` | The muscles the program counts, by `key`: name, short name, region, whether Home tracks it, its own `recovery_hours` and weekly `target` band (else the defaults in `recovery` and `volume`) |
 | `exercises` | Each lift by its `key` (`squat`, `bench_press`, or one the program adds): names, equipment (one of five kinds), `weights` (what one working set counts for each muscle it trains, by the muscle's key: 1 a whole set, 0.5 half), class, optionally its own progression, a description |
-| `workouts` | The templates, in the user's order: `id`, name, exercise keys, `rotation` (in the rotation or a reserve), notes, `from_library` |
+| `workouts` | The templates, in the user's order: `id`, name, exercise keys, `rotation` (in the rotation or a reserve), notes |
 | `classes` | Per class: rep range, rest, warmups, the progression its lifts follow |
 | `progressions` | Named rules, each of a kind (below) |
 | `estimate`, `time_off`, `sets`, `costs`, `warmups`, `calibration`, `volume`, `recovery`, `rotation_check`, `end_of_exercise_rest_seconds`, `equipment` | Every number the planner reads: the Epley divisor and reserve, the time-off cuts, the sets per lift and the time costs, the warmup ladder, the ramp, the default weekly band, the default recovery window, the rotation check, steps, openers, bar and plates |

@@ -527,7 +527,11 @@ async fn seed_one(db: &ServerDb, spec: &AccountSpec, in_session: Option<&str>) -
             .program
             .workouts
             .iter()
-            .find(|w| w.from_library == live.workout)
+            .find(|w| {
+                schlift_core::template_library::library()
+                    .iter()
+                    .any(|e| e.id == live.workout && e.name == w.name)
+            })
             .map(|w| w.id.clone())
             .unwrap_or_else(|| {
                 panic!(

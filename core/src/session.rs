@@ -195,4 +195,16 @@ mod tests {
         let idle = NOW + SHOWN_FOR_MS + 1;
         assert_eq!(partner_status(&[], NOW, 0, idle), None);
     }
+
+    /// A partner who joins with a workout they started hours ago, and
+    /// left idle, is on show in it: joining is being there.
+    #[test]
+    fn a_partner_joins_with_an_old_workout_under_way() {
+        let (_, id, events) = training(WeightUnit::Lb);
+        let joined = NOW + 5 * 3_600_000;
+        let seen = partner_status(&shared(&events), joined, 0, joined + 60_000).unwrap();
+        assert_eq!(seen.active_workout_id, id);
+        assert_eq!(seen.active_workout.unwrap().ended_at_ms, 0);
+        assert!(seen.next_up_set.is_some());
+    }
 }

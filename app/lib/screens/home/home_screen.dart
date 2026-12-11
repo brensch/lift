@@ -24,6 +24,7 @@ import '../../gen/workout/v1/workout.pb.dart';
 import '../../logic/exercises.dart';
 import '../../logic/plan_text.dart';
 import '../../logic/rotation_text.dart';
+import '../../providers/multiplayer_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
@@ -39,8 +40,12 @@ import 'template_editor.dart';
 import 'template_library_sheet.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/next_workout.dart';
+import '../muscle_map_screen.dart';
+import '../next_lift_screen.dart';
+import '../../widgets/lift_guide.dart';
+import '../../widgets/user_square.dart';
+import '../next_workout_screen.dart';
 import '../schedule_screen.dart';
-import '../../widgets/template_row.dart';
 import '../../theme/app_icons.dart';
 import '../../logic/clock.dart';
 
@@ -144,15 +149,30 @@ class _HomeScreenState extends State<HomeScreen> {
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // The app's handle, as the end-workout sheet's.
               AppTheme.sheetHandle(context, gap: 0),
-              FlatSection(
-                label: copy.library.reservesHeading,
-                onEdit: () {
-                  Navigator.pop(sheet);
-                  _editTemplates();
-                },
+              // Titled as the app's other sheets are, the pencil (to
+              // manage them) beside it.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 4, 8),
+                child: Row(
+                  children: [
+                    Expanded(child: PageTitle(copy.library.reservesHeading)),
+                    IconButton(
+                      tooltip: copy.library.sheetTitle,
+                      onPressed: () {
+                        Navigator.pop(sheet);
+                        _editTemplates();
+                      },
+                      icon: const Icon(AppIcons.edit),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                 child: Wrap(
                   spacing: 6,
                   runSpacing: 6,
@@ -261,6 +281,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     for (final at in home.recentStartedAtMs) at.toInt(),
                   ],
                   onOpen: () => openSchedule(context),
+                  onOpenBody: () => openMuscleMap(context),
+                  onOpenWhy: suggested == null
+                      ? null
+                      : () => openNextWorkout(context, suggested),
+                  volume: home.volume,
+                  recovery: home.recovery,
                   laterDueAtMs: [
                     for (final u in home.upcoming.skip(1)) u.dueAtMs.toInt(),
                   ],
@@ -273,33 +299,22 @@ class _HomeScreenState extends State<HomeScreen> {
                 suggested: [
                   for (final suggestion
                       in context.watch<WorkoutProvider>().pendingSuggestions)
-                    _ChipShell(
-                      selected: false,
+                    _SuggestionRow(
+                      // A gym bro's (or their assistant's): them, by
+                      // name, and their square; else as it came.
+                      user: context
+                          .watch<MultiplayerProvider>()
+                          .trainingPartners
+                          .where(
+                            (p) => 'person:${p.user.id}' == suggestion.from,
+                          )
+                          .map((p) => p.user)
+                          .firstOrNull,
+                      from: suggestion.fromName,
+                      title: suggestion.title,
                       onTap: () => openSuggestion(context, suggestion),
-                      children: [
-                        Icon(
-                          AppIcons.multiplayer,
-                          size: 14,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            copy.suggestions.chip
-                                .replaceAll('{title}', suggestion.title)
-                                .replaceAll('{name}', suggestion.fromName),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: context.tokens.size.body,
-                              fontWeight: context.tokens.weight.heavy,
-                            ),
-                          ),
-                        ),
-                      ],
                     ),
                 ],
-                onEdit: _editTemplates,
                 rotation: [
                   for (final template in templates)
                     if (template.inRotation) chip(template),
@@ -392,17 +407,13 @@ class _TemplateChips extends StatelessWidget {
   /// The chip that opens the saved workouts, after the rotation's.
   final Widget other;
 
-  /// What others suggested, waiting: a section of its own above the
-  /// rotation, only while there's any.
+  /// What others suggested, waiting: a row each, a section of their own
+  /// above the rotation, only while there's any.
   final List<Widget> suggested;
-
-  /// The rotation's pencil: the workouts, to manage.
-  final VoidCallback onEdit;
 
   const _TemplateChips({
     required this.rotation,
     required this.other,
-    required this.onEdit,
     this.suggested = const [],
   });
 
@@ -415,11 +426,28 @@ class _TemplateChips extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // No heading band: each row says what it is, a line under each,
+        // and under the last the section's.
         if (suggested.isNotEmpty)
-          FlatSection(label: copy.suggestions.heading, child: wrap(suggested)),
+          FlatSection(
+            flush: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, row) in suggested.indexed)
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: i == suggested.length - 1
+                          ? null
+                          : Border(bottom: BorderSide(color: t.hairline)),
+                    ),
+                    child: row,
+                  ),
+              ],
+            ),
+          ),
+        // No heading: the chips say it. More's sheet edits them.
         FlatSection(
-          label: l.rotationHeading,
-          onEdit: onEdit,
           child: rotation.isEmpty
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -518,6 +546,84 @@ class _StartButton extends StatelessWidget {
 
 /// The shell every Home chip shares: tinted and framed in the primary
 /// colour when [selected].
+/// A suggestion waiting on Home, one line: "Suggestion from [🍑] Sam:
+/// Push", the square theirs (when they're a gym bro). Tapped, the
+/// suggestion, to accept or decline.
+class _SuggestionRow extends StatelessWidget {
+  final String from;
+  final User? user;
+  final String title;
+  final VoidCallback onTap;
+
+  const _SuggestionRow({
+    required this.from,
+    required this.user,
+    required this.title,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    // "Suggestion from {user}:": what is either side of the person.
+    final [before, after] = copy.suggestions.homeFrom.split('{user}');
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          FlatSection.margin,
+          14,
+          FlatSection.margin - 4,
+          14,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text.rich(
+                TextSpan(
+                  style: TextStyle(
+                    fontSize: t.size.bodyLg,
+                    fontWeight: t.weight.bold,
+                    color: t.text,
+                  ),
+                  children: [
+                    TextSpan(
+                      text: '${before.trimRight()} ',
+                      style: TextStyle(color: t.muted),
+                    ),
+                    if (user case final user?)
+                      WidgetSpan(
+                        alignment: PlaceholderAlignment.middle,
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: UserSquare(
+                            user: user,
+                            size: 22,
+                            emojiSize: t.size.small,
+                          ),
+                        ),
+                      ),
+                    // Their name alone: "Sam", not "Sam (via Claude)".
+                    TextSpan(text: '${user?.name ?? from}$after '),
+                    TextSpan(
+                      text: title,
+                      style: TextStyle(color: t.primary),
+                    ),
+                  ],
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(AppIcons.opensPage, size: 16, color: t.muted),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _ChipShell extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
@@ -932,11 +1038,6 @@ class TemplateChip extends StatelessWidget {
             padding: const EdgeInsets.only(right: 3),
             child: Icon(AppIcons.star, size: 14, color: cs.primary),
           ),
-        if (template.originLibraryId.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(right: 4),
-            child: Icon(AppIcons.copy, size: 14, color: cs.primary),
-          ),
         Text(
           template.name,
           style: TextStyle(
@@ -1017,18 +1118,6 @@ class SelectedTemplateCard extends StatelessWidget {
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
-                    if (template.originLibraryId.isEmpty) const PersonalTag(),
-                    if (recommended && reason.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(
-                          reason,
-                          style: TextStyle(
-                            fontSize: context.tokens.size.body,
-                            color: cs.onSurface.withValues(alpha: 0.6),
-                          ),
-                        ),
-                      ),
                   ],
                 ),
               ),
@@ -1038,11 +1127,7 @@ class SelectedTemplateCard extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 8),
             child: _Duration(plan: plan ?? TemplatePlan.getDefault()),
           ),
-          for (final exercisePlan in plans)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: _ExerciseLine(decision: exercisePlan.decision, unit: unit),
-            ),
+          _ExerciseTable(plans: plans, unit: unit),
           const SizedBox(height: 10),
           TutorialTarget(
             id: 'home_start',
@@ -1081,56 +1166,147 @@ class _Duration extends StatelessWidget {
   }
 }
 
-/// One lift of a template card: "Squat   3×8 @ 185 lb", and under it why.
-class _ExerciseLine extends StatelessWidget {
-  final ExerciseDecision decision;
+/// The template card's lifts: "Squat   3×8 @ 185 lb" a row each, the @s
+/// one above another and the units too (sets and reps right-aligned
+/// before the @, the weight's number right-aligned after it, then its
+/// unit). Each column is as wide as its widest entry and never wraps:
+/// when the row is short of room, the lift's name gives way ("Overhead
+/// Pr…"). Tapped, a lift's page: why, its rule and how it's done.
+class _ExerciseTable extends StatelessWidget {
+  final List<ExercisePlan> plans;
   final WeightUnit unit;
 
-  const _ExerciseLine({required this.decision, required this.unit});
+  const _ExerciseTable({required this.plans, required this.unit});
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final name = exerciseName(decision.exercise);
-    final reason = reasonShort(decision, unit);
+    final t = context.tokens;
+    final style = t.mono(
+      TextStyle(
+        fontSize: t.size.bodyLg,
+        fontWeight: t.weight.bold,
+        fontFeatures: const [FontFeature.tabularFigures()],
+        color: t.text.withValues(alpha: 0.7),
+      ),
+    );
+    // Each lift's page shows its guide: read them now, so it opens moving.
+    for (final p in plans) {
+      precacheLiftGuide(context, p.decision.exercise);
+    }
+    final scaler = MediaQuery.textScalerOf(context);
+    double width(String text) {
+      if (text.isEmpty) return 0;
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      final w = painter.width.ceilToDouble() + 1;
+      painter.dispose();
+      return w;
+    }
+
+    final lines = [
+      for (final p in plans) _PlanParts.of(planLine(p.decision, unit)),
+    ];
+    // The columns are the lines with a weight's: "3×8 @ 135 lb". One
+    // without ("Ramp from 135 lb", "3×10") is a line of its own at the
+    // right, and widens no column.
+    final weighed = lines.where((l) => l.at);
+    double widest(String Function(_PlanParts) part) =>
+        weighed.map((l) => width(part(l))).fold(0, (a, b) => a > b ? a : b);
+    final numberW = widest((l) => l.number);
+    final unitW = widest((l) => l.unit);
+    final atW = width('@');
+
+    Widget column(double w, String text, {bool right = false}) => SizedBox(
+      width: w,
+      child: Text(
+        text,
+        style: style,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.visible,
+        textAlign: right ? TextAlign.right : TextAlign.left,
+      ),
+    );
+
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                name,
-                style: TextStyle(
-                  fontSize: context.tokens.size.bodyLg,
-                  fontWeight: context.tokens.weight.bold,
-                ),
-                overflow: TextOverflow.ellipsis,
+        for (final (i, plan) in plans.indexed)
+          InkWell(
+            onTap: () => openNextLift(context, plan),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Row(
+                children: [
+                  // All the room up to its own numbers; a name longer than
+                  // that wraps rather than being cut.
+                  Expanded(
+                    child: Text(
+                      exerciseName(plan.decision.exercise),
+                      style: TextStyle(
+                        fontSize: t.size.bodyLg,
+                        fontWeight: t.weight.bold,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (!lines[i].at)
+                    column(width(lines[i].sets), lines[i].sets, right: true)
+                  else ...[
+                    // Its own width: everything after the @ is the same
+                    // width on every row, so the @s still line up, and the
+                    // name has all the room up to this row's numbers.
+                    column(width(lines[i].sets), lines[i].sets, right: true),
+                    const SizedBox(width: 6),
+                    column(atW, '@'),
+                    const SizedBox(width: 10),
+                    column(numberW, lines[i].number, right: true),
+                    if (unitW > 0) ...[
+                      const SizedBox(width: 5),
+                      column(unitW, lines[i].unit),
+                    ],
+                  ],
+                  const SizedBox(width: 6),
+                  Icon(AppIcons.opensPage, size: 16, color: t.muted),
+                ],
               ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              planLine(decision, unit),
-              style: context.tokens.mono(
-                TextStyle(
-                  fontSize: context.tokens.size.bodyLg,
-                  fontWeight: context.tokens.weight.bold,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                  color: cs.onSurface.withValues(alpha: 0.7),
-                ),
-              ),
-            ),
-          ],
-        ),
-        if (reason.isNotEmpty)
-          Text(
-            reason,
-            style: TextStyle(
-              fontSize: context.tokens.size.small,
-              color: cs.onSurface.withValues(alpha: 0.55),
             ),
           ),
       ],
     );
+  }
+}
+
+/// A plan line in the card's columns: what goes before its @, and after
+/// it the weight's number and its unit. One with no single weight ("Ramp
+/// from 110 lb", "3×10") is all [sets], and [at] false.
+class _PlanParts {
+  final String sets;
+  final bool at;
+  final String number;
+  final String unit;
+
+  const _PlanParts(this.sets, this.at, this.number, this.unit);
+
+  factory _PlanParts.of(String line) {
+    final at = line.indexOf(' @ ');
+    if (at < 0) return _PlanParts(line, false, '', '');
+    final weight = line.substring(at + 3);
+    // One weight, "135 lb", or it is a line of its own ("1×5 @ 225,
+    // 3×5 @ 80%").
+    if (weight.split(' ').length > 2) return _PlanParts(line, false, '', '');
+    final space = weight.indexOf(' ');
+    return space < 0
+        ? _PlanParts(line.substring(0, at), true, weight, '')
+        : _PlanParts(
+            line.substring(0, at),
+            true,
+            weight.substring(0, space),
+            weight.substring(space + 1),
+          );
   }
 }

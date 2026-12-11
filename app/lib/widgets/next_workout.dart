@@ -1,13 +1,18 @@
-/// Home's next workout: when it's due ("Due now: Day A", "Thu: Day B")
-/// and this week, Monday to Sunday, the days trained marked and the days
-/// the next ones fall on.
+/// Home's next workout: when it's due ("Due now: Day A", "Thu: Day B"),
+/// and under it two halves: this week and next, Monday to Sunday, the days
+/// trained marked and the days the next ones fall on (to Schedule's
+/// calendar); and the body, its muscles as worked as they are (to their
+/// page).
 library;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../gen/copy.dart';
 import '../logic/next_due.dart';
+import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
+import '../gen/workout/v1/workout.pb.dart';
+import 'body/body_figure.dart';
 import 'common/flat.dart';
 
 class NextWorkoutSection extends StatelessWidget {
@@ -33,10 +38,24 @@ class NextWorkoutSection extends StatelessWidget {
     required this.now,
     this.laterDueAtMs = const [],
     this.onOpen,
+    this.onOpenWhy,
+    this.onOpenBody,
+    this.volume = const [],
+    this.recovery = const [],
   });
 
-  /// The arrow on the heading: the Schedule page.
+  /// The arrow on the heading, and the fortnight: the Schedule page.
   final VoidCallback? onOpen;
+
+  /// The line: why the next workout, and its plan.
+  final VoidCallback? onOpenWhy;
+
+  /// The body: its muscles' page.
+  final VoidCallback? onOpenBody;
+
+  /// The muscles' week and recovery, for the body.
+  final List<MuscleVolume> volume;
+  final List<MuscleRecoveryStatus> recovery;
 
   static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
@@ -46,104 +65,137 @@ class NextWorkoutSection extends StatelessWidget {
     final n = copy.next;
     final isDue = dueNow(dueAtMs, now);
     final today = _day(now);
-    final monday = today.subtract(Duration(days: today.weekday - 1));
+    final monday = DateTime(
+      today.year,
+      today.month,
+      today.day - today.weekday + 1,
+    );
     DateTime day(int at) => dueNow(at, now) ? today : dueDay(at);
     final due = {day(dueAtMs), for (final at in laterDueAtMs) day(at)};
     final trained = {
       for (final at in startedAtMs)
         _day(DateTime.fromMillisecondsSinceEpoch(at)),
     };
-    Widget dot(Color color) => Container(
-      width: 8,
-      height: 8,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-    );
-    Widget key(Color color, String label) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        dot(color),
-        const SizedBox(width: 6),
-        Text(
-          label,
-          style: TextStyle(fontSize: t.size.small, color: t.muted),
-        ),
-      ],
-    );
+    // A day of the calendar, [offset] days from this week's Monday: a
+    // workout due is orange, one done the text's colour.
+    Widget cell(int offset) {
+      final d = DateTime(monday.year, monday.month, monday.day + offset);
+      return _DayCell(
+        day: d,
+        today: d == today,
+        mark: due.contains(d)
+            ? t.primary
+            : trained.contains(d)
+            ? t.text
+            : null,
+      );
+    }
+
+    // No heading: the line says it ("Sat: Day A").
     return FlatSection(
-      label: n.heading,
-      onOpen: onOpen,
       flush: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              FlatSection.margin,
-              14,
-              FlatSection.margin,
-              12,
-            ),
-            child: Text.rich(
-              TextSpan(
-                style: TextStyle(
-                  fontSize: t.size.headline,
-                  fontWeight: t.weight.heavy,
-                  color: t.text,
-                ),
-                children: [
-                  if (workout case final name?) ...[
-                    TextSpan(
-                      text: '${dueLabel(dueAtMs, now)}: ',
-                      style: TextStyle(color: isDue ? t.primary : t.text),
-                    ),
-                    TextSpan(text: name),
-                  ] else
-                    TextSpan(
-                      text: copy.next.nothing,
-                      style: TextStyle(color: t.muted),
-                    ),
-                ],
+          _Opens(
+            onTap: onOpenWhy,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                FlatSection.margin,
+                14,
+                FlatSection.margin + 20,
+                12,
               ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+              child: Text.rich(
+                TextSpan(
+                  style: TextStyle(
+                    fontSize: t.size.headline,
+                    fontWeight: t.weight.heavy,
+                    color: t.text,
+                  ),
+                  children: [
+                    if (workout case final name?) ...[
+                      TextSpan(
+                        text: '${dueLabel(dueAtMs, now)}: ',
+                        style: TextStyle(color: isDue ? t.primary : t.text),
+                      ),
+                      TextSpan(text: name),
+                    ] else
+                      TextSpan(
+                        text: copy.next.nothing,
+                        style: TextStyle(color: t.muted),
+                      ),
+                  ],
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ),
-          // The week, a day a cell.
+          // Two halves: the fortnight, to the calendar; the body, to its
+          // muscles.
           Container(
             decoration: BoxDecoration(
-              border: Border.symmetric(
-                horizontal: BorderSide(color: t.hairline),
-              ),
+              border: Border(top: BorderSide(color: t.hairline)),
             ),
-            child: Row(
-              children: [
-                for (var i = 0; i < 7; i++)
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // The calendar the wider: the figure is narrow.
                   Expanded(
-                    child: _DayCell(
-                      day: monday.add(Duration(days: i)),
-                      name: n.daysShort[i],
-                      first: i == 0,
-                      today: monday.add(Duration(days: i)) == today,
-                      mark: due.contains(monday.add(Duration(days: i)))
-                          ? t.primary
-                          : trained.contains(monday.add(Duration(days: i)))
-                          ? t.text
-                          : null,
+                    flex: 3,
+                    child: _Opens(
+                      onTap: onOpen,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(6, 10, 6, 10),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Row(
+                              children: [
+                                for (final d in n.daysShort)
+                                  Expanded(
+                                    child: Text(
+                                      d.characters.first,
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: t.size.caption,
+                                        fontWeight: t.weight.bold,
+                                        color: t.muted,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            // Last week, this week, next week.
+                            for (var w = -1; w < 2; w++)
+                              Row(
+                                children: [
+                                  for (var i = 0; i < 7; i++)
+                                    Expanded(child: cell(w * 7 + i)),
+                                ],
+                              ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              FlatSection.margin,
-              8,
-              FlatSection.margin,
-              12,
-            ),
-            child: Wrap(
-              spacing: 16,
-              children: [key(t.text, n.trained), key(t.primary, n.due)],
+                  VerticalDivider(width: 1, color: t.hairline),
+                  Expanded(
+                    flex: 2,
+                    child: _Opens(
+                      onTap: onOpenBody,
+                      child: Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Center(
+                          child: BodyFigure(volume: volume, recovery: recovery),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -154,40 +206,25 @@ class NextWorkoutSection extends StatelessWidget {
 
 class _DayCell extends StatelessWidget {
   final DateTime day;
-  final String name;
-  final bool first;
   final bool today;
 
   /// The dot under the day: trained, or due; none when neither.
   final Color? mark;
 
-  const _DayCell({
-    required this.day,
-    required this.name,
-    required this.first,
-    required this.today,
-    required this.mark,
-  });
+  const _DayCell({required this.day, required this.today, required this.mark});
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      margin: const EdgeInsets.all(1),
+      padding: const EdgeInsets.symmetric(vertical: 5),
       decoration: BoxDecoration(
         color: today ? t.surfaceHigh : null,
-        border: first ? null : Border(left: BorderSide(color: t.hairline)),
+        borderRadius: t.brXs,
       ),
       child: Column(
         children: [
-          Text(
-            name,
-            style: TextStyle(
-              fontSize: t.size.caption,
-              fontWeight: t.weight.bold,
-              color: t.muted,
-            ),
-          ),
           Text(
             '${day.day}',
             style: t.mono(
@@ -200,12 +237,39 @@ class _DayCell extends StatelessWidget {
           ),
           const SizedBox(height: 3),
           Container(
-            width: 8,
-            height: 8,
+            width: 6,
+            height: 6,
             decoration: BoxDecoration(
               color: mark ?? Colors.transparent,
               shape: BoxShape.circle,
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A half that opens a page: tappable, a small arrow in its top right
+/// corner.
+class _Opens extends StatelessWidget {
+  final VoidCallback? onTap;
+  final Widget child;
+
+  const _Opens({required this.onTap, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return InkWell(
+      onTap: onTap,
+      child: Stack(
+        children: [
+          child,
+          Positioned(
+            top: 6,
+            right: 6,
+            child: Icon(AppIcons.opensPage, size: 16, color: t.muted),
           ),
         ],
       ),

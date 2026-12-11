@@ -7,7 +7,6 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../gen/copy.dart';
 import '../logic/exercises.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
@@ -19,9 +18,6 @@ class TemplateRow extends StatefulWidget {
 
   /// Ticked or not; null for no tick box.
   final bool? selected;
-
-  /// The user's own (cloned or made): marked as such.
-  final bool personal;
 
   final VoidCallback? onTap;
 
@@ -50,7 +46,6 @@ class TemplateRow extends StatefulWidget {
     required this.exercises,
     this.blurb = '',
     this.selected,
-    this.personal = false,
     this.onTap,
     this.actions = const [],
     this.showLifts = false,
@@ -100,10 +95,6 @@ class _TemplateRowState extends State<TemplateRow> {
                 if (selected != null) ...[
                   SelectBox(selected: selected),
                   const SizedBox(width: 12),
-                ],
-                if (widget.personal) ...[
-                  Icon(AppIcons.copy, size: 16, color: cs.primary),
-                  const SizedBox(width: 8),
                 ],
                 Expanded(
                   child: Padding(
@@ -229,34 +220,6 @@ class SelectBox extends StatelessWidget {
       child: selected
           ? Icon(AppIcons.check, size: 16, color: cs.onPrimary)
           : null,
-    );
-  }
-}
-
-/// Marks a workout as the user's own: on the home card.
-class PersonalTag extends StatelessWidget {
-  const PersonalTag({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.only(top: 2),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(AppIcons.copy, size: 13, color: cs.primary),
-          const SizedBox(width: 4),
-          Text(
-            copy.library.personal,
-            style: TextStyle(
-              fontSize: context.tokens.size.small,
-              fontWeight: context.tokens.weight.heavy,
-              color: cs.primary,
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

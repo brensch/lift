@@ -433,7 +433,7 @@ fn tools() -> Vec<Value> {
         json!({
             "name": "list_library",
             "title": "Ready-made workouts",
-            "description": "Schlift's workout library: workouts (id, name, group, blurb, exercise keys) and plans (a named rotation of them). To use one, add it with an edit: {\"set\": \"workouts[<new id>]\", \"value\": {\"name\": ..., \"exercises\": [...], \"from_library\": \"<library id>\"}}.",
+            "description": "Schlift's workout library: workouts (id, name, group, blurb, exercise keys) and plans (a named rotation of them). To use one, add it with an edit: {\"set\": \"workouts[<new id>]\", \"value\": {\"name\": ..., \"exercises\": [...]}}: a workout is the entry of its name.",
             "inputSchema": schema(json!({}), &[]),
             "annotations": { "readOnlyHint": true },
         }),
@@ -456,7 +456,7 @@ fn tools() -> Vec<Value> {
         json!({
             "name": "sort_lift",
             "title": "Sort an imported lift",
-            "description": "Say what a lift from list_unsorted_lifts is. With `into` (another lift's key, the same measure) it was that lift all along: its workouts count for that lift from now on, history and progress included, and it leaves the program. Without, it stays a lift of its own and is no longer waiting: give `weights` (what one working set counts for each muscle it trains, by the program's muscle keys: 1, 0.5, 0.25) when the guess was wrong, and `equipment` when it loads another way. Only lifts that are waiting can be sorted.",
+            "description": "Say what a lift from list_unsorted_lifts is. With `into` (another lift's key, the same measure) it was that lift all along: its workouts count for that lift from now on, history and progress included, it leaves the program, and that lift remembers its name (`also_called`) so the next import of it matches. Without, it stays a lift of its own and is no longer waiting: give `weights` (what one working set counts for each muscle it trains, by the program's muscle keys: 1, 0.5, 0.25) when the guess was wrong, and `equipment` when it loads another way. Only lifts that are waiting can be sorted.",
             "inputSchema": schema(json!({
                 "exercise": { "type": "string", "description": "The waiting lift's key" },
                 "into": { "type": "string", "description": "The lift it is, by key" },
@@ -1224,7 +1224,8 @@ pub async fn call(
             })
             .map_err(|e| Failure::Tool(format!("not suggested: {e}")))?;
             let events = std::mem::take(&mut call.events);
-            mcp.db.push_events(&owner, events).await?;
+            let placed = mcp.db.push_events(&owner, events).await?;
+            crate::push::suggestions_made(&mcp.db, &owner, &placed);
             tracing::info!(%user_id, %owner, client = client_name, "an assistant suggested a change");
             Ok(text(&json!({
                 "suggested": true,

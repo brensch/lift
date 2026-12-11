@@ -16,7 +16,7 @@ use sha2::{Digest, Sha256};
 use sqlx::{Pool, Sqlite};
 
 /// The version [BASELINE] and the steps below bring a database to.
-const LATEST: i64 = 20;
+const LATEST: i64 = 21;
 
 /// The oldest version a step here starts from.
 const OLDEST: i64 = 13;
@@ -94,6 +94,14 @@ pub(super) async fn migrate(pool: &Pool<Sqlite>) -> DbResult<()> {
         let mut tx = pool.begin().await?;
         sqlx::raw_sql(V20).execute(&mut *tx).await?;
         sqlx::query("PRAGMA user_version = 20")
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+    }
+    if version < 21 {
+        let mut tx = pool.begin().await?;
+        sqlx::raw_sql(V21).execute(&mut *tx).await?;
+        sqlx::query("PRAGMA user_version = 21")
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
@@ -221,6 +229,12 @@ DROP TABLE connections;
 "#;
 
 /// Friends someone removed from their list.
+/// Workouts lose `from_library` (a workout is the library entry of its
+/// name): every account's events are written again without it.
+const V21: &str = r#"
+INSERT INTO ledger_rewrites (name) VALUES ('from_library');
+"#;
+
 const V20: &str = r#"
 CREATE TABLE removed_friends (
     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -609,7 +623,7 @@ mod tests {
                 .fetch_all(&old)
                 .await
                 .unwrap();
-        assert_eq!(pending, ["1.0"]);
+        assert_eq!(pending, ["1.0", "from_library"]);
     }
 
     #[tokio::test]

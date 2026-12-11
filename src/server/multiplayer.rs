@@ -404,10 +404,12 @@ impl MultiplayerService for ServerMultiplayerService {
         })
         .map_err(|e| Status::invalid_argument(e.to_string()))?;
         let events = std::mem::take(&mut call.events);
-        self.db
+        let placed = self
+            .db
             .push_events(&req.user_id, events)
             .await
             .map_err(internal_error)?;
+        crate::push::suggestions_made(&self.db, &req.user_id, &placed);
         Ok(Response::new(SuggestWorkoutResponse {}))
     }
 

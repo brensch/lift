@@ -171,6 +171,11 @@ pub struct ExerciseDef {
     /// the other lifts or a lift of its own (`Call::sort_exercise`).
     #[serde(default, skip_serializing_if = "crate::is_default")]
     pub unsorted: bool,
+    /// What other apps' exports called it, learned when an import's lift
+    /// was sorted into it or picked for one: the next import of any of
+    /// these names is this lift.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub also_called: Vec<String>,
 }
 
 /// What a lift's number counts.
@@ -316,8 +321,6 @@ pub struct WorkoutDef {
     /// In the rotation the suggestion picks from; otherwise a reserve.
     pub rotation: bool,
     pub notes: String,
-    /// The library entry it was copied from, or empty.
-    pub from_library: String,
     /// Lifts whose sets alternate (supersets, circuits). None in a program
     /// from before it existed.
     #[serde(default, skip_serializing_if = "crate::is_default")]
@@ -924,6 +927,7 @@ fn unknown_exercise() -> &'static ExerciseDef {
         tempo: String::new(),
         scheme: None,
         unsorted: false,
+        also_called: Vec::new(),
     })
 }
 

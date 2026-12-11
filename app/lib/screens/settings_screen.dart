@@ -119,6 +119,13 @@ class SettingsScreen extends StatelessWidget {
             subtitle: c.passkeysSub,
             onTap: () => openPasskeys(context),
           ),
+          // The same page as the menu's Import/Export row.
+          FlatRow(
+            icon: AppIcons.download,
+            label: copy.menu.importExport,
+            subtitle: c.importExportSub,
+            onTap: () => context.push('/data'),
+          ),
           FlatHeading(c.behindHeading),
           FlatRow(
             icon: AppIcons.debug,

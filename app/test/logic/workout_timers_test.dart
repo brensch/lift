@@ -16,10 +16,13 @@ void main() {
     Clock.reset();
   });
 
-  test('a stopwatch runs from when it is added, stops and starts', () {
+  test('a stopwatch waits to be started, stops, starts and resets', () {
     final w = timers.addStopwatch('a');
     Clock.advance(const Duration(seconds: 5));
-    expect(w.running, isTrue);
+    expect(w.running, isFalse);
+    expect(secs(w), 0, reason: 'added, it waits at nothing');
+    timers.toggle(w);
+    Clock.advance(const Duration(seconds: 5));
     expect(secs(w), 5);
     timers.toggle(w);
     Clock.advance(const Duration(seconds: 30));
@@ -27,6 +30,12 @@ void main() {
     timers.toggle(w);
     Clock.advance(const Duration(seconds: 2));
     expect(secs(w), 7);
+    timers.reset(w);
+    expect(
+      (w.running, secs(w)),
+      (false, 0),
+      reason: 'reset: stopped at nothing',
+    );
   });
 
   test('a timer waits to be started, then counts down', () {
@@ -43,16 +52,29 @@ void main() {
 
   test('a timer rings once when it runs out, and starts over', () async {
     var rang = 0;
+    final told = <String>[];
     timers.ring = () async => rang++;
+    timers.notifyAt = (w, at) => told.add('booked');
+    timers.notifyNow = (w) => told.add('now');
+    timers.unnotify = (w) => told.add('off');
     final w = timers.addTimer('a', const Duration(milliseconds: 50));
     timers.toggle(w);
+    expect(told, ['booked'], reason: 'started: its notification is booked');
     await Future<void>.delayed(const Duration(milliseconds: 150));
     expect(rang, 1);
+    expect(told, ['booked', 'now'], reason: 'run out: shown there and then');
     expect(w.running, isFalse);
     expect(w.ranOut(Clock.now()), isTrue);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(rang, 1, reason: 'once');
     timers.toggle(w);
     expect(w.running, isTrue);
     expect(w.at(Clock.now()).inMilliseconds, greaterThan(40));
+    timers.toggle(w);
+    expect(told.last, 'off', reason: 'stopped: taken back');
+    timers.notifyAt = null;
+    timers.notifyNow = null;
+    timers.unnotify = null;
   });
 
   test('a new length starts from the top, stopped', () {

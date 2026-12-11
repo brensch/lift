@@ -118,9 +118,56 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
     _replan();
   }
 
+  /// Another workout is called [name] (case and spaces aside): each has
+  /// its own name.
+  bool _taken(String name, {String? except}) =>
+      context.read<WorkoutProvider>().templates.any(
+        (t) =>
+            t.id != except &&
+            t.name.trim().toLowerCase() == name.trim().toLowerCase(),
+      );
+
+  void _say(String text) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+  /// Save a copy of this workout as it is on screen, named for it and
+  /// numbered ("Day A 2"), and go on editing the original.
+  Future<void> _copy() async {
+    final base = _nameController.text.trim().isEmpty
+        ? widget.template?.name ?? ''
+        : _nameController.text.trim();
+    if (base.isEmpty || _exercises.isEmpty || _isSaving) return;
+    var n = 2;
+    while (_taken('$base $n')) {
+      n++;
+    }
+    final name = '$base $n';
+    setState(() => _isSaving = true);
+    try {
+      await context.read<WorkoutProvider>().saveTemplate(
+        WorkoutTemplate()
+          ..name = name
+          ..inRotation = false
+          ..notes = widget.template?.notes ?? ''
+          ..exercises.addAll(_exercises),
+      );
+      // The copy is in the workouts: nothing to say.
+    } catch (e) {
+      if (mounted) {
+        _say(copy.templateEditor.saveFailed.replaceAll('{error}', '$e'));
+      }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
   Future<void> _save() async {
     final name = _nameController.text.trim();
     if (name.isEmpty || _exercises.isEmpty || _isSaving) return;
+    if (_taken(name, except: widget.template?.id)) {
+      _say(copy.templateEditor.nameTaken.replaceAll('{name}', name));
+      return;
+    }
     setState(() => _isSaving = true);
     try {
       final template = WorkoutTemplate()
@@ -173,6 +220,14 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
         title: PageTitle(
           _isNew ? copy.templateEditor.newTitle : copy.templateEditor.editTitle,
         ),
+        actions: [
+          if (!_isNew)
+            IconButton(
+              tooltip: copy.templateEditor.copy,
+              onPressed: _isSaving ? null : _copy,
+              icon: const Icon(AppIcons.copy),
+            ),
+        ],
       ),
       body: SafeArea(
         child: Column(

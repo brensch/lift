@@ -19,7 +19,10 @@
 //! - A field at its default is no longer written: an event is read into
 //!   its type and written again.
 //!
-//! An event already in the 1.0 shape (it has `at_ms`) is read as it is.
+//! An event already in the 1.0 shape (it has `at_ms`) is read as it is:
+//! read into its type and written again, which drops what the type no
+//! longer has. The server runs that again for each later move
+//! (`ledger_rewrites`): after 1.4, a workout's `from_library`.
 
 use serde_json::{Map, Value};
 

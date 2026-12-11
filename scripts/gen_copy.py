@@ -19,6 +19,22 @@ from pathlib import Path
 
 import yaml
 
+
+class _UniqueKeys(yaml.SafeLoader):
+    """YAML that refuses a key given twice in one mapping: plain YAML keeps
+    the last, so a new string named like an old one would quietly replace
+    it."""
+
+    def construct_mapping(self, node, deep=False):
+        seen = set()
+        for key_node, _ in node.value:
+            key = self.construct_object(key_node, deep=deep)
+            if key in seen:
+                raise SystemExit(f"{SOURCE}:{key_node.start_mark.line + 1}: {key!r} is given twice")
+            seen.add(key)
+        return super().construct_mapping(node, deep=deep)
+
+
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "app" / "copy.yaml"
 TARGET = ROOT / "app" / "lib" / "gen" / "copy.dart"
@@ -84,7 +100,7 @@ class Gen:
 
 
 def render() -> str:
-    data = yaml.safe_load(SOURCE.read_text(encoding="utf-8")) or {}
+    data = yaml.load(SOURCE.read_text(encoding="utf-8"), Loader=_UniqueKeys) or {}
     gen = Gen()
     _, expr = gen.value(data, [])
     header = (

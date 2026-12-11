@@ -190,30 +190,27 @@ class _LibrarySheetState extends State<TemplateLibraryPage> {
     );
   }
 
-  /// A library copy goes straight (it can be added again); one the user
-  /// made is asked about first.
+  /// Asked about first: a workout deleted is gone.
   Future<void> _remove(WorkoutTemplate template) async {
     final wp = context.read<WorkoutProvider>();
-    if (template.originLibraryId.isEmpty) {
-      final t = copy.library;
-      final sure = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text('${t.delete} ${template.name}?'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(t.cancel),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(t.delete),
-            ),
-          ],
-        ),
-      );
-      if (sure != true) return;
-    }
+    final t = copy.library;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('${t.delete} ${template.name}?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(t.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(t.delete),
+          ),
+        ],
+      ),
+    );
+    if (sure != true) return;
     await _run(template.id, () => wp.deleteTemplate(template.id));
   }
 
@@ -233,7 +230,6 @@ class _LibrarySheetState extends State<TemplateLibraryPage> {
         key: item.key,
         name: template.name,
         exercises: template.exercises,
-        personal: template.originLibraryId.isEmpty,
         showLifts: true,
         expandable: false,
         inset: FlatSection.margin,

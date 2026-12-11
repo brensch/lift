@@ -14,7 +14,6 @@ import '../gen/workout/v1/group.pb.dart';
 import '../gen/workout/v1/workout.pb.dart' show User;
 import '../logic/exercises.dart';
 import '../logic/set_labels.dart';
-import '../logic/user_profile.dart';
 import '../providers/settings_provider.dart';
 import '../providers/multiplayer_provider.dart';
 import '../theme/app_theme.dart';
@@ -24,6 +23,7 @@ import '../theme/theme_spec.dart';
 import '../logic/session_state.dart';
 import 'participant_ticker.dart';
 import 'seconds_builder.dart';
+import 'user_square.dart';
 import '../theme/app_icons.dart';
 import '../logic/clock.dart';
 
@@ -40,6 +40,9 @@ class MultiplayerModal extends StatefulWidget {
 class _MultiplayerModalState extends State<MultiplayerModal> {
   bool _isScanning = false;
   String? _joiningPartnerId;
+
+  /// The workouts suggested from here, "friend/workout": ticked.
+  final _sent = <String>{};
 
   @override
   void initState() {
@@ -114,17 +117,11 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
     final messenger = ScaffoldMessenger.of(context);
     if (on) unawaited(PushService.register(context.read<GrpcClient>()));
     final error = await mp.setStartAlert(p.user.id, on);
+    // The switch says it: only a failure is told.
+    if (error == null) return;
     messenger
       ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            error ??
-                (on ? copy.multiplayer.notifyOn : copy.multiplayer.notifyOff)
-                    .replaceAll('{name}', p.user.name),
-          ),
-        ),
-      );
+      ..showSnackBar(SnackBar(content: Text(error)));
   }
 
   Future<void> _askPartner(String partnerUserId, String name) async {
@@ -133,13 +130,9 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
     final error = await mp.requestJoinPartner(partnerUserId);
     if (!mounted) return;
     setState(() => _joiningPartnerId = null);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          error ?? copy.multiplayer.asked.replaceAll('{name}', name),
-        ),
-      ),
-    );
+    // Asked, the button says it's waiting: only a failure is told.
+    if (error == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
   }
 
   String _relativeDay(int atMs) {
@@ -191,6 +184,8 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
                   final set = status.proposedSet;
                   final unit = context.watch<SettingsProvider>().weightUnit;
                   return _SessionRow(
+                    // Their settings, as from the gym bros below.
+                    onTap: () => _friendPanel(p.user.id),
                     user: p.user,
                     name: participantDisplayName(p),
                     // The workout they are doing, when they have started one.
@@ -287,7 +282,7 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
         padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
         child: Row(
           children: [
-            _Avatar(user: p.user, size: 40),
+            UserSquare(user: p.user, size: 40),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -331,6 +326,8 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
         if (p == null) return const SizedBox.shrink();
         final mine = sheet.watch<WorkoutProvider>().home?.templates ?? const [];
         final pending = mp.isAskPending(p.user.id);
+        // Training with you now: nothing to ask them.
+        final together = mp.participants.any((m) => m.user.id == userId);
         final told = MultiplayerProvider.toldOfStart(p);
         return SafeArea(
           top: false,
@@ -348,7 +345,7 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                     child: Row(
                       children: [
-                        _Avatar(user: p.user, size: 64),
+                        UserSquare(user: p.user, size: 64),
                         const SizedBox(width: 16),
                         Expanded(
                           child: Text(
@@ -369,7 +366,9 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
                   FlatMetricGrid(
                     columns: 2,
                     topLine: true,
-                    bottomLine: true,
+                    // Straight onto the switches (no ask button), theirs
+                    // is the line: not two.
+                    bottomLine: !together,
                     metrics: [
                       (c.friendSessions, '${p.sessionsTogether}', null),
                       (
@@ -379,16 +378,17 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
                       ),
                     ],
                   ),
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: FilledButton.icon(
-                      onPressed: pending
-                          ? null
-                          : () => _askPartner(p.user.id, p.user.name),
-                      icon: const Icon(AppIcons.multiplayer),
-                      label: Text(pending ? c.pending : c.friendAsk),
+                  if (!together)
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: FilledButton.icon(
+                        onPressed: pending
+                            ? null
+                            : () => _askPartner(p.user.id, p.user.name),
+                        icon: const Icon(AppIcons.multiplayer),
+                        label: Text(pending ? c.pending : c.friendAsk),
+                      ),
                     ),
-                  ),
                   _SwitchRow(
                     icon: told ? AppIcons.notifyOn : AppIcons.notifyOff,
                     label: c.friendNotify,
@@ -405,26 +405,41 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
                   ),
                   if (p.letsMeSuggest && mine.isNotEmpty) ...[
                     FlatHeading(copy.suggestions.suggestWorkout),
-                    for (final template in mine)
-                      FlatRow(
-                        icon: AppIcons.workout,
-                        label: template.name,
-                        trailing: Icon(AppIcons.share, color: t.muted),
-                        onTap: () async {
-                          final error = await mp.suggestWorkout(
-                            p.user.id,
-                            template.id,
-                          );
-                          showToast(
-                            msg:
-                                error ??
-                                copy.suggestions.sent.replaceAll(
-                                  '{name}',
-                                  p.user.name,
-                                ),
-                          );
-                        },
+                    // Sent, a row's arrow turns to a tick: only a
+                    // failure is told.
+                    StatefulBuilder(
+                      builder: (sheet, setSheet) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final template in mine)
+                            FlatRow(
+                              icon: AppIcons.workout,
+                              label: template.name,
+                              trailing: Icon(
+                                _sent.contains('${p.user.id}/${template.id}')
+                                    ? AppIcons.check
+                                    : AppIcons.share,
+                                color: t.muted,
+                              ),
+                              onTap: () async {
+                                final error = await mp.suggestWorkout(
+                                  p.user.id,
+                                  template.id,
+                                );
+                                if (error != null) {
+                                  showToast(msg: error);
+                                } else if (sheet.mounted) {
+                                  setSheet(
+                                    () => _sent.add(
+                                      '${p.user.id}/${template.id}',
+                                    ),
+                                  );
+                                }
+                              },
+                            ),
+                        ],
                       ),
+                    ),
                   ],
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
@@ -463,7 +478,8 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
     if (!yes || !sheet.mounted) return;
     Navigator.of(sheet).pop();
     final error = await mp.removeFriend(p.user.id);
-    showToast(msg: error ?? c.removed.replaceAll('{name}', p.user.name));
+    // They leave the list: only a failure is told.
+    if (error != null) showToast(msg: error);
   }
 
   /// Ask [p] to train: a paper plane on a soft round of the accent. While
@@ -718,6 +734,7 @@ class _Rows extends StatelessWidget {
 /// what they are lifting, and their stage on a block of its colour, as on
 /// the workout's status box.
 class _SessionRow extends StatelessWidget {
+  final VoidCallback onTap;
   final User user;
   final String name;
 
@@ -728,6 +745,7 @@ class _SessionRow extends StatelessWidget {
   final Color stageColor;
 
   const _SessionRow({
+    required this.onTap,
     required this.user,
     required this.name,
     required this.workout,
@@ -739,63 +757,69 @@ class _SessionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Row(
-        children: [
-          _Avatar(user: user, size: 40),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: t.size.bodyLg,
-                    fontWeight: t.weight.bold,
-                    color: t.text,
-                  ),
-                ),
-                if (workout.isNotEmpty)
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          children: [
+            UserSquare(user: user, size: 40),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    workout,
+                    name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: t.size.body,
+                      fontSize: t.size.bodyLg,
                       fontWeight: t.weight.bold,
-                      color: t.muted,
+                      color: t.text,
                     ),
                   ),
-                if (doing != null)
-                  Text.rich(
-                    t.figuresIn(
-                      doing!,
-                      TextStyle(fontSize: t.size.body, color: t.muted),
+                  if (workout.isNotEmpty)
+                    Text(
+                      workout,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: t.size.body,
+                        fontWeight: t.weight.bold,
+                        color: t.muted,
+                      ),
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(color: stageColor, borderRadius: t.brSm),
-            child: Text(
-              stage,
-              style: TextStyle(
-                fontSize: t.size.body,
-                fontWeight: t.weight.bold,
-                color: t.inkOn(stageColor),
+                  if (doing != null)
+                    Text.rich(
+                      t.figuresIn(
+                        doing!,
+                        TextStyle(fontSize: t.size.body, color: t.muted),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                ],
               ),
             ),
-          ),
-        ],
+            const SizedBox(width: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: stageColor,
+                borderRadius: t.brSm,
+              ),
+              child: Text(
+                stage,
+                style: TextStyle(
+                  fontSize: t.size.body,
+                  fontWeight: t.weight.bold,
+                  color: t.inkOn(stageColor),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -868,26 +892,3 @@ class _SwitchRow extends StatelessWidget {
 }
 
 /// Someone's emoji on a square of their colour, as on the workout banner.
-class _Avatar extends StatelessWidget {
-  final User user;
-  final double size;
-
-  const _Avatar({required this.user, this.size = 32});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: profileColorFromHex(user.profileColorHex),
-        borderRadius: context.tokens.brSm,
-      ),
-      child: Text(
-        normalizedProfileEmoji(user.profileEmoji),
-        style: TextStyle(fontSize: context.tokens.size.bodyLg, height: 1),
-      ),
-    );
-  }
-}

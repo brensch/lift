@@ -74,7 +74,7 @@ class MainLayout extends StatelessWidget {
                         // The pages, as rows like every other list in the app (the
                         // Settings page's): an icon, the name, a line under each.
                         FlatRow(
-                          icon: AppIcons.progress,
+                          icon: AppIcons.workout,
                           large: true,
                           label: copy.menu.lifts,
                           onTap: () {
@@ -83,7 +83,7 @@ class MainLayout extends StatelessWidget {
                           },
                         ),
                         FlatRow(
-                          icon: AppIcons.bodyWeight,
+                          icon: AppIcons.measure,
                           large: true,
                           label: copy.menu.body,
                           onTap: () {
@@ -101,7 +101,7 @@ class MainLayout extends StatelessWidget {
                           },
                         ),
                         FlatRow(
-                          icon: AppIcons.maths,
+                          icon: AppIcons.program,
                           large: true,
                           label: copy.menu.programme,
                           onTap: () {

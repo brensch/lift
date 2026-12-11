@@ -319,7 +319,7 @@ impl Ledger {
             files_written: AtomicU64::new(0),
             stopped: Default::default(),
         });
-        ledger.rewrite().await?;
+        while ledger.rewrite().await? {}
         ledger.reconcile().await?;
         Ok(ledger)
     }
@@ -1377,7 +1377,8 @@ impl Ledger {
         Ok(())
     }
 
-    /// The move to 1.0 (`schlift_core::rewrite`), once: every account's
+    /// A move of stored events (`schlift_core::rewrite`), once; true if one
+    /// was pending. The first was to 1.0: every account's
     /// events, read from the files the index names, are written again in
     /// their 1.0 shape (numbered from 1) as new files, and in one
     /// transaction the index points at those, each account's snapshot is
@@ -1385,22 +1386,37 @@ impl Ledger {
     /// sets the old files aside. A crash before the commit leaves the old
     /// index whole, and the move runs again. Heart-rate files are already
     /// in ms and stay as they are.
-    async fn rewrite(&self) -> DbResult<()> {
+    /// Every move reads each event into its type and writes it again, so
+    /// one also drops a field the type no longer has (`from_library`).
+    async fn rewrite(&self) -> DbResult<bool> {
         let pending: Option<String> = sqlx::query_scalar(
             "SELECT name FROM ledger_rewrites WHERE done_at = 0 ORDER BY name LIMIT 1",
         )
         .fetch_optional(&self.read_pool)
         .await?;
         let Some(name) = pending else {
-            return Ok(());
+            return Ok(false);
         };
         let spans: Vec<(String, String, i64, i64)> =
             sqlx::query_as("SELECT file, user_id, min_seq, max_seq FROM event_files")
                 .fetch_all(&self.read_pool)
                 .await?;
         let dir = self.events_dir();
-        let out_dir = dir.join("rewrite");
-        let _ = std::fs::remove_dir_all(&out_dir);
+        // Each move writes into a folder of its own: an earlier move's
+        // files (`rewrite/r-*` from 1.0) are what the index names, and are
+        // read here. Only this move's folder is cleared, which holds files
+        // only from an attempt that crashed before its commit; if the
+        // index names one there, it is left alone.
+        let out = format!("rewrite/{name}");
+        if spans
+            .iter()
+            .any(|(file, ..)| file.starts_with(&format!("{out}/")))
+        {
+            return Err(
+                format!("the index names files in {out}, and move {name:?} is pending").into(),
+            );
+        }
+        let _ = std::fs::remove_dir_all(dir.join(&out));
         let (index, snapshots, events) =
             tokio::task::spawn_blocking(move || -> DbResult<Rewritten> {
                 // What the index names of each account: its seqs, from the
@@ -1460,7 +1476,7 @@ impl Ledger {
                 }
                 let mut index = Vec::new();
                 for (part, chunk) in rows.chunks(200_000).enumerate() {
-                    let file = format!("rewrite/r-{part:06}.parquet");
+                    let file = format!("{out}/r-{part:06}.parquet");
                     files::write_events(&dir.join(&file), chunk, 3)?;
                     index.push((file, files::spans(chunk)));
                 }
@@ -1525,9 +1541,9 @@ impl Ledger {
             rewrite = name,
             events,
             accounts = snapshots.len(),
-            "moved account events to 1.0"
+            "moved account events"
         );
-        Ok(())
+        Ok(true)
     }
 }
 

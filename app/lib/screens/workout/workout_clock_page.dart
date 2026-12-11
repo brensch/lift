@@ -18,6 +18,7 @@ import '../../logic/set_labels.dart';
 import '../../logic/workout_timers.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/sound_provider.dart';
+import '../../services/notification_service.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/theme_spec.dart';
@@ -39,7 +40,18 @@ class _WorkoutClockPageState extends State<WorkoutClockPage> {
   void initState() {
     super.initState();
     final sound = context.read<SoundProvider>();
-    WorkoutTimers.instance.ring = sound.playCurrentSound;
+    final timers = WorkoutTimers.instance;
+    timers.ring = sound.playCurrentSound;
+    timers.notifyAt = (w, at) => NotificationService.scheduleTimer(
+      timerId: w.id,
+      atMs: at.millisecondsSinceEpoch,
+      soundPresetId: sound.currentPreset,
+    );
+    timers.notifyNow = (w) => NotificationService.showTimer(
+      timerId: w.id,
+      soundPresetId: sound.currentPreset,
+    );
+    timers.unnotify = (w) => NotificationService.cancelTimer(w.id);
   }
 
   @override
@@ -811,6 +823,10 @@ class _TimerRowState extends State<TimerRow> {
                     _timers.toggle(w);
                   },
                 ),
+                button(c.reset, AppIcons.reset, () {
+                  _focus.unfocus();
+                  _timers.reset(w);
+                }),
                 button(
                   c.fullscreen,
                   AppIcons.fullscreen,

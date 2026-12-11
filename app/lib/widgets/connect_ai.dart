@@ -114,7 +114,10 @@ class _CopyRowState extends State<_CopyRow> {
         child: Container(
           padding: const EdgeInsets.fromLTRB(FlatSection.margin, 6, 4, 6),
           decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: tk.hairline)),
+            border: Border(
+              top: BorderSide(color: tk.hairline),
+              bottom: BorderSide(color: tk.hairline),
+            ),
           ),
           child: Row(
             children: [
@@ -138,7 +141,8 @@ class _CopyRowState extends State<_CopyRow> {
 }
 
 /// At the top of a screen that edits the program by hand: why not let an
-/// AI do it, and a way to connect one. A full-width row like the rest.
+/// AI do it, and a way to connect one. A full-width row like the rest,
+/// a line above and below.
 class LetAiDoIt extends StatelessWidget {
   const LetAiDoIt({super.key});
 
@@ -161,7 +165,10 @@ class LetAiDoIt extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.fromLTRB(FlatSection.margin, 12, 8, 12),
           decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: tk.hairline)),
+            border: Border(
+              top: BorderSide(color: tk.hairline),
+              bottom: BorderSide(color: tk.hairline),
+            ),
           ),
           child: Row(
             children: [
