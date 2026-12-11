@@ -703,6 +703,17 @@ multiplayer:
   notify_tooltip: Notify me when they start
   # Your own code, shown big when its small copy is tapped. Placeholder.
   your_code: Your code
+  # A friend's panel, opened by tapping their row. Placeholders.
+  friend_sessions: Sessions together
+  friend_last: Last trained
+  friend_ask: Ask to train
+  friend_notify: Tell me when they start training
+  remove_friend: Remove friend
+  remove_title: "Remove {name}?"
+  remove_body: "They come off your friends, can't suggest workouts to you, and you stop hearing when they train. Train together again and they're back."
+  remove_confirm: Remove
+  remove_cancel: Keep
+  removed: "Removed {name}"
   # Android's name for the notifications of friends, in its settings.
   # Placeholders.
   push_channel: Friends

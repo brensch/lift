@@ -55,6 +55,14 @@ class MultiplayerServiceWrapper {
     );
   }
 
+  /// Take [userId] off your friends until you train together again.
+  Future<void> removeFriend(String userId) async {
+    await _client.multiplayerService.removeFriend(
+      RemoveFriendRequest(userId: userId),
+      options: _defaultCallOptions,
+    );
+  }
+
   /// Be told, or no longer, when [userId] does [alert].
   Future<void> setFriendAlert(String userId, FriendAlert alert, bool on) async {
     await _client.multiplayerService.setFriendAlert(

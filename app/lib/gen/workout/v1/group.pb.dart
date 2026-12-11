@@ -246,6 +246,98 @@ class SetCanSuggestResponse extends $pb.GeneratedMessage {
   static SetCanSuggestResponse? _defaultInstance;
 }
 
+class RemoveFriendRequest extends $pb.GeneratedMessage {
+  factory RemoveFriendRequest({
+    $core.String? userId,
+  }) {
+    final result = create();
+    if (userId != null) result.userId = userId;
+    return result;
+  }
+
+  RemoveFriendRequest._();
+
+  factory RemoveFriendRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory RemoveFriendRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'RemoveFriendRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'userId')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RemoveFriendRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RemoveFriendRequest copyWith(void Function(RemoveFriendRequest) updates) =>
+      super.copyWith((message) => updates(message as RemoveFriendRequest))
+          as RemoveFriendRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static RemoveFriendRequest create() => RemoveFriendRequest._();
+  @$core.override
+  RemoveFriendRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static RemoveFriendRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<RemoveFriendRequest>(create);
+  static RemoveFriendRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get userId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set userId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasUserId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearUserId() => $_clearField(1);
+}
+
+class RemoveFriendResponse extends $pb.GeneratedMessage {
+  factory RemoveFriendResponse() => create();
+
+  RemoveFriendResponse._();
+
+  factory RemoveFriendResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory RemoveFriendResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'RemoveFriendResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RemoveFriendResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RemoveFriendResponse copyWith(void Function(RemoveFriendResponse) updates) =>
+      super.copyWith((message) => updates(message as RemoveFriendResponse))
+          as RemoveFriendResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static RemoveFriendResponse create() => RemoveFriendResponse._();
+  @$core.override
+  RemoveFriendResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static RemoveFriendResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<RemoveFriendResponse>(create);
+  static RemoveFriendResponse? _defaultInstance;
+}
+
 class SuggestWorkoutRequest extends $pb.GeneratedMessage {
   factory SuggestWorkoutRequest({
     $core.String? userId,

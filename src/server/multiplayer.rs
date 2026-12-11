@@ -292,6 +292,23 @@ impl MultiplayerService for ServerMultiplayerService {
         Ok(Response::new(SetFriendAlertResponse {}))
     }
 
+    async fn remove_friend(
+        &self,
+        request: Request<RemoveFriendRequest>,
+    ) -> Result<Response<RemoveFriendResponse>, Status> {
+        let caller_id = authed_user_id(&request, &self.db).await?;
+        let req = request.into_inner();
+        info!(rpc = "RemoveFriend", %caller_id, friend = %req.user_id, "request");
+        if req.user_id.is_empty() || req.user_id == caller_id {
+            return Err(Status::invalid_argument("which friend?"));
+        }
+        self.db
+            .remove_friend(&caller_id, &req.user_id, crate::time::now_ms())
+            .await
+            .map_err(internal_error)?;
+        Ok(Response::new(RemoveFriendResponse {}))
+    }
+
     async fn suggest_workout(
         &self,
         request: Request<SuggestWorkoutRequest>,

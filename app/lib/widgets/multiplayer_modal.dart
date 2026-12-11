@@ -19,6 +19,7 @@ import '../providers/settings_provider.dart';
 import '../providers/multiplayer_provider.dart';
 import '../theme/app_theme.dart';
 import 'common/flat.dart';
+import 'dialogs/confirm_dialog.dart';
 import 'common/pull_to_close.dart';
 import '../theme/theme_spec.dart';
 import '../logic/session_state.dart';
@@ -262,52 +263,255 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
             ),
           )
         else
-          _Rows(
-            children: [
-              for (final p in partners)
-                ListTile(
-                  dense: true,
-                  onTap: () => _friendOptions(p),
-                  leading: _Avatar(user: p.user),
-                  title: Text(
-                    p.user.name,
-                    style: TextStyle(
-                      fontWeight: context.tokens.weight.bold,
-                      fontSize: context.tokens.size.body,
-                    ),
-                  ),
-                  subtitle: Text(
-                    _partnerSubtitle(p),
-                    style: TextStyle(
-                      fontSize: context.tokens.size.small,
-                      color: cs.tertiary,
-                    ),
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [_bell(p, cs), _askButton(p)],
-                  ),
-                ),
-            ],
-          ),
+          _Rows(children: [for (final p in partners) _friendRow(p, cs)]),
       ],
     );
   }
 
-  /// Whether you're told when [p] starts training: on, the ringing bell
-  /// in the accent; off, a quiet crossed one.
-  Widget _bell(TrainingPartner p, ColorScheme cs) {
-    final on = MultiplayerProvider.toldOfStart(p);
-    return IconButton(
-      tooltip: copy.multiplayer.notifyTooltip,
-      isSelected: on,
-      visualDensity: VisualDensity.compact,
-      onPressed: () => _toggleStartAlert(p),
-      icon: Icon(
-        on ? AppIcons.notifyOn : AppIcons.notifyOff,
-        color: on ? cs.primary : context.tokens.muted,
+  /// A friend: their emoji, their name (any length: it wraps to a second
+  /// line, then ellipses), how often and how lately you've trained, and
+  /// Ask. Under the name, in the open, whether they may suggest workouts
+  /// to you. The rest of what you can do with them is a tap away, in
+  /// their panel.
+  Widget _friendRow(TrainingPartner p, ColorScheme cs) {
+    final t = context.tokens;
+    final told = MultiplayerProvider.toldOfStart(p);
+    return InkWell(
+      onTap: () => _friendPanel(p.user.id),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _Avatar(user: p.user, size: 44),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              p.user.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: t.size.bodyLg,
+                                fontWeight: t.weight.bold,
+                                height: 1.2,
+                                color: t.text,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Row(
+                              children: [
+                                if (told) ...[
+                                  Icon(
+                                    AppIcons.notifyOn,
+                                    size: 14,
+                                    color: cs.primary,
+                                  ),
+                                  const SizedBox(width: 4),
+                                ],
+                                Flexible(
+                                  child: Text(
+                                    _partnerSubtitle(p),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: t.size.small,
+                                      color: cs.tertiary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      _askButton(p),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  _Pill(
+                    icon: p.canSuggestToMe ? AppIcons.check : AppIcons.add,
+                    label: copy.suggestions.canSuggest,
+                    on: p.canSuggestToMe,
+                    onTap: () => context
+                        .read<MultiplayerProvider>()
+                        .setCanSuggest(p.user.id, !p.canSuggestToMe),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 4),
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Icon(AppIcons.forward, size: 18, color: t.muted),
+            ),
+          ],
+        ),
       ),
     );
+  }
+
+  /// A friend's panel: who they are, what you've done together, and all
+  /// you can do with them: ask them to train, hear when they start, let
+  /// them suggest workouts, send them one of yours, or remove them.
+  Future<void> _friendPanel(String userId) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppTheme.sheetColor(context),
+      builder: (sheet) {
+        final t = sheet.tokens;
+        final cs = Theme.of(sheet).colorScheme;
+        final c = copy.multiplayer;
+        final mp = sheet.watch<MultiplayerProvider>();
+        final p = mp.trainingPartners
+            .where((p) => p.user.id == userId)
+            .firstOrNull;
+        if (p == null) return const SizedBox.shrink();
+        final mine = sheet.watch<WorkoutProvider>().home?.templates ?? const [];
+        final pending = mp.isAskPending(p.user.id);
+        final told = MultiplayerProvider.toldOfStart(p);
+        return SafeArea(
+          top: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(sheet).height * 0.85,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(child: AppTheme.sheetHandle(sheet)),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                    child: Row(
+                      children: [
+                        _Avatar(user: p.user, size: 64),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Text(
+                            p.user.name,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: t.size.titleLg,
+                              fontWeight: t.weight.heavy,
+                              height: 1.15,
+                              color: t.text,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  FlatMetricGrid(
+                    columns: 2,
+                    topLine: true,
+                    bottomLine: true,
+                    metrics: [
+                      (c.friendSessions, '${p.sessionsTogether}', null),
+                      (
+                        c.friendLast,
+                        _relativeDay(p.lastTrainedAtMs.toInt()),
+                        null,
+                      ),
+                    ],
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: FilledButton.icon(
+                      onPressed: pending
+                          ? null
+                          : () => _askPartner(p.user.id, p.user.name),
+                      icon: const Icon(AppIcons.multiplayer),
+                      label: Text(pending ? c.pending : c.friendAsk),
+                    ),
+                  ),
+                  _SwitchRow(
+                    icon: told ? AppIcons.notifyOn : AppIcons.notifyOff,
+                    label: c.friendNotify,
+                    value: told,
+                    onChanged: (_) => _toggleStartAlert(p),
+                  ),
+                  _SwitchRow(
+                    icon: AppIcons.edit,
+                    label: copy.suggestions.canSuggest,
+                    body: copy.suggestions.canSuggestBody,
+                    value: p.canSuggestToMe,
+                    onChanged: (allowed) =>
+                        mp.setCanSuggest(p.user.id, allowed),
+                  ),
+                  if (p.letsMeSuggest && mine.isNotEmpty) ...[
+                    FlatHeading(copy.suggestions.suggestWorkout),
+                    for (final template in mine)
+                      FlatRow(
+                        icon: AppIcons.workout,
+                        label: template.name,
+                        trailing: Icon(AppIcons.share, color: t.muted),
+                        onTap: () async {
+                          final error = await mp.suggestWorkout(
+                            p.user.id,
+                            template.id,
+                          );
+                          showToast(
+                            msg:
+                                error ??
+                                copy.suggestions.sent.replaceAll(
+                                  '{name}',
+                                  p.user.name,
+                                ),
+                          );
+                        },
+                      ),
+                  ],
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: cs.error,
+                        side: BorderSide(color: cs.error),
+                      ),
+                      onPressed: () => _removeFriend(sheet, p),
+                      icon: const Icon(AppIcons.delete),
+                      label: Text(c.removeFriend),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Asked first: removing [p] can't be taken back except by training
+  /// together again.
+  Future<void> _removeFriend(BuildContext sheet, TrainingPartner p) async {
+    final c = copy.multiplayer;
+    final mp = context.read<MultiplayerProvider>();
+    final yes = await confirmDialog(
+      sheet,
+      title: c.removeTitle.replaceAll('{name}', p.user.name),
+      body: c.removeBody,
+      confirm: c.removeConfirm,
+      cancel: c.removeCancel,
+      destructive: true,
+    );
+    if (!yes || !sheet.mounted) return;
+    Navigator.of(sheet).pop();
+    final error = await mp.removeFriend(p.user.id);
+    showToast(msg: error ?? c.removed.replaceAll('{name}', p.user.name));
   }
 
   /// Ask [p] to train; while asking, a spinner; asked and waiting, says so.
@@ -334,79 +538,6 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
             style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
             child: Text(copy.multiplayer.ask),
           );
-  }
-
-  /// A friend's options: whether they may suggest workouts to you, and,
-  /// when they let you, one of yours to suggest to them.
-  Future<void> _friendOptions(TrainingPartner partner) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppTheme.sheetColor(context),
-      builder: (sheet) {
-        final t = sheet.tokens;
-        final c = copy.suggestions;
-        final mp = sheet.watch<MultiplayerProvider>();
-        final p =
-            mp.trainingPartners
-                .where((x) => x.user.id == partner.user.id)
-                .firstOrNull ??
-            partner;
-        final mine = sheet.watch<WorkoutProvider>().home?.templates ?? const [];
-        return SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(child: AppTheme.sheetHandle(sheet)),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-                  child: Text(
-                    p.user.name,
-                    style: TextStyle(
-                      fontSize: t.size.titleLg,
-                      fontWeight: t.weight.heavy,
-                    ),
-                  ),
-                ),
-                SwitchListTile(
-                  title: Text(c.canSuggest),
-                  subtitle: Text(
-                    c.canSuggestBody,
-                    style: TextStyle(fontSize: t.size.small, color: t.muted),
-                  ),
-                  value: p.canSuggestToMe,
-                  onChanged: (allowed) => mp.setCanSuggest(p.user.id, allowed),
-                ),
-                if (p.letsMeSuggest && mine.isNotEmpty) ...[
-                  FlatHeading(c.suggestWorkout),
-                  for (final template in mine)
-                    FlatRow(
-                      label: template.name,
-                      onTap: () async {
-                        final error = await mp.suggestWorkout(
-                          p.user.id,
-                          template.id,
-                        );
-                        showToast(
-                          msg:
-                              error ?? c.sent.replaceAll('{name}', p.user.name),
-                        );
-                        if (error == null && sheet.mounted) {
-                          Navigator.of(sheet).pop();
-                        }
-                      },
-                    ),
-                ],
-                const SizedBox(height: 8),
-              ],
-            ),
-          ),
-        );
-      },
-    );
   }
 
   @override
@@ -666,6 +797,127 @@ class _SessionRow extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A small rounded toggle or action under a friend's name: on, filled in
+/// the accent; off, an outline.
+class _Pill extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool on;
+  final VoidCallback onTap;
+
+  const _Pill({
+    required this.icon,
+    required this.label,
+    required this.on,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final ink = on ? t.onPrimary : t.text;
+    return Material(
+      color: on ? t.primary : Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: t.brXl,
+        side: BorderSide(color: on ? t.primary : t.outline),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 16, color: ink),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: t.size.small,
+                    fontWeight: t.weight.bold,
+                    color: ink,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A setting in a friend's panel: its icon, what it is (and, under that,
+/// what it means), and its switch. The whole row flips it.
+class _SwitchRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String? body;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  const _SwitchRow({
+    required this.icon,
+    required this.label,
+    this.body,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return InkWell(
+      onTap: () => onChanged(!value),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: t.hairline)),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 22, color: value ? t.primary : t.muted),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: t.size.body,
+                      fontWeight: t.weight.bold,
+                      color: t.text,
+                    ),
+                  ),
+                  if (body != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      body!,
+                      style: TextStyle(
+                        fontSize: t.size.small,
+                        height: 1.35,
+                        color: t.muted,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Switch(value: value, onChanged: onChanged),
+          ],
+        ),
       ),
     );
   }

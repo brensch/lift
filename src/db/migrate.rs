@@ -16,7 +16,7 @@ use sha2::{Digest, Sha256};
 use sqlx::{Pool, Sqlite};
 
 /// The version [BASELINE] and the steps below bring a database to.
-const LATEST: i64 = 19;
+const LATEST: i64 = 20;
 
 /// The oldest version a step here starts from.
 const OLDEST: i64 = 13;
@@ -86,6 +86,14 @@ pub(super) async fn migrate(pool: &Pool<Sqlite>) -> DbResult<()> {
         let mut tx = pool.begin().await?;
         sqlx::raw_sql(V19).execute(&mut *tx).await?;
         sqlx::query("PRAGMA user_version = 19")
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+    }
+    if version < 20 {
+        let mut tx = pool.begin().await?;
+        sqlx::raw_sql(V20).execute(&mut *tx).await?;
+        sqlx::query("PRAGMA user_version = 20")
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
@@ -210,6 +218,18 @@ CREATE TABLE connection_uploads (
 const V19: &str = r#"
 DROP TABLE connection_uploads;
 DROP TABLE connections;
+"#;
+
+/// Friends someone removed from their list.
+const V20: &str = r#"
+CREATE TABLE removed_friends (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    friend_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    -- When they were removed, unix ms: they come back once the two start
+    -- a session together after it.
+    removed_at_ms INTEGER NOT NULL,
+    PRIMARY KEY (user_id, friend_id)
+);
 "#;
 
 /// A new database, at [LATEST].
@@ -467,6 +487,15 @@ CREATE TABLE friend_alerts (
     PRIMARY KEY (user_id, friend_id, kind)
 );
 CREATE INDEX friend_alerts_friend ON friend_alerts(friend_id, kind);
+
+CREATE TABLE removed_friends (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    friend_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    -- When they were removed, unix ms: they come back once the two start
+    -- a session together after it.
+    removed_at_ms INTEGER NOT NULL,
+    PRIMARY KEY (user_id, friend_id)
+);
 "#;
 
 #[cfg(test)]
