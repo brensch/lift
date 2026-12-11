@@ -1,6 +1,7 @@
 /// The banner under every screen while a workout is live: where everyone
 /// is. A status bar per partner (at most three in view, the rest a scroll
-/// away), yours always at the bottom. It has no buttons of its own: sets are
+/// away), yours always at the bottom, and under the partners the timers
+/// and stopwatches added on the Time page. It has no buttons of its own: sets are
 /// started and logged on their circles. A line on top says, when a lift
 /// comes up, why its numbers are what they are — and during someone's
 /// first workout, what to do next instead.
@@ -21,7 +22,9 @@ import '../../providers/auth_provider.dart';
 import '../../providers/multiplayer_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../screens/workout/live_set_circle.dart';
+import '../../logic/workout_timers.dart';
 import '../../screens/workout/section_workout.dart';
+import '../../screens/workout/workout_clock_page.dart';
 import '../../screens/workout/workout_pages.dart';
 import '../../screens/workout/workout_panels.dart';
 import '../../theme/app_icons.dart';
@@ -67,10 +70,19 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
       value: 1,
       duration: const Duration(milliseconds: 220),
     );
+    WorkoutTimers.instance.roster.addListener(_timersChanged);
+  }
+
+  /// One added: the drawer comes out to show it.
+  void _timersChanged() {
+    if (!mounted) return;
+    setState(() {});
+    _open.animateTo(1, curve: Curves.easeOut);
   }
 
   @override
   void dispose() {
+    WorkoutTimers.instance.roster.removeListener(_timersChanged);
     _open.dispose();
     super.dispose();
   }
@@ -202,6 +214,12 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
           );
         }
 
+        final timers = workout == null
+            ? const <WorkoutTimer>[]
+            : WorkoutTimers.instance.of(workout.id);
+        // What drags away: the partners' boxes, then the timers under them.
+        final drawer = others.isNotEmpty || timers.isNotEmpty;
+
         final iAmNext = nextToLift != null && nextToLift == auth.userId;
         final justDoneId = ended ? '' : wp.askingSetId;
         final justDone = justDoneId.isEmpty || justDoneId == wp.questionSetId
@@ -228,8 +246,8 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
             if (!onWorkoutPage) context.go('/');
             requestWorkoutFocus();
           },
-          onVerticalDragUpdate: others.isEmpty ? null : _onDragUpdate,
-          onVerticalDragEnd: others.isEmpty ? null : _onDragEnd,
+          onVerticalDragUpdate: drawer ? _onDragUpdate : null,
+          onVerticalDragEnd: drawer ? _onDragEnd : null,
           child: Container(
             decoration: BoxDecoration(
               color: t.surfaceHigh,
@@ -245,9 +263,9 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (others.isNotEmpty)
+                    if (drawer)
                       // The handle: the banner drags down to tuck the
-                      // partners away, up to bring them back.
+                      // partners and timers away, up to bring them back.
                       Center(
                         child: Container(
                           width: 36,
@@ -275,7 +293,7 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                             mainAxisSize: MainAxisSize.min,
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              if (others.isNotEmpty)
+                              if (drawer)
                                 Padding(
                                   padding: const EdgeInsets.only(right: _gap),
                                   child: AnimatedBuilder(
@@ -294,16 +312,33 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                                         curve: Curves.easeOut,
                                       ),
                                       children: [
-                                        Icon(
-                                          AppIcons.multiplayer,
-                                          size: t.size.bodyLg,
-                                          color: t.text,
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          '${others.length + 1}',
-                                          style: figure,
-                                        ),
+                                        if (others.isNotEmpty) ...[
+                                          Icon(
+                                            AppIcons.multiplayer,
+                                            size: t.size.bodyLg,
+                                            color: t.text,
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            '${others.length + 1}',
+                                            style: figure,
+                                          ),
+                                        ],
+                                        if (others.isNotEmpty &&
+                                            timers.isNotEmpty)
+                                          const SizedBox(width: 10),
+                                        if (timers.isNotEmpty) ...[
+                                          Icon(
+                                            AppIcons.timer,
+                                            size: t.size.bodyLg,
+                                            color: t.text,
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            '${timers.length}',
+                                            style: figure,
+                                          ),
+                                        ],
                                       ],
                                     ),
                                   ),
@@ -417,9 +452,9 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                       ),
                     ),
                     const SizedBox(height: _gap),
-                    if (others.isNotEmpty) ...[
-                      // The partners' boxes, drawn away under the finger;
-                      // tucked, nothing of them is left.
+                    if (drawer) ...[
+                      // The partners' boxes and the timers, drawn away
+                      // under the finger; tucked, nothing of them is left.
                       AnimatedBuilder(
                         animation: _open,
                         builder: (context, child) => ClipRect(
@@ -433,10 +468,21 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                           padding: const EdgeInsets.only(bottom: _gap),
                           child: KeyedSubtree(
                             key: _stackKey,
-                            child: _PartnerStack(
-                              count: others.length,
-                              builder: (i, key) =>
-                                  partnerCard(others[i], key: key),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: _gap,
+                              children: [
+                                if (others.isNotEmpty)
+                                  _PartnerStack(
+                                    count: others.length,
+                                    builder: (i, key) =>
+                                        partnerCard(others[i], key: key),
+                                  ),
+                                // Always under the partners, next to yours.
+                                for (final w in timers)
+                                  TimerRow(key: ValueKey(w.id), timer: w),
+                              ],
                             ),
                           ),
                         ),

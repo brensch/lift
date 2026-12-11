@@ -1,6 +1,6 @@
-/// The page the workout's clock opens: one clock at a time, chosen by the
-/// tabs at its top, as big as the screen allows: the stage you're in (with
-/// where the workout's time went), a stopwatch, and a countdown of your own.
+/// The page the workout's clock opens: where the workout's time went, and
+/// the timers and stopwatches you add, which then sit in the bar under
+/// every screen (`TimerRow`), each a tap from fullscreen.
 library;
 
 import 'dart:async';
@@ -35,9 +35,6 @@ class WorkoutClockPage extends StatefulWidget {
 }
 
 class _WorkoutClockPageState extends State<WorkoutClockPage> {
-  /// The tab last looked at, kept for the next time the page opens.
-  static int _lastTab = 0;
-
   @override
   void initState() {
     super.initState();
@@ -45,41 +42,65 @@ class _WorkoutClockPageState extends State<WorkoutClockPage> {
     WorkoutTimers.instance.ring = sound.playCurrentSound;
   }
 
+  Future<void> _addTimer(String workoutId) async {
+    final length = await showTimerLength(context);
+    if (length == null) return;
+    WorkoutTimers.instance.addTimer(workoutId, length);
+  }
+
   @override
   Widget build(BuildContext context) {
     final wp = context.watch<WorkoutProvider>();
-    final timers = WorkoutTimers.instance;
+    final workoutId = wp.workout?.id;
     final c = copy.clockPage;
     return Scaffold(
       appBar: AppBar(title: PageTitle(c.title)),
       body: SafeArea(
         top: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: ListView(
           children: [
-            FlatScrollTabs(
-              labels: [c.workout, c.stopwatch, c.countdown],
-              selected: _lastTab,
-              onSelect: (i) {
-                if (i == null) return;
-                FocusManager.instance.primaryFocus?.unfocus();
-                setState(() => _lastTab = i);
-              },
+            SecondsBuilder(
+              origins: workoutOrigins(wp),
+              builder: (context, nowMs) =>
+                  breakdownBar(context, wp, nowMs, large: true),
             ),
-            Expanded(
-              child: ListenableBuilder(
-                listenable: timers,
-                builder: (context, _) => SecondsBuilder(
-                  origins: _lastTab == 0 ? workoutOrigins(wp) : const [],
-                  builder: (context, nowMs) {
-                    final now = DateTime.fromMillisecondsSinceEpoch(nowMs);
-                    return switch (_lastTab) {
-                      0 => _StageTab(wp: wp, now: now),
-                      1 => _StopwatchTab(timers: timers, now: now),
-                      _ => _CountdownTab(timers: timers, now: now),
-                    };
-                  },
-                ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                FlatSection.margin,
+                24,
+                FlatSection.margin,
+                24,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 52,
+                      child: OutlinedButton.icon(
+                        onPressed: workoutId == null
+                            ? null
+                            : () => _addTimer(workoutId),
+                        icon: const Icon(AppIcons.hourglass),
+                        label: Text(c.addTimer),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: SizedBox(
+                      height: 52,
+                      child: OutlinedButton.icon(
+                        onPressed: workoutId == null
+                            ? null
+                            : () => WorkoutTimers.instance.addStopwatch(
+                                workoutId,
+                              ),
+                        icon: const Icon(AppIcons.timer),
+                        label: Text(c.addStopwatch),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -96,48 +117,6 @@ typedef ReadTimer = TimerReading Function(BuildContext context, DateTime now);
 
 /// What goes under a timer when it is fullscreen.
 typedef BelowTimer = Widget Function(BuildContext context, DateTime now);
-
-/// Over a tab's clock: what it is at the left (when it says more than the
-/// tab does) and, at the right, the button that shows it fullscreen.
-class _TimerHeader extends StatelessWidget {
-  final String? label;
-  final Color? color;
-  final ReadTimer read;
-  final BelowTimer? below;
-  final WidgetBuilder? controls;
-
-  const _TimerHeader({
-    required this.read,
-    this.label,
-    this.color,
-    this.below,
-    this.controls,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(FlatSection.margin, 8, 4, 0),
-      child: Row(
-        children: [
-          if (label != null) Text(label!, style: t.label(color: color)),
-          const Spacer(),
-          IconButton(
-            tooltip: copy.clockPage.fullscreen,
-            onPressed: () => openFullscreenTimer(
-              context,
-              read,
-              below: below,
-              controls: controls,
-            ),
-            icon: Icon(AppIcons.fullscreen, color: t.muted),
-          ),
-        ],
-      ),
-    );
-  }
-}
 
 /// [read]'s timer alone over the whole screen, sideways.
 void openFullscreenTimer(
@@ -422,61 +401,6 @@ class _Huge extends StatelessWidget {
   }
 }
 
-/// The big clock in the room under a tab's header.
-Widget _bigClock(Widget huge) => Expanded(
-  child: Padding(
-    padding: const EdgeInsets.fromLTRB(
-      FlatSection.margin,
-      0,
-      FlatSection.margin,
-      16,
-    ),
-    child: Center(child: huge),
-  ),
-);
-
-/// The stage you're in and its clock, then where the workout's time went.
-class _StageTab extends StatelessWidget {
-  final WorkoutProvider wp;
-  final DateTime now;
-
-  const _StageTab({required this.wp, required this.now});
-
-  @override
-  Widget build(BuildContext context) {
-    final r = _stageReading(context, now);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _TimerHeader(
-          label: r.label,
-          color: r.color,
-          read: _stageReading,
-          below: (context, now) => breakdownBar(
-            context,
-            context.read<WorkoutProvider>(),
-            now.millisecondsSinceEpoch,
-          ),
-        ),
-        _bigClock(_Huge(r.text, color: r.color)),
-        breakdownBar(context, wp, now.millisecondsSinceEpoch),
-      ],
-    );
-  }
-}
-
-/// The stage you're in and its clock (the workout's time when it has none).
-TimerReading _stageReading(BuildContext context, DateTime now) {
-  final wp = context.read<WorkoutProvider>();
-  final nowMs = now.millisecondsSinceEpoch;
-  final stage = stageOf(wp.stateSnapshot, nowMs);
-  return (
-    label: stage.label,
-    text: stage.timer ?? _clock(_elapsed(wp, nowMs)),
-    color: stageColor(stage.state, context.tokens),
-  );
-}
-
 /// The workout's time in whole seconds: to its end once ended.
 int _elapsed(WorkoutProvider wp, int nowMs) {
   final w = wp.workout;
@@ -534,8 +458,13 @@ List<int> workoutOrigins(WorkoutProvider wp) {
 }
 
 /// Lifting, resting and yapping so far, as the split bar ([_breakdown]),
-/// shown in whole seconds.
-Widget breakdownBar(BuildContext context, WorkoutProvider wp, int nowMs) {
+/// shown in whole seconds; [large], its words and figures a size up.
+Widget breakdownBar(
+  BuildContext context,
+  WorkoutProvider wp,
+  int nowMs, {
+  bool large = false,
+}) {
   final t = context.tokens;
   final (:lifting, :resting, :yapping, from: _) = _breakdown(wp, nowMs);
   return SplitBar(
@@ -545,6 +474,7 @@ Widget breakdownBar(BuildContext context, WorkoutProvider wp, int nowMs) {
       (copy.workout.yapping, secondsUp(yapping), t.yapping),
     ],
     format: _clock,
+    large: large,
     total: (copy.clockPage.workout, formatElapsedClock(_elapsed(wp, nowMs))),
   );
 }
@@ -590,25 +520,23 @@ class _Controls extends StatelessWidget {
   }
 }
 
-TimerReading _stopwatchReading(BuildContext context, DateTime now) {
-  final timers = WorkoutTimers.instance;
+/// What [w] shows at a moment: what it is, its time, and its colour.
+TimerReading _reading(BuildContext context, WorkoutTimer w, DateTime now) {
   final t = context.tokens;
-  return (
-    label: copy.clockPage.stopwatch,
-    text: _clock(timers.stopwatchAt(now).inSeconds),
-    color: timers.stopwatchRunning ? t.text : t.muted,
-  );
-}
-
-TimerReading _countdownReading(BuildContext context, DateTime now) {
-  final timers = WorkoutTimers.instance;
-  final t = context.tokens;
+  final c = copy.clockPage;
+  if (w.isStopwatch) {
+    return (
+      label: c.stopwatch,
+      text: _clock(w.at(now).inSeconds),
+      color: w.running ? t.text : t.muted,
+    );
+  }
   // Rounded up: it shows 0:00 only once it has run out.
-  final seconds = (timers.countdownLeft(now).inMilliseconds + 999) ~/ 1000;
+  final seconds = (w.at(now).inMilliseconds + 999) ~/ 1000;
   return (
-    label: copy.clockPage.countdown,
+    label: c.timer,
     text: _clock(seconds),
-    color: timers.countdownRunning
+    color: w.running
         ? t.resting
         : seconds == 0
         ? t.short
@@ -616,89 +544,218 @@ TimerReading _countdownReading(BuildContext context, DateTime now) {
   );
 }
 
-class _StopwatchTab extends StatelessWidget {
-  final WorkoutTimers timers;
-  final DateTime now;
+/// A timer or stopwatch in the bar under every screen: one row, its time
+/// in the big clocks' figures, and its buttons (start or stop, fullscreen,
+/// remove) at the right.
+class TimerRow extends StatelessWidget {
+  final WorkoutTimer timer;
 
-  const _StopwatchTab({required this.timers, required this.now});
+  const TimerRow({super.key, required this.timer});
 
   @override
   Widget build(BuildContext context) {
-    final r = _stopwatchReading(context, now);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const _TimerHeader(
-          read: _stopwatchReading,
-          controls: _stopwatchControls,
-        ),
-        _bigClock(_Huge(r.text, color: r.color)),
-        _controlsPadding(_stopwatchControls(context)),
-      ],
+    final t = context.tokens;
+    final c = copy.clockPage;
+    final timers = WorkoutTimers.instance;
+    final w = timer;
+    return ListenableBuilder(
+      listenable: timers,
+      builder: (context, _) {
+        final r = _reading(context, w, Clock.now());
+        Widget button(String tip, IconData icon, VoidCallback onTap) =>
+            IconButton(
+              tooltip: tip,
+              visualDensity: VisualDensity.compact,
+              onPressed: onTap,
+              icon: Icon(icon, size: 22, color: t.text),
+            );
+        // Its own taps: none of them is the banner's (back to the workout).
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {},
+          child: Container(
+            decoration: BoxDecoration(
+              color: t.panel,
+              borderRadius: t.brMd,
+              border: Border.all(color: t.outline.withValues(alpha: 0.5)),
+            ),
+            padding: const EdgeInsets.fromLTRB(12, 2, 4, 2),
+            child: Row(
+              children: [
+                Icon(
+                  w.isStopwatch ? AppIcons.timer : AppIcons.hourglass,
+                  size: t.size.bodyLg,
+                  color: r.color,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    r.text,
+                    maxLines: 1,
+                    style: t.mono(
+                      TextStyle(
+                        fontSize: t.size.headline,
+                        fontWeight: t.weight.bold,
+                        color: r.color,
+                        height: 1,
+                      ),
+                    ),
+                  ),
+                ),
+                button(
+                  w.running ? c.pause : c.start,
+                  w.running ? AppIcons.pause : AppIcons.play,
+                  () => timers.toggle(w),
+                ),
+                button(
+                  c.fullscreen,
+                  AppIcons.fullscreen,
+                  () => openFullscreenTimer(
+                    context,
+                    (context, now) => _reading(context, w, now),
+                    controls: (context) => _Controls(
+                      running: w.running,
+                      onToggle: () => timers.toggle(w),
+                      onReset: () => timers.reset(w),
+                    ),
+                  ),
+                ),
+                button(c.remove, AppIcons.delete, () => timers.remove(w)),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
 
-/// The stopwatch's buttons, on its tab and fullscreen alike.
-Widget _stopwatchControls(BuildContext context) {
-  final timers = WorkoutTimers.instance;
-  return _Controls(
-    running: timers.stopwatchRunning,
-    onToggle: timers.toggleStopwatch,
-    onReset: timers.resetStopwatch,
-  );
+/// How long a new timer runs, typed as a microwave takes it on the big
+/// numbers; null if put away. It starts at the last length asked for.
+Future<Duration?> showTimerLength(BuildContext context) =>
+    showModalBottomSheet<Duration>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => const _TimerLengthSheet(),
+    );
+
+class _TimerLengthSheet extends StatefulWidget {
+  const _TimerLengthSheet();
+
+  @override
+  State<_TimerLengthSheet> createState() => _TimerLengthSheetState();
 }
 
-/// The countdown's buttons, on its tab and fullscreen alike.
-Widget _countdownControls(BuildContext context) {
-  final timers = WorkoutTimers.instance;
-  return _Controls(
-    running: timers.countdownRunning,
-    onToggle: () {
-      FocusManager.instance.primaryFocus?.unfocus();
-      timers.toggleCountdown();
-    },
-    onReset: timers.resetCountdown,
-  );
-}
+class _TimerLengthSheetState extends State<_TimerLengthSheet> {
+  /// The length last asked for, the next one's start.
+  static Duration _last = const Duration(seconds: 90);
 
-Widget _controlsPadding(Widget controls) => Padding(
-  padding: const EdgeInsets.fromLTRB(
-    FlatSection.margin,
-    0,
-    FlatSection.margin,
-    24,
-  ),
-  child: controls,
-);
+  final _text = TextEditingController();
+  final _focus = FocusNode();
+  Timer? _blink;
+  bool _cursorOn = true;
 
-class _CountdownTab extends StatelessWidget {
-  final WorkoutTimers timers;
-  final DateTime now;
+  @override
+  void initState() {
+    super.initState();
+    _text.addListener(() => setState(() => _cursorOn = true));
+    _blink = Timer.periodic(
+      const Duration(milliseconds: 530),
+      (_) => setState(() => _cursorOn = !_cursorOn),
+    );
+  }
 
-  const _CountdownTab({required this.timers, required this.now});
+  @override
+  void dispose() {
+    _blink?.cancel();
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  /// What was typed, or with nothing typed the last length.
+  Duration get _length =>
+      _text.text.isEmpty ? _last : microwaveLength(_text.text);
+
+  void _start() {
+    final length = _length;
+    if (length <= Duration.zero) return;
+    _last = length;
+    Navigator.of(context).pop(length);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const _TimerHeader(
-          read: _countdownReading,
-          controls: _countdownControls,
-        ),
-        // Running: the time left. Stopped: the same big numbers are where
-        // you type how long it runs.
-        _bigClock(
-          timers.countdownRunning
-              ? _Huge(
-                  _countdownReading(context, now).text,
-                  color: _countdownReading(context, now).color,
-                )
-              : _CountdownEntry(timers: timers, now: now),
-        ),
-        _controlsPadding(_countdownControls(context)),
-      ],
+    final t = context.tokens;
+    final c = copy.clockPage;
+    final typed = _text.text;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        FlatSection.margin,
+        0,
+        FlatSection.margin,
+        16 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(c.howLong, style: t.label(color: t.muted)),
+          const SizedBox(height: 12),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _focus.requestFocus,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                // The box typed into is out of sight; what you see is the
+                // same numbers the timer runs in.
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  width: 40,
+                  height: 40,
+                  child: Opacity(
+                    opacity: 0,
+                    child: TextField(
+                      controller: _text,
+                      focusNode: _focus,
+                      autofocus: true,
+                      keyboardType: TextInputType.number,
+                      textInputAction: TextInputAction.done,
+                      inputFormatters: [_MicrowaveFormatter()],
+                      enableInteractiveSelection: false,
+                      onSubmitted: (_) => _start(),
+                      decoration: const InputDecoration.collapsed(
+                        hintText: null,
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  height: 96,
+                  child: _Huge(
+                    typed.isEmpty ? _clock(_last.inSeconds) : typed,
+                    color: typed.isEmpty ? t.muted : t.text,
+                    sizeAs: '00:00',
+                    cursor: _cursorOn,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 52,
+            child: FilledButton.icon(
+              onPressed: _start,
+              icon: const Icon(AppIcons.play),
+              label: Text(c.start),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -733,106 +790,6 @@ class _MicrowaveFormatter extends TextInputFormatter {
     return TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
-    );
-  }
-}
-
-/// The countdown's big numbers as the place to type its length: tap them,
-/// type the time on the number pad (a cursor after it), done. Until you
-/// tap, they show what is set. The box typed into is out of sight; what
-/// you see is the same numbers the countdown runs in.
-class _CountdownEntry extends StatefulWidget {
-  final WorkoutTimers timers;
-  final DateTime now;
-
-  const _CountdownEntry({required this.timers, required this.now});
-
-  @override
-  State<_CountdownEntry> createState() => _CountdownEntryState();
-}
-
-class _CountdownEntryState extends State<_CountdownEntry> {
-  final _text = TextEditingController();
-  final _focus = FocusNode();
-  Timer? _blink;
-  bool _cursorOn = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _text.addListener(() => setState(() => _cursorOn = true));
-    _focus.addListener(() {
-      _blink?.cancel();
-      if (_focus.hasFocus) {
-        _cursorOn = true;
-        _blink = Timer.periodic(
-          const Duration(milliseconds: 530),
-          (_) => setState(() => _cursorOn = !_cursorOn),
-        );
-      } else {
-        _commit();
-      }
-      setState(() {});
-    });
-  }
-
-  @override
-  void dispose() {
-    _blink?.cancel();
-    _text.dispose();
-    _focus.dispose();
-    super.dispose();
-  }
-
-  /// What was typed becomes the countdown; nothing typed changes nothing.
-  void _commit() {
-    final typed = _text.text;
-    _text.clear();
-    if (typed.isEmpty) return;
-    final length = microwaveLength(typed);
-    if (length > Duration.zero) widget.timers.setCountdown(length);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final r = _countdownReading(context, widget.now);
-    final editing = _focus.hasFocus;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: _focus.requestFocus,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Positioned(
-            left: 0,
-            top: 0,
-            width: 40,
-            height: 40,
-            child: Opacity(
-              opacity: 0,
-              child: TextField(
-                controller: _text,
-                focusNode: _focus,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.done,
-                inputFormatters: [_MicrowaveFormatter()],
-                enableInteractiveSelection: false,
-                onSubmitted: (_) => _focus.unfocus(),
-                decoration: const InputDecoration.collapsed(hintText: null),
-              ),
-            ),
-          ),
-          editing
-              ? _Huge(
-                  _text.text,
-                  color: t.text,
-                  sizeAs: '0:00',
-                  cursor: _cursorOn,
-                )
-              : _Huge(r.text, color: r.color),
-        ],
-      ),
     );
   }
 }

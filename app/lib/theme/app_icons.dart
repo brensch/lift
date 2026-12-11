@@ -438,6 +438,13 @@ abstract final class AppIcons {
     fontPackage: _package,
   );
 
+  /// Phosphor `hourglassMedium`: a timer that counts down.
+  static const hourglass = IconData(
+    0xe2b8,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
   /// Phosphor `play`.
   static const play = IconData(
     0xe3d0,

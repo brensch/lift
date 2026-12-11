@@ -811,13 +811,20 @@ workout_notes:
 # The page the clock opens: the stage in big numbers, where the time went,
 # and timers of your own. Placeholders.
 clock_page:
-  title: Clock
+  title: Time
   workout: Workout
+  # The Time page's buttons: each adds one to the bar under every screen.
+  add_timer: Add timer
+  add_stopwatch: Add stopwatch
+  timer: Timer
   stopwatch: Stopwatch
-  countdown: Countdown
+  # Over the big numbers when adding a timer.
+  how_long: How long
   start: Start
   pause: Pause
   reset: Reset
+  # A timer's button in the bar that takes it away.
+  remove: Remove
   # The button in a timer's corner that shows just it, sideways.
   fullscreen: Fullscreen
   exit_fullscreen: Leave fullscreen
