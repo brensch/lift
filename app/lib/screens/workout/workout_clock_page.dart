@@ -146,10 +146,10 @@ String? setInHand(BuildContext context, DateTime now) {
 }
 
 /// One timer and nothing else, sideways and over the whole screen as a
-/// video goes fullscreen: the bars hidden, the phone turned, the set in
-/// hand along its top, and its buttons (start, pause, reset) under it. Back,
-/// a swipe across it, or the button in its corner brings the page back,
-/// upright.
+/// video goes fullscreen: the bars hidden, drawn on its side (the screen
+/// itself never turns), the set in hand along its top, and its buttons
+/// (start, pause, reset) under it. Back, a swipe across it, or the button
+/// in its corner brings the page back.
 class FullscreenTimer extends StatefulWidget {
   final ReadTimer read;
   final BelowTimer? below;
@@ -174,55 +174,31 @@ class _FullscreenTimerState extends State<FullscreenTimer>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    SystemChrome.setPreferredOrientations([
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
 
-  /// Android shows its bars again as the screen turns: hidden once more
-  /// whenever the window changes, until it is turning back to leave.
+  /// Android shows its bars again now and then: hidden once more whenever
+  /// the window changes.
   @override
   void didChangeMetrics() {
-    final upright = _upright;
-    if (upright == null) {
-      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    } else if (_isUpright() && !upright.isCompleted) {
-      upright.complete();
-    }
-  }
-
-  /// Leaving: done once the screen stands upright again.
-  Completer<void>? _upright;
-
-  /// May go: the screen is upright, so the page under it comes back laid
-  /// out upright, not for a moment sideways and spilling over.
-  bool _mayPop = false;
-
-  /// Only a phone turns sideways for it.
-  static bool get _phone => switch (defaultTargetPlatform) {
-    TargetPlatform.android || TargetPlatform.iOS => true,
-    _ => false,
-  };
-
-  static bool _sideways(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
-    return size.width > size.height;
-  }
-
-  bool _isUpright() {
-    final size = View.of(context).physicalSize;
-    return size.height >= size.width;
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
+
+  /// On a phone the window stays upright and the timer is drawn on its
+  /// side, for the phone held with its top to the left: it opens at once,
+  /// where turning the window would show it upright, or nothing, while the
+  /// system turned it. Elsewhere it is drawn as it is.
+  static bool get _phone => switch (defaultTargetPlatform) {
+    TargetPlatform.android || TargetPlatform.iOS => true,
+    _ => false,
+  };
 
   /// How near an edge a back swipe starts, and how far in it must go.
   static const _edge = 40.0;
@@ -230,122 +206,93 @@ class _FullscreenTimerState extends State<FullscreenTimer>
   double? _swipeFrom;
   double _swipeTo = 0;
 
-  /// Turns the screen upright, then goes. Only a phone turns: elsewhere
-  /// it goes at once.
-  Future<void> _leave() async {
-    if (_upright != null || !mounted) return;
-    final upright = _upright = Completer<void>();
-    setState(() {});
-    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    if (_phone && !_isUpright()) {
-      // Never stuck here if the screen won't turn (rotation locked).
-      await upright.future.timeout(
-        const Duration(milliseconds: 1500),
-        onTimeout: () {},
-      );
-    }
-    if (!mounted) return;
-    setState(() => _mayPop = true);
-    Navigator.of(context).pop();
+  void _leave() {
+    if (mounted) Navigator.of(context).maybePop();
   }
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final wp = context.read<WorkoutProvider>();
-    return PopScope(
-      canPop: _mayPop,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) unawaited(_leave());
-      },
-      child: Scaffold(
-        backgroundColor: t.background,
-        // While the screen turns (on the way in, and the way out) it is
-        // blank: the timer is only ever seen sideways.
-        body: _phone && (_upright != null || !_sideways(context))
-            ? const SizedBox.expand()
-            : GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                // With the bars hidden, Android hands the app the first swipe in
-                // from an edge (it only shows the bars): back, as the swipe meant.
-                // Only a swipe that starts at an edge and goes a way in; a tap, or
-                // a finger that wanders on the clock, leaves it be.
-                onHorizontalDragStart: (d) {
-                  final width = MediaQuery.sizeOf(context).width;
-                  final x = d.globalPosition.dx;
-                  _swipeFrom = x < _edge || x > width - _edge ? x : null;
-                  _swipeTo = x;
-                },
-                onHorizontalDragUpdate: (d) => _swipeTo = d.globalPosition.dx,
-                onHorizontalDragEnd: (_) {
-                  final from = _swipeFrom;
-                  _swipeFrom = null;
-                  if (from != null && (_swipeTo - from).abs() > _swipeIn) {
-                    unawaited(_leave());
-                  }
-                },
-                child: ListenableBuilder(
-                  listenable: Listenable.merge([wp, WorkoutTimers.instance]),
-                  builder: (context, _) => SecondsBuilder(
-                    origins: workoutOrigins(wp),
-                    builder: (context, nowMs) {
-                      final now = DateTime.fromMillisecondsSinceEpoch(nowMs);
-                      final r = widget.read(context, now);
-                      final below = widget.below;
-                      final controls = widget.controls;
-                      final set = setInHand(context, now);
-                      return Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Row(
-                              children: [
-                                Text(r.label, style: t.label(color: r.color)),
-                                const SizedBox(width: 16),
-                                if (set != null)
-                                  Expanded(
-                                    child: Text.rich(
-                                      t.figuresIn(set, t.label(color: t.text)),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      textAlign: TextAlign.end,
-                                    ),
-                                  )
-                                else
-                                  const Spacer(),
-                                IconButton(
-                                  tooltip: copy.clockPage.exitFullscreen,
-                                  onPressed: () => unawaited(_leave()),
-                                  icon: Icon(
-                                    AppIcons.exitFullscreen,
-                                    color: t.muted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
+    return Scaffold(
+      backgroundColor: t.background,
+      body: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        // With the bars hidden, Android hands the app the first swipe in
+        // from an edge (it only shows the bars): back, as the swipe meant.
+        // Only a swipe that starts at an edge and goes a way in; a tap, or
+        // a finger that wanders on the clock, leaves it be. The edges are
+        // the screen's own, however the timer is drawn.
+        onHorizontalDragStart: (d) {
+          final width = MediaQuery.sizeOf(context).width;
+          final x = d.globalPosition.dx;
+          _swipeFrom = x < _edge || x > width - _edge ? x : null;
+          _swipeTo = x;
+        },
+        onHorizontalDragUpdate: (d) => _swipeTo = d.globalPosition.dx,
+        onHorizontalDragEnd: (_) {
+          final from = _swipeFrom;
+          _swipeFrom = null;
+          if (from != null && (_swipeTo - from).abs() > _swipeIn) _leave();
+        },
+        child: RotatedBox(
+          quarterTurns: _phone ? 1 : 0,
+          child: ListenableBuilder(
+            listenable: Listenable.merge([wp, WorkoutTimers.instance]),
+            builder: (context, _) => SecondsBuilder(
+              origins: workoutOrigins(wp),
+              builder: (context, nowMs) {
+                final now = DateTime.fromMillisecondsSinceEpoch(nowMs);
+                final r = widget.read(context, now);
+                final below = widget.below;
+                final controls = widget.controls;
+                final set = setInHand(context, now);
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Text(r.label, style: t.label(color: r.color)),
+                          const SizedBox(width: 16),
+                          if (set != null)
                             Expanded(
-                              child: Center(
-                                child: _Huge(r.text, color: r.color),
+                              child: Text.rich(
+                                t.figuresIn(set, t.label(color: t.text)),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.end,
                               ),
-                            ),
-                            if (below != null) ...[
-                              const SizedBox(height: 12),
-                              below(context, now),
-                            ],
-                            if (controls != null) ...[
-                              const SizedBox(height: 12),
-                              controls(context),
-                            ],
-                          ],
-                        ),
-                      );
-                    },
+                            )
+                          else
+                            const Spacer(),
+                          IconButton(
+                            tooltip: copy.clockPage.exitFullscreen,
+                            onPressed: _leave,
+                            icon: Icon(AppIcons.exitFullscreen, color: t.muted),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Expanded(
+                        child: Center(child: _Huge(r.text, color: r.color)),
+                      ),
+                      if (below != null) ...[
+                        const SizedBox(height: 12),
+                        below(context, now),
+                      ],
+                      if (controls != null) ...[
+                        const SizedBox(height: 12),
+                        controls(context),
+                      ],
+                    ],
                   ),
-                ),
-              ),
+                );
+              },
+            ),
+          ),
+        ),
       ),
     );
   }
