@@ -81,6 +81,20 @@ abstract final class AppIcons {
     fontPackage: _package,
   );
 
+  /// Phosphor `clipboardText`: the program.
+  static const program = IconData(
+    0xe198,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
+  /// Phosphor `ruler`: the Measure page.
+  static const measure = IconData(
+    0xe6b8,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
   /// Phosphor `personSimple`.
   static const bodyWeight = IconData(
     0xe72e,
@@ -196,6 +210,13 @@ abstract final class AppIcons {
   /// Phosphor `caretLeft`: [forward]'s other way.
   static const backward = IconData(
     0xe138,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
+  /// Phosphor `arrowSquareOut`: a part of a page that opens its own.
+  static const opensPage = IconData(
+    0xe5de,
     fontFamily: _family,
     fontPackage: _package,
   );
@@ -441,6 +462,13 @@ abstract final class AppIcons {
   /// Phosphor `timer`: the workout clock and its timers.
   static const timer = IconData(
     0xe492,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
+  /// Phosphor `hourglassMedium`: a timer that counts down.
+  static const hourglass = IconData(
+    0xe2b8,
     fontFamily: _family,
     fontPackage: _package,
   );

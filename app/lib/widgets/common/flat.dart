@@ -217,6 +217,10 @@ class FlatRow extends StatelessWidget {
   /// stand alone: no chevron after them, no line under them.
   final bool large;
 
+  /// Off when what it does is said by [trailing] (a plus that adds) rather
+  /// than a page it opens.
+  final bool chevron;
+
   const FlatRow({
     super.key,
     this.icon,
@@ -225,6 +229,7 @@ class FlatRow extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.large = false,
+    this.chevron = true,
   });
 
   @override
@@ -275,8 +280,11 @@ class FlatRow extends StatelessWidget {
                   ],
                 ),
               ),
-              if (trailing != null) ...[trailing!, const SizedBox(width: 8)],
-              if (onTap != null && !large)
+              if (trailing != null) ...[
+                trailing!,
+                if (chevron) const SizedBox(width: 8),
+              ],
+              if (onTap != null && !large && chevron)
                 Icon(AppIcons.forward, color: t.muted),
             ],
           ),

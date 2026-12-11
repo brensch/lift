@@ -558,3 +558,42 @@ fn a_silent_message_shows_nothing_and_replaces_nothing() {
         serde_json::from_str(google["message"]["data"]["payload"].as_str().unwrap()).unwrap();
     assert_eq!(payload["dismiss"], serde_json::json!(["join-r"]));
 }
+
+/// A change suggested to someone is told to their phones: who, what, and
+/// their note; events that aren't suggestions tell nothing.
+#[tokio::test]
+async fn a_suggestion_is_told() {
+    let w = world().await;
+    let (_, _, bob, _) = alice_and_bob(&w).await;
+    let google = Arc::new(Recorder::default());
+    let notifier = Notifier::default().with(Platform::Fcm, google.clone());
+    let suggested = |kind: &str, note: &str| schlift_core::events::Event {
+        seq: 0,
+        id: format!("s-{kind}"),
+        at_ms: 0,
+        fact: Fact::ProgramSuggested(schlift_core::events::ProgramSuggested {
+            edits: Vec::new(),
+            note: note.into(),
+            kind: kind.into(),
+            title: "Push".into(),
+            from: "person:alice".into(),
+            from_name: "alice".into(),
+        }),
+    };
+    let events = [suggested("workout", "Try it"), suggested("program", "")];
+    tell_suggestions(&w.db, &notifier, &bob, &events).await;
+    let sent = google.sent.lock().unwrap().clone();
+    let shown: Vec<_> = sent
+        .iter()
+        .map(|(_, m)| (m.title.as_str(), m.body.as_str()))
+        .collect();
+    assert_eq!(
+        shown,
+        [
+            ("alice suggested a workout", "Push. \"Try it\""),
+            ("alice suggested a change", "Push. Tap to have a look."),
+        ]
+    );
+    assert_eq!(payload_of(&sent[0].1)["kind"], "suggested");
+    assert_eq!(payload_of(&sent[0].1)["group"], "suggestion-s-workout");
+}

@@ -43,11 +43,15 @@ class SplitBar extends StatelessWidget {
   /// The whole, named, on the labels' line at the right; none if null.
   final (String, String)? total;
 
+  /// Its words and figures a size up: on the Time page, read from further.
+  final bool large;
+
   const SplitBar({
     super.key,
     required this.parts,
     required this.format,
     this.total,
+    this.large = false,
   });
 
   @override
@@ -55,10 +59,16 @@ class SplitBar extends StatelessWidget {
     final t = context.tokens;
     final shown = parts.where((p) => p.$2 > 0).toList();
     final percents = wholePercents([for (final p in shown) p.$2]);
-    TextStyle name(Color c) =>
-        TextStyle(fontSize: t.size.body, fontWeight: t.weight.bold, color: c);
+    TextStyle name(Color c) => TextStyle(
+      fontSize: large ? t.size.bodyLg : t.size.body,
+      fontWeight: t.weight.bold,
+      color: c,
+    );
     final figure = t.mono(
-      TextStyle(fontSize: t.size.small, fontWeight: t.weight.bold),
+      TextStyle(
+        fontSize: large ? t.size.bodyLg : t.size.small,
+        fontWeight: t.weight.bold,
+      ),
     );
     final workout = total;
     return Column(

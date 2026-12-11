@@ -99,7 +99,9 @@ Future<void> scrollSheetTo(
 
 /// Open the Manage sheet and wait for the library.
 Future<void> openSheet(WidgetTester tester) async {
-  // The rotation's pencil: the only one on Home.
+  // More's sheet of saved workouts, then its pencil.
+  await tester.tap(find.text(copy.home.otherChip));
+  await tester.pumpAndSettle();
   await tester.tap(find.byIcon(AppIcons.edit).first);
   await settle(
     tester,
@@ -150,27 +152,23 @@ void main() {
     );
     expect(suggested.inRotation, isTrue);
 
-    // The rotation's chips under its title, then Other; the saved
-    // workouts (and the blank one) only in Other's sheet.
+    // The rotation's chips, no heading, then More; the saved workouts
+    // (and the blank one) only in More's sheet.
     final l = copy.library;
-    double y(Finder f) => tester.getTopLeft(f).dy;
-    double chipY(String name) => y(find.widgetWithText(TemplateChip, name));
-    final rotationTitle = y(find.text(l.rotationHeading));
-    expect(rotationTitle, lessThan(chipY('StrongLifts A')));
-    expect(chipY('StrongLifts B'), greaterThan(rotationTitle));
+    expect(find.text(l.rotationHeading), findsNothing);
+    expect(find.widgetWithText(TemplateChip, 'StrongLifts A'), findsOneWidget);
+    expect(find.widgetWithText(TemplateChip, 'StrongLifts B'), findsOneWidget);
     expect(find.text(copy.home.otherChip), findsOneWidget);
     expect(find.text(l.reservesHeading), findsNothing);
     expect(find.widgetWithText(TemplateChip, 'Arms'), findsNothing);
     expect(find.byType(Divider), findsNothing);
 
-    // The reason under the suggested template's name, from the core's
-    // structured reason; the old orange line is gone.
+    // The card is the lifts and their numbers: why is the Why page's.
     final line = suggestionLine(home.suggestionReason);
     expect(line, isNotEmpty);
-    expect(find.text(line), findsOneWidget);
-    expect(find.textContaining('Recommended'), findsNothing);
+    expect(find.text(line), findsNothing);
 
-    // Other: the saved workouts and a blank one, in a sheet.
+    // More: the saved workouts and a blank one, in a sheet.
     await tester.tap(find.text(copy.home.otherChip));
     await tester.pumpAndSettle();
     expect(find.text(l.reservesHeading), findsOneWidget);
@@ -322,9 +320,11 @@ void main() {
     await scrollTo(inSheet(find.text(l.dropHere)), 200);
     expect(inSheet(find.text(l.dropHere)), findsOneWidget);
 
-    // Delete removes one; a library workout goes without asking.
+    // Delete asks, then removes one.
     await scrollTo(rowIcon('Arms', l.delete), -200);
     await tester.tap(rowIcon('Arms', l.delete));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, l.delete));
     await settle(
       tester,
       () => h.provider.templates.every((t) => t.name != 'Arms'),
@@ -355,9 +355,11 @@ void main() {
     expect(note('Arms'), isEmpty);
     await back(tester);
 
-    // Core goes (a library workout, without asking) and is back on offer.
+    // Core goes (asked, as every workout is) and is back on offer.
     await scrollTo(rowIcon('Core', l.delete), -200);
     await tester.tap(rowIcon('Core', l.delete));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, l.delete));
     await settle(
       tester,
       () => h.provider.templates.every((t) => t.name != 'Core'),

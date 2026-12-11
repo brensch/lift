@@ -63,6 +63,9 @@ flutter:
     # Rest-over notification sounds (previews); `make sounds` mirrors them
     # into the Android and iOS notification folders.
     - assets/sounds/
+    # The muscle chart's lines, over the body's muscles
+    # (`lib/widgets/body/body_figure.dart`).
+    - assets/body/
     # Each lift's guide: its rep in frames, 1.webp on, looped
     # (`lib/widgets/lift_guide.dart` names the lifts that have one).
     - assets/guides/squat/
@@ -93,3 +96,51 @@ flutter:
     - assets/guides/leg_extension/
     - assets/guides/leg_press/
     - assets/guides/incline_bench_press/
+    - assets/guides/arnold_press/
+    - assets/guides/cable_fly/
+    - assets/guides/chest_dip/
+    - assets/guides/close_grip_bench_press/
+    - assets/guides/dumbbell_curl/
+    - assets/guides/dumbbell_fly/
+    - assets/guides/front_raise/
+    - assets/guides/glute_bridge/
+    - assets/guides/goblet_squat/
+    - assets/guides/good_morning/
+    - assets/guides/machine_chest_press/
+    - assets/guides/overhead_tricep_extension/
+    - assets/guides/pendlay_row/
+    - assets/guides/preacher_curl/
+    - assets/guides/pull_up/
+    - assets/guides/push_up/
+    - assets/guides/sumo_deadlift/
+    - assets/guides/ab_wheel_rollout/
+    - assets/guides/back_extension/
+    - assets/guides/cable_crunch/
+    - assets/guides/cable_curl/
+    - assets/guides/cable_pull_through/
+    - assets/guides/concentration_curl/
+    - assets/guides/crunch/
+    - assets/guides/curtsy_lunge/
+    - assets/guides/frog_pump/
+    - assets/guides/glute_kickback/
+    - assets/guides/hack_squat/
+    - assets/guides/hanging_leg_raise/
+    - assets/guides/hip_abduction/
+    - assets/guides/hip_adduction/
+    - assets/guides/mountain_climber/
+    - assets/guides/nordic_curl/
+    - assets/guides/pec_deck/
+    - assets/guides/plank/
+    - assets/guides/rear_delt_fly/
+    - assets/guides/russian_twist/
+    - assets/guides/seated_calf_raise/
+    - assets/guides/shrug/
+    - assets/guides/single_leg_hip_thrust/
+    - assets/guides/sit_up/
+    - assets/guides/step_up/
+    - assets/guides/sumo_squat/
+    - assets/guides/t_bar_row/
+    - assets/guides/tricep_dip/
+    - assets/guides/upright_row/
+    - assets/guides/walking_lunge/
+    - assets/guides/tricep_kickback/

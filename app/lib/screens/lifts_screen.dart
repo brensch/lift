@@ -12,7 +12,6 @@ import '../services/workout_service.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
-import '../widgets/exercise_picker.dart' show bodyPartColor;
 import '../widgets/sort_table.dart';
 import 'exercise_detail_screen.dart';
 import 'reload_on_account_change.dart';
@@ -253,11 +252,6 @@ class _LiftsScreenState extends State<LiftsScreen> with ReloadOnAccountChange {
               labels: [
                 copy.lifts.all,
                 for (final part in BodyPart.values) bodyPartLabels[part]!,
-              ],
-              colors: [
-                t.text,
-                for (final part in BodyPart.values)
-                  bodyPartColor(context, part),
               ],
               selected: _part == null ? 0 : _part!.index + 1,
               onSelect: (i) => setState(

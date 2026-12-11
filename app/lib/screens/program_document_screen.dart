@@ -10,7 +10,6 @@ import 'package:provider/provider.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import '../providers/workout_provider.dart';
-import '../services/toast.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
@@ -95,8 +94,8 @@ class _ProgramDocumentScreenState extends State<ProgramDocumentScreen> {
   }
 
   Future<void> _copy() async {
+    // The phone shows what was copied: nothing to say.
     await Clipboard.setData(ClipboardData(text: _json ?? ''));
-    showToast(msg: copy.program.copied);
   }
 
   Future<void> _goBack() async {

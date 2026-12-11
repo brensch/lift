@@ -201,11 +201,8 @@ class _ShareScreenState extends State<ShareScreen> {
 
   Future<void> _copy() => _run(() async {
     final file = await _render();
-    if (await ImageSaver.copy(file)) {
-      _said(copy.share.copied);
-    } else {
-      await _sharePng(file);
-    }
+    // Copied, the phone shows it on its own: nothing to say.
+    if (!await ImageSaver.copy(file)) await _sharePng(file);
   });
 
   Future<void> _more() => _run(() async => _sharePng(await _render()));

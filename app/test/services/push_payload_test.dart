@@ -27,6 +27,7 @@ void main() {
       respondJoinRequest: (_, _) async {},
       joinInvite: (_) async {},
       open: (_) {},
+      openSuggestion: (_) async {},
     );
     final payload = PushPayload.parse(
       '{"v":1,"open":"/lifts","prompt":{"title":"t","actions":['
@@ -41,5 +42,13 @@ void main() {
     expect(PushPayload.parse('{"v":2,"kind":"x"}'), isNull);
     expect(PushPayload.parse('not json'), isNull);
     expect(PushPayload.parse(null), isNull);
+  });
+
+  test('a suggestion carries its id, to open it by', () {
+    final payload = PushPayload.parse(
+      '{"v":1,"kind":"suggested","group":"suggestion-s1","suggestion_id":"s1"}',
+    )!;
+    expect(payload.suggestionId, 's1');
+    expect(PushPayload.parse('{"v":1}')!.suggestionId, isEmpty);
   });
 }

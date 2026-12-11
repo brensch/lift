@@ -266,7 +266,6 @@ Future<bool> saveDocument(
   try {
     final errors = await wp.setProgramDocument(doc);
     if (errors.isEmpty) {
-      tell(r.saved);
       return true;
     }
     tell(

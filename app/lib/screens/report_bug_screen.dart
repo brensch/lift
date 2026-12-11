@@ -60,7 +60,7 @@ class _ReportBugScreenState extends State<ReportBugScreen> {
         body: _more.text.trim(),
         logs: 'build $_gitHash\n$logs',
       );
-      showToast(msg: copy.reportBug.sent);
+      // The page closing says it went.
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       showToast(

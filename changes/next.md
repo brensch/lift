@@ -12,7 +12,24 @@
 - Scanning a friend's code now keeps you on the Multiplayer page, where they show up in your werkout.
 - Scanning one friend's code after another now brings them all into your werkout, instead of moving you from each one to the next.
 - If you're in a werkout and scan someone who's in another one, you're told two groups can't be joined; leave yours first to join theirs.
+- The clock is now the Time page: the workout's split at the top, and buttons to add timers and stopwatches, which sit in the bar under every screen with start, stop, reset, fullscreen and remove; they wait to be started, and a timer that runs out rings and puts up a notification. A timer starts at a minute; its pencil lets you type a new time right in the bar.
 - The paper plane next to each gym bro is just the icon now, without the circle behind it.
 - A lift's info sheet shows the muscles it trains as pills right under its name, without the "Each set counts for" heading.
 - The SCHLIFT lettering on the share cards wobbles like the app's, a fresh wobble each time you open them.
 - Schedule has a calendar: swipe or step through the months to see every workout you've done, and the ones coming up for the next six weeks.
+- Rest, reminder and timer notifications show the Schlift mark in the status bar, like the others, instead of a blank circle.
+- When a gym bro or your AI suggests you a workout or a change, your phone gets a notification.
+- A workout a gym bro suggests that has the same name as one of yours arrives as "Push 2", so you can accept it; and if accepting ever fails, the app now says why.
+- Tap someone in your session to open their gym bro settings, and whoever you just trained with stays in your gym bros after you leave.
+- Far fewer pop-up messages: the app no longer toasts to confirm things you can already see (a switch flipped, a friend asked, something copied); errors still show.
+- Home's next workout is one line, "Sat: Push", that opens a page saying when it's due, why it's this one, and how each lift is set.
+- Under it, the next two weeks and a body showing each muscle's last 7 days of training in orange, striped while it recovers; each opens its own page.
+- Each lift on Home's workout is just its name and its sets, reps and weight; tap it for a page with today's plan, why, its progression and how it's done.
+- Two workouts can't have the same name any more, and the workout editor has a button to copy a workout.
+- The "Personalised" marker on workouts is gone.
+- Importing from Strong, Hevy or StrongLifts matches lifts you named your own way, like "Incline press dumb bells" or "Seated Leg Press", and once you've sorted an imported lift into one of yours, the next import remembers it.
+- The Body page is now Measure, with a ruler beside it in the menu; Lifts has a barbell and Programme a clipboard.
+- Tapping a suggestion's notification opens that suggestion, and its page opens straight away with everything on it.
+- Suggestions on Home sit in their own section, one line each: who it's from, with their square, and what it is.
+- On Home's workout, a long lift name gets room up to its own numbers and never cuts off, and the weights line up.
+- Every lift now has its moving guide, and the guides take a third of the space they did.

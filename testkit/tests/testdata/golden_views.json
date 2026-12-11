@@ -2253,8 +2253,7 @@
         ],
         "id": "d2869790-4a5b-5904-871c-65d3e2d7a433",
         "in_rotation": true,
-        "name": "StrongLifts A",
-        "origin_library_id": "stronglifts_a"
+        "name": "StrongLifts A"
       },
       {
         "exercises": [
@@ -2264,8 +2263,7 @@
         ],
         "id": "94065164-31e1-530f-9a52-3b0e777f188f",
         "in_rotation": true,
-        "name": "StrongLifts B",
-        "origin_library_id": "stronglifts_b"
+        "name": "StrongLifts B"
       }
     ],
     "upcoming": [

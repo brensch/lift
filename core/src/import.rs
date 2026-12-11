@@ -317,11 +317,12 @@ pub fn preview(
         }
     }
     let mut taken = HashSet::new();
+    let matcher = Matcher::new(program);
     let exercises = order
         .iter()
         .map(|name| {
             let its = &rows[name.as_str()];
-            let matched = match_exercise(program, name, measure_of(its));
+            let matched = matcher.find(name, measure_of(its));
             let draft = draft_for(program, name, its, &taken);
             if matched.is_none() {
                 taken.insert(draft.key.clone());
@@ -369,6 +370,48 @@ pub fn preview(
     }
 }
 
+/// The most names a lift remembers other apps calling it.
+pub const MAX_ALSO_CALLED: usize = 30;
+
+/// Remember that an export called `lift` each of `names`: the next import
+/// of any of them is it. Its own name, one it has, a blank one or one past
+/// [`MAX_ALSO_CALLED`] adds nothing.
+pub fn remember(lift: &mut ExerciseDef, names: &[String]) {
+    for name in names {
+        let name: String = name.trim().chars().take(60).collect();
+        let said = words(&name);
+        let known = said == words(&lift.name) || lift.also_called.iter().any(|a| words(a) == said);
+        if !said.is_empty() && !known && lift.also_called.len() < MAX_ALSO_CALLED {
+            lift.also_called.push(name);
+        }
+    }
+}
+
+/// The export's names `chosen` makes lifts the program has other than the
+/// ones they would match (or none would): each lift's key and the name, in
+/// the export's order. A name made a new lift is not among them.
+pub fn learned(
+    export: &Export,
+    program: &Program,
+    chosen: &HashMap<String, String>,
+) -> Vec<(String, String)> {
+    let mut rows: Vec<(&str, Vec<&Row>)> = Vec::new();
+    for r in export.sessions.iter().flat_map(|s| &s.rows) {
+        match rows.iter_mut().find(|(n, _)| *n == r.exercise) {
+            Some((_, its)) => its.push(r),
+            None => rows.push((&r.exercise, vec![r])),
+        }
+    }
+    let matcher = Matcher::new(program);
+    rows.into_iter()
+        .filter_map(|(name, its)| {
+            let key = chosen.get(name).filter(|k| program.knows(k))?;
+            let matched = matcher.find(name, measure_of(&its));
+            (matched.as_deref() != Some(key.as_str())).then(|| (key.clone(), name.to_string()))
+        })
+        .collect()
+}
+
 /// A lift of the account's own from a draft.
 pub fn exercise_from_draft(draft: &ExerciseDraft) -> ExerciseDef {
     let equipment = match EquipmentKind::try_from(draft.equipment) {
@@ -405,6 +448,7 @@ pub fn exercise_from_draft(draft: &ExerciseDraft) -> ExerciseDef {
         tempo: String::new(),
         scheme: None,
         unsorted: false,
+        also_called: Vec::new(),
     }
 }
 

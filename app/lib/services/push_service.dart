@@ -124,6 +124,9 @@ class PushPayload {
 
   /// A page to open when tapped.
   final String? open;
+
+  /// A suggestion made to them: tapped, it opens; empty when not one.
+  final String suggestionId;
   final PushPrompt? prompt;
 
   const PushPayload({
@@ -132,6 +135,7 @@ class PushPayload {
     required this.expiresAtMs,
     this.open,
     this.prompt,
+    this.suggestionId = '',
   });
 
   /// [raw] as the server sent it; null when it isn't one (or is from a
@@ -156,6 +160,7 @@ class PushPayload {
       expiresAtMs: expires is int ? expires : 0,
       open: open is String && open.startsWith('/') ? open : null,
       prompt: prompt is Map<String, dynamic> ? PushPrompt._parse(prompt) : null,
+      suggestionId: _string(decoded['suggestion_id']),
     );
   }
 

@@ -76,7 +76,7 @@ why.
   one field, point at that field (`workouts[a].rotation`), not the whole
   item. Setting an exercise or workout that doesn't exist adds it at the
   end; its key or id comes from the path. A new workout's `rotation`
-  defaults to true and its `notes` and `from_library` to "". A new
+  defaults to true and its `notes` to "". A new
   exercise's `short_name` defaults to its name (cut to 12), `progression`
   to none and `description` to "".
 - **`remove`** takes out a workout, an exercise of the program's own, a
@@ -233,6 +233,10 @@ Each one looks like this:
   bottom"`, at most 20 characters. Shown with its sets, never timed.
 - `scheme` (optional): a name in `schemes` that lays out its sets, over its
   class's.
+- `also_called` (optional): names other apps' exports gave this lift
+  (`"Incline press dumb bells"`), at most 30, each 1 to 60 characters. An
+  import matches any of them to this lift. Sorting an imported lift into
+  this one adds its name here; you may add or remove names too.
 
 To add a lift, add an entry with a new key. You cannot remove a lift the
 person has done, has a starting weight for, or has set by hand; validation
@@ -244,7 +248,7 @@ The workouts the person picks from, in their order:
 
 ```json
 { "id": "a", "name": "Day A", "exercises": ["squat", "bench_press", "barbell_row"],
-  "rotation": true, "notes": "", "from_library": "" }
+  "rotation": true, "notes": "" }
 ```
 
 - `id`: stable and unique, 1 to 64 characters with no spaces. A finished
@@ -257,7 +261,9 @@ The workouts the person picks from, in their order:
 - `rotation`: `true` puts it in the rotation that Home suggests from;
   `false` makes it a reserve. Which one Home suggests is `next`'s rule.
 - `notes`: free text.
-- `from_library`: the library entry it was copied from, or `""`.
+- `name`: 1 to 60 characters, and its own: no two workouts share a name
+  (case and spaces aside). A workout called what a library entry is
+  called is that entry: the library is not offered it again.
 - `groups` (optional): lifts whose sets alternate, a superset (two) or a
   circuit or giant set (more):
 
@@ -749,10 +755,10 @@ everything.
 ],
 "workouts": [
   { "id": "mon", "name": "Monday", "exercises": ["squat", "bench_press", "barbell_row"],
-    "rotation": true, "notes": "", "from_library": "" },
+    "rotation": true, "notes": "" },
   { "id": "wed", "name": "Wednesday", "exercises": ["deadlift", "overhead_press", "pull_up"],
-    "rotation": true, "notes": "", "from_library": "" },
+    "rotation": true, "notes": "" },
   { "id": "fri", "name": "Friday", "exercises": ["pause_squat", "bench_press", "barbell_row"],
-    "rotation": true, "notes": "", "from_library": "" }
+    "rotation": true, "notes": "" }
 ]
 ```

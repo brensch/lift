@@ -42,9 +42,69 @@ const _guides = {
   'leg_extension',
   'leg_press',
   'incline_bench_press',
+  'arnold_press',
+  'cable_fly',
+  'chest_dip',
+  'close_grip_bench_press',
+  'dumbbell_curl',
+  'dumbbell_fly',
+  'front_raise',
+  'glute_bridge',
+  'goblet_squat',
+  'good_morning',
+  'machine_chest_press',
+  'overhead_tricep_extension',
+  'pendlay_row',
+  'preacher_curl',
+  'pull_up',
+  'push_up',
+  'sumo_deadlift',
+  'ab_wheel_rollout',
+  'back_extension',
+  'cable_crunch',
+  'cable_curl',
+  'cable_pull_through',
+  'concentration_curl',
+  'crunch',
+  'curtsy_lunge',
+  'frog_pump',
+  'glute_kickback',
+  'hack_squat',
+  'hanging_leg_raise',
+  'hip_abduction',
+  'hip_adduction',
+  'mountain_climber',
+  'nordic_curl',
+  'pec_deck',
+  'plank',
+  'rear_delt_fly',
+  'russian_twist',
+  'seated_calf_raise',
+  'shrug',
+  'single_leg_hip_thrust',
+  'sit_up',
+  'step_up',
+  'sumo_squat',
+  't_bar_row',
+  'tricep_dip',
+  'upright_row',
+  'walking_lunge',
+  'tricep_kickback',
 };
 
 bool hasLiftGuide(String exercise) => _guides.contains(exercise);
+
+AssetImage _guide(String exercise) =>
+    AssetImage('assets/guides/$exercise/guide.webp');
+
+/// Reads [exercise]'s guide into the image cache, so the page that shows
+/// it opens with it moving rather than popping it in a moment later.
+/// Done before such a page opens, and for the lifts Home shows, while it
+/// shows them; a lift without one is nothing to do.
+Future<void> precacheLiftGuide(BuildContext context, String exercise) =>
+    hasLiftGuide(exercise)
+    ? precacheImage(_guide(exercise), context)
+    : Future.value();
 
 class LiftGuide extends StatelessWidget {
   final String exercise;
@@ -61,9 +121,10 @@ class LiftGuide extends StatelessWidget {
       dimension: size,
       child: TickerMode(
         enabled: !MediaQuery.of(context).disableAnimations,
-        child: Image.asset(
-          'assets/guides/$exercise/guide.webp',
+        child: Image(
+          image: _guide(exercise),
           fit: BoxFit.contain,
+          gaplessPlayback: true,
         ),
       ),
     );
@@ -85,14 +146,17 @@ bool hasLiftInfo(String exercise) =>
 
 /// The lift's info sheet: its guide moving through a rep, and its form
 /// cues under it. The same from a workout and from the lift's page.
-Future<void> showLiftInfo(BuildContext context, String exercise) =>
-    showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      routeSettings: const RouteSettings(name: 'lift-info'),
-      builder: (_) => LiftInfoSheet(exercise: exercise),
-    );
+Future<void> showLiftInfo(BuildContext context, String exercise) async {
+  await precacheLiftGuide(context, exercise);
+  if (!context.mounted) return;
+  await showModalBottomSheet<void>(
+    context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
+    routeSettings: const RouteSettings(name: 'lift-info'),
+    builder: (_) => LiftInfoSheet(exercise: exercise),
+  );
+}
 
 class LiftInfoSheet extends StatelessWidget {
   final String exercise;
@@ -119,7 +183,7 @@ class LiftInfoSheet extends StatelessWidget {
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: _InfoBody(exercise: exercise),
+                child: LiftInfoBody(exercise: exercise),
               ),
             ],
           ),
@@ -130,10 +194,10 @@ class LiftInfoSheet extends StatelessWidget {
 }
 
 /// The guide, then the form cues.
-class _InfoBody extends StatelessWidget {
+class LiftInfoBody extends StatelessWidget {
   final String exercise;
 
-  const _InfoBody({required this.exercise});
+  const LiftInfoBody({super.key, required this.exercise});
 
   @override
   Widget build(BuildContext context) {

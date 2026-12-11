@@ -148,8 +148,6 @@ fn with_defaults(list_name: Option<&str>, mut value: Value) -> Value {
             map.entry("rotation").or_insert(Value::Bool(true));
             map.entry("notes")
                 .or_insert_with(|| Value::String(String::new()));
-            map.entry("from_library")
-                .or_insert_with(|| Value::String(String::new()));
         }
         Some("muscles") => {
             let short: String = map
@@ -532,14 +530,28 @@ pub fn workout_suggestion(
         }
         edits.push(serde_json::json!({ "set": format!("exercises[{key}]"), "value": def }));
     }
+    // Its name, unless they have a workout called that: then the first of
+    // "Push 2", "Push 3"… they don't (each workout's name is its own).
+    let taken = |name: &str| to.workouts.iter().any(|w| super::same_name(&w.name, name));
+    let name = (1..)
+        .map(|n| {
+            if n == 1 {
+                workout.name.clone()
+            } else {
+                let tail = format!(" {n}");
+                let head: String = workout.name.chars().take(60 - tail.len()).collect();
+                format!("{}{tail}", head.trim_end())
+            }
+        })
+        .find(|name| !taken(name))
+        .unwrap_or_default();
     edits.push(serde_json::json!({
         "set": format!("workouts[{new_id}]"),
         "value": {
-            "name": workout.name,
+            "name": name,
             "exercises": workout.exercises,
             "rotation": true,
             "notes": workout.notes,
-            "from_library": workout.from_library,
             "groups": workout.groups,
         }
     }));

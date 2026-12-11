@@ -35,6 +35,7 @@ import '../services/grpc_client.dart';
 import '../services/app_logger.dart';
 import '../theme/schlift_spec.dart';
 import '../logic/clock.dart';
+import '../logic/workout_timers.dart';
 
 /// The workout under way and the home around it, as the core on this phone
 /// says they are. Every action is one call into the core (see
@@ -208,6 +209,10 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     ExerciseCatalog.learn(response.exercises.map(CatalogExercise.from));
     _resetWearHeartRateBufferIfWorkoutChanged(response.workout.id);
     _workout = response.workout;
+    // The Time page's timers are the workout under way's, and go with it.
+    WorkoutTimers.instance.keepOnly(
+      response.workout.endedAtMs == Int64.ZERO ? response.workout.id : null,
+    );
     _proposed = List.of(response.proposedSets)
       ..sort((a, b) => a.workoutOrder.compareTo(b.workoutOrder));
     _completed = List.of(response.completedSets);
@@ -818,6 +823,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   void _clearWorkout() {
     _resetWearHeartRateBufferIfWorkoutChanged(null);
     _workout = null;
+    WorkoutTimers.instance.keepOnly(null);
     _proposed = [];
     _completed = [];
     _passedWarmups = {};

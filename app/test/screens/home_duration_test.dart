@@ -17,14 +17,10 @@ void main() {
           home: Scaffold(
             body: SingleChildScrollView(
               child: SelectedTemplateCard(
-                template: WorkoutTemplate(
-                  name: 'StrongLifts B',
-                  originLibraryId: 'stronglifts_b',
-                ),
+                template: WorkoutTemplate(name: 'StrongLifts B'),
                 plan: plan,
                 unit: WeightUnit.WEIGHT_UNIT_KG,
                 recommended: false,
-                reason: '',
                 isStarting: false,
                 onStart: () {},
               ),

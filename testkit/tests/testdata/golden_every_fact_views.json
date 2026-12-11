@@ -126,6 +126,7 @@
   "views": {
     "home": {
       "addable_library_ids": [
+        "stronglifts_a",
         "big_three",
         "full_body",
         "pull",
@@ -2132,6 +2133,14 @@
             "template_id": "3a8baae7-9e9a-5846-a25c-6693be36684c"
           },
           {
+            "library_id": "stronglifts_a",
+            "muscle_keys": [
+              "back",
+              "quads",
+              "glutes"
+            ]
+          },
+          {
             "library_id": "big_three",
             "muscle_keys": [
               "back",
@@ -3252,8 +3261,7 @@
           ],
           "id": "38b4e1ae-5911-5389-bc17-edf0bf9b0226",
           "in_rotation": true,
-          "name": "Push",
-          "origin_library_id": "push"
+          "name": "Push"
         },
         {
           "exercises": [
@@ -3262,8 +3270,7 @@
             "deadlift"
           ],
           "id": "a1c803a1-76c3-5626-a408-75859d8809e9",
-          "name": "StrongLifts B",
-          "origin_library_id": "stronglifts_b"
+          "name": "StrongLifts B"
         },
         {
           "exercises": [
@@ -3272,8 +3279,7 @@
             "bench_press"
           ],
           "id": "0c04a304-89b9-5463-88bf-7d307e8019f5",
-          "name": "StrongLifts A (mine)",
-          "origin_library_id": "stronglifts_a"
+          "name": "StrongLifts A (mine)"
         },
         {
           "exercises": [
@@ -3284,8 +3290,7 @@
             "crunch"
           ],
           "id": "7c543b94-ea4b-57bb-9f10-c352a7b12eb0",
-          "name": "Lower",
-          "origin_library_id": "lower"
+          "name": "Lower"
         },
         {
           "exercises": [
@@ -3296,8 +3301,7 @@
             "skull_crusher"
           ],
           "id": "3a8baae7-9e9a-5846-a25c-6693be36684c",
-          "name": "Upper",
-          "origin_library_id": "upper"
+          "name": "Upper"
         },
         {
           "exercises": [

@@ -58,8 +58,6 @@ library:
   plan_current: Current
   # The button beside each ready-made plan: makes it the rotation. Placeholder.
   use_plan: Use
-  # Marks a workout as the user's own, on home and in the sheet.
-  personal: Personalised
   remove: Remove
   delete: Delete
   # The Manage sheet's delete prompt.
@@ -453,6 +451,11 @@ plan:
   # two sentences, "{change}. {why}.". {after} is the weight now, {n} a
   # number of reps.
   versus:
+    # The change against last time, short, under the plan: "+5 lb",
+    # "+1 rep", "same". {sign} is + or −. Placeholders.
+    delta_rep: "{sign}{n} rep"
+    delta_reps: "{sign}{n} reps"
+    delta_same: same
     weight_up: "Weight up to {after}"
     weight_down: "Weight down to {after}"
     reps_up_one: "Added one rep"
@@ -698,18 +701,12 @@ multiplayer:
   ask: Ask
   # In place of Ask, while a request to them is still waiting. Placeholder.
   pending: Pending
-  asked: "Asked {name} to train. Waiting for them to accept"
   recently: recently
   today: today
   yesterday: yesterday
   days_ago: "{n} days ago"
   weeks_ago: "{n}w ago"
   months_ago: "{n}mo ago"
-  # The bell on a friend's row: on, you get a notification when they start
-  # a workout. Placeholders.
-  notify_on: "You'll hear when {name} starts training"
-  notify_off: "You won't hear when {name} starts training"
-  notify_tooltip: Notify me when they start
   # Your own code, shown big when its small copy is tapped. Placeholder.
   your_code: Your code
   # A friend's panel, opened by tapping their row. Placeholders.
@@ -722,7 +719,6 @@ multiplayer:
   remove_body: "They come off your gym bros, can't suggest workouts to you, and you stop hearing when they train. Train together again and they're back."
   remove_confirm: Remove
   remove_cancel: Keep
-  removed: "Removed {name}"
   # Android's name for the notifications of friends, in its settings.
   # Placeholders.
   push_channel: Friends
@@ -731,7 +727,7 @@ multiplayer:
 # The side menu. Placeholders.
 menu:
   lifts: Lifts
-  body: Body
+  body: Measure
   history: History
   logout: Logout
   # The prompt before logging out; its confirm button is `logout`.
@@ -766,7 +762,6 @@ report_bug:
   more_hint: eg. What you were doing, what you expected
   logs_note: The app's log of the last five minutes goes with it, to help find the bug.
   send: Send
-  sent: Sent. Thanks!
   failed: "Couldn't send it: {error}"
 
 # The log of done sets on the workout screen. {…} are substituted.
@@ -811,13 +806,21 @@ workout_notes:
 # The page the clock opens: the stage in big numbers, where the time went,
 # and timers of your own. Placeholders.
 clock_page:
-  title: Clock
+  title: Time
   workout: Workout
+  # The Time page's buttons: each adds one to the bar under every screen.
+  add_timer: Add timer
+  add_stopwatch: Add stopwatch
+  timer: Timer
   stopwatch: Stopwatch
-  countdown: Countdown
+  # A timer's pencil in the bar: type how long it runs; then done.
+  edit: Change time
+  done: Done
   start: Start
   pause: Pause
   reset: Reset
+  # A timer's button in the bar that takes it away.
+  remove: Remove
   # The button in a timer's corner that shows just it, sideways.
   fullscreen: Fullscreen
   exit_fullscreen: Leave fullscreen
@@ -825,7 +828,6 @@ clock_page:
 # The plate sheet: what to load for a weight. Placeholders.
 plates:
   plates: Plates
-  bar: Bar
   total: Total
   # Under Plates when nothing goes on the bar.
   none: None
@@ -884,6 +886,15 @@ health:
   uploaded: "Successfully uploaded to {store}"
   upload_failed: "Failed to sync workout to {store}"
 
+# The notification when a timer added on the Time page runs out, whether
+# the app is open or not. Placeholders.
+timer_notification:
+  # The notification channel, as Android's settings list it.
+  channel: Timers
+  channel_description: When a timer you added runs out
+  title: Timer went off mate
+  body: Time's up.
+
 # The notification when a rest runs out. Placeholders, as the app had them.
 rest_notification:
   # The notification channel, as Android's settings list it.
@@ -899,7 +910,6 @@ rest_notification:
 # them.
 invite:
   invalid: Invalid invite code
-  joined: Joined group
 
 # When the server stops accepting this phone's sign-in; the account stays
 # usable on the phone. Placeholder, as the app had it.
@@ -930,6 +940,10 @@ template_editor:
   save: Save
   # Also the override sheet's failure. {error} is the reason.
   save_failed: "Could not save: {error}"
+  # Saving under another workout's name. Placeholder.
+  name_taken: "There's a workout called {name} already"
+  # The copy button at the top: saves a copy of the workout. Placeholders.
+  copy: Copy this workout
 
 # History: past workouts by month. Placeholders.
 history:
@@ -995,7 +1009,7 @@ ago:
 # person measures, each with its latest, its change over the span and its
 # chart. Placeholders.
 body:
-  title: Body
+  title: Measure
   # The button at the top: opens the Record page.
   record: Record new
   weight: Weight
@@ -1049,7 +1063,7 @@ home:
   # The freestyle workout: its chip, and its card.
   empty_chip: Blank workout
   # The last chip in the rotation: opens the saved workouts. Placeholder.
-  other_chip: Other
+  other_chip: More
   empty_title: "Don't tell me what to do"
   empty_body: I'll add exercises as I go.
   # A dialog's way out, where a delete is asked.
@@ -1158,7 +1172,6 @@ share:
   save: Save
   saved: Saved to your photos
   copy: Copy
-  copied: Copied. Paste it into your story.
   more: More
   # Sends the workout as a file Garmin Connect, Strava and others import.
   file: Workout file
@@ -1246,6 +1259,8 @@ settings:
   sync_offline_waiting: "Offline, {n} changes waiting"
   passkeys: Passkeys
   passkeys_sub: Manage your login credentials
+  # Under Account: opens Import/Export. Placeholder.
+  import_export_sub: Your training in and out, as a file or from another app
   personalise_heading: Personalise
   sound: Pick sound
   sound_sub: Choose notification sound
@@ -1294,7 +1309,6 @@ program:
   # One program, opened: its note and the document itself.
   document_heading: The document
   copy: Copy
-  copied: Copied
   current: In use now
   # An earlier one: its rules again, the workouts as they are now.
   use: Go back to these rules
@@ -1513,7 +1527,9 @@ suggestions:
   # Home's row and the Program screen's section: a change waiting on you.
   heading: Pending suggestion
   program_heading: Pending suggestions
-  chip: "{title} · {name}"
+  # A suggestion waiting on Home, before its title: who it is from. {user}
+  # is them: their square (colour and emoji) and name.
+  home_from: "From {user}:"
   from: "From {name}"
   # The popup: the whole change, then one answer.
   accept: Use this programme
@@ -1538,13 +1554,14 @@ suggestions:
   also_heading: Also
   number_line: "{before} → {after}"
   no_longer_fits: "This doesn't fit your programme any more: {problem}"
+  # Accepting or declining went wrong: {error} is what. Placeholder.
+  answer_failed: "Couldn't answer that: {error}"
   accepted: Using it
   declined: Declined
   # Multiplayer → a friend.
   can_suggest: Can suggest workouts
   can_suggest_body: They see your training and can send you workouts or changes. Nothing changes until you say yes.
   suggest_workout: Suggest a workout
-  sent: "Sent to {name}"
 
 # Connecting an AI over MCP: the menu's page (the steps are setup's, under
 # onboarding.bot), and the line at the top of the screens that edit the
@@ -1564,7 +1581,6 @@ rules:
   home_row: Programme rules
   home_row_sub: How Home picks, your schedule, sets per lift, weekly targets, recovery
   save: Save
-  saved: Saved
   failed: "Couldn't save: {error}"
   problem: "{path}: {message}"
   # The progression page: the lifts in your workouts.
@@ -1800,13 +1816,33 @@ app_import:
 # Home's next workout: when it's due, and the reminder at that time. {…}
 # are filled in by the code. All placeholder copy.
 next:
-  heading: Next workout
   # The page the arrow on Next workout opens. Placeholders.
   schedule_title: Schedule
-  why_heading: "Why {workout}"
+  # The next workout's page, opened from Home's line for it. Placeholders.
+  why:
+    when_heading: When
+    due_by_volume: Due once the muscles its first lift trains have recovered, and no sooner than your rest between workouts.
+    due_in_order: Next in your rotation's order, due a rest after your last workout started.
+    due_by_day: Due on its day of the week.
+    picked_heading: Why
+    behind_heading: Behind this week, and it trains them
+    recovering_heading: Still recovering
+    sets_of_target: "{sets}/{target} sets"
+    hours_left: "{hours}h left"
+    plan_heading: "How - {minutes} min"
+    # A progression's kind, after its name. Placeholders.
+    kinds:
+      estimated_max: estimated max
+      linear: linear
+      double: double progression
+      fixed: fixed
+      cycle: cycle
+      formula: formula
+  # One lift's page, from the lift on Home's workout. Placeholders.
+  lift:
+    history: History
   # Schedule's calendar: the workouts done and those coming, by the day.
   # Placeholders.
-  calendar_heading: Calendar
   previous_month: Previous month
   next_month: Next month
   months:
@@ -1826,7 +1862,15 @@ next:
   done: Done
   planned: Planned
   nothing_on_day: Nothing this day
-  muscles_heading: Your muscles now
+  # The body page. Placeholders.
+  body_title: Got Sore?
+  body_load: Last 7 day load
+  edit_muscles: Edit muscles
+  # Under the body: what its colours and stripes mean.
+  legend:
+    none: No sets
+    target: Top of target
+    recovering: Recovering
   # When it's due: a day, never a time (past a week, a date: "Dec 15").
   due_now: Due now
   tomorrow: Tomorrow
@@ -1840,9 +1884,6 @@ next:
     - Fri
     - Sat
     - Sun
-  # Under the week's days.
-  trained: trained
-  due: due
   # The reminder. {workout} is its name.
   reminder_title: "{workout} is due"
   reminder_body: Time to schlift.

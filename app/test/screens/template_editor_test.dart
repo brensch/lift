@@ -97,7 +97,6 @@ void main() {
     await tester.tap(find.text('Save'));
     await _settle(tester, () => find.text('Save').evaluate().isEmpty);
     expect(h.provider.templates.single.id, template.id);
-    expect(h.provider.templates.single.originLibraryId, 'stronglifts_a');
   });
 
   testWidgets('the override sheet needs a weight, and reads a comma', (

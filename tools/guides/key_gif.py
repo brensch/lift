@@ -15,13 +15,13 @@ shifts, and keeps the source's timing and its loop. --erase blanks a box
 import argparse
 
 import numpy as np
+from encode import save_guide
 from PIL import Image, ImageSequence
 
 ap = argparse.ArgumentParser()
 ap.add_argument("src")
 ap.add_argument("out")
 ap.add_argument("--size", type=int, default=360)
-ap.add_argument("--quality", type=int, default=70)
 ap.add_argument("--erase", action="append", default=[])
 args = ap.parse_args()
 erase = [tuple(int(v) for v in e.split(",")) for e in args.erase]
@@ -54,15 +54,5 @@ for f in frames:
     img = Image.fromarray(f[y0:y1, x0:x1], "RGBA")
     img.thumbnail((args.size, args.size), Image.LANCZOS)
     out.append(img)
-out[0].save(
-    args.out,
-    "WEBP",
-    save_all=True,
-    append_images=out[1:],
-    duration=durations,
-    loop=0,
-    quality=args.quality,
-    alpha_quality=args.quality,
-    method=6,
-)
+save_guide(out, durations, args.out)
 print(args.out, out[0].size, len(out), "frames")

@@ -135,8 +135,13 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
           ],
         ),
         const SizedBox(height: 6),
-        SizedBox(
-          height: _rowHeight * 6 + 1,
+        // A line under the last week, as over each: the month ruled top
+        // to bottom.
+        Container(
+          height: _rowHeight * 6 + 2,
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: t.hairline)),
+          ),
           child: PageView.builder(
             controller: _pages,
             itemCount: _months,
@@ -151,13 +156,17 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
             ),
           ),
         ),
-        // The day picked: what was done, and what is coming.
-        Padding(
+        // The day picked, a line under it: what was done, and what is
+        // coming.
+        Container(
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: t.hairline)),
+          ),
           padding: const EdgeInsets.fromLTRB(
             FlatSection.margin,
-            14,
+            12,
             FlatSection.margin,
-            4,
+            12,
           ),
           child: Text(
             _dayTitle(_selected),

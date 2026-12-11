@@ -1652,23 +1652,19 @@ const WorkoutTemplate$json = {
     {'1': 'name', '3': 2, '4': 1, '5': 9, '10': 'name'},
     {'1': 'exercises', '3': 11, '4': 3, '5': 9, '10': 'exercises'},
     {'1': 'in_rotation', '3': 9, '4': 1, '5': 8, '10': 'inRotation'},
-    {
-      '1': 'origin_library_id',
-      '3': 10,
-      '4': 1,
-      '5': 9,
-      '10': 'originLibraryId'
-    },
     {'1': 'notes', '3': 12, '4': 1, '5': 9, '10': 'notes'},
   ],
+  '9': [
+    {'1': 10, '2': 11},
+  ],
+  '10': ['origin_library_id'],
 };
 
 /// Descriptor for `WorkoutTemplate`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List workoutTemplateDescriptor = $convert.base64Decode(
     'Cg9Xb3Jrb3V0VGVtcGxhdGUSDgoCaWQYASABKAlSAmlkEhIKBG5hbWUYAiABKAlSBG5hbWUSHA'
     'oJZXhlcmNpc2VzGAsgAygJUglleGVyY2lzZXMSHwoLaW5fcm90YXRpb24YCSABKAhSCmluUm90'
-    'YXRpb24SKgoRb3JpZ2luX2xpYnJhcnlfaWQYCiABKAlSD29yaWdpbkxpYnJhcnlJZBIUCgVub3'
-    'RlcxgMIAEoCVIFbm90ZXM=');
+    'YXRpb24SFAoFbm90ZXMYDCABKAlSBW5vdGVzSgQIChALUhFvcmlnaW5fbGlicmFyeV9pZA==');
 
 @$core.Deprecated('Use libraryTemplateDescriptor instead')
 const LibraryTemplate$json = {

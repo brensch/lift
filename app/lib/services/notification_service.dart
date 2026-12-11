@@ -13,14 +13,39 @@ class NotificationService {
   static const _restNotificationId = 1;
   static const _dueNotificationId = 2;
 
+  /// A Time page timer's notification: this plus the timer's id.
+  static const _timerNotificationIds = 1000;
+
+  /// The timers' bookings, showings and cancels, one after another in the
+  /// order asked: a cancel never overtakes the booking it takes back.
+  static Future<void> _timerOps = Future.value();
+
+  static Future<void> _timerOp(String operation, Future<void> Function() run) {
+    final done = _timerOps.then((_) => _bestEffort(operation, run));
+    _timerOps = done;
+    return done;
+  }
+
+  /// Timers live only while the app does: any booked by an earlier run of
+  /// it are taken back, so none rings for a timer that is gone.
+  static Future<void> cancelStaleTimers() =>
+      _timerOp('cancelStaleTimers', () async {
+        for (final p in await _plugin.pendingNotificationRequests()) {
+          if (p.id >= _timerNotificationIds) await _plugin.cancel(id: p.id);
+        }
+      });
+
   /// Sets up timezones and the plugin. Asks for nothing: the prompts are
   /// [requestPermissions] and [requestExactAlarms], which only
   /// PermissionsService calls.
   static Future<void> init() async {
     tz.initializeTimeZones();
 
+    // The status bar's small icon: the one-colour mark the server's pushes
+    // and the live status use, not the launcher icon (Android draws a
+    // full-colour icon there as a blank circle).
     const androidSettings = AndroidInitializationSettings(
-      '@mipmap/ic_launcher',
+      '@drawable/ic_stat_schlift',
     );
     // The plugin's iOS defaults prompt at initialize(); turn them all off.
     const darwinSettings = DarwinInitializationSettings(
@@ -166,6 +191,83 @@ class NotificationService {
     }
   });
 
+  /// A Time page timer's notification: like the rest timer's (its sound,
+  /// an alarm), one for each timer by its id.
+  static Future<NotificationDetails> _timerDetails(String soundPresetId) async {
+    await _dropStaleRestChannels();
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        'workout_timer_${soundPresetId}_$soundsRevision',
+        copy.timerNotification.channel,
+        channelDescription: copy.timerNotification.channelDescription,
+        importance: Importance.high,
+        priority: Priority.high,
+        sound: RawResourceAndroidNotificationSound('sound_$soundPresetId'),
+        playSound: true,
+        enableVibration: true,
+        category: AndroidNotificationCategory.alarm,
+      ),
+      iOS: DarwinNotificationDetails(
+        sound: 'sounds/sound_$soundPresetId.wav',
+        presentSound: true,
+        presentAlert: true,
+      ),
+      linux: const LinuxNotificationDetails(defaultActionName: 'Open'),
+    );
+  }
+
+  /// A timer that has just run out: its notification, now, in place of
+  /// the one booked for it.
+  static Future<void> showTimer({
+    required int timerId,
+    required String soundPresetId,
+  }) => _timerOp('showTimer', () async {
+    // The one booked for this moment goes: shown once, not again when
+    // the phone gets round to it.
+    await _plugin.cancel(id: _timerNotificationIds + timerId);
+    await _plugin.show(
+      id: _timerNotificationIds + timerId,
+      title: copy.timerNotification.title,
+      body: copy.timerNotification.body,
+      notificationDetails: await _timerDetails(soundPresetId),
+    );
+  });
+
+  /// A timer running out at [atMs], booked with the phone: shown even if
+  /// the app is closed by then. Without the exact-alarm permission the
+  /// phone may show it late; while the app is open, [showTimer] shows it
+  /// on time in its place.
+  static Future<void> scheduleTimer({
+    required int timerId,
+    required int atMs,
+    required String soundPresetId,
+  }) => _timerOp('scheduleTimer', () async {
+    final id = _timerNotificationIds + timerId;
+    await _plugin.cancel(id: id);
+    final when = tz.TZDateTime.fromMillisecondsSinceEpoch(tz.local, atMs);
+    if (when.isBefore(tz.TZDateTime.now(tz.local))) return;
+    final details = await _timerDetails(soundPresetId);
+    Future<void> schedule(AndroidScheduleMode mode) => _plugin.zonedSchedule(
+      id: id,
+      title: copy.timerNotification.title,
+      body: copy.timerNotification.body,
+      scheduledDate: when,
+      notificationDetails: details,
+      androidScheduleMode: mode,
+    );
+    try {
+      await schedule(AndroidScheduleMode.exactAllowWhileIdle);
+    } catch (e) {
+      await schedule(AndroidScheduleMode.inexactAllowWhileIdle);
+    }
+  });
+
+  /// A timer's notification, taken back: not yet shown, or shown.
+  static Future<void> cancelTimer(int timerId) => _timerOp(
+    'cancelTimer',
+    () => _plugin.cancel(id: _timerNotificationIds + timerId),
+  );
+
   /// The reminder that the next workout is due: [title] and [body] at
   /// [at], replacing the last one. None when [at] has passed.
   static Future<void> scheduleDue({
@@ -225,8 +327,8 @@ class NotificationService {
 
   static const _channelRevisionKey = 'rest_channel_revision';
 
-  /// Deletes the rest channels made for the previous sounds revision, once
-  /// per revision.
+  /// Deletes the rest and timer channels made for the previous sounds
+  /// revision, once per revision.
   static Future<void> _dropStaleRestChannels() async {
     final android = _plugin
         .resolvePlatformSpecificImplementation<
@@ -238,9 +340,11 @@ class NotificationService {
     if (previous == soundsRevision) return;
     if (previous != null) {
       for (final id in copy.sounds.map((s) => s.id)) {
-        await android.deleteNotificationChannel(
-          channelId: 'rest_timer_${id}_$previous',
-        );
+        for (final kind in ['rest_timer', 'workout_timer']) {
+          await android.deleteNotificationChannel(
+            channelId: '${kind}_${id}_$previous',
+          );
+        }
       }
     }
     await prefs.setString(_channelRevisionKey, soundsRevision);

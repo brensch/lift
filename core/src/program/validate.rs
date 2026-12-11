@@ -188,6 +188,55 @@ impl Checker {
     }
 }
 
+/// Two workouts of [after] sharing a name ([`same_name`]) that didn't in
+/// [before]: what a new write may not do. Not a [check]: accounts from
+/// before the rule may hold such a pair, and their stored edits fold as
+/// they always have.
+pub fn names_doubled(before: &Program, after: &Program) -> Vec<Problem> {
+    let doubled = |p: &Program| {
+        let mut seen = BTreeSet::new();
+        p.workouts
+            .iter()
+            .map(|w| name_key(&w.name))
+            .filter(|n| !seen.insert(n.clone()))
+            .collect::<BTreeSet<_>>()
+    };
+    let was = doubled(before);
+    after
+        .workouts
+        .iter()
+        .filter(|w| {
+            let n = name_key(&w.name);
+            !was.contains(&n)
+                && after
+                    .workouts
+                    .iter()
+                    .filter(|o| name_key(&o.name) == n)
+                    .count()
+                    > 1
+        })
+        .map(|w| {
+            Problem::error(
+                format!("workouts[{}].name", w.id),
+                format!(
+                    "{:?} is another workout's name: each has its own",
+                    w.name.trim()
+                ),
+            )
+        })
+        .collect()
+}
+
+/// A workout's name as names are told apart: trimmed, case aside.
+pub fn name_key(name: &str) -> String {
+    name.trim().to_lowercase()
+}
+
+/// Two workouts' names are the same ([`name_key`]).
+pub fn same_name(a: &str, b: &str) -> bool {
+    name_key(a) == name_key(b)
+}
+
 /// Every check on a parsed program, paths by name ([`name_paths`]).
 pub fn check(p: &Program) -> Vec<Problem> {
     let mut out = check_positions(p);
@@ -319,6 +368,17 @@ fn check_exercises(p: &Program, c: &mut Checker) {
         }
         if e.description.chars().count() > 500 {
             c.err(format!("{at}.description"), "at most 500 characters");
+        }
+        if e.also_called.len() > crate::import::MAX_ALSO_CALLED {
+            c.err(
+                format!("{at}.also_called"),
+                format!("at most {}", crate::import::MAX_ALSO_CALLED),
+            );
+        }
+        for (j, name) in e.also_called.iter().enumerate() {
+            if name.trim().is_empty() || name.chars().count() > 60 {
+                c.err(format!("{at}.also_called[{j}]"), "1 to 60 characters");
+            }
         }
         if e.form.chars().count() > 500 {
             c.err(format!("{at}.form"), "at most 500 characters");

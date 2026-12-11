@@ -5,7 +5,8 @@
 //! A [Notification] is what happened, in words for the person told; a
 //! [Channel] takes one to a phone by its token, for one [Platform]. A new
 //! kind of notification is a new [Notification] variant and what decides
-//! to send it (like [events_taken] for a friend starting); a new platform
+//! to send it (like [events_taken] for a friend starting, and
+//! [suggestions_made] for a change suggested to someone); a new platform
 //! is a new [Channel].
 //!
 //! Each notification carries one JSON payload the app reads when it is
@@ -26,7 +27,8 @@
 //!                  "args": {"request_id": "…", "accept": true},
 //!                  "primary": true}]
 //!   },
-//!   "dismiss": ["join-…"]            // a silent message: take these away
+//!   "dismiss": ["join-…"],           // a silent message: take these away
+//!   "suggestion_id": "…"             // a suggestion made to them: opens it
 //! }
 //! ```
 //!
@@ -120,6 +122,18 @@ pub enum Notification {
         from: String,
         expires_at_ms: i64,
     },
+    /// Someone (a friend, or an assistant) suggested a change to their
+    /// workouts: a workout of their own, or a change to the program.
+    /// Tapped, the app opens on Home, where it waits to be answered.
+    Suggested {
+        suggestion_id: String,
+        from: String,
+        /// "workout": one workout; else a change to the program.
+        kind: String,
+        /// The workout's name, or the change's title.
+        title: String,
+        note: String,
+    },
     /// Take these notifications away (answered, or over): a silent
     /// message, which only the app hears.
     Dismiss { groups: Vec<String> },
@@ -194,6 +208,43 @@ impl Notification {
                             "body": format!("{from} asked you to join their workout."),
                             "actions": [answer("Not now", false), answer("Join", true)],
                         },
+                    }),
+                    group,
+                }
+            }
+            Notification::Suggested {
+                suggestion_id,
+                from,
+                kind,
+                title,
+                note,
+            } => {
+                let group = format!("suggestion-{suggestion_id}");
+                let from = if from.is_empty() { "A friend" } else { from };
+                let what = if kind == "workout" {
+                    "a workout"
+                } else {
+                    "a change"
+                };
+                let named = if title.is_empty() {
+                    String::new()
+                } else {
+                    format!("{title}. ")
+                };
+                Message {
+                    title: format!("{from} suggested {what}"),
+                    body: if note.is_empty() {
+                        format!("{named}Tap to have a look.")
+                    } else {
+                        format!("{named}\"{note}\"")
+                    },
+                    channel: "friends",
+                    silent: false,
+                    payload: serde_json::json!({
+                        "v": 1,
+                        "kind": "suggested",
+                        "group": group,
+                        "suggestion_id": suggestion_id,
                     }),
                     group,
                 }
@@ -351,6 +402,39 @@ pub fn events_taken(db: &ServerDb, user_id: &str, events: &[Event]) {
         tokio::spawn(async move {
             friend_started(&db, &notifier, &user_id, &workout_id, &workout).await;
         });
+    }
+}
+
+/// Events the server placed in `user_id`'s account: each change suggested
+/// to them is told to their phones.
+pub fn suggestions_made(db: &ServerDb, user_id: &str, events: &[Event]) {
+    let Some(notifier) = NOTIFIER.get().filter(|n| !n.channels.is_empty()) else {
+        return;
+    };
+    let (db, notifier, user_id, events) = (
+        db.clone(),
+        notifier.clone(),
+        user_id.to_string(),
+        events.to_vec(),
+    );
+    tokio::spawn(async move {
+        tell_suggestions(&db, &notifier, &user_id, &events).await;
+    });
+}
+
+pub async fn tell_suggestions(db: &ServerDb, notifier: &Notifier, user_id: &str, events: &[Event]) {
+    for event in events {
+        let Fact::ProgramSuggested(s) = &event.fact else {
+            continue;
+        };
+        let notification = Notification::Suggested {
+            suggestion_id: event.id.clone(),
+            from: s.from_name.clone(),
+            kind: s.kind.clone(),
+            title: s.title.clone(),
+            note: s.note.clone(),
+        };
+        notifier.tell(db, user_id, &notification).await;
     }
 }
 

@@ -101,6 +101,7 @@ fn parse(text: &str) -> Result<Parsed, String> {
     let file: File =
         serde_yaml::from_str(text).map_err(|e| format!("templates/library.yaml: {e}"))?;
     let mut seen = HashSet::new();
+    let mut names = HashSet::new();
     let mut out = Vec::with_capacity(file.templates.len());
     for entry in file.templates {
         let id = entry.id.trim();
@@ -112,6 +113,14 @@ fn parse(text: &str) -> Result<Parsed, String> {
         }
         if entry.name.trim().is_empty() {
             return Err(format!("template {id}: empty name"));
+        }
+        // A workout is the entry of its name: the user has an entry when
+        // they have a workout called that.
+        if !names.insert(crate::program::name_key(&entry.name)) {
+            return Err(format!(
+                "template {id}: another entry is called {:?}",
+                entry.name
+            ));
         }
         let group = file
             .groups

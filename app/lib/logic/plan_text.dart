@@ -69,6 +69,26 @@ String planLine(ExerciseDecision d, WeightUnit unit) {
   return parts.join(', ');
 }
 
+/// The program's progression that set a lift, what kind it is, and its
+/// rep range: "StrongLifts · linear · 5-8".
+String planRule(ExerciseDecision d) {
+  final k = copy.next.why.kinds;
+  return [
+    if (d.progression.isNotEmpty) d.progression,
+    switch (d.progressionKind) {
+      'estimated_max' => k.estimatedMax,
+      'linear' => k.linear,
+      'double' => k.double,
+      'fixed' => k.fixed,
+      'cycle' => k.cycle,
+      'formula' => k.formula,
+      final other => other.replaceAll('_', ' '),
+    },
+    if (d.repLow > 0 && d.repHigh > 0 && d.repLow != d.repHigh)
+      '${d.repLow}-${d.repHigh}',
+  ].where((s) => s.isNotEmpty).join(' · ');
+}
+
 /// An estimated max as people read it: whole numbers, in the user's unit,
 /// or reps for a bodyweight lift.
 String maxText(double max, WeightUnit unit, {required bool bodyweight}) {
@@ -92,6 +112,56 @@ const _versusKinds = {
 
 bool _isVersus(PlanReason r) => _versusKinds.contains(r.kind);
 
+/// The plan against last time in a word: "+5 lb", "−1 rep", "same"; ''
+/// with no last time to compare with.
+String planDelta(ExerciseDecision d, WeightUnit unit) {
+  final c = copy.plan.versus;
+  final r = d.reasons.where(_isVersus).firstOrNull;
+  if (r == null) return '';
+  String sign(num v) => v < 0 ? '−' : '+';
+  switch (r.kind) {
+    case PlanReasonKind.PLAN_REASON_KIND_WEIGHT_UP:
+    case PlanReasonKind.PLAN_REASON_KIND_WEIGHT_DOWN:
+      final by = r.after - r.before;
+      return '${sign(by)}${formatWeight(by.abs(), unit, includeUnit: true)}';
+    case PlanReasonKind.PLAN_REASON_KIND_REPS_UP:
+    case PlanReasonKind.PLAN_REASON_KIND_REPS_DOWN:
+      final by = r.repsAfter - r.repsBefore;
+      return (by.abs() == 1 ? c.deltaRep : c.deltaReps)
+          .replaceAll('{sign}', sign(by))
+          .replaceAll('{n}', '${by.abs()}');
+    default:
+      return c.deltaSame;
+  }
+}
+
+/// Why the plan is what it is, in words, without the numbers the plan
+/// already shows: "You got every rep last time." With no last time to
+/// compare with (or no cause), [reasonShort].
+String planWhy(ExerciseDecision d, WeightUnit unit) {
+  final r = d.reasons.where(_isVersus).firstOrNull;
+  final why = r == null ? '' : _versusWhy(r);
+  return why.isEmpty ? reasonShort(d, unit) : '$why.';
+}
+
+/// A versus step's cause in words, '' without one.
+String _versusWhy(PlanReason r) {
+  final c = copy.plan.versus;
+  final why = switch (r.cause) {
+    PlanChangeCause.PLAN_CHANGE_CAUSE_HIT => c.hit,
+    PlanChangeCause.PLAN_CHANGE_CAUSE_MISSED => c.missed,
+    PlanChangeCause.PLAN_CHANGE_CAUSE_STOPPED_EARLY => c.stoppedEarly,
+    PlanChangeCause.PLAN_CHANGE_CAUSE_RUSHED => c.rushed,
+    PlanChangeCause.PLAN_CHANGE_CAUSE_SETS => c.sets,
+    PlanChangeCause.PLAN_CHANGE_CAUSE_TIME_OFF => c.timeOff,
+    _ => '',
+  };
+  return why
+      .replaceAll('{sets}', '${r.setsAfter}')
+      .replaceAll('{last}', '${r.setsBefore}')
+      .replaceAll('{days}', '${r.daysOff}');
+}
+
 /// The plan against last time, what changed and then why: "Added one rep.
 /// You got every rep last time."
 String _versusText(PlanReason r, WeightUnit unit) {
@@ -106,22 +176,10 @@ String _versusText(PlanReason r, WeightUnit unit) {
       reps == 1 ? c.repsDownOne : c.repsDown,
     _ => c.same,
   };
-  final why = switch (r.cause) {
-    PlanChangeCause.PLAN_CHANGE_CAUSE_HIT => c.hit,
-    PlanChangeCause.PLAN_CHANGE_CAUSE_MISSED => c.missed,
-    PlanChangeCause.PLAN_CHANGE_CAUSE_STOPPED_EARLY => c.stoppedEarly,
-    PlanChangeCause.PLAN_CHANGE_CAUSE_RUSHED => c.rushed,
-    PlanChangeCause.PLAN_CHANGE_CAUSE_SETS => c.sets,
-    PlanChangeCause.PLAN_CHANGE_CAUSE_TIME_OFF => c.timeOff,
-    _ => '',
-  };
   final head = change
       .replaceAll('{after}', formatWeight(r.after, unit, includeUnit: true))
       .replaceAll('{n}', '$reps');
-  final tail = why
-      .replaceAll('{sets}', '${r.setsAfter}')
-      .replaceAll('{last}', '${r.setsBefore}')
-      .replaceAll('{days}', '${r.daysOff}');
+  final tail = _versusWhy(r);
   return tail.isEmpty ? '$head.' : '$head. $tail.';
 }
 

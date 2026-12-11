@@ -21,10 +21,14 @@ class PushActions {
   /// Open a page of the app.
   final void Function(String path) open;
 
+  /// Open a suggestion made to them, by its id.
+  final Future<void> Function(String id) openSuggestion;
+
   const PushActions({
     required this.respondJoinRequest,
     required this.joinInvite,
     required this.open,
+    required this.openSuggestion,
   });
 
   /// Whether [action] is one this app can do (with what it needs).
@@ -74,6 +78,10 @@ Future<void> openPushPayload(
     );
     unawaited(PushService.dismiss(payload.group));
     if (chosen != null) await actions.run(chosen);
+    return;
+  }
+  if (payload.suggestionId.isNotEmpty) {
+    await actions.openSuggestion(payload.suggestionId);
     return;
   }
   final path = payload.open;

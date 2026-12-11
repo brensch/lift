@@ -92,7 +92,8 @@ STILL = (
     "Draw this exact character (same style: flat line-art, thick black outline, "
     "no shading, black shorts, white trainers, faceless) in {view}, {start}. "
     "Equipment: {equipment}, in the same flat style. {muscles_cap} filled flat "
-    "red-orange. Wide image, lots of white space around him{room}, pure white "
+    "red-orange. Wide landscape image (16:9), zoomed in so he fills about 90% of "
+    "its height, all equipment ending inside the frame{room}, pure white "
     "background, no floor line, no text."
 )
 GIF = (

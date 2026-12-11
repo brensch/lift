@@ -33,7 +33,9 @@ pub mod formula;
 mod loading;
 mod validate;
 
-pub use validate::{check, valid_key, validate, validate_for_account, Problem};
+pub use validate::{
+    check, name_key, names_doubled, same_name, valid_key, validate, validate_for_account, Problem,
+};
 
 /// The schema every program names.
 pub const SCHEMA: &str = "schlift.program/v1";
@@ -171,6 +173,11 @@ pub struct ExerciseDef {
     /// the other lifts or a lift of its own (`Call::sort_exercise`).
     #[serde(default, skip_serializing_if = "crate::is_default")]
     pub unsorted: bool,
+    /// What other apps' exports called it, learned when an import's lift
+    /// was sorted into it or picked for one: the next import of any of
+    /// these names is this lift.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub also_called: Vec<String>,
 }
 
 /// What a lift's number counts.
@@ -316,7 +323,10 @@ pub struct WorkoutDef {
     /// In the rotation the suggestion picks from; otherwise a reserve.
     pub rotation: bool,
     pub notes: String,
-    /// The library entry it was copied from, or empty.
+    /// Unused: a workout is the library entry of its name. Still read
+    /// and written (empty) so apps before 1.5, which need it, read new
+    /// workouts; dropped by a rewrite once MIN_APP_VERSION is 1.5.
+    #[serde(default)]
     pub from_library: String,
     /// Lifts whose sets alternate (supersets, circuits). None in a program
     /// from before it existed.
@@ -924,6 +934,7 @@ fn unknown_exercise() -> &'static ExerciseDef {
         tempo: String::new(),
         scheme: None,
         unsorted: false,
+        also_called: Vec::new(),
     })
 }
 

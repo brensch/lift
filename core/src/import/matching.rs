@@ -3,7 +3,7 @@
 //! for one that is none of them, a lift of its own to make, its muscles
 //! guessed from its name. Nothing here knows any one app.
 
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 
 use super::Row;
 use crate::pb::{ExerciseDraft, MuscleWeight};
@@ -251,86 +251,388 @@ pub(super) fn measure_of(rows: &[&Row]) -> LiftMeasure {
     }
 }
 
-/// The account's lift an export's exercise is: by the other apps' names
-/// for the built-in lifts, then by the lift's own name; one that loads
-/// another way (equipment) or counts something else (reps, seconds,
-/// metres) isn't it.
+/// A name as the matcher compares it: its words, each in one spelling,
+/// order and repeats aside, and the equipment it names, in its
+/// parenthesis or among its words ("Incline press dumb bells").
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct Said {
+    pub words: BTreeSet<String>,
+    pub equip: Option<Equip>,
+    /// It named equipment among its own words (`Dumbbell Row`): a lift's
+    /// name that does is that equipment's, and a name saying none isn't it.
+    pub names_equipment: bool,
+}
+
+/// Words written apart that are one ("dumb bells", "pull ups"), each pair
+/// and the word it is. Looked at after each word is singular.
+const JOINED: &[(&str, &str, &str)] = &[
+    ("dumb", "bell", "dumbbell"),
+    ("kettle", "bell", "kettlebell"),
+    ("bar", "bell", "barbell"),
+    ("body", "weight", "bodyweight"),
+    ("plate", "loaded", "plateloaded"),
+    ("pull", "up", "pullup"),
+    ("chin", "up", "chinup"),
+    ("push", "up", "pushup"),
+    ("sit", "up", "situp"),
+    ("step", "up", "stepup"),
+    ("pull", "down", "pulldown"),
+    ("push", "down", "pushdown"),
+    ("skull", "crusher", "skullcrusher"),
+    ("cross", "over", "crossover"),
+    ("hyper", "extension", "hyperextension"),
+    ("pec", "deck", "pecdeck"),
+    ("iso", "lateral", "isolateral"),
+    ("t", "bar", "tbar"),
+    ("ez", "bar", "ezbar"),
+    ("trap", "bar", "trapbar"),
+];
+
+/// Other spellings and shorthands of one word: the word as compared.
+const SPELLED: &[(&str, &[&str])] = &[
+    ("db", &["dumbbell"]),
+    ("dumbell", &["dumbbell"]),
+    ("dumbel", &["dumbbell"]),
+    ("bb", &["barbell"]),
+    ("kb", &["kettlebell"]),
+    ("triceps", &["tricep"]),
+    ("biceps", &["bicep"]),
+    ("flye", &["fly"]),
+    ("ext", &["extension"]),
+    ("rdl", &["romanian", "deadlift"]),
+    ("sldl", &["stiff", "leg", "deadlift"]),
+    ("ohp", &["overhead", "press"]),
+];
+
+/// Words that say nothing about which lift it is.
+const FILLER: &[&str] = &[
+    "the", "a", "an", "with", "on", "of", "and", "to", "in", "for", "at", "x", "exercise",
+];
+
+/// Words of where or how the body is that a name may leave out ("Seated
+/// Leg Press" is the leg press): dropped, on both sides, when nothing
+/// matches with them.
+const POSITIONS: &[&str] = &[
+    "seated",
+    "standing",
+    "lying",
+    "flat",
+    "strict",
+    "full",
+    "conventional",
+    "regular",
+];
+
+/// One word as the matcher spells it: singular ("raises", "crunches",
+/// "presses", "flies"), not where the s is the word's own ("press", "abs").
+fn one(word: &str) -> String {
+    let w = word;
+    let plural = w.len() >= 3 && w.ends_with('s') && !w.ends_with("ss") && !w.ends_with("us");
+    if w.len() >= 5 && (w.ends_with("sses") || w.ends_with("ches") || w.ends_with("shes")) {
+        w[..w.len() - 2].to_string()
+    } else if w.len() >= 4 && w.ends_with("ies") {
+        format!("{}y", &w[..w.len() - 3])
+    } else if plural && w != "abs" {
+        w[..w.len() - 1].to_string()
+    } else {
+        w.to_string()
+    }
+}
+
+/// The equipment a word is, if it is one.
+fn equipment_word(word: &str) -> Option<Equip> {
+    use EquipmentStyle::*;
+    Some(match word {
+        "assisted" => Equip::Assisted,
+        "weighted" => Equip::Weighted,
+        "machine" | "smith" | "lever" | "plateloaded" => Equip::Style(Machine),
+        "cable" | "band" => Equip::Style(Cable),
+        "dumbbell" | "kettlebell" => Equip::Style(Dumbbell),
+        "barbell" | "ezbar" | "trapbar" => Equip::Style(Barbell),
+        "bodyweight" => Equip::Style(Bodyweight),
+        _ => return None,
+    })
+}
+
+/// Which of two pieces of equipment a name means: help or added weight
+/// over the rest, then a machine, a cable, a dumbbell, a barbell.
+fn rank(e: Equip) -> u8 {
+    use EquipmentStyle::*;
+    match e {
+        Equip::Assisted => 0,
+        Equip::Weighted => 1,
+        Equip::Style(Machine) => 2,
+        Equip::Style(Cable) => 3,
+        Equip::Style(Dumbbell) => 4,
+        Equip::Style(Barbell) => 5,
+        Equip::Style(Bodyweight) => 6,
+    }
+}
+
+/// The words of `text` as the matcher spells them, in order.
+fn spelled(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for raw in words(text).split(' ').filter(|w| !w.is_empty()) {
+        let w = one(raw);
+        match SPELLED.iter().find(|(from, _)| *from == w) {
+            Some((_, to)) => out.extend(to.iter().map(|t| t.to_string())),
+            None => out.push(w),
+        }
+    }
+    let mut joined: Vec<String> = Vec::with_capacity(out.len());
+    for w in out {
+        let pair = joined
+            .last()
+            .and_then(|prev| JOINED.iter().find(|(a, b, _)| a == prev && *b == w));
+        match pair {
+            Some((_, _, whole)) => {
+                joined.pop();
+                joined.push(whole.to_string());
+            }
+            None => joined.push(w),
+        }
+    }
+    joined
+}
+
+/// How the matcher reads a name: `Incline press dumb bells` is the words
+/// incline and press, with a dumbbell.
+pub(super) fn said(name: &str) -> Said {
+    let (base, inside) = match (name.find('('), name.rfind(')')) {
+        (Some(open), Some(close)) if close > open => (
+            format!("{} {}", &name[..open], &name[close + 1..]),
+            Some(&name[open + 1..close]),
+        ),
+        _ => (name.to_string(), None),
+    };
+    let mut kept = BTreeSet::new();
+    let mut named: Option<Equip> = None;
+    for w in spelled(&base) {
+        if let Some(e) = equipment_word(&w) {
+            named = Some(match named {
+                Some(n) if rank(n) <= rank(e) => n,
+                _ => e,
+            });
+        } else if !FILLER.contains(&w.as_str()) {
+            kept.insert(w);
+        }
+    }
+    // The parenthesis says it when it says any: `(Barbell)`, `(Smith
+    // Machine)`, `(Plate Loaded)`.
+    let bracketed = inside.and_then(|e| {
+        spelled(e)
+            .iter()
+            .filter_map(|w| equipment_word(w))
+            .min_by_key(|e| rank(*e))
+            .or_else(|| equipment(&words(e)))
+    });
+    Said {
+        words: kept,
+        equip: bracketed.or(named),
+        names_equipment: named.is_some(),
+    }
+}
+
+/// The same lift's words: equal, or (with `typo`) equal but for one word
+/// of five letters or more a letter off.
+fn same_words(a: &BTreeSet<String>, b: &BTreeSet<String>, typo: bool) -> bool {
+    if a == b {
+        return true;
+    }
+    if !typo || a.len() != b.len() {
+        return false;
+    }
+    let only_a: Vec<&String> = a.difference(b).collect();
+    let only_b: Vec<&String> = b.difference(a).collect();
+    only_a.len() == 1
+        && only_b.len() == 1
+        && only_a[0].len() >= 5
+        && only_b[0].len() >= 5
+        && one_edit(only_a[0], only_b[0])
+}
+
+/// One letter added, dropped, changed or two swapped.
+fn one_edit(a: &str, b: &str) -> bool {
+    let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
+    if a.len().abs_diff(b.len()) > 1 {
+        return false;
+    }
+    let start = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
+    let end = a[start..]
+        .iter()
+        .rev()
+        .zip(b[start..].iter().rev())
+        .take_while(|(x, y)| x == y)
+        .count();
+    let (ra, rb) = (a.len() - start - end, b.len() - start - end);
+    match (ra, rb) {
+        (0, 1) | (1, 0) | (1, 1) => true,
+        (2, 2) => a[start] == b[start + 1] && a[start + 1] == b[start],
+        _ => false,
+    }
+}
+
+/// Without the position words.
+fn placeless(words: &BTreeSet<String>) -> BTreeSet<String> {
+    words
+        .iter()
+        .filter(|w| !POSITIONS.contains(&w.as_str()))
+        .cloned()
+        .collect()
+}
+
+/// What a lift is called, for the matcher: its name, its key, the names
+/// it was sorted from, and the other apps' names for a built-in lift
+/// (with the equipment such a name must come with).
+struct Called<'a> {
+    def: &'a ExerciseDef,
+    said: Said,
+    /// The equipment the export must name (the other apps' names say).
+    must: Option<EquipmentStyle>,
+}
+
+fn called(program: &Program) -> Vec<Called<'_>> {
+    let mut out = Vec::new();
+    for def in &program.exercises {
+        let key = def.key.replace('_', " ");
+        for text in [def.name.as_str(), key.as_str()]
+            .into_iter()
+            .chain(def.also_called.iter().map(String::as_str))
+        {
+            out.push(Called {
+                def,
+                said: said(text),
+                must: None,
+            });
+        }
+    }
+    for (alias, style, key) in ALIASES {
+        if let Some(def) = program.exercise(key) {
+            out.push(Called {
+                def,
+                said: said(alias),
+                must: *style,
+            });
+        }
+    }
+    out
+}
+
+/// The account's lift an export's exercise is, or none: a name it was
+/// sorted from or one of its own lifts' names exactly; else the one lift
+/// whose words are the name's, then without position words, then with a
+/// letter off. A lift that loads another way (its equipment) or counts
+/// something else (reps, seconds, metres) is never it, and when two lifts
+/// would be, it's neither: the import makes it a lift of its own, to be
+/// sorted, rather than guess.
+#[cfg(test)]
 pub(super) fn match_exercise(
     program: &Program,
     name: &str,
     measure: LiftMeasure,
 ) -> Option<String> {
-    match_name(program, name, measure).or_else(|| {
-        // "Pull Ups", "Calf Raises", "shrugs": each said once.
-        let one = singular(name);
-        (one != name)
-            .then(|| match_name(program, &one, measure))
-            .flatten()
-    })
+    Matcher::new(program).find(name, measure)
 }
 
-/// `name` with each word's plural `s` off ("ups", "raises"): not where
-/// the s is the word's own ("press", "abs", "bus").
-pub(super) fn singular(name: &str) -> String {
-    name.split(' ')
-        .map(|w| {
-            let lower = w.to_ascii_lowercase();
-            let own = lower.ends_with("ss") || lower.ends_with("us") || lower == "abs";
-            if w.len() >= 3 && lower.ends_with('s') && !own {
-                &w[..w.len() - 1]
-            } else {
-                w
-            }
-        })
-        .collect::<Vec<_>>()
-        .join(" ")
+/// [match_exercise] for many names against one program: the program's
+/// names are read once ([called]), not again for each name.
+pub(super) struct Matcher<'a> {
+    program: &'a Program,
+    lifts: Vec<Called<'a>>,
 }
 
-pub(super) fn match_name(program: &Program, name: &str, measure: LiftMeasure) -> Option<String> {
-    let (base, equip) = split_name(name);
-    if equip == Some(Equip::Assisted) {
+impl<'a> Matcher<'a> {
+    pub(super) fn new(program: &'a Program) -> Self {
+        Matcher {
+            program,
+            lifts: called(program),
+        }
+    }
+
+    /// The lift [name] is ([match_exercise]).
+    pub(super) fn find(&self, name: &str, measure: LiftMeasure) -> Option<String> {
+        find(self.program, &self.lifts, name, measure)
+    }
+}
+
+fn find(program: &Program, lifts: &[Called], name: &str, measure: LiftMeasure) -> Option<String> {
+    let exact = words(name);
+    let known: Vec<&ExerciseDef> = program
+        .exercises
+        .iter()
+        .filter(|e| e.measure == measure)
+        .filter(|e| words(&e.name) == exact || e.also_called.iter().any(|a| words(a) == exact))
+        .collect();
+    if let Some(key) = only(known.iter().map(|e| e.key.as_str())) {
+        return Some(key);
+    }
+    let it = said(name);
+    if it.equip == Some(Equip::Assisted) || it.words.is_empty() {
         return None;
     }
-    let fits = |def: &ExerciseDef| {
-        def.measure == measure
-            && match equip {
-                None => true,
-                Some(Equip::Style(style)) => style == def.equipment,
-                Some(Equip::Weighted) => def.equipment == EquipmentStyle::Bodyweight,
-                Some(Equip::Assisted) => false,
+    // The equipment the name says is the lift's; a name saying none is
+    // not a lift whose name says one (`Dumbbell Row`), nor one of the
+    // other apps' names that needs one said (`Curl (Dumbbell)`).
+    let fits = |c: &Called| {
+        let def = c.def;
+        let equipped = match it.equip {
+            None => !c.said.names_equipment && c.must.is_none(),
+            Some(Equip::Style(given)) => {
+                given == def.equipment && c.must.is_none_or(|must| must == given)
             }
+            Some(Equip::Weighted) => {
+                def.equipment == EquipmentStyle::Bodyweight && c.must.is_none()
+            }
+            Some(Equip::Assisted) => false,
+        };
+        def.measure == measure && equipped
     };
-    // The account's own lift of this name first: an earlier import's.
-    let own = program
-        .exercises
-        .iter()
-        .find(|e| words(&e.name) == words(name) && e.measure == measure);
-    if let Some(own) = own {
-        return Some(own.key.clone());
+    // Each tier looser than the last: the words as said; without the
+    // name's position words ("Standing Calf Raise" is the calf raise, not
+    // the seated one); without the lift's, when the name gives none (a
+    // "Cable Row" is the seated cable row; a standing one never the seated
+    // one); then with a letter off.
+    let bare = placeless(&it.words);
+    let placed = bare.len() != it.words.len();
+    let loose = |s: &Said, typo: bool| !placed && same_words(&placeless(&s.words), &bare, typo);
+    let tiers: [&dyn Fn(&Said) -> bool; 4] = [
+        &|s: &Said| same_words(&s.words, &it.words, false),
+        &|s: &Said| same_words(&s.words, &bare, false),
+        &|s: &Said| loose(s, false),
+        &|s: &Said| same_words(&s.words, &it.words, true) || loose(s, true),
+    ];
+    for tier in tiers {
+        let keys: BTreeSet<&str> = lifts
+            .iter()
+            .filter(|c| fits(c) && tier(&c.said))
+            .map(|c| c.def.key.as_str())
+            .collect();
+        match keys.len() {
+            0 => continue,
+            1 => return keys.into_iter().next().map(str::to_string),
+            _ => return None,
+        }
     }
-    for (alias, style, key) in ALIASES {
-        if *alias != base {
-            continue;
-        }
-        if let (Some(style), Some(Equip::Style(given))) = (style, equip) {
-            if *style != given {
-                continue;
-            }
-        }
-        if let Some(def) = program.exercise(key) {
-            if fits(def) {
-                return Some(def.key.clone());
-            }
+    // A name that gives no equipment, whose words are only lifts that need
+    // some said ("Triceps Extension": the dumbbell's): the one such lift,
+    // never a pick of several ("Chest Fly": dumbbell, cable or machine).
+    if it.equip.is_none() {
+        let keys: BTreeSet<&str> = lifts
+            .iter()
+            .filter(|c| c.def.measure == measure && (tiers[0](&c.said) || tiers[1](&c.said)))
+            .map(|c| c.def.key.as_str())
+            .collect();
+        if keys.len() == 1 {
+            return keys.into_iter().next().map(str::to_string);
         }
     }
-    program
-        .exercises
-        .iter()
-        .find(|e| {
-            let ours = words(&e.name);
-            (ours == base || ours.replace(' ', "") == base.replace(' ', "")) && fits(e)
-        })
-        .map(|e| e.key.clone())
+    None
+}
+
+/// The one key among `keys`, if they are all the same one.
+fn only<'a>(keys: impl Iterator<Item = &'a str>) -> Option<String> {
+    let keys: BTreeSet<&str> = keys.collect();
+    (keys.len() == 1).then(|| keys.into_iter().next().unwrap_or_default().to_string())
 }
 
 /// Muscles a name's words say it trains, most first: a guess the person
@@ -471,7 +773,8 @@ pub(super) fn draft_for(
     rows: &[&Row],
     taken: &HashSet<String>,
 ) -> ExerciseDraft {
-    let (base, equip) = split_name(name);
+    let (base, _) = split_name(name);
+    let equip = said(name).equip;
     let measure = measure_of(rows);
     let loaded = rows.iter().any(|r| r.weight_lb > 0.0);
     let style = match equip {

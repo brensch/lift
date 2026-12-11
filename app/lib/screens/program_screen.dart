@@ -206,7 +206,7 @@ class _ProgramScreenState extends State<ProgramScreen> {
   Widget _currentRow(GetProgramResponse program) {
     final s = program.summary;
     return FlatRow(
-      icon: AppIcons.maths,
+      icon: AppIcons.program,
       label: copy.program.currentHeading,
       subtitle: s.name.isEmpty ? copy.program.authorBuiltin : s.name,
       trailing: IconButton(

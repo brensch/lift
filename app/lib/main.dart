@@ -10,7 +10,13 @@ import 'package:app_links/app_links.dart' as app_links;
 
 import 'gen/copy.dart';
 import 'gen/workout/v1/workout.pb.dart'
-    show GetExerciseProgressResponse, GetProgramResponse, WorkoutWithSummary;
+    show
+        ExercisePlan,
+        Suggestion,
+        GetExerciseProgressResponse,
+        GetProgramResponse,
+        WorkoutTemplate,
+        WorkoutWithSummary;
 import 'services/server_fill.dart';
 import 'services/due_reminder.dart';
 import 'services/app_icon.dart' show AppIconChoice;
@@ -30,6 +36,7 @@ import 'services/platform_wearable_bridge_service.dart';
 import 'services/push_service.dart';
 import 'widgets/multiplayer_modal.dart';
 import 'widgets/push_prompt.dart';
+import 'widgets/suggestion_screen.dart';
 import 'services/wearable_bridge_service.dart';
 import 'services/wearable_sync_coordinator.dart';
 import 'providers/auth_provider.dart';
@@ -57,6 +64,10 @@ import 'screens/body_record_screen.dart';
 import 'screens/body_screen.dart';
 import 'screens/lifts_screen.dart';
 import 'screens/history_screen.dart';
+import 'screens/muscle_map_screen.dart';
+import 'screens/next_lift_screen.dart';
+import 'screens/next_workout_screen.dart';
+import 'screens/schedule_screen.dart';
 import 'screens/exercise_detail_screen.dart';
 import 'screens/exercise_log_screen.dart';
 import 'screens/sound_settings_screen.dart';
@@ -103,6 +114,7 @@ void main() async {
   unawaited(AppLogger.instance.attach());
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await NotificationService.init();
+  unawaited(NotificationService.cancelStaleTimers());
   // Settings shows the due reminder's switch from its first frame.
   await DueReminder.enabled();
   await PermissionsService.instance.load();
@@ -526,6 +538,32 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
                   BodyMeasureScreen(id: state.pathParameters['id']!),
             ),
             _route(
+              path: '/schedule',
+              builder: (_, state) => ScheduleScreen(
+                history: loadedAs<List<WorkoutWithSummary>>(state) ?? const [],
+              ),
+            ),
+            _route(
+              path: '/next/lift',
+              builder: (_, state) => NextLiftScreen(
+                plan: loadedAs<ExercisePlan>(state) ?? ExercisePlan(),
+              ),
+            ),
+            _route(
+              path: '/muscles',
+              builder: (_, __) => const MuscleMapScreen(),
+            ),
+            _route(
+              path: '/next',
+              builder: (_, state) {
+                final next = loadedAs<NextWorkoutLoaded>(state);
+                return NextWorkoutScreen(
+                  template: next?.template ?? WorkoutTemplate(),
+                  plan: next?.plan,
+                );
+              },
+            ),
+            _route(
               path: '/history',
               builder: (_, state) => HistoryScreen(
                 loaded: loadedAs<List<WorkoutWithSummary>>(state),
@@ -676,9 +714,40 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
           respondJoinRequest: _multiplayerProvider.respondToJoinRequest,
           joinInvite: (token) => _multiplayerProvider.joinViaInvite(token),
           open: (path) => unawaited(_router.push(path)),
+          openSuggestion: (id) => _openSuggestion(context, id),
         ),
       ),
     );
+  }
+
+  /// The suggestion [id], once this phone has it: a notification can come
+  /// before the account's events do, so it is looked for again a few
+  /// times while they arrive. Never arrived, the app stays where it is;
+  /// one answered already opens saying so. A second tap while one is
+  /// being looked for opens nothing more.
+  Future<void> _openSuggestion(BuildContext context, String id) async {
+    if (!_openingSuggestions.add(id)) return;
+    try {
+      await _findAndOpenSuggestion(context, id);
+    } finally {
+      _openingSuggestions.remove(id);
+    }
+  }
+
+  final _openingSuggestions = <String>{};
+
+  Future<void> _findAndOpenSuggestion(BuildContext context, String id) async {
+    Suggestion? found() =>
+        _workoutProvider.suggestions.where((s) => s.id == id).firstOrNull;
+    for (var i = 0; i < 10 && found() == null; i++) {
+      await _workoutProvider.refreshSuggestions();
+      if (found() == null) {
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
+    }
+    final suggestion = found();
+    if (suggestion == null || !context.mounted) return;
+    await openSuggestion(context, suggestion);
   }
 
   void _openShared() {

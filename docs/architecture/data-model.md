@@ -146,7 +146,7 @@ erDiagram
 contains. `ACCOUNT_SCHEMA` is `programs` (every program the account has
 had: id, `set_at_ms`, author, note, `current`, and the document as JSON),
 `workout_templates` (the current program's workouts in order, with
-`in_rotation` and `from_library`) and `exercises` (the current program's
+`in_rotation`) and `exercises` (the current program's
 exercises: key, names, equipment, the muscles it trains, class, progression). The
 phone's live file holds only `meta`, `base`, `placed`, `pending` and
 `heart_rate`; the server holds the account's events in its files, their
@@ -184,17 +184,23 @@ of it.
 
 - **A library entry is copied, never followed.** Copying one makes a
   workout of the user's program (`WorkoutDef`) with the entry's name and
-  exercises and `from_library` (`WorkoutTemplate.origin_library_id`) set
-  to the entry's id. From then on it is the user's own: renaming it or
+  exercises. From then on it is the user's own: renaming it or
   changing its lifts is an ordinary `SaveTemplate`, and a later change to
   the YAML never reaches it.
 - **The fold never reads the library.** The copies are on the events:
   `Onboarded.workouts` and `ProgramEdited`'s `add` op hold the workouts
   whole. So the phone and the server fold the same log to the same
   account whatever library each build has.
-- A user **has** an entry when a workout of theirs was copied from it
-  (`from_library`). `AddLibraryTemplates` skips such an entry, so none is
-  added twice; the fold's `add` skips a workout whose id the program has.
+- **Workouts' names are their own**: a write that would leave two
+  sharing one (case and spaces aside) is refused where it is decided
+  (`SaveTemplate`, `program::names_doubled` in `record_program` and for
+  each `ProgramEdited`). It is not a check of the fold: an account from
+  before the rule may hold such a pair and folds as it did. A user
+  **has** an entry when a workout of theirs is called what it is.
+  `AddLibraryTemplates` skips such an entry, so none is added twice; the
+  fold's `add` skips a workout whose id the program has. A workout's
+  `from_library` is no longer read; it is still written (empty) so apps
+  before 1.5 read workouts, until a rewrite drops it.
 - Every workout keeps its own exercises and sets plus `template_id`, so a
   change to a template never rewrites a past session.
 - In the app's Manage sheet a library workout the user does not have is

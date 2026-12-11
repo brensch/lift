@@ -1,7 +1,8 @@
 /// The banner under every screen while a workout is live: where everyone
 /// is. A status bar per partner (at most three in view, the rest a scroll
-/// away), yours always at the bottom. It has no buttons of its own: sets are
-/// started and logged on their circles. A line on top says, when a lift
+/// away), yours always at the bottom, and under the partners the timers
+/// and stopwatches added on the Time page, with their own buttons. Sets
+/// are started and logged on their circles. A line on top says, when a lift
 /// comes up, why its numbers are what they are — and during someone's
 /// first workout, what to do next instead.
 library;
@@ -21,7 +22,9 @@ import '../../providers/auth_provider.dart';
 import '../../providers/multiplayer_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../screens/workout/live_set_circle.dart';
+import '../../logic/workout_timers.dart';
 import '../../screens/workout/section_workout.dart';
+import '../../screens/workout/workout_clock_page.dart';
 import '../../screens/workout/workout_pages.dart';
 import '../../screens/workout/workout_panels.dart';
 import '../../theme/app_icons.dart';
@@ -67,10 +70,27 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
       value: 1,
       duration: const Duration(milliseconds: 220),
     );
+    WorkoutTimers.instance.roster.addListener(_timersChanged);
+    WorkoutTimers.instance.editing.addListener(_editingChanged);
+  }
+
+  /// A timer's length being typed: the bar rides up over the keyboard,
+  /// which would otherwise cover it.
+  void _editingChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// One added: the drawer comes out to show it.
+  void _timersChanged() {
+    if (!mounted) return;
+    setState(() {});
+    _open.animateTo(1, curve: Curves.easeOut);
   }
 
   @override
   void dispose() {
+    WorkoutTimers.instance.roster.removeListener(_timersChanged);
+    WorkoutTimers.instance.editing.removeListener(_editingChanged);
     _open.dispose();
     super.dispose();
   }
@@ -202,6 +222,12 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
           );
         }
 
+        final timers = workout == null
+            ? const <WorkoutTimer>[]
+            : WorkoutTimers.instance.of(workout.id);
+        // What drags away: the partners' boxes, then the timers under them.
+        final drawer = others.isNotEmpty || timers.isNotEmpty;
+
         final iAmNext = nextToLift != null && nextToLift == auth.userId;
         final justDoneId = ended ? '' : wp.askingSetId;
         final justDone = justDoneId.isEmpty || justDoneId == wp.questionSetId
@@ -228,301 +254,417 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
             if (!onWorkoutPage) context.go('/');
             requestWorkoutFocus();
           },
-          onVerticalDragUpdate: others.isEmpty ? null : _onDragUpdate,
-          onVerticalDragEnd: others.isEmpty ? null : _onDragEnd,
-          child: Container(
-            decoration: BoxDecoration(
-              color: t.surfaceHigh,
-              border: Border(
-                top: BorderSide(color: t.outline.withValues(alpha: 0.5)),
+          onVerticalDragUpdate: drawer ? _onDragUpdate : null,
+          onVerticalDragEnd: drawer ? _onDragEnd : null,
+          child: _OverKeyboard(
+            child: Container(
+              decoration: BoxDecoration(
+                color: t.surfaceHigh,
+                border: Border(
+                  top: BorderSide(color: t.outline.withValues(alpha: 0.5)),
+                ),
               ),
-            ),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (others.isNotEmpty)
-                      // The handle: the banner drags down to tuck the
-                      // partners away, up to bring them back.
-                      Center(
-                        child: Container(
-                          width: 36,
-                          height: 4,
-                          margin: const EdgeInsets.only(bottom: 8),
-                          color: t.outline,
-                        ),
-                      ),
-                    // Each only as wide as what it shows: to the right, the
-                    // workout's; to the left, with the partners tucked away,
-                    // how many are training (a tap brings them back).
-                    // One row, shrunk whole to fit a narrow phone rather
-                    // than spill off it, so every box stays the same size:
-                    // at least as wide as the bar, the partners' count at
-                    // its left, the workout's boxes at its right.
-                    LayoutBuilder(
-                      builder: (context, constraints) => FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerRight,
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            minWidth: constraints.maxWidth,
+              child: SafeArea(
+                top: false,
+                // Taller than the screen (turned sideways, for the moment
+                // a fullscreen timer takes to turn back upright): cut off at
+                // the top, the bottom where it is, rather than spilling.
+                child: SingleChildScrollView(
+                  reverse: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (drawer)
+                          // The handle: the banner drags down to tuck the
+                          // partners and timers away, up to bring them back.
+                          Center(
+                            child: Container(
+                              width: 36,
+                              height: 4,
+                              margin: const EdgeInsets.only(bottom: 8),
+                              color: t.outline,
+                            ),
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              if (others.isNotEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.only(right: _gap),
-                                  child: AnimatedBuilder(
-                                    animation: _open,
-                                    builder: (context, child) => IgnorePointer(
-                                      ignoring: _open.value > 0.5,
-                                      child: Opacity(
-                                        opacity: 1 - _open.value,
-                                        child: child,
-                                      ),
-                                    ),
-                                    child: OpenBox(
-                                      tooltip: copy.menu.multiplayer,
-                                      onTap: () => _open.animateTo(
-                                        1,
-                                        curve: Curves.easeOut,
-                                      ),
-                                      children: [
-                                        Icon(
-                                          AppIcons.multiplayer,
-                                          size: t.size.bodyLg,
-                                          color: t.text,
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          '${others.length + 1}',
-                                          style: figure,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                )
-                              else
-                                const SizedBox.shrink(),
-                              Row(
+                        // Each only as wide as what it shows: to the right, the
+                        // workout's; to the left, with the partners tucked away,
+                        // how many are training (a tap brings them back).
+                        // One row, shrunk whole to fit a narrow phone rather
+                        // than spill off it, so every box stays the same size:
+                        // at least as wide as the bar, the partners' count at
+                        // its left, the workout's boxes at its right.
+                        LayoutBuilder(
+                          builder: (context, constraints) => FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                minWidth: constraints.maxWidth,
+                              ),
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
-                                  OpenBox(
-                                    tooltip: copy.workoutPage.tabLog,
-                                    onTap: () => openWorkoutLog(context),
-                                    children: [
-                                      Icon(
-                                        AppIcons.log,
-                                        size: t.size.bodyLg,
-                                        color: t.text,
+                                  if (drawer)
+                                    Padding(
+                                      padding: const EdgeInsets.only(
+                                        right: _gap,
                                       ),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        copy.workoutPage.tabLog,
-                                        style: TextStyle(
-                                          fontSize: t.size.bodyLg,
-                                          fontWeight: t.weight.bold,
-                                          color: t.text,
-                                          height: 1,
+                                      child: AnimatedBuilder(
+                                        animation: _open,
+                                        builder: (context, child) =>
+                                            IgnorePointer(
+                                              ignoring: _open.value > 0.5,
+                                              child: Opacity(
+                                                opacity: 1 - _open.value,
+                                                child: child,
+                                              ),
+                                            ),
+                                        child: OpenBox(
+                                          tooltip: copy.menu.multiplayer,
+                                          onTap: () => _open.animateTo(
+                                            1,
+                                            curve: Curves.easeOut,
+                                          ),
+                                          children: [
+                                            if (others.isNotEmpty) ...[
+                                              Icon(
+                                                AppIcons.multiplayer,
+                                                size: t.size.bodyLg,
+                                                color: t.text,
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Text(
+                                                '${others.length + 1}',
+                                                style: figure,
+                                              ),
+                                            ],
+                                            if (others.isNotEmpty &&
+                                                timers.isNotEmpty)
+                                              const SizedBox(width: 10),
+                                            if (timers.isNotEmpty) ...[
+                                              Icon(
+                                                AppIcons.timer,
+                                                size: t.size.bodyLg,
+                                                color: t.text,
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Text(
+                                                '${timers.length}',
+                                                style: figure,
+                                              ),
+                                            ],
+                                          ],
                                         ),
                                       ),
-                                    ],
-                                  ),
-                                  if (workout != null) ...[
-                                    const SizedBox(width: _gap),
-                                    OpenBox(
-                                      tooltip: copy.motivation.title,
-                                      onTap: () => showMotivationDialog(
-                                        context,
-                                        motivationFor(workout),
-                                      ),
-                                      children: [
-                                        Text(
-                                          copy.motivation.button,
-                                          style: TextStyle(
-                                            fontSize: t.size.bodyLg,
-                                            fontWeight: t.weight.bold,
+                                    )
+                                  else
+                                    const SizedBox.shrink(),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      OpenBox(
+                                        tooltip: copy.workoutPage.tabLog,
+                                        onTap: () => openWorkoutLog(context),
+                                        children: [
+                                          Icon(
+                                            AppIcons.log,
+                                            size: t.size.bodyLg,
                                             color: t.text,
-                                            height: 1,
                                           ),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            copy.workoutPage.tabLog,
+                                            style: TextStyle(
+                                              fontSize: t.size.bodyLg,
+                                              fontWeight: t.weight.bold,
+                                              color: t.text,
+                                              height: 1,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      if (workout != null) ...[
+                                        const SizedBox(width: _gap),
+                                        OpenBox(
+                                          tooltip: copy.motivation.title,
+                                          onTap: () => showMotivationDialog(
+                                            context,
+                                            motivationFor(workout),
+                                          ),
+                                          children: [
+                                            Text(
+                                              copy.motivation.button,
+                                              style: TextStyle(
+                                                fontSize: t.size.bodyLg,
+                                                fontWeight: t.weight.bold,
+                                                color: t.text,
+                                                height: 1,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ],
-                                    ),
-                                  ],
-                                  const SizedBox(width: _gap),
-                                  OpenBox(
-                                    tooltip: copy.workoutPage.tabHeart,
-                                    onTap: () => openWorkoutHeart(context),
-                                    children: [
-                                      Icon(
-                                        AppIcons.heart,
-                                        size: t.size.bodyLg,
-                                        color: t.heart,
-                                      ),
-                                      if (!ended)
-                                        // Its own listener: each beat
-                                        // redraws only the figure.
-                                        ValueListenableBuilder(
-                                          valueListenable: wp.latestBeat,
-                                          builder: (context, beat, _) =>
-                                              beat == null || beat.bpm <= 0
-                                              ? const SizedBox.shrink()
-                                              : Padding(
-                                                  padding:
-                                                      const EdgeInsets.only(
-                                                        left: 6,
+                                      const SizedBox(width: _gap),
+                                      OpenBox(
+                                        tooltip: copy.workoutPage.tabHeart,
+                                        onTap: () => openWorkoutHeart(context),
+                                        children: [
+                                          Icon(
+                                            AppIcons.heart,
+                                            size: t.size.bodyLg,
+                                            color: t.heart,
+                                          ),
+                                          if (!ended)
+                                            // Its own listener: each beat
+                                            // redraws only the figure.
+                                            ValueListenableBuilder(
+                                              valueListenable: wp.latestBeat,
+                                              builder: (context, beat, _) =>
+                                                  beat == null || beat.bpm <= 0
+                                                  ? const SizedBox.shrink()
+                                                  : Padding(
+                                                      padding:
+                                                          const EdgeInsets.only(
+                                                            left: 6,
+                                                          ),
+                                                      child: Text(
+                                                        '${beat.bpm.round()}',
+                                                        style: figure,
                                                       ),
-                                                  child: Text(
-                                                    '${beat.bpm.round()}',
-                                                    style: figure,
-                                                  ),
-                                                ),
-                                        ),
-                                    ],
-                                  ),
-                                  const SizedBox(width: _gap),
-                                  OpenBox(
-                                    tooltip: copy.clockPage.title,
-                                    onTap: () => openWorkoutClock(context),
-                                    children: [
-                                      Icon(
-                                        AppIcons.clock,
-                                        size: t.size.bodyLg,
-                                        color: t.muted,
-                                      ),
-                                      const SizedBox(width: 6),
-                                      SecondsBuilder(
-                                        origins: [
-                                          if (startedAtMs != 0 && !ended)
-                                            startedAtMs,
+                                                    ),
+                                            ),
                                         ],
-                                        builder: (context, nowMs) => Text(
-                                          formatElapsedClock(elapsedAt(nowMs)),
-                                          style: figure,
-                                        ),
+                                      ),
+                                      const SizedBox(width: _gap),
+                                      OpenBox(
+                                        tooltip: copy.clockPage.title,
+                                        onTap: () => openWorkoutClock(context),
+                                        children: [
+                                          Icon(
+                                            AppIcons.clock,
+                                            size: t.size.bodyLg,
+                                            color: t.muted,
+                                          ),
+                                          const SizedBox(width: 6),
+                                          SecondsBuilder(
+                                            origins: [
+                                              if (startedAtMs != 0 && !ended)
+                                                startedAtMs,
+                                            ],
+                                            builder: (context, nowMs) => Text(
+                                              formatElapsedClock(
+                                                elapsedAt(nowMs),
+                                              ),
+                                              style: figure,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ],
                                   ),
                                 ],
                               ),
-                            ],
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: _gap),
-                    if (others.isNotEmpty) ...[
-                      // The partners' boxes, drawn away under the finger;
-                      // tucked, nothing of them is left.
-                      AnimatedBuilder(
-                        animation: _open,
-                        builder: (context, child) => ClipRect(
-                          child: Align(
-                            alignment: Alignment.bottomCenter,
-                            heightFactor: _open.value,
-                            child: Opacity(opacity: _open.value, child: child),
+                        const SizedBox(height: _gap),
+                        // The partners' boxes and the timers, drawn away
+                        // under the finger; tucked, nothing of them is left.
+                        // Always built, so the last timer can fade out.
+                        AnimatedBuilder(
+                          animation: _open,
+                          builder: (context, child) => ClipRect(
+                            child: Align(
+                              alignment: Alignment.bottomCenter,
+                              heightFactor: _open.value,
+                              child: Opacity(
+                                opacity: _open.value,
+                                child: child,
+                              ),
+                            ),
                           ),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: _gap),
                           child: KeyedSubtree(
                             key: _stackKey,
-                            child: _PartnerStack(
-                              count: others.length,
-                              builder: (i, key) =>
-                                  partnerCard(others[i], key: key),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                    HorizontalShaker(
-                      active: iAmNext,
-                      child: StatusBox(
-                        emoji: normalizedProfileEmoji(auth.profileEmoji),
-                        profileColor: profileColorFromHex(auth.profileColorHex),
-                        status: (nowMs) {
-                          final band = youAt(nowMs);
-                          // While the held set is being answered, the band
-                          // asks the question rather than showing the state.
-                          return asking
-                              ? ParticipantVisualStatus(
-                                  stateLabel: copy.workout.quickQuestion,
-                                  stateColor: t.yapping,
-                                  timerText: band.timerText,
-                                  restLeft: band.restLeft,
-                                )
-                              : band;
-                        },
-                        clockOrigins: stageOrigins(snapshot),
-                        upNext: iAmNext,
-                        // A set just done stays a moment, its circle there to
-                        // tap reps off before the next set comes up; a set being
-                        // asked about anchors the row behind its question.
-                        set: justDone ?? questioned ?? you.proposedSet,
-                        plan: wp.proposedSets,
-                        circle: justDone != null
-                            ? JustDoneCircle(setId: justDone.id)
-                            : you.proposedSet == null
-                            ? null
-                            : LiveSetCircle(
-                                workout: SectionWorkout.mine(wp),
-                                set: you.proposedSet!,
-                              ),
-                        onEdit: ended || editBlock == null
-                            ? null
-                            : () => editExercise(context, wp, editBlock),
-                        // Not while a set is still held in the banner: the
-                        // first-time card waits until that set is behind you.
-                        firstTime:
-                            !held &&
-                            you.proposedSet != null &&
-                            wp.firstTimeSetIds.contains(you.proposedSet!.id),
-                        question: wp.questionSetId.isEmpty || ended
-                            ? null
-                            : QuickQuestion(setId: wp.questionSetId),
-                      ),
-                    ),
-                    if (allDone && wp.workout?.endedAtMs == Int64.ZERO) ...[
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        height: 56,
-                        child: FilledButton(
-                          onPressed: () => openSaveWorkout(context),
-                          // In the band's own type, as big as its stage over
-                          // it ("Nice"): the page's text, not the buttons'.
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              copy.workout.endWorkout,
-                              maxLines: 1,
-                              style: Theme.of(context).textTheme.bodyMedium!
-                                  .copyWith(
-                                    fontSize: t.size.headlineLg,
-                                    fontWeight: t.weight.bold,
-                                    height: 1,
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onPrimary,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (others.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                      bottom: _gap,
+                                    ),
+                                    child: _PartnerStack(
+                                      count: others.length,
+                                      builder: (i, key) =>
+                                          partnerCard(others[i], key: key),
+                                    ),
                                   ),
+                                // Always under the partners, next to yours.
+                                _FadingTimers(timers: timers),
+                              ],
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ],
+                        HorizontalShaker(
+                          active: iAmNext,
+                          child: StatusBox(
+                            emoji: normalizedProfileEmoji(auth.profileEmoji),
+                            profileColor: profileColorFromHex(
+                              auth.profileColorHex,
+                            ),
+                            status: (nowMs) {
+                              final band = youAt(nowMs);
+                              // While the held set is being answered, the band
+                              // asks the question rather than showing the state.
+                              return asking
+                                  ? ParticipantVisualStatus(
+                                      stateLabel: copy.workout.quickQuestion,
+                                      stateColor: t.yapping,
+                                      timerText: band.timerText,
+                                      restLeft: band.restLeft,
+                                    )
+                                  : band;
+                            },
+                            clockOrigins: stageOrigins(snapshot),
+                            upNext: iAmNext,
+                            // A set just done stays a moment, its circle there to
+                            // tap reps off before the next set comes up; a set being
+                            // asked about anchors the row behind its question.
+                            set: justDone ?? questioned ?? you.proposedSet,
+                            plan: wp.proposedSets,
+                            circle: justDone != null
+                                ? JustDoneCircle(setId: justDone.id)
+                                : you.proposedSet == null
+                                ? null
+                                : LiveSetCircle(
+                                    workout: SectionWorkout.mine(wp),
+                                    set: you.proposedSet!,
+                                  ),
+                            onEdit: ended || editBlock == null
+                                ? null
+                                : () => editExercise(context, wp, editBlock),
+                            // Not while a set is still held in the banner: the
+                            // first-time card waits until that set is behind you.
+                            firstTime:
+                                !held &&
+                                you.proposedSet != null &&
+                                wp.firstTimeSetIds.contains(
+                                  you.proposedSet!.id,
+                                ),
+                            question: wp.questionSetId.isEmpty || ended
+                                ? null
+                                : QuickQuestion(setId: wp.questionSetId),
+                          ),
+                        ),
+                        if (allDone && wp.workout?.endedAtMs == Int64.ZERO) ...[
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            height: 56,
+                            child: FilledButton(
+                              onPressed: () => openSaveWorkout(context),
+                              // In the band's own type, as big as its stage over
+                              // it ("Nice"): the page's text, not the buttons'.
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  copy.workout.endWorkout,
+                                  maxLines: 1,
+                                  style: Theme.of(context).textTheme.bodyMedium!
+                                      .copyWith(
+                                        fontSize: t.size.headlineLg,
+                                        fontWeight: t.weight.bold,
+                                        height: 1,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onPrimary,
+                                      ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
           ),
         );
       },
+    );
+  }
+}
+
+/// The timers' rows, each fading and growing in as it is added and
+/// fading and shrinking away as it is removed.
+class _FadingTimers extends StatefulWidget {
+  final List<WorkoutTimer> timers;
+
+  const _FadingTimers({required this.timers});
+
+  @override
+  State<_FadingTimers> createState() => _FadingTimersState();
+}
+
+class _FadingTimersState extends State<_FadingTimers> {
+  /// What is shown: the timers, and those removed until they have faded.
+  late List<WorkoutTimer> _shown = [...widget.timers];
+  final _leaving = <int>{};
+
+  @override
+  void didUpdateWidget(_FadingTimers old) {
+    super.didUpdateWidget(old);
+    final now = {for (final w in widget.timers) w.id};
+    for (final w in _shown) {
+      if (!now.contains(w.id)) _leaving.add(w.id);
+    }
+    final shownIds = {for (final w in _shown) w.id};
+    _shown = [
+      ..._shown,
+      for (final w in widget.timers)
+        if (!shownIds.contains(w.id)) w,
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final w in _shown)
+          TweenAnimationBuilder<double>(
+            key: ValueKey(w.id),
+            tween: Tween(begin: 0, end: _leaving.contains(w.id) ? 0 : 1),
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOut,
+            onEnd: () {
+              if (!_leaving.contains(w.id) || !mounted) return;
+              setState(() {
+                _leaving.remove(w.id);
+                _shown.removeWhere((s) => s.id == w.id);
+              });
+            },
+            builder: (context, v, child) => ClipRect(
+              child: Align(
+                alignment: Alignment.topCenter,
+                heightFactor: v,
+                child: Opacity(opacity: v, child: child),
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: _gap),
+              child: TimerRow(timer: w),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -578,4 +720,25 @@ class _PartnerStackState extends State<_PartnerStack> {
       child: list,
     );
   }
+}
+
+/// While a timer's length is being typed, its child lifted over the
+/// keyboard. Only this reads the keyboard's height, so the bar under it
+/// isn't built again on each frame of the keyboard coming and going.
+class _OverKeyboard extends StatelessWidget {
+  final Widget child;
+
+  const _OverKeyboard({required this.child});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int?>(
+    valueListenable: WorkoutTimers.instance.editing,
+    child: child,
+    builder: (context, editing, child) => Padding(
+      padding: EdgeInsets.only(
+        bottom: editing == null ? 0 : MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: child,
+    ),
+  );
 }

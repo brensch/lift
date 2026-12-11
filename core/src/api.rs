@@ -141,6 +141,17 @@ impl<'a> Call<'a> {
                     "Undo the sets this rung added first".into(),
                 ))
             }
+            // Two workouts may not come to share a name. A rule of new
+            // writes, not of the fold: an account from before it may hold
+            // such a pair.
+            Fact::ProgramEdited(e) => {
+                let before = &self.account.program;
+                let after = crate::account::edited_program(before, &e.edit)?;
+                match program::names_doubled(before, &after).into_iter().next() {
+                    Some(p) => Err(CoreError::InvalidArgument(p.message)),
+                    None => Ok(()),
+                }
+            }
             _ => Ok(()),
         }
     }
@@ -400,6 +411,7 @@ impl<'a> Call<'a> {
             &program,
             &self.account.exercises_used(),
         ));
+        problems.extend(program::names_doubled(&self.account.program, &program));
         if problems.iter().any(|p| p.error) {
             return Ok(problems);
         }
@@ -594,6 +606,18 @@ impl<'a> Call<'a> {
         if template.name.trim().is_empty() {
             return Err(CoreError::InvalidArgument("A template needs a name".into()));
         }
+        if self
+            .account
+            .program
+            .workouts
+            .iter()
+            .any(|w| w.id != template.id && program::same_name(&w.name, &template.name))
+        {
+            return Err(CoreError::InvalidArgument(format!(
+                "A workout is called {:?} already",
+                template.name.trim()
+            )));
+        }
         let exercises = known_exercises(&self.account.program, &template.exercises);
         if exercises.is_empty() {
             return Err(CoreError::InvalidArgument(
@@ -630,7 +654,7 @@ impl<'a> Call<'a> {
             exercises,
             rotation: template.in_rotation,
             notes: template.notes.clone(),
-            from_library: existing.map(|w| w.from_library.clone()).unwrap_or_default(),
+            from_library: String::new(),
             groups,
         };
         let id = workout.id.clone();
@@ -746,9 +770,12 @@ impl<'a> Call<'a> {
         &mut self,
         req: AddLibraryTemplatesRequest,
     ) -> Result<AddLibraryTemplatesResponse, CoreError> {
+        // Each entry once, however often asked for.
+        let mut asked = std::collections::BTreeSet::new();
         let wanted: Vec<String> = req
             .library_ids
             .into_iter()
+            .filter(|id| asked.insert(id.clone()))
             .filter(|id| !has_library_entry(&self.account.program, id))
             .collect();
         let entries = library_entries(&wanted)?;
@@ -815,20 +842,11 @@ impl<'a> Call<'a> {
         }
         let workouts = &self.account.program.workouts;
         let mut rotation: Vec<String> = Vec::with_capacity(plan.library_ids.len());
-        for id in &plan.library_ids {
-            // One already in the rotation before any other copied from it.
-            let from = |w: &&WorkoutDef| w.from_library == *id;
+        for entry in library_entries(&plan.library_ids)? {
             let mine = workouts
                 .iter()
-                .filter(from)
-                .find(|w| w.rotation && !rotation.contains(&w.id))
-                .or_else(|| {
-                    workouts
-                        .iter()
-                        .filter(from)
-                        .find(|w| !rotation.contains(&w.id))
-                })
-                .ok_or_else(|| CoreError::NotFound(format!("no workout for {id:?}")))?;
+                .find(|w| program::same_name(&w.name, &entry.name))
+                .ok_or_else(|| CoreError::NotFound(format!("no workout for {:?}", entry.id)))?;
             rotation.push(mine.id.clone());
         }
         let rest = workouts
@@ -870,8 +888,16 @@ impl<'a> Call<'a> {
             req.utc_offset_seconds.into(),
         )
         .map_err(|e| CoreError::InvalidArgument(e.0))?;
-        if !req.new_exercises.is_empty() {
+        // A lift picked for a name the import would have given another (or
+        // none) remembers the name, in the same program as the new lifts.
+        let learned = import::learned(&export, &self.account.program, &req.exercises);
+        if !req.new_exercises.is_empty() || !learned.is_empty() {
             let mut program = (*self.account.program).clone();
+            for (key, name) in &learned {
+                if let Some(lift) = program.exercises.iter_mut().find(|e| &e.key == key) {
+                    import::remember(lift, std::slice::from_ref(name));
+                }
+            }
             for draft in &req.new_exercises {
                 if program.knows(&draft.key) {
                     return Err(CoreError::InvalidArgument(format!(
@@ -978,6 +1004,14 @@ impl<'a> Call<'a> {
             )));
         }
         next.exercises.remove(index);
+        // The lift it goes into remembers what the import called it: the
+        // next import of that name is that lift.
+        let names: Vec<String> = std::iter::once(lift.name.clone())
+            .chain(lift.also_called.iter().cloned())
+            .collect();
+        if let Some(into) = next.exercises.iter_mut().find(|e| e.key == target.key) {
+            import::remember(into, &names);
+        }
         // The program without it, checked against the workouts as they will
         // be, before anything is recorded.
         let mut used = self.account.exercises_used();
@@ -2003,11 +2037,13 @@ impl<'a> View<'a> {
         &self,
         req: ExplainSuggestionRequest,
     ) -> Result<ExplainSuggestionResponse, CoreError> {
+        // Only this one is looked at: not every suggestion checked to find it.
         let suggestion = self
-            .get_suggestions()
+            .account
             .suggestions
-            .into_iter()
+            .iter()
             .find(|s| s.id == req.suggestion_id)
+            .map(|s| self.suggestion(s))
             .ok_or_else(|| CoreError::NotFound("No such suggestion".into()))?;
         let edits = self
             .account
@@ -2105,28 +2141,7 @@ impl<'a> View<'a> {
         let mut waiting = Vec::new();
         let mut answered = Vec::new();
         for s in self.account.suggestions.iter().rev() {
-            let status = match s.answer {
-                None => SuggestionStatus::Unspecified,
-                Some((true, _)) => SuggestionStatus::Accepted,
-                Some((false, _)) => SuggestionStatus::Declined,
-            };
-            let suggestion = Suggestion {
-                id: s.id.clone(),
-                from: s.suggested.from.clone(),
-                from_name: s.suggested.from_name.clone(),
-                kind: s.suggested.kind.clone(),
-                title: s.suggested.title.clone(),
-                note: s.suggested.note.clone(),
-                suggested_at_ms: s.at_ms,
-                status: status as i32,
-                changes: describe_changes(&self.account.program, &s.suggested.edits),
-                problem: if s.answer.is_none() {
-                    suggestion_problems(self.account, &s.suggested.edits).unwrap_or_default()
-                } else {
-                    String::new()
-                },
-                exercises: suggested_workout(&s.suggested.edits),
-            };
+            let suggestion = self.suggestion(s);
             if s.answer.is_none() {
                 waiting.push(suggestion);
             } else {
@@ -2138,6 +2153,33 @@ impl<'a> View<'a> {
         GetSuggestionsResponse {
             suggestions: waiting,
             pending,
+        }
+    }
+
+    /// One suggestion as the app shows it: what is still in the way of
+    /// accepting it worked out only while it waits.
+    fn suggestion(&self, s: &crate::account::Suggestion) -> Suggestion {
+        let status = match s.answer {
+            None => SuggestionStatus::Unspecified,
+            Some((true, _)) => SuggestionStatus::Accepted,
+            Some((false, _)) => SuggestionStatus::Declined,
+        };
+        Suggestion {
+            id: s.id.clone(),
+            from: s.suggested.from.clone(),
+            from_name: s.suggested.from_name.clone(),
+            kind: s.suggested.kind.clone(),
+            title: s.suggested.title.clone(),
+            note: s.suggested.note.clone(),
+            suggested_at_ms: s.at_ms,
+            status: status as i32,
+            changes: describe_changes(&self.account.program, &s.suggested.edits),
+            problem: if s.answer.is_none() {
+                suggestion_problems(self.account, &s.suggested.edits).unwrap_or_default()
+            } else {
+                String::new()
+            },
+            exercises: suggested_workout(&s.suggested.edits),
         }
     }
 
@@ -2257,13 +2299,13 @@ pub fn template_of(w: &WorkoutDef) -> WorkoutTemplate {
         name: w.name.clone(),
         exercises: w.exercises.clone(),
         in_rotation: w.rotation,
-        origin_library_id: w.from_library.clone(),
         notes: w.notes.clone(),
     }
 }
 
 /// A library entry as one of the program's workouts, its id the `n`th
-/// derived from the event that copies it.
+/// derived from the event that copies it. Only one the program has no
+/// workout of its name is copied: names are the workouts' own.
 fn library_copy(entry: &LibraryTemplate, rotation: bool, event_id: &str, n: usize) -> WorkoutDef {
     WorkoutDef {
         id: derived_id(event_id, n),
@@ -2271,14 +2313,23 @@ fn library_copy(entry: &LibraryTemplate, rotation: bool, event_id: &str, n: usiz
         exercises: entry.exercises.clone(),
         rotation,
         notes: String::new(),
-        from_library: entry.id.clone(),
+        from_library: String::new(),
         groups: Vec::new(),
     }
 }
 
-/// The user has a workout copied from library entry `id`.
+/// The user has a workout of library entry `id`'s name (copied from it,
+/// or one of their own they called that).
 fn has_library_entry(program: &Program, id: &str) -> bool {
-    program.workouts.iter().any(|w| w.from_library == id)
+    crate::template_library::library()
+        .iter()
+        .find(|e| e.id == id)
+        .is_some_and(|e| {
+            program
+                .workouts
+                .iter()
+                .any(|w| program::same_name(&w.name, &e.name))
+        })
 }
 
 /// The library entries for `ids`.
@@ -2297,23 +2348,20 @@ fn library_entries(ids: &[String]) -> Result<Vec<LibraryTemplate>, CoreError> {
         .collect()
 }
 
-/// The ready-made plan the rotation already is: the same workouts, each
-/// copied from one of the plan's entries. The order is not compared (the
-/// suggestion does not go through the rotation in order).
+/// The ready-made plan the rotation already is: as many workouts, each
+/// with the name of one of the plan's entries. The order is not compared
+/// (the suggestion does not go through the rotation in order).
 fn current_plan(program: &Program) -> Option<&'static LibraryPlan> {
     let rotation: Vec<&WorkoutDef> = program.workouts.iter().filter(|t| t.rotation).collect();
     crate::template_library::plans().iter().find(|plan| {
-        let mut left: Vec<&String> = plan.library_ids.iter().collect();
-        rotation.len() == left.len()
-            && rotation
-                .iter()
-                .all(|t| match left.iter().position(|l| **l == t.from_library) {
-                    Some(i) => {
-                        left.remove(i);
-                        true
-                    }
-                    None => false,
+        rotation.len() == plan.library_ids.len()
+            && library_entries(&plan.library_ids).is_ok_and(|entries| {
+                entries.iter().all(|e| {
+                    rotation
+                        .iter()
+                        .any(|w| program::same_name(&w.name, &e.name))
                 })
+            })
     })
 }
 

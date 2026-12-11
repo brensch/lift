@@ -286,8 +286,13 @@ class _ExerciseSectionState extends State<ExerciseSection> {
     Widget headerFor(ExerciseBlock m, {required bool first}) {
       final onEdit = editOf(m);
       final targetSet = targets[m.exercise];
+      // With a grip, the right margin is the grip's: its touch area runs
+      // to the screen's edge.
       return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: _padding),
+        padding: EdgeInsets.only(
+          left: _padding,
+          right: dragIndex == null ? _padding : 0,
+        ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 28),
           child: Row(
@@ -384,19 +389,28 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                     ),
                   ),
                 ),
-              // The grip: drags the exercise straight away.
+              // The grip: drags the exercise straight away. Its touch area
+              // is the gap before it, the margin after it and the row's
+              // height, all of it a hit (not only the icon's pixels); the
+              // row lays out as it did.
               if (dragIndex != null)
                 Visibility.maintain(
                   visible: first,
                   child: ReorderableDragStartListener(
                     index: dragIndex!,
                     enabled: first,
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: 10),
-                      child: Icon(
-                        AppIcons.drag,
-                        size: t.size.title,
-                        color: t.muted,
+                    child: Listener(
+                      behavior: HitTestBehavior.opaque,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(10, 0, _padding, 0),
+                        child: SizedBox(
+                          height: 28,
+                          child: Icon(
+                            AppIcons.drag,
+                            size: t.size.title,
+                            color: t.muted,
+                          ),
+                        ),
                       ),
                     ),
                   ),

@@ -4938,7 +4938,6 @@ class WorkoutTemplate extends $pb.GeneratedMessage {
     $core.String? id,
     $core.String? name,
     $core.bool? inRotation,
-    $core.String? originLibraryId,
     $core.Iterable<$core.String>? exercises,
     $core.String? notes,
   }) {
@@ -4946,7 +4945,6 @@ class WorkoutTemplate extends $pb.GeneratedMessage {
     if (id != null) result.id = id;
     if (name != null) result.name = name;
     if (inRotation != null) result.inRotation = inRotation;
-    if (originLibraryId != null) result.originLibraryId = originLibraryId;
     if (exercises != null) result.exercises.addAll(exercises);
     if (notes != null) result.notes = notes;
     return result;
@@ -4968,7 +4966,6 @@ class WorkoutTemplate extends $pb.GeneratedMessage {
     ..aOS(1, _omitFieldNames ? '' : 'id')
     ..aOS(2, _omitFieldNames ? '' : 'name')
     ..aOB(9, _omitFieldNames ? '' : 'inRotation')
-    ..aOS(10, _omitFieldNames ? '' : 'originLibraryId')
     ..pPS(11, _omitFieldNames ? '' : 'exercises')
     ..aOS(12, _omitFieldNames ? '' : 'notes')
     ..hasRequiredFields = false;
@@ -5021,27 +5018,16 @@ class WorkoutTemplate extends $pb.GeneratedMessage {
   @$pb.TagNumber(9)
   void clearInRotation() => $_clearField(9);
 
-  /// The library entry it was copied from, empty for one made from scratch.
-  /// A library entry is copied, never followed.
-  @$pb.TagNumber(10)
-  $core.String get originLibraryId => $_getSZ(3);
-  @$pb.TagNumber(10)
-  set originLibraryId($core.String value) => $_setString(3, value);
-  @$pb.TagNumber(10)
-  $core.bool hasOriginLibraryId() => $_has(3);
-  @$pb.TagNumber(10)
-  void clearOriginLibraryId() => $_clearField(10);
-
   @$pb.TagNumber(11)
-  $pb.PbList<$core.String> get exercises => $_getList(4);
+  $pb.PbList<$core.String> get exercises => $_getList(3);
 
   /// Free text from whoever wrote it.
   @$pb.TagNumber(12)
-  $core.String get notes => $_getSZ(5);
+  $core.String get notes => $_getSZ(4);
   @$pb.TagNumber(12)
-  set notes($core.String value) => $_setString(5, value);
+  set notes($core.String value) => $_setString(4, value);
   @$pb.TagNumber(12)
-  $core.bool hasNotes() => $_has(5);
+  $core.bool hasNotes() => $_has(4);
   @$pb.TagNumber(12)
   void clearNotes() => $_clearField(12);
 }
