@@ -438,7 +438,7 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
     showToast(msg: error ?? c.removed.replaceAll('{name}', p.user.name));
   }
 
-  /// Ask [p] to train: a plus on a soft round of the accent. While
+  /// Ask [p] to train: a paper plane on a soft round of the accent. While
   /// asking, a spinner; asked and not yet answered, a grey round with a
   /// clock, and it can't be asked again until that request has run out.
   Widget _askButton(TrainingPartner p) {
@@ -464,7 +464,7 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : Icon(
-                    pending ? AppIcons.clock : AppIcons.add,
+                    pending ? AppIcons.clock : AppIcons.send,
                     size: 22,
                     color: pending ? t.muted : t.primary,
                   ),
