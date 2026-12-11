@@ -274,7 +274,7 @@ class MultiplayerProvider extends ChangeNotifier {
       AppLogger.instance.warn('Multiplayer', 'respondJoinRequest failed', {
         'error': '$e',
       });
-      if (accept) {
+      if (accept && !_toldTwoGroups(e)) {
         ErrorModalService.showError(
           e is GrpcError && e.code == StatusCode.notFound
               ? copy.joinRequest.expired
@@ -363,10 +363,22 @@ class MultiplayerProvider extends ChangeNotifier {
       AppLogger.instance.error('Multiplayer', 'joinViaInvite failed', {
         'error': e.toString(),
       });
+      if (_toldTwoGroups(e)) return copy.multiplayer.twoGroups;
       final cleanError = cleanErrorMessage(e);
       ErrorModalService.showError(cleanError);
       return cleanError;
     }
+  }
+
+  /// When [e] is the server refusing to join two groups (both of you are
+  /// in one), says so in a toast. Whether it was.
+  static bool _toldTwoGroups(Object e) {
+    final two =
+        e is GrpcError &&
+        e.code == StatusCode.failedPrecondition &&
+        e.message == 'two_groups';
+    if (two) showToast(msg: copy.multiplayer.twoGroups);
+    return two;
   }
 
   String _extractToken(String input) {

@@ -993,10 +993,10 @@ mod session_history_tests {
         }
     }
 
-    /// Two groups don't merge. Scanning someone in another group moves
-    /// just you into theirs; whoever you were with stays where they were.
+    /// Two groups are never joined: scanning someone in another group
+    /// while you're in one is refused, and nobody moves.
     #[tokio::test]
-    async fn joining_someone_in_another_group_moves_only_you() {
+    async fn two_groups_are_not_joined() {
         let svc = setup().await;
         let (alice_id, _) = user(&svc, "alice").await;
         let (bob_id, bob_tok) = user(&svc, "bob").await;
@@ -1015,34 +1015,60 @@ mod session_history_tests {
                     },
                 ))
                 .await
-                .unwrap();
             }
         };
         // Bob with Alice, Dave with Carol.
-        join(&bob_tok, &alice_id).await;
-        join(&dave_tok, &carol_id).await;
+        join(&bob_tok, &alice_id).await.unwrap();
+        join(&dave_tok, &carol_id).await.unwrap();
         let group = |id: String| {
             let svc = svc.clone();
             async move { svc.db.get_user_current_session(&id).await.unwrap() }
         };
-        let ab = group(alice_id.clone()).await.unwrap();
-        let cd = group(carol_id.clone()).await.unwrap();
+        let ab = group(alice_id.clone()).await;
+        let cd = group(carol_id.clone()).await;
         assert_ne!(ab, cd);
 
         // Dave scans Alice's code.
-        join(&dave_tok, &alice_id).await;
-        assert_eq!(group(dave_id.clone()).await.as_ref(), Some(&ab));
-        assert_eq!(group(bob_id.clone()).await.as_ref(), Some(&ab));
-        assert_eq!(
-            group(carol_id.clone()).await.as_ref(),
-            Some(&cd),
-            "Carol isn't pulled along: she stays in her group, now alone"
-        );
+        let refused = join(&dave_tok, &alice_id).await.unwrap_err();
+        assert_eq!(refused.code(), tonic::Code::FailedPrecondition);
+        assert_eq!(refused.message(), super::super::multiplayer::TWO_GROUPS);
+        assert_eq!(group(alice_id).await, ab);
+        assert_eq!(group(bob_id).await, ab);
+        assert_eq!(group(carol_id).await, cd);
+        assert_eq!(group(dave_id).await, cd, "Dave stays with Carol");
+    }
+
+    /// Someone on their own goes to the group whichever way round: the
+    /// one in a group scanning a lone friend's code pulls them in.
+    #[tokio::test]
+    async fn the_one_on_their_own_comes_to_the_group_either_way() {
+        let svc = setup().await;
+        let (alice_id, _) = user(&svc, "alice").await;
+        let (_, bob_tok) = user(&svc, "bob").await;
+        let (carol_id, _) = user(&svc, "carol").await;
+        let invite = |id: String| {
+            let svc = svc.clone();
+            async move { svc.db.get_invite_token(&id).await.unwrap().unwrap() }
+        };
+        // Bob joins Alice; then Bob, in that group, scans lone Carol.
+        svc.join_via_invite(authed(
+            &bob_tok,
+            JoinViaInviteRequest {
+                invite_token: invite(alice_id.clone()).await,
+            },
+        ))
+        .await
+        .unwrap();
+        svc.join_via_invite(authed(
+            &bob_tok,
+            JoinViaInviteRequest {
+                invite_token: invite(carol_id.clone()).await,
+            },
+        ))
+        .await
+        .unwrap();
         let sess = current_session(&svc.db, &alice_id).await.unwrap();
-        assert!(has_member(&sess, &dave_id));
-        assert!(!has_member(&sess, &carol_id));
-        let left = current_session(&svc.db, &carol_id).await.unwrap();
-        assert!(!has_member(&left, &dave_id), "Dave is gone from Carol's");
+        assert!(has_member(&sess, &carol_id), "Carol came to Alice and Bob");
     }
 
     #[tokio::test]
