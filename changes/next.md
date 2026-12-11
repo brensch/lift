@@ -6,3 +6,4 @@
 - Friends is simpler: each friend is their name, a paper-plane button to ask them to train, and a tap through to everything else.
 - Friends is just the list now, with no explanation above it.
 - Multiplayer is now a full page: your code, Scan and Share link in one card at the top, who's in your session, then your gym bros.
+- Behind the scenes, a new test makes sure that joining someone in another group moves only you, and leaves the people you were with where they were.
