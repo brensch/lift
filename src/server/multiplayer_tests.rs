@@ -936,6 +936,58 @@ mod session_history_tests {
     /// Who may suggest workouts: only a training partner is let in, a
     /// suggestion needs the grant, and one sent lands in the owner's account
     /// to answer, with who it's from.
+    /// Two groups don't merge. Scanning someone in another group moves
+    /// just you into theirs; whoever you were with stays where they were.
+    #[tokio::test]
+    async fn joining_someone_in_another_group_moves_only_you() {
+        let svc = setup().await;
+        let (alice_id, _) = user(&svc, "alice").await;
+        let (bob_id, bob_tok) = user(&svc, "bob").await;
+        let (carol_id, _) = user(&svc, "carol").await;
+        let (dave_id, dave_tok) = user(&svc, "dave").await;
+        let join = |token: &str, host: &str| {
+            let svc = svc.clone();
+            let token = token.to_string();
+            let host = host.to_string();
+            async move {
+                let invite = svc.db.get_invite_token(&host).await.unwrap().unwrap();
+                svc.join_via_invite(authed(
+                    &token,
+                    JoinViaInviteRequest {
+                        invite_token: invite,
+                    },
+                ))
+                .await
+                .unwrap();
+            }
+        };
+        // Bob with Alice, Dave with Carol.
+        join(&bob_tok, &alice_id).await;
+        join(&dave_tok, &carol_id).await;
+        let group = |id: String| {
+            let svc = svc.clone();
+            async move { svc.db.get_user_current_session(&id).await.unwrap() }
+        };
+        let ab = group(alice_id.clone()).await.unwrap();
+        let cd = group(carol_id.clone()).await.unwrap();
+        assert_ne!(ab, cd);
+
+        // Dave scans Alice's code.
+        join(&dave_tok, &alice_id).await;
+        assert_eq!(group(dave_id.clone()).await.as_ref(), Some(&ab));
+        assert_eq!(group(bob_id.clone()).await.as_ref(), Some(&ab));
+        assert_eq!(
+            group(carol_id.clone()).await.as_ref(),
+            Some(&cd),
+            "Carol isn't pulled along: she stays in her group, now alone"
+        );
+        let sess = current_session(&svc.db, &alice_id).await.unwrap();
+        assert!(has_member(&sess, &dave_id));
+        assert!(!has_member(&sess, &carol_id));
+        let left = current_session(&svc.db, &carol_id).await.unwrap();
+        assert!(!has_member(&left, &dave_id), "Dave is gone from Carol's");
+    }
+
     #[tokio::test]
     async fn a_removed_friend_leaves_your_list_until_you_train_again() {
         let svc = setup().await;
