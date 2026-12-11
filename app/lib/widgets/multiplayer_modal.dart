@@ -448,9 +448,9 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
     showToast(msg: error ?? c.removed.replaceAll('{name}', p.user.name));
   }
 
-  /// Ask [p] to train: a flexed arm with a plus. While asking, a
-  /// spinner; asked and not yet answered, an outline with a clock, and it
-  /// can't be asked again until that request has run out.
+  /// Ask [p] to train: a plus on a soft round of the accent. While
+  /// asking, a spinner; asked and not yet answered, a grey round with a
+  /// clock, and it can't be asked again until that request has run out.
   Widget _askButton(TrainingPartner p) {
     final t = context.tokens;
     final asking = _joiningPartnerId == p.user.id;
@@ -461,49 +461,22 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
     return Tooltip(
       message: pending ? copy.multiplayer.pending : copy.multiplayer.ask,
       child: Material(
-        color: waiting ? Colors.transparent : t.primary,
-        shape: RoundedRectangleBorder(
-          borderRadius: t.brMd,
-          side: BorderSide(color: waiting ? t.outline : t.primary),
-        ),
+        color: waiting ? t.hairline : t.primary.withValues(alpha: 0.14),
+        shape: const CircleBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: waiting ? null : () => _askPartner(p.user.id, p.user.name),
           child: SizedBox.square(
-            dimension: 48,
+            dimension: 40,
             child: asking
                 ? const Padding(
-                    padding: EdgeInsets.all(14),
+                    padding: EdgeInsets.all(11),
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : Stack(
-                    children: [
-                      Center(
-                        child: Opacity(
-                          opacity: pending ? 0.4 : 1,
-                          child: Text(
-                            '💪',
-                            style: TextStyle(fontSize: t.size.title),
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        right: 4,
-                        bottom: 4,
-                        child: Container(
-                          padding: const EdgeInsets.all(1),
-                          decoration: BoxDecoration(
-                            color: pending ? t.muted : t.onPrimary,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            pending ? AppIcons.clock : AppIcons.add,
-                            size: 12,
-                            color: pending ? t.onPrimary : t.primary,
-                          ),
-                        ),
-                      ),
-                    ],
+                : Icon(
+                    pending ? AppIcons.clock : AppIcons.add,
+                    size: 22,
+                    color: pending ? t.muted : t.primary,
                   ),
           ),
         ),
