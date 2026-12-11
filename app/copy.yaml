@@ -681,8 +681,6 @@ multiplayer:
   share_text: "Join my workout on Schlift: {url}"
   in_session: In your session
   friends: Friends
-  # The ask button on a friend's row is a plus. Placeholder.
-  friends_body: People you’ve trained with. Tap + and they get a request to join your session; tap their name for more.
   friends_empty: No training partners yet. Do a session with someone (scan their code or open their link) and they’ll show up here to re-invite in one tap.
   ask: Ask
   # In place of Ask, while a request to them is still waiting. Placeholder.

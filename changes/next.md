@@ -4,3 +4,4 @@
 - Whether a friend can suggest workouts to you is now a switch right on their row in Friends, and long names fit.
 - Tap a friend to open their panel: what you've done together, asking them to train, being told when they start, letting them suggest workouts, sending them one of yours, and removing them as a friend.
 - Friends is simpler: each friend is their name, a + button to ask them to train, and a tap through to everything else.
+- Friends is just the list now, with no explanation above it.
