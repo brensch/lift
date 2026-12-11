@@ -63,10 +63,8 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
     if (!mounted) return;
     setState(() => _isScanning = false);
     // The QR holds the invite link; joinViaInvite pulls the token out of it.
-    final error = await context.read<MultiplayerProvider>().joinViaInvite(
-      scanned,
-    );
-    if (error == null && mounted) Navigator.pop(context);
+    // Joined, the page stays: the session fills in under the card.
+    await context.read<MultiplayerProvider>().joinViaInvite(scanned);
   }
 
   Future<void> _shareInvite(String inviteToken) async {
