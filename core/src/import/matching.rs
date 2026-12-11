@@ -525,11 +525,37 @@ fn called(program: &Program) -> Vec<Called<'_>> {
 /// something else (reps, seconds, metres) is never it, and when two lifts
 /// would be, it's neither: the import makes it a lift of its own, to be
 /// sorted, rather than guess.
+#[cfg(test)]
 pub(super) fn match_exercise(
     program: &Program,
     name: &str,
     measure: LiftMeasure,
 ) -> Option<String> {
+    Matcher::new(program).find(name, measure)
+}
+
+/// [match_exercise] for many names against one program: the program's
+/// names are read once ([called]), not again for each name.
+pub(super) struct Matcher<'a> {
+    program: &'a Program,
+    lifts: Vec<Called<'a>>,
+}
+
+impl<'a> Matcher<'a> {
+    pub(super) fn new(program: &'a Program) -> Self {
+        Matcher {
+            program,
+            lifts: called(program),
+        }
+    }
+
+    /// The lift [name] is ([match_exercise]).
+    pub(super) fn find(&self, name: &str, measure: LiftMeasure) -> Option<String> {
+        find(self.program, &self.lifts, name, measure)
+    }
+}
+
+fn find(program: &Program, lifts: &[Called], name: &str, measure: LiftMeasure) -> Option<String> {
     let exact = words(name);
     let known: Vec<&ExerciseDef> = program
         .exercises
@@ -544,7 +570,6 @@ pub(super) fn match_exercise(
     if it.equip == Some(Equip::Assisted) || it.words.is_empty() {
         return None;
     }
-    let lifts = called(program);
     // The equipment the name says is the lift's; a name saying none is
     // not a lift whose name says one (`Dumbbell Row`), nor one of the
     // other apps' names that needs one said (`Curl (Dumbbell)`).

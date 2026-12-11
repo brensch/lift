@@ -707,7 +707,6 @@ multiplayer:
   days_ago: "{n} days ago"
   weeks_ago: "{n}w ago"
   months_ago: "{n}mo ago"
-  notify_tooltip: Notify me when they start
   # Your own code, shown big when its small copy is tapped. Placeholder.
   your_code: Your code
   # A friend's panel, opened by tapping their row. Placeholders.
@@ -829,7 +828,6 @@ clock_page:
 # The plate sheet: what to load for a weight. Placeholders.
 plates:
   plates: Plates
-  bar: Bar
   total: Total
   # Under Plates when nothing goes on the bar.
   none: None
@@ -888,7 +886,6 @@ health:
   uploaded: "Successfully uploaded to {store}"
   upload_failed: "Failed to sync workout to {store}"
 
-# The notification when a rest runs out. Placeholders, as the app had them.
 # The notification when a timer added on the Time page runs out, whether
 # the app is open or not. Placeholders.
 timer_notification:
@@ -898,6 +895,7 @@ timer_notification:
   title: Timer went off mate
   body: Time's up.
 
+# The notification when a rest runs out. Placeholders, as the app had them.
 rest_notification:
   # The notification channel, as Android's settings list it.
   channel: Rest Timer
@@ -1818,10 +1816,8 @@ app_import:
 # Home's next workout: when it's due, and the reminder at that time. {…}
 # are filled in by the code. All placeholder copy.
 next:
-  heading: Next workout
   # The page the arrow on Next workout opens. Placeholders.
   schedule_title: Schedule
-  why_heading: "Why {workout}"
   # The next workout's page, opened from Home's line for it. Placeholders.
   why:
     when_heading: When
@@ -1847,7 +1843,6 @@ next:
     history: History
   # Schedule's calendar: the workouts done and those coming, by the day.
   # Placeholders.
-  calendar_heading: Calendar
   previous_month: Previous month
   next_month: Next month
   months:
@@ -1889,9 +1884,6 @@ next:
     - Fri
     - Sat
     - Sun
-  # Under the week's days.
-  trained: trained
-  due: due
   # The reminder. {workout} is its name.
   reminder_title: "{workout} is due"
   reminder_body: Time to schlift.

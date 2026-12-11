@@ -596,48 +596,7 @@ impl Account {
     /// An edit to the current program's workouts, if the program it
     /// leaves checks out.
     fn edit_program(&mut self, edited: &ProgramEdited) -> Result<(), CoreError> {
-        let mut workouts = self.program.workouts.clone();
-        match &edited.edit {
-            WorkoutsEdit::Save { workout } => {
-                match workouts.iter_mut().find(|w| w.id == workout.id) {
-                    Some(existing) => *existing = workout.clone(),
-                    None => workouts.push(workout.clone()),
-                }
-            }
-            WorkoutsEdit::Delete { workout_id } => workouts.retain(|w| &w.id != workout_id),
-            WorkoutsEdit::Reorder {
-                workout_ids,
-                rotation_count,
-            } => {
-                if rotation_count.is_some_and(|n| n < 0) {
-                    return Err(invalid("rotation_count is negative"));
-                }
-                let rank = |id: &str| {
-                    workout_ids
-                        .iter()
-                        .position(|w| w == id)
-                        .unwrap_or(usize::MAX)
-                };
-                workouts.sort_by_key(|w| rank(&w.id));
-                // The split is by place in the list given, a workout named
-                // there but gone since counted: what the edit meant.
-                if let Some(n) = rotation_count {
-                    for w in workouts.iter_mut() {
-                        if let Some(at) = workout_ids.iter().position(|id| *id == w.id) {
-                            w.rotation = (at as i32) < *n;
-                        }
-                    }
-                }
-            }
-            WorkoutsEdit::Add { workouts: added } => {
-                for workout in added {
-                    if !workouts.iter().any(|w| w.id == workout.id) {
-                        workouts.push(workout.clone());
-                    }
-                }
-            }
-        }
-        let program = self.program.with_workouts(workouts);
+        let program = edited_program(&self.program, &edited.edit)?;
         if let Some(problem) = crate::program::check(&program)
             .into_iter()
             .find(|p| p.error)
@@ -727,4 +686,49 @@ fn setting_kind(setting: &UserSetting) -> Option<SettingKind> {
         Some(user_setting::Setting::WeightUnit(_)) => Some(SettingKind::WeightUnit),
         None => None,
     }
+}
+
+/// [program] with [edit] made to its workouts, unchecked: the fold checks
+/// what it leaves, and a new edit is checked first by what decides it.
+pub(crate) fn edited_program(program: &Program, edit: &WorkoutsEdit) -> Result<Program, CoreError> {
+    let mut workouts = program.workouts.clone();
+    match edit {
+        WorkoutsEdit::Save { workout } => match workouts.iter_mut().find(|w| w.id == workout.id) {
+            Some(existing) => *existing = workout.clone(),
+            None => workouts.push(workout.clone()),
+        },
+        WorkoutsEdit::Delete { workout_id } => workouts.retain(|w| &w.id != workout_id),
+        WorkoutsEdit::Reorder {
+            workout_ids,
+            rotation_count,
+        } => {
+            if rotation_count.is_some_and(|n| n < 0) {
+                return Err(invalid("rotation_count is negative"));
+            }
+            let rank = |id: &str| {
+                workout_ids
+                    .iter()
+                    .position(|w| w == id)
+                    .unwrap_or(usize::MAX)
+            };
+            workouts.sort_by_key(|w| rank(&w.id));
+            // The split is by place in the list given, a workout named
+            // there but gone since counted: what the edit meant.
+            if let Some(n) = rotation_count {
+                for w in workouts.iter_mut() {
+                    if let Some(at) = workout_ids.iter().position(|id| *id == w.id) {
+                        w.rotation = (at as i32) < *n;
+                    }
+                }
+            }
+        }
+        WorkoutsEdit::Add { workouts: added } => {
+            for workout in added {
+                if !workouts.iter().any(|w| w.id == workout.id) {
+                    workouts.push(workout.clone());
+                }
+            }
+        }
+    }
+    Ok(program.with_workouts(workouts))
 }

@@ -603,6 +603,7 @@ mod tests {
             exercises: exercises.iter().map(|e| e.to_string()).collect(),
             rotation: true,
             notes: String::new(),
+            from_library: String::new(),
             groups: Vec::new(),
         }
     }

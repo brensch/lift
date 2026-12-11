@@ -1,6 +1,6 @@
 /// Home's next workout: when it's due ("Due now: Day A", "Thu: Day B"),
-/// and under it two halves: this week and next, Monday to Sunday, the days
-/// trained marked and the days the next ones fall on (to Schedule's
+/// and under it two halves: last week, this week and next, Monday to
+/// Sunday, the days trained marked and the days the next ones fall on (to Schedule's
 /// calendar); and the body, its muscles as worked as they are (to their
 /// page).
 library;
@@ -44,7 +44,7 @@ class NextWorkoutSection extends StatelessWidget {
     this.recovery = const [],
   });
 
-  /// The arrow on the heading, and the fortnight: the Schedule page.
+  /// The arrow on the heading, and the weeks: the Schedule page.
   final VoidCallback? onOpen;
 
   /// The line: why the next workout, and its plan.

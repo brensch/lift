@@ -21,9 +21,9 @@ import 'package:provider/provider.dart';
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/settings.pb.dart' show WeightUnit;
 import '../../gen/workout/v1/workout.pb.dart';
+import '../../gen/workout/v1/group.pb.dart' show TrainingPartner;
 import '../../logic/exercises.dart';
 import '../../logic/plan_text.dart';
-import '../../logic/rotation_text.dart';
 import '../../providers/multiplayer_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/settings_provider.dart';
@@ -218,6 +218,14 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final wp = context.watch<WorkoutProvider>();
     final unit = context.watch<SettingsProvider>().weightUnit;
+    // Whose square a suggestion shows: only the gym bros, not every
+    // change multiplayer has, and only while one waits.
+    final suggestions = wp.pendingSuggestions;
+    final partners = suggestions.isEmpty
+        ? const <TrainingPartner>[]
+        : context.select<MultiplayerProvider, List<TrainingPartner>>(
+            (m) => m.trainingPartners,
+          );
     final home = wp.home;
 
     // WorkoutTab shows the loading and startup-error states; it builds
@@ -297,14 +305,11 @@ class _HomeScreenState extends State<HomeScreen> {
               id: 'home_templates',
               child: _TemplateChips(
                 suggested: [
-                  for (final suggestion
-                      in context.watch<WorkoutProvider>().pendingSuggestions)
+                  for (final suggestion in suggestions)
                     _SuggestionRow(
                       // A gym bro's (or their assistant's): them, by
                       // name, and their square; else as it came.
-                      user: context
-                          .watch<MultiplayerProvider>()
-                          .trainingPartners
+                      user: partners
                           .where(
                             (p) => 'person:${p.user.id}' == suggestion.from,
                           )
@@ -350,9 +355,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 unit: unit,
                 recommended: selected.id == suggestedId,
                 boxed: false,
-                reason: selected.id == suggestedId && home.hasSuggestionReason()
-                    ? suggestionLine(home.suggestionReason)
-                    : '',
                 isStarting: _isStarting,
                 onStart: () => _start(templateId: selected!.id),
               )
@@ -544,11 +546,9 @@ class _StartButton extends StatelessWidget {
   }
 }
 
-/// The shell every Home chip shares: tinted and framed in the primary
-/// colour when [selected].
-/// A suggestion waiting on Home, one line: "Suggestion from [🍑] Sam:
-/// Push", the square theirs (when they're a gym bro). Tapped, the
-/// suggestion, to accept or decline.
+/// A suggestion waiting on Home, one line: "From [🍑] Sam: Push", the
+/// square theirs (when they're a gym bro). Tapped, the suggestion, to
+/// accept or decline.
 class _SuggestionRow extends StatelessWidget {
   final String from;
   final User? user;
@@ -624,6 +624,8 @@ class _SuggestionRow extends StatelessWidget {
   }
 }
 
+/// The shell every Home chip shares: tinted and framed in the primary
+/// colour when [selected].
 class _ChipShell extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
@@ -1064,8 +1066,6 @@ class SelectedTemplateCard extends StatelessWidget {
   /// In a panel of its own; false where it is a section of the page.
   final bool boxed;
 
-  /// Why it is suggested, from the core's reason; empty when it is not.
-  final String reason;
   final bool isStarting;
   final VoidCallback onStart;
 
@@ -1075,7 +1075,6 @@ class SelectedTemplateCard extends StatelessWidget {
     required this.plan,
     required this.unit,
     required this.recommended,
-    required this.reason,
     required this.isStarting,
     required this.onStart,
     this.boxed = true,
@@ -1167,11 +1166,12 @@ class _Duration extends StatelessWidget {
 }
 
 /// The template card's lifts: "Squat   3×8 @ 185 lb" a row each, the @s
-/// one above another and the units too (sets and reps right-aligned
-/// before the @, the weight's number right-aligned after it, then its
-/// unit). Each column is as wide as its widest entry and never wraps:
-/// when the row is short of room, the lift's name gives way ("Overhead
-/// Pr…"). Tapped, a lift's page: why, its rule and how it's done.
+/// one above another and the units too (the weight's number
+/// right-aligned after the @, then its unit, each as wide as its widest
+/// entry; the sets before it only as wide as their own). A plan with no
+/// single weight ("Ramp from 135 lb") is its own, right-aligned. The
+/// name has the rest of the row, and wraps rather than being cut.
+/// Tapped, a lift's page: why, its rule and how it's done.
 class _ExerciseTable extends StatelessWidget {
   final List<ExercisePlan> plans;
   final WeightUnit unit;
@@ -1232,51 +1232,63 @@ class _ExerciseTable extends StatelessWidget {
       ),
     );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (i, plan) in plans.indexed)
-          InkWell(
-            onTap: () => openNextLift(context, plan),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 5),
-              child: Row(
-                children: [
-                  // All the room up to its own numbers; a name longer than
-                  // that wraps rather than being cut.
-                  Expanded(
-                    child: Text(
-                      exerciseName(plan.decision.exercise),
-                      style: TextStyle(
-                        fontSize: t.size.bodyLg,
-                        fontWeight: t.weight.bold,
+    return LayoutBuilder(
+      builder: (context, c) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, plan) in plans.indexed)
+            InkWell(
+              onTap: () => openNextLift(context, plan),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(
+                  children: [
+                    // All the room up to its own numbers; a name longer than
+                    // that wraps rather than being cut.
+                    Expanded(
+                      child: Text(
+                        exerciseName(plan.decision.exercise),
+                        style: TextStyle(
+                          fontSize: t.size.bodyLg,
+                          fontWeight: t.weight.bold,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  if (!lines[i].at)
-                    column(width(lines[i].sets), lines[i].sets, right: true)
-                  else ...[
-                    // Its own width: everything after the @ is the same
-                    // width on every row, so the @s still line up, and the
-                    // name has all the room up to this row's numbers.
-                    column(width(lines[i].sets), lines[i].sets, right: true),
-                    const SizedBox(width: 6),
-                    column(atW, '@'),
-                    const SizedBox(width: 10),
-                    column(numberW, lines[i].number, right: true),
-                    if (unitW > 0) ...[
-                      const SizedBox(width: 5),
-                      column(unitW, lines[i].unit),
+                    const SizedBox(width: 8),
+                    if (!lines[i].at)
+                      // At most most of the row, wrapping past that: a plan
+                      // of several runs ("1×5 @ 225, 3×5 @ 80%") never
+                      // pushes the name out.
+                      ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: c.maxWidth * 0.6),
+                        child: Text(
+                          lines[i].sets,
+                          style: style,
+                          textAlign: TextAlign.right,
+                        ),
+                      )
+                    else ...[
+                      // Its own width: everything after the @ is the same
+                      // width on every row, so the @s still line up, and the
+                      // name has all the room up to this row's numbers.
+                      column(width(lines[i].sets), lines[i].sets, right: true),
+                      const SizedBox(width: 6),
+                      column(atW, '@'),
+                      const SizedBox(width: 10),
+                      column(numberW, lines[i].number, right: true),
+                      if (unitW > 0) ...[
+                        const SizedBox(width: 5),
+                        column(unitW, lines[i].unit),
+                      ],
                     ],
+                    const SizedBox(width: 6),
+                    Icon(AppIcons.opensPage, size: 16, color: t.muted),
                   ],
-                  const SizedBox(width: 6),
-                  Icon(AppIcons.opensPage, size: 16, color: t.muted),
-                ],
+                ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }

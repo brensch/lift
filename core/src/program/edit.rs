@@ -532,11 +532,7 @@ pub fn workout_suggestion(
     }
     // Its name, unless they have a workout called that: then the first of
     // "Push 2", "Push 3"… they don't (each workout's name is its own).
-    let taken = |name: &str| {
-        to.workouts
-            .iter()
-            .any(|w| w.name.trim().to_lowercase() == name.trim().to_lowercase())
-    };
+    let taken = |name: &str| to.workouts.iter().any(|w| super::same_name(&w.name, name));
     let name = (1..)
         .map(|n| {
             if n == 1 {

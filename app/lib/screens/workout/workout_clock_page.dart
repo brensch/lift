@@ -116,14 +116,10 @@ typedef TimerReading = ({String label, String text, Color color});
 
 typedef ReadTimer = TimerReading Function(BuildContext context, DateTime now);
 
-/// What goes under a timer when it is fullscreen.
-typedef BelowTimer = Widget Function(BuildContext context, DateTime now);
-
 /// [read]'s timer alone over the whole screen, sideways.
 void openFullscreenTimer(
   BuildContext context,
   ReadTimer read, {
-  BelowTimer? below,
   WidgetBuilder? controls,
 }) {
   FocusManager.instance.primaryFocus?.unfocus();
@@ -136,7 +132,7 @@ void openFullscreenTimer(
       transitionsBuilder: (_, animation, __, child) =>
           FadeTransition(opacity: animation, child: child),
       pageBuilder: (_, __, ___) =>
-          FullscreenTimer(read: read, below: below, controls: controls),
+          FullscreenTimer(read: read, controls: controls),
     ),
   );
 }
@@ -170,17 +166,11 @@ class FullscreenTimer extends StatefulWidget {
   static const fade = Duration(milliseconds: 150);
 
   final ReadTimer read;
-  final BelowTimer? below;
 
   /// Its buttons, along the bottom; none when null.
   final WidgetBuilder? controls;
 
-  const FullscreenTimer({
-    super.key,
-    required this.read,
-    this.below,
-    this.controls,
-  });
+  const FullscreenTimer({super.key, required this.read, this.controls});
 
   @override
   State<FullscreenTimer> createState() => _FullscreenTimerState();
@@ -297,7 +287,6 @@ class _FullscreenTimerState extends State<FullscreenTimer>
             builder: (context, nowMs) {
               final now = DateTime.fromMillisecondsSinceEpoch(nowMs);
               final r = widget.read(context, now);
-              final below = widget.below;
               final controls = widget.controls;
               final set = setInHand(context, now);
               // Clear of the system's bars and the camera at the sides
@@ -362,10 +351,6 @@ class _FullscreenTimerState extends State<FullscreenTimer>
                           ? _Stacked(r.text, color: r.color)
                           : Center(child: _Huge(r.text, color: r.color)),
                     ),
-                    if (below != null) ...[
-                      const SizedBox(height: 12),
-                      below(context, now),
-                    ],
                     if (controls != null) ...[
                       const SizedBox(height: 12),
                       controls(context),

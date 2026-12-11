@@ -188,6 +188,55 @@ impl Checker {
     }
 }
 
+/// Two workouts of [after] sharing a name ([`same_name`]) that didn't in
+/// [before]: what a new write may not do. Not a [check]: accounts from
+/// before the rule may hold such a pair, and their stored edits fold as
+/// they always have.
+pub fn names_doubled(before: &Program, after: &Program) -> Vec<Problem> {
+    let doubled = |p: &Program| {
+        let mut seen = BTreeSet::new();
+        p.workouts
+            .iter()
+            .map(|w| name_key(&w.name))
+            .filter(|n| !seen.insert(n.clone()))
+            .collect::<BTreeSet<_>>()
+    };
+    let was = doubled(before);
+    after
+        .workouts
+        .iter()
+        .filter(|w| {
+            let n = name_key(&w.name);
+            !was.contains(&n)
+                && after
+                    .workouts
+                    .iter()
+                    .filter(|o| name_key(&o.name) == n)
+                    .count()
+                    > 1
+        })
+        .map(|w| {
+            Problem::error(
+                format!("workouts[{}].name", w.id),
+                format!(
+                    "{:?} is another workout's name: each has its own",
+                    w.name.trim()
+                ),
+            )
+        })
+        .collect()
+}
+
+/// A workout's name as names are told apart: trimmed, case aside.
+pub fn name_key(name: &str) -> String {
+    name.trim().to_lowercase()
+}
+
+/// Two workouts' names are the same ([`name_key`]).
+pub fn same_name(a: &str, b: &str) -> bool {
+    name_key(a) == name_key(b)
+}
+
 /// Every check on a parsed program, paths by name ([`name_paths`]).
 pub fn check(p: &Program) -> Vec<Problem> {
     let mut out = check_positions(p);
@@ -539,7 +588,6 @@ fn check_workouts(p: &Program, c: &mut Checker) {
         c.err("workouts", format!("more than {MAX_WORKOUTS}"));
     }
     let mut ids = BTreeSet::new();
-    let mut names = BTreeSet::new();
     for (i, w) in p.workouts.iter().enumerate() {
         let at = format!("workouts[{i}]");
         if w.id.is_empty() || w.id.len() > 64 || w.id.chars().any(char::is_whitespace) {
@@ -550,16 +598,6 @@ fn check_workouts(p: &Program, c: &mut Checker) {
         }
         if w.name.trim().is_empty() || w.name.chars().count() > 60 {
             c.err(format!("{at}.name"), "1 to 60 characters");
-        }
-        let name = w.name.trim().to_lowercase();
-        if !name.is_empty() && !names.insert(name) {
-            c.err(
-                format!("{at}.name"),
-                format!(
-                    "{:?} is another workout's name: each has its own",
-                    w.name.trim()
-                ),
-            );
         }
         if w.exercises.is_empty() {
             c.err(format!("{at}.exercises"), "a workout needs an exercise");

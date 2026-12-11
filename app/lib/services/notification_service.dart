@@ -16,6 +16,25 @@ class NotificationService {
   /// A Time page timer's notification: this plus the timer's id.
   static const _timerNotificationIds = 1000;
 
+  /// The timers' bookings, showings and cancels, one after another in the
+  /// order asked: a cancel never overtakes the booking it takes back.
+  static Future<void> _timerOps = Future.value();
+
+  static Future<void> _timerOp(String operation, Future<void> Function() run) {
+    final done = _timerOps.then((_) => _bestEffort(operation, run));
+    _timerOps = done;
+    return done;
+  }
+
+  /// Timers live only while the app does: any booked by an earlier run of
+  /// it are taken back, so none rings for a timer that is gone.
+  static Future<void> cancelStaleTimers() =>
+      _timerOp('cancelStaleTimers', () async {
+        for (final p in await _plugin.pendingNotificationRequests()) {
+          if (p.id >= _timerNotificationIds) await _plugin.cancel(id: p.id);
+        }
+      });
+
   /// Sets up timezones and the plugin. Asks for nothing: the prompts are
   /// [requestPermissions] and [requestExactAlarms], which only
   /// PermissionsService calls.
@@ -202,7 +221,10 @@ class NotificationService {
   static Future<void> showTimer({
     required int timerId,
     required String soundPresetId,
-  }) => _bestEffort('showTimer', () async {
+  }) => _timerOp('showTimer', () async {
+    // The one booked for this moment goes: shown once, not again when
+    // the phone gets round to it.
+    await _plugin.cancel(id: _timerNotificationIds + timerId);
     await _plugin.show(
       id: _timerNotificationIds + timerId,
       title: copy.timerNotification.title,
@@ -219,7 +241,7 @@ class NotificationService {
     required int timerId,
     required int atMs,
     required String soundPresetId,
-  }) => _bestEffort('scheduleTimer', () async {
+  }) => _timerOp('scheduleTimer', () async {
     final id = _timerNotificationIds + timerId;
     await _plugin.cancel(id: id);
     final when = tz.TZDateTime.fromMillisecondsSinceEpoch(tz.local, atMs);
@@ -241,7 +263,7 @@ class NotificationService {
   });
 
   /// A timer's notification, taken back: not yet shown, or shown.
-  static Future<void> cancelTimer(int timerId) => _bestEffort(
+  static Future<void> cancelTimer(int timerId) => _timerOp(
     'cancelTimer',
     () => _plugin.cancel(id: _timerNotificationIds + timerId),
   );

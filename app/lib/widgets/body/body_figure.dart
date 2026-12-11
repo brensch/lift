@@ -42,13 +42,18 @@ class BodyFigure extends StatelessWidget {
           body: t.surfaceHigh,
           fill: t.primary,
         ),
-        // The chart's lines over the fills.
-        child: Image.asset(
-          'assets/body/lines.png',
-          fit: BoxFit.fill,
-          color: t.text,
-          colorBlendMode: BlendMode.srcIn,
-          filterQuality: FilterQuality.medium,
+        // The chart's lines over the fills, decoded at the size shown
+        // rather than the drawing's own.
+        child: LayoutBuilder(
+          builder: (context, c) => Image.asset(
+            'assets/body/lines.png',
+            fit: BoxFit.fill,
+            color: t.text,
+            colorBlendMode: BlendMode.srcIn,
+            filterQuality: FilterQuality.medium,
+            cacheWidth: (c.maxWidth * MediaQuery.devicePixelRatioOf(context))
+                .ceil(),
+          ),
         ),
       ),
     );
@@ -68,6 +73,22 @@ class _BodyPainter extends CustomPainter {
     required this.fill,
   });
 
+  /// Each region's path at the last size painted: the same figure is
+  /// painted again at its size whenever its colours change.
+  static Size? _pathsSize;
+  static final _paths = <String, Path>{};
+
+  static Path _pathOf(String key, Size size) {
+    if (size != _pathsSize) {
+      _paths.clear();
+      _pathsSize = size;
+    }
+    return _paths.putIfAbsent(
+      key,
+      () => _path(bodyRegions[key] ?? const [], size),
+    );
+  }
+
   static Path _path(List<List<double>> outlines, Size size) {
     final path = Path()..fillType = PathFillType.evenOdd;
     for (final o in outlines) {
@@ -83,13 +104,10 @@ class _BodyPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final unit = size.width / 300;
-    canvas.drawPath(
-      _path(bodyRegions[''] ?? const [], size),
-      Paint()..color = body,
-    );
-    for (final MapEntry(:key, :value) in bodyRegions.entries) {
+    canvas.drawPath(_pathOf('', size), Paint()..color = body);
+    for (final key in bodyRegions.keys) {
       if (key.isEmpty) continue;
-      final path = _path(value, size);
+      final path = _pathOf(key, size);
       final level = levels[key] ?? 0;
       canvas.drawPath(path, Paint()..color = Color.lerp(body, fill, level)!);
       if (recovering.contains(key)) _stripe(canvas, path, size, unit);

@@ -141,6 +141,17 @@ impl<'a> Call<'a> {
                     "Undo the sets this rung added first".into(),
                 ))
             }
+            // Two workouts may not come to share a name. A rule of new
+            // writes, not of the fold: an account from before it may hold
+            // such a pair.
+            Fact::ProgramEdited(e) => {
+                let before = &self.account.program;
+                let after = crate::account::edited_program(before, &e.edit)?;
+                match program::names_doubled(before, &after).into_iter().next() {
+                    Some(p) => Err(CoreError::InvalidArgument(p.message)),
+                    None => Ok(()),
+                }
+            }
             _ => Ok(()),
         }
     }
@@ -400,6 +411,7 @@ impl<'a> Call<'a> {
             &program,
             &self.account.exercises_used(),
         ));
+        problems.extend(program::names_doubled(&self.account.program, &program));
         if problems.iter().any(|p| p.error) {
             return Ok(problems);
         }
@@ -599,7 +611,7 @@ impl<'a> Call<'a> {
             .program
             .workouts
             .iter()
-            .any(|w| w.id != template.id && same_name(&w.name, &template.name))
+            .any(|w| w.id != template.id && program::same_name(&w.name, &template.name))
         {
             return Err(CoreError::InvalidArgument(format!(
                 "A workout is called {:?} already",
@@ -642,6 +654,7 @@ impl<'a> Call<'a> {
             exercises,
             rotation: template.in_rotation,
             notes: template.notes.clone(),
+            from_library: String::new(),
             groups,
         };
         let id = workout.id.clone();
@@ -757,9 +770,12 @@ impl<'a> Call<'a> {
         &mut self,
         req: AddLibraryTemplatesRequest,
     ) -> Result<AddLibraryTemplatesResponse, CoreError> {
+        // Each entry once, however often asked for.
+        let mut asked = std::collections::BTreeSet::new();
         let wanted: Vec<String> = req
             .library_ids
             .into_iter()
+            .filter(|id| asked.insert(id.clone()))
             .filter(|id| !has_library_entry(&self.account.program, id))
             .collect();
         let entries = library_entries(&wanted)?;
@@ -829,7 +845,7 @@ impl<'a> Call<'a> {
         for entry in library_entries(&plan.library_ids)? {
             let mine = workouts
                 .iter()
-                .find(|w| same_name(&w.name, &entry.name))
+                .find(|w| program::same_name(&w.name, &entry.name))
                 .ok_or_else(|| CoreError::NotFound(format!("no workout for {:?}", entry.id)))?;
             rotation.push(mine.id.clone());
         }
@@ -2297,13 +2313,9 @@ fn library_copy(entry: &LibraryTemplate, rotation: bool, event_id: &str, n: usiz
         exercises: entry.exercises.clone(),
         rotation,
         notes: String::new(),
+        from_library: String::new(),
         groups: Vec::new(),
     }
-}
-
-/// Two workouts' names are the same: trimmed, case aside.
-fn same_name(a: &str, b: &str) -> bool {
-    a.trim().to_lowercase() == b.trim().to_lowercase()
 }
 
 /// The user has a workout of library entry `id`'s name (copied from it,
@@ -2312,7 +2324,12 @@ fn has_library_entry(program: &Program, id: &str) -> bool {
     crate::template_library::library()
         .iter()
         .find(|e| e.id == id)
-        .is_some_and(|e| program.workouts.iter().any(|w| same_name(&w.name, &e.name)))
+        .is_some_and(|e| {
+            program
+                .workouts
+                .iter()
+                .any(|w| program::same_name(&w.name, &e.name))
+        })
 }
 
 /// The library entries for `ids`.
@@ -2339,9 +2356,11 @@ fn current_plan(program: &Program) -> Option<&'static LibraryPlan> {
     crate::template_library::plans().iter().find(|plan| {
         rotation.len() == plan.library_ids.len()
             && library_entries(&plan.library_ids).is_ok_and(|entries| {
-                entries
-                    .iter()
-                    .all(|e| rotation.iter().any(|w| same_name(&w.name, &e.name)))
+                entries.iter().all(|e| {
+                    rotation
+                        .iter()
+                        .any(|w| program::same_name(&w.name, &e.name))
+                })
             })
     })
 }

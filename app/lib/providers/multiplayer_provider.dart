@@ -139,11 +139,18 @@ class MultiplayerProvider extends ChangeNotifier {
     if (had) unawaited(loadTrainingPartners());
   }
 
+  var _partnersAsked = 0;
+
   /// Load the caller's training-partner history (people they've trained with),
   /// so the pairing UI can offer familiar faces for a one-tap re-pair.
   Future<void> loadTrainingPartners() async {
+    // Asked again before an answer came: only the last asked is kept, so
+    // an older answer landing late never puts back who has changed since.
+    final asked = ++_partnersAsked;
     try {
-      _trainingPartners = await _service.getTrainingPartners();
+      final partners = await _service.getTrainingPartners();
+      if (asked != _partnersAsked) return;
+      _trainingPartners = partners;
       notifyListeners();
     } catch (e) {
       AppLogger.instance.warn('Multiplayer', 'getTrainingPartners failed', {

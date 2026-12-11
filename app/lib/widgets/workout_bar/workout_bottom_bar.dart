@@ -1,8 +1,8 @@
 /// The banner under every screen while a workout is live: where everyone
 /// is. A status bar per partner (at most three in view, the rest a scroll
 /// away), yours always at the bottom, and under the partners the timers
-/// and stopwatches added on the Time page. It has no buttons of its own: sets are
-/// started and logged on their circles. A line on top says, when a lift
+/// and stopwatches added on the Time page, with their own buttons. Sets
+/// are started and logged on their circles. A line on top says, when a lift
 /// comes up, why its numbers are what they are — and during someone's
 /// first workout, what to do next instead.
 library;
@@ -256,12 +256,7 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
           },
           onVerticalDragUpdate: drawer ? _onDragUpdate : null,
           onVerticalDragEnd: drawer ? _onDragEnd : null,
-          child: Padding(
-            padding: EdgeInsets.only(
-              bottom: WorkoutTimers.instance.editing.value == null
-                  ? 0
-                  : MediaQuery.viewInsetsOf(context).bottom,
-            ),
+          child: _OverKeyboard(
             child: Container(
               decoration: BoxDecoration(
                 color: t.surfaceHigh,
@@ -725,4 +720,25 @@ class _PartnerStackState extends State<_PartnerStack> {
       child: list,
     );
   }
+}
+
+/// While a timer's length is being typed, its child lifted over the
+/// keyboard. Only this reads the keyboard's height, so the bar under it
+/// isn't built again on each frame of the keyboard coming and going.
+class _OverKeyboard extends StatelessWidget {
+  final Widget child;
+
+  const _OverKeyboard({required this.child});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int?>(
+    valueListenable: WorkoutTimers.instance.editing,
+    child: child,
+    builder: (context, editing, child) => Padding(
+      padding: EdgeInsets.only(
+        bottom: editing == null ? 0 : MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: child,
+    ),
+  );
 }

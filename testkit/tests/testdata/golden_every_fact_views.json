@@ -44,6 +44,7 @@
         "lateral_raise",
         "skull_crusher"
       ],
+      "from_library": "push",
       "id": "38b4e1ae-5911-5389-bc17-edf0bf9b0226",
       "name": "Push",
       "notes": "",
@@ -55,6 +56,7 @@
         "overhead_press",
         "deadlift"
       ],
+      "from_library": "stronglifts_b",
       "id": "a1c803a1-76c3-5626-a408-75859d8809e9",
       "name": "StrongLifts B",
       "notes": "",
@@ -66,6 +68,7 @@
         "barbell_row",
         "bench_press"
       ],
+      "from_library": "stronglifts_a",
       "groups": [
         {
           "exercises": [
@@ -88,6 +91,7 @@
         "calf_raise",
         "crunch"
       ],
+      "from_library": "lower",
       "id": "7c543b94-ea4b-57bb-9f10-c352a7b12eb0",
       "name": "Lower",
       "notes": "",
@@ -101,6 +105,7 @@
         "chin_up",
         "skull_crusher"
       ],
+      "from_library": "upper",
       "id": "3a8baae7-9e9a-5846-a25c-6693be36684c",
       "name": "Upper",
       "notes": "",
@@ -111,6 +116,7 @@
         "barbell_curl",
         "skull_crusher"
       ],
+      "from_library": "",
       "id": "sam_arms",
       "name": "Sam's arms",
       "notes": "",

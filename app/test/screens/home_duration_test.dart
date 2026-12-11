@@ -21,7 +21,6 @@ void main() {
                 plan: plan,
                 unit: WeightUnit.WEIGHT_UNIT_KG,
                 recommended: false,
-                reason: '',
                 isStarting: false,
                 onStart: () {},
               ),

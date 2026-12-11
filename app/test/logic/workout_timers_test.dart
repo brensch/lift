@@ -94,4 +94,19 @@ void main() {
     expect(timers.of('a'), isEmpty);
     expect(timers.of('b'), hasLength(1));
   });
+
+  test('a workout ended takes its timers; a removed one does nothing', () {
+    final taken = <int>[];
+    timers.unnotify = (w) => taken.add(w.id);
+    final w = timers.addTimer('a', const Duration(minutes: 3));
+    timers.toggle(w);
+    timers.keepOnly('a');
+    expect(timers.of('a'), [w], reason: 'still the workout under way');
+    timers.keepOnly(null);
+    expect(timers.of('a'), isEmpty, reason: 'ended: gone');
+    expect(taken, [w.id], reason: 'its notification taken back');
+    timers.toggle(w);
+    expect(w.running, isFalse, reason: 'gone, it never starts again');
+    timers.unnotify = null;
+  });
 }

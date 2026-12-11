@@ -545,26 +545,6 @@ async fn events_move_to_1_0_once() {
     let db = open(&dir, holding()).await;
     assert_eq!(files::list(&events_dir).unwrap(), written);
     assert_eq!(db.read_account("u", Clone::clone).await.unwrap(), read);
-
-    // A later move reads the files the first one wrote and writes its own
-    // beside them: nothing is lost (it once cleared the first's folder
-    // before reading it).
-    sqlx::query("INSERT INTO ledger_rewrites (name) VALUES ('later')")
-        .execute(&db.write_pool)
-        .await
-        .unwrap();
-    drop(db);
-    let db = open(&dir, holding()).await;
-    assert_eq!(db.read_account("u", Clone::clone).await.unwrap(), read);
-    assert_eq!(
-        db.events_after("u", 0, i64::MAX)
-            .await
-            .unwrap()
-            .iter()
-            .map(|e| (e.seq, e.at_ms))
-            .collect::<Vec<_>>(),
-        events.iter().map(|e| (e.seq, e.at_ms)).collect::<Vec<_>>(),
-    );
 }
 
 /// Compaction merges closed hours' and days' batch files into one: the

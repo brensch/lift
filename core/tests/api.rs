@@ -578,6 +578,7 @@ mod home_and_onboarding {
             exercises: vec!["bench_press".into(), "overhead_press".into()],
             rotation: true,
             notes: String::new(),
+            from_library: String::new(),
             groups: vec![],
         }];
         let set = app
@@ -4006,6 +4007,7 @@ mod programs {
             exercises: vec!["zercher_squat".into(), "pull_up".into()],
             rotation: true,
             notes: String::new(),
+            from_library: String::new(),
             groups: Vec::new(),
         });
         assert_eq!(
@@ -4590,6 +4592,7 @@ mod set_types {
             exercises: vec!["bench_press".into(), "barbell_row".into()],
             rotation: true,
             notes: String::new(),
+            from_library: String::new(),
             groups: vec![GroupDef {
                 exercises: vec!["bench_press".into(), "barbell_row".into()],
                 rest_seconds: Some(90),

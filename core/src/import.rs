@@ -317,11 +317,12 @@ pub fn preview(
         }
     }
     let mut taken = HashSet::new();
+    let matcher = Matcher::new(program);
     let exercises = order
         .iter()
         .map(|name| {
             let its = &rows[name.as_str()];
-            let matched = match_exercise(program, name, measure_of(its));
+            let matched = matcher.find(name, measure_of(its));
             let draft = draft_for(program, name, its, &taken);
             if matched.is_none() {
                 taken.insert(draft.key.clone());
@@ -401,10 +402,11 @@ pub fn learned(
             None => rows.push((&r.exercise, vec![r])),
         }
     }
+    let matcher = Matcher::new(program);
     rows.into_iter()
         .filter_map(|(name, its)| {
             let key = chosen.get(name).filter(|k| program.knows(k))?;
-            let matched = match_exercise(program, name, measure_of(&its));
+            let matched = matcher.find(name, measure_of(&its));
             (matched.as_deref() != Some(key.as_str())).then(|| (key.clone(), name.to_string()))
         })
         .collect()

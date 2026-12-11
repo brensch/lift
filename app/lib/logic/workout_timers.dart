@@ -2,8 +2,9 @@
 /// under every screen. They run from the time they were started, so they
 /// keep going wherever you are and read right whenever they are looked at;
 /// a timer rings (the rest-over sound, and a buzz) when it runs out,
-/// wherever you are in the app, and the phone shows a notification for it. Only on this phone, for as long as the app
-/// is open, and only for the workout they were added in: they are not the
+/// wherever you are in the app, and the phone shows a notification for it.
+/// Only on this phone, for as long as the app is open, and only for the
+/// workout they were added in, while it is under way: they are not the
 /// workout's.
 library;
 
@@ -130,9 +131,7 @@ class WorkoutTimers extends ChangeNotifier {
       _add(workoutId, length);
 
   WorkoutTimer _add(String workoutId, Duration? length) {
-    for (final w in _all.where((w) => w.workoutId != workoutId).toList()) {
-      _drop(w);
-    }
+    keepOnly(workoutId);
     final w = WorkoutTimer._(_nextId++, workoutId, length);
     _all.add(w);
     notifyListeners();
@@ -140,8 +139,25 @@ class WorkoutTimers extends ChangeNotifier {
     return w;
   }
 
+  /// Those of any workout but [workoutId] (all, when null) let go: the
+  /// workout under way is what they are for, and one that has ended
+  /// takes its timers with it, never to ring unseen.
+  void keepOnly(String? workoutId) {
+    final gone = [
+      for (final w in _all)
+        if (w.workoutId != workoutId) w,
+    ];
+    if (gone.isEmpty) return;
+    if (gone.any((w) => w.id == editing.value)) editing.value = null;
+    gone.forEach(_drop);
+    notifyListeners();
+    roster.value++;
+  }
+
   /// Start or stop. A timer that has run out starts again from the top.
+  /// One already removed (a row still fading out) does nothing.
   void toggle(WorkoutTimer w) {
+    if (!_all.contains(w)) return;
     final now = Clock.now();
     if (w.running) {
       w._before = w._run(now);
@@ -158,6 +174,7 @@ class WorkoutTimers extends ChangeNotifier {
 
   /// Back to the start, stopped.
   void reset(WorkoutTimer w) {
+    if (!_all.contains(w)) return;
     w._ringer?.cancel();
     w._ringer = null;
     unnotify?.call(w);
@@ -182,6 +199,8 @@ class WorkoutTimers extends ChangeNotifier {
 
   void _drop(WorkoutTimer w) {
     w._ringer?.cancel();
+    w._ringer = null;
+    w._from = null;
     unnotify?.call(w);
     _all.remove(w);
   }

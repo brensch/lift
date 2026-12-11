@@ -1083,7 +1083,8 @@
               "bench_press"
             ],
             "rotation": true,
-            "notes": ""
+            "notes": "",
+            "from_library": "stronglifts_a"
           },
           {
             "id": "372ba5d1-1c9a-561a-941f-3801ad925117",
@@ -1094,7 +1095,8 @@
               "deadlift"
             ],
             "rotation": true,
-            "notes": ""
+            "notes": "",
+            "from_library": "stronglifts_b"
           },
           {
             "id": "aedfe80d-8b53-5538-b206-1590145f5e0e",
@@ -1107,7 +1109,8 @@
               "skull_crusher"
             ],
             "rotation": false,
-            "notes": ""
+            "notes": "",
+            "from_library": "push"
           },
           {
             "id": "42fa4f29-6d28-5ed8-94b9-47add51ec018",
@@ -1120,7 +1123,8 @@
               "barbell_curl"
             ],
             "rotation": false,
-            "notes": ""
+            "notes": "",
+            "from_library": "pull"
           },
           {
             "id": "812cc456-c711-5ee2-aab5-002043cd1900",
@@ -1133,7 +1137,8 @@
               "hanging_leg_raise"
             ],
             "rotation": false,
-            "notes": ""
+            "notes": "",
+            "from_library": "legs"
           }
         ],
         "classes": {
@@ -2838,7 +2843,8 @@
               "bench_press"
             ],
             "rotation": true,
-            "notes": ""
+            "notes": "",
+            "from_library": "stronglifts_a"
           },
           {
             "id": "372ba5d1-1c9a-561a-941f-3801ad925117",
@@ -2849,7 +2855,8 @@
               "deadlift"
             ],
             "rotation": true,
-            "notes": ""
+            "notes": "",
+            "from_library": "stronglifts_b"
           },
           {
             "id": "aedfe80d-8b53-5538-b206-1590145f5e0e",
@@ -2862,7 +2869,8 @@
               "skull_crusher"
             ],
             "rotation": false,
-            "notes": ""
+            "notes": "",
+            "from_library": "push"
           },
           {
             "id": "42fa4f29-6d28-5ed8-94b9-47add51ec018",
@@ -2875,7 +2883,8 @@
               "barbell_curl"
             ],
             "rotation": false,
-            "notes": ""
+            "notes": "",
+            "from_library": "pull"
           },
           {
             "id": "812cc456-c711-5ee2-aab5-002043cd1900",
@@ -2888,7 +2897,8 @@
               "hanging_leg_raise"
             ],
             "rotation": false,
-            "notes": ""
+            "notes": "",
+            "from_library": "legs"
           }
         ],
         "classes": {
@@ -3086,7 +3096,8 @@
             "skull_crusher"
           ],
           "rotation": false,
-          "notes": ""
+          "notes": "",
+          "from_library": ""
         }
       }
     }
@@ -4391,6 +4402,7 @@
             ],
             "rotation": true,
             "notes": "",
+            "from_library": "",
             "groups": [
               {
                 "exercises": [

@@ -1,9 +1,9 @@
 """Number the closed regions of a muscle chart's line art.
 
 Every white area the lines close off, inside the figure, is a region:
-it is drawn with its number on `numbered.png` so a person (or Claude)
-can say which muscle each is, in a `muscles.json` of {"number": "key"}.
-`trace.py` then turns the named regions into the app's outlines.
+it is drawn with its number on `numbered.png`, to pick the seed points
+`segment.py` grows each muscle's region from (its SEEDS, or a JSON of
+them given with --seeds, like `seeds_bare.json`).
 
     regions.py chart.png out_dir
 """

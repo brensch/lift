@@ -1,6 +1,6 @@
 /// Schedule: a calendar of the workouts done and those to come (as the
 /// program projects them, each as if the one before were done when due).
-/// Opened from the fortnight on Home, with the history read first; the
+/// Opened from the weeks on Home, with the history read first; the
 /// rest is Home's, already loaded. Why the next workout is its own page
 /// (`next_workout_screen.dart`), the muscles theirs (`muscle_map_screen`).
 library;

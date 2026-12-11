@@ -114,6 +114,7 @@ void main() async {
   unawaited(AppLogger.instance.attach());
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await NotificationService.init();
+  unawaited(NotificationService.cancelStaleTimers());
   // Settings shows the due reminder's switch from its first frame.
   await DueReminder.enabled();
   await PermissionsService.instance.load();
@@ -721,9 +722,21 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
 
   /// The suggestion [id], once this phone has it: a notification can come
   /// before the account's events do, so it is looked for again a few
-  /// times while they arrive. Never arrived (answered elsewhere, gone),
-  /// the app stays where it is.
+  /// times while they arrive. Never arrived, the app stays where it is;
+  /// one answered already opens saying so. A second tap while one is
+  /// being looked for opens nothing more.
   Future<void> _openSuggestion(BuildContext context, String id) async {
+    if (!_openingSuggestions.add(id)) return;
+    try {
+      await _findAndOpenSuggestion(context, id);
+    } finally {
+      _openingSuggestions.remove(id);
+    }
+  }
+
+  final _openingSuggestions = <String>{};
+
+  Future<void> _findAndOpenSuggestion(BuildContext context, String id) async {
     Suggestion? found() =>
         _workoutProvider.suggestions.where((s) => s.id == id).firstOrNull;
     for (var i = 0; i < 10 && found() == null; i++) {

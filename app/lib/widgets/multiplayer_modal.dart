@@ -124,7 +124,7 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
       ..showSnackBar(SnackBar(content: Text(error)));
   }
 
-  Future<void> _askPartner(String partnerUserId, String name) async {
+  Future<void> _askPartner(String partnerUserId) async {
     setState(() => _joiningPartnerId = partnerUserId);
     final mp = context.read<MultiplayerProvider>();
     final error = await mp.requestJoinPartner(partnerUserId);
@@ -384,7 +384,7 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
                       child: FilledButton.icon(
                         onPressed: pending
                             ? null
-                            : () => _askPartner(p.user.id, p.user.name),
+                            : () => _askPartner(p.user.id),
                         icon: const Icon(AppIcons.multiplayer),
                         label: Text(pending ? c.pending : c.friendAsk),
                       ),
@@ -500,7 +500,7 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
         shape: const CircleBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: waiting ? null : () => _askPartner(p.user.id, p.user.name),
+          onTap: waiting ? null : () => _askPartner(p.user.id),
           child: SizedBox.square(
             dimension: 40,
             child: asking
@@ -890,5 +890,3 @@ class _SwitchRow extends StatelessWidget {
     );
   }
 }
-
-/// Someone's emoji on a square of their colour, as on the workout banner.

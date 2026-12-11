@@ -213,77 +213,84 @@ class _LiftWhy extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // The lift, and why it's what it is.
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        exerciseName(d.exercise),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: t.size.body,
-                          fontWeight: t.weight.heavy,
-                          color: t.text,
-                        ),
-                      ),
-                      if (rule.isNotEmpty)
+            LayoutBuilder(
+              builder: (context, c) => Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // The lift, and why it's what it is.
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          rule,
+                          exerciseName(d.exercise),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: t.size.small,
-                            fontWeight: t.weight.bold,
-                            color: t.muted,
-                          ),
-                        ),
-                      if (why.isNotEmpty)
-                        Text(
-                          why,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: t.size.small,
-                            color: t.muted,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                // What it's given, and how that moved since last time.
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      planLine(d, unit),
-                      style: t.mono(
-                        TextStyle(
-                          fontSize: t.size.small,
-                          fontWeight: t.weight.bold,
-                          color: t.primary,
-                        ),
-                      ),
-                    ),
-                    if (delta.isNotEmpty)
-                      Text(
-                        delta,
-                        style: t.mono(
-                          TextStyle(
-                            fontSize: t.size.small,
-                            fontWeight: t.weight.bold,
+                            fontSize: t.size.body,
+                            fontWeight: t.weight.heavy,
                             color: t.text,
                           ),
                         ),
-                      ),
-                  ],
-                ),
-              ],
+                        if (rule.isNotEmpty)
+                          Text(
+                            rule,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: t.size.small,
+                              fontWeight: t.weight.bold,
+                              color: t.muted,
+                            ),
+                          ),
+                        if (why.isNotEmpty)
+                          Text(
+                            why,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: t.size.small,
+                              color: t.muted,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  // What it's given, and how that moved since last time:
+                  // at most most of the row, wrapping past that.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: c.maxWidth * 0.6),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          planLine(d, unit),
+                          textAlign: TextAlign.right,
+                          style: t.mono(
+                            TextStyle(
+                              fontSize: t.size.small,
+                              fontWeight: t.weight.bold,
+                              color: t.primary,
+                            ),
+                          ),
+                        ),
+                        if (delta.isNotEmpty)
+                          Text(
+                            delta,
+                            style: t.mono(
+                              TextStyle(
+                                fontSize: t.size.small,
+                                fontWeight: t.weight.bold,
+                                color: t.text,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

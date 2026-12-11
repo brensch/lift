@@ -116,7 +116,7 @@ fn parse(text: &str) -> Result<Parsed, String> {
         }
         // A workout is the entry of its name: the user has an entry when
         // they have a workout called that.
-        if !names.insert(entry.name.trim().to_lowercase()) {
+        if !names.insert(crate::program::name_key(&entry.name)) {
             return Err(format!(
                 "template {id}: another entry is called {:?}",
                 entry.name

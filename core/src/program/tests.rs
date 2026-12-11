@@ -687,28 +687,39 @@ mod muscles {
     }
 }
 
-/// Two workouts with one name (case and spaces aside) is an error: an
-/// assistant's program names each its own, as the app does.
+/// A write that leaves two workouts with one name (case and spaces
+/// aside) is refused; a program that already had the pair (from before
+/// the rule) is still a program, and keeps it.
 #[test]
 fn workouts_have_names_of_their_own() {
-    let mut p = (*Program::builtin()).clone();
-    let lift = p.exercises[0].key.clone();
+    let builtin = (*Program::builtin()).clone();
+    let lift = builtin.exercises[0].key.clone();
     let workout = |id: &str, name: &str| WorkoutDef {
         id: id.into(),
         name: name.into(),
         exercises: vec![lift.clone()],
         rotation: true,
         notes: String::new(),
+        from_library: String::new(),
         groups: Vec::new(),
     };
-    p.workouts = vec![workout("a", "Day A"), workout("b", "  day a")];
-    let (_, problems) = validate(&serde_json::to_string(&p).unwrap());
+    let one = builtin.with_workouts(vec![workout("a", "Day A")]);
+    let two = builtin.with_workouts(vec![workout("a", "Day A"), workout("b", "  day a")]);
+    let doubled = super::names_doubled(&one, &two);
     assert!(
-        problems
+        doubled
             .iter()
-            .any(|x| x.error && x.message.contains("another workout's name")),
-        "{problems:?}"
+            .all(|x| x.error && x.message.contains("another workout's name"))
+            && !doubled.is_empty(),
+        "{doubled:?}"
     );
+    assert!(check(&two).iter().all(|x| !x.error), "the fold takes it");
+    let three = builtin.with_workouts(vec![
+        workout("a", "Day A"),
+        workout("b", "day a"),
+        workout("c", "Day C"),
+    ]);
+    assert!(super::names_doubled(&two, &three).is_empty());
 }
 
 /// A workout suggested to someone who has one by its name arrives under
@@ -721,6 +732,7 @@ fn a_suggested_workout_takes_a_free_name() {
         exercises: vec!["bench_press".into()],
         rotation: true,
         notes: String::new(),
+        from_library: String::new(),
         groups: Vec::new(),
     };
     let mut from = (*Program::builtin()).clone();
