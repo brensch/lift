@@ -212,9 +212,14 @@ class _FullscreenTimerState extends State<FullscreenTimer>
     }
   }
 
+  /// Hides the status bar only: with the navigation bar hidden too, the
+  /// first back swipe would only bring it back, and back would take two.
   void _hideBars() {
     if (mounted && _leaving == null) {
-      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+      SystemChrome.setEnabledSystemUIMode(
+        SystemUiMode.manual,
+        overlays: [SystemUiOverlay.bottom],
+      );
     }
   }
 
