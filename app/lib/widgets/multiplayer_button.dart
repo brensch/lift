@@ -1,28 +1,17 @@
 /// The multiplayer button on the workout's first row: the orange square
-/// that opens the train-together sheet, with how many are in the session.
+/// that opens the train-together page, with how many are in the session.
 library;
 
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../gen/copy.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import 'menu_button.dart';
-import 'multiplayer_modal.dart';
 
-/// Opens the sheet to invite, join or leave a training session.
-void showMultiplayerSheet(BuildContext context) {
-  showModalBottomSheet(
-    context: context,
-    routeSettings: const RouteSettings(name: 'sheet/multiplayer'),
-    isScrollControlled: true,
-    useRootNavigator: true,
-    // Never up under the status bar: the space above stays the page, a
-    // tap there closes it.
-    useSafeArea: true,
-    builder: (context) => const MultiplayerModal(),
-  );
-}
+/// Opens the page to invite, join or leave a training session.
+void showMultiplayerSheet(BuildContext context) => context.push('/multiplayer');
 
 class MultiplayerButton extends StatelessWidget {
   const MultiplayerButton({super.key});

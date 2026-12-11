@@ -20,7 +20,6 @@ import '../providers/multiplayer_provider.dart';
 import '../theme/app_theme.dart';
 import 'common/flat.dart';
 import 'dialogs/confirm_dialog.dart';
-import 'common/pull_to_close.dart';
 import '../theme/theme_spec.dart';
 import '../logic/session_state.dart';
 import 'participant_ticker.dart';
@@ -478,7 +477,6 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
   Widget build(BuildContext context) {
     final mp = context.watch<MultiplayerProvider>();
     final cs = Theme.of(context).colorScheme;
-    final screenHeight = MediaQuery.sizeOf(context).height;
     final inviteToken = mp.myInviteToken;
     // Don't offer to invite someone who's already in the session.
     final sessionMemberIds = mp.participants.map((p) => p.user.id).toSet();
@@ -486,132 +484,169 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
         .where((p) => !sessionMemberIds.contains(p.user.id))
         .toList();
 
-    return SafeArea(
-      top: false,
-      child: Container(
-        constraints: BoxConstraints(maxHeight: screenHeight * 0.9),
-        // No side borders: the Scan band and lists run to the very edge.
-        color: AppTheme.sheetColor(context),
-        padding: const EdgeInsets.only(bottom: 16),
-        // The handle and title stay put above what scrolls: a drag there
-        // is the sheet's own, down to close it. Taller than the screen
-        // (a short phone, large text, the camera, many friends), the rest
-        // scrolls, and pulled down from its top it closes the sheet too.
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Scaffold(
+      appBar: AppBar(title: PageTitle(copy.multiplayer.title)),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 16),
           children: [
-            Center(child: AppTheme.sheetHandle(context)),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              child: PageTitle(copy.multiplayer.title),
-            ),
-            Flexible(
-              child: PullToClose(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SizedBox(height: 12),
-                    if (_isScanning)
-                      Column(
-                        children: [
-                          SizedBox(
-                            height: 320,
-                            child: MobileScanner(onDetect: _handleScan),
-                          ),
-                          const SizedBox(height: 14),
-                          Text(
-                            copy.multiplayer.scanPrompt,
-                            style: TextStyle(
-                              fontSize: context.tokens.size.body,
-                              fontWeight: context.tokens.weight.bold,
-                              color: cs.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          TextButton(
-                            onPressed: () =>
-                                setState(() => _isScanning = false),
-                            child: Text(copy.multiplayer.scanCancel),
-                          ),
-                        ],
-                      )
-                    else if (inviteToken == null)
-                      const Center(
-                        child: Padding(
-                          padding: EdgeInsets.all(32),
-                          child: CircularProgressIndicator(),
-                        ),
-                      )
-                    else ...[
-                      // Joining and inviting in one row, so the friends
-                      // below get the room: your code small (tapped, it
-                      // shows big for a friend to scan), Scan theirs, or
-                      // share your link.
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                        child: Row(
-                          children: [
-                            Tooltip(
-                              message: copy.multiplayer.yourCode,
-                              child: InkWell(
-                                onTap: () => _showCode(inviteToken),
-                                borderRadius: context.tokens.brMd,
-                                child: Container(
-                                  padding: const EdgeInsets.all(4),
-                                  decoration: BoxDecoration(
-                                    color: context.tokens.lightBackdrop,
-                                    borderRadius: context.tokens.brMd,
-                                    border: Border.all(color: cs.outline),
-                                  ),
-                                  child: QrImageView(
-                                    data: _shareUrl(inviteToken),
-                                    version: QrVersions.auto,
-                                    size: 48,
-                                    padding: EdgeInsets.zero,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: SizedBox(
-                                height: 56,
-                                child: FilledButton.icon(
-                                  onPressed: () =>
-                                      setState(() => _isScanning = true),
-                                  icon: const Icon(AppIcons.camera, size: 22),
-                                  label: Text(
-                                    copy.multiplayer.scan,
-                                    style: TextStyle(
-                                      fontSize: context.tokens.size.bodyLg,
-                                      fontWeight: context.tokens.weight.heavy,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            SizedBox(
-                              height: 56,
-                              child: OutlinedButton.icon(
-                                onPressed: () => _shareInvite(inviteToken),
-                                icon: const Icon(AppIcons.export, size: 18),
-                                label: Text(copy.multiplayer.shareLink),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      _currentSession(mp, cs),
-                      _friends(invitablePartners, cs),
-                    ],
-                  ],
+            if (_isScanning)
+              _scanner(cs)
+            else
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: _together(inviteToken),
+              ),
+            _currentSession(mp, cs),
+            _friends(invitablePartners, cs),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The camera, looking for a friend's code.
+  Widget _scanner(ColorScheme cs) {
+    final t = context.tokens;
+    return Column(
+      children: [
+        SizedBox(height: 320, child: MobileScanner(onDetect: _handleScan)),
+        const SizedBox(height: 14),
+        Text(
+          copy.multiplayer.scanPrompt,
+          style: TextStyle(
+            fontSize: t.size.body,
+            fontWeight: t.weight.bold,
+            color: cs.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 6),
+        TextButton(
+          onPressed: () => setState(() => _isScanning = false),
+          child: Text(copy.multiplayer.scanCancel),
+        ),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+
+  /// The card at the top: your code (tapped, it shows big for a friend to
+  /// scan), Scan theirs, or share your link.
+  Widget _together(String? inviteToken) {
+    final t = context.tokens;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: t.primary, borderRadius: t.brLg),
+      child: Row(
+        children: [
+          Tooltip(
+            message: copy.multiplayer.yourCode,
+            child: InkWell(
+              onTap: inviteToken == null ? null : () => _showCode(inviteToken),
+              borderRadius: t.brMd,
+              child: Container(
+                width: 120,
+                height: 120,
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: t.lightBackdrop,
+                  borderRadius: t.brMd,
                 ),
+                child: inviteToken == null
+                    ? const Center(child: CircularProgressIndicator())
+                    : QrImageView(
+                        data: _shareUrl(inviteToken),
+                        version: QrVersions.auto,
+                        padding: EdgeInsets.zero,
+                      ),
               ),
             ),
-          ],
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  copy.multiplayer.togetherTitle,
+                  style: TextStyle(
+                    fontSize: t.size.title,
+                    fontWeight: t.weight.heavy,
+                    color: t.onPrimary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  copy.multiplayer.togetherBody,
+                  style: TextStyle(
+                    fontSize: t.size.small,
+                    height: 1.3,
+                    color: t.onPrimary,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _CardChip(
+                      icon: AppIcons.camera,
+                      label: copy.multiplayer.scan,
+                      onTap: () => setState(() => _isScanning = true),
+                    ),
+                    _CardChip(
+                      icon: AppIcons.share,
+                      label: copy.multiplayer.shareLink,
+                      onTap: inviteToken == null
+                          ? null
+                          : () => _shareInvite(inviteToken),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A button on the accent card: the page's colour on white, rounded.
+class _CardChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  const _CardChip({required this.icon, required this.label, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Material(
+      color: t.onPrimary,
+      borderRadius: t.brXl,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: t.brXl,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 16, color: t.primary),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: t.size.small,
+                  fontWeight: t.weight.bold,
+                  color: t.primary,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
