@@ -34,6 +34,11 @@ use std::collections::HashMap;
 /// correct for a single backend instance.
 static JOIN_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
+/// The message of the FAILED_PRECONDITION a join is refused with when both
+/// people are already in groups of their own: the app says so in its own
+/// words.
+pub const TWO_GROUPS: &str = "two_groups";
+
 #[derive(Clone)]
 pub struct ServerMultiplayerService {
     pub db: ServerDb,
@@ -41,15 +46,16 @@ pub struct ServerMultiplayerService {
 
 impl ServerMultiplayerService {
     /// The single session-placement path for both invite-accept and
-    /// request-accept (`anchor` is the invite owner / requester). The two end
-    /// up in one session: the joiner's, when the anchor is on their own and
-    /// the joiner has company (you scanning one friend's code after another
-    /// gathers them all into your group); otherwise the anchor's, made if
-    /// they have none, which the joiner moves into, leaving whatever session
-    /// they were in (so one host pulling in several people forms one group,
-    /// and two groups never merge). Serialised behind a global lock so two
-    /// people joining the same anchor at once can't each mint a separate
-    /// session and orphan one of them.
+    /// request-accept (`anchor` is the invite owner / requester). Someone on
+    /// their own always goes to the one with company, whichever way round:
+    /// the joiner's session when only the joiner has company (you scanning
+    /// one friend's code after another gathers them all into your group),
+    /// else the anchor's, made if they have none (one host pulling in
+    /// several people forms one group). Two groups are never joined: when
+    /// both have company in different sessions it refuses with
+    /// [TWO_GROUPS] and nobody moves. Serialised behind a global lock so
+    /// two people joining the same anchor at once can't each mint a
+    /// separate session and orphan one of them.
     async fn gather_into_session(&self, anchor: &str, joiner: &str) -> ServerResult<String> {
         let _guard = JOIN_LOCK.lock().await;
         // Reading each one's session also drops them out of it if they have
@@ -65,16 +71,17 @@ impl ServerMultiplayerService {
             .get_user_current_session(joiner)
             .await
             .map_err(internal_error)?;
-        // Whoever is on their own comes to the one with company: scanning
-        // friend after friend gathers them all into your group, not you
-        // into each of theirs in turn. Two groups never merge; then the
-        // joiner moves to the anchor's.
-        let session_id = if !self.has_company(anchor_session.as_deref(), anchor).await?
-            && self.has_company(joiner_session.as_deref(), joiner).await?
-        {
-            joiner_session
-        } else {
-            anchor_session
+        // Whoever is on their own comes to the one with company, whichever
+        // way round the scan or the ask went. Two groups are never joined:
+        // the one joining has to leave theirs first.
+        let anchor_company = self.has_company(anchor_session.as_deref(), anchor).await?;
+        let joiner_company = self.has_company(joiner_session.as_deref(), joiner).await?;
+        let session_id = match (anchor_company, joiner_company) {
+            (true, true) if anchor_session != joiner_session => {
+                return Err(Status::failed_precondition(TWO_GROUPS).into());
+            }
+            (false, true) => joiner_session,
+            _ => anchor_session,
         }
         .unwrap_or_else(|| Uuid::new_v4().to_string());
         for user in [anchor, joiner] {
