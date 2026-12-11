@@ -177,13 +177,21 @@ class StillWordmark extends StatelessWidget {
   final TextStyle style;
   final int seed;
 
-  const StillWordmark({super.key, required this.style, required this.seed});
+  /// How much of the app's wobble: 1 all of it.
+  final double amount;
+
+  const StillWordmark({
+    super.key,
+    required this.style,
+    required this.seed,
+    this.amount = 1,
+  });
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final fontSize = style.fontSize ?? t.size.titleLg;
-    final wobble = t.wordmarkWobble * fontSize / t.size.titleLg;
+    final wobble = amount * t.wordmarkWobble * fontSize / t.size.titleLg;
     final rng = Random(seed);
     // Somewhere in the first minutes: any moment of the drift.
     final moment = rng.nextDouble() * 600;
