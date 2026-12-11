@@ -174,12 +174,9 @@ class _FullscreenTimerState extends State<FullscreenTimer>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // Opens as the phone is held, upright; turned, it turns.
-    SystemChrome.setPreferredOrientations([
-      DeviceOrientation.portraitUp,
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]);
+    // Opens as the phone is held, upright; turned, it turns. All four:
+    // Android then follows the phone itself, auto-rotate off or on.
+    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
 
@@ -290,8 +287,16 @@ class _FullscreenTimerState extends State<FullscreenTimer>
                 final below = widget.below;
                 final controls = widget.controls;
                 final set = setInHand(context, now);
+                // Clear of the camera and whatever else is at the edges,
+                // shown or hidden.
+                final edges = MediaQuery.viewPaddingOf(context);
                 return Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+                  padding: EdgeInsets.fromLTRB(
+                    24 + edges.left,
+                    16 + max(edges.top, upright ? 32.0 : 0),
+                    24 + edges.right,
+                    16 + edges.bottom,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
