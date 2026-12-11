@@ -293,7 +293,10 @@ class _FullscreenTimerState extends State<FullscreenTimer>
     return PopScope(
       canPop: _mayPop,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) unawaited(_leave());
+        if (didPop) return;
+        // Android plays no click for a back it hands to the app: its own.
+        unawaited(HapticFeedback.lightImpact());
+        unawaited(_leave());
       },
       child: Scaffold(
         backgroundColor: t.background,
