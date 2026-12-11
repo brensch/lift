@@ -18,6 +18,7 @@ import '../logic/weight_units.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/lift_lines.dart';
+import '../widgets/wordmark.dart';
 import '../widgets/plate_visualization.dart';
 import 'share_workout.dart';
 
@@ -509,11 +510,30 @@ Widget _stat(
 
 // ─── The stickers ──────────────────────────────────────────────────────
 
-Widget _wordmark(ThemeSpec t, _Ink i) => Text(
-  'SCHLIFT',
-  style: t.wordmark(
+/// How the SCHLIFT on the cards wobbles: one still moment of the app's
+/// wobble, drawn afresh each time the share screen opens
+/// ([newShareWobble]), each card its own.
+int _wobbleSeed = 0;
+
+/// A new wobble for the wordmark on the cards: the share screen, opening.
+void newShareWobble() => _wobbleSeed = math.Random().nextInt(1 << 31);
+
+/// [card] tells the cards apart: each wobbles its own way.
+Widget _wobbly(TextStyle style, {required int card}) => StillWordmark(
+  style: style,
+  seed: _wobbleSeed + card * 7919,
+  // Hardly apart or out of line, so they stay evenly spaced; a little
+  // more tilted than the app's, jumbled.
+  across: 0.2,
+  up: 0.5,
+  tilt: 1.6,
+);
+
+Widget _wordmark(ThemeSpec t, _Ink i) => _wobbly(
+  t.wordmark(
     TextStyle(fontSize: t.size.titleLg, color: i.fg, shadows: i.shadows),
   ),
+  card: 1,
 );
 
 Widget _bestSet(ThemeSpec t, _Ink i, ShareWorkout w, bool weights) {
@@ -1316,15 +1336,15 @@ Widget _edge(ThemeSpec t, _Ink i, ShareWorkout w, bool weights, bool heart) {
         Positioned(
           left: 0,
           top: line ? 50 : 0,
-          child: Text(
-            'SCHLIFT',
-            style: t.wordmark(
+          child: _wobbly(
+            t.wordmark(
               TextStyle(
                 fontSize: t.size.title,
                 color: i.fg,
                 shadows: i.shadows,
               ),
             ),
+            card: 2,
           ),
         ),
         Positioned(
@@ -1550,11 +1570,9 @@ class _Receipt extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  'SCHLIFT',
-                  style: t.wordmark(
-                    TextStyle(fontSize: t.size.titleLg, color: ink),
-                  ),
+                _wobbly(
+                  t.wordmark(TextStyle(fontSize: t.size.titleLg, color: ink)),
+                  card: 3,
                 ),
                 const SizedBox(height: 4),
                 Text(

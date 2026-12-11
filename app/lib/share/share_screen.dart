@@ -69,6 +69,13 @@ class ShareScreen extends StatefulWidget {
 class _ShareScreenState extends State<ShareScreen> {
   static const _story = StoryCanvas.size;
 
+  @override
+  void initState() {
+    super.initState();
+    // Its own wobble each time it opens.
+    newShareWobble();
+  }
+
   late final List<StickerKind> _kinds = stickersFor(widget.workout);
 
   /// The record it opened on, when this workout set it.
