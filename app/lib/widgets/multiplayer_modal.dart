@@ -145,14 +145,6 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
     );
   }
 
-  String _partnerSubtitle(TrainingPartner p) {
-    final sessions = p.sessionsTogether;
-    final label = sessions == 1
-        ? copy.multiplayer.sessionsOne
-        : copy.multiplayer.sessions.replaceAll('{n}', '$sessions');
-    return '$label · ${_relativeDay(p.lastTrainedAtMs.toInt())}';
-  }
-
   String _relativeDay(int atMs) {
     if (atMs <= 0) return copy.multiplayer.recently;
     final then = DateTime.fromMillisecondsSinceEpoch(atMs);
@@ -263,97 +255,39 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
             ),
           )
         else
-          _Rows(children: [for (final p in partners) _friendRow(p, cs)]),
+          _Rows(children: [for (final p in partners) _friendRow(p)]),
       ],
     );
   }
 
-  /// A friend: their emoji, their name (any length: it wraps to a second
-  /// line, then ellipses), how often and how lately you've trained, and
-  /// Ask. Under the name, in the open, whether they may suggest workouts
-  /// to you. The rest of what you can do with them is a tap away, in
-  /// their panel.
-  Widget _friendRow(TrainingPartner p, ColorScheme cs) {
+  /// A friend: their name (any length: it wraps to a second line, then
+  /// ellipses), the button that asks them to train, and the way into
+  /// their panel, where everything else is.
+  Widget _friendRow(TrainingPartner p) {
     final t = context.tokens;
-    final told = MultiplayerProvider.toldOfStart(p);
     return InkWell(
       onTap: () => _friendPanel(p.user.id),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+        padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _Avatar(user: p.user, size: 44),
-            const SizedBox(width: 12),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              p.user.name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: t.size.bodyLg,
-                                fontWeight: t.weight.bold,
-                                height: 1.2,
-                                color: t.text,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Row(
-                              children: [
-                                if (told) ...[
-                                  Icon(
-                                    AppIcons.notifyOn,
-                                    size: 14,
-                                    color: cs.primary,
-                                  ),
-                                  const SizedBox(width: 4),
-                                ],
-                                Flexible(
-                                  child: Text(
-                                    _partnerSubtitle(p),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: t.size.small,
-                                      color: cs.tertiary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      _askButton(p),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  _Pill(
-                    icon: p.canSuggestToMe ? AppIcons.check : AppIcons.add,
-                    label: copy.suggestions.canSuggest,
-                    on: p.canSuggestToMe,
-                    onTap: () => context
-                        .read<MultiplayerProvider>()
-                        .setCanSuggest(p.user.id, !p.canSuggestToMe),
-                  ),
-                ],
+              child: Text(
+                p.user.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: t.size.bodyLg,
+                  fontWeight: t.weight.bold,
+                  height: 1.2,
+                  color: t.text,
+                ),
               ),
             ),
+            const SizedBox(width: 12),
+            _askButton(p),
             const SizedBox(width: 4),
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Icon(AppIcons.forward, size: 18, color: t.muted),
-            ),
+            Icon(AppIcons.forward, size: 20, color: t.muted),
           ],
         ),
       ),
@@ -514,30 +448,67 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
     showToast(msg: error ?? c.removed.replaceAll('{name}', p.user.name));
   }
 
-  /// Ask [p] to train; while asking, a spinner; asked and waiting, says so.
+  /// Ask [p] to train: a flexed arm with a plus. While asking, a
+  /// spinner; asked and not yet answered, an outline with a clock, and it
+  /// can't be asked again until that request has run out.
   Widget _askButton(TrainingPartner p) {
-    return _joiningPartnerId == p.user.id
-        ? const SizedBox(
-            width: 16,
-            height: 16,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          )
-        // Asked and not yet answered: it says so, and can't
-        // be asked again until that request has run out.
-        : context.watch<MultiplayerProvider>().isAskPending(p.user.id)
-        ? Text(
-            copy.multiplayer.pending,
-            style: TextStyle(
-              fontSize: context.tokens.size.body,
-              fontWeight: context.tokens.weight.bold,
-              color: context.tokens.muted,
-            ),
-          )
-        : FilledButton.tonal(
-            onPressed: () => _askPartner(p.user.id, p.user.name),
-            style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
-            child: Text(copy.multiplayer.ask),
-          );
+    final t = context.tokens;
+    final asking = _joiningPartnerId == p.user.id;
+    final pending = context.watch<MultiplayerProvider>().isAskPending(
+      p.user.id,
+    );
+    final waiting = asking || pending;
+    return Tooltip(
+      message: pending ? copy.multiplayer.pending : copy.multiplayer.ask,
+      child: Material(
+        color: waiting ? Colors.transparent : t.primary,
+        shape: RoundedRectangleBorder(
+          borderRadius: t.brMd,
+          side: BorderSide(color: waiting ? t.outline : t.primary),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: waiting ? null : () => _askPartner(p.user.id, p.user.name),
+          child: SizedBox.square(
+            dimension: 48,
+            child: asking
+                ? const Padding(
+                    padding: EdgeInsets.all(14),
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Stack(
+                    children: [
+                      Center(
+                        child: Opacity(
+                          opacity: pending ? 0.4 : 1,
+                          child: Text(
+                            '💪',
+                            style: TextStyle(fontSize: t.size.title),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        right: 4,
+                        bottom: 4,
+                        child: Container(
+                          padding: const EdgeInsets.all(1),
+                          decoration: BoxDecoration(
+                            color: pending ? t.muted : t.onPrimary,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            pending ? AppIcons.clock : AppIcons.add,
+                            size: 12,
+                            color: pending ? t.onPrimary : t.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -797,61 +768,6 @@ class _SessionRow extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// A small rounded toggle or action under a friend's name: on, filled in
-/// the accent; off, an outline.
-class _Pill extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool on;
-  final VoidCallback onTap;
-
-  const _Pill({
-    required this.icon,
-    required this.label,
-    required this.on,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final ink = on ? t.onPrimary : t.text;
-    return Material(
-      color: on ? t.primary : Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: t.brXl,
-        side: BorderSide(color: on ? t.primary : t.outline),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 16, color: ink),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: t.size.small,
-                    fontWeight: t.weight.bold,
-                    color: ink,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
