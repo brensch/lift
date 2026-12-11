@@ -305,7 +305,9 @@ class _FullscreenTimerState extends State<FullscreenTimer>
                 return Padding(
                   padding: EdgeInsets.fromLTRB(
                     24 + edges.left,
-                    16 + max(edges.top, upright ? 32.0 : 0),
+                    // Right to the top: its first line's middle, where the
+                    // camera is, is empty.
+                    8,
                     24 + edges.right,
                     16 + edges.bottom,
                   ),
