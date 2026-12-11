@@ -81,7 +81,7 @@ ladder seed a session through the API first.
 | `multiplayer_leave_test.dart` | The app tracks a peer joining, then the app user leaving, in real time. |
 | `multiplayer_workout_progress_test.dart` | A peer joining mid-workout shows on the workout screen; the app user's own workout stays intact. |
 | `join_request_test.dart` | A train-together request must be approved from the app's banner. |
-| `training_partners_test.dart` | Training-together history is durable (backend + the FRIENDS list in the multiplayer sheet). |
+| `training_partners_test.dart` | Training-together history is durable (backend + the gym bros list on the multiplayer page, a bro's panel, removing one). |
 | `history_with_partner_test.dart` | A workout trained in the app while in a session records it, and History shows "with <name>". |
 | `history_graphs_test.dart` | Progress and History render over API-seeded sessions. |
 | `exercise_detail_test.dart` | The per-lift detail view: the estimated max, its trend and a row per session. |

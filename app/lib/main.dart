@@ -28,6 +28,7 @@ import 'services/multiplayer_service.dart';
 import 'services/error_modal_service.dart';
 import 'services/platform_wearable_bridge_service.dart';
 import 'services/push_service.dart';
+import 'widgets/multiplayer_modal.dart';
 import 'widgets/push_prompt.dart';
 import 'services/wearable_bridge_service.dart';
 import 'services/wearable_sync_coordinator.dart';
@@ -509,6 +510,10 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
               builder: (_, state) => LiftsScreen(
                 loaded: loadedAs<GetExerciseProgressResponse>(state),
               ),
+            ),
+            _route(
+              path: '/multiplayer',
+              builder: (_, __) => const MultiplayerModal(),
             ),
             _route(path: '/body', builder: (_, __) => const BodyScreen()),
             _route(

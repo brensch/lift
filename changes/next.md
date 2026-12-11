@@ -5,3 +5,4 @@
 - Tap a friend to open their panel: what you've done together, asking them to train, being told when they start, letting them suggest workouts, sending them one of yours, and removing them as a friend.
 - Friends is simpler: each friend is their name, a paper-plane button to ask them to train, and a tap through to everything else.
 - Friends is just the list now, with no explanation above it.
+- Multiplayer is now a full page: your code, Scan and Share link in one card at the top, who's in your session, then your gym bros.
