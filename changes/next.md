@@ -12,3 +12,4 @@
 - Scanning a friend's code now keeps you on the Multiplayer page, where they show up in your werkout.
 - Scanning one friend's code after another now brings them all into your werkout, instead of moving you from each one to the next.
 - If you're in a werkout and scan someone who's in another one, you're told two groups can't be joined; leave yours first to join theirs.
+- The paper plane next to each gym bro is just the icon now, without the circle behind it.
