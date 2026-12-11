@@ -8,4 +8,4 @@
 - Multiplayer is now a full page: your code, Scan and Share link in one card at the top, who's in your session, then your gym bros.
 - Behind the scenes, a new test makes sure that joining someone in another group moves only you, and leaves the people you were with where they were.
 - You can now leave the werkout you're in from Multiplayer: you keep your workout and carry on solo. Its heading now reads In current werkout.
-- Your gym bros are there the moment you open Multiplayer, instead of appearing a beat later.
+- Your gym bros are there the moment you open Multiplayer, instead of appearing a beat later, each with their emoji square beside their name.
