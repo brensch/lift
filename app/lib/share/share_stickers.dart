@@ -18,6 +18,7 @@ import '../logic/weight_units.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/lift_lines.dart';
+import '../widgets/wordmark.dart';
 import '../widgets/plate_visualization.dart';
 import 'share_workout.dart';
 
@@ -509,9 +510,19 @@ Widget _stat(
 
 // ─── The stickers ──────────────────────────────────────────────────────
 
-Widget _wordmark(ThemeSpec t, _Ink i) => Text(
-  'SCHLIFT',
-  style: t.wordmark(
+/// How the SCHLIFT on the cards wobbles: one still moment of the app's
+/// wobble, drawn afresh each time the share screen opens
+/// ([newShareWobble]) and the same on every card while it is open.
+int _wobbleSeed = 0;
+
+/// A new wobble for the wordmark on the cards: the share screen, opening.
+void newShareWobble() => _wobbleSeed = math.Random().nextInt(1 << 31);
+
+Widget _wobbly(TextStyle style) =>
+    StillWordmark(style: style, seed: _wobbleSeed);
+
+Widget _wordmark(ThemeSpec t, _Ink i) => _wobbly(
+  t.wordmark(
     TextStyle(fontSize: t.size.titleLg, color: i.fg, shadows: i.shadows),
   ),
 );
@@ -1316,9 +1327,8 @@ Widget _edge(ThemeSpec t, _Ink i, ShareWorkout w, bool weights, bool heart) {
         Positioned(
           left: 0,
           top: line ? 50 : 0,
-          child: Text(
-            'SCHLIFT',
-            style: t.wordmark(
+          child: _wobbly(
+            t.wordmark(
               TextStyle(
                 fontSize: t.size.title,
                 color: i.fg,
@@ -1550,11 +1560,8 @@ class _Receipt extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  'SCHLIFT',
-                  style: t.wordmark(
-                    TextStyle(fontSize: t.size.titleLg, color: ink),
-                  ),
+                _wobbly(
+                  t.wordmark(TextStyle(fontSize: t.size.titleLg, color: ink)),
                 ),
                 const SizedBox(height: 4),
                 Text(

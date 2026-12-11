@@ -13,3 +13,4 @@
 - Scanning one friend's code after another now brings them all into your werkout, instead of moving you from each one to the next.
 - If you're in a werkout and scan someone who's in another one, you're told two groups can't be joined; leave yours first to join theirs.
 - The paper plane next to each gym bro is just the icon now, without the circle behind it.
+- The SCHLIFT lettering on the share cards wobbles like the app's, a fresh wobble each time you open them.
