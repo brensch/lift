@@ -208,19 +208,23 @@ class StillWordmark extends StatelessWidget {
     final rng = Random(seed);
     // Somewhere in the first minutes: any moment of the drift.
     final moment = rng.nextDouble() * 600;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final ch in 'SCHLIFT'.split(''))
-          Transform(
-            alignment: Alignment.center,
-            filterQuality: FilterQuality.medium,
-            transform: _Drift(
-              rng,
-            ).at(moment, wobble, across: across, up: up, tilt: tilt),
-            child: Text(ch, style: style),
-          ),
-      ],
+    // Shrinks rather than overflows a narrow slot, as [Wordmark] does.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final ch in 'SCHLIFT'.split(''))
+            Transform(
+              alignment: Alignment.center,
+              filterQuality: FilterQuality.medium,
+              transform: _Drift(
+                rng,
+              ).at(moment, wobble, across: across, up: up, tilt: tilt),
+              child: Text(ch, style: style),
+            ),
+        ],
+      ),
     );
   }
 }
