@@ -6,6 +6,7 @@ library;
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -181,10 +182,27 @@ class _FullscreenTimerState extends State<FullscreenTimer>
   }
 
   /// Android shows its bars again as the screen turns: hidden once more
-  /// whenever the window changes.
+  /// whenever the window changes, until it is turning back to leave.
   @override
   void didChangeMetrics() {
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    final upright = _upright;
+    if (upright == null) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    } else if (_isUpright() && !upright.isCompleted) {
+      upright.complete();
+    }
+  }
+
+  /// Leaving: done once the screen stands upright again.
+  Completer<void>? _upright;
+
+  /// May go: the screen is upright, so the page under it comes back laid
+  /// out upright, not for a moment sideways and spilling over.
+  bool _mayPop = false;
+
+  bool _isUpright() {
+    final size = View.of(context).physicalSize;
+    return size.height >= size.width;
   }
 
   @override
@@ -201,87 +219,114 @@ class _FullscreenTimerState extends State<FullscreenTimer>
   double? _swipeFrom;
   double _swipeTo = 0;
 
-  void _leave() {
-    if (mounted) Navigator.of(context).maybePop();
+  /// Turns the screen upright, then goes. Only a phone turns: elsewhere
+  /// it goes at once.
+  Future<void> _leave() async {
+    if (_upright != null || !mounted) return;
+    final upright = _upright = Completer<void>();
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    final phone = switch (defaultTargetPlatform) {
+      TargetPlatform.android || TargetPlatform.iOS => true,
+      _ => false,
+    };
+    if (phone && !_isUpright()) {
+      // Never stuck here if the screen won't turn (rotation locked).
+      await upright.future.timeout(
+        const Duration(milliseconds: 1500),
+        onTimeout: () {},
+      );
+    }
+    if (!mounted) return;
+    setState(() => _mayPop = true);
+    Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final wp = context.read<WorkoutProvider>();
-    return Scaffold(
-      backgroundColor: t.background,
-      body: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        // With the bars hidden, Android hands the app the first swipe in
-        // from an edge (it only shows the bars): back, as the swipe meant.
-        // Only a swipe that starts at an edge and goes a way in; a tap, or
-        // a finger that wanders on the clock, leaves it be.
-        onHorizontalDragStart: (d) {
-          final width = MediaQuery.sizeOf(context).width;
-          final x = d.globalPosition.dx;
-          _swipeFrom = x < _edge || x > width - _edge ? x : null;
-          _swipeTo = x;
-        },
-        onHorizontalDragUpdate: (d) => _swipeTo = d.globalPosition.dx,
-        onHorizontalDragEnd: (_) {
-          final from = _swipeFrom;
-          _swipeFrom = null;
-          if (from != null && (_swipeTo - from).abs() > _swipeIn) _leave();
-        },
-        child: ListenableBuilder(
-          listenable: Listenable.merge([wp, WorkoutTimers.instance]),
-          builder: (context, _) => SecondsBuilder(
-            origins: workoutOrigins(wp),
-            builder: (context, nowMs) {
-              final now = DateTime.fromMillisecondsSinceEpoch(nowMs);
-              final r = widget.read(context, now);
-              final below = widget.below;
-              final controls = widget.controls;
-              final set = setInHand(context, now);
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Text(r.label, style: t.label(color: r.color)),
-                        const SizedBox(width: 16),
-                        if (set != null)
-                          Expanded(
-                            child: Text.rich(
-                              t.figuresIn(set, t.label(color: t.text)),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.end,
-                            ),
-                          )
-                        else
-                          const Spacer(),
-                        IconButton(
-                          tooltip: copy.clockPage.exitFullscreen,
-                          onPressed: _leave,
-                          icon: Icon(AppIcons.exitFullscreen, color: t.muted),
-                        ),
+    return PopScope(
+      canPop: _mayPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_leave());
+      },
+      child: Scaffold(
+        backgroundColor: t.background,
+        body: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          // With the bars hidden, Android hands the app the first swipe in
+          // from an edge (it only shows the bars): back, as the swipe meant.
+          // Only a swipe that starts at an edge and goes a way in; a tap, or
+          // a finger that wanders on the clock, leaves it be.
+          onHorizontalDragStart: (d) {
+            final width = MediaQuery.sizeOf(context).width;
+            final x = d.globalPosition.dx;
+            _swipeFrom = x < _edge || x > width - _edge ? x : null;
+            _swipeTo = x;
+          },
+          onHorizontalDragUpdate: (d) => _swipeTo = d.globalPosition.dx,
+          onHorizontalDragEnd: (_) {
+            final from = _swipeFrom;
+            _swipeFrom = null;
+            if (from != null && (_swipeTo - from).abs() > _swipeIn) {
+              unawaited(_leave());
+            }
+          },
+          child: ListenableBuilder(
+            listenable: Listenable.merge([wp, WorkoutTimers.instance]),
+            builder: (context, _) => SecondsBuilder(
+              origins: workoutOrigins(wp),
+              builder: (context, nowMs) {
+                final now = DateTime.fromMillisecondsSinceEpoch(nowMs);
+                final r = widget.read(context, now);
+                final below = widget.below;
+                final controls = widget.controls;
+                final set = setInHand(context, now);
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Text(r.label, style: t.label(color: r.color)),
+                          const SizedBox(width: 16),
+                          if (set != null)
+                            Expanded(
+                              child: Text.rich(
+                                t.figuresIn(set, t.label(color: t.text)),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.end,
+                              ),
+                            )
+                          else
+                            const Spacer(),
+                          IconButton(
+                            tooltip: copy.clockPage.exitFullscreen,
+                            onPressed: () => unawaited(_leave()),
+                            icon: Icon(AppIcons.exitFullscreen, color: t.muted),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Expanded(
+                        child: Center(child: _Huge(r.text, color: r.color)),
+                      ),
+                      if (below != null) ...[
+                        const SizedBox(height: 12),
+                        below(context, now),
                       ],
-                    ),
-                    const SizedBox(height: 12),
-                    Expanded(
-                      child: Center(child: _Huge(r.text, color: r.color)),
-                    ),
-                    if (below != null) ...[
-                      const SizedBox(height: 12),
-                      below(context, now),
+                      if (controls != null) ...[
+                        const SizedBox(height: 12),
+                        controls(context),
+                      ],
                     ],
-                    if (controls != null) ...[
-                      const SizedBox(height: 12),
-                      controls(context),
-                    ],
-                  ],
-                ),
-              );
-            },
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ),
