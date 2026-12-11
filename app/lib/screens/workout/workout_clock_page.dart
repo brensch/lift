@@ -47,6 +47,7 @@ class _WorkoutClockPageState extends State<WorkoutClockPage> {
     final wp = context.watch<WorkoutProvider>();
     final workoutId = wp.workout?.id;
     final c = copy.clockPage;
+    final t = context.tokens;
     return Scaffold(
       appBar: AppBar(title: PageTitle(c.title)),
       body: SafeArea(
@@ -58,45 +59,36 @@ class _WorkoutClockPageState extends State<WorkoutClockPage> {
               builder: (context, nowMs) =>
                   breakdownBar(context, wp, nowMs, large: true),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                FlatSection.margin,
-                24,
-                FlatSection.margin,
-                24,
+            const SizedBox(height: 24),
+            // Rows edge to edge, a hairline over the first as under each.
+            DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: t.hairline)),
               ),
-              child: Row(
+              child: Column(
                 children: [
-                  Expanded(
-                    child: SizedBox(
-                      height: 52,
-                      child: OutlinedButton.icon(
-                        onPressed: workoutId == null
-                            ? null
-                            : () => WorkoutTimers.instance.addTimer(
-                                workoutId,
-                                const Duration(minutes: 1),
-                              ),
-                        icon: const Icon(AppIcons.hourglass),
-                        label: Text(c.addTimer),
+                  for (final (icon, label, add) in [
+                    (
+                      AppIcons.hourglass,
+                      c.addTimer,
+                      () => WorkoutTimers.instance.addTimer(
+                        workoutId!,
+                        const Duration(minutes: 1),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: SizedBox(
-                      height: 52,
-                      child: OutlinedButton.icon(
-                        onPressed: workoutId == null
-                            ? null
-                            : () => WorkoutTimers.instance.addStopwatch(
-                                workoutId,
-                              ),
-                        icon: const Icon(AppIcons.timer),
-                        label: Text(c.addStopwatch),
-                      ),
+                    (
+                      AppIcons.timer,
+                      c.addStopwatch,
+                      () => WorkoutTimers.instance.addStopwatch(workoutId!),
                     ),
-                  ),
+                  ])
+                    FlatRow(
+                      icon: icon,
+                      label: label,
+                      chevron: false,
+                      onTap: workoutId == null ? null : add,
+                      trailing: Icon(AppIcons.add, color: t.primary),
+                    ),
                 ],
               ),
             ),
