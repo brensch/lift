@@ -123,6 +123,8 @@ class ScheduleScreen extends StatelessWidget {
             ),
           FlatSection(
             label: n.calendarHeading,
+            // Edge to edge: the weeks' lines run the full width.
+            flush: true,
             child: ScheduleCalendar(
               days: days,
               first: first,

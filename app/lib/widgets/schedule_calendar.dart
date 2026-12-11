@@ -134,9 +134,9 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
               ),
           ],
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 6),
         SizedBox(
-          height: _rowHeight * 6,
+          height: _rowHeight * 6 + 1,
           child: PageView.builder(
             controller: _pages,
             itemCount: _months,
@@ -151,20 +151,31 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
             ),
           ),
         ),
-        const SizedBox(height: 12),
         // The day picked: what was done, and what is coming.
-        Text(
-          _dayTitle(_selected),
-          style: TextStyle(
-            fontSize: t.size.bodyLg,
-            fontWeight: t.weight.heavy,
-            color: t.text,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            FlatSection.margin,
+            14,
+            FlatSection.margin,
+            4,
+          ),
+          child: Text(
+            _dayTitle(_selected),
+            style: TextStyle(
+              fontSize: t.size.bodyLg,
+              fontWeight: t.weight.heavy,
+              color: t.text,
+            ),
           ),
         ),
-        const SizedBox(height: 4),
         if (shown.isEmpty)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
+            padding: const EdgeInsets.fromLTRB(
+              FlatSection.margin,
+              6,
+              FlatSection.margin,
+              14,
+            ),
             child: Text(
               n.nothingOnDay,
               style: TextStyle(fontSize: t.size.body, color: t.muted),
@@ -223,8 +234,11 @@ class _MonthGrid extends StatelessWidget {
     return Column(
       children: [
         for (var w = 0; w < 6; w++)
-          SizedBox(
+          Container(
             height: rowHeight,
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: context.tokens.hairline)),
+            ),
             child: Row(
               children: [
                 for (var d = 0; d < 7; d++)
@@ -266,7 +280,7 @@ class _DayCell extends StatelessWidget {
     final isToday = day == today;
     final isSelected = day == selected;
     return Padding(
-      padding: const EdgeInsets.all(2),
+      padding: const EdgeInsets.all(1),
       child: Material(
         color: isSelected
             ? t.primary.withValues(alpha: 0.14)
