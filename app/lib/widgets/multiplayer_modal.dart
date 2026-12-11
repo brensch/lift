@@ -222,26 +222,13 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         FlatHeading(copy.multiplayer.friends),
-        const SizedBox(height: 10),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(
-            copy.multiplayer.friendsBody,
-            style: TextStyle(
-              fontSize: context.tokens.size.body,
-              height: 1.35,
-              color: cs.onSurfaceVariant,
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
         if (partners.isEmpty)
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             decoration: BoxDecoration(
-              border: Border.symmetric(
-                horizontal: BorderSide(color: context.tokens.hairline),
+              border: Border(
+                bottom: BorderSide(color: context.tokens.hairline),
               ),
             ),
             child: Text(
@@ -255,7 +242,10 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
             ),
           )
         else
-          _Rows(children: [for (final p in partners) _friendRow(p)]),
+          _Rows(
+            topLine: false,
+            children: [for (final p in partners) _friendRow(p)],
+          ),
       ],
     );
   }
@@ -448,7 +438,7 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
     showToast(msg: error ?? c.removed.replaceAll('{name}', p.user.name));
   }
 
-  /// Ask [p] to train: a plus on a soft round of the accent. While
+  /// Ask [p] to train: a paper plane on a soft round of the accent. While
   /// asking, a spinner; asked and not yet answered, a grey round with a
   /// clock, and it can't be asked again until that request has run out.
   Widget _askButton(TrainingPartner p) {
@@ -474,7 +464,7 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : Icon(
-                    pending ? AppIcons.clock : AppIcons.add,
+                    pending ? AppIcons.clock : AppIcons.send,
                     size: 22,
                     color: pending ? t.muted : t.primary,
                   ),

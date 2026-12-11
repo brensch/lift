@@ -18,6 +18,13 @@ abstract final class AppIcons {
     fontPackage: _package,
   );
 
+  /// Phosphor `paperPlaneTilt`: send someone a request.
+  static const send = IconData(
+    0xe398,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
   /// Phosphor `skipForward`: skip the warmup up next.
   static const skip = IconData(
     0xe5a6,
