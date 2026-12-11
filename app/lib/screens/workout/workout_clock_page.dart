@@ -663,7 +663,9 @@ class _TimerRowState extends State<TimerRow> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            _editing ? _text.text : r.text,
+                            _editing
+                                ? (_text.text.isEmpty ? '0:00' : _text.text)
+                                : r.text,
                             maxLines: 1,
                             style: figures,
                           ),
