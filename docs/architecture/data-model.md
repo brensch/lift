@@ -191,10 +191,16 @@ of it.
   `Onboarded.workouts` and `ProgramEdited`'s `add` op hold the workouts
   whole. So the phone and the server fold the same log to the same
   account whatever library each build has.
-- **Workouts' names are their own**: no two share one (case and spaces
-  aside), refused by `SaveTemplate` and by a program's validation. A
-  user **has** an entry when a workout of theirs is called what it is.
-  `AddLibraryTemplates` skips such an entry, so none is added twice; the fold's `add` skips a workout whose id the program has.
+- **Workouts' names are their own**: a write that would leave two
+  sharing one (case and spaces aside) is refused where it is decided
+  (`SaveTemplate`, `program::names_doubled` in `record_program` and for
+  each `ProgramEdited`). It is not a check of the fold: an account from
+  before the rule may hold such a pair and folds as it did. A user
+  **has** an entry when a workout of theirs is called what it is.
+  `AddLibraryTemplates` skips such an entry, so none is added twice; the
+  fold's `add` skips a workout whose id the program has. A workout's
+  `from_library` is no longer read; it is still written (empty) so apps
+  before 1.5 read workouts, until a rewrite drops it.
 - Every workout keeps its own exercises and sets plus `template_id`, so a
   change to a template never rewrites a past session.
 - In the app's Manage sheet a library workout the user does not have is
