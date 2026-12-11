@@ -55,6 +55,14 @@ class MultiplayerServiceWrapper {
     );
   }
 
+  /// Leave the session you're in; your workout carries on, solo.
+  Future<void> leaveCurrentSession() async {
+    await _client.multiplayerService.leaveCurrentSession(
+      LeaveCurrentSessionRequest(),
+      options: _defaultCallOptions,
+    );
+  }
+
   /// Take [userId] off your friends until you train together again.
   Future<void> removeFriend(String userId) async {
     await _client.multiplayerService.removeFriend(

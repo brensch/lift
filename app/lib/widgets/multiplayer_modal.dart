@@ -209,8 +209,37 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
               ),
           ],
         ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: cs.error,
+              side: BorderSide(color: cs.error),
+            ),
+            onPressed: _leave,
+            icon: const Icon(AppIcons.logout),
+            label: Text(copy.multiplayer.leave),
+          ),
+        ),
       ],
     );
+  }
+
+  /// Asked first: leaving the session, your workout carries on solo.
+  Future<void> _leave() async {
+    final c = copy.multiplayer;
+    final mp = context.read<MultiplayerProvider>();
+    final yes = await confirmDialog(
+      context,
+      title: c.leaveTitle,
+      body: c.leaveBody,
+      confirm: c.leaveConfirm,
+      cancel: c.leaveCancel,
+      destructive: true,
+    );
+    if (!yes) return;
+    final error = await mp.leaveSession();
+    if (error != null) showToast(msg: error);
   }
 
   /// The friends section — people you've trained with (minus whoever is already

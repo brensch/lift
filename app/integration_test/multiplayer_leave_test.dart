@@ -2,12 +2,13 @@
 // The app should reflect both transitions — count rising to 2, then the session
 // clearing back to solo.
 //
-// The leave is driven from the app user's side (over the API, as the same
-// user): `LeaveCurrentSession` clears their session pointer and announces it,
+// The leave is driven from the app: the Leave werkout button on the
+// multiplayer page calls `LeaveCurrentSession`, which clears their session and announces it,
 // and the server sends the now-empty session down the app's Sync stream.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:schlift/gen/copy.dart';
 import 'package:schlift/logic/clock.dart';
 
 import 'support/scenario.dart';
@@ -25,7 +26,7 @@ void main() {
     await s.launch();
     await s.signIn(username);
 
-    // Same user over the API, to read the invite token and later leave.
+    // Same user over the API, to read the invite token.
     final host = await s.api.login(username);
     final invite = await host.inviteToken();
     final peer = await s.api.login('peer_$stamp');
@@ -38,10 +39,15 @@ void main() {
     );
     expect(joined, isTrue, reason: 'app should show the peer join');
 
-    // The app user leaves; the server sends the empty session down the Sync
-    // stream and the app is solo again — the button loses its count.
-    await host.leaveSession();
-    s.note('App user left the session', kind: 'peer');
+    // The app user leaves from the multiplayer page, under the people in
+    // their session, and says yes when asked. The server sends the empty
+    // session down the Sync stream and the app is solo again: the button
+    // loses its count.
+    await s.openMultiplayer();
+    await s.mustSee(copy.multiplayer.inSession, seconds: 8);
+    await s.shot('In current werkout');
+    await s.tap(find.text(copy.multiplayer.leave), shot: 'Leave werkout');
+    await s.tap(find.text(copy.multiplayer.leaveConfirm), shot: 'Left');
 
     final left = await s.waitForSolo(seconds: 15);
     await s.shot(

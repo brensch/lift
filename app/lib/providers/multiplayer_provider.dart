@@ -176,6 +176,18 @@ class MultiplayerProvider extends ChangeNotifier {
     }
   }
 
+  /// Leave the session you're in; your workout carries on, solo. The
+  /// server sends the session without you down the Sync stream. Null when
+  /// done, else why not.
+  Future<String?> leaveSession() async {
+    try {
+      await _service.leaveCurrentSession();
+      return null;
+    } catch (e) {
+      return cleanErrorMessage(e);
+    }
+  }
+
   /// Take [userId] off your friends: gone from the list at once, and put
   /// back if the server refuses. Null when done, else why not.
   Future<String?> removeFriend(String userId) async {

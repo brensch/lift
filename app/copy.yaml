@@ -679,7 +679,13 @@ multiplayer:
   share_link: Share link
   # The text shared with the link. {url} is the invite link.
   share_text: "Join my workout on Schlift: {url}"
-  in_session: In your session
+  in_session: In current werkout
+  # Under the people in your session. Placeholders.
+  leave: Leave werkout
+  leave_title: Leave the werkout?
+  leave_body: You keep your workout and carry on solo. The others carry on without you.
+  leave_confirm: Leave
+  leave_cancel: Stay
   friends: Gym bros
   friends_empty: No gym bros yet. Do a session with someone (scan their code or open their link) and they’ll show up here to re-invite in one tap.
   # The card at the top of the page: your code, Scan, Share link.
