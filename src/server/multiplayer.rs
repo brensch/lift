@@ -41,28 +41,42 @@ pub struct ServerMultiplayerService {
 
 impl ServerMultiplayerService {
     /// The single session-placement path for both invite-accept and
-    /// request-accept: `joiner` joins `anchor`'s session, creating one if the
-    /// anchor has none, and leaving whatever session `joiner` was in. Because
-    /// everyone gathers into the *anchor* (invite owner / requester), one host
-    /// pulling in several people forms one group — not a chain of 1:1s. Serialised
-    /// behind a global lock so two people joining the same anchor at once can't
-    /// each mint a separate session and orphan one of them.
+    /// request-accept (`anchor` is the invite owner / requester). The two end
+    /// up in one session: the joiner's, when the anchor is on their own and
+    /// the joiner has company (you scanning one friend's code after another
+    /// gathers them all into your group); otherwise the anchor's, made if
+    /// they have none, which the joiner moves into, leaving whatever session
+    /// they were in (so one host pulling in several people forms one group,
+    /// and two groups never merge). Serialised behind a global lock so two
+    /// people joining the same anchor at once can't each mint a separate
+    /// session and orphan one of them.
     async fn gather_into_session(&self, anchor: &str, joiner: &str) -> ServerResult<String> {
         let _guard = JOIN_LOCK.lock().await;
-        let session_id = self
+        // Reading each one's session also drops them out of it if they have
+        // gone idle there: an idle anchor starts afresh, and an idle joiner
+        // joins afresh even in the session they were idle in.
+        let anchor_session = self
             .db
             .get_user_current_session(anchor)
             .await
-            .map_err(internal_error)?
-            .unwrap_or_else(|| Uuid::new_v4().to_string());
-        // An idle anchor has left their old session as it was read: they
-        // start afresh, and no one joins the group they were idle in. An
-        // idle joiner leaves theirs too, so joining is a fresh start even
-        // in the session they were idle in.
-        self.db
+            .map_err(internal_error)?;
+        let joiner_session = self
+            .db
             .get_user_current_session(joiner)
             .await
             .map_err(internal_error)?;
+        // Whoever is on their own comes to the one with company: scanning
+        // friend after friend gathers them all into your group, not you
+        // into each of theirs in turn. Two groups never merge; then the
+        // joiner moves to the anchor's.
+        let session_id = if !self.has_company(anchor_session.as_deref(), anchor).await?
+            && self.has_company(joiner_session.as_deref(), joiner).await?
+        {
+            joiner_session
+        } else {
+            anchor_session
+        }
+        .unwrap_or_else(|| Uuid::new_v4().to_string());
         for user in [anchor, joiner] {
             self.db
                 .join_session(&session_id, user)
@@ -70,6 +84,21 @@ impl ServerMultiplayerService {
                 .map_err(internal_error)?;
         }
         Ok(session_id)
+    }
+
+    /// Whether [user]'s [session] has anyone else in it now.
+    async fn has_company(&self, session: Option<&str>, user: &str) -> ServerResult<bool> {
+        let Some(session) = session else {
+            return Ok(false);
+        };
+        let roster = self
+            .db
+            .session_roster(session)
+            .await
+            .map_err(internal_error)?;
+        Ok(roster
+            .iter()
+            .any(|(id, _, ended_at_ms)| id != user && *ended_at_ms == 0))
     }
 }
 

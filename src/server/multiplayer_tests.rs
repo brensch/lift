@@ -936,6 +936,63 @@ mod session_history_tests {
     /// Who may suggest workouts: only a training partner is let in, a
     /// suggestion needs the grant, and one sent lands in the owner's account
     /// to answer, with who it's from.
+    /// You scan one friend's code after another: each comes into your
+    /// workout, so all of you end up in one group, not you hopping from
+    /// each one's to the next's.
+    #[tokio::test]
+    async fn scanning_several_friends_gathers_them_all_into_your_group() {
+        let svc = setup().await;
+        let (me_id, me_tok) = user(&svc, "me").await;
+        let mut friends = Vec::new();
+        for name in ["bob", "carol", "dave"] {
+            friends.push(user(&svc, name).await.0);
+        }
+        for friend in &friends {
+            let invite = svc.db.get_invite_token(friend).await.unwrap().unwrap();
+            svc.join_via_invite(authed(
+                &me_tok,
+                JoinViaInviteRequest {
+                    invite_token: invite,
+                },
+            ))
+            .await
+            .unwrap();
+        }
+        let sess = current_session(&svc.db, &me_id).await.unwrap();
+        for friend in &friends {
+            assert!(has_member(&sess, friend), "{friend} is in my workout");
+        }
+        // Everyone but me: all three, in one group with me.
+        assert_eq!(sess.members.len(), 3);
+    }
+
+    /// And the other way round: several people scanning your code all
+    /// land with you.
+    #[tokio::test]
+    async fn several_friends_scanning_your_code_all_join_you() {
+        let svc = setup().await;
+        let (me_id, _) = user(&svc, "me").await;
+        let invite = svc.db.get_invite_token(&me_id).await.unwrap().unwrap();
+        let mut friends = Vec::new();
+        for name in ["bob", "carol", "dave"] {
+            let (id, tok) = user(&svc, name).await;
+            svc.join_via_invite(authed(
+                &tok,
+                JoinViaInviteRequest {
+                    invite_token: invite.clone(),
+                },
+            ))
+            .await
+            .unwrap();
+            friends.push(id);
+        }
+        let sess = current_session(&svc.db, &me_id).await.unwrap();
+        assert_eq!(sess.members.len(), 3);
+        for friend in &friends {
+            assert!(has_member(&sess, friend));
+        }
+    }
+
     /// Two groups don't merge. Scanning someone in another group moves
     /// just you into theirs; whoever you were with stays where they were.
     #[tokio::test]
