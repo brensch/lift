@@ -145,11 +145,11 @@ String? setInHand(BuildContext context, DateTime now) {
   ].where((p) => p.isNotEmpty).join(' · ');
 }
 
-/// One timer and nothing else, sideways and over the whole screen as a
-/// video goes fullscreen: the bars hidden, drawn on its side (the screen
-/// itself never turns), the set in hand along its top, and its buttons
-/// (start, pause, reset) under it. Back, a swipe across it, or the button
-/// in its corner brings the page back.
+/// One timer and nothing else over the whole screen: the bars hidden, the
+/// set in hand along its top, and its buttons (start, pause, reset) under
+/// it. It opens upright, the minutes over the seconds; the phone turned,
+/// it turns, the time on one line. Back, a swipe across it, or the button
+/// in its corner brings the page back, upright.
 class FullscreenTimer extends StatefulWidget {
   final ReadTimer read;
   final BelowTimer? below;
@@ -174,31 +174,52 @@ class _FullscreenTimerState extends State<FullscreenTimer>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Opens as the phone is held, upright; turned, it turns.
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
 
-  /// Android shows its bars again now and then: hidden once more whenever
-  /// the window changes.
+  /// Android shows its bars again as the screen turns: hidden once more
+  /// whenever the window changes, until it is turning back to leave.
   @override
   void didChangeMetrics() {
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    final upright = _upright;
+    if (upright == null) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    } else if (_isUpright() && !upright.isCompleted) {
+      upright.complete();
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
 
-  /// On a phone the window stays upright and the timer is drawn on its
-  /// side, for the phone held with its top to the left: it opens at once,
-  /// where turning the window would show it upright, or nothing, while the
-  /// system turned it. Elsewhere it is drawn as it is.
+  /// Only a phone turns.
   static bool get _phone => switch (defaultTargetPlatform) {
     TargetPlatform.android || TargetPlatform.iOS => true,
     _ => false,
   };
+
+  /// Leaving: done once the screen stands upright again.
+  Completer<void>? _upright;
+
+  /// May go: the screen is upright, so the page under it comes back laid
+  /// out upright, not for a moment sideways and spilling over.
+  bool _mayPop = false;
+
+  bool _isUpright() {
+    final size = View.of(context).physicalSize;
+    return size.height >= size.width;
+  }
 
   /// How near an edge a back swipe starts, and how far in it must go.
   static const _edge = 40.0;
@@ -206,37 +227,59 @@ class _FullscreenTimerState extends State<FullscreenTimer>
   double? _swipeFrom;
   double _swipeTo = 0;
 
-  void _leave() {
-    if (mounted) Navigator.of(context).maybePop();
+  /// Turned sideways, turns the screen upright first (the timer shown
+  /// upright meanwhile), then goes.
+  Future<void> _leave() async {
+    if (_upright != null || !mounted) return;
+    final upright = _upright = Completer<void>();
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    if (_phone && !_isUpright()) {
+      // Never stuck here if the screen won't turn.
+      await upright.future.timeout(
+        const Duration(milliseconds: 1500),
+        onTimeout: () {},
+      );
+    }
+    if (!mounted) return;
+    setState(() => _mayPop = true);
+    Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final wp = context.read<WorkoutProvider>();
-    return Scaffold(
-      backgroundColor: t.background,
-      body: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        // With the bars hidden, Android hands the app the first swipe in
-        // from an edge (it only shows the bars): back, as the swipe meant.
-        // Only a swipe that starts at an edge and goes a way in; a tap, or
-        // a finger that wanders on the clock, leaves it be. The edges are
-        // the screen's own, however the timer is drawn.
-        onHorizontalDragStart: (d) {
-          final width = MediaQuery.sizeOf(context).width;
-          final x = d.globalPosition.dx;
-          _swipeFrom = x < _edge || x > width - _edge ? x : null;
-          _swipeTo = x;
-        },
-        onHorizontalDragUpdate: (d) => _swipeTo = d.globalPosition.dx,
-        onHorizontalDragEnd: (_) {
-          final from = _swipeFrom;
-          _swipeFrom = null;
-          if (from != null && (_swipeTo - from).abs() > _swipeIn) _leave();
-        },
-        child: RotatedBox(
-          quarterTurns: _phone ? 1 : 0,
+    final size = MediaQuery.sizeOf(context);
+    final upright = size.height > size.width;
+    return PopScope(
+      canPop: _mayPop,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_leave());
+      },
+      child: Scaffold(
+        backgroundColor: t.background,
+        body: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          // With the bars hidden, Android hands the app the first swipe in
+          // from an edge (it only shows the bars): back, as the swipe meant.
+          // Only a swipe that starts at an edge and goes a way in; a tap, or
+          // a finger that wanders on the clock, leaves it be. The edges are
+          // the screen's own, however the timer is drawn.
+          onHorizontalDragStart: (d) {
+            final width = MediaQuery.sizeOf(context).width;
+            final x = d.globalPosition.dx;
+            _swipeFrom = x < _edge || x > width - _edge ? x : null;
+            _swipeTo = x;
+          },
+          onHorizontalDragUpdate: (d) => _swipeTo = d.globalPosition.dx,
+          onHorizontalDragEnd: (_) {
+            final from = _swipeFrom;
+            _swipeFrom = null;
+            if (from != null && (_swipeTo - from).abs() > _swipeIn) {
+              unawaited(_leave());
+            }
+          },
           child: ListenableBuilder(
             listenable: Listenable.merge([wp, WorkoutTimers.instance]),
             builder: (context, _) => SecondsBuilder(
@@ -269,14 +312,18 @@ class _FullscreenTimerState extends State<FullscreenTimer>
                             const Spacer(),
                           IconButton(
                             tooltip: copy.clockPage.exitFullscreen,
-                            onPressed: _leave,
+                            onPressed: () => unawaited(_leave()),
                             icon: Icon(AppIcons.exitFullscreen, color: t.muted),
                           ),
                         ],
                       ),
                       const SizedBox(height: 12),
                       Expanded(
-                        child: Center(child: _Huge(r.text, color: r.color)),
+                        // Upright, the minutes over the seconds, as big
+                        // as the narrow screen allows.
+                        child: upright
+                            ? _Stacked(r.text, color: r.color)
+                            : Center(child: _Huge(r.text, color: r.color)),
                       ),
                       if (below != null) ...[
                         const SizedBox(height: 12),
@@ -319,7 +366,11 @@ class _Huge extends StatelessWidget {
   final String text;
   final Color color;
 
-  const _Huge(this.text, {required this.color});
+  /// Sized as if it had this many characters, when more than it has: two
+  /// lines kept the same size.
+  final int sizeAs;
+
+  const _Huge(this.text, {required this.color, this.sizeAs = 0});
 
   static double _inkWidth(int chars) =>
       chars == 0 ? 0 : chars * _advance - _bearingLeft - _bearingRight;
@@ -330,7 +381,7 @@ class _Huge extends StatelessWidget {
     const inkHeight = _inkAboveBaseline + _inkBelowBaseline;
     return LayoutBuilder(
       builder: (context, box) {
-        var size = box.maxWidth / max(1, _inkWidth(text.length));
+        var size = box.maxWidth / max(1, _inkWidth(max(text.length, sizeAs)));
         if (box.hasBoundedHeight) size = min(size, box.maxHeight / inkHeight);
         final style = t.mono(
           TextStyle(
@@ -375,6 +426,36 @@ class _Huge extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// A clock's [text] on two lines: what is before its last colon (the
+/// minutes, or hours and minutes) over the seconds, the two the same size.
+class _Stacked extends StatelessWidget {
+  final String text;
+  final Color color;
+
+  const _Stacked(this.text, {required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    final at = text.lastIndexOf(':');
+    final top = at < 0 ? text : text.substring(0, at).padLeft(2, '0');
+    final bottom = at < 0 ? '' : text.substring(at + 1);
+    final chars = max(top.length, bottom.length);
+    return Column(
+      children: [
+        for (final line in [top, bottom])
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Center(
+                child: _Huge(line, color: color, sizeAs: chars),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
