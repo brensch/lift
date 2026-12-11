@@ -206,6 +206,9 @@ class _FullscreenTimerState extends State<FullscreenTimer>
     _ => false,
   };
 
+  /// The room kept at the edges, upright (true) and sideways: see build.
+  final _edges = <bool, EdgeInsets>{};
+
   /// Leaving: done once the screen stands upright again.
   Completer<void>? _upright;
 
@@ -287,9 +290,18 @@ class _FullscreenTimerState extends State<FullscreenTimer>
                 final below = widget.below;
                 final controls = widget.controls;
                 final set = setInHand(context, now);
-                // Clear of the camera and whatever else is at the edges,
-                // shown or hidden.
-                final edges = MediaQuery.viewPaddingOf(context);
+                // Clear of the camera and whatever else is at the edges.
+                // The most they have taken while turned this way: the
+                // system's bars hiding as it opens and showing as it
+                // closes don't move what's on it.
+                final seen = MediaQuery.viewPaddingOf(context);
+                final kept = _edges[upright] ?? EdgeInsets.zero;
+                final edges = _edges[upright] = EdgeInsets.fromLTRB(
+                  max(seen.left, kept.left),
+                  max(seen.top, kept.top),
+                  max(seen.right, kept.right),
+                  max(seen.bottom, kept.bottom),
+                );
                 return Padding(
                   padding: EdgeInsets.fromLTRB(
                     24 + edges.left,
