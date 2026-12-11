@@ -144,23 +144,9 @@ class _InfoBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (hasLiftGuide(exercise)) ...[
-          const SizedBox(height: 12),
-          Center(child: LiftGuide(exercise: exercise, size: 220)),
-        ],
-        const SizedBox(height: 12),
-        Text(
-          form.isEmpty ? copy.liftInfo.none : form,
-          style: TextStyle(
-            fontSize: t.size.bodyLg,
-            height: 1.4,
-            color: form.isEmpty ? t.muted : t.text,
-          ),
-        ),
-        // What one working set counts for each muscle it trains, as pills.
+        // What one working set counts for each muscle it trains, as pills,
+        // under the lift's name.
         if (shares.isNotEmpty) ...[
-          const SizedBox(height: 20),
-          SectionLabel(copy.exerciseEditor.countsHeading),
           const SizedBox(height: 8),
           Wrap(
             spacing: 6,
@@ -196,6 +182,19 @@ class _InfoBody extends StatelessWidget {
             ],
           ),
         ],
+        if (hasLiftGuide(exercise)) ...[
+          const SizedBox(height: 12),
+          Center(child: LiftGuide(exercise: exercise, size: 220)),
+        ],
+        const SizedBox(height: 12),
+        Text(
+          form.isEmpty ? copy.liftInfo.none : form,
+          style: TextStyle(
+            fontSize: t.size.bodyLg,
+            height: 1.4,
+            color: form.isEmpty ? t.muted : t.text,
+          ),
+        ),
       ],
     );
   }

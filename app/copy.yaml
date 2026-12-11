@@ -1767,8 +1767,6 @@ exercise_editor:
   remove_muscle: Take this muscle off
   muscles_needed: Give it at least one muscle
   name_needed: Give it a name
-  # On a lift's page: what a set counts.
-  counts_heading: Each set counts for
 
 # Bringing in a Strong, Hevy or StrongLifts export: what it holds, then each of its
 # exercises matched to one of yours or made one of your own.
