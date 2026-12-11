@@ -1,0 +1,1 @@
+- The store listing's pictures now show the app as it is: the new Home, Lifts, Time page and watch screens.

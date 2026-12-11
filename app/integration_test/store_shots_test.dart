@@ -28,7 +28,6 @@ import 'package:schlift/providers/workout_provider.dart';
 import 'package:schlift/screens/other_app_import_screen.dart';
 import 'package:schlift/screens/tutorial_screen.dart';
 import 'package:schlift/theme/app_icons.dart';
-import 'package:schlift/widgets/common/flat.dart';
 import 'package:yaml/yaml.dart';
 import 'package:schlift/widgets/common/weight_selector.dart';
 import 'package:schlift/logic/motivation.dart';
@@ -568,15 +567,9 @@ void main() {
         await s.quiet();
         switch (shot['open']) {
           case 'workouts':
-            await s.tap(
-              find.descendant(
-                of: find.ancestor(
-                  of: find.text('Rotation'),
-                  matching: find.byType(FlatSection),
-                ),
-                matching: find.byIcon(AppIcons.edit),
-              ),
-            );
+            // More's sheet of saved workouts, then its pencil: Manage.
+            await s.tap(find.text(copy.home.otherChip));
+            await s.tap(find.byIcon(AppIcons.edit).first);
           case 'import':
             unawaited(
               Navigator.of(screen()).push(

@@ -97,27 +97,22 @@ shots:
     route: /
   - name: progress
     account: demo-progress
-    route: /progress
+    route: /lifts
   - name: one_rep_max
     account: demo-progress
     route: /exercise/squat
-    scroll_to: estimated max
+    scroll_to: estimated 1 rep max
     pieces:
       page:
         widget: exercise_detail
         exercise: squat
         width: 412
         height: 492
-        # The max at the top: the page scrolled to the notes' line above
-        # it, and everything down to that line cut off.
-        scroll_to: All notes on this lift
-        below: All notes on this lift
+        # The max at the top: the page's title bar cut off.
+        below: {widget: AppBar}
   - name: history
     account: demo
     route: /history
-    scroll_to: December 2026
-    regions:
-      months: {from: December 2026, to: November 2026}
   - name: workouts
     account: demo
     open: workouts
@@ -157,4 +152,4 @@ shots:
     account: demo-group
     route: /workout/clock
     pieces:
-      clock: {widget: workout_clock, width: 412, height: 400, below: {widget: FlatScrollTabs}}
+      clock: {widget: workout_clock, width: 412, height: 400, below: {widget: AppBar}}
