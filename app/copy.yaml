@@ -818,8 +818,9 @@ clock_page:
   add_stopwatch: Add stopwatch
   timer: Timer
   stopwatch: Stopwatch
-  # Over the big numbers when adding a timer.
-  how_long: How long
+  # A timer's pencil in the bar: type how long it runs; then done.
+  edit: Change time
+  done: Done
   start: Start
   pause: Pause
   reset: Reset

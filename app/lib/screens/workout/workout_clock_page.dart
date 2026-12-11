@@ -42,12 +42,6 @@ class _WorkoutClockPageState extends State<WorkoutClockPage> {
     WorkoutTimers.instance.ring = sound.playCurrentSound;
   }
 
-  Future<void> _addTimer(String workoutId) async {
-    final length = await showTimerLength(context);
-    if (length == null) return;
-    WorkoutTimers.instance.addTimer(workoutId, length);
-  }
-
   @override
   Widget build(BuildContext context) {
     final wp = context.watch<WorkoutProvider>();
@@ -79,7 +73,10 @@ class _WorkoutClockPageState extends State<WorkoutClockPage> {
                       child: OutlinedButton.icon(
                         onPressed: workoutId == null
                             ? null
-                            : () => _addTimer(workoutId),
+                            : () => WorkoutTimers.instance.addTimer(
+                                workoutId,
+                                const Duration(minutes: 1),
+                              ),
                         icon: const Icon(AppIcons.hourglass),
                         label: Text(c.addTimer),
                       ),
@@ -314,8 +311,6 @@ const _inkAboveBaseline = 0.712;
 const _inkBelowBaseline = 0.012;
 const _bearingLeft = 0.032;
 const _bearingRight = 0.026;
-const _cursorGap = 0.06;
-const _cursorWidth = 0.07;
 
 /// [text] as big as the room it is given allows, the box around nothing
 /// but its ink: the seconds you read from across the gym.
@@ -323,14 +318,7 @@ class _Huge extends StatelessWidget {
   final String text;
   final Color color;
 
-  /// Sized as if it showed this (when [text] is shorter, or empty).
-  final String? sizeAs;
-
-  /// A cursor after the text: shown when true, its room kept (blinking)
-  /// when false, none when null.
-  final bool? cursor;
-
-  const _Huge(this.text, {required this.color, this.sizeAs, this.cursor});
+  const _Huge(this.text, {required this.color});
 
   static double _inkWidth(int chars) =>
       chars == 0 ? 0 : chars * _advance - _bearingLeft - _bearingRight;
@@ -338,14 +326,11 @@ class _Huge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final extra = cursor == null ? 0.0 : _cursorGap + _cursorWidth;
     const inkHeight = _inkAboveBaseline + _inkBelowBaseline;
     return LayoutBuilder(
       builder: (context, box) {
-        final sized = max(text.length, (sizeAs ?? '').length);
-        var size = box.maxWidth / (max(1, _inkWidth(sized)) + extra);
+        var size = box.maxWidth / max(1, _inkWidth(text.length));
         if (box.hasBoundedHeight) size = min(size, box.maxHeight / inkHeight);
-        final textWidth = _inkWidth(text.length) * size;
         final style = t.mono(
           TextStyle(
             fontSize: size,
@@ -368,7 +353,7 @@ class _Huge extends StatelessWidget {
         );
         painter.dispose();
         return SizedBox(
-          width: textWidth + extra * size,
+          width: _inkWidth(text.length) * size,
           height: inkHeight * size,
           child: Stack(
             clipBehavior: Clip.none,
@@ -384,14 +369,6 @@ class _Huge extends StatelessWidget {
                     textScaler: TextScaler.noScaling,
                     style: style,
                   ),
-                ),
-              if (cursor == true)
-                Positioned(
-                  left: textWidth + (text.isEmpty ? 0 : _cursorGap * size),
-                  top: 0,
-                  bottom: 0,
-                  width: _cursorWidth * size,
-                  child: ColoredBox(color: t.primary),
                 ),
             ],
           ),
@@ -546,22 +523,96 @@ TimerReading _reading(BuildContext context, WorkoutTimer w, DateTime now) {
 
 /// A timer or stopwatch in the bar under every screen: one row, its time
 /// in the big clocks' figures, and its buttons (start or stop, fullscreen,
-/// remove) at the right.
-class TimerRow extends StatelessWidget {
+/// remove) at the right. A timer's pencil types its length in place of its
+/// time, microwave style, the row staying the size it is.
+class TimerRow extends StatefulWidget {
   final WorkoutTimer timer;
 
   const TimerRow({super.key, required this.timer});
 
   @override
+  State<TimerRow> createState() => _TimerRowState();
+}
+
+class _TimerRowState extends State<TimerRow> {
+  final _text = TextEditingController();
+  final _focus = FocusNode();
+  Timer? _blink;
+  bool _cursorOn = true;
+
+  WorkoutTimers get _timers => WorkoutTimers.instance;
+  bool get _editing => _focus.hasFocus;
+
+  @override
+  void initState() {
+    super.initState();
+    _text.addListener(() => setState(() => _cursorOn = true));
+    _focus.addListener(() {
+      _blink?.cancel();
+      if (_focus.hasFocus) {
+        _text.clear();
+        _cursorOn = true;
+        _blink = Timer.periodic(
+          const Duration(milliseconds: 530),
+          (_) => setState(() => _cursorOn = !_cursorOn),
+        );
+        _timers.editing.value = widget.timer.id;
+      } else {
+        _commit();
+        if (_timers.editing.value == widget.timer.id) {
+          _timers.editing.value = null;
+        }
+      }
+      setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _blink?.cancel();
+    if (_timers.editing.value == widget.timer.id) {
+      _timers.editing.value = null;
+    }
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  /// What was typed becomes the timer's length; nothing typed changes
+  /// nothing.
+  void _commit() {
+    final typed = _text.text;
+    _text.clear();
+    if (typed.isEmpty) return;
+    final length = microwaveLength(typed);
+    if (length > Duration.zero) _timers.setLength(widget.timer, length);
+  }
+
+  void _edit() {
+    if (_editing) {
+      _focus.unfocus();
+    } else {
+      _focus.requestFocus();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final c = copy.clockPage;
-    final timers = WorkoutTimers.instance;
-    final w = timer;
+    final w = widget.timer;
     return ListenableBuilder(
-      listenable: timers,
+      listenable: _timers,
       builder: (context, _) {
         final r = _reading(context, w, Clock.now());
+        final figures = t.mono(
+          TextStyle(
+            fontSize: t.size.headline,
+            fontWeight: t.weight.bold,
+            color: _editing ? t.text : r.color,
+            height: 1,
+          ),
+        );
         Widget button(String tip, IconData icon, VoidCallback onTap) =>
             IconButton(
               tooltip: tip,
@@ -572,7 +623,7 @@ class TimerRow extends StatelessWidget {
         // Its own taps: none of them is the banner's (back to the workout).
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () {},
+          onTap: w.isStopwatch ? () {} : _focus.requestFocus,
           child: Container(
             decoration: BoxDecoration(
               color: t.panel,
@@ -589,23 +640,68 @@ class TimerRow extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(
-                    r.text,
-                    maxLines: 1,
-                    style: t.mono(
-                      TextStyle(
-                        fontSize: t.size.headline,
-                        fontWeight: t.weight.bold,
-                        color: r.color,
-                        height: 1,
+                  child: Stack(
+                    alignment: Alignment.centerLeft,
+                    children: [
+                      // The box typed into is out of sight; what you see
+                      // is the typing in the timer's own figures.
+                      if (!w.isStopwatch)
+                        Positioned(
+                          left: 0,
+                          top: 0,
+                          width: 1,
+                          height: 1,
+                          child: Opacity(
+                            opacity: 0,
+                            child: TextField(
+                              controller: _text,
+                              focusNode: _focus,
+                              keyboardType: TextInputType.number,
+                              textInputAction: TextInputAction.done,
+                              inputFormatters: [_MicrowaveFormatter()],
+                              enableInteractiveSelection: false,
+                              onSubmitted: (_) => _focus.unfocus(),
+                              decoration: const InputDecoration.collapsed(
+                                hintText: null,
+                              ),
+                            ),
+                          ),
+                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _editing ? _text.text : r.text,
+                            maxLines: 1,
+                            style: figures,
+                          ),
+                          if (_editing)
+                            Container(
+                              width: 3,
+                              height: t.size.headline,
+                              margin: const EdgeInsets.only(left: 2),
+                              color: t.primary.withValues(
+                                alpha: _cursorOn ? 1 : 0,
+                              ),
+                            ),
+                        ],
                       ),
-                    ),
+                    ],
                   ),
                 ),
+                if (!w.isStopwatch)
+                  button(
+                    _editing ? c.done : c.edit,
+                    _editing ? AppIcons.check : AppIcons.edit,
+                    _edit,
+                  ),
                 button(
                   w.running ? c.pause : c.start,
                   w.running ? AppIcons.pause : AppIcons.play,
-                  () => timers.toggle(w),
+                  () {
+                    _focus.unfocus();
+                    _timers.toggle(w);
+                  },
                 ),
                 button(
                   c.fullscreen,
@@ -615,147 +711,17 @@ class TimerRow extends StatelessWidget {
                     (context, now) => _reading(context, w, now),
                     controls: (context) => _Controls(
                       running: w.running,
-                      onToggle: () => timers.toggle(w),
-                      onReset: () => timers.reset(w),
+                      onToggle: () => _timers.toggle(w),
+                      onReset: () => _timers.reset(w),
                     ),
                   ),
                 ),
-                button(c.remove, AppIcons.delete, () => timers.remove(w)),
+                button(c.remove, AppIcons.delete, () => _timers.remove(w)),
               ],
             ),
           ),
         );
       },
-    );
-  }
-}
-
-/// How long a new timer runs, typed as a microwave takes it on the big
-/// numbers; null if put away. It starts at the last length asked for.
-Future<Duration?> showTimerLength(BuildContext context) =>
-    showModalBottomSheet<Duration>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => const _TimerLengthSheet(),
-    );
-
-class _TimerLengthSheet extends StatefulWidget {
-  const _TimerLengthSheet();
-
-  @override
-  State<_TimerLengthSheet> createState() => _TimerLengthSheetState();
-}
-
-class _TimerLengthSheetState extends State<_TimerLengthSheet> {
-  /// The length last asked for, the next one's start.
-  static Duration _last = const Duration(seconds: 90);
-
-  final _text = TextEditingController();
-  final _focus = FocusNode();
-  Timer? _blink;
-  bool _cursorOn = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _text.addListener(() => setState(() => _cursorOn = true));
-    _blink = Timer.periodic(
-      const Duration(milliseconds: 530),
-      (_) => setState(() => _cursorOn = !_cursorOn),
-    );
-  }
-
-  @override
-  void dispose() {
-    _blink?.cancel();
-    _text.dispose();
-    _focus.dispose();
-    super.dispose();
-  }
-
-  /// What was typed, or with nothing typed the last length.
-  Duration get _length =>
-      _text.text.isEmpty ? _last : microwaveLength(_text.text);
-
-  void _start() {
-    final length = _length;
-    if (length <= Duration.zero) return;
-    _last = length;
-    Navigator.of(context).pop(length);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final c = copy.clockPage;
-    final typed = _text.text;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        FlatSection.margin,
-        0,
-        FlatSection.margin,
-        16 + MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(c.howLong, style: t.label(color: t.muted)),
-          const SizedBox(height: 12),
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: _focus.requestFocus,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                // The box typed into is out of sight; what you see is the
-                // same numbers the timer runs in.
-                Positioned(
-                  left: 0,
-                  top: 0,
-                  width: 40,
-                  height: 40,
-                  child: Opacity(
-                    opacity: 0,
-                    child: TextField(
-                      controller: _text,
-                      focusNode: _focus,
-                      autofocus: true,
-                      keyboardType: TextInputType.number,
-                      textInputAction: TextInputAction.done,
-                      inputFormatters: [_MicrowaveFormatter()],
-                      enableInteractiveSelection: false,
-                      onSubmitted: (_) => _start(),
-                      decoration: const InputDecoration.collapsed(
-                        hintText: null,
-                      ),
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  height: 96,
-                  child: _Huge(
-                    typed.isEmpty ? _clock(_last.inSeconds) : typed,
-                    color: typed.isEmpty ? t.muted : t.text,
-                    sizeAs: '00:00',
-                    cursor: _cursorOn,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            height: 52,
-            child: FilledButton.icon(
-              onPressed: _start,
-              icon: const Icon(AppIcons.play),
-              label: Text(c.start),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

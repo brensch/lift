@@ -15,7 +15,7 @@ import 'clock.dart';
 
 /// One timer (counting down from a length) or stopwatch (counting up).
 class WorkoutTimer {
-  WorkoutTimer._(this.id, this.workoutId, this.length);
+  WorkoutTimer._(this.id, this.workoutId, this._length);
 
   final int id;
 
@@ -23,7 +23,8 @@ class WorkoutTimer {
   final String workoutId;
 
   /// How long a timer runs; null for a stopwatch.
-  final Duration? length;
+  Duration? get length => _length;
+  Duration? _length;
 
   bool get isStopwatch => length == null;
 
@@ -106,21 +107,27 @@ class WorkoutTimers extends ChangeNotifier {
     );
   }
 
+  /// The timer whose length is being typed, if one is: the bar comes up
+  /// over the keyboard to show it.
+  final editing = ValueNotifier<int?>(null);
+
   /// A stopwatch for [workoutId], running from now. Those of other
   /// workouts are let go.
-  WorkoutTimer addStopwatch(String workoutId) => _add(workoutId, null);
+  WorkoutTimer addStopwatch(String workoutId) =>
+      _add(workoutId, null, start: true);
 
-  /// A timer of [length] for [workoutId], running from now.
+  /// A timer of [length] for [workoutId], stopped: its pencil changes how
+  /// long, its play starts it.
   WorkoutTimer addTimer(String workoutId, Duration length) =>
-      _add(workoutId, length);
+      _add(workoutId, length, start: false);
 
-  WorkoutTimer _add(String workoutId, Duration? length) {
+  WorkoutTimer _add(String workoutId, Duration? length, {required bool start}) {
     for (final w in _all.where((w) => w.workoutId != workoutId).toList()) {
       _drop(w);
     }
     final w = WorkoutTimer._(_nextId++, workoutId, length);
     _all.add(w);
-    _start(w, Clock.now());
+    if (start) _start(w, Clock.now());
     notifyListeners();
     roster.value++;
     return w;
@@ -150,7 +157,15 @@ class WorkoutTimers extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// A timer's new length, from the top and stopped.
+  void setLength(WorkoutTimer w, Duration length) {
+    if (w.isStopwatch) return;
+    w._length = length;
+    reset(w);
+  }
+
   void remove(WorkoutTimer w) {
+    if (editing.value == w.id) editing.value = null;
     _drop(w);
     notifyListeners();
     roster.value++;

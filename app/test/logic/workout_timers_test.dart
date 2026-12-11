@@ -29,8 +29,12 @@ void main() {
     expect(secs(w), 7);
   });
 
-  test('a timer counts down', () {
+  test('a timer waits to be started, then counts down', () {
     final w = timers.addTimer('a', const Duration(seconds: 10));
+    expect(w.running, isFalse);
+    Clock.advance(const Duration(seconds: 3));
+    expect(secs(w), 10);
+    timers.toggle(w);
     Clock.advance(const Duration(seconds: 4));
     expect(secs(w), 6);
     Clock.advance(const Duration(seconds: 60));
@@ -41,6 +45,7 @@ void main() {
     var rang = 0;
     timers.ring = () async => rang++;
     final w = timers.addTimer('a', const Duration(milliseconds: 50));
+    timers.toggle(w);
     await Future<void>.delayed(const Duration(milliseconds: 150));
     expect(rang, 1);
     expect(w.running, isFalse);
@@ -48,6 +53,15 @@ void main() {
     timers.toggle(w);
     expect(w.running, isTrue);
     expect(w.at(Clock.now()).inMilliseconds, greaterThan(40));
+  });
+
+  test('a new length starts from the top, stopped', () {
+    final w = timers.addTimer('a', const Duration(minutes: 1));
+    timers.toggle(w);
+    Clock.advance(const Duration(seconds: 20));
+    timers.setLength(w, const Duration(seconds: 90));
+    expect(w.running, isFalse);
+    expect(secs(w), 90);
   });
 
   test('several at once; another workout\'s are let go', () {
