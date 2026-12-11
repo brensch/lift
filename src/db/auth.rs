@@ -767,6 +767,7 @@ mod tests {
             .await
             .unwrap();
         db.set_friend_alert(u, u, "started", true).await.unwrap();
+        db.remove_friend(u, u, 1).await.unwrap();
         db.record_bug_report(&crate::db::bug_reports::BugReport {
             user_id: u,
             title: "Stuck",
