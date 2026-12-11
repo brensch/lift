@@ -162,10 +162,19 @@ class _Drift {
         2;
   }
 
-  /// Where the letter is [t] seconds in, drifting up to [wobble] pixels.
-  Matrix4 at(double t, double wobble) =>
-      Matrix4.translationValues(_axis(0, t) * wobble, _axis(1, t) * wobble, 0)
-        ..rotateZ(_axis(2, t) * 0.0125 * wobble);
+  /// Where the letter is [t] seconds in, drifting up to [wobble] pixels;
+  /// [across], [up] and [tilt] scale each way it moves.
+  Matrix4 at(
+    double t,
+    double wobble, {
+    double across = 1,
+    double up = 1,
+    double tilt = 1,
+  }) => Matrix4.translationValues(
+    _axis(0, t) * wobble * across,
+    _axis(1, t) * wobble * up,
+    0,
+  )..rotateZ(_axis(2, t) * 0.0125 * wobble * tilt);
 }
 
 /// The SCHLIFT wordmark as a picture holds it: each letter where the
@@ -177,21 +186,25 @@ class StillWordmark extends StatelessWidget {
   final TextStyle style;
   final int seed;
 
-  /// How much of the app's wobble: 1 all of it.
-  final double amount;
+  /// How much of the app's wobble, each way: 1 all of it.
+  final double across;
+  final double up;
+  final double tilt;
 
   const StillWordmark({
     super.key,
     required this.style,
     required this.seed,
-    this.amount = 1,
+    this.across = 1,
+    this.up = 1,
+    this.tilt = 1,
   });
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final fontSize = style.fontSize ?? t.size.titleLg;
-    final wobble = amount * t.wordmarkWobble * fontSize / t.size.titleLg;
+    final wobble = t.wordmarkWobble * fontSize / t.size.titleLg;
     final rng = Random(seed);
     // Somewhere in the first minutes: any moment of the drift.
     final moment = rng.nextDouble() * 600;
@@ -202,7 +215,9 @@ class StillWordmark extends StatelessWidget {
           Transform(
             alignment: Alignment.center,
             filterQuality: FilterQuality.medium,
-            transform: _Drift(rng).at(moment, wobble),
+            transform: _Drift(
+              rng,
+            ).at(moment, wobble, across: across, up: up, tilt: tilt),
             child: Text(ch, style: style),
           ),
       ],
