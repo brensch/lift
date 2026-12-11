@@ -193,6 +193,13 @@ abstract final class AppIcons {
     fontPackage: _package,
   );
 
+  /// Phosphor `caretLeft`: [forward]'s other way.
+  static const backward = IconData(
+    0xe138,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
   /// Phosphor `caretRight`.
   static const forward = IconData(
     0xe13a,

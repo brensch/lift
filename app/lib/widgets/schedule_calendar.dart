@@ -97,7 +97,7 @@ class _ScheduleCalendarState extends State<ScheduleCalendar> {
             IconButton(
               tooltip: n.previousMonth,
               onPressed: _page > 0 ? () => _step(-1) : null,
-              icon: const Icon(AppIcons.back),
+              icon: const Icon(AppIcons.backward),
             ),
             Expanded(
               child: Text(
