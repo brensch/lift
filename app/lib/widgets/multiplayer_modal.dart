@@ -278,8 +278,8 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
     );
   }
 
-  /// A friend: their name (any length: it wraps to a second line, then
-  /// ellipses), the button that asks them to train, and the way into
+  /// A friend: their emoji on their colour, their name (any length: it
+  /// wraps to a second line, then ellipses), the button that asks them to train, and the way into
   /// their panel, where everything else is.
   Widget _friendRow(TrainingPartner p) {
     final t = context.tokens;
@@ -289,6 +289,8 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
         padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
         child: Row(
           children: [
+            _Avatar(user: p.user, size: 40),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 p.user.name,
