@@ -15,3 +15,4 @@
 - The paper plane next to each gym bro is just the icon now, without the circle behind it.
 - A lift's info sheet shows the muscles it trains as pills right under its name, without the "Each set counts for" heading.
 - The SCHLIFT lettering on the share cards wobbles like the app's, a fresh wobble each time you open them.
+- Schedule has a calendar: swipe or step through the months to see every workout you've done, and the ones coming up for the next six weeks.

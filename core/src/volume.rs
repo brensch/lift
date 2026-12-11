@@ -15,6 +15,7 @@
 
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap};
+use std::ops::Range;
 
 use crate::history::WorkoutRecord;
 use crate::pb::{MuscleVolume, NextRule, RecoveringMuscle, SuggestionMuscle, SuggestionReason};
@@ -31,8 +32,22 @@ pub fn weekly_sets(
     history: &[impl AsRef<WorkoutRecord>],
     now_ms: i64,
 ) -> BTreeMap<String, f32> {
-    let cutoff = now_ms - program.volume.window_days * DAY_MS;
     let mut sets: BTreeMap<String, f32> = BTreeMap::new();
+    for (_, muscle, credit) in dated_sets(program, history, now_ms) {
+        *sets.entry(muscle).or_insert(0.0) += credit;
+    }
+    sets
+}
+
+/// What [`weekly_sets`] sums, each part with when its set ended: (ended at
+/// ms, muscle, credit). For a projection to let them leave the window.
+pub fn dated_sets(
+    program: &Program,
+    history: &[impl AsRef<WorkoutRecord>],
+    now_ms: i64,
+) -> Vec<(i64, String, f32)> {
+    let cutoff = now_ms - program.volume.window_days * DAY_MS;
+    let mut out = Vec::new();
     let mut weights: HashMap<&str, Vec<(String, f32)>> = HashMap::new();
 
     for record in history.iter().map(AsRef::as_ref) {
@@ -61,11 +76,11 @@ pub fn weekly_sets(
                 .entry(proposed.exercise.as_str())
                 .or_insert_with(|| program.weights(&proposed.exercise));
             for (muscle, credit) in lift.iter() {
-                *sets.entry(muscle.clone()).or_insert(0.0) += credit * share;
+                out.push((completed.ended_at_ms, muscle.clone(), credit * share));
             }
         }
     }
-    sets
+    out
 }
 
 /// The window's sets per tracked muscle, against the band, as Home shows
@@ -175,30 +190,44 @@ pub fn suggest_template(
     Some(s)
 }
 
-/// The suggestion and up to `count - 1` after it, each picked as if the
-/// one before were done when it was due: its muscles recovering from then,
-/// their week's sets counted, the rest from it. (A projection: sets that
-/// would leave the week's window meanwhile still count.)
+/// The suggestion and those after it, each picked as if the one before
+/// were done when it was due: its muscles recovering from then, its sets
+/// in the window's volume, the rest from it. Each is picked by the volume
+/// of the window up to it, history's sets and the projected ones leaving
+/// it as it moves on, so the picks stay true weeks ahead. From `span`'s
+/// start (now) up to `count` of them, none due at or after its end.
 pub fn upcoming(
     program: &Program,
-    volume: &[MuscleVolume],
+    history: &[impl AsRef<WorkoutRecord>],
     recovery: &[MuscleRecovery],
-    now_ms: i64,
+    span: Range<i64>,
     last_started: &HashMap<String, i64>,
     utc_offset: i64,
     count: usize,
 ) -> Vec<(String, i64)> {
     const HOUR_MS: i64 = 3_600_000;
-    let mut volume = volume.to_vec();
+    let window = program.volume.window_days * DAY_MS;
+    // Every set that counts, history's and those projected, by when.
+    let mut sets = dated_sets(program, history, span.start);
     let mut recovery = recovery.to_vec();
     let mut last = last_started.clone();
-    let mut at = now_ms;
+    let mut at = span.start;
     let mut out = Vec::new();
     for _ in 0..count {
+        let mut in_window: BTreeMap<String, f32> = BTreeMap::new();
+        for (ended, muscle, credit) in &sets {
+            if *ended > at - window {
+                *in_window.entry(muscle.clone()).or_insert(0.0) += credit;
+            }
+        }
+        let volume = volume_rows(program, &in_window);
         let Some(s) = suggest_template(program, &volume, &recovery, at, &last, utc_offset) else {
             break;
         };
         let due = s.reason.due_at_ms;
+        if due >= span.end {
+            break;
+        }
         out.push((s.template_id.clone(), due));
         // Done when it's due (or now, when that's passed), and after the
         // one before: with no rest, they'd all tie at now.
@@ -234,11 +263,10 @@ pub fn upcoming(
                 }),
             }
         }
-        // The week's sets: the tracked muscles, as Home counts them.
-        for (muscle, sets) in trained_muscles(program, &exercises) {
-            if let Some(v) = volume.iter_mut().find(|v| v.key == muscle) {
-                v.completed_sets_7d += sets;
-            }
+        // Its sets in the window from when it's done: the tracked
+        // muscles, as Home counts them.
+        for (muscle, credit) in trained_muscles(program, &exercises) {
+            sets.push((done, muscle, credit));
         }
         at = done.saturating_add(1);
     }
@@ -901,7 +929,15 @@ mod tests {
         program.rest_hours = 48;
         program.next = Next::Sequence;
         let last = HashMap::from([("b".to_string(), now - 10 * H)]);
-        let got = upcoming(&program, &[], &[], now, &last, 0, 3);
+        let got = upcoming(
+            &program,
+            &[] as &[WorkoutRecord],
+            &[],
+            now..i64::MAX,
+            &last,
+            0,
+            3,
+        );
         assert_eq!(
             got,
             vec![
@@ -916,10 +952,58 @@ mod tests {
         let mut program = Program::builtin().with_workouts(vec![template("a", &["squat"])]);
         program.rest_hours = 24;
         program.next = Next::Volume;
-        let got = upcoming(&program, &[], &[], now, &HashMap::new(), 0, 2);
+        let got = upcoming(
+            &program,
+            &[] as &[WorkoutRecord],
+            &[],
+            now..i64::MAX,
+            &HashMap::new(),
+            0,
+            2,
+        );
         assert_eq!(got[0], ("a".to_string(), 0), "nothing done: now");
         let quads = program.recovery_hours("quads").max(24);
         assert_eq!(got[1], ("a".to_string(), now + quads * H));
+    }
+
+    /// Weeks ahead: none due at or after the span's end, and the rotation
+    /// keeps its rhythm to the last week. The week's volume is the window
+    /// up to each pick, the projected sets leaving it as it moves on; were
+    /// they never to leave, every muscle would look done by week two.
+    #[test]
+    fn upcoming_weeks_ahead_keeps_the_rhythm() {
+        let now = 1_740_996_000_000;
+        let mut program = Program::builtin().with_workouts(vec![
+            template("a", &["squat", "leg_curl"]),
+            template("b", &["bench_press", "overhead_press"]),
+            template("c", &["barbell_row", "lat_pulldown"]),
+        ]);
+        program.rest_hours = 24;
+        program.next = Next::Volume;
+        let end = now + 42 * DAY_MS;
+        let got = upcoming(
+            &program,
+            &[] as &[WorkoutRecord],
+            &[],
+            now..end,
+            &HashMap::new(),
+            0,
+            100,
+        );
+        assert!(got.iter().all(|(_, due)| *due < end));
+        let week = |n: i64| {
+            let from = now + n * 7 * DAY_MS;
+            got.iter()
+                .filter(|(_, due)| (from..from + 7 * DAY_MS).contains(due))
+                .map(|(id, _)| id.as_str())
+                .collect::<Vec<_>>()
+        };
+        let (second, last) = (week(1), week(5));
+        assert!(!second.is_empty());
+        assert_eq!(second.len(), last.len(), "{second:?} then {last:?}");
+        for id in ["a", "b", "c"] {
+            assert!(last.contains(&id), "{id} still comes round: {last:?}");
+        }
     }
 
     /// With no rest the week still goes round the rotation, each after
@@ -936,10 +1020,18 @@ mod tests {
         program.rest_hours = 0;
         program.next = Next::Sequence;
         let last = HashMap::from([("b".to_string(), now - 10 * H)]);
-        let ids: Vec<String> = upcoming(&program, &[], &[], now, &last, 0, 4)
-            .into_iter()
-            .map(|(id, _)| id)
-            .collect();
+        let ids: Vec<String> = upcoming(
+            &program,
+            &[] as &[WorkoutRecord],
+            &[],
+            now..i64::MAX,
+            &last,
+            0,
+            4,
+        )
+        .into_iter()
+        .map(|(id, _)| id)
+        .collect();
         assert_eq!(ids, ["a", "b", "a", "b"]);
 
         program.rest_hours = 48;
@@ -947,7 +1039,15 @@ mod tests {
             ("b".to_string(), now - 100 * H),
             (String::new(), now - 10 * H),
         ]);
-        let got = upcoming(&program, &[], &[], now, &last, 0, 1);
+        let got = upcoming(
+            &program,
+            &[] as &[WorkoutRecord],
+            &[],
+            now..i64::MAX,
+            &last,
+            0,
+            1,
+        );
         assert_eq!(got[0], ("a".to_string(), now + 38 * H));
     }
 

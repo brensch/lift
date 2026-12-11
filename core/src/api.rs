@@ -40,6 +40,11 @@ pub struct Call<'a> {
 }
 
 /// The longest motivational quote a workout keeps.
+/// How far ahead Home projects the workouts to come, in days, and at
+/// most how many: Schedule's calendar shows them.
+const UPCOMING_DAYS: i64 = 42;
+const UPCOMING_MAX: usize = 60;
+
 const MAX_MOTIVATION_CHARS: usize = 500;
 /// The longest workout note, in characters.
 const MAX_WORKOUT_NOTE_CHARS: usize = 2000;
@@ -1809,15 +1814,16 @@ impl<'a> View<'a> {
             &last_started,
             utc_offset.into(),
         );
-        // The next week's workouts, as many as rest lets in.
+        // The next six weeks' workouts, as many as rest lets in: Home's
+        // week and Schedule's calendar.
         let upcoming = crate::volume::upcoming(
             program,
-            &volume,
+            &self.account.workouts,
             &muscle_recovery,
-            self.now_ms,
+            self.now_ms..self.now_ms + UPCOMING_DAYS * crate::plan::DAY_MS,
             &last_started,
             utc_offset.into(),
-            7,
+            UPCOMING_MAX,
         )
         .into_iter()
         .map(|(template_id, due_at_ms)| UpcomingWorkout {
