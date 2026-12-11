@@ -10,3 +10,4 @@
 - You can now leave the werkout you're in from Multiplayer: you keep your workout and carry on solo. Its heading now reads In current werkout.
 - Your gym bros are there the moment you open Multiplayer, instead of appearing a beat later, each with their emoji square beside their name.
 - Scanning a friend's code now keeps you on the Multiplayer page, where they show up in your werkout.
+- Scanning one friend's code after another now brings them all into your werkout, instead of moving you from each one to the next.
