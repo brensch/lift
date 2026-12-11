@@ -98,17 +98,15 @@ void main() {
       reason: 'the peer should be listed as a training partner in the UI',
     );
 
-    // Whether a friend may suggest workouts is on their row, no sheet:
-    // one tap turns it on.
-    await s.tap(
-      find.text(copy.suggestions.canSuggest).first,
-      shot: 'A friend may suggest workouts',
-    );
-
-    // Everything else is in their panel, a tap on their row away.
+    // A row is a name, the ask button and the way into their panel,
+    // where everything else is.
     await s.tap(
       find.textContaining('maximiliana').first,
       shot: "A friend's panel",
+    );
+    await s.tap(
+      find.text(copy.suggestions.canSuggest),
+      shot: 'A friend may suggest workouts',
     );
     await s.tap(
       find.text(copy.multiplayer.friendNotify),
