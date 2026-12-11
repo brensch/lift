@@ -937,6 +937,78 @@ mod session_history_tests {
     /// suggestion needs the grant, and one sent lands in the owner's account
     /// to answer, with who it's from.
     #[tokio::test]
+    async fn a_removed_friend_leaves_your_list_until_you_train_again() {
+        let svc = setup().await;
+        let (alice_id, alice_tok) = user(&svc, "alice").await;
+        let (bob_id, bob_tok) = user(&svc, "bob").await;
+        let alice_invite = svc.db.get_invite_token(&alice_id).await.unwrap().unwrap();
+        svc.join_via_invite(authed(
+            &bob_tok,
+            JoinViaInviteRequest {
+                invite_token: alice_invite,
+            },
+        ))
+        .await
+        .unwrap();
+        svc.set_can_suggest(authed(
+            &alice_tok,
+            SetCanSuggestRequest {
+                user_id: bob_id.clone(),
+                allowed: true,
+            },
+        ))
+        .await
+        .unwrap();
+        let friends = |token: &str| {
+            let svc = svc.clone();
+            let token = token.to_string();
+            async move {
+                svc.get_training_partners(authed(&token, GetTrainingPartnersRequest {}))
+                    .await
+                    .unwrap()
+                    .into_inner()
+                    .partners
+                    .into_iter()
+                    .map(|p| (p.user.unwrap().id, p.lets_me_suggest))
+                    .collect::<Vec<_>>()
+            }
+        };
+
+        let yourself = svc
+            .remove_friend(authed(
+                &alice_tok,
+                RemoveFriendRequest {
+                    user_id: alice_id.clone(),
+                },
+            ))
+            .await
+            .unwrap_err();
+        assert_eq!(yourself.code(), tonic::Code::InvalidArgument);
+
+        svc.remove_friend(authed(
+            &alice_tok,
+            RemoveFriendRequest {
+                user_id: bob_id.clone(),
+            },
+        ))
+        .await
+        .unwrap();
+        assert!(
+            friends(&alice_tok).await.is_empty(),
+            "gone from Alice's list"
+        );
+        assert_eq!(
+            friends(&bob_tok).await,
+            [(alice_id.clone(), false)],
+            "Bob still sees Alice, but may no longer suggest to her"
+        );
+
+        // Removed before the session they shared: back on the list.
+        svc.db.remove_friend(&alice_id, &bob_id, 0).await.unwrap();
+        assert_eq!(friends(&alice_tok).await, [(bob_id, false)]);
+    }
+
+    #[tokio::test]
     async fn a_partner_let_in_suggests_a_workout() {
         let svc = setup().await;
         let (alice_id, alice_tok) = user(&svc, "alice").await;

@@ -83,6 +83,28 @@ const SetCanSuggestResponse$json = {
 final $typed_data.Uint8List setCanSuggestResponseDescriptor =
     $convert.base64Decode('ChVTZXRDYW5TdWdnZXN0UmVzcG9uc2U=');
 
+@$core.Deprecated('Use removeFriendRequestDescriptor instead')
+const RemoveFriendRequest$json = {
+  '1': 'RemoveFriendRequest',
+  '2': [
+    {'1': 'user_id', '3': 1, '4': 1, '5': 9, '10': 'userId'},
+  ],
+};
+
+/// Descriptor for `RemoveFriendRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List removeFriendRequestDescriptor =
+    $convert.base64Decode(
+        'ChNSZW1vdmVGcmllbmRSZXF1ZXN0EhcKB3VzZXJfaWQYASABKAlSBnVzZXJJZA==');
+
+@$core.Deprecated('Use removeFriendResponseDescriptor instead')
+const RemoveFriendResponse$json = {
+  '1': 'RemoveFriendResponse',
+};
+
+/// Descriptor for `RemoveFriendResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List removeFriendResponseDescriptor =
+    $convert.base64Decode('ChRSZW1vdmVGcmllbmRSZXNwb25zZQ==');
+
 @$core.Deprecated('Use suggestWorkoutRequestDescriptor instead')
 const SuggestWorkoutRequest$json = {
   '1': 'SuggestWorkoutRequest',

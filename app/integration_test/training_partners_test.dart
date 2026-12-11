@@ -105,6 +105,25 @@ void main() {
       shot: 'A friend may suggest workouts',
     );
 
+    // Everything else is in their panel, a tap on their row away.
+    await s.tap(
+      find.textContaining('maximiliana').first,
+      shot: "A friend's panel",
+    );
+    await s.tap(
+      find.text(copy.multiplayer.friendNotify),
+      shot: 'Told when they start',
+    );
+    await s.tap(
+      find.text(copy.multiplayer.removeFriend),
+      shot: 'Asked before removing',
+    );
+    await s.tap(
+      find.text(copy.multiplayer.removeConfirm),
+      shot: 'Removed from friends',
+    );
+    expect(s.isVisible(longName), isFalse, reason: 'removed from the list');
+
     s.note(
       'Durable training-partner history verified (backend + UI)',
       kind: 'assert',

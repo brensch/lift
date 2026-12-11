@@ -176,6 +176,25 @@ class MultiplayerProvider extends ChangeNotifier {
     }
   }
 
+  /// Take [userId] off your friends: gone from the list at once, and put
+  /// back if the server refuses. Null when done, else why not.
+  Future<String?> removeFriend(String userId) async {
+    final before = _trainingPartners;
+    _trainingPartners = [
+      for (final p in before)
+        if (p.user.id != userId) p,
+    ];
+    notifyListeners();
+    try {
+      await _service.removeFriend(userId);
+      return null;
+    } catch (e) {
+      _trainingPartners = before;
+      notifyListeners();
+      return cleanErrorMessage(e);
+    }
+  }
+
   /// Whether you're told when [partner] starts a workout.
   static bool toldOfStart(TrainingPartner partner) =>
       partner.alerts.contains(FriendAlert.FRIEND_ALERT_STARTED);

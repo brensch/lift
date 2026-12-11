@@ -137,6 +137,16 @@ class MultiplayerServiceClient extends $grpc.Client {
     return $createUnaryCall(_$setFriendAlert, request, options: options);
   }
 
+  /// Take a training partner off the caller's friends: they no longer
+  /// suggest workouts to the caller or set off its alerts, and come back
+  /// only once the two train together again.
+  $grpc.ResponseFuture<$0.RemoveFriendResponse> removeFriend(
+    $0.RemoveFriendRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$removeFriend, request, options: options);
+  }
+
   // method descriptors
 
   static final _$joinViaInvite =
@@ -194,6 +204,11 @@ class MultiplayerServiceClient extends $grpc.Client {
           '/workout.v1.MultiplayerService/SetFriendAlert',
           ($0.SetFriendAlertRequest value) => value.writeToBuffer(),
           $0.SetFriendAlertResponse.fromBuffer);
+  static final _$removeFriend =
+      $grpc.ClientMethod<$0.RemoveFriendRequest, $0.RemoveFriendResponse>(
+          '/workout.v1.MultiplayerService/RemoveFriend',
+          ($0.RemoveFriendRequest value) => value.writeToBuffer(),
+          $0.RemoveFriendResponse.fromBuffer);
 }
 
 @$pb.GrpcServiceName('workout.v1.MultiplayerService')
@@ -300,6 +315,15 @@ abstract class MultiplayerServiceBase extends $grpc.Service {
         ($core.List<$core.int> value) =>
             $0.SetFriendAlertRequest.fromBuffer(value),
         ($0.SetFriendAlertResponse value) => value.writeToBuffer()));
+    $addMethod(
+        $grpc.ServiceMethod<$0.RemoveFriendRequest, $0.RemoveFriendResponse>(
+            'RemoveFriend',
+            removeFriend_Pre,
+            false,
+            false,
+            ($core.List<$core.int> value) =>
+                $0.RemoveFriendRequest.fromBuffer(value),
+            ($0.RemoveFriendResponse value) => value.writeToBuffer()));
   }
 
   $async.Future<$0.JoinViaInviteResponse> joinViaInvite_Pre(
@@ -400,4 +424,13 @@ abstract class MultiplayerServiceBase extends $grpc.Service {
 
   $async.Future<$0.SetFriendAlertResponse> setFriendAlert(
       $grpc.ServiceCall call, $0.SetFriendAlertRequest request);
+
+  $async.Future<$0.RemoveFriendResponse> removeFriend_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.RemoveFriendRequest> $request) async {
+    return removeFriend($call, await $request);
+  }
+
+  $async.Future<$0.RemoveFriendResponse> removeFriend(
+      $grpc.ServiceCall call, $0.RemoveFriendRequest request);
 }

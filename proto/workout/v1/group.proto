@@ -54,6 +54,11 @@ service MultiplayerService {
   // notification on the caller's phones. Only someone the caller has
   // trained with.
   rpc SetFriendAlert(SetFriendAlertRequest) returns (SetFriendAlertResponse);
+
+  // Take a training partner off the caller's friends: they no longer
+  // suggest workouts to the caller or set off its alerts, and come back
+  // only once the two train together again.
+  rpc RemoveFriend(RemoveFriendRequest) returns (RemoveFriendResponse);
 }
 
 // What a person can be told of a friend.
@@ -75,6 +80,11 @@ message SetCanSuggestRequest {
   bool allowed = 2;
 }
 message SetCanSuggestResponse {}
+
+message RemoveFriendRequest {
+  string user_id = 1;
+}
+message RemoveFriendResponse {}
 
 message SuggestWorkoutRequest {
   string user_id = 1;

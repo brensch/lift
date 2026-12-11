@@ -388,6 +388,7 @@ impl ServerDb {
 
     /// Everyone the user has shared a session with: (partner_id, sessions
     /// together, when they last started one together). Most recent first.
+    /// Not those they removed, until the two start a session together again.
     pub async fn list_training_partners(&self, user_id: &str) -> DbResult<Vec<(String, i64, i64)>> {
         let rows = sqlx::query(
             "SELECT m2.user_id AS partner_id,
@@ -396,8 +397,12 @@ impl ServerDb {
              FROM session_members m1
              JOIN session_members m2
                ON m2.session_id = m1.session_id AND m2.user_id != m1.user_id
+             LEFT JOIN removed_friends r
+               ON r.user_id = m1.user_id AND r.friend_id = m2.user_id
              WHERE m1.user_id = ?
              GROUP BY m2.user_id
+             HAVING MAX(r.removed_at_ms) IS NULL
+                 OR MAX(m1.joined_at_ms) > MAX(r.removed_at_ms)
              ORDER BY last_trained_at_ms DESC",
         )
         .bind(user_id)
@@ -415,7 +420,34 @@ impl ServerDb {
             .collect())
     }
 
-    /// Whether two users have ever shared a session (used to gate partner re-pair).
+    /// `user` removes `friend` from their friends, at `at_ms`: off the list
+    /// until they train together again, and no longer let to suggest
+    /// workouts or followed with alerts.
+    pub async fn remove_friend(&self, user: &str, friend: &str, at_ms: i64) -> DbResult<()> {
+        let mut tx = self.write_pool.begin().await?;
+        sqlx::query(
+            "INSERT INTO removed_friends (user_id, friend_id, removed_at_ms) VALUES (?, ?, ?)
+             ON CONFLICT (user_id, friend_id) DO UPDATE SET removed_at_ms = excluded.removed_at_ms",
+        )
+        .bind(user)
+        .bind(friend)
+        .bind(at_ms)
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query("DELETE FROM program_editors WHERE user_id = ? AND editor_id = ?")
+            .bind(user)
+            .bind(friend)
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query("DELETE FROM friend_alerts WHERE user_id = ? AND friend_id = ?")
+            .bind(user)
+            .bind(friend)
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+        Ok(())
+    }
+
     /// Let `editor` suggest changes to `owner`'s program, or stop them.
     pub async fn set_can_suggest(&self, owner: &str, editor: &str, allowed: bool) -> DbResult<()> {
         if allowed {
@@ -478,6 +510,7 @@ impl ServerDb {
         Ok(a.session_id == b.session_id)
     }
 
+    /// Whether two users have ever shared a session (used to gate partner re-pair).
     pub async fn have_trained_together(&self, a: &str, b: &str) -> DbResult<bool> {
         let together: bool = sqlx::query_scalar(
             "SELECT COUNT(*) > 0 FROM session_members m1
