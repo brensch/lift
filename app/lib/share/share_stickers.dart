@@ -519,8 +519,15 @@ int _wobbleSeed = 0;
 void newShareWobble() => _wobbleSeed = math.Random().nextInt(1 << 31);
 
 /// [card] tells the cards apart: each wobbles its own way.
-Widget _wobbly(TextStyle style, {required int card}) =>
-    StillWordmark(style: style, seed: _wobbleSeed + card * 7919, amount: 0.5);
+Widget _wobbly(TextStyle style, {required int card}) => StillWordmark(
+  style: style,
+  seed: _wobbleSeed + card * 7919,
+  // Hardly apart or out of line, so they stay evenly spaced; a little
+  // more tilted than the app's, jumbled.
+  across: 0.2,
+  up: 0.5,
+  tilt: 1.6,
+);
 
 Widget _wordmark(ThemeSpec t, _Ink i) => _wobbly(
   t.wordmark(
