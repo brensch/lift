@@ -478,8 +478,9 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
     final waiting = asking || pending;
     return Tooltip(
       message: pending ? copy.multiplayer.pending : copy.multiplayer.ask,
+      // Just the icon: no disc behind it.
       child: Material(
-        color: waiting ? t.hairline : t.primary.withValues(alpha: 0.14),
+        type: MaterialType.transparency,
         shape: const CircleBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
