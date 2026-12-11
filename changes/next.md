@@ -33,3 +33,4 @@
 - Suggestions on Home sit in their own section, one line each: who it's from, with their square, and what it is.
 - On Home's workout, a long lift name gets room up to its own numbers and never cuts off, and the weights line up.
 - Every lift now has its moving guide, and the guides take a third of the space they did.
+- The hip abduction guide now swings the whole leg out, feet and all, as the machine does.

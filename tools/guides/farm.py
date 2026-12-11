@@ -67,8 +67,9 @@ def gif(key: str, src: str) -> None:
         k = i * (n - 1) // 7
         sheet.paste(frames[k].resize((w // s, h // s)), ((i % 4) * w // s, (i // 4) * h // s))
     sheet.save(d / "sheet.jpg", quality=85)
+    # Not isolated (-I): key_gif.py imports encode.py beside it.
     subprocess.run(
-        [sys.executable, "-I", str(HERE / "key_gif.py"), src, str(d / "guide.webp")],
+        [sys.executable, str(HERE / "key_gif.py"), src, str(d / "guide.webp")],
         check=True,
     )
     m = meta(key)
