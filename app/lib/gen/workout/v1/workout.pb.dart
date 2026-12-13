@@ -684,6 +684,7 @@ class ProposedSet extends $pb.GeneratedMessage {
     OnMiss? onMiss,
     $core.String? missFrom,
     $core.double? weightBeforeMiss,
+    $core.bool? restFixed,
   }) {
     final result = create();
     if (id != null) result.id = id;
@@ -709,6 +710,7 @@ class ProposedSet extends $pb.GeneratedMessage {
     if (onMiss != null) result.onMiss = onMiss;
     if (missFrom != null) result.missFrom = missFrom;
     if (weightBeforeMiss != null) result.weightBeforeMiss = weightBeforeMiss;
+    if (restFixed != null) result.restFixed = restFixed;
     return result;
   }
 
@@ -752,6 +754,7 @@ class ProposedSet extends $pb.GeneratedMessage {
     ..aOS(28, _omitFieldNames ? '' : 'missFrom')
     ..aD(29, _omitFieldNames ? '' : 'weightBeforeMiss',
         fieldType: $pb.PbFieldType.OF)
+    ..aOB(30, _omitFieldNames ? '' : 'restFixed')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1006,6 +1009,17 @@ class ProposedSet extends $pb.GeneratedMessage {
   $core.bool hasWeightBeforeMiss() => $_has(22);
   @$pb.TagNumber(29)
   void clearWeightBeforeMiss() => $_clearField(29);
+
+  /// Its rest was set by hand during the workout (PlanSetsRequest): it rests
+  /// rest_seconds even as its lift's last set.
+  @$pb.TagNumber(30)
+  $core.bool get restFixed => $_getBF(23);
+  @$pb.TagNumber(30)
+  set restFixed($core.bool value) => $_setBool(23, value);
+  @$pb.TagNumber(30)
+  $core.bool hasRestFixed() => $_has(23);
+  @$pb.TagNumber(30)
+  void clearRestFixed() => $_clearField(30);
 }
 
 class CompletedSet extends $pb.GeneratedMessage {
@@ -4000,6 +4014,361 @@ class ReorderExercisesRequest extends $pb.GeneratedMessage {
 
 /// Skip the exercise's undone warmups: they're marked skipped, never
 /// removed, and doing one later still records it.
+/// Undone sets changed one by one during a workout; what a change leaves
+/// out stays. A rest given for a set already done is the rest after it:
+/// the rest running now, if it is the last done.
+class PlanSetsRequest extends $pb.GeneratedMessage {
+  factory PlanSetsRequest({
+    $core.String? workoutId,
+    $core.Iterable<SetPlan>? sets,
+  }) {
+    final result = create();
+    if (workoutId != null) result.workoutId = workoutId;
+    if (sets != null) result.sets.addAll(sets);
+    return result;
+  }
+
+  PlanSetsRequest._();
+
+  factory PlanSetsRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory PlanSetsRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'PlanSetsRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'workoutId')
+    ..pPM<SetPlan>(2, _omitFieldNames ? '' : 'sets', subBuilder: SetPlan.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PlanSetsRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  PlanSetsRequest copyWith(void Function(PlanSetsRequest) updates) =>
+      super.copyWith((message) => updates(message as PlanSetsRequest))
+          as PlanSetsRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static PlanSetsRequest create() => PlanSetsRequest._();
+  @$core.override
+  PlanSetsRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static PlanSetsRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<PlanSetsRequest>(create);
+  static PlanSetsRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get workoutId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set workoutId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasWorkoutId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearWorkoutId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $pb.PbList<SetPlan> get sets => $_getList(1);
+}
+
+class SetPlan extends $pb.GeneratedMessage {
+  factory SetPlan({
+    $core.String? proposedSetId,
+    $core.double? targetWeight,
+    $core.int? targetReps,
+    $core.int? restSeconds,
+    $core.bool? amrap,
+    $core.int? targetRir,
+    $core.String? tempo,
+    $core.bool? skipped,
+    $core.bool? cancelled,
+  }) {
+    final result = create();
+    if (proposedSetId != null) result.proposedSetId = proposedSetId;
+    if (targetWeight != null) result.targetWeight = targetWeight;
+    if (targetReps != null) result.targetReps = targetReps;
+    if (restSeconds != null) result.restSeconds = restSeconds;
+    if (amrap != null) result.amrap = amrap;
+    if (targetRir != null) result.targetRir = targetRir;
+    if (tempo != null) result.tempo = tempo;
+    if (skipped != null) result.skipped = skipped;
+    if (cancelled != null) result.cancelled = cancelled;
+    return result;
+  }
+
+  SetPlan._();
+
+  factory SetPlan.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory SetPlan.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SetPlan',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'proposedSetId')
+    ..aD(2, _omitFieldNames ? '' : 'targetWeight',
+        fieldType: $pb.PbFieldType.OF)
+    ..aI(3, _omitFieldNames ? '' : 'targetReps')
+    ..aI(4, _omitFieldNames ? '' : 'restSeconds')
+    ..aOB(5, _omitFieldNames ? '' : 'amrap')
+    ..aI(6, _omitFieldNames ? '' : 'targetRir')
+    ..aOS(7, _omitFieldNames ? '' : 'tempo')
+    ..aOB(8, _omitFieldNames ? '' : 'skipped')
+    ..aOB(9, _omitFieldNames ? '' : 'cancelled')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SetPlan clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SetPlan copyWith(void Function(SetPlan) updates) =>
+      super.copyWith((message) => updates(message as SetPlan)) as SetPlan;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static SetPlan create() => SetPlan._();
+  @$core.override
+  SetPlan createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static SetPlan getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<SetPlan>(create);
+  static SetPlan? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get proposedSetId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set proposedSetId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasProposedSetId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearProposedSetId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.double get targetWeight => $_getN(1);
+  @$pb.TagNumber(2)
+  set targetWeight($core.double value) => $_setFloat(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasTargetWeight() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearTargetWeight() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.int get targetReps => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set targetReps($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasTargetReps() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearTargetReps() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.int get restSeconds => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set restSeconds($core.int value) => $_setSignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasRestSeconds() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearRestSeconds() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.bool get amrap => $_getBF(4);
+  @$pb.TagNumber(5)
+  set amrap($core.bool value) => $_setBool(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasAmrap() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearAmrap() => $_clearField(5);
+
+  /// Reps left in the tank to aim for; a negative one clears it.
+  @$pb.TagNumber(6)
+  $core.int get targetRir => $_getIZ(5);
+  @$pb.TagNumber(6)
+  set targetRir($core.int value) => $_setSignedInt32(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasTargetRir() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearTargetRir() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.String get tempo => $_getSZ(6);
+  @$pb.TagNumber(7)
+  set tempo($core.String value) => $_setString(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasTempo() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearTempo() => $_clearField(7);
+
+  /// A warmup skipped, or put back.
+  @$pb.TagNumber(8)
+  $core.bool get skipped => $_getBF(7);
+  @$pb.TagNumber(8)
+  set skipped($core.bool value) => $_setBool(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasSkipped() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearSkipped() => $_clearField(8);
+
+  /// Taken out of the workout (a set not done only).
+  @$pb.TagNumber(9)
+  $core.bool get cancelled => $_getBF(8);
+  @$pb.TagNumber(9)
+  set cancelled($core.bool value) => $_setBool(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasCancelled() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearCancelled() => $_clearField(9);
+}
+
+/// Lifts made one group (a superset, or a circuit of three or more): their
+/// undone sets alternate, round by round. Each lift's round ends on the
+/// program's transition rest, the last lift's on rest_seconds (0: its own).
+class GroupExercisesRequest extends $pb.GeneratedMessage {
+  factory GroupExercisesRequest({
+    $core.String? workoutId,
+    $core.Iterable<$core.String>? exercises,
+    $core.int? restSeconds,
+  }) {
+    final result = create();
+    if (workoutId != null) result.workoutId = workoutId;
+    if (exercises != null) result.exercises.addAll(exercises);
+    if (restSeconds != null) result.restSeconds = restSeconds;
+    return result;
+  }
+
+  GroupExercisesRequest._();
+
+  factory GroupExercisesRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GroupExercisesRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GroupExercisesRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'workoutId')
+    ..pPS(2, _omitFieldNames ? '' : 'exercises')
+    ..aI(3, _omitFieldNames ? '' : 'restSeconds')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GroupExercisesRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GroupExercisesRequest copyWith(
+          void Function(GroupExercisesRequest) updates) =>
+      super.copyWith((message) => updates(message as GroupExercisesRequest))
+          as GroupExercisesRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GroupExercisesRequest create() => GroupExercisesRequest._();
+  @$core.override
+  GroupExercisesRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GroupExercisesRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GroupExercisesRequest>(create);
+  static GroupExercisesRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get workoutId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set workoutId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasWorkoutId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearWorkoutId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $pb.PbList<$core.String> get exercises => $_getList(1);
+
+  @$pb.TagNumber(3)
+  $core.int get restSeconds => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set restSeconds($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasRestSeconds() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearRestSeconds() => $_clearField(3);
+}
+
+/// Lifts taken out of their groups: their undone sets go back to one lift
+/// after another, each round's rest the lift's own again.
+class UngroupExercisesRequest extends $pb.GeneratedMessage {
+  factory UngroupExercisesRequest({
+    $core.String? workoutId,
+    $core.Iterable<$core.String>? exercises,
+  }) {
+    final result = create();
+    if (workoutId != null) result.workoutId = workoutId;
+    if (exercises != null) result.exercises.addAll(exercises);
+    return result;
+  }
+
+  UngroupExercisesRequest._();
+
+  factory UngroupExercisesRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory UngroupExercisesRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'UngroupExercisesRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'workoutId')
+    ..pPS(2, _omitFieldNames ? '' : 'exercises')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UngroupExercisesRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UngroupExercisesRequest copyWith(
+          void Function(UngroupExercisesRequest) updates) =>
+      super.copyWith((message) => updates(message as UngroupExercisesRequest))
+          as UngroupExercisesRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static UngroupExercisesRequest create() => UngroupExercisesRequest._();
+  @$core.override
+  UngroupExercisesRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static UngroupExercisesRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<UngroupExercisesRequest>(create);
+  static UngroupExercisesRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get workoutId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set workoutId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasWorkoutId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearWorkoutId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $pb.PbList<$core.String> get exercises => $_getList(1);
+}
+
 class SkipWarmupsRequest extends $pb.GeneratedMessage {
   factory SkipWarmupsRequest({
     $core.String? workoutId,
@@ -9752,6 +10121,9 @@ enum WorkoutMutation_Mutation {
   answerRung,
   answerEffort,
   writeNote,
+  planSets,
+  groupExercises,
+  ungroupExercises,
   notSet
 }
 
@@ -9771,6 +10143,9 @@ class WorkoutMutation extends $pb.GeneratedMessage {
     AnswerRungRequest? answerRung,
     AnswerEffortRequest? answerEffort,
     WriteWorkoutNoteRequest? writeNote,
+    PlanSetsRequest? planSets,
+    GroupExercisesRequest? groupExercises,
+    UngroupExercisesRequest? ungroupExercises,
   }) {
     final result = create();
     if (completeSet != null) result.completeSet = completeSet;
@@ -9789,6 +10164,9 @@ class WorkoutMutation extends $pb.GeneratedMessage {
     if (answerRung != null) result.answerRung = answerRung;
     if (answerEffort != null) result.answerEffort = answerEffort;
     if (writeNote != null) result.writeNote = writeNote;
+    if (planSets != null) result.planSets = planSets;
+    if (groupExercises != null) result.groupExercises = groupExercises;
+    if (ungroupExercises != null) result.ungroupExercises = ungroupExercises;
     return result;
   }
 
@@ -9817,13 +10195,17 @@ class WorkoutMutation extends $pb.GeneratedMessage {
     27: WorkoutMutation_Mutation.answerRung,
     28: WorkoutMutation_Mutation.answerEffort,
     29: WorkoutMutation_Mutation.writeNote,
+    30: WorkoutMutation_Mutation.planSets,
+    31: WorkoutMutation_Mutation.groupExercises,
+    32: WorkoutMutation_Mutation.ungroupExercises,
     0: WorkoutMutation_Mutation.notSet
   };
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'WorkoutMutation',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
-    ..oo(0, [11, 13, 14, 17, 18, 19, 20, 23, 24, 25, 26, 27, 28, 29])
+    ..oo(
+        0, [11, 13, 14, 17, 18, 19, 20, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32])
     ..aOM<CompleteSetRequest>(11, _omitFieldNames ? '' : 'completeSet',
         subBuilder: CompleteSetRequest.create)
     ..aOM<DeleteCompletedSetRequest>(
@@ -9856,6 +10238,13 @@ class WorkoutMutation extends $pb.GeneratedMessage {
         subBuilder: AnswerEffortRequest.create)
     ..aOM<WriteWorkoutNoteRequest>(29, _omitFieldNames ? '' : 'writeNote',
         subBuilder: WriteWorkoutNoteRequest.create)
+    ..aOM<PlanSetsRequest>(30, _omitFieldNames ? '' : 'planSets',
+        subBuilder: PlanSetsRequest.create)
+    ..aOM<GroupExercisesRequest>(31, _omitFieldNames ? '' : 'groupExercises',
+        subBuilder: GroupExercisesRequest.create)
+    ..aOM<UngroupExercisesRequest>(
+        32, _omitFieldNames ? '' : 'ungroupExercises',
+        subBuilder: UngroupExercisesRequest.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -9891,6 +10280,9 @@ class WorkoutMutation extends $pb.GeneratedMessage {
   @$pb.TagNumber(27)
   @$pb.TagNumber(28)
   @$pb.TagNumber(29)
+  @$pb.TagNumber(30)
+  @$pb.TagNumber(31)
+  @$pb.TagNumber(32)
   WorkoutMutation_Mutation whichMutation() =>
       _WorkoutMutation_MutationByTag[$_whichOneof(0)]!;
   @$pb.TagNumber(11)
@@ -9907,6 +10299,9 @@ class WorkoutMutation extends $pb.GeneratedMessage {
   @$pb.TagNumber(27)
   @$pb.TagNumber(28)
   @$pb.TagNumber(29)
+  @$pb.TagNumber(30)
+  @$pb.TagNumber(31)
+  @$pb.TagNumber(32)
   void clearMutation() => $_clearField($_whichOneof(0));
 
   @$pb.TagNumber(11)
@@ -10064,6 +10459,39 @@ class WorkoutMutation extends $pb.GeneratedMessage {
   void clearWriteNote() => $_clearField(29);
   @$pb.TagNumber(29)
   WriteWorkoutNoteRequest ensureWriteNote() => $_ensure(13);
+
+  @$pb.TagNumber(30)
+  PlanSetsRequest get planSets => $_getN(14);
+  @$pb.TagNumber(30)
+  set planSets(PlanSetsRequest value) => $_setField(30, value);
+  @$pb.TagNumber(30)
+  $core.bool hasPlanSets() => $_has(14);
+  @$pb.TagNumber(30)
+  void clearPlanSets() => $_clearField(30);
+  @$pb.TagNumber(30)
+  PlanSetsRequest ensurePlanSets() => $_ensure(14);
+
+  @$pb.TagNumber(31)
+  GroupExercisesRequest get groupExercises => $_getN(15);
+  @$pb.TagNumber(31)
+  set groupExercises(GroupExercisesRequest value) => $_setField(31, value);
+  @$pb.TagNumber(31)
+  $core.bool hasGroupExercises() => $_has(15);
+  @$pb.TagNumber(31)
+  void clearGroupExercises() => $_clearField(31);
+  @$pb.TagNumber(31)
+  GroupExercisesRequest ensureGroupExercises() => $_ensure(15);
+
+  @$pb.TagNumber(32)
+  UngroupExercisesRequest get ungroupExercises => $_getN(16);
+  @$pb.TagNumber(32)
+  set ungroupExercises(UngroupExercisesRequest value) => $_setField(32, value);
+  @$pb.TagNumber(32)
+  $core.bool hasUngroupExercises() => $_has(16);
+  @$pb.TagNumber(32)
+  void clearUngroupExercises() => $_clearField(32);
+  @$pb.TagNumber(32)
+  UngroupExercisesRequest ensureUngroupExercises() => $_ensure(16);
 }
 
 class AppendWorkoutMutationsRequest extends $pb.GeneratedMessage {

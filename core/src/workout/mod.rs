@@ -1,6 +1,7 @@
 pub use crate::events::{
-    EffortAnswered, ExerciseAdjusted, ExerciseRemoved, ExercisesReordered, RungAnswered,
-    SetCompleted, SetEdited, SetStarted, SetUndone, WarmupsSkipped,
+    EffortAnswered, ExerciseAdjusted, ExerciseRemoved, ExercisesGrouped, ExercisesReordered,
+    ExercisesUngrouped, RungAnswered, SetCompleted, SetEdited, SetPlanned, SetStarted, SetUndone,
+    SetsPlanned, WarmupsSkipped,
 };
 use crate::history::WorkoutRecord;
 pub use crate::pb::{
@@ -11,8 +12,8 @@ mod planning;
 mod reducer;
 
 pub use planning::{
-    apply_add_exercises, apply_adjust_exercise_weight, apply_remove_exercise,
-    apply_reorder_exercises,
+    apply_add_exercises, apply_adjust_exercise_weight, apply_group_exercises, apply_plan_sets,
+    apply_remove_exercise, apply_reorder_exercises, apply_ungroup_exercises,
 };
 pub use reducer::{
     apply_answer_effort_to_active, apply_answer_rung_to_active, apply_complete_set_to_active,

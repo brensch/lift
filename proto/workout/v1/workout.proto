@@ -135,6 +135,9 @@ message ProposedSet {
   // before; a set put back to every rep restores it.
   string miss_from = 28;
   float weight_before_miss = 29;
+  // Its rest was set by hand during the workout (PlanSetsRequest): it rests
+  // rest_seconds even as its lift's last set.
+  bool rest_fixed = 30;
 }
 
 message CompletedSet {
@@ -638,6 +641,45 @@ message ReorderExercisesRequest {
 
 // Skip the exercise's undone warmups: they're marked skipped, never
 // removed, and doing one later still records it.
+// Undone sets changed one by one during a workout; what a change leaves
+// out stays. A rest given for a set already done is the rest after it:
+// the rest running now, if it is the last done.
+message PlanSetsRequest {
+  string workout_id = 1;
+  repeated SetPlan sets = 2;
+}
+
+message SetPlan {
+  string proposed_set_id = 1;
+  optional float target_weight = 2; // lb
+  optional int32 target_reps = 3;
+  optional int32 rest_seconds = 4;
+  optional bool amrap = 5;
+  // Reps left in the tank to aim for; a negative one clears it.
+  optional int32 target_rir = 6;
+  optional string tempo = 7;
+  // A warmup skipped, or put back.
+  optional bool skipped = 8;
+  // Taken out of the workout (a set not done only).
+  optional bool cancelled = 9;
+}
+
+// Lifts made one group (a superset, or a circuit of three or more): their
+// undone sets alternate, round by round. Each lift's round ends on the
+// program's transition rest, the last lift's on rest_seconds (0: its own).
+message GroupExercisesRequest {
+  string workout_id = 1;
+  repeated string exercises = 2;
+  int32 rest_seconds = 3;
+}
+
+// Lifts taken out of their groups: their undone sets go back to one lift
+// after another, each round's rest the lift's own again.
+message UngroupExercisesRequest {
+  string workout_id = 1;
+  repeated string exercises = 2;
+}
+
 message SkipWarmupsRequest {
   string workout_id = 1;
   string exercise = 4;
@@ -1268,6 +1310,9 @@ message WorkoutMutation {
     AnswerRungRequest answer_rung = 27;
     AnswerEffortRequest answer_effort = 28;
     WriteWorkoutNoteRequest write_note = 29;
+    PlanSetsRequest plan_sets = 30;
+    GroupExercisesRequest group_exercises = 31;
+    UngroupExercisesRequest ungroup_exercises = 32;
   }
 }
 

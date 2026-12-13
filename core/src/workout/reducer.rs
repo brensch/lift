@@ -433,7 +433,7 @@ fn apply_on_miss(workout_ref: &mut WorkoutRecord, set_id: &str, unit: AppWeightU
 /// always rests its own — the ramp continues after it, so it is never
 /// final.
 fn rest_seconds_after(program: &Program, proposed: &ProposedSet, is_final: bool) -> i64 {
-    if is_final && !proposed.calibration {
+    if is_final && !proposed.calibration && !proposed.rest_fixed {
         return program.end_of_exercise_rest_seconds;
     }
     proposed.rest_seconds as i64

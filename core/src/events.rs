@@ -137,6 +137,9 @@ impl Event {
             Fact::ExercisesAdded(added) => sane(&added.decisions),
             // Each set asked for past those there is made one at a time.
             Fact::ExerciseAdjusted(adjusted) => adjusted.sets <= 100,
+            Fact::SetsPlanned(planned) => planned.sets.len() <= 1000,
+            Fact::ExercisesGrouped(grouped) => grouped.exercises.len() <= 100,
+            Fact::ExercisesUngrouped(ungrouped) => ungrouped.exercises.len() <= 100,
             // A program is folded on every device: it must be one the core
             // would set.
             Fact::ProgramSet(set) => crate::program::check(&set.program).iter().all(|p| !p.error),
@@ -190,6 +193,9 @@ pub enum Fact {
     BodyMeasureEdited(BodyMeasureEdited),
     BodyMeasureRemoved(BodyMeasureRemoved),
     BodyMeasured(BodyMeasured),
+    SetsPlanned(SetsPlanned),
+    ExercisesGrouped(ExercisesGrouped),
+    ExercisesUngrouped(ExercisesUngrouped),
     /// Of a kind this version doesn't know: kept, folded as nothing.
     #[serde(skip)]
     Unknown(UnknownFact),
@@ -229,6 +235,9 @@ impl Fact {
         "BodyMeasureEdited",
         "BodyMeasureRemoved",
         "BodyMeasured",
+        "SetsPlanned",
+        "ExercisesGrouped",
+        "ExercisesUngrouped",
     ];
 
     /// The fact's name: its key in the event's JSON.
@@ -265,6 +274,9 @@ impl Fact {
             Fact::BodyMeasureEdited(_) => "BodyMeasureEdited",
             Fact::BodyMeasureRemoved(_) => "BodyMeasureRemoved",
             Fact::BodyMeasured(_) => "BodyMeasured",
+            Fact::SetsPlanned(_) => "SetsPlanned",
+            Fact::ExercisesGrouped(_) => "ExercisesGrouped",
+            Fact::ExercisesUngrouped(_) => "ExercisesUngrouped",
             Fact::Unknown(unknown) => &unknown.name,
         }
     }
@@ -289,6 +301,9 @@ impl Fact {
             Fact::WorkoutDiscarded(f) => &f.workout_id,
             Fact::WorkoutEndMoved(f) => &f.workout_id,
             Fact::WorkoutNoted(f) => &f.workout_id,
+            Fact::SetsPlanned(f) => &f.workout_id,
+            Fact::ExercisesGrouped(f) => &f.workout_id,
+            Fact::ExercisesUngrouped(f) => &f.workout_id,
             _ => return None,
         })
     }
@@ -458,6 +473,67 @@ pub struct ExerciseRemoved {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct ExercisesReordered {
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub workout_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub exercises: Vec<String>,
+}
+
+/// Undone sets of a workout under way changed one by one: what a change
+/// leaves out stays. A rest given for a done set is the rest after it.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(default)]
+pub struct SetsPlanned {
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub workout_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub sets: Vec<SetPlanned>,
+}
+
+/// One set's changes, by the proposed set's id.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(default)]
+pub struct SetPlanned {
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub proposed_set_id: String,
+    /// Pounds.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target_weight: Option<f32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target_reps: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rest_seconds: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub amrap: Option<bool>,
+    /// A negative one clears the effort target.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target_rir: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tempo: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub skipped: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cancelled: Option<bool>,
+}
+
+/// Lifts of a workout under way made one group (superset, circuit): their
+/// undone sets alternate. `rest_seconds` ends the last lift's round (0:
+/// its own rest); the others' end on the program's transition rest.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(default)]
+pub struct ExercisesGrouped {
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub workout_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub exercises: Vec<String>,
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub rest_seconds: i32,
+}
+
+/// Lifts of a workout under way taken out of their groups.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(default)]
+pub struct ExercisesUngrouped {
     #[serde(skip_serializing_if = "crate::is_default")]
     pub workout_id: String,
     #[serde(skip_serializing_if = "crate::is_default")]

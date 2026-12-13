@@ -1315,6 +1315,33 @@ fn workout_fact(mutation: workout_mutation::Mutation, now_ms: i64) -> Fact {
             workout_id: r.workout_id,
             exercises: r.exercises,
         }),
+        M::PlanSets(r) => Fact::SetsPlanned(SetsPlanned {
+            workout_id: r.workout_id,
+            sets: r
+                .sets
+                .into_iter()
+                .map(|p| SetPlanned {
+                    proposed_set_id: p.proposed_set_id,
+                    target_weight: p.target_weight,
+                    target_reps: p.target_reps,
+                    rest_seconds: p.rest_seconds,
+                    amrap: p.amrap,
+                    target_rir: p.target_rir,
+                    tempo: p.tempo,
+                    skipped: p.skipped,
+                    cancelled: p.cancelled,
+                })
+                .collect(),
+        }),
+        M::GroupExercises(r) => Fact::ExercisesGrouped(ExercisesGrouped {
+            workout_id: r.workout_id,
+            exercises: r.exercises,
+            rest_seconds: r.rest_seconds,
+        }),
+        M::UngroupExercises(r) => Fact::ExercisesUngrouped(ExercisesUngrouped {
+            workout_id: r.workout_id,
+            exercises: r.exercises,
+        }),
         M::SetSession(r) => Fact::SessionSet(SessionSet {
             workout_id: r.workout_id,
             session_id: r.session_id,
