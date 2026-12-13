@@ -15,6 +15,7 @@ import '../../logic/exercises.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/common/weight_selector.dart';
+import '../../widgets/dialogs/set_edit_sheet.dart';
 import 'section_workout.dart';
 import 'set_circle.dart';
 import '../../logic/clock.dart';
@@ -65,10 +66,8 @@ class LiveSetCircle extends StatelessWidget {
       nextColor: nextColor,
       small: set.warmup,
       onTap: onTap,
-      // As many as you can taps up; a long press takes one back off.
-      onLongPress: wp != null && done != null && set.amrap
-          ? () => wp.tapDoneSet(done.id)
-          : null,
+      // A long press opens the set's sheet: everything about it.
+      onLongPress: wp == null ? null : () => editSet(context, wp, set),
     );
   }
 

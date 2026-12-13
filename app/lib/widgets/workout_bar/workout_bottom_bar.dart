@@ -16,6 +16,7 @@ import 'quick_question.dart';
 
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/group.pb.dart';
+import '../../gen/workout/v1/workout.pb.dart' show WorkoutState;
 import '../../logic/session_state.dart';
 import '../../logic/user_profile.dart';
 import '../../providers/auth_provider.dart';
@@ -34,6 +35,7 @@ import '../../logic/motivation.dart';
 import '../../screens/workout/save_workout_page.dart';
 import '../dialogs/motivation_dialog.dart';
 import '../dialogs/participant_workout_modal.dart';
+import '../dialogs/set_edit_sheet.dart';
 import '../dialogs/weight_adjust_sheet.dart';
 import '../participant_ticker.dart';
 import '../seconds_builder.dart';
@@ -549,6 +551,12 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                             onEdit: ended || editBlock == null
                                 ? null
                                 : () => editExercise(context, wp, editBlock),
+                            onBandTap:
+                                ended ||
+                                    snapshot?.state !=
+                                        WorkoutState.WORKOUT_STATE_RESTING
+                                ? null
+                                : () => editRestNow(context, wp),
                             // Not while a set is still held in the banner: the
                             // first-time card waits until that set is behind you.
                             firstTime:

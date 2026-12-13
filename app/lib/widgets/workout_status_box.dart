@@ -63,6 +63,9 @@ class StatusBox extends StatelessWidget {
   /// Opens the exercise's edit sheet: a pencil left of the weight.
   final VoidCallback? onEdit;
 
+  /// A tap on the band: yours, while resting, opens the rest's sheet.
+  final VoidCallback? onBandTap;
+
   /// Yours, after a set that asks how it went: it takes the weight and
   /// reps' row until it's answered or the next set is done.
   final Widget? question;
@@ -80,6 +83,7 @@ class StatusBox extends StatelessWidget {
     this.circle,
     this.firstTime = false,
     this.onEdit,
+    this.onBandTap,
     this.question,
   });
 
@@ -91,10 +95,14 @@ class StatusBox extends StatelessWidget {
     final bandHeight = compact ? 38.0 : 56.0;
     // Its own layer: through a rest its colour drains every frame, and
     // that repaints the band, not the screen around it.
-    final band = RepaintBoundary(
-      child: SecondsBuilder(
-        origins: clockOrigins,
-        builder: (context, nowMs) => _band(context, status(nowMs), bandHeight),
+    final band = GestureDetector(
+      onTap: onBandTap,
+      child: RepaintBoundary(
+        child: SecondsBuilder(
+          origins: clockOrigins,
+          builder: (context, nowMs) =>
+              _band(context, status(nowMs), bandHeight),
+        ),
       ),
     );
 

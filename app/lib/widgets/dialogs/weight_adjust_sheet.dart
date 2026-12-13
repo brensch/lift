@@ -1,5 +1,7 @@
-/// The edit sheet for an exercise mid-workout: its weight, reps and how many
-/// sets for the rest of this workout, or remove it. Warmups regenerate for the new
+/// The edit sheet for an exercise mid-workout: its weight, reps, how many
+/// sets and the rest between them for the rest of this workout (the rest
+/// for every lift, with its switch), a superset with other lifts or out of
+/// one, or remove it. Warmups regenerate for the new
 /// weight automatically. The change is recorded in the workout's weight
 /// log; the next plan reads what was lifted.
 library;
@@ -21,6 +23,9 @@ import '../../theme/app_theme.dart';
 import '../common/flat.dart';
 import '../common/weight_selector.dart';
 import 'confirm_dialog.dart';
+import 'sheet_stepper.dart';
+import 'superset_picker.dart';
+import '../../logic/session_state.dart' show formatRestClock;
 import 'workout_sheet.dart';
 import '../../theme/theme_spec.dart';
 import '../../theme/app_icons.dart';
@@ -82,6 +87,11 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
   /// are no working sets to count yet.
   late int _sets;
   late final int _startSets;
+
+  /// The rest after its sets still to do, and whether every lift takes it.
+  late int _rest;
+  late final int _startRest;
+  bool _everyLift = false;
   late final int _doneSets;
   bool _isSaving = false;
 
@@ -138,6 +148,14 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
     _sets = working.length;
     _startSets = _sets;
     _doneSets = working.where((s) => wp.isSetDone(s.id)).length;
+    // The rest its next working set to do has (the lift's usual rest).
+    final undone = working.where((s) => !wp.isSetDone(s.id)).toList();
+    _rest = (undone.isNotEmpty
+        ? undone.first.restSeconds
+        : working.isNotEmpty
+        ? working.last.restSeconds
+        : 0);
+    _startRest = _rest;
   }
 
   /// At least one set, and never fewer than are already done.
@@ -153,10 +171,22 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
   Dumbbells get _dumbbells =>
       context.read<WorkoutProvider>().dumbbellsOf(widget.block.exercise);
 
-  bool get _dirty =>
+  bool get _weightDirty =>
       (_startWeight - _weight).abs() > 0.01 ||
       _startReps != _reps ||
       _startSets != _sets;
+
+  bool get _restDirty => _startRest != _rest || _everyLift;
+
+  bool get _dirty => _weightDirty || _restDirty;
+
+  /// Its group in this workout, '' when it is in none.
+  String get _group {
+    for (final s in widget.block.sets) {
+      if (s.group.isNotEmpty) return s.group;
+    }
+    return '';
+  }
 
   /// This workout's remaining sets take the new numbers.
   Future<void> _apply() async {
@@ -168,17 +198,38 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
     final wp = context.read<WorkoutProvider>();
     final exercise = widget.block.exercise;
     try {
-      await wp.adjustExerciseWeight(
-        exercise,
-        _weight,
-        // Mid-ramp there are no working sets' reps to give.
-        targetReps: _startSets > 0 ? _reps : 0,
-        sets: _sets == _startSets ? 0 : _sets,
-      );
+      if (_weightDirty) {
+        await wp.adjustExerciseWeight(
+          exercise,
+          _weight,
+          // Mid-ramp there are no working sets' reps to give.
+          targetReps: _startSets > 0 ? _reps : 0,
+          sets: _sets == _startSets ? 0 : _sets,
+        );
+      }
+      // After the weight: sets it adds take the rest too.
+      if (_restDirty) {
+        await wp.setRest(_rest, exercise: _everyLift ? null : exercise);
+      }
       if (mounted) Navigator.pop(context);
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
+  }
+
+  /// Out of its superset, or into one with the lifts picked.
+  Future<void> _superset() async {
+    final wp = context.read<WorkoutProvider>();
+    final exercise = widget.block.exercise;
+    if (_group.isNotEmpty) {
+      Navigator.pop(context);
+      await wp.ungroupExercises([exercise]);
+      return;
+    }
+    final picked = await pickSupersetLifts(context, wp, exercise);
+    if (picked == null || picked.isEmpty || !mounted) return;
+    Navigator.pop(context);
+    await wp.groupExercises([exercise, ...picked]);
   }
 
   @override
@@ -198,51 +249,6 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
     // as the core works it out; the warmup's own weight until it answers.
     final warmupLb =
         _previewWarmupLb ?? warmupNow?.targetWeight.toDouble() ?? 0;
-
-    Widget stepper(
-      String label,
-      String value,
-      VoidCallback onDown,
-      VoidCallback onUp, {
-      bool last = false,
-    }) => Expanded(
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-        decoration: BoxDecoration(
-          border: Border(
-            right: last ? BorderSide.none : BorderSide(color: t.hairline),
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SectionLabel(label),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                _StepButton(icon: AppIcons.remove, onTap: onDown),
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      value,
-                      style: t.mono(
-                        TextStyle(
-                          fontSize: t.size.titleLg,
-                          fontWeight: t.weight.bold,
-                          color: t.text,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                _StepButton(icon: AppIcons.add, onTap: onUp),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
 
     return Container(
       color: AppTheme.sheetColor(context),
@@ -327,32 +333,67 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
             // these: no second line, no gap. Not while ramping: the core
             // keeps a rung's reps, and the ramp decides the working sets'.
             if (_startSets > 0)
-              Container(
-                decoration: BoxDecoration(
-                  border: Border(bottom: BorderSide(color: t.hairline)),
-                ),
-                child: Row(
-                  children: [
-                    stepper(
-                      copy.adjustWeight.sets,
-                      '$_sets',
-                      () => setState(
-                        () => _sets = (_sets - 1).clamp(_minSets, _maxSets),
-                      ),
-                      () => setState(
-                        () => _sets = (_sets + 1).clamp(_minSets, _maxSets),
-                      ),
+              SheetStepperRow(
+                children: [
+                  SheetStepper(
+                    label: copy.adjustWeight.sets,
+                    value: '$_sets',
+                    onDown: () => setState(
+                      () => _sets = (_sets - 1).clamp(_minSets, _maxSets),
                     ),
-                    stepper(
-                      copy.adjustWeight.reps,
-                      '$_reps',
-                      () => setState(() => _reps = (_reps - 1).clamp(1, 100)),
-                      () => setState(() => _reps = (_reps + 1).clamp(1, 100)),
-                      last: true,
+                    onUp: () => setState(
+                      () => _sets = (_sets + 1).clamp(_minSets, _maxSets),
                     ),
-                  ],
-                ),
+                  ),
+                  SheetStepper(
+                    label: copy.adjustWeight.reps,
+                    value: '$_reps',
+                    onDown: () =>
+                        setState(() => _reps = (_reps - 1).clamp(1, 100)),
+                    onUp: () =>
+                        setState(() => _reps = (_reps + 1).clamp(1, 100)),
+                    last: true,
+                  ),
+                ],
               ),
+            // The rest after its sets, and the switch giving it to every
+            // lift in the workout.
+            SheetStepperRow(
+              children: [
+                SheetStepper(
+                  label: copy.adjustWeight.rest,
+                  value: formatRestClock(_rest),
+                  onDown: () => setState(
+                    () => _rest = (_rest - restStepSeconds).clamp(0, 3600),
+                  ),
+                  onUp: () => setState(
+                    () => _rest = (_rest + restStepSeconds).clamp(0, 3600),
+                  ),
+                ),
+                Expanded(
+                  // Its own Material: the sheet's colour would hide the
+                  // tile's ink.
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: SwitchListTile(
+                      title: Text(copy.adjustWeight.restEveryLift),
+                      value: _everyLift,
+                      onChanged: (v) => setState(() => _everyLift = v),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            // In a superset: take it out. Otherwise: pick lifts to superset
+            // it with.
+            FlatRow(
+              icon: AppIcons.link,
+              label: _group.isEmpty
+                  ? copy.adjustWeight.superset
+                  : copy.adjustWeight.supersetLeave,
+              chevron: _group.isEmpty,
+              onTap: _isSaving ? null : _superset,
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
               child: SizedBox(
@@ -374,33 +415,6 @@ class _WeightAdjustSheetState extends State<_WeightAdjustSheet> {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A square − / + for the steppers.
-class _StepButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onTap;
-  const _StepButton({required this.icon, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Material(
-      color: Colors.transparent,
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: t.outline),
-        borderRadius: t.brMd,
-      ),
-      child: InkWell(
-        onTap: onTap,
-        child: SizedBox(
-          width: 44,
-          height: 44,
-          child: Icon(icon, size: t.size.title, color: t.text),
         ),
       ),
     );

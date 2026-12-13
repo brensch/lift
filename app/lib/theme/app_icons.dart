@@ -32,6 +32,20 @@ abstract final class AppIcons {
     fontPackage: _package,
   );
 
+  /// Phosphor `link`: lifts joined in a superset.
+  static const link = IconData(
+    0xe2e2,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
+  /// Phosphor `arrowCounterClockwise`: take back a set done.
+  static const undo = IconData(
+    0xe038,
+    fontFamily: _family,
+    fontPackage: _package,
+  );
+
   /// Phosphor `plusCircle`.
   static const addCircle = IconData(
     0xe3d6,

@@ -1932,3 +1932,70 @@ async fn an_assistant_controls_the_whole_workout() {
     let none = edit(json!([{ "note": "late" }])).await.unwrap_err();
     assert!(none.contains("no workout is under way"), "{none}");
 }
+
+/// What else the phone does mid-workout, the assistant can too: start a
+/// set, answer how one went, and throw the workout away.
+#[tokio::test]
+async fn an_assistant_starts_answers_and_discards() {
+    let mcp = mcp().await;
+    training(&mcp).await;
+    let account = mcp.db.read_account("u1", Clone::clone).await.unwrap();
+    let next = account
+        .active_workout()
+        .unwrap()
+        .proposed_sets
+        .iter()
+        .find(|s| s.exercise == "bench_press" && s.is_working())
+        .unwrap()
+        .id
+        .clone();
+    tool(
+        &mcp,
+        "edit_workout",
+        json!({ "changes": [{ "set": next, "rir": 2 }, { "start_set": next }] }),
+    )
+    .await
+    .unwrap();
+    let account = mcp.db.read_account("u1", Clone::clone).await.unwrap();
+    assert_eq!(
+        account.active_workout().unwrap().workout.lifting_set_id,
+        next
+    );
+    tool(
+        &mcp,
+        "edit_workout",
+        json!({ "changes": [{ "log_set": next }, { "answer": next, "reps_left": "2-4" }] }),
+    )
+    .await
+    .unwrap();
+    let bad = tool(
+        &mcp,
+        "edit_workout",
+        json!({ "changes": [{ "answer": next, "reps_left": "lots" }] }),
+    )
+    .await
+    .unwrap_err();
+    assert!(bad.contains("reps_left"), "{bad}");
+    // Discard goes alone.
+    assert!(tool(
+        &mcp,
+        "edit_workout",
+        json!({ "changes": [{ "note": "x" }, { "discard": true }] }),
+    )
+    .await
+    .is_err());
+    let gone = tool(
+        &mcp,
+        "edit_workout",
+        json!({ "changes": [{ "discard": true }] }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(gone["discarded"], true, "{gone}");
+    let account = mcp.db.read_account("u1", Clone::clone).await.unwrap();
+    assert!(account.active_workout().is_none());
+    assert!(account
+        .workouts
+        .iter()
+        .all(|w| w.workout.id != "phone-start"));
+}
