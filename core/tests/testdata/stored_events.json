@@ -4985,5 +4985,50 @@
     "BodyMeasureRemoved": {
       "measure_id": "since-1-3-0"
     }
+  },
+  {
+    "seq": 42,
+    "id": "corpus-42",
+    "at_ms": 1700000042000,
+    "SetsPlanned": {
+      "workout_id": "w1",
+      "sets": [
+        {
+          "proposed_set_id": "w1:3",
+          "target_weight": 175.0,
+          "target_reps": 3,
+          "rest_seconds": 120,
+          "amrap": true,
+          "target_rir": 1,
+          "tempo": "3-1-1",
+          "skipped": false,
+          "cancelled": false
+        }
+      ]
+    }
+  },
+  {
+    "seq": 43,
+    "id": "corpus-43",
+    "at_ms": 1700000043000,
+    "ExercisesGrouped": {
+      "workout_id": "w1",
+      "exercises": [
+        "squat",
+        "bench_press"
+      ],
+      "rest_seconds": 150
+    }
+  },
+  {
+    "seq": 44,
+    "id": "corpus-44",
+    "at_ms": 1700000044000,
+    "ExercisesUngrouped": {
+      "workout_id": "w1",
+      "exercises": [
+        "bench_press"
+      ]
+    }
   }
 ]

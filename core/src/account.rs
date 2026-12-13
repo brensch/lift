@@ -537,6 +537,13 @@ impl Account {
             Fact::ExercisesReordered(reordered) => {
                 reducer::apply_reorder_exercises(&mut record, reordered)?
             }
+            Fact::SetsPlanned(planned) => reducer::apply_plan_sets(&mut record, planned)?,
+            Fact::ExercisesGrouped(grouped) => {
+                reducer::apply_group_exercises(&mut record, grouped)?
+            }
+            Fact::ExercisesUngrouped(ungrouped) => {
+                reducer::apply_ungroup_exercises(&mut record, ungrouped)?
+            }
             Fact::SetEdited(edited) => {
                 reducer::apply_edit_completed_set_to_active(&mut record, edited, unit, at)?
             }

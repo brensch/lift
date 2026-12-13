@@ -187,10 +187,104 @@ fn record_every_fact() -> Vec<Event> {
     .unwrap();
     events.append(&mut call.events);
     events.append(&mut record_measures(&mut account, ended + 7_500_000));
+    events.append(&mut record_regrouped(&mut account, ended + DAY));
     for (n, event) in events.iter_mut().enumerate() {
         event.seq = n as i64 + 1;
     }
     events
+}
+
+/// A workout changed as an assistant changes one: a set planned by hand
+/// (its rest the one after a done set too), two lifts made a superset and
+/// one taken out again, then ended.
+fn record_regrouped(account: &mut Account, at_ms: i64) -> Vec<Event> {
+    use schlift_core::pb::{workout_mutation::Mutation, *};
+    let mut call = Call::new(account, at_ms, "golden-regrouped");
+    let started = call
+        .start_workout(StartWorkoutRequest {
+            exercises: vec!["squat".into(), "bench_press".into(), "barbell_row".into()],
+            ..Default::default()
+        })
+        .unwrap();
+    let id = started.id.clone();
+    let first = started.next_up_set.clone().unwrap();
+    let change = |call: &mut Call, mutation: Mutation| {
+        let before = call.events.len();
+        call.append_workout_mutations(AppendWorkoutMutationsRequest {
+            mutations: vec![WorkoutMutation {
+                mutation: Some(mutation),
+            }],
+        })
+        .unwrap();
+        assert_eq!(call.events.len(), before + 1, "a change was refused");
+    };
+    change(
+        &mut call,
+        Mutation::CompleteSet(CompleteSetRequest {
+            workout_id: id.clone(),
+            proposed_set_id: first.id.clone(),
+            actual_reps: first.target_reps,
+            actual_weight: first.target_weight,
+            completed_at_ms: at_ms + 60_000,
+        }),
+    );
+    let next = call
+        .account
+        .active_workout()
+        .unwrap()
+        .proposed_sets
+        .iter()
+        .find(|s| s.exercise == "bench_press" && s.is_working())
+        .unwrap()
+        .id
+        .clone();
+    change(
+        &mut call,
+        Mutation::PlanSets(PlanSetsRequest {
+            workout_id: id.clone(),
+            sets: vec![
+                SetPlan {
+                    proposed_set_id: first.id.clone(),
+                    rest_seconds: Some(240),
+                    ..Default::default()
+                },
+                SetPlan {
+                    proposed_set_id: next,
+                    target_weight: Some(150.0),
+                    target_reps: Some(6),
+                    rest_seconds: Some(120),
+                    amrap: Some(true),
+                    target_rir: Some(2),
+                    tempo: Some("3-1-1".into()),
+                    ..Default::default()
+                },
+            ],
+        }),
+    );
+    change(
+        &mut call,
+        Mutation::GroupExercises(GroupExercisesRequest {
+            workout_id: id.clone(),
+            exercises: vec!["bench_press".into(), "barbell_row".into(), "squat".into()],
+            rest_seconds: 150,
+        }),
+    );
+    change(
+        &mut call,
+        Mutation::UngroupExercises(UngroupExercisesRequest {
+            workout_id: id.clone(),
+            exercises: vec!["squat".into()],
+        }),
+    );
+    change(
+        &mut call,
+        Mutation::EndWorkout(EndWorkoutRequest {
+            workout_id: id,
+            ended_at_ms: at_ms + 600_000,
+            rating: Some(3),
+        }),
+    );
+    call.events
 }
 
 /// Body measurements: two kept, one renamed, measured with the weight,

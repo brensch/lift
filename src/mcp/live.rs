@@ -522,6 +522,31 @@ fn text(fact: &Fact) -> Option<String> {
         Fact::BodyMeasureEdited(f) => format!("A measurement renamed {}", f.name),
         Fact::BodyMeasureRemoved(_) => "A measurement no longer kept".into(),
         Fact::BodyMeasured(f) => format!("{} body measurements taken", f.values.len()),
+        Fact::SetsPlanned(f) => {
+            let rests: Vec<i32> = f.sets.iter().filter_map(|s| s.rest_seconds).collect();
+            match (f.sets.len(), rests.first()) {
+                (n, Some(rest)) if rests.len() == n && rests.iter().all(|r| r == rest) => {
+                    format!(
+                        "Rest set to {rest} s for {n} set{}",
+                        if n == 1 { "" } else { "s" }
+                    )
+                }
+                (1, _) => "A set changed by hand".into(),
+                (n, _) => format!("{n} sets changed by hand"),
+            }
+        }
+        Fact::ExercisesGrouped(f) => format!(
+            "{}: {}",
+            if f.exercises.len() > 2 {
+                "Circuit"
+            } else {
+                "Superset"
+            },
+            f.exercises.join(", ")
+        ),
+        Fact::ExercisesUngrouped(f) => {
+            format!("Out of their superset: {}", f.exercises.join(", "))
+        }
         Fact::Unknown(_) => return None,
     })
 }

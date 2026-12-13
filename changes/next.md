@@ -1,2 +1,3 @@
 - The store listing's pictures now show the app as it is: the new Home, Lifts, Time page and watch screens.
 - The body map is the same on both sides, and the abs end in a clean line.
+- Your AI assistant can now change anything about the workout you're doing: supersets and circuits, rest (one lift, the whole workout, or the rest running now), any single set, logging or undoing sets, notes, and ending it.
