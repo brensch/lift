@@ -853,6 +853,41 @@ adjust_weight:
   remove_body: This will remove its remaining sets. Sets you already did stay.
   remove_confirm: Remove
   remove_cancel: Cancel
+  # The rest after each of this lift's sets still to do, and a switch to
+  # give every lift in the workout that rest. Placeholders.
+  rest: Rest
+  rest_every_lift: Every lift
+  # Make this lift a superset with others in the workout, or take it out
+  # of the one it's in. The picker's title names this lift. Placeholders.
+  superset: Superset with…
+  superset_leave: Take out of superset
+  superset_pick_title: "Superset {exercise} with"
+  superset_pick_confirm: Superset
+
+# One set's sheet, from a long press on its circle mid-workout: its weight,
+# reps and the rest after it, as many as you can, and skipping or removing
+# it; a done set's record, the rest after it, and undoing it. Placeholders.
+set_edit:
+  warmup: Warmup
+  working: Set
+  done: Done
+  weight: Weight
+  reps: Reps
+  rest_after: Rest after
+  amrap: As many as you can
+  skip: Skip
+  unskip: Don't skip
+  remove: Remove set
+  undo: Undo set
+  save: Save
+  close: Done
+
+# The rest running now, from a tap on the band while resting: shorter,
+# longer, or over now. Placeholders.
+rest_now:
+  title: Rest
+  end: End rest
+  done: Done
 
 # Beside the weight in the weight picker for a dumbbell lift, whose number
 # is one dumbbell's. For a pair: that it is each dumbbell's, and the two

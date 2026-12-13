@@ -1249,6 +1249,105 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// Sets changed one by one: each [SetPlan] names a set and gives only
+  /// what changes. A rest for a done set is the rest after it.
+  Future<void> planSets(List<SetPlan> plans) async {
+    if (_workout == null || plans.isEmpty) return;
+    await _mutate(
+      WorkoutMutation()
+        ..planSets = (PlanSetsRequest()
+          ..workoutId = _workoutId
+          ..sets.addAll(plans)),
+    );
+  }
+
+  /// The rest after every set still to do of [exercise], or of the whole
+  /// workout when it is null.
+  Future<void> setRest(int seconds, {String? exercise}) => planSets([
+    for (final s in _proposed)
+      if (!s.cancelled &&
+          !isSetDone(s.id) &&
+          (exercise == null || s.exercise == exercise))
+        SetPlan()
+          ..proposedSetId = s.id
+          ..restSeconds = seconds,
+  ]);
+
+  /// The last set done, the one the rest running now is after.
+  CompletedSet? get lastDoneSet {
+    CompletedSet? last;
+    for (final c in _completed) {
+      if (c.endedAtMs == Int64.ZERO) continue;
+      if (last == null || c.endedAtMs > last.endedAtMs) last = c;
+    }
+    return last;
+  }
+
+  /// How long the rest running now is in all, in seconds: from the last
+  /// set's end to when it is over. 0 with no set done.
+  int get restNowSeconds {
+    final last = lastDoneSet;
+    if (last == null || last.restUntilMs == Int64.ZERO) return 0;
+    return ((last.restUntilMs - last.endedAtMs).toInt() / 1000).round();
+  }
+
+  /// The rest running now made [seconds] long in all, counted from when
+  /// the last set was done: shorter ends it sooner, 0 ends it now.
+  Future<void> setRestNow(int seconds) async {
+    final last = lastDoneSet;
+    if (last == null) return;
+    await planSets([
+      SetPlan()
+        ..proposedSetId = last.proposedSetId
+        ..restSeconds = seconds.clamp(0, 3600),
+    ]);
+  }
+
+  /// [exercises] made a superset (two) or a circuit (more), in this order:
+  /// their sets still to do alternate. [restSeconds] ends each round (0:
+  /// the last lift's own rest).
+  Future<void> groupExercises(
+    List<String> exercises, {
+    int restSeconds = 0,
+  }) async {
+    if (_workout == null || exercises.length < 2) return;
+    await _mutate(
+      WorkoutMutation()
+        ..groupExercises = (GroupExercisesRequest()
+          ..workoutId = _workoutId
+          ..exercises.addAll(exercises)
+          ..restSeconds = restSeconds),
+    );
+  }
+
+  /// [exercises] out of their superset or circuit: one lift after another.
+  Future<void> ungroupExercises(List<String> exercises) async {
+    if (_workout == null || exercises.isEmpty) return;
+    await _mutate(
+      WorkoutMutation()
+        ..ungroupExercises = (UngroupExercisesRequest()
+          ..workoutId = _workoutId
+          ..exercises.addAll(exercises)),
+    );
+  }
+
+  /// A done set's record corrected to [reps] at [weightLb].
+  Future<void> editDoneSet(
+    String completedSetId,
+    int reps,
+    double weightLb,
+  ) async {
+    if (_workout == null) return;
+    await _mutate(
+      WorkoutMutation()
+        ..editCompletedSet = (EditCompletedSetRequest()
+          ..workoutId = _workoutId
+          ..completedSetId = completedSetId
+          ..actualReps = reps
+          ..actualWeight = weightLb),
+    );
+  }
+
   /// Cancel an exercise's remaining sets. Sets already done stay.
   Future<void> removeExercise(String exercise) async {
     if (_workout == null) return;

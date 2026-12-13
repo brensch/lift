@@ -12,12 +12,13 @@ use schlift_core::account::Account;
 use schlift_core::api::{Call, View};
 use schlift_core::history::done_set_ids;
 use schlift_core::pb::{
-    workout_mutation, AddExercisesRequest, AdjustExerciseWeightRequest,
-    AppendWorkoutMutationsRequest, CompleteSetRequest, DeleteCompletedSetRequest,
-    EditCompletedSetRequest, EndWorkoutRequest, ExerciseDecision, GetProgramVersionRequest,
-    GroupExercisesRequest, PlanReasonKind, PlanSetsRequest, RemoveExerciseRequest,
-    ReorderExercisesRequest, SetPlan, SetProgramRequest, SimulateProgramRequest, SimulatedEffort,
-    SkipWarmupsRequest, SortExerciseRequest, UngroupExercisesRequest, ValidateProgramRequest,
+    workout_mutation, AddExercisesRequest, AdjustExerciseWeightRequest, AnswerEffortRequest,
+    AnswerRungRequest, AppendWorkoutMutationsRequest, CompleteSetRequest,
+    DeleteCompletedSetRequest, DiscardWorkoutRequest, EditCompletedSetRequest, EndWorkoutRequest,
+    ExerciseDecision, GetProgramVersionRequest, GroupExercisesRequest, PlanReasonKind,
+    PlanSetsRequest, RemoveExerciseRequest, ReorderExercisesRequest, RepsLeft, SetPlan,
+    SetProgramRequest, SimulateProgramRequest, SimulatedEffort, SkipWarmupsRequest,
+    SortExerciseRequest, StartSetRequest, UngroupExercisesRequest, ValidateProgramRequest,
     WorkoutMutation, WriteWorkoutNoteRequest,
 };
 use schlift_core::plan::Planner;
@@ -398,13 +399,13 @@ fn tools() -> Vec<Value> {
         json!({
             "name": "edit_workout",
             "title": "Change the workout under way",
-            "description": "Change the workout they are doing right now, anything they could do on their phone and more: add lifts, take one out, reorder them, change a lift's weight, reps or number of sets from here on, change any one set (weight, reps, rest, AMRAP, effort target, tempo, skip it or take it out), change the rest (one lift's, the whole workout's, or the rest running now), make lifts a superset or circuit or break one up, skip a lift's warmups, log a set as done, correct or undo a done set, write a note, or end the workout. It reaches their phone (and their watch) in a second or two, mid-set or not. Nothing changes the program: for the workouts after this one, set_program. Every change applies or none does. Comes back with the workout as get_history shows it, with each set's id, rest and group. Only while a workout is under way (get_history's first workout, under_way).",
+            "description": "Change the workout they are doing right now, anything they could do on their phone and more: add lifts, take one out, reorder them, change a lift's weight, reps or number of sets from here on, change any one set (weight, reps, rest, AMRAP, effort target, tempo, skip it or take it out), change the rest (one lift's, the whole workout's, or the rest running now), make lifts a superset or circuit or break one up, skip a lift's warmups, start a set, log a set as done, answer how a set went, correct or undo a done set, write a note, end the workout or throw it away. It reaches their phone (and their watch) in a second or two, mid-set or not. Nothing changes the program: for the workouts after this one, set_program. Every change applies or none does. Comes back with the workout as get_history shows it, with each set's id, rest and group. Only while a workout is under way (get_history's first workout, under_way).",
             "inputSchema": schema(json!({
                 "changes": {
                     "type": "array",
                     "minItems": 1,
                     "maxItems": 50,
-                    "description": "In order. Each is one of: {\"add\": [\"exercise_key\", ...]} (planned as the app plans them, at the end: then order, group or set them as you like); {\"remove\": \"exercise_key\"} (its undone sets go; done ones stay); {\"adjust\": \"exercise_key\", \"weight_lb\": 185, \"reps\": 5, \"sets\": 4} (its undone working sets move to that weight and reps and its undone warmups are laid out again; sets is how many working sets in all, done ones included; leave out reps or sets to keep them); {\"order\": [\"exercise_key\", ...]} (lifts not named keep their order after these); {\"set\": \"set_id\", \"weight_lb\": 135, \"reps\": 8, \"rest_seconds\": 90, \"amrap\": true, \"rir\": 2, \"tempo\": \"3-1-1\", \"skipped\": false, \"cancel\": true} (one set not yet done, by get_history's id; give only what changes; rir -1 clears the effort target; cancel false puts a taken-out set back); {\"rest\": \"exercise_key\" or \"all\", \"rest_seconds\": 120} (the rest after every set still to do, of that lift or of the whole workout, its last set's included); {\"rest_now\": 60} (the rest running now, after the set just done, counted from when it was done); {\"group\": [\"exercise_key\", ...], \"rest_seconds\": 90} (two lifts a superset, three or more a circuit, in this order: their undone sets alternate round by round, each lift's round ending on the program's short transition rest and the last lift's on rest_seconds, or its own rest without it); {\"ungroup\": [\"exercise_key\", ...]} (out of their superset or circuit, back to one lift after another); {\"skip_warmups\": \"exercise_key\"}; {\"log_set\": \"set_id\", \"weight_lb\": 135, \"reps\": 8} (that set done now, as if they tapped Done; leave out weight or reps for the target's); {\"fix_set\": \"done_id\", \"weight_lb\": 135, \"reps\": 8} (a done set's record, by get_history's done_id); {\"undo_set\": \"done_id\"} (a done set back to not done); {\"note\": \"text\"} (a note on the workout, as they'd write one); {\"end\": true, \"rating\": 3} (the workout over and saved; rating 0 cooked to 4 nice, left out when they didn't say).",
+                    "description": "In order. Each is one of: {\"add\": [\"exercise_key\", ...]} (planned as the app plans them, at the end: then order, group or set them as you like); {\"remove\": \"exercise_key\"} (its undone sets go; done ones stay); {\"adjust\": \"exercise_key\", \"weight_lb\": 185, \"reps\": 5, \"sets\": 4} (its undone working sets move to that weight and reps and its undone warmups are laid out again; sets is how many working sets in all, done ones included; leave out reps or sets to keep them); {\"order\": [\"exercise_key\", ...]} (lifts not named keep their order after these); {\"set\": \"set_id\", \"weight_lb\": 135, \"reps\": 8, \"rest_seconds\": 90, \"amrap\": true, \"rir\": 2, \"tempo\": \"3-1-1\", \"skipped\": false, \"cancel\": true} (one set not yet done, by get_history's id; give only what changes; rir -1 clears the effort target; cancel false puts a taken-out set back); {\"rest\": \"exercise_key\" or \"all\", \"rest_seconds\": 120} (the rest after every set still to do, of that lift or of the whole workout, its last set's included); {\"rest_now\": 60} (the rest running now, after the set just done, counted from when it was done); {\"group\": [\"exercise_key\", ...], \"rest_seconds\": 90} (two lifts a superset, three or more a circuit, in this order: their undone sets alternate round by round, each lift's round ending on the program's short transition rest and the last lift's on rest_seconds, or its own rest without it); {\"ungroup\": [\"exercise_key\", ...]} (out of their superset or circuit, back to one lift after another); {\"skip_warmups\": \"exercise_key\"}; {\"log_set\": \"set_id\", \"weight_lb\": 135, \"reps\": 8} (that set done now, as if they tapped Done; leave out weight or reps for the target's); {\"fix_set\": \"done_id\", \"weight_lb\": 135, \"reps\": 8} (a done set's record, by get_history's done_id); {\"undo_set\": \"done_id\"} (a done set back to not done); {\"note\": \"text\"} (a note on the workout, as they'd write one); {\"start_set\": \"set_id\"} (they're lifting it now, the clock running, as a tap on its circle); {\"answer\": \"set_id\", \"reps_left\": \"0-1\" | \"2-4\" | \"5+\", \"jump_lb\": 20} (how a ramp rung or a set with an effort target went, as they'd answer on the phone: a rung's answer decides the next rung or the working weight, jump_lb the next rung's jump); {\"end\": true, \"rating\": 3} (the workout over and saved; rating 0 cooked to 4 nice, left out when they didn't say); {\"discard\": true} alone (thrown away, as if it never happened: only when they ask).",
                     "items": change_schema(),
                 }
             }), &["changes"]),
@@ -1000,6 +1001,26 @@ pub async fn call(
             // One at a time, each read against the workout as the ones
             // before it left it, so a change that can't apply is said, not
             // skipped: then nothing is recorded.
+            // Thrown away, as if it never happened: alone, not a change
+            // to the workout but the end of it.
+            if let [only] = changes.as_slice() {
+                if only.get("discard").and_then(Value::as_bool) == Some(true) {
+                    let Some(id) = call.account.active_workout().map(|w| w.workout.id.clone())
+                    else {
+                        return Err(Failure::Tool(
+                            "no workout is under way: edit_workout changes one they are doing now"
+                                .into(),
+                        ));
+                    };
+                    call.discard_workout(DiscardWorkoutRequest { workout_id: id })
+                        .map_err(|e| Failure::Tool(format!("can't discard it ({e})")))?;
+                    let events = std::mem::take(&mut call.events);
+                    drop(call);
+                    mcp.db.push_events(user_id, events).await?;
+                    tracing::info!(%user_id, client = client_name, "an assistant discarded a workout under way");
+                    return Ok(text(&json!({ "discarded": true })));
+                }
+            }
             for (i, change) in changes.iter().enumerate() {
                 let mutation = workout_change(call.account, i, change)?;
                 let before = call.events.len();
@@ -1622,13 +1643,17 @@ fn change_schema() -> Value {
         "tempo": { "type": "string", "maxLength": 20 },
         "skipped": { "type": "boolean" },
         "cancel": { "type": "boolean" },
-        "rating": { "type": "integer", "minimum": 0, "maximum": 4 }
+        "rating": { "type": "integer", "minimum": 0, "maximum": 4 },
+        "start_set": string, "answer": string,
+        "reps_left": { "type": "string", "enum": ["0-1", "2-4", "5+"] },
+        "jump_lb": { "type": "number", "minimum": 0 },
+        "discard": { "type": "boolean" }
     });
     json!({ "type": "object", "properties": properties })
 }
 
 /// The kinds of change `edit_workout` takes, each named by its key.
-const KINDS: [&str; 15] = [
+const KINDS: [&str; 18] = [
     "add",
     "remove",
     "adjust",
@@ -1644,6 +1669,9 @@ const KINDS: [&str; 15] = [
     "undo_set",
     "note",
     "end",
+    "start_set",
+    "answer",
+    "discard",
 ];
 
 /// The changes `edit_workout` was sent, checked for their number.
@@ -1915,6 +1943,64 @@ fn workout_change(account: &Account, i: usize, c: &Value) -> Result<WorkoutMutat
                     text,
                     ..Default::default()
                 })
+            }
+            "start_set" => {
+                let id = c["start_set"].as_str().unwrap_or_default();
+                let Some(set) = workout
+                    .proposed_sets
+                    .iter()
+                    .find(|s| s.id == id && !s.cancelled)
+                else {
+                    return Err(bad(
+                        i,
+                        format!("no set `{id}` to do in this workout (get_history's id)"),
+                    ));
+                };
+                M::StartSet(StartSetRequest {
+                    workout_id: workout_id.clone(),
+                    proposed_set_id: set.id.clone(),
+                    started_at_ms: 0,
+                })
+            }
+            "answer" => {
+                let id = c["answer"].as_str().unwrap_or_default();
+                let Some(set) = workout.proposed_sets.iter().find(|s| s.id == id) else {
+                    return Err(bad(
+                        i,
+                        format!("no set `{id}` in this workout (get_history's id)"),
+                    ));
+                };
+                let reps_left = match c.get("reps_left").and_then(Value::as_str) {
+                    Some("0-1") => RepsLeft::ZeroToOne,
+                    Some("2-4") => RepsLeft::TwoToFour,
+                    Some("5+") => RepsLeft::FivePlus,
+                    _ => {
+                        return Err(bad(
+                            i,
+                            "`answer` needs `reps_left`: \"0-1\", \"2-4\" or \"5+\"".into(),
+                        ))
+                    }
+                } as i32;
+                if set.calibration {
+                    M::AnswerRung(AnswerRungRequest {
+                        workout_id: workout_id.clone(),
+                        proposed_set_id: set.id.clone(),
+                        reps_left,
+                        jump_lb: number(c, "jump_lb").unwrap_or(0.0).max(0.0) as f32,
+                    })
+                } else {
+                    M::AnswerEffort(AnswerEffortRequest {
+                        workout_id: workout_id.clone(),
+                        proposed_set_id: set.id.clone(),
+                        reps_left,
+                    })
+                }
+            }
+            "discard" => {
+                return Err(bad(
+                    i,
+                    "`discard` is a change of its own: send it alone".into(),
+                ));
             }
             "end" => {
                 if c["end"].as_bool() != Some(true) {
