@@ -10,26 +10,26 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../gen/copy.dart';
-import '../gen/workout/v1/settings.pb.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import '../logic/clock.dart';
 import '../logic/exercises.dart';
 import '../logic/next_due.dart';
-import '../logic/plan_text.dart';
 import '../logic/rotation_text.dart';
-import '../providers/settings_provider.dart';
+import '../logic/program_doc.dart';
 import '../providers/workout_provider.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
-import 'next_lift_screen.dart';
+import '../widgets/compiled_workout.dart';
 import 'open_loaded.dart';
 
-/// What the next workout's page opens with: the template and its plan.
+/// What the next workout's page opens with: the template, its plan and
+/// the programme it was planned from.
 class NextWorkoutLoaded {
   final WorkoutTemplate template;
   final TemplatePlan? plan;
+  final Json? program;
 
-  const NextWorkoutLoaded(this.template, this.plan);
+  const NextWorkoutLoaded(this.template, this.plan, this.program);
 }
 
 /// Open the next workout's page loaded ([openLoaded]): [template]'s plan
@@ -38,12 +38,14 @@ Future<void> openNextWorkout(BuildContext context, WorkoutTemplate template) {
   final wp = context.read<WorkoutProvider>();
   return openLoaded(context, '/next', () async {
     TemplatePlan? plan;
+    Json? program;
     try {
       plan = await wp.planTemplate(template.exercises, templateId: template.id);
+      program = await wp.programDocument();
     } catch (e) {
       debugPrint('Planning the next workout failed: $e');
     }
-    return NextWorkoutLoaded(template, plan);
+    return NextWorkoutLoaded(template, plan, program);
   });
 }
 
@@ -51,7 +53,15 @@ class NextWorkoutScreen extends StatelessWidget {
   final WorkoutTemplate template;
   final TemplatePlan? plan;
 
-  const NextWorkoutScreen({super.key, required this.template, this.plan});
+  /// The programme the plan came from.
+  final Json? program;
+
+  const NextWorkoutScreen({
+    super.key,
+    required this.template,
+    this.plan,
+    this.program,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +69,6 @@ class NextWorkoutScreen extends StatelessWidget {
     final n = copy.next;
     final w = n.why;
     final home = context.watch<WorkoutProvider>().home;
-    final unit = context.watch<SettingsProvider>().weightUnit;
     final now = Clock.now();
     final reason = home != null && home.hasSuggestionReason()
         ? home.suggestionReason
@@ -154,23 +163,14 @@ class NextWorkoutScreen extends StatelessWidget {
                 ],
               ),
             ),
-          // The plan, lift by lift, and what in the program set it.
-          if (plan case final plan?) ...[
-            FlatSection(
-              label: w.planHeading.replaceAll(
-                '{minutes}',
-                '${planMinutes(plan.estimatedSeconds)}',
-              ),
-              flush: true,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final (i, p) in plan.plans.indexed)
-                    _LiftWhy(plan: p, unit: unit, first: i == 0),
-                ],
-              ),
+          // The workout compiled: each lift as it will run, and where
+          // each of its settings comes from in the programme.
+          if ((plan, program) case (final plan?, final program?))
+            CompiledWorkout(
+              workoutId: template.id,
+              plan: plan,
+              doc: ProgramDoc(program),
             ),
-          ],
         ],
       ),
     );
@@ -179,122 +179,4 @@ class NextWorkoutScreen extends StatelessWidget {
   static String _sets(double sets) => sets == sets.roundToDouble()
       ? '${sets.toInt()}'
       : sets.toStringAsFixed(1);
-}
-
-/// One lift of the plan: its name, the program's progression that set it
-/// and its kind, and why in words; on the right what it's given and how
-/// that moved since last time.
-class _LiftWhy extends StatelessWidget {
-  final ExercisePlan plan;
-  final WeightUnit unit;
-  final bool first;
-
-  const _LiftWhy({required this.plan, required this.unit, required this.first});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    final d = plan.decision;
-    final rule = planRule(d);
-    final why = planWhy(d, unit);
-    final delta = planDelta(d, unit);
-    return InkWell(
-      onTap: () => openNextLift(context, plan),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(
-          FlatSection.margin,
-          8,
-          FlatSection.margin,
-          8,
-        ),
-        decoration: BoxDecoration(
-          border: first ? null : Border(top: BorderSide(color: t.hairline)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            LayoutBuilder(
-              builder: (context, c) => Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // The lift, and why it's what it is.
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          exerciseName(d.exercise),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: t.size.body,
-                            fontWeight: t.weight.heavy,
-                            color: t.text,
-                          ),
-                        ),
-                        if (rule.isNotEmpty)
-                          Text(
-                            rule,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: t.size.small,
-                              fontWeight: t.weight.bold,
-                              color: t.muted,
-                            ),
-                          ),
-                        if (why.isNotEmpty)
-                          Text(
-                            why,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: t.size.small,
-                              color: t.muted,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  // What it's given, and how that moved since last time:
-                  // at most most of the row, wrapping past that.
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: c.maxWidth * 0.6),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          planLine(d, unit),
-                          textAlign: TextAlign.right,
-                          style: t.mono(
-                            TextStyle(
-                              fontSize: t.size.small,
-                              fontWeight: t.weight.bold,
-                              color: t.primary,
-                            ),
-                          ),
-                        ),
-                        if (delta.isNotEmpty)
-                          Text(
-                            delta,
-                            style: t.mono(
-                              TextStyle(
-                                fontSize: t.size.small,
-                                fontWeight: t.weight.bold,
-                                color: t.text,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

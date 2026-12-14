@@ -564,6 +564,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
                 return NextWorkoutScreen(
                   template: next?.template ?? WorkoutTemplate(),
                   plan: next?.plan,
+                  program: next?.program,
                 );
               },
             ),

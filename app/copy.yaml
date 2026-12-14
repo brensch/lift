@@ -1939,7 +1939,6 @@ next:
     recovering_heading: Still recovering
     sets_of_target: "{sets}/{target} sets"
     hours_left: "{hours}h left"
-    plan_heading: "How - {minutes} min"
     # A progression's kind, after its name. Placeholders.
     kinds:
       estimated_max: estimated max
