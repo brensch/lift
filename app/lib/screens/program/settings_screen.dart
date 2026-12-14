@@ -153,13 +153,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       : exerciseName(_level.lift!);
 
   /// The versions of it, as its tabs show them: its usual settings, each
-  /// phase's (the one running marked), and the workout's it was opened
-  /// from; each a level, a name and whether it runs now.
+  /// phase's (the one running marked), and for a lift each workout's it is
+  /// in; each a level, a name and whether it runs now.
   List<(SettingsLevel, String, bool)> _versions(ProgramDoc doc) {
     final lift = widget.level.lift;
     final status = context.watch<WorkoutProvider>().phase;
     final running = status == null || status.detour ? null : status.phaseId;
-    final workout = widget.level.workout;
     return [
       (
         lift == null
@@ -174,8 +173,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ph['name'] as String,
           ph['id'] == running,
         ),
-      if (workout != null)
-        (widget.level, doc.workout(workout)?['name'] as String? ?? '', false),
+      if (lift != null)
+        for (final w in doc.workouts)
+          if ((w['exercises'] as List).contains(lift))
+            (
+              SettingsLevel.inWorkout(w['id'] as String, lift),
+              w['name'] as String,
+              false,
+            ),
     ];
   }
 
@@ -218,6 +223,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final versions = _versions(doc);
     return VersionTabs(
       tabs: [for (final (_, name, running) in versions) (name, running)],
+      // A line between the phases and the workouts.
+      breakBefore: versions.indexWhere((v) => v.$1.workout != null),
       selected: versions.indexWhere((v) => v.$1 == _level),
       onSelect: (i) => setState(() => _level = versions[i].$1),
     );

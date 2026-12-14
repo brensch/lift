@@ -48,19 +48,24 @@ class Tag extends StatelessWidget {
 }
 
 /// The versions of what a page sets, as tabs under its title: its usual
-/// settings, each phase's, a workout's. The one shown is filled; the phase
-/// running now has a dot.
+/// settings, each phase's, each workout's (after a line, from
+/// [breakBefore]). The one shown is filled; the phase running now has a
+/// dot.
 class VersionTabs extends StatelessWidget {
   /// Each tab: its name, and whether it is the phase running now.
   final List<(String, bool)> tabs;
   final int selected;
   final ValueChanged<int> onSelect;
 
+  /// The first tab after the line; -1 for none.
+  final int breakBefore;
+
   const VersionTabs({
     super.key,
     required this.tabs,
     required this.selected,
     required this.onSelect,
+    this.breakBefore = -1,
   });
 
   @override
@@ -80,7 +85,14 @@ class VersionTabs extends StatelessWidget {
         ),
         child: Row(
           children: [
-            for (final (i, (name, running)) in tabs.indexed)
+            for (final (i, (name, running)) in tabs.indexed) ...[
+              if (i == breakBefore)
+                Container(
+                  width: 1,
+                  height: 24,
+                  margin: const EdgeInsets.symmetric(horizontal: 8),
+                  color: t.outline,
+                ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Material(
@@ -125,6 +137,7 @@ class VersionTabs extends StatelessWidget {
                   ),
                 ),
               ),
+            ],
           ],
         ),
       ),
