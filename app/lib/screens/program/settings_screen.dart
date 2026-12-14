@@ -234,7 +234,9 @@ class _SettingsScreenState extends State<SettingsScreen>
     final r = copy.rules;
     final unit = context.watch<SettingsProvider>().weightUnit;
     final below = doc.below(_level, phase: _runningPhase(doc));
-    final here = doc.settingsAt(_level) ?? const <String, dynamic>{};
+    // Read when a control builds, not now: opening a setting the level
+    // doesn't have yet gives the level its own copy to change.
+    Json here() => doc.settingsAt(_level) ?? const <String, dynamic>{};
     return [
       _field(
         doc,
@@ -245,7 +247,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         () => [
           NumberRow(
             label: r.sets,
-            value: here['sets'] as num,
+            value: here()['sets'] as num,
             min: 1,
             max: 20,
             onChanged: (v) => _set('sets', v.toInt()),
@@ -253,7 +255,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         ],
       ),
       _field(doc, below, 'reps', r.reps, repsText, () {
-        final (low, high) = repRange(here['reps']);
+        final (low, high) = repRange(here()['reps']);
         return [
           NumberRow(
             label: r.repLow,
@@ -280,7 +282,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         () => [
           NumberRow(
             label: r.rest,
-            value: here['rest_seconds'] as num,
+            value: here()['rest_seconds'] as num,
             min: 0,
             max: 1800,
             step: 15,
@@ -298,7 +300,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         () => [
           SwitchRow(
             label: r.warmups,
-            value: here['warmups'] as bool,
+            value: here()['warmups'] as bool,
             onChanged: (v) => _set('warmups', v),
           ),
         ],
@@ -309,7 +311,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         'progression',
         r.progressionHeading,
         (v) => ruleShort(v as Json, unit),
-        () => _progression(here['progression'] as Json, unit),
+        () => _progression(here()['progression'] as Json, unit),
       ),
       _field(
         doc,
@@ -318,7 +320,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         r.schemeHeading,
         // No level sets a layout: straight sets.
         (v) => _schemeLabel(v as String? ?? 'straight'),
-        () => _schemes(doc, here['scheme'] as String? ?? 'straight'),
+        () => _schemes(doc, here()['scheme'] as String? ?? 'straight'),
       ),
     ];
   }
