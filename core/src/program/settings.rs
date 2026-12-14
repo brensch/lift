@@ -50,6 +50,19 @@ impl Settings {
         *self == Settings::default()
     }
 
+    /// These settings laid over [under]: each field this sets, else
+    /// [under]'s.
+    pub fn over(&self, under: &Settings) -> Settings {
+        Settings {
+            sets: self.sets.or(under.sets),
+            reps: self.reps.or(under.reps),
+            rest_seconds: self.rest_seconds.or(under.rest_seconds),
+            warmups: self.warmups.or(under.warmups),
+            progression: self.progression.clone().or(under.progression.clone()),
+            scheme: self.scheme.clone().or(under.scheme.clone()),
+        }
+    }
+
     /// Whether it sets `field` (one of [`Settings::FIELDS`]).
     pub fn sets_field(&self, field: &str) -> bool {
         match field {

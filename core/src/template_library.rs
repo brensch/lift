@@ -45,7 +45,9 @@ impl PlanRules {
         let mut out = program.clone();
         for (lift, settings) in &self.lifts {
             if let Some(e) = out.exercises.iter_mut().find(|e| &e.key == lift) {
-                e.settings = settings.clone();
+                // The plan's numbers, over what the lift had: a field the
+                // plan doesn't give (a lift's warmups) stays.
+                e.settings = settings.over(&e.settings);
             }
         }
         (out != *program).then_some(out)

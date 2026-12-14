@@ -2240,6 +2240,28 @@ mod rotation {
         app.view().home()
     }
 
+    /// A plan's rules lay its numbers over each lift's own settings: what
+    /// it doesn't say (squat's warmups) the lift keeps.
+    #[test]
+    fn a_plan_keeps_what_its_rules_leave_out() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let squat = |app: &App| {
+            app.account
+                .program
+                .exercises
+                .iter()
+                .find(|e| e.key == "squat")
+                .unwrap()
+                .settings
+                .clone()
+        };
+        assert_eq!(squat(&app).warmups, Some(true));
+        apply_plan(&mut app, "stronglifts");
+        let after = squat(&app);
+        assert_eq!((after.sets, after.warmups), (Some(5), Some(true)));
+    }
+
     /// The library lists the ready-made plans built in.
     #[test]
     fn library_lists_the_plans() {
