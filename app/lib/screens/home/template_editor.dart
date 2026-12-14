@@ -231,6 +231,7 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
               onPressed: _isSaving ? null : _copy,
               icon: const Icon(AppIcons.copy),
             ),
+          const AiButton(),
         ],
       ),
       body: SafeArea(

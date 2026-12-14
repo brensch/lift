@@ -84,7 +84,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _changed.value++;
   }
 
-  SettingsLevel get _level => widget.level;
+  /// The version shown: one of [_versions], picked by its tab.
+  late SettingsLevel _level = widget.level;
 
   /// A lift's usual settings: where its tempo, per side and own layout are.
   bool get _usual =>
@@ -133,54 +134,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return id != null && doc.phase(id) != null ? id : null;
   }
 
-  /// The levels over this one in force now, first first: for a lift's
-  /// usual settings or every lift's, the running phase's (a deload now
-  /// changes only the weight).
-  List<SettingsLevel> _above(ProgramDoc doc) {
-    final phase = _runningPhase(doc);
-    if (phase == null || context.read<WorkoutProvider>().phase!.detour) {
-      return const [];
-    }
-    final lift = _level.lift;
-    if (_level.isDefaults) return [SettingsLevel.phase(phase)];
-    if (_level.workout != null || _level.phase != null) return const [];
-    return [SettingsLevel.phase(phase, lift: lift), SettingsLevel.phase(phase)];
-  }
-
-  /// What a level over this one makes [field] now, and that level; null
-  /// when none does.
-  (Object, SettingsLevel)? _over(ProgramDoc doc, String field) {
-    for (final level in _above(doc)) {
-      if (doc.settingsAt(level)?[field] case final Object value) {
-        return (value, level);
-      }
-    }
-    return null;
-  }
-
-  /// What the page is about: the lift, or every lift.
-  String _title() => _level.lift == null
-      ? copy.rules.settingsDefaultsTitle
-      : exerciseName(_level.lift!);
-
-  /// Which version of it: its usual settings, a phase's, a workout's.
-  String _sub(ProgramDoc doc) {
-    final r = copy.rules;
-    if (_level.workout != null) {
-      return r.levelSubWorkout.replaceAll(
-        '{workout}',
-        doc.workout(_level.workout!)?['name'] as String? ?? '',
-      );
-    }
-    if (_level.phase != null) {
-      return r.levelSubPhase.replaceAll(
-        '{phase}',
-        doc.phase(_level.phase!)?['name'] as String? ?? '',
-      );
-    }
-    return r.levelSubUsual;
-  }
-
   /// Where a setting from [level] comes from, in words.
   String _levelName(ProgramDoc doc, SettingsLevel level) {
     final r = copy.rules;
@@ -188,14 +141,46 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (level.phase != null) {
       return doc.phase(level.phase!)?['name'] as String? ?? '';
     }
-    return exerciseName(level.lift!).toLowerCase();
+    return r.levelUsual;
+  }
+
+  /// What the page is about: the lift, or every lift.
+  String _title() => _level.lift == null
+      ? copy.rules.settingsDefaultsTitle
+      : exerciseName(_level.lift!);
+
+  /// The versions of it, as its tabs show them: its usual settings, each
+  /// phase's (the one running marked), and the workout's it was opened
+  /// from; each a level, a name and whether it runs now.
+  List<(SettingsLevel, String, bool)> _versions(ProgramDoc doc) {
+    final lift = widget.level.lift;
+    final status = context.watch<WorkoutProvider>().phase;
+    final running = status == null || status.detour ? null : status.phaseId;
+    final workout = widget.level.workout;
+    return [
+      (
+        lift == null
+            ? const SettingsLevel.defaults()
+            : SettingsLevel.lift(lift),
+        copy.rules.versionUsual,
+        false,
+      ),
+      for (final ph in doc.phases)
+        (
+          SettingsLevel.phase(ph['id'] as String, lift: lift),
+          ph['name'] as String,
+          ph['id'] == running,
+        ),
+      if (workout != null)
+        (widget.level, doc.workout(workout)?['name'] as String? ?? '', false),
+    ];
   }
 
   @override
   Widget build(BuildContext context) {
     final doc = _doc;
     return Scaffold(
-      appBar: AppBar(title: PageTitle(_title())),
+      appBar: AppBar(title: PageTitle(_title()), actions: const [AiButton()]),
       body: doc == null
           ? const Center(child: CircularProgressIndicator())
           : Column(
@@ -206,7 +191,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     padding: EdgeInsets.zero,
                     children: [
                       const LetAiDoIt(),
-                      _header(doc),
+                      _tabs(doc),
                       if (widget.onOverride != null)
                         FlatRow(
                           icon: AppIcons.edit,
@@ -216,16 +201,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ..._fields(context, doc),
                       if (_usual) ..._other(context, doc),
-                      if (_level.workout != null)
-                        FlatRow(
-                          icon: AppIcons.edit,
-                          label: copy.rules.usualRow,
-                          subtitle: copy.rules.usualRowSub,
-                          onTap: () => showSettings(
-                            context,
-                            SettingsLevel.lift(_level.lift!),
-                          ).then((_) => _load()),
-                        ),
                     ],
                   ),
                 ),
@@ -235,25 +210,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  /// The page of what the running phase does to this lift (or to every
-  /// lift), where its changes are set; null with none running over.
-  VoidCallback? _openPhase(ProgramDoc doc) {
-    final above = _above(doc);
-    if (above.isEmpty) return null;
-    return () => showSettings(
-      context,
-      SettingsLevel.phase(above.last.phase!, lift: _level.lift),
-    ).then((_) => _load());
-  }
-
-  /// Which version this is, and the phase running over it, tapped (for
-  /// a lift) to what that phase does to it.
-  Widget _header(ProgramDoc doc) {
-    final above = _above(doc);
-    return LevelHeader(
-      _sub(doc),
-      phase: above.isEmpty ? null : _levelName(doc, above.last),
-      onPhase: _openPhase(doc),
+  /// The versions' tabs; a tap shows that one here.
+  Widget _tabs(ProgramDoc doc) {
+    final versions = _versions(doc);
+    return VersionTabs(
+      tabs: [for (final (_, name, running) in versions) (name, running)],
+      selected: versions.indexWhere((v) => v.$1 == _level),
+      onSelect: (i) => setState(() => _level = versions[i].$1),
     );
   }
 
@@ -359,9 +322,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     'scheme': copy.rules.lineScheme,
   };
 
-  /// One setting on a line: what, its value (quiet when borrowed, with
-  /// a tag for whose), and a strong tag for what a running phase makes it.
-  /// Tapped, its editor.
+  /// One setting on a line: what, and its value (grey when borrowed, with
+  /// whose after it). Tapped, its editor.
   Widget _field(
     ProgramDoc doc,
     List<SettingsLevel> below,
@@ -373,19 +335,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final here = doc.settingsAt(_level)?[field];
     final (inherited, from) = doc.from(field, below);
     final set = here != null;
-    final over = _over(doc, field);
     final borrowed = !set && !_level.isDefaults;
     return ProgramLine(
       label: _short[field] ?? label,
       value: show(set ? here : inherited),
       quiet: borrowed,
       detail: borrowed ? _levelName(doc, from) : null,
-      phaseColumn: _above(doc).isNotEmpty,
-      // Only what the phase makes different.
-      now: over == null || show(over.$1) == show(set ? here : inherited)
-          ? null
-          : show(over.$1),
-      onNow: _openPhase(doc),
       onTap: () => _edit(doc, field, label, inherited, from, show, controls),
     );
   }
@@ -407,9 +362,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       setState(() => doc.settingsFor(_level)[field] = jsonCopy(inherited));
     }
     final start = jsonEncode(doc.settingsAt(_level)?[field]);
-    // A phase running over it sets what is done now: its page, from here.
-    final over = _over(doc, field);
-    final openPhase = _openPhase(doc);
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -426,17 +378,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 shrinkWrap: true,
                 children: [
                   FlatHeading(label),
-                  if (over != null && openPhase != null)
-                    FlatRow(
-                      icon: AppIcons.clock,
-                      label: r.phaseSetsIt
-                          .replaceAll('{phase}', _levelName(doc, over.$2))
-                          .replaceAll('{value}', show(over.$1)),
-                      onTap: () {
-                        Navigator.pop(sheet);
-                        openPhase();
-                      },
-                    ),
                   if (own != null) ...controls(),
                   // Back to the level under, saying what that gives.
                   if (!_level.isDefaults && (wasSet || own == null))

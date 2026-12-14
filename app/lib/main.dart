@@ -85,6 +85,7 @@ import 'screens/onboarding/onboarding_screen.dart';
 import 'screens/build_info_screen.dart';
 import 'screens/report_bug_screen.dart';
 import 'screens/connect_ai_screen.dart';
+import 'widgets/connect_ai.dart' show AiHint;
 import 'widgets/exit_guard.dart';
 import 'widgets/main_layout.dart';
 import 'widgets/recovery_alert_banner.dart';
@@ -118,6 +119,9 @@ void main() async {
   // Settings shows the due reminder's switch from its first frame.
   await DueReminder.enabled();
   await PermissionsService.instance.load();
+  // The pages that edit the programme open knowing whether the AI line
+  // was put away.
+  await AiHint.load();
   // Stamp every RPC with the app version for the server's update gate.
   try {
     final info = await PackageInfo.fromPlatform();

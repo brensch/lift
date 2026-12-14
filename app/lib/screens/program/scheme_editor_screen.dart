@@ -55,7 +55,10 @@ class _SchemeEditorScreenState extends State<SchemeEditorScreen> {
     final r = copy.rules;
     final t = context.tokens;
     return Scaffold(
-      appBar: AppBar(title: PageTitle(r.stepsTitle)),
+      appBar: AppBar(
+        title: PageTitle(r.stepsTitle),
+        actions: const [AiButton()],
+      ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

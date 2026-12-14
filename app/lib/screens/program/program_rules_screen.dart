@@ -79,7 +79,7 @@ class _ProgramRulesScreenState extends State<ProgramRulesScreen> {
   Widget build(BuildContext context) {
     final r = copy.rules;
     return Scaffold(
-      appBar: AppBar(title: PageTitle(r.homeRow)),
+      appBar: AppBar(title: PageTitle(r.homeRow), actions: const [AiButton()]),
       body: _doc == null
           ? const Center(child: CircularProgressIndicator())
           : Column(

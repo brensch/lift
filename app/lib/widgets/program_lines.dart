@@ -1,9 +1,8 @@
-/// The programme pages' parts, one table: a band under the title says
-/// which version of it the page is (its usual settings, a phase's, a
-/// workout's) and heads the running phase's column; under it each setting,
-/// or each thing of the programme, on one line: what, its value (with
-/// where it comes from when it is borrowed), and in the phase's column what
-/// the phase makes it now.
+/// The programme pages' parts: tabs under a title for the versions of what
+/// it sets (its usual settings, each phase's, a workout's); a table's
+/// column heads; and each setting, or each thing of the programme, on one
+/// line: what, its value (with where it comes from when it is borrowed),
+/// and in a phase column what the running phase makes it.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -48,56 +47,143 @@ class Tag extends StatelessWidget {
   }
 }
 
-/// Under a page's title: which version of it this is ("Usual settings",
-/// "Phase: Strength"), and over the lines' phase column the phase running,
-/// tapped to what it does here.
-class LevelHeader extends StatelessWidget {
-  final String text;
+/// The versions of what a page sets, as tabs under its title: its usual
+/// settings, each phase's, a workout's. The one shown is filled; the phase
+/// running now has a dot.
+class VersionTabs extends StatelessWidget {
+  /// Each tab: its name, and whether it is the phase running now.
+  final List<(String, bool)> tabs;
+  final int selected;
+  final ValueChanged<int> onSelect;
+
+  const VersionTabs({
+    super.key,
+    required this.tabs,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: t.hairline)),
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(
+          FlatSection.margin - 4,
+          10,
+          FlatSection.margin - 4,
+          10,
+        ),
+        child: Row(
+          children: [
+            for (final (i, (name, running)) in tabs.indexed)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Material(
+                  color: i == selected ? t.text : Colors.transparent,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(t.radiusSm),
+                    side: BorderSide(color: i == selected ? t.text : t.outline),
+                  ),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(t.radiusSm),
+                    onTap: () => onSelect(i),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (running) ...[
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: t.primary,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                          Text(
+                            name,
+                            style: TextStyle(
+                              fontSize: t.size.small,
+                              fontWeight: t.weight.bold,
+                              color: i == selected ? t.background : t.text,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A table's heads, over its columns: plain words, no band; the running
+/// phase's in its colour, over the lines' phase column.
+class ColumnHeads extends StatelessWidget {
+  final String label;
+  final String value;
+  final double labelWidth;
 
   /// The running phase's name, heading its column; null with none.
   final String? phase;
-  final VoidCallback? onPhase;
 
-  const LevelHeader(this.text, {super.key, this.phase, this.onPhase});
+  const ColumnHeads({
+    super.key,
+    required this.label,
+    required this.value,
+    this.labelWidth = 104,
+    this.phase,
+  });
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final style = TextStyle(
-      fontSize: t.size.small,
+      fontSize: t.size.caption,
       fontWeight: t.weight.bold,
-      color: t.text,
+      color: t.muted,
     );
     return Container(
-      color: t.headingBand,
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: t.hairline)),
+      ),
       padding: const EdgeInsets.fromLTRB(
         FlatSection.margin,
-        8,
+        14,
         FlatSection.margin - 4,
-        8,
+        6,
       ),
       child: Row(
         children: [
-          Expanded(
-            child: Text(
-              text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: style,
-            ),
+          SizedBox(
+            width: labelWidth,
+            child: Text(label, style: style),
           ),
+          Expanded(child: Text(value, style: style)),
           if (phase case final phase?)
-            GestureDetector(
-              onTap: onPhase,
-              child: SizedBox(
-                width: _phaseColumn,
-                child: Text(
-                  phase,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.right,
-                  style: style.copyWith(color: t.primary),
-                ),
+            SizedBox(
+              width: _phaseColumn,
+              child: Text(
+                phase,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.right,
+                style: style.copyWith(color: t.primary),
               ),
             ),
           const SizedBox(width: _end),

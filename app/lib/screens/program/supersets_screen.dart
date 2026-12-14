@@ -102,7 +102,10 @@ class _SupersetsScreenState extends State<SupersetsScreen> {
     final t = context.tokens;
     final w = _workout;
     return Scaffold(
-      appBar: AppBar(title: PageTitle(r.groupsHeading)),
+      appBar: AppBar(
+        title: PageTitle(r.groupsHeading),
+        actions: const [AiButton()],
+      ),
       body: w == null
           ? const Center(child: CircularProgressIndicator())
           : Column(

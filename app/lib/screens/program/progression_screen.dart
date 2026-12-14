@@ -83,6 +83,10 @@ class _ProgressionScreenState extends State<ProgressionScreen> {
       detail: ruleShort(usual['progression'] as Json, unit),
       phaseColumn: phase != null,
       now: _shape(now) != _shape(usual) ? _shape(now) : null,
+      // The phase's value: the lift on that phase's tab.
+      onNow: phase == null
+          ? null
+          : () => _open(SettingsLevel.phase(phase.phaseId, lift: lift)),
       onTap: () => _open(level),
     );
   }
@@ -99,14 +103,22 @@ class _ProgressionScreenState extends State<ProgressionScreen> {
       _ => null,
     };
     return Scaffold(
-      appBar: AppBar(title: PageTitle(r.liftsTitle)),
+      appBar: AppBar(
+        title: PageTitle(r.liftsTitle),
+        actions: const [AiButton()],
+      ),
       body: doc == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               padding: EdgeInsets.zero,
               children: [
                 const LetAiDoIt(),
-                LevelHeader(r.levelSubUsual, phase: phase?.name),
+                ColumnHeads(
+                  label: r.headLift,
+                  value: r.versionUsual,
+                  labelWidth: 140,
+                  phase: phase?.name,
+                ),
                 _row(
                   doc,
                   r.settingsDefaultsTitle,

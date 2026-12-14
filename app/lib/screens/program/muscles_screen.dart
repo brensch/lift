@@ -99,7 +99,7 @@ class _MusclesScreenState extends State<MusclesScreen> {
     final c = copy.muscles;
     final doc = _doc;
     return Scaffold(
-      appBar: AppBar(title: PageTitle(c.title)),
+      appBar: AppBar(title: PageTitle(c.title), actions: const [AiButton()]),
       body: doc == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(

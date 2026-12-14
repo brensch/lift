@@ -270,7 +270,7 @@ class _ProgramScreenState extends State<ProgramScreen> {
     final t = copy.program;
     final program = _program;
     return Scaffold(
-      appBar: AppBar(title: PageTitle(t.title)),
+      appBar: AppBar(title: PageTitle(t.title), actions: const [AiButton()]),
       body: program == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(

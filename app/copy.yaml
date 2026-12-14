@@ -1607,13 +1607,14 @@ connect_ai:
   title: Connect AI
   peasant: Dawg, don't do this by hand like a peasant. Just let AI do it.
   peasant_button: Connect AI
+  dismiss: Put this away
 
 # Editing the program by hand, as much as an assistant can: each lift's
 # progression, reps and rest, and set layout; the workouts' supersets;
 # how Home picks, the schedule, each muscle's weekly target and recovery.
 # Placeholders.
 rules:
-  program_row: Progression
+  program_row: Lift settings
   program_row_sub: Every lift's sets, reps, rest and how it moves
   home_row: Programme rules
   home_row_sub: How Home picks, your schedule, your deload, weekly targets, recovery
@@ -1621,7 +1622,7 @@ rules:
   failed: "Couldn't save: {error}"
   problem: "{path}: {message}"
   # The progression page: the lifts in your workouts.
-  lifts_title: Progression
+  lifts_title: Lift settings
   lifts_heading: Your lifts
   lifts_empty: No lifts in your workouts yet.
   # One lift.
@@ -1659,7 +1660,6 @@ rules:
   rest: Rest between sets
   warmups: Warmup sets first
   scheme_heading: Set layout
-  phase_sets_it: "{phase} makes it {value} now: change it there"
   line_sets: Sets
   line_reps: Reps
   line_rest: Rest
@@ -1670,9 +1670,6 @@ rules:
   scheme_edit: Edit the steps
   # The settings page, at any level. Placeholders.
   settings_defaults_title: Every lift
-  level_sub_usual: Usual settings
-  level_sub_phase: "Phase: {phase}"
-  level_sub_workout: "Workout: {workout}"
   short_linear: "Linear +{step}"
   short_double: "Double +{step}"
   short_percent_of_max: "{pct} of max"
@@ -1683,10 +1680,11 @@ rules:
   use_level: "Make it the same as {level} ({value})"
   settings_line: "{sets}×{reps} · {rest} rest"
   level_defaults: every lift
+  level_usual: usual
+  version_usual: Usual
+  head_lift: Lift
   "on": "On"
   "off": "Off"
-  usual_row: Its usual settings
-  usual_row_sub: What it does in every other workout
   # A lift's settings in a line: {sets}×{reps} with {rest} like 2:00.
   # The programme's own deload, in Programme rules.
   deload_heading: Deload

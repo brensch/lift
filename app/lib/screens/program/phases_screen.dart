@@ -112,7 +112,7 @@ class _PhasesScreenState extends State<PhasesScreen> {
     final doc = _doc;
     final status = context.watch<WorkoutProvider>().phase;
     return Scaffold(
-      appBar: AppBar(title: PageTitle(p.title)),
+      appBar: AppBar(title: PageTitle(p.title), actions: const [AiButton()]),
       body: doc == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -351,7 +351,7 @@ class _PhaseScreenState extends State<PhaseScreen> {
     final lifts = ((phase['lifts'] as Json?) ?? const {}).keys.toList();
     final unit = context.watch<SettingsProvider>().weightUnit;
     return Scaffold(
-      appBar: AppBar(title: PageTitle(_name.text)),
+      appBar: AppBar(title: PageTitle(_name.text), actions: const [AiButton()]),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

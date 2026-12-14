@@ -7,6 +7,7 @@ library;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../gen/copy.dart';
@@ -140,30 +141,71 @@ class _CopyRowState extends State<_CopyRow> {
   }
 }
 
+/// Whether the "let an AI do it" line was put away, kept on the phone:
+/// read once at start, so the pages open with it settled.
+class AiHint {
+  static const _key = 'ai_hint_dismissed';
+  static final dismissed = ValueNotifier(false);
+
+  static Future<void> load() async {
+    final prefs = await SharedPreferences.getInstance();
+    dismissed.value = prefs.getBool(_key) ?? false;
+  }
+
+  static Future<void> dismiss() async {
+    dismissed.value = true;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_key, true);
+  }
+}
+
+/// Connecting an AI, on the root navigator: the editors these sit on
+/// (the workout editor) are pushed there, over the router's pages, so a
+/// router push would land underneath them.
+void _openConnectAi(BuildContext context) =>
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/connect-ai'),
+        builder: (_) => const ConnectAiScreen(),
+      ),
+    );
+
+/// In a programme page's title row, at the right: connect an AI, always
+/// there once the line under the title is put away.
+class AiButton extends StatelessWidget {
+  const AiButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: copy.connectAi.peasantButton,
+    onPressed: () => _openConnectAi(context),
+    icon: Icon(AppIcons.bot, color: context.tokens.primary),
+  );
+}
+
 /// At the top of a screen that edits the program by hand: why not let an
-/// AI do it, and a way to connect one. A full-width row like the rest,
-/// a line above and below.
+/// AI do it, and a way to connect one, until it is put away (the title
+/// row's [AiButton] stays). A full-width row like the rest, a line above
+/// and below.
 class LetAiDoIt extends StatelessWidget {
   const LetAiDoIt({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: AiHint.dismissed,
+    builder: (context, dismissed, _) =>
+        dismissed ? const SizedBox.shrink() : _line(context),
+  );
+
+  Widget _line(BuildContext context) {
     final tk = context.tokens;
     final t = copy.connectAi;
     return Material(
       color: tk.primary.withValues(alpha: 0.08),
       child: InkWell(
-        // On the root navigator: the editors it sits on (the workout
-        // editor) are pushed there, over the router's pages, so a router
-        // push would land underneath them.
-        onTap: () => Navigator.of(context, rootNavigator: true).push(
-          MaterialPageRoute<void>(
-            settings: const RouteSettings(name: '/connect-ai'),
-            builder: (_) => const ConnectAiScreen(),
-          ),
-        ),
+        onTap: () => _openConnectAi(context),
         child: Container(
-          padding: const EdgeInsets.fromLTRB(FlatSection.margin, 12, 8, 12),
+          padding: const EdgeInsets.fromLTRB(FlatSection.margin, 12, 4, 12),
           decoration: BoxDecoration(
             border: Border(
               top: BorderSide(color: tk.hairline),
@@ -184,16 +226,15 @@ class LetAiDoIt extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
-              Text(
-                t.peasantButton,
-                style: TextStyle(
-                  fontSize: tk.size.small,
-                  fontWeight: tk.weight.heavy,
-                  color: tk.primary,
+              IconButton(
+                tooltip: t.dismiss,
+                onPressed: AiHint.dismiss,
+                icon: Icon(
+                  AppIcons.close,
+                  size: tk.size.title,
+                  color: tk.muted,
                 ),
               ),
-              Icon(AppIcons.forward, size: tk.size.body, color: tk.primary),
             ],
           ),
         ),
