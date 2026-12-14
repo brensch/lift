@@ -17,6 +17,7 @@ import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/connect_ai.dart';
+import '../../widgets/program_lines.dart';
 import 'settings_screen.dart';
 
 class ProgressionScreen extends StatefulWidget {
@@ -56,35 +57,44 @@ class _ProgressionScreenState extends State<ProgressionScreen> {
     await _load();
   }
 
-  /// `3×8–12 · 2:00 rest`.
-  static String _line(Json s) {
-    final rest = (s['rest_seconds'] as num).toInt();
-    final clock = '${rest ~/ 60}:${(rest % 60).toString().padLeft(2, '0')}';
-    return copy.rules.settingsLine
-        .replaceAll('{sets}', '${s['sets']}')
-        .replaceAll('{reps}', repsText(s['reps']))
-        .replaceAll('{rest}', clock);
-  }
+  /// Settings in a few words: `3×8–12 · Double +5 lb`.
+  static String _line(Json s, WeightUnit unit) =>
+      '${_shape(s)} · ${ruleShort(s['progression'] as Json, unit)}';
 
-  /// Settings in two lines: `3×8–12 · 2:00 rest`, then how it moves.
-  static String _summary(Json s, WeightUnit unit) =>
-      '${_line(s)}\n'
-      '${ruleSentence(s['progression'] as Json, (s['sets'] as num).toInt(), s['reps'], unit)}';
+  /// Sets and reps: `3×8–12`.
+  static String _shape(Json s) => '${s['sets']}×${repsText(s['reps'])}';
 
-  /// A lift as it runs now: under a phase that changes it, what the phase
-  /// makes it, then what it usually is.
-  static String _now(
+  /// One line of settings at [level]'s lift (none: every lift): its usual
+  /// settings, and a strong tag for what a running [phase] makes them.
+  Widget _row(
     ProgramDoc doc,
-    String key,
+    String label,
+    SettingsLevel level,
     PhaseStatus? phase,
     WeightUnit unit,
   ) {
-    final usual = doc.resolved(key);
-    if (phase == null) return _summary(usual, unit);
-    final now = doc.resolved(key, phase: phase.phaseId);
-    if (jsonEncode(now) == jsonEncode(usual)) return _summary(usual, unit);
-    return '${_summary(now, unit)}\n'
-        '${copy.rules.inPhase.replaceAll('{phase}', phase.name).replaceAll('{usual}', _line(usual))}';
+    final lift = level.lift;
+    final usual = lift == null ? doc.defaults : doc.resolved(lift);
+    final now = phase == null
+        ? usual
+        : lift == null
+        ? {...usual, ...?doc.phase(phase.phaseId)?['settings'] as Json?}
+        : doc.resolved(lift, phase: phase.phaseId);
+    return ProgramLine(
+      label: label,
+      labelWidth: 130,
+      value: _line(usual, unit),
+      tags: [
+        if (phase != null && jsonEncode(now) != jsonEncode(usual))
+          Tag(
+            copy.rules.phaseTag
+                .replaceAll('{phase}', phase.name)
+                .replaceAll('{value}', _shape(now)),
+            strong: true,
+          ),
+      ],
+      onTap: () => _open(level),
+    );
   }
 
   @override
@@ -106,19 +116,27 @@ class _ProgressionScreenState extends State<ProgressionScreen> {
               padding: EdgeInsets.zero,
               children: [
                 const LetAiDoIt(),
-                FlatRow(
-                  label: r.settingsDefaultsTitle,
-                  subtitle: _summary(doc.defaults, unit),
-                  onTap: () => _open(const SettingsLevel.defaults()),
+                LevelHeader(
+                  r.levelSubUsual,
+                  tags: [if (phase != null) Tag(phase.name, strong: true)],
+                ),
+                _row(
+                  doc,
+                  r.settingsDefaultsTitle,
+                  const SettingsLevel.defaults(),
+                  phase,
+                  unit,
                 ),
                 FlatHeading(r.liftsHeading),
                 if (doc.trainedLifts().isEmpty)
                   FlatSection(child: Text(r.liftsEmpty)),
                 for (final key in doc.trainedLifts())
-                  FlatRow(
-                    label: exerciseName(key),
-                    subtitle: _now(doc, key, phase, unit),
-                    onTap: () => _open(SettingsLevel.lift(key)),
+                  _row(
+                    doc,
+                    exerciseName(key),
+                    SettingsLevel.lift(key),
+                    phase,
+                    unit,
                   ),
               ],
             ),

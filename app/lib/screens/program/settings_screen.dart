@@ -20,9 +20,9 @@ import '../../logic/weight_units.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/app_icons.dart';
-import '../../theme/theme_spec.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/connect_ai.dart';
+import '../../widgets/program_lines.dart';
 import 'rule_fields.dart';
 import 'scheme_editor_screen.dart';
 
@@ -167,35 +167,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return null;
   }
 
-  String _title(ProgramDoc doc) {
+  /// What the page is about: the lift, or every lift.
+  String _title() => _level.lift == null
+      ? copy.rules.settingsDefaultsTitle
+      : exerciseName(_level.lift!);
+
+  /// Which version of it: its usual settings, a phase's, a workout's.
+  String _sub(ProgramDoc doc) {
     final r = copy.rules;
-    final lift = _level.lift;
-    if (_level.isDefaults) return r.settingsDefaultsTitle;
     if (_level.workout != null) {
-      return r.settingsInWorkoutTitle
-          .replaceAll('{lift}', exerciseName(lift!))
-          .replaceAll(
-            '{workout}',
-            doc.workout(_level.workout!)?['name'] as String? ?? '',
-          );
+      return r.levelSubWorkout.replaceAll(
+        '{workout}',
+        doc.workout(_level.workout!)?['name'] as String? ?? '',
+      );
     }
     if (_level.phase != null) {
-      final phase = doc.phase(_level.phase!)?['name'] as String? ?? '';
-      return lift == null
-          ? r.settingsPhaseTitle.replaceAll('{phase}', phase)
-          : r.settingsInPhaseTitle
-                .replaceAll('{lift}', exerciseName(lift))
-                .replaceAll('{phase}', phase);
+      return r.levelSubPhase.replaceAll(
+        '{phase}',
+        doc.phase(_level.phase!)?['name'] as String? ?? '',
+      );
     }
-    return exerciseName(lift!);
-  }
-
-  String _hint() {
-    final r = copy.rules;
-    if (_level.isDefaults) return r.settingsDefaultsHint;
-    if (_level.workout != null) return r.settingsInWorkoutHint;
-    if (_level.phase != null) return r.settingsPhaseHint;
-    return r.settingsLiftHint;
+    return r.levelSubUsual;
   }
 
   /// Where a setting from [level] comes from, in words.
@@ -212,7 +204,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final doc = _doc;
     return Scaffold(
-      appBar: AppBar(title: PageTitle(doc == null ? '' : _title(doc))),
+      appBar: AppBar(title: PageTitle(_title())),
       body: doc == null
           ? const Center(child: CircularProgressIndicator())
           : Column(
@@ -223,16 +215,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     padding: EdgeInsets.zero,
                     children: [
                       const LetAiDoIt(),
-                      FlatSection(
-                        child: Text(
-                          _hint(),
-                          style: TextStyle(
-                            fontSize: context.tokens.size.small,
-                            color: context.tokens.muted,
-                          ),
-                        ),
-                      ),
-                      ..._phaseRows(context, doc),
+                      _header(doc),
                       if (widget.onOverride != null)
                         FlatRow(
                           icon: AppIcons.edit,
@@ -261,40 +244,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  /// With a phase running over this level: that it is, and (for a lift)
-  /// the way to what it does to this lift.
-  List<Widget> _phaseRows(BuildContext context, ProgramDoc doc) {
+  /// Which version this is, and the phase running over it, tapped (for
+  /// a lift) to what that phase does to it.
+  Widget _header(ProgramDoc doc) {
     final above = _above(doc);
-    if (above.isEmpty) return const [];
-    final r = copy.rules;
-    final t = context.tokens;
-    final id = above.last.phase!;
-    final name = _levelName(doc, above.last);
     final lift = _level.lift;
-    return [
-      FlatSection(
-        child: Text(
-          r.phaseRunning.replaceAll('{phase}', name),
-          style: TextStyle(
-            fontSize: t.size.small,
-            fontWeight: t.weight.bold,
-            color: t.primary,
+    return LevelHeader(
+      _sub(doc),
+      tags: [
+        if (above.isNotEmpty)
+          GestureDetector(
+            onTap: lift == null
+                ? null
+                : () => showSettings(
+                    context,
+                    SettingsLevel.phase(above.last.phase!, lift: lift),
+                  ).then((_) => _load()),
+            child: Tag(_levelName(doc, above.last), strong: true),
           ),
-        ),
-      ),
-      if (lift != null)
-        FlatRow(
-          icon: AppIcons.clock,
-          label: r.phaseLiftRow
-              .replaceAll('{lift}', exerciseName(lift))
-              .replaceAll('{phase}', name),
-          subtitle: r.phaseLiftRowSub,
-          onTap: () => showSettings(
-            context,
-            SettingsLevel.phase(id, lift: lift),
-          ).then((_) => _load()),
-        ),
-    ];
+      ],
+    );
   }
 
   List<Widget> _fields(BuildContext context, ProgramDoc doc) {
@@ -302,10 +271,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final unit = context.watch<SettingsProvider>().weightUnit;
     final below = doc.below(_level, phase: _runningPhase(doc));
     final here = doc.settingsAt(_level) ?? const <String, dynamic>{};
-    // What each setting is: here, or from the level under it.
-    Object? value(String f) => here[f] ?? doc.from(f, below).$1;
-    final sets = (value('sets') as num).toInt();
-    final reps = value('reps');
     return [
       _field(
         doc,
@@ -379,7 +344,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         below,
         'progression',
         r.progressionHeading,
-        (v) => ruleSentence(v as Json, sets, reps, unit),
+        (v) => ruleShort(v as Json, unit),
         () => _progression(here['progression'] as Json, unit),
       ),
       _field(
@@ -393,24 +358,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ];
   }
 
-  /// Whose a setting set at this level is, in words: "Squat's own".
-  String _ownName(ProgramDoc doc) {
-    final r = copy.rules;
-    if (_level.workout != null) return r.ownWorkout;
-    if (_level.phase != null) {
-      return r.ownOf.replaceAll(
-        '{name}',
-        doc.phase(_level.phase!)?['name'] as String? ?? '',
-      );
-    }
-    return r.ownOf.replaceAll(
-      '{name}',
-      exerciseName(_level.lift!).toLowerCase(),
-    );
-  }
-
-  /// One setting as a row: what it is, whose, and what a running phase
-  /// makes it now. Tapped, its editor.
+  /// One setting on a line: what, its value (quiet when borrowed, with
+  /// a tag for whose), and a strong tag for what a running phase makes it.
+  /// Tapped, its editor.
   Widget _field(
     ProgramDoc doc,
     List<SettingsLevel> below,
@@ -419,78 +369,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
     String Function(Object?) show,
     List<Widget> Function() controls,
   ) {
-    final r = copy.rules;
-    final t = context.tokens;
     final here = doc.settingsAt(_level)?[field];
     final (inherited, from) = doc.from(field, below);
     final set = here != null;
     final over = _over(doc, field);
-    final whose = _level.isDefaults
-        ? null
-        : set
-        ? _ownName(doc)
-        : r.fromLevel.replaceAll('{level}', _levelName(doc, from));
-    final now = over == null
-        ? null
-        : r.phaseNow
-              .replaceAll('{phase}', _levelName(doc, over.$2))
-              .replaceAll('{value}', show(over.$1));
-    return InkWell(
+    return ProgramLine(
+      label: label,
+      value: show(set ? here : inherited),
+      quiet: !set && !_level.isDefaults,
+      tags: [
+        if (!set && !_level.isDefaults) Tag(_levelName(doc, from)),
+        if (over != null)
+          Tag(
+            copy.rules.phaseTag
+                .replaceAll('{phase}', _levelName(doc, over.$2))
+                .replaceAll('{value}', show(over.$1)),
+            strong: true,
+          ),
+      ],
       onTap: () => _edit(doc, field, label, inherited, from, show, controls),
-      child: Container(
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: t.hairline)),
-        ),
-        padding: const EdgeInsets.fromLTRB(
-          FlatSection.margin,
-          12,
-          FlatSection.margin - 4,
-          12,
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: t.size.small,
-                      fontWeight: t.weight.bold,
-                      color: t.muted,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    show(set ? here : inherited),
-                    style: TextStyle(
-                      fontSize: t.size.bodyLg,
-                      fontWeight: t.weight.bold,
-                      color: t.text,
-                    ),
-                  ),
-                  if (whose != null)
-                    Text(
-                      whose,
-                      style: TextStyle(fontSize: t.size.small, color: t.muted),
-                    ),
-                  if (now != null)
-                    Text(
-                      now,
-                      style: TextStyle(
-                        fontSize: t.size.small,
-                        fontWeight: t.weight.bold,
-                        color: t.primary,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            Icon(AppIcons.opensPage, size: 16, color: t.muted),
-          ],
-        ),
-      ),
     );
   }
 

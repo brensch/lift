@@ -17,18 +17,11 @@ import '../../theme/theme_spec.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/connect_ai.dart';
 import '../../widgets/phase_strip.dart';
+import '../../widgets/program_lines.dart';
+import '../../gen/workout/v1/settings.pb.dart' show WeightUnit;
+import '../../providers/settings_provider.dart';
 import 'rule_fields.dart';
 import 'settings_screen.dart';
-
-/// A phase in a few words: "4 weeks · lighter, 60%".
-String _phaseSub(Json phase) {
-  final p = copy.phases;
-  final weeks = p.weeks.replaceAll('{n}', '${phase['weeks']}');
-  final scale = phase['scale'] as num? ?? 1;
-  return scale < 1
-      ? '$weeks · ${p.lighter.replaceAll('{pct}', '${(scale * 100).round()}')}'
-      : weeks;
-}
 
 class PhasesScreen extends StatefulWidget {
   /// The program's document, read before this opened
@@ -157,11 +150,22 @@ class _PhasesScreenState extends State<PhasesScreen> {
                   onReorderItem: _busy ? (_, _) {} : _move,
                   children: [
                     for (final (i, ph) in doc.phases.indexed)
-                      FlatRow(
+                      ProgramLine(
                         key: ValueKey(ph['id']),
                         label: ph['name'] as String,
-                        subtitle: _phaseSub(ph),
-                        chevron: false,
+                        labelWidth: 130,
+                        value: copy.phases.weeks.replaceAll(
+                          '{n}',
+                          '${ph['weeks']}',
+                        ),
+                        tags: [
+                          if ((ph['scale'] as num? ?? 1) < 1)
+                            Tag('${((ph['scale'] as num) * 100).round()}%'),
+                          if (status != null &&
+                              !status.detour &&
+                              status.phaseId == ph['id'])
+                            Tag(copy.phases.now, strong: true),
+                        ],
                         trailing: ReorderableDragStartListener(
                           index: i,
                           child: Icon(
@@ -310,6 +314,31 @@ class _PhaseScreenState extends State<PhaseScreen> {
     if (ok) Navigator.pop(context);
   }
 
+  /// What settings change, in a few words: "5×5 · 3:00 rest", or none.
+  static String _changes(Json? s, WeightUnit unit) {
+    if (s == null || s.isEmpty) return copy.phases.noChanges;
+    final rest = s['rest_seconds'] as num?;
+    return [
+      if (s['sets'] != null && s['reps'] != null)
+        '${s['sets']}×${repsText(s['reps'])}'
+      else ...[
+        if (s['sets'] != null)
+          copy.phases.setsN.replaceAll('{n}', '${s['sets']}'),
+        if (s['reps'] != null)
+          copy.phases.repsN.replaceAll('{n}', repsText(s['reps'])),
+      ],
+      if (rest != null)
+        copy.phases.restN.replaceAll(
+          '{rest}',
+          '${rest ~/ 60}:${(rest % 60).toInt().toString().padLeft(2, '0')}',
+        ),
+      if (s['progression'] case final Json rule) ruleShort(rule, unit),
+      if (s['scheme'] case final String scheme) scheme,
+      if (s['warmups'] case final bool on)
+        on ? copy.phases.warmupsOn : copy.phases.warmupsOff,
+    ].join(' · ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = copy.phases;
@@ -320,6 +349,7 @@ class _PhaseScreenState extends State<PhaseScreen> {
     final id = phase['id'] as String;
     final scale = phase['scale'] as num? ?? 1;
     final lifts = ((phase['lifts'] as Json?) ?? const {}).keys.toList();
+    final unit = context.watch<SettingsProvider>().weightUnit;
     return Scaffold(
       appBar: AppBar(title: PageTitle(_name.text)),
       body: Column(
@@ -362,21 +392,27 @@ class _PhaseScreenState extends State<PhaseScreen> {
                   }),
                 ),
                 FlatHeading(p.changesHeading),
-                FlatRow(
-                  icon: AppIcons.edit,
+                ProgramLine(
                   label: p.everyLift,
-                  subtitle: _saved ? null : p.saveFirst,
+                  labelWidth: 130,
+                  value: _changes(phase['settings'] as Json?, unit),
+                  quiet: (phase['settings'] as Json?)?.isEmpty ?? true,
                   onTap: () => _settings(SettingsLevel.phase(id)),
                 ),
                 for (final lift in lifts)
-                  FlatRow(
-                    icon: AppIcons.edit,
+                  ProgramLine(
                     label: exerciseName(lift),
+                    labelWidth: 130,
+                    value: _changes(
+                      (phase['lifts'] as Json)[lift] as Json?,
+                      unit,
+                    ),
                     onTap: () => _settings(SettingsLevel.phase(id, lift: lift)),
                   ),
                 FlatRow(
                   icon: AppIcons.addCircle,
                   label: p.oneLift,
+                  subtitle: _saved ? null : p.saveFirst,
                   onTap: _pickLift,
                 ),
                 if (_saved) ...[

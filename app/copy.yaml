@@ -1663,31 +1663,26 @@ rules:
   scheme_edit: Edit the steps
   # The settings page, at any level. Placeholders.
   settings_defaults_title: Every lift
-  settings_phase_title: "{phase}: every lift"
-  settings_in_phase_title: "{lift} in {phase}"
-  settings_in_workout_title: "{lift} in {workout}"
-  settings_defaults_hint: What every lift does unless it says otherwise.
-  settings_lift_hint: What this lift usually does. A phase or a workout can change it.
-  settings_phase_hint: Set here, it changes while this phase runs.
-  settings_in_workout_hint: Set here, this lift is done differently in this workout only.
+  level_sub_usual: Usual settings
+  level_sub_phase: "Phase: {phase}"
+  level_sub_workout: "Workout: {workout}"
+  short_linear: "Linear +{step}"
+  short_double: "Double +{step}"
+  short_percent_of_max: "{pct} of max"
+  short_fixed: "Fixed {weight}"
+  short_cycle: "Cycle, {n} steps"
+  short_estimated_max: From your max
   # Where a setting not set here comes from: {level} is "every lift", "its usual", or a phase's name.
-  from_level: "Same as {level}"
-  own_of: "Just for {name}"
-  own_workout: Just in this workout
   use_level: "Make it the same as {level} ({value})"
-  phase_now: "{phase} makes it {value} now"
-  phase_running: "{phase} is running: what it changes for this lift is marked."
-  phase_lift_row: "{lift} in {phase}"
-  phase_lift_row_sub: Change what this phase does to this lift
+  phase_tag: "{phase}: {value}"
+  settings_line: "{sets}×{reps} · {rest} rest"
   level_defaults: every lift
-  level_usual: its usual settings
+  level_usual: usual
   "on": "On"
   "off": "Off"
   usual_row: Its usual settings
   usual_row_sub: What it does in every other workout
   # A lift's settings in a line: {sets}×{reps} with {rest} like 2:00.
-  settings_line: "{sets}×{reps} · {rest} rest"
-  in_phase: "{phase} now · usually {usual}"
   # The programme's own deload, in Programme rules.
   deload_heading: Deload
   deload_weeks: Weeks it lasts
@@ -1768,6 +1763,13 @@ rules:
 # Settings → Program → Phases: stretches of training that run in order and
 # repeat. Placeholders.
 phases:
+  now: Now
+  no_changes: Nothing changes
+  sets_n: "{n} sets"
+  reps_n: "{n} reps"
+  rest_n: "{rest} rest"
+  warmups_on: warmups
+  warmups_off: no warmups
   row: Phases
   row_none: "None: every week the same"
   title: Phases
@@ -1778,7 +1780,6 @@ phases:
   # {n} weeks.
   weeks: "{n} weeks"
   # {pct} like 60.
-  lighter: "weights at {pct}%"
   # Where you are: "Strength · week 2 of 3".
   line: "{phase} · week {week} of {weeks}"
   line_then: "{line}, then {next}"

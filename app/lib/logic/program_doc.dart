@@ -379,6 +379,33 @@ String _step(num lb, WeightUnit unit) => lb == 0
     ? copy.suggestions.ruleStepDefault
     : formatWeight(lb.toDouble(), unit, includeUnit: true);
 
+/// A progression in a few words, for a line: "Double +5 lb", "85% of max".
+String ruleShort(Json rule, WeightUnit unit) {
+  final r = copy.rules;
+  num n(String k) => rule[k] as num? ?? 0;
+  String stepped(String text, String auto) => n('increment_lb') == 0
+      ? auto
+      : text.replaceAll('{step}', _step(n('increment_lb'), unit));
+  return switch (rule['kind']) {
+    'linear' => stepped(r.shortLinear, r.kindLinear),
+    'double' => stepped(r.shortDouble, r.kindDouble),
+    'percent_of_max' => r.shortPercentOfMax.replaceAll(
+      '{pct}',
+      _pct(n('fraction')),
+    ),
+    'fixed' => r.shortFixed.replaceAll(
+      '{weight}',
+      formatWeight(n('weight_lb').toDouble(), unit, includeUnit: true),
+    ),
+    'cycle' => r.shortCycle.replaceAll(
+      '{n}',
+      '${(rule['steps'] as List).length}',
+    ),
+    'formula' => r.kindFormula,
+    _ => r.shortEstimatedMax,
+  };
+}
+
 /// A progression in a sentence, with the [sets] and [reps] it works in.
 String ruleSentence(Json rule, int sets, Object? reps, WeightUnit unit) {
   final c = copy.suggestions;
