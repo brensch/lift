@@ -40,7 +40,9 @@ class PhaseStrip extends StatelessWidget {
     if (s == null || s.detour) return null;
     var before = 0;
     for (final (id, _, weeks) in phases) {
-      if (id == s.phaseId) return before + (s.week - 0.5).clamp(0.0, weeks.toDouble());
+      if (id == s.phaseId) {
+        return before + (s.week - 0.5).clamp(0.0, weeks.toDouble());
+      }
       before += weeks;
     }
     return null;

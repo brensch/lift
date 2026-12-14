@@ -379,6 +379,25 @@ String _step(num lb, WeightUnit unit) => lb == 0
     ? copy.suggestions.ruleStepDefault
     : formatWeight(lb.toDouble(), unit, includeUnit: true);
 
+/// A layout by its name in words: "Straight sets", "Top set, back-offs";
+/// [lift]'s own layout as that.
+String schemeLabel(String name, {String? lift}) {
+  final n = copy.rules.schemeNames;
+  return switch (name) {
+    'straight' || '' => n.straight,
+    'top_backoff' => n.topBackoff,
+    'plus_set' => n.plusSet,
+    'pyramid' => n.pyramid,
+    'drop_finish' => n.dropFinish,
+    'myo' => n.myo,
+    'cluster' => n.cluster,
+    'emom' => n.emom,
+    _ when lift != null && name == ProgramDoc.ownSchemeName(lift) =>
+      copy.rules.schemeOwn,
+    _ => name,
+  };
+}
+
 /// A progression in a few words, for a line: "Double +5 lb", "85% of max".
 String ruleShort(Json rule, WeightUnit unit) {
   final r = copy.rules;

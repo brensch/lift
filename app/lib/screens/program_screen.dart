@@ -5,6 +5,8 @@ library;
 
 import 'dart:io';
 
+import 'dart:convert';
+
 import 'package:fixnum/fixnum.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,14 +22,13 @@ import '../providers/workout_provider.dart';
 import '../services/grpc_client.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
-import '../widgets/phase_strip.dart' show phaseLine;
+import '../widgets/phase_strip.dart';
 import '../widgets/suggestion_screen.dart';
 import '../widgets/common/flat.dart';
 import '../widgets/connect_ai.dart';
-import 'program/muscles_screen.dart';
-import 'program/program_rules_screen.dart';
 import 'program/phases_screen.dart';
-import 'program/progression_screen.dart';
+import 'program/configuration_screen.dart';
+import 'program/workouts_screen.dart';
 import 'program/rule_fields.dart' show documentForEditor;
 import '../widgets/dialogs/confirm_dialog.dart';
 import 'program_document_screen.dart';
@@ -62,6 +63,15 @@ class _ProgramScreenState extends State<ProgramScreen> {
   void initState() {
     super.initState();
     _load(program: widget.loaded == null);
+  }
+
+  /// The programme's phases for the strip: each id, name and weeks.
+  static List<(String, String, int)> _phases(GetProgramResponse program) {
+    final doc = jsonDecode(program.programJson) as Map<String, dynamic>;
+    return [
+      for (final p in (doc['phases'] as List? ?? const []).cast<Map>())
+        (p['id'] as String, p['name'] as String, (p['weeks'] as num).toInt()),
+    ];
   }
 
   /// A page of the hand editors; the program again when it's closed.
@@ -277,32 +287,36 @@ class _ProgramScreenState extends State<ProgramScreen> {
               children: [
                 const LetAiDoIt(),
                 _currentRow(program),
-                FlatRow(
-                  icon: AppIcons.progress,
-                  label: copy.rules.programRow,
-                  subtitle: copy.rules.programRowSub,
-                  onTap: () => _open((doc) => ProgressionScreen(loaded: doc)),
-                ),
+                // The cycle at a glance, when it has phases.
+                if (_phases(program) case final phases when phases.isNotEmpty)
+                  PhaseStrip(
+                    phases: phases,
+                    status: context.watch<WorkoutProvider>().phase,
+                  ),
+                // Three views: the phases' order, what the programme sets,
+                // and the workouts it makes of that.
                 FlatRow(
                   icon: AppIcons.clock,
                   label: copy.phases.row,
-                  subtitle: switch (context.watch<WorkoutProvider>().phase) {
-                    final status? => phaseLine(status),
-                    null => copy.phases.rowNone,
+                  subtitle: switch (_phases(program)) {
+                    final phases when phases.isNotEmpty => [
+                      for (final (_, name, _) in phases) name,
+                    ].join(' → '),
+                    _ => copy.phases.rowNone,
                   },
                   onTap: () => _open((doc) => PhasesScreen(loaded: doc)),
                 ),
                 FlatRow(
                   icon: AppIcons.edit,
-                  label: copy.rules.homeRow,
-                  subtitle: copy.rules.homeRowSub,
-                  onTap: () => _open((doc) => ProgramRulesScreen(loaded: doc)),
+                  label: copy.rules.programRow,
+                  subtitle: copy.rules.programRowSub,
+                  onTap: () => _open((doc) => ConfigurationScreen(loaded: doc)),
                 ),
                 FlatRow(
-                  icon: AppIcons.bodyWeight,
-                  label: copy.muscles.row,
-                  subtitle: copy.muscles.rowSub,
-                  onTap: () => _open((doc) => MusclesScreen(loaded: doc)),
+                  icon: AppIcons.progress,
+                  label: copy.workouts.row,
+                  subtitle: copy.workouts.rowSub,
+                  onTap: () => _open((doc) => WorkoutsScreen(loaded: doc)),
                 ),
                 if (!program.summary.builtinRules)
                   FlatRow(

@@ -552,22 +552,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ];
   }
 
-  String _schemeLabel(String name) {
-    final n = copy.rules.schemeNames;
-    return switch (name) {
-      'straight' => n.straight,
-      'top_backoff' => n.topBackoff,
-      'plus_set' => n.plusSet,
-      'pyramid' => n.pyramid,
-      'drop_finish' => n.dropFinish,
-      'myo' => n.myo,
-      'cluster' => n.cluster,
-      'emom' => n.emom,
-      _ when _usual && name == ProgramDoc.ownSchemeName(_level.lift!) =>
-        copy.rules.schemeOwn,
-      _ => name,
-    };
-  }
+  String _schemeLabel(String name) => schemeLabel(name, lift: _level.lift);
 
   List<Widget> _schemes(ProgramDoc doc, String current) {
     final r = copy.rules;

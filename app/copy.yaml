@@ -1614,8 +1614,8 @@ connect_ai:
 # how Home picks, the schedule, each muscle's weekly target and recovery.
 # Placeholders.
 rules:
-  program_row: Lift settings
-  program_row_sub: Every lift's sets, reps, rest and how it moves
+  program_row: Configuration
+  program_row_sub: What every lift does, usually and in each phase; the rules and muscles
   home_row: Programme rules
   home_row_sub: How Home picks, your schedule, your deload, weekly targets, recovery
   save: Save
@@ -1683,6 +1683,8 @@ rules:
   level_usual: usual
   level_phase_every_lift: "{phase}, every lift"
   version_usual: Usual
+  config_title: Configuration
+  more_heading: More
   head_lift: Lift
   "on": "On"
   "off": "Off"
@@ -1770,12 +1772,6 @@ rules:
 # repeat. Placeholders.
 phases:
   now: Now
-  no_changes: Nothing changes
-  sets_n: "{n} sets"
-  reps_n: "{n} reps"
-  rest_n: "{rest} rest"
-  warmups_on: warmups
-  warmups_off: no warmups
   row: Phases
   row_none: "None: every week the same"
   title: Phases
@@ -1794,17 +1790,26 @@ phases:
   deload_now_sub: "{weeks} week at {pct}%, then back where you were"
   name: Name
   weeks_label: Weeks
-  scale_label: Weights at
-  changes_heading: What it changes
-  every_lift: Every lift
-  save_first: Saves this phase first
-  one_lift: Change one lift
-  now_heading: Now
+  scale_label: Weight
   start: Start this phase now
   start_sub: Your phases carry on from here
   remove: Remove this phase
-  # The tag on a lift a phase changed, and its sheet.
 
+
+# Programme → Workouts: the programme compiled, each workout as it will run.
+# Placeholders.
+workouts:
+  row: Workouts
+  row_sub: Each workout as it runs now, and where every number comes from
+  title: Workouts
+  sets: "{n} sets"
+  reps: "{n} reps"
+  rest: "{rest} rest"
+  warmups_on: Warmups
+  warmups_off: No warmups
+  not_in_rotation: not in rotation
+  minutes: "About {n} min"
+  this_workout: this workout
 # Settings → Program → Muscles: which muscles the programme counts, each
 # one's weekly target and recovery, and muscles of your own.
 # Placeholders.
