@@ -95,10 +95,14 @@ fn name_field(list: &[Value]) -> &'static str {
     }
 }
 
+/// An item by name: an object by its key or id, a name in a list of
+/// names (a workout's lifts) by itself.
 fn find_named(list: &[Value], name: &str) -> Option<usize> {
     let field = name_field(list);
-    list.iter()
-        .position(|v| v.get(field).and_then(Value::as_str) == Some(name))
+    list.iter().position(|v| match v {
+        Value::String(s) => s == name,
+        v => v.get(field).and_then(Value::as_str) == Some(name),
+    })
 }
 
 fn describe(segs: &[Seg]) -> String {
@@ -224,6 +228,18 @@ fn set(doc: &mut Value, segs: &[Seg], value: Value) -> Result<(), String> {
         (Seg::Field(f), Value::Object(map)) => {
             map.insert(f.clone(), value);
         }
+        // A name in a list of names (a workout's lifts): there, or added
+        // at the end.
+        (Seg::Named(n), Value::Array(list))
+            if value.is_string() && list.iter().all(Value::is_string) =>
+        {
+            if value.as_str() != Some(n.as_str()) {
+                return Err(format!("{here}: the value is the name, {n:?}"));
+            }
+            if find_named(list, n).is_none() {
+                list.push(value);
+            }
+        }
         (Seg::Named(n), Value::Array(list)) => {
             let field = if list_name == Some("exercises") {
                 "key"
@@ -312,6 +328,50 @@ fn remove(doc: &mut Value, segs: &[Seg], builtin: &BTreeSet<String>) -> Result<(
         (_, _) => return Err(format!("{here}: its parent is not a list")),
     }
     Ok(())
+}
+
+/// The workout (its path) and lift a `remove` of one of a workout's
+/// lifts takes out: `workouts[a].exercises[squat]` or `…exercises[0]`.
+fn lift_taken_out(doc: &mut Value, segs: &[Seg]) -> Option<(Vec<Seg>, String)> {
+    let [Seg::Field(list), w, Seg::Field(field), _] = segs else {
+        return None;
+    };
+    if list != "workouts" || field != "exercises" || matches!(w, Seg::Field(_)) {
+        return None;
+    }
+    let key = walk(doc, segs).ok()?.as_str()?.to_string();
+    Some((segs[..2].to_vec(), key))
+}
+
+/// What a workout says of a lift it no longer does, gone with it: its
+/// settings there, and its place in a group (a group left with one lift is
+/// no group).
+fn forget_lift(doc: &mut Value, workout: &[Seg], key: &str) {
+    let Ok(Value::Object(w)) = walk(doc, workout) else {
+        return;
+    };
+    let still = w
+        .get("exercises")
+        .and_then(Value::as_array)
+        .is_some_and(|l| l.iter().any(|v| v.as_str() == Some(key)));
+    if still {
+        return;
+    }
+    if let Some(Value::Object(lifts)) = w.get_mut("lifts") {
+        lifts.remove(key);
+    }
+    if let Some(Value::Array(groups)) = w.get_mut("groups") {
+        for g in groups.iter_mut() {
+            if let Some(Value::Array(l)) = g.get_mut("exercises") {
+                l.retain(|v| v.as_str() != Some(key));
+            }
+        }
+        groups.retain(|g| {
+            g.get("exercises")
+                .and_then(Value::as_array)
+                .is_some_and(|l| l.len() > 1)
+        });
+    }
 }
 
 /// A field taken out, if it's there, and each object it leaves empty on
@@ -422,7 +482,14 @@ fn apply_one(
             set(doc, &segs, value).map_err(fail)
         }
         "unset" => unset(doc, &segs).map_err(fail),
-        "remove" => remove(doc, &segs, builtin).map_err(fail),
+        "remove" => {
+            let taken = lift_taken_out(doc, &segs);
+            remove(doc, &segs, builtin).map_err(fail)?;
+            if let Some((workout, key)) = taken {
+                forget_lift(doc, &workout, &key);
+            }
+            Ok(())
+        }
         _ => {
             let before = match e.get("before") {
                 None | Some(Value::Null) => None,

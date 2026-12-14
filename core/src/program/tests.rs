@@ -389,6 +389,32 @@ mod edits {
         assert!(problems[0].message.contains("[6, 10]"), "{:?}", problems[0]);
     }
 
+    /// A workout's lifts by their keys: added, moved and taken out by name;
+    /// one taken out takes its settings there and its place in a group.
+    #[test]
+    fn a_workouts_lifts_by_name() {
+        let p = apply(json!([
+            {"set": "workouts[a].exercises[barbell_row]", "value": "barbell_row"},
+            {"move": "workouts[a].exercises[bench_press]", "before": "workouts[a].exercises[squat]"},
+            {"set": "workouts[a].lifts.squat.reps", "value": 3},
+            {"set": "workouts[a].groups", "value": [{"exercises": ["squat", "barbell_row"]}]}
+        ]))
+        .unwrap();
+        let a = p.workout("a").unwrap();
+        assert_eq!(a.exercises, ["bench_press", "squat", "barbell_row"]);
+        assert_eq!(a.groups.len(), 1);
+        let p = apply(json!([
+            {"set": "workouts[a].lifts.squat.reps", "value": 3},
+            {"set": "workouts[a].groups", "value": [{"exercises": ["squat", "bench_press"]}]},
+            {"remove": "workouts[a].exercises[squat]"}
+        ]))
+        .unwrap();
+        let a = p.workout("a").unwrap();
+        assert_eq!(a.exercises, ["bench_press"]);
+        assert!(a.lifts.is_empty() && a.groups.is_empty(), "{a:?}");
+        assert_eq!(errors(&check(&p)), Vec::<String>::new());
+    }
+
     /// An id or key is how the rest finds an item: changed in place, it
     /// is refused, said how to rename.
     #[test]
