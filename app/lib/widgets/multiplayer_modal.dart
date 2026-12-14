@@ -335,12 +335,12 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
             constraints: BoxConstraints(
               maxHeight: MediaQuery.sizeOf(sheet).height * 0.85,
             ),
-            child: SingleChildScrollView(
+            child: SheetScroll(
+              top: Center(child: AppTheme.sheetHandle(sheet)),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Center(child: AppTheme.sheetHandle(sheet)),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                     child: Row(

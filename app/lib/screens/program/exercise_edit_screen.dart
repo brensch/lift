@@ -217,18 +217,19 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen>
     final picked = await showModalBottomSheet<String>(
       context: context,
       builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            const SheetTop(),
-            for (final m in doc.muscles)
-              if (!have.contains(m['key']))
-                FlatRow(
-                  label: m['name'] as String,
-                  subtitle: regionName(m['region'] as String),
-                  onTap: () => Navigator.pop(context, m['key'] as String),
-                ),
-          ],
+        child: SheetScroll(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final m in doc.muscles)
+                if (!have.contains(m['key']))
+                  FlatRow(
+                    label: m['name'] as String,
+                    subtitle: regionName(m['region'] as String),
+                    onTap: () => Navigator.pop(context, m['key'] as String),
+                  ),
+            ],
+          ),
         ),
       ),
     );

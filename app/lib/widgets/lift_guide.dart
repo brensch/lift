@@ -169,10 +169,9 @@ class LiftInfoSheet extends StatelessWidget {
     return Container(
       color: AppTheme.sheetColor(context),
       child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.only(bottom: 24),
-          child: Column(
-            key: const Key('lift-info'),
+        child: SheetScroll(
+          key: const Key('lift-info'),
+          top: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -181,11 +180,11 @@ class LiftInfoSheet extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
                 child: PageTitle(exerciseName(exercise)),
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: LiftInfoBody(exercise: exercise),
-              ),
             ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            child: LiftInfoBody(exercise: exercise),
           ),
         ),
       ),

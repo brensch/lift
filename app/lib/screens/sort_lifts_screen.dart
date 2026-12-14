@@ -138,35 +138,39 @@ class _SortLiftsScreenState extends State<SortLiftsScreen> {
       isScrollControlled: true,
       builder: (context) => SafeArea(
         // Scrolls on a short screen rather than hiding its last choices.
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            SheetTop(title: lift.name),
-            for (final m in maybe)
+        child: SheetScroll(
+          top: SheetTop(title: lift.name),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final m in maybe)
+                FlatRow(
+                  label: m.name,
+                  subtitle: c.maybeHeading,
+                  onTap: () => Navigator.pop(context, m.key),
+                ),
               FlatRow(
-                label: m.name,
-                subtitle: c.maybeHeading,
-                onTap: () => Navigator.pop(context, m.key),
+                label: c.isMine,
+                onTap: () async {
+                  final key = await pickLift(
+                    context,
+                    where: (e) =>
+                        !e.unsorted &&
+                        e.key != lift.key &&
+                        _sameMeasure(e, lift),
+                  );
+                  if (key != null && context.mounted) {
+                    Navigator.pop(context, key);
+                  }
+                },
               ),
-            FlatRow(
-              label: c.isMine,
-              onTap: () async {
-                final key = await pickLift(
-                  context,
-                  where: (e) =>
-                      !e.unsorted && e.key != lift.key && _sameMeasure(e, lift),
-                );
-                if (key != null && context.mounted) {
-                  Navigator.pop(context, key);
-                }
-              },
-            ),
-            FlatRow(
-              label: c.keep,
-              subtitle: c.keepSub,
-              onTap: () => Navigator.pop(context, ''),
-            ),
-          ],
+              FlatRow(
+                label: c.keep,
+                subtitle: c.keepSub,
+                onTap: () => Navigator.pop(context, ''),
+              ),
+            ],
+          ),
         ),
       ),
     );

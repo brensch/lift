@@ -385,24 +385,26 @@ class _SettingsScreenState extends State<SettingsScreen>
               constraints: BoxConstraints(
                 maxHeight: MediaQuery.sizeOf(sheet).height * 0.8,
               ),
-              child: ListView(
-                shrinkWrap: true,
-                children: [
-                  SheetTop(title: label),
-                  if (own != null) ...controls(),
-                  // Back to the level under, saying what that gives.
-                  if (!_level.isDefaults && (wasSet || own == null))
-                    FlatRow(
-                      icon: AppIcons.refresh,
-                      label: r.useLevel
-                          .replaceAll('{level}', levelName(doc, from))
-                          .replaceAll('{value}', show(inherited)),
-                      onTap: () {
-                        setState(() => doc.unset(_level, field));
-                        Navigator.pop(sheet);
-                      },
-                    ),
-                ],
+              child: SheetScroll(
+                top: SheetTop(title: label),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (own != null) ...controls(),
+                    // Back to the level under, saying what that gives.
+                    if (!_level.isDefaults && (wasSet || own == null))
+                      FlatRow(
+                        icon: AppIcons.refresh,
+                        label: r.useLevel
+                            .replaceAll('{level}', levelName(doc, from))
+                            .replaceAll('{value}', show(inherited)),
+                        onTap: () {
+                          setState(() => doc.unset(_level, field));
+                          Navigator.pop(sheet);
+                        },
+                      ),
+                  ],
+                ),
               ),
             ),
           );

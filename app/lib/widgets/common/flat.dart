@@ -543,6 +543,32 @@ class FlatMetricGrid extends StatelessWidget {
   }
 }
 
+/// A sheet that may be taller than the screen leaves it: [top] (its
+/// handle and title) stays put and [child] scrolls under it. The scroll
+/// takes a drag only when [child] overflows (not a primary scroll view,
+/// which always would), so on a sheet that fits a drag anywhere pulls it
+/// down, and on one that doesn't a drag on [top] does.
+class SheetScroll extends StatelessWidget {
+  final Widget top;
+  final Widget child;
+
+  const SheetScroll({
+    super.key,
+    this.top = const SheetTop(),
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      top,
+      Flexible(child: SingleChildScrollView(primary: false, child: child)),
+    ],
+  );
+}
+
 /// The top of a sheet: the app's handle ([AppTheme.sheetHandle]), and
 /// under it [title] if there is one, plain, no band.
 class SheetTop extends StatelessWidget {
