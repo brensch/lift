@@ -1183,8 +1183,9 @@ pub fn valid_key(key: &str) -> bool {
 }
 
 /// The checks that need the account: a program may not drop an exercise
-/// the account has done, set by hand or starts from, and the workouts it
-/// keeps keep their ids. `used` is every exercise the account names.
+/// the account has done, set by hand or starts from. `used` is every
+/// exercise the account names. (Ids aren't changed in place: an edit
+/// refuses it; a workout or phase taken away and another added is that.)
 pub fn validate_for_account(p: &Program, used: &BTreeSet<String>) -> Vec<Problem> {
     let mut out = Vec::new();
     for key in used {

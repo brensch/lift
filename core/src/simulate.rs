@@ -89,6 +89,7 @@ pub fn simulate_detailed(
                 program,
                 &account.exercises_used(),
             ));
+            problems.extend(crate::phase::restart_problem(account, program, now_ms));
         }
         match program {
             Some(program) if !problems.iter().any(|p| p.error) => {

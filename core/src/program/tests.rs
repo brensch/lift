@@ -357,6 +357,20 @@ mod edits {
         );
     }
 
+    /// An id or key is how the rest finds an item: changed in place, it
+    /// is refused, said how to rename.
+    #[test]
+    fn an_items_id_is_not_set_in_place() {
+        for path in ["workouts[a].id", "exercises[squat].key"] {
+            let e = apply(json!([{"set": path, "value": "other"}])).unwrap_err();
+            assert!(
+                e.message.contains("remove it and set the new one"),
+                "{path}: {}",
+                e.message
+            );
+        }
+    }
+
     #[test]
     fn remove_and_move() {
         let p = apply(json!([

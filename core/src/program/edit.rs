@@ -204,6 +204,16 @@ fn walk_making<'a>(mut at: &'a mut Value, segs: &[Seg]) -> Result<&'a mut Value,
 
 fn set(doc: &mut Value, segs: &[Seg], value: Value) -> Result<(), String> {
     let (last, parent_segs) = segs.split_last().expect("a path has a segment");
+    // An item found by its name keeps it: workouts done name their
+    // workout, phases are counted from theirs.
+    if let (Seg::Field(f), Some(Seg::Named(_))) = (last, parent_segs.last()) {
+        if f == "id" || f == "key" {
+            return Err(format!(
+                "{}: an item's {f} stays; to rename, remove it and set the new one",
+                describe(segs)
+            ));
+        }
+    }
     let list_name = match parent_segs.last() {
         Some(Seg::Field(f)) => Some(f.as_str()),
         _ => None,

@@ -5544,4 +5544,55 @@ mod phases {
             Err(CoreError::FailedPrecondition(_))
         ));
     }
+
+    /// Taking away the phase running moves them on to the one after it,
+    /// said first; not back to the first. Taking away another moves
+    /// nothing.
+    #[test]
+    fn taking_away_the_phase_running_moves_on_not_back() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        with_phases(&mut app);
+        let mut p: Program = (*app.account.program).clone();
+        let mut peak = p.phases[1].clone();
+        peak.id = "peak".into();
+        peak.name = "Peak".into();
+        p.phases.push(peak);
+        let set = |app: &mut App, p: &Program| {
+            app.call()
+                .set_program(SetProgramRequest {
+                    program_json: p.to_json(),
+                    note: "x".into(),
+                    author: "app".into(),
+                    utc_offset_seconds: Some(36_000),
+                })
+                .unwrap()
+                .problems
+        };
+        set(&mut app, &p);
+        app.call()
+            .start_phase(StartPhaseRequest {
+                phase_id: "strength".into(),
+                ..Default::default()
+            })
+            .unwrap();
+
+        // Volume is first: without the move, that's where they'd go.
+        p.phases.retain(|ph| ph.id != "strength");
+        let problems = set(&mut app, &p);
+        assert!(
+            problems
+                .iter()
+                .any(|p| !p.error && p.path == "phases" && p.message.contains("Peak")),
+            "{problems:?}"
+        );
+        assert_eq!(home(&mut app).phase.unwrap().name, "Peak");
+
+        p.phases.retain(|ph| ph.id != "volume");
+        let problems = set(&mut app, &p);
+        assert!(problems.is_empty(), "{problems:?}");
+        assert_eq!(home(&mut app).phase.unwrap().name, "Peak");
+        let state = Account::fold(&app.log);
+        assert_eq!(state.phase_start, app.account.phase_start, "it folds");
+    }
 }

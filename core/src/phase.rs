@@ -296,3 +296,58 @@ mod tests {
         assert_eq!(week_of(sunday_late, 2 * 3600), week_of(MONDAY, 0) + 1);
     }
 }
+
+/// Where the phases run from once `next` replaces the account's program,
+/// when the change takes away the phase they are counted from (the last
+/// started, or the one a deload returns to), which would otherwise send
+/// them back to the first: the phase running now if `next` keeps it, else
+/// the next of the old order that it keeps. None when nothing moves.
+pub fn restart_after(account: &Account, next: &Program, now_ms: i64) -> Option<String> {
+    let start = account.phase_start.as_ref()?;
+    let keeps = |id: &str| next.phases.iter().any(|p| p.id == id);
+    let counted_from = match &start.started.resume {
+        Some(resume) => resume.phase_id.as_str(),
+        None => start.started.phase_id.as_str(),
+    };
+    if next.phases.is_empty() || keeps(counted_from) {
+        return None;
+    }
+    let old = &account.program.phases;
+    let running = match at(account, &account.program, now_ms) {
+        // A deload now: the phase it returns to.
+        Some(at) if at.detour => counted_from.to_string(),
+        Some(at) => at.phase.id,
+        None => counted_from.to_string(),
+    };
+    if keeps(&running) {
+        return Some(running);
+    }
+    let from = old.iter().position(|p| p.id == running).unwrap_or(0);
+    (1..=old.len())
+        .map(|k| &old[(from + k) % old.len()].id)
+        .find(|id| keeps(id))
+        .or(next.phases.first().map(|p| &p.id))
+        .cloned()
+}
+
+/// [restart_after], said: what a program change does to where the phases
+/// are, for the one making it to see before it's set.
+pub fn restart_problem(
+    account: &Account,
+    next: &Program,
+    now_ms: i64,
+) -> Option<crate::program::Problem> {
+    let id = restart_after(account, next, now_ms)?;
+    let name = next
+        .phases
+        .iter()
+        .find(|p| p.id == id)
+        .map_or(id.as_str(), |p| p.name.as_str());
+    Some(crate::program::Problem {
+        path: "phases".into(),
+        message: format!(
+            "this takes away the phase the phases are counted from; they run on from {name}, its first week"
+        ),
+        error: false,
+    })
+}

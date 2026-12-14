@@ -428,6 +428,36 @@ impl<'a> Call<'a> {
         }
         let gains_phases = self.account.program.phases.is_empty() && !program.phases.is_empty();
         let first_phase = program.phases.first().map(|p| p.id.clone());
+        // The phase they're counted from taken away: on from where they
+        // are, not back to the first. A deload running stays, returning
+        // there.
+        let restart = crate::phase::restart_after(self.account, &program, self.now_ms).map(|id| {
+            match self
+                .account
+                .phase_start
+                .as_ref()
+                .filter(|s| s.started.resume.is_some())
+            {
+                Some(detour) => PhaseStarted {
+                    phase_id: detour.started.phase_id.clone(),
+                    utc_offset_seconds: self.utc_offset_seconds,
+                    resume: Some(PhaseResume {
+                        phase_id: id,
+                        weeks_done: 0,
+                    }),
+                },
+                None => PhaseStarted {
+                    phase_id: id,
+                    utc_offset_seconds: self.utc_offset_seconds,
+                    resume: None,
+                },
+            }
+        });
+        problems.extend(crate::phase::restart_problem(
+            self.account,
+            &program,
+            self.now_ms,
+        ));
         self.record(Fact::ProgramSet(ProgramSet {
             program: ProgramRef::new(program),
             author: author.to_string(),
@@ -440,6 +470,9 @@ impl<'a> Call<'a> {
                 utc_offset_seconds: self.utc_offset_seconds,
                 resume: None,
             }))?;
+        }
+        if let Some(started) = restart {
+            self.record(Fact::PhaseStarted(started))?;
         }
         Ok(problems)
     }
@@ -2155,6 +2188,11 @@ impl<'a> View<'a> {
             problems.extend(program::validate_for_account(
                 program,
                 &self.account.exercises_used(),
+            ));
+            problems.extend(crate::phase::restart_problem(
+                self.account,
+                program,
+                self.now_ms,
             ));
         }
         Ok(ValidateProgramResponse {
