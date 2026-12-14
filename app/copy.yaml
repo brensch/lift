@@ -1681,6 +1681,7 @@ rules:
   settings_line: "{sets}×{reps} · {rest} rest"
   level_defaults: every lift
   level_usual: usual
+  level_phase_every_lift: "{phase}, every lift"
   version_usual: Usual
   head_lift: Lift
   "on": "On"

@@ -139,7 +139,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final r = copy.rules;
     if (level.isDefaults) return r.levelDefaults;
     if (level.phase != null) {
-      return doc.phase(level.phase!)?['name'] as String? ?? '';
+      final name = doc.phase(level.phase!)?['name'] as String? ?? '';
+      return level.lift == null
+          ? r.levelPhaseEveryLift.replaceAll('{phase}', name)
+          : name;
     }
     return r.levelUsual;
   }
