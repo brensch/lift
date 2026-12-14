@@ -1,10 +1,13 @@
 /// A lift's settings at one level, by hand (the guide's Settings): the
 /// programme's defaults, a phase, a lift's usual, or a lift in one
-/// workout. Each setting shows where it comes from: set here (with Reset,
-/// back to the level under it), or from a level under it, greyed, with
-/// Change to set it here. Nothing changes until Save, which sets the
-/// program as a whole.
+/// workout. Each setting is a row: its value, whose it is (this level's
+/// own, or the level under it's), and what a running phase makes it now.
+/// Tapped, its editor in a sheet: a change makes it this level's own;
+/// "Use every lift's" gives it back to the level under. Nothing changes
+/// until Save, which sets the program as a whole.
 library;
+
+import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -73,6 +76,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _tempo = TextEditingController();
   bool _busy = false;
 
+  /// Bumped on every change, for an open editor sheet to show it.
+  final _changed = ValueNotifier(0);
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _changed.value++;
+  }
+
   SettingsLevel get _level => widget.level;
 
   /// A lift's usual settings: where its tempo, per side and own layout are.
@@ -93,6 +105,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void dispose() {
     _tempo.dispose();
+    _changed.dispose();
     super.dispose();
   }
 
@@ -380,8 +393,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ];
   }
 
-  /// One setting: its value and where it comes from. Set here, its
-  /// controls and Reset; from under, Change to set it here.
+  /// Whose a setting set at this level is, in words: "Squat's own".
+  String _ownName(ProgramDoc doc) {
+    final r = copy.rules;
+    if (_level.workout != null) return r.ownWorkout;
+    if (_level.phase != null) {
+      return r.ownOf.replaceAll(
+        '{name}',
+        doc.phase(_level.phase!)?['name'] as String? ?? '',
+      );
+    }
+    return r.ownOf.replaceAll(
+      '{name}',
+      exerciseName(_level.lift!).toLowerCase(),
+    );
+  }
+
+  /// One setting as a row: what it is, whose, and what a running phase
+  /// makes it now. Tapped, its editor.
   Widget _field(
     ProgramDoc doc,
     List<SettingsLevel> below,
@@ -391,59 +420,138 @@ class _SettingsScreenState extends State<SettingsScreen> {
     List<Widget> Function() controls,
   ) {
     final r = copy.rules;
+    final t = context.tokens;
     final here = doc.settingsAt(_level)?[field];
     final (inherited, from) = doc.from(field, below);
     final set = here != null;
     final over = _over(doc, field);
-    final source = set
+    final whose = _level.isDefaults
         ? null
+        : set
+        ? _ownName(doc)
         : r.fromLevel.replaceAll('{level}', _levelName(doc, from));
-    // A phase running over it says what it makes it now.
     final now = over == null
         ? null
         : r.phaseNow
               .replaceAll('{phase}', _levelName(doc, over.$2))
               .replaceAll('{value}', show(over.$1));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        FlatHeading(label),
-        FlatRow(
-          label: show(set ? here : inherited),
-          subtitle: source,
-          trailing: _level.isDefaults
-              ? null
-              : TextButton(
-                  onPressed: () => setState(() {
-                    if (set) {
-                      doc.unset(_level, field);
-                    } else {
-                      doc.settingsFor(_level)[field] = jsonCopy(inherited);
-                    }
-                  }),
-                  child: Text(set ? r.reset : r.change),
-                ),
+    return InkWell(
+      onTap: () => _edit(doc, field, label, inherited, from, show, controls),
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: t.hairline)),
         ),
-        if (now != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              FlatSection.margin,
-              0,
-              FlatSection.margin,
-              10,
-            ),
-            child: Text(
-              now,
-              style: TextStyle(
-                fontSize: context.tokens.size.small,
-                fontWeight: context.tokens.weight.bold,
-                color: context.tokens.primary,
+        padding: const EdgeInsets.fromLTRB(
+          FlatSection.margin,
+          12,
+          FlatSection.margin - 4,
+          12,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: t.size.small,
+                      fontWeight: t.weight.bold,
+                      color: t.muted,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    show(set ? here : inherited),
+                    style: TextStyle(
+                      fontSize: t.size.bodyLg,
+                      fontWeight: t.weight.bold,
+                      color: t.text,
+                    ),
+                  ),
+                  if (whose != null)
+                    Text(
+                      whose,
+                      style: TextStyle(fontSize: t.size.small, color: t.muted),
+                    ),
+                  if (now != null)
+                    Text(
+                      now,
+                      style: TextStyle(
+                        fontSize: t.size.small,
+                        fontWeight: t.weight.bold,
+                        color: t.primary,
+                      ),
+                    ),
+                ],
               ),
             ),
-          ),
-        if (set) ...controls(),
-      ],
+            Icon(AppIcons.opensPage, size: 16, color: t.muted),
+          ],
+        ),
+      ),
     );
+  }
+
+  /// [field]'s editor, in a sheet. Not set here, it starts as the level
+  /// under has it and becomes this level's own only if it is changed.
+  Future<void> _edit(
+    ProgramDoc doc,
+    String field,
+    String label,
+    Object? inherited,
+    SettingsLevel from,
+    String Function(Object?) show,
+    List<Widget> Function() controls,
+  ) async {
+    final r = copy.rules;
+    final wasSet = doc.settingsAt(_level)?[field] != null;
+    if (!wasSet) {
+      setState(() => doc.settingsFor(_level)[field] = jsonCopy(inherited));
+    }
+    final start = jsonEncode(doc.settingsAt(_level)?[field]);
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheet) => ListenableBuilder(
+        listenable: _changed,
+        builder: (_, _) {
+          final own = doc.settingsAt(_level)?[field];
+          return SafeArea(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(sheet).height * 0.8,
+              ),
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  FlatHeading(label),
+                  if (own != null) ...controls(),
+                  // Back to the level under, saying what that gives.
+                  if (!_level.isDefaults && (wasSet || own == null))
+                    FlatRow(
+                      icon: AppIcons.refresh,
+                      label: r.useLevel
+                          .replaceAll('{level}', _levelName(doc, from))
+                          .replaceAll('{value}', show(inherited)),
+                      onTap: () {
+                        setState(() => doc.unset(_level, field));
+                        Navigator.pop(sheet);
+                      },
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    if (!mounted) return;
+    // Only looked at: still the level under's.
+    if (!wasSet && jsonEncode(doc.settingsAt(_level)?[field]) == start) {
+      setState(() => doc.unset(_level, field));
+    }
   }
 
   void _set(String field, Object value) =>

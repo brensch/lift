@@ -1671,15 +1671,16 @@ rules:
   settings_phase_hint: Set here, it changes while this phase runs.
   settings_in_workout_hint: Set here, this lift is done differently in this workout only.
   # Where a setting not set here comes from: {level} is "every lift", "its usual", or a phase's name.
-  from_level: "From {level}"
+  from_level: "Same as {level}"
+  own_of: "Just for {name}"
+  own_workout: Just in this workout
+  use_level: "Make it the same as {level} ({value})"
   phase_now: "{phase} makes it {value} now"
   phase_running: "{phase} is running: what it changes for this lift is marked."
   phase_lift_row: "{lift} in {phase}"
   phase_lift_row_sub: Change what this phase does to this lift
   level_defaults: every lift
-  level_usual: its usual
-  change: Change
-  reset: Reset
+  level_usual: its usual settings
   "on": "On"
   "off": "Off"
   usual_row: Its usual settings
