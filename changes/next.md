@@ -7,3 +7,4 @@
 - Your AI assistant can now add phases and start one, set or clear a lift's next numbers, put you on a ready-made plan, log your body weight, write and fix notes on a set, and throw away a finished workout you ask it to; a workout it ends for you is still saved to Apple Health or Health Connect.
 - Removing a phase asks first, and when it's the one you're in, says which phase you carry on from.
 - Earlier programmes show the time they were set, so a day's changes are told apart.
+- The Programme page keeps earlier programmes behind a History row, and your connected AI assistants are now on the Connect AI page.

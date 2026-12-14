@@ -1323,6 +1323,9 @@ program:
   export: Export
   author_app: you, in the app
   author_builtin: Schlift
+  # The row that opens every programme had, and that page's title.
+  history_row: History
+  history_row_sub: Every programme you've had, and a way back to one
   history_heading: Earlier programmes
   history_empty: None yet.
   reset: Back to the built-in rules
@@ -1330,18 +1333,6 @@ program:
   reset_body: Your workouts stay. How each lift progresses goes back to Schlift's own rules.
   reset_confirm: Reset
   reset_failed: Couldn't reset the programme.
-  assistants_heading: Connected assistants
-  assistants_body: An assistant you connect at schlift.com/connect can read your training and set your programme.
-  assistants_empty: None connected.
-  # Opens the website's /bot page: how to connect one.
-  assistants_connect: Connect your bot
-  assistants_connect_sub: Tell it your goals and it writes your programme
-  assistants_offline: Can't reach the server to list them.
-  # {date}: when it last used its access.
-  last_used: "Last used {date}"
-  never_used: Not used yet
-  revoke: Revoke
-  revoke_failed: Couldn't revoke it.
   # One program, opened: its note and the document itself.
   document_heading: The document
   copy: Copy
@@ -1609,6 +1600,16 @@ connect_ai:
   peasant: Dawg, don't do this by hand like a peasant. Just let AI do it.
   peasant_button: Connect AI
   dismiss: Put this away
+  # Under the steps: the assistants connected, each one revocable.
+  assistants_heading: Connected assistants
+  assistants_body: An assistant you connect can read your training and set your programme.
+  assistants_empty: None connected.
+  assistants_offline: Can't reach the server to list them.
+  # {date}: when it last used its access.
+  last_used: "Last used {date}"
+  never_used: Not used yet
+  revoke: Revoke
+  revoke_failed: Couldn't revoke it.
 
 # Editing the program by hand, as much as an assistant can: each lift's
 # progression, reps and rest, and set layout; the workouts' supersets;
