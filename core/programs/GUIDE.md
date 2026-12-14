@@ -387,7 +387,11 @@ the first level that sets it:
 
 So set a thing once where it belongs: the programme's rest in `defaults`,
 heavy barbell lifts' reps and warmups on those lifts, a light day's reps on
-that workout, a strength block's reps on its phase. `get_program_part`
+that workout, a strength block's reps on its phase. A phase's settings
+for every lift beat each lift's usual ones, or a phase would change
+nothing for a plan whose lifts all have their own; a lift that should
+stay itself through a phase (a deadlift's one set in a block of fours)
+gets its own settings in that phase. `get_program_part`
 with a lift shows its settings resolved, and where each came from.
 
 ### `defaults`
