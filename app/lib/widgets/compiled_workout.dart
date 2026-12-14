@@ -97,6 +97,8 @@ class _CompiledWorkoutState extends State<CompiledWorkout> {
             ],
           ),
         ),
+        const SizedBox(height: 8),
+        Divider(height: 1, color: t.hairline),
         for (final p in _plan.plans)
           _LiftPlan(
             plan: p,
