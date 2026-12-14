@@ -33,7 +33,6 @@ import 'section_workout.dart';
 import 'live_set_circle.dart';
 import 'set_circle.dart';
 import '../../widgets/lift_guide.dart';
-import '../../widgets/phase_why.dart';
 
 const double _padding = 16;
 const double _circleGap = 8;
@@ -286,8 +285,6 @@ class _ExerciseSectionState extends State<ExerciseSection> {
     // A group has one per lift; the first has the fold and the grip.
     Widget headerFor(ExerciseBlock m, {required bool first}) {
       final onEdit = editOf(m);
-      // Planned under a phase: a tag says which, and why.
-      final decision = wp?.logFor(m.exercise)?.decision;
       final targetSet = targets[m.exercise];
       // With a grip, the right margin is the grip's: its touch area runs
       // to the screen's edge.
@@ -320,10 +317,6 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                           ),
                         ),
                       ),
-                      if (!folded &&
-                          decision != null &&
-                          plannedInPhase(decision))
-                        PhaseTag(decision: decision),
                       if (finished) ...[
                         const SizedBox(width: 8),
                         Icon(

@@ -188,7 +188,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (level.phase != null) {
       return doc.phase(level.phase!)?['name'] as String? ?? '';
     }
-    return r.levelUsual;
+    return exerciseName(level.lift!).toLowerCase();
   }
 
   @override
@@ -235,20 +235,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  /// The page of what the running phase does to this lift (or to every
+  /// lift), where its changes are set; null with none running over.
+  VoidCallback? _openPhase(ProgramDoc doc) {
+    final above = _above(doc);
+    if (above.isEmpty) return null;
+    return () => showSettings(
+      context,
+      SettingsLevel.phase(above.last.phase!, lift: _level.lift),
+    ).then((_) => _load());
+  }
+
   /// Which version this is, and the phase running over it, tapped (for
   /// a lift) to what that phase does to it.
   Widget _header(ProgramDoc doc) {
     final above = _above(doc);
-    final lift = _level.lift;
     return LevelHeader(
       _sub(doc),
       phase: above.isEmpty ? null : _levelName(doc, above.last),
-      onPhase: above.isEmpty || lift == null
-          ? null
-          : () => showSettings(
-              context,
-              SettingsLevel.phase(above.last.phase!, lift: lift),
-            ).then((_) => _load()),
+      onPhase: _openPhase(doc),
     );
   }
 
@@ -380,6 +385,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       now: over == null || show(over.$1) == show(set ? here : inherited)
           ? null
           : show(over.$1),
+      onNow: _openPhase(doc),
       onTap: () => _edit(doc, field, label, inherited, from, show, controls),
     );
   }
@@ -401,6 +407,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       setState(() => doc.settingsFor(_level)[field] = jsonCopy(inherited));
     }
     final start = jsonEncode(doc.settingsAt(_level)?[field]);
+    // A phase running over it sets what is done now: its page, from here.
+    final over = _over(doc, field);
+    final openPhase = _openPhase(doc);
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -417,6 +426,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 shrinkWrap: true,
                 children: [
                   FlatHeading(label),
+                  if (over != null && openPhase != null)
+                    FlatRow(
+                      icon: AppIcons.clock,
+                      label: r.phaseSetsIt
+                          .replaceAll('{phase}', _levelName(doc, over.$2))
+                          .replaceAll('{value}', show(over.$1)),
+                      onTap: () {
+                        Navigator.pop(sheet);
+                        openPhase();
+                      },
+                    ),
                   if (own != null) ...controls(),
                   // Back to the level under, saying what that gives.
                   if (!_level.isDefaults && (wasSet || own == null))

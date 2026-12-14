@@ -1659,6 +1659,7 @@ rules:
   rest: Rest between sets
   warmups: Warmup sets first
   scheme_heading: Set layout
+  phase_sets_it: "{phase} makes it {value} now: change it there"
   line_sets: Sets
   line_reps: Reps
   line_rest: Rest
@@ -1682,7 +1683,6 @@ rules:
   use_level: "Make it the same as {level} ({value})"
   settings_line: "{sets}×{reps} · {rest} rest"
   level_defaults: every lift
-  level_usual: usual
   "on": "On"
   "off": "Off"
   usual_row: Its usual settings
@@ -1805,11 +1805,6 @@ phases:
   start_sub: Your phases carry on from here
   remove: Remove this phase
   # The tag on a lift a phase changed, and its sheet.
-  why_title: "Why {sets}×{reps} today?"
-  why_phase: "{phase} phase"
-  why_week: Week
-  why_week_value: "{week} of {weeks}"
-  why_lighter: Weights at
 
 # Settings → Program → Muscles: which muscles the programme counts, each
 # one's weekly target and recovery, and muscles of your own.
