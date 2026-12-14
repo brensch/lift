@@ -76,25 +76,40 @@ class NextWorkoutScreen extends StatelessWidget {
     final body = TextStyle(fontSize: t.size.body, color: t.text);
     final quiet = TextStyle(fontSize: t.size.small, color: t.muted);
 
-    Widget row(String label, String value, {Color? color}) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+    // A line with its name in front: "When  Today".
+    Widget line(String label, Widget value) => Padding(
+      padding: const EdgeInsets.fromLTRB(
+        FlatSection.margin,
+        4,
+        FlatSection.margin,
+        4,
+      ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: Text(label, style: body)),
-          Text(
-            value,
-            style: t.mono(
-              TextStyle(
-                fontSize: t.size.small,
-                fontWeight: t.weight.bold,
-                color: color ?? t.text,
-              ),
-            ),
+          SizedBox(
+            width: 104,
+            child: Text(label, style: quiet.copyWith(height: 1.6)),
           ),
+          Expanded(child: value),
         ],
       ),
+    );
+    // Muscles and a number each, on one line: "Chest 4/10 · Back 3/10".
+    Widget muscles(Iterable<(String, String)> each) => Text.rich(
+      TextSpan(
+        children: [
+          for (final (i, (name, n)) in each.indexed) ...[
+            if (i > 0) const TextSpan(text: ' · '),
+            TextSpan(text: '$name '),
+            TextSpan(
+              text: n,
+              style: TextStyle(fontWeight: t.weight.bold, color: t.primary),
+            ),
+          ],
+        ],
+      ),
+      style: body,
     );
 
     return Scaffold(
@@ -102,67 +117,66 @@ class NextWorkoutScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.only(top: 1, bottom: 24),
         children: [
-          // When, and by what rule.
-          if (reason != null)
-            FlatSection(
-              label: w.whenHeading,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    dueLabel(reason.dueAtMs.toInt(), now),
-                    style: TextStyle(
-                      fontSize: t.size.headline,
-                      fontWeight: t.weight.heavy,
-                      color: dueNow(reason.dueAtMs.toInt(), now)
-                          ? t.primary
-                          : t.text,
+          // When, by what rule, and why this one of the rotation: a line
+          // each, its name in front.
+          if (reason != null) ...[
+            const SizedBox(height: 8),
+            line(
+              w.whenHeading,
+              Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: dueLabel(reason.dueAtMs.toInt(), now),
+                      style: TextStyle(
+                        fontWeight: t.weight.heavy,
+                        color: dueNow(reason.dueAtMs.toInt(), now)
+                            ? t.primary
+                            : t.text,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(switch (reason.rule) {
-                    NextRule.NEXT_RULE_SEQUENCE => w.dueInOrder,
-                    NextRule.NEXT_RULE_SCHEDULE => w.dueByDay,
-                    _ => w.dueByVolume,
-                  }, style: quiet),
-                ],
+                    TextSpan(
+                      text:
+                          '  ${switch (reason.rule) {
+                            NextRule.NEXT_RULE_SEQUENCE => w.dueInOrder,
+                            NextRule.NEXT_RULE_SCHEDULE => w.dueByDay,
+                            _ => w.dueByVolume,
+                          }}',
+                      style: quiet,
+                    ),
+                  ],
+                ),
+                style: body,
               ),
             ),
-          // Why this one of the rotation.
-          if (reason != null)
-            FlatSection(
-              label: w.pickedHeading,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(suggestionLine(reason), style: body),
-                  if (reason.behind.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Text(w.behindHeading, style: quiet),
-                    for (final m in reason.behind)
-                      row(
-                        muscleName(m.key),
-                        w.setsOfTarget
-                            .replaceAll('{sets}', _sets(m.sets7d))
-                            .replaceAll('{target}', '${m.target}'),
-                        color: t.primary,
-                      ),
-                  ],
-                  if (reason.recovering.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Text(w.recoveringHeading, style: quiet),
-                    for (final m in reason.recovering)
-                      row(
-                        muscleName(m.key),
-                        w.hoursLeft.replaceAll(
-                          '{hours}',
-                          '${m.hoursRemaining}',
-                        ),
-                      ),
-                  ],
-                ],
+            line(w.pickedHeading, Text(suggestionLine(reason), style: body)),
+            if (reason.behind.isNotEmpty)
+              line(
+                w.behindHeading,
+                muscles([
+                  for (final m in reason.behind)
+                    (
+                      muscleName(m.key),
+                      w.setsOfTarget
+                          .replaceAll('{sets}', _sets(m.sets7d))
+                          .replaceAll('{target}', '${m.target}'),
+                    ),
+                ]),
               ),
-            ),
+            if (reason.recovering.isNotEmpty)
+              line(
+                w.recoveringHeading,
+                muscles([
+                  for (final m in reason.recovering)
+                    (
+                      muscleName(m.key),
+                      w.hoursLeft.replaceAll('{hours}', '${m.hoursRemaining}'),
+                    ),
+                ]),
+              ),
+            const SizedBox(height: 4),
+            Divider(height: 1, color: t.hairline),
+          ],
           // The workout compiled: each lift as it will run, and where
           // each of its settings comes from in the programme.
           if ((plan, program) case (final plan?, final program?))

@@ -76,20 +76,25 @@ class _CompiledWorkoutState extends State<CompiledWorkout> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FlatSection(
-          child: Text(
-            [
-              copy.workouts.minutes.replaceAll(
-                '{n}',
-                '${planMinutes(_plan.estimatedSeconds)}',
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            FlatSection.margin,
+            12,
+            FlatSection.margin,
+            4,
+          ),
+          child: Row(
+            children: [
+              if (status != null) PhaseChip(phaseLine(status)),
+              const Spacer(),
+              Text(
+                copy.workouts.minutes.replaceAll(
+                  '{n}',
+                  '${planMinutes(_plan.estimatedSeconds)}',
+                ),
+                style: TextStyle(fontSize: t.size.small, color: t.muted),
               ),
-              if (status != null) phaseLine(status),
-            ].join(' · '),
-            style: TextStyle(
-              fontSize: t.size.small,
-              fontWeight: t.weight.bold,
-              color: t.muted,
-            ),
+            ],
           ),
         ),
         for (final p in _plan.plans)
@@ -106,9 +111,51 @@ class _CompiledWorkoutState extends State<CompiledWorkout> {
   }
 }
 
-/// One lift of the workout: its name and load (to why it's that), then a
-/// grid of its settings, each the value it runs with and under it where
-/// that comes from.
+/// The phase running, in a chip: "● Strength · week 1 of 3".
+class PhaseChip extends StatelessWidget {
+  final String text;
+
+  const PhaseChip(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: t.primary.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(t.radiusSm),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(color: t.primary, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            text,
+            style: TextStyle(
+              fontSize: t.size.small,
+              fontWeight: t.weight.bold,
+              color: t.primary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One setting of a lift as it runs: its name, the value, and the level
+/// it comes from.
+typedef _Field = ({String name, String value, SettingsLevel from});
+
+/// One lift of the workout: its name and load (to why it's that), then
+/// its settings on a line, each in the colour of where it comes from, and
+/// under them a key of those places, each tapped to its setting.
 class _LiftPlan extends StatelessWidget {
   final ExercisePlan plan;
   final ProgramDoc doc;
@@ -126,9 +173,8 @@ class _LiftPlan extends StatelessWidget {
     required this.onSource,
   });
 
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
+  List<_Field> _fields() {
+    final r = copy.rules;
     final d = plan.decision;
     final lift = d.exercise;
     final levels = [
@@ -140,25 +186,49 @@ class _LiftPlan extends StatelessWidget {
       SettingsLevel.lift(lift),
       const SettingsLevel.defaults(),
     ];
-    // Where [field] comes from: the first level that sets it.
     SettingsLevel from(String field) => doc.from(field, levels).$2;
     final resolved = doc.resolved(lift, workout: workout, phase: phase);
-    final w = copy.workouts;
     final rest = d.restSeconds;
-    Widget cell(String value, String field) => _Cell(
-      value: value,
-      from: _sourceName(doc, from(field), lift),
-      onTap: () => onSource(from(field)),
-    );
+    return [
+      (name: r.lineSets, value: '${d.sets}', from: from('sets')),
+      (name: r.lineReps, value: repsText(resolved['reps']), from: from('reps')),
+      (
+        name: r.lineRest,
+        value: '${rest ~/ 60}:${(rest % 60).toString().padLeft(2, '0')}',
+        from: from('rest_seconds'),
+      ),
+      (
+        name: r.lineWarmups,
+        value: d.warmups ? r.on : r.off,
+        from: from('warmups'),
+      ),
+      (
+        name: r.lineProgression,
+        value: ruleShort(resolved['progression'] as Json, unit),
+        from: from('progression'),
+      ),
+      (
+        name: r.lineScheme,
+        value: schemeLabel(d.scheme, lift: lift),
+        from: from('scheme'),
+      ),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final d = plan.decision;
+    final fields = _fields();
     return Container(
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: t.hairline)),
       ),
       padding: const EdgeInsets.fromLTRB(
         FlatSection.margin,
-        10,
+        12,
         FlatSection.margin,
-        8,
+        10,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -170,7 +240,7 @@ class _LiftPlan extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    exerciseName(lift),
+                    exerciseName(d.exercise),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -193,41 +263,97 @@ class _LiftPlan extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              cell(w.sets.replaceAll('{n}', '${d.sets}'), 'sets'),
-              cell(
-                w.reps.replaceAll('{n}', repsText(resolved['reps'])),
-                'reps',
-              ),
-              cell(
-                w.rest.replaceAll(
-                  '{rest}',
-                  '${rest ~/ 60}:${(rest % 60).toString().padLeft(2, '0')}',
-                ),
-                'rest_seconds',
-              ),
-            ],
-          ),
-          Row(
-            children: [
-              cell(d.warmups ? w.warmupsOn : w.warmupsOff, 'warmups'),
-              cell(
-                ruleShort(resolved['progression'] as Json, unit),
-                'progression',
-              ),
-              cell(schemeLabel(d.scheme, lift: lift), 'scheme'),
-            ],
-          ),
+          const SizedBox(height: 6),
+          ..._line(context, fields),
         ],
       ),
     );
   }
 
+  /// The settings grouped by where they come from, side by side: each
+  /// group its values, a line under them, and under that the place, the
+  /// whole tapped to that setting. A line in the text's colour where the
+  /// phase or this workout sets them (what's different now), quiet where
+  /// it is the usual.
+  List<Widget> _line(BuildContext context, List<_Field> fields) {
+    final t = context.tokens;
+    final r = copy.rules;
+    final w = copy.workouts;
+    final groups = <SettingsLevel, Map<String, String>>{};
+    // Most particular first: this workout, the phase, the lift, every lift.
+    int rank(SettingsLevel l) => switch (l) {
+      _ when l.workout != null => 0,
+      _ when l.phase != null && l.lift != null => 1,
+      _ when l.phase != null => 2,
+      _ when l.isDefaults => 4,
+      _ => 3,
+    };
+    for (final f in [
+      ...fields,
+    ]..sort((a, b) => rank(a.from).compareTo(rank(b.from)))) {
+      groups.putIfAbsent(f.from, () => {})[f.name] = f.value;
+    }
+    // A group's values in words: "5×5 · 3:00 rest", "Linear".
+    String words(Map<String, String> v) => [
+      if (v.containsKey(r.lineSets) && v.containsKey(r.lineReps))
+        '${v[r.lineSets]}×${v[r.lineReps]}'
+      else ...[
+        if (v[r.lineSets] case final n?) w.sets.replaceAll('{n}', n),
+        if (v[r.lineReps] case final n?) w.reps.replaceAll('{n}', n),
+      ],
+      if (v[r.lineRest] case final rest?) w.rest.replaceAll('{rest}', rest),
+      ?v[r.lineProgression],
+      ?v[r.lineScheme],
+      if (v[r.lineWarmups] case final on?)
+        on == r.on ? w.warmupsOn : w.warmupsOff,
+    ].join(' · ');
+    return [
+      Wrap(
+        spacing: 14,
+        runSpacing: 8,
+        children: [
+          for (final MapEntry(key: level, value: v) in groups.entries)
+            InkWell(
+              onTap: () => onSource(level),
+              child: IntrinsicWidth(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      words(v),
+                      style: TextStyle(
+                        fontSize: t.size.body,
+                        fontWeight: t.weight.bold,
+                        color: t.text,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Container(
+                      height: 2,
+                      color: level.workout != null || level.phase != null
+                          ? t.text
+                          : t.hairline,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      _sourceName(level),
+                      style: TextStyle(
+                        fontSize: t.size.caption,
+                        color: t.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    ];
+  }
+
   /// Where a setting comes from, in a word or two: "this workout",
   /// "Strength", "Strength, every lift", "squat", "every lift".
-  static String _sourceName(ProgramDoc doc, SettingsLevel level, String lift) {
+  String _sourceName(SettingsLevel level) {
     final r = copy.rules;
     if (level.isDefaults) return r.levelDefaults;
     if (level.workout != null) return copy.workouts.thisWorkout;
@@ -237,51 +363,6 @@ class _LiftPlan extends StatelessWidget {
           ? r.levelPhaseEveryLift.replaceAll('{phase}', name)
           : name;
     }
-    return exerciseName(lift).toLowerCase();
-  }
-}
-
-/// A setting in the grid: the value it runs with and where that comes
-/// from, the whole tapped to that setting.
-class _Cell extends StatelessWidget {
-  final String value;
-  final String from;
-  final VoidCallback onTap;
-
-  const _Cell({required this.value, required this.from, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(t.radiusXs),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 3),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: t.size.body,
-                  fontWeight: t.weight.bold,
-                  color: t.text,
-                ),
-              ),
-              Text(
-                from,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: t.size.caption, color: t.primary),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    return exerciseName(plan.decision.exercise).toLowerCase();
   }
 }

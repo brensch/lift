@@ -1935,8 +1935,8 @@ next:
     due_in_order: Next in your rotation's order, due a rest after your last workout started.
     due_by_day: Due on its day of the week.
     picked_heading: Why
-    behind_heading: Behind this week, and it trains them
-    recovering_heading: Still recovering
+    behind_heading: Behind
+    recovering_heading: Recovering
     sets_of_target: "{sets}/{target} sets"
     hours_left: "{hours}h left"
     # A progression's kind, after its name. Placeholders.
