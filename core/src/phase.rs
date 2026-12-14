@@ -164,37 +164,50 @@ pub fn at(account: &Account, program: &Program, now_ms: i64) -> Option<PhaseAt> 
     })
 }
 
-/// Where the phases run from once `next` replaces the account's program,
-/// when the change takes away the phase they are counted from (the last
-/// started, or the one a deload returns to), which would otherwise send
-/// them back to the first: the phase running now if `next` keeps it, else
-/// the next of the old order that it keeps. None when nothing moves.
-pub fn restart_after(account: &Account, next: &Program, now_ms: i64) -> Option<String> {
+/// What taking away the phase the phases are counted from (the last
+/// started, or the one a deload returns to) does once `next` replaces the
+/// account's program: without a step, they'd go back to the first.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Restart {
+    /// Run on from this phase now: the one running if `next` keeps it,
+    /// else the next of the old order that it keeps.
+    From(String),
+    /// A deload is running and keeps running; after it the phases start
+    /// from the first of `next` (re-recording the deload would start its
+    /// weeks again).
+    AfterDeload,
+}
+
+/// [Restart] for `next`, or None when where they are survives the change
+/// (or there were no phases to be in).
+pub fn restart_after(account: &Account, next: &Program, now_ms: i64) -> Option<Restart> {
     let start = account.phase_start.as_ref()?;
+    let old = &account.program.phases;
+    if old.is_empty() || next.phases.is_empty() {
+        return None;
+    }
     let keeps = |id: &str| next.phases.iter().any(|p| p.id == id);
     let counted_from = match &start.started.resume {
         Some(resume) => resume.phase_id.as_str(),
         None => start.started.phase_id.as_str(),
     };
-    if next.phases.is_empty() || keeps(counted_from) {
+    if keeps(counted_from) {
         return None;
     }
-    let old = &account.program.phases;
-    let running = match at(account, &account.program, now_ms) {
-        // A deload now: the phase it returns to.
-        Some(at) if at.detour => counted_from.to_string(),
-        Some(at) => at.phase.id,
-        None => counted_from.to_string(),
-    };
+    let at = at(account, &account.program, now_ms)?;
+    if at.detour {
+        return Some(Restart::AfterDeload);
+    }
+    let running = at.phase.id;
     if keeps(&running) {
-        return Some(running);
+        return Some(Restart::From(running));
     }
     let from = old.iter().position(|p| p.id == running).unwrap_or(0);
     (1..=old.len())
         .map(|k| &old[(from + k) % old.len()].id)
         .find(|id| keeps(id))
         .or(next.phases.first().map(|p| &p.id))
-        .cloned()
+        .map(|id| Restart::From(id.clone()))
 }
 
 /// [restart_after], said: what a program change does to where the phases
@@ -204,17 +217,25 @@ pub fn restart_problem(
     next: &Program,
     now_ms: i64,
 ) -> Option<crate::program::Problem> {
-    let id = restart_after(account, next, now_ms)?;
-    let name = next
-        .phases
-        .iter()
-        .find(|p| p.id == id)
-        .map_or(id.as_str(), |p| p.name.as_str());
+    let name = |id: &str| {
+        next.phases
+            .iter()
+            .find(|p| p.id == id)
+            .map_or(id.to_string(), |p| p.name.clone())
+    };
+    let message = match restart_after(account, next, now_ms)? {
+        Restart::From(id) => format!(
+            "this takes away the phase the phases are counted from; they run on from {}, its first week",
+            name(&id)
+        ),
+        Restart::AfterDeload => format!(
+            "this takes away the phase the deload running returns to; after it, the phases start from {}",
+            next.phases.first().map_or(String::new(), |p| p.name.clone())
+        ),
+    };
     Some(crate::program::Problem {
         path: "phases".into(),
-        message: format!(
-            "this takes away the phase the phases are counted from; they run on from {name}, its first week"
-        ),
+        message,
         error: false,
     })
 }

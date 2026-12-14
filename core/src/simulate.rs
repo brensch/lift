@@ -85,11 +85,7 @@ pub fn simulate_detailed(
     } else {
         let (program, mut problems) = program::validate(&req.program_json);
         if let Some(program) = &program {
-            problems.extend(program::validate_for_account(
-                program,
-                &account.exercises_used(),
-            ));
-            problems.extend(crate::phase::restart_problem(account, program, now_ms));
+            problems.extend(crate::api::as_set(account, program, now_ms));
         }
         match program {
             Some(program) if !problems.iter().any(|p| p.error) => {

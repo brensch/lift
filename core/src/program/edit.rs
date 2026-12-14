@@ -208,9 +208,9 @@ fn walk_making<'a>(mut at: &'a mut Value, segs: &[Seg]) -> Result<&'a mut Value,
 
 fn set(doc: &mut Value, segs: &[Seg], value: Value) -> Result<(), String> {
     let (last, parent_segs) = segs.split_last().expect("a path has a segment");
-    // An item found by its name keeps it: workouts done name their
-    // workout, phases are counted from theirs.
-    if let (Seg::Field(f), Some(Seg::Named(_))) = (last, parent_segs.last()) {
+    // An item keeps its name, however it's found: workouts done name
+    // their workout, phases are counted from theirs.
+    if let (Seg::Field(f), Some(Seg::Named(_) | Seg::Index(_))) = (last, parent_segs.last()) {
         if f == "id" || f == "key" {
             return Err(format!(
                 "{}: an item's {f} stays; to rename, remove it and set the new one",
@@ -384,6 +384,12 @@ fn unset(doc: &mut Value, segs: &[Seg]) -> Result<(), String> {
             "{here}: unset names a field; remove takes an item out of a list"
         ));
     };
+    // Every lift starts from the defaults: each is there, to be changed.
+    if matches!(parent_segs, [Seg::Field(d)] if d == "defaults") {
+        return Err(format!(
+            "{here}: a default is always set; set it to another value"
+        ));
+    }
     let Ok(Value::Object(map)) = walk(doc, parent_segs) else {
         return Ok(());
     };

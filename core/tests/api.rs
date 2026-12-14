@@ -3983,6 +3983,31 @@ mod programs {
         assert_eq!(checked.problems, response.problems);
     }
 
+    /// Two workouts of one name are refused as validating it says first,
+    /// so a clean check means it sets.
+    #[test]
+    fn a_doubled_workout_name_is_said_before_it_is_set() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let mut p = current(&app);
+        let other = p.workouts[1].name.clone();
+        p.workouts[0].name = other;
+        let checked = app
+            .view()
+            .validate_program(ValidateProgramRequest {
+                program_json: p.to_json(),
+            })
+            .unwrap();
+        assert!(
+            !errors(&checked.problems).is_empty(),
+            "{:?}",
+            checked.problems
+        );
+        let response = set(&mut app, &p, "mcp:test");
+        assert!(response.summary.is_none());
+        assert_eq!(checked.problems, response.problems);
+    }
+
     /// A program the account has history against can't drop the lifts in
     /// it.
     #[test]
@@ -5543,6 +5568,80 @@ mod phases {
             }),
             Err(CoreError::FailedPrecondition(_))
         ));
+    }
+
+    fn set_phases(app: &mut App, phases: Vec<Phase>) -> Vec<ProgramProblem> {
+        let mut p: Program = (*app.account.program).clone();
+        p.phases = phases;
+        app.call()
+            .set_program(SetProgramRequest {
+                program_json: p.to_json(),
+                note: "x".into(),
+                author: "app".into(),
+                utc_offset_seconds: Some(36_000),
+            })
+            .unwrap()
+            .problems
+    }
+
+    fn deload_now(app: &mut App) {
+        app.call()
+            .start_phase(StartPhaseRequest {
+                deload: true,
+                ..Default::default()
+            })
+            .unwrap();
+    }
+
+    /// A deload over long ago stays over: taking a phase away moves the
+    /// phases on, it doesn't start the deload again.
+    #[test]
+    fn a_deload_long_over_isnt_started_again() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        with_phases(&mut app);
+        deload_now(&mut app);
+        app.now_ms += 21 * DAY;
+        assert!(!home(&mut app).phase.unwrap().detour);
+        let kept = app.account.program.phases[1..].to_vec();
+        set_phases(&mut app, kept);
+        let phase = home(&mut app).phase.unwrap();
+        assert_eq!((phase.name.as_str(), phase.detour), ("Strength", false));
+    }
+
+    /// Phases added after a deload without them run from the first, not
+    /// as another deload.
+    #[test]
+    fn phases_added_after_a_deload_start_plainly() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        deload_now(&mut app);
+        app.now_ms += 30 * DAY;
+        with_phases(&mut app);
+        let phase = home(&mut app).phase.unwrap();
+        assert_eq!((phase.name.as_str(), phase.detour), ("Volume", false));
+    }
+
+    /// The phase a running deload returns to taken away: the deload runs
+    /// on as it was (its weeks not started again), said first.
+    #[test]
+    fn a_running_deload_runs_on_when_its_return_goes() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        with_phases(&mut app);
+        deload_now(&mut app);
+        let started = app.account.phase_start.clone();
+        app.now_ms += 3 * DAY;
+        let kept = app.account.program.phases[1..].to_vec();
+        let problems = set_phases(&mut app, kept);
+        assert!(
+            problems
+                .iter()
+                .any(|p| !p.error && p.message.contains("after it")),
+            "{problems:?}"
+        );
+        assert_eq!(app.account.phase_start, started, "the deload as it was");
+        assert!(home(&mut app).phase.unwrap().detour);
     }
 
     /// Taking away the phase running moves them on to the one after it,

@@ -132,6 +132,25 @@ void main() {
     expect(health.writes.map((w) => w.workoutId), [id]);
   });
 
+  test(
+    'a workout ended elsewhere while the app was closed is written',
+    () async {
+      final first = FakeHealth(HealthWriteResult.stored);
+      final (p, _) = await open(first);
+      await p.startWorkout('Test', exercises: const ['squat']);
+      final id = p.workout!.id;
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      // The app is closed; their assistant ends it; the app opens again.
+      await h.service.endWorkout(id, endedAtMs: Clock.nowMs());
+      final second = FakeHealth(HealthWriteResult.stored);
+      final (q, saves) = await open(second);
+      await saves.settled;
+      expect(q.workout, isNull);
+      expect(second.writes.map((w) => w.workoutId), [id]);
+      expect(await HealthSaves.owed(user), isEmpty);
+    },
+  );
+
   test('a workout thrown away somewhere else is owed nothing', () async {
     final health = FakeHealth(HealthWriteResult.stored);
     final (p, saves) = await open(health);

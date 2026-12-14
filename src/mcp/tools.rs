@@ -139,8 +139,9 @@ number of sets from here on, change any one set (weight, reps, rest,
 AMRAP, effort target, tempo, skipped or taken out), set the rest for a
 lift, the whole workout or the rest running now, make lifts a superset or
 circuit or break one up, skip warmups, log a set, correct or undo a done
-set, write, rewrite or take out a note (on the workout or a set), or end
-it. It reaches their phone in a second or two while the app is open,
+set, start one, answer a ramp's or effort target's question, write,
+rewrite or take out a note (on the workout or a set), end it, or throw it
+away. It reaches their phone in a second or two while the app is open,
 mid-set or not (else when it next opens), and comes back down this stream as the same facts their
 phone records (`ExercisesAdded`, `ExerciseAdjusted`, `SetsPlanned`,
 `ExercisesGrouped`, `ExercisesUngrouped` and so on). Only the workout changes:
@@ -150,7 +151,9 @@ them, in your own reply: the app shows the new plan, not your reasons.
 Outside workouts: `ProgramSet` (a new program, by `author`, with `note`),
 `ProgramEdited` (the workouts changed in the app), `ProgramSuggested` and
 `SuggestionAnswered`, `OverrideSet` (a lift's weight and reps set by hand
-for next time), `SettingUpdated`, `Onboarded`, `HistoryImported`,
+for next time), `PhaseStarted` (phase `phase_id` runs from now; with `resume`,
+it is a deload, empty for the built-in one, and then `resume.phase_id`
+runs on), `SettingUpdated`, `Onboarded`, `HistoryImported`,
 `BodyWeightMeasured` (their body weight, `weight_kg`, measured at
 `measured_at_ms`; `from_health` when read from Health),
 `BodyMeasureAdded` (something else they measure of their body, its `name`
@@ -346,7 +349,7 @@ fn tools() -> Vec<Value> {
         json!({
             "name": "get_history",
             "title": "Get workout history",
-            "description": "Workouts, newest first: the one under way (under_way, up to the set just done, each set with the id live events name), then finished ones; each lift's plan and every set's target and what was done.",
+            "description": "Workouts, newest first: the one under way (under_way, up to the last set their phone has sent, each set with the id live events name), then finished ones; each lift's plan and every set's target and what was done.",
             "inputSchema": schema(json!({
                 "exercise": { "type": "string", "description": "Only workouts with this exercise key, and only its sets" },
                 "since_days": { "type": "integer", "minimum": 1, "description": "Only the last this many days" },
@@ -2050,8 +2053,9 @@ fn workout_change(account: &Account, i: usize, c: &Value) -> Result<WorkoutMutat
                 let weight = match number(c, "weight_lb") {
                     Some(w) if w >= 0.0 => w,
                     Some(_) => return Err(bad(i, "`weight_lb` is 0 or more".into())),
+                    // Where it is now: the last change, not the plan.
                     None => match workout.decision(&exercise) {
-                        Some(d) => f64::from(d.weight),
+                        Some(_) => f64::from(workout.planned_weight(&exercise)),
                         None => {
                             return Err(bad(
                                 i,

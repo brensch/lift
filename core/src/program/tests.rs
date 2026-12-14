@@ -418,8 +418,14 @@ mod edits {
     /// An id or key is how the rest finds an item: changed in place, it
     /// is refused, said how to rename.
     #[test]
+    fn a_default_is_changed_not_taken_away() {
+        let e = apply(json!([{"unset": "defaults.sets"}])).unwrap_err();
+        assert!(e.message.contains("always set"), "{}", e.message);
+    }
+
+    #[test]
     fn an_items_id_is_not_set_in_place() {
-        for path in ["workouts[a].id", "exercises[squat].key"] {
+        for path in ["workouts[a].id", "exercises[squat].key", "workouts[0].id"] {
             let e = apply(json!([{"set": path, "value": "other"}])).unwrap_err();
             assert!(
                 e.message.contains("remove it and set the new one"),

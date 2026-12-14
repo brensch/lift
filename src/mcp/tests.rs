@@ -1858,7 +1858,6 @@ async fn an_assistant_notes_a_set_and_changes_reps_alone() {
         .iter()
         .find(|l| l["exercise"] == "bench_press")
         .unwrap();
-    let weight = bench["plan"]["weight_lb"].clone();
     let set = bench["sets"][0]["id"].as_str().unwrap().to_string();
 
     let noted = tool(
@@ -1866,6 +1865,7 @@ async fn an_assistant_notes_a_set_and_changes_reps_alone() {
         "edit_workout",
         json!({ "changes": [
             { "note": "Elbows in", "note_set": set },
+            { "adjust": "bench_press", "weight_lb": 175 },
             { "adjust": "bench_press", "reps": 6 }
         ] }),
     )
@@ -1890,11 +1890,8 @@ async fn an_assistant_notes_a_set_and_changes_reps_alone() {
         .iter()
         .find(|s| s["kind"] == "working")
         .unwrap();
-    assert_eq!(
-        working["target"],
-        format!("6 × {}", weight.as_f64().unwrap()),
-        "{bench}"
-    );
+    // The weight it was moved to, not the plan's.
+    assert_eq!(working["target"], "6 × 175", "{bench}");
 
     let id = note["id"].as_str().unwrap();
     let rewritten = tool(

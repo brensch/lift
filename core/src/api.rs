@@ -418,46 +418,22 @@ impl<'a> Call<'a> {
         note: &str,
     ) -> Result<Vec<Problem>, CoreError> {
         let mut problems = program::check(&program);
-        problems.extend(program::validate_for_account(
-            &program,
-            &self.account.exercises_used(),
-        ));
-        problems.extend(program::names_doubled(&self.account.program, &program));
+        problems.extend(as_set(self.account, &program, self.now_ms));
         if problems.iter().any(|p| p.error) {
             return Ok(problems);
         }
         let gains_phases = self.account.program.phases.is_empty() && !program.phases.is_empty();
         let first_phase = program.phases.first().map(|p| p.id.clone());
         // The phase they're counted from taken away: on from where they
-        // are, not back to the first. A deload running stays, returning
-        // there.
-        let restart = crate::phase::restart_after(self.account, &program, self.now_ms).map(|id| {
-            match self
-                .account
-                .phase_start
-                .as_ref()
-                .filter(|s| s.started.resume.is_some())
-            {
-                Some(detour) => PhaseStarted {
-                    phase_id: detour.started.phase_id.clone(),
-                    utc_offset_seconds: self.utc_offset_seconds,
-                    resume: Some(PhaseResume {
-                        phase_id: id,
-                        weeks_done: 0,
-                    }),
-                },
-                None => PhaseStarted {
-                    phase_id: id,
-                    utc_offset_seconds: self.utc_offset_seconds,
-                    resume: None,
-                },
-            }
-        });
-        problems.extend(crate::phase::restart_problem(
-            self.account,
-            &program,
-            self.now_ms,
-        ));
+        // are, not back to the first (a deload running runs on).
+        let restart = match crate::phase::restart_after(self.account, &program, self.now_ms) {
+            Some(crate::phase::Restart::From(phase_id)) => Some(PhaseStarted {
+                phase_id,
+                utc_offset_seconds: self.utc_offset_seconds,
+                resume: None,
+            }),
+            _ => None,
+        };
         self.record(Fact::ProgramSet(ProgramSet {
             program: ProgramRef::new(program),
             author: author.to_string(),
@@ -2185,15 +2161,7 @@ impl<'a> View<'a> {
     ) -> Result<ValidateProgramResponse, CoreError> {
         let (program, mut problems) = program::validate(&req.program_json);
         if let Some(program) = &program {
-            problems.extend(program::validate_for_account(
-                program,
-                &self.account.exercises_used(),
-            ));
-            problems.extend(crate::phase::restart_problem(
-                self.account,
-                program,
-                self.now_ms,
-            ));
+            problems.extend(as_set(self.account, program, self.now_ms));
         }
         Ok(ValidateProgramResponse {
             problems: problems.iter().map(problem_proto).collect(),
@@ -2907,4 +2875,14 @@ fn import_weights(unit: i32, chosen: bool) -> import::Weights {
     } else {
         import::Weights::AsStated(unit)
     }
+}
+
+/// What a program would meet as the account's: its lifts as the account
+/// has them, no workout name doubled, and where the phases would run on
+/// from. Validating, simulating and setting it check the same.
+pub(crate) fn as_set(account: &Account, program: &Program, now_ms: i64) -> Vec<Problem> {
+    let mut problems = program::validate_for_account(program, &account.exercises_used());
+    problems.extend(program::names_doubled(&account.program, program));
+    problems.extend(crate::phase::restart_problem(account, program, now_ms));
+    problems
 }
