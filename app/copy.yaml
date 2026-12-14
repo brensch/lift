@@ -1672,6 +1672,10 @@ rules:
   settings_in_workout_hint: Set here, this lift is done differently in this workout only.
   # Where a setting not set here comes from: {level} is "every lift", "its usual", or a phase's name.
   from_level: "From {level}"
+  phase_now: "{phase} makes it {value} now"
+  phase_running: "{phase} is running: what it changes for this lift is marked."
+  phase_lift_row: "{lift} in {phase}"
+  phase_lift_row_sub: Change what this phase does to this lift
   level_defaults: every lift
   level_usual: its usual
   change: Change

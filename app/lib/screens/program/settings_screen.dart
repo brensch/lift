@@ -129,6 +129,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return id != null && doc.phase(id) != null ? id : null;
   }
 
+  /// The levels over this one in force now, first first: for a lift's
+  /// usual settings or every lift's, the running phase's (a deload now
+  /// changes only the weight).
+  List<SettingsLevel> _above(ProgramDoc doc) {
+    final phase = _runningPhase(doc);
+    if (phase == null || context.read<WorkoutProvider>().phase!.detour) {
+      return const [];
+    }
+    final lift = _level.lift;
+    if (_level.isDefaults) return [SettingsLevel.phase(phase)];
+    if (_level.workout != null || _level.phase != null) return const [];
+    return [SettingsLevel.phase(phase, lift: lift), SettingsLevel.phase(phase)];
+  }
+
+  /// What a level over this one makes [field] now, and that level; null
+  /// when none does.
+  (Object, SettingsLevel)? _over(ProgramDoc doc, String field) {
+    for (final level in _above(doc)) {
+      if (doc.settingsAt(level)?[field] case final Object value) {
+        return (value, level);
+      }
+    }
+    return null;
+  }
+
   String _title(ProgramDoc doc) {
     final r = copy.rules;
     final lift = _level.lift;
@@ -194,6 +219,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                         ),
                       ),
+                      ..._phaseRows(context, doc),
                       if (widget.onOverride != null)
                         FlatRow(
                           icon: AppIcons.edit,
@@ -220,6 +246,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
     );
+  }
+
+  /// With a phase running over this level: that it is, and (for a lift)
+  /// the way to what it does to this lift.
+  List<Widget> _phaseRows(BuildContext context, ProgramDoc doc) {
+    final above = _above(doc);
+    if (above.isEmpty) return const [];
+    final r = copy.rules;
+    final t = context.tokens;
+    final id = above.last.phase!;
+    final name = _levelName(doc, above.last);
+    final lift = _level.lift;
+    return [
+      FlatSection(
+        child: Text(
+          r.phaseRunning.replaceAll('{phase}', name),
+          style: TextStyle(
+            fontSize: t.size.small,
+            fontWeight: t.weight.bold,
+            color: t.primary,
+          ),
+        ),
+      ),
+      if (lift != null)
+        FlatRow(
+          icon: AppIcons.clock,
+          label: r.phaseLiftRow
+              .replaceAll('{lift}', exerciseName(lift))
+              .replaceAll('{phase}', name),
+          subtitle: r.phaseLiftRowSub,
+          onTap: () => showSettings(
+            context,
+            SettingsLevel.phase(id, lift: lift),
+          ).then((_) => _load()),
+        ),
+    ];
   }
 
   List<Widget> _fields(BuildContext context, ProgramDoc doc) {
@@ -332,15 +394,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final here = doc.settingsAt(_level)?[field];
     final (inherited, from) = doc.from(field, below);
     final set = here != null;
+    final over = _over(doc, field);
+    final source = set
+        ? null
+        : r.fromLevel.replaceAll('{level}', _levelName(doc, from));
+    // A phase running over it says what it makes it now.
+    final now = over == null
+        ? null
+        : r.phaseNow
+              .replaceAll('{phase}', _levelName(doc, over.$2))
+              .replaceAll('{value}', show(over.$1));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         FlatHeading(label),
         FlatRow(
           label: show(set ? here : inherited),
-          subtitle: set
-              ? null
-              : r.fromLevel.replaceAll('{level}', _levelName(doc, from)),
+          subtitle: source,
           trailing: _level.isDefaults
               ? null
               : TextButton(
@@ -354,6 +424,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: Text(set ? r.reset : r.change),
                 ),
         ),
+        if (now != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              FlatSection.margin,
+              0,
+              FlatSection.margin,
+              10,
+            ),
+            child: Text(
+              now,
+              style: TextStyle(
+                fontSize: context.tokens.size.small,
+                fontWeight: context.tokens.weight.bold,
+                color: context.tokens.primary,
+              ),
+            ),
+          ),
         if (set) ...controls(),
       ],
     );
