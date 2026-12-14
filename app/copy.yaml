@@ -1779,7 +1779,8 @@ phases:
   heading: In order, then round again
   add: Add a phase
   new_name: New phase
-  # {n} weeks.
+  # {n} weeks; one week.
+  week: "{n} week"
   weeks: "{n} weeks"
   # {pct} like 60.
   # Where you are: "Strength · week 2 of 3".

@@ -19,6 +19,7 @@ import '../../providers/workout_provider.dart';
 import '../../theme/app_icons.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/connect_ai.dart';
+import '../../widgets/phase_strip.dart' show weeksText;
 import '../../widgets/program_lines.dart';
 import 'muscles_screen.dart';
 import 'program_rules_screen.dart';
@@ -235,13 +236,13 @@ class _ConfigurationScreenState extends State<ConfigurationScreen> {
       ),
       ProgramLine(
         label: p.weeksLabel,
-        value: p.weeks.replaceAll('{n}', '${phase['weeks']}'),
+        value: weeksText(phase['weeks'] as num),
         onTap: () => _number(
           p.weeksLabel,
           (phase['weeks'] as num).toInt(),
           min: 1,
           max: 26,
-          show: (v) => p.weeks.replaceAll('{n}', '$v'),
+          show: weeksText,
           set: (v) => phase['weeks'] = v,
         ),
       ),

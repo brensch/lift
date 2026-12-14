@@ -167,10 +167,7 @@ class _PhasesScreenState extends State<PhasesScreen> {
                         key: ValueKey(ph['id']),
                         label: ph['name'] as String,
                         labelWidth: 130,
-                        value: copy.phases.weeks.replaceAll(
-                          '{n}',
-                          '${ph['weeks']}',
-                        ),
+                        value: weeksText(ph['weeks'] as num),
                         tags: [
                           if ((ph['scale'] as num? ?? 1) < 1)
                             Tag('${((ph['scale'] as num) * 100).round()}%'),

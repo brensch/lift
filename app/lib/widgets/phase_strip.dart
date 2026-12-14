@@ -8,6 +8,10 @@ import '../gen/copy.dart';
 import '../gen/workout/v1/workout.pb.dart' show PhaseStatus;
 import '../theme/theme_spec.dart';
 
+/// [n] weeks, in words: "1 week", "3 weeks".
+String weeksText(num n) =>
+    (n == 1 ? copy.phases.week : copy.phases.weeks).replaceAll('{n}', '$n');
+
 /// Where the phases are, in words: "Strength · week 2 of 3", or for a
 /// deload now, "Deload · week 1 of 1, then Volume".
 String phaseLine(PhaseStatus status) {
