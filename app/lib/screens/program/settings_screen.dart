@@ -316,8 +316,9 @@ class _SettingsScreenState extends State<SettingsScreen>
         below,
         'scheme',
         r.schemeHeading,
-        (v) => _schemeLabel(v as String),
-        () => _schemes(doc, here['scheme'] as String),
+        // No level sets a layout: straight sets.
+        (v) => _schemeLabel(v as String? ?? 'straight'),
+        () => _schemes(doc, here['scheme'] as String? ?? 'straight'),
       ),
     ];
   }

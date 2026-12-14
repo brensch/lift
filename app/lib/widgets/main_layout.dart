@@ -222,9 +222,13 @@ class MainLayout extends StatelessWidget {
           );
         },
       ),
-      bottomNavigationBar: WorkoutBottomBar(
-        key: ValueKey(wp.workout?.id ?? 'none'),
-      ),
+      // Only while a workout runs: the bar takes the bottom of the screen
+      // and keeps clear of the system's edge itself. With none, the slot
+      // stays empty so the pages and sheets keep that edge (the gesture
+      // bar, the screen's rounded corners) by their own safe areas.
+      bottomNavigationBar: wp.hasActiveWorkout
+          ? WorkoutBottomBar(key: ValueKey(wp.workout?.id ?? 'none'))
+          : null,
     );
   }
 }
