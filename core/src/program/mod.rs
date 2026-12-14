@@ -291,7 +291,7 @@ impl Role {
 
 /// A step's count: a number, or the word `rest`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
-#[serde(untagged)]
+#[serde(untagged, expecting = "a count of sets, like 3, or the word \"rest\"")]
 pub enum StepCount {
     Sets(i32),
     Word(String),

@@ -62,11 +62,16 @@ pub fn validate(json: &str) -> (Option<Program>, Vec<Problem>) {
     // Keys the program doesn't have: a typo, or a field from another
     // schema, which would otherwise be dropped silently.
     let mut problems = Vec::new();
-    let program: Program = match serde_ignored::deserialize(value, |at| {
+    let mut not_a_field = |at: serde_ignored::Path| {
         problems.push(Problem::error(path_of(&at), "not a field of a program"));
-    }) {
+    };
+    let unknown = serde_ignored::Deserializer::new(value.clone(), &mut not_a_field);
+    let program: Program = match serde_path_to_error::deserialize(unknown) {
         Ok(p) => p,
-        Err(e) => return (None, vec![Problem::error("", e.to_string())]),
+        Err(e) => {
+            let path = error_path(&value, e.path());
+            return (None, vec![Problem::error(path, e.into_inner().to_string())]);
+        }
     };
     problems.extend(check(&program));
     name_paths(&program, &mut problems);
@@ -147,6 +152,36 @@ fn path_of(at: &serde_ignored::Path) -> String {
         | Path::NewtypeStruct { parent }
         | Path::NewtypeVariant { parent } => path_of(parent),
     }
+}
+
+/// Where a value that didn't read is, as an edit names it: a list's item
+/// by its key or id when it has one, else its position.
+fn error_path(value: &Value, at: &serde_path_to_error::Path) -> String {
+    use serde_path_to_error::Segment;
+    let mut out = String::new();
+    let mut here = Some(value);
+    for seg in at.iter() {
+        match seg {
+            Segment::Map { key } => {
+                out = join(&out, key);
+                here = here.and_then(|v| v.get(key));
+            }
+            Segment::Seq { index } => {
+                let item = here.and_then(|v| v.get(*index));
+                let name = item
+                    .and_then(|i| i.get("key").or_else(|| i.get("id")))
+                    .and_then(Value::as_str)
+                    .filter(|n| is_path_name(n));
+                match name {
+                    Some(n) => out.push_str(&format!("[{n}]")),
+                    None => out.push_str(&format!("[{index}]")),
+                }
+                here = item;
+            }
+            Segment::Enum { .. } | Segment::Unknown => {}
+        }
+    }
+    out
 }
 
 fn join(path: &str, key: &str) -> String {

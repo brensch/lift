@@ -66,7 +66,10 @@ impl Settings {
 
 /// A number of reps, or a range: `5`, `[6, 10]`.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
-#[serde(untagged)]
+#[serde(
+    untagged,
+    expecting = "reps: a number, like 5, or a range, like [6, 10]"
+)]
 pub enum Reps {
     One(i32),
     Range(i32, i32),

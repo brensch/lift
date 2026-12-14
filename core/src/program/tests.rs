@@ -357,6 +357,38 @@ mod edits {
         );
     }
 
+    /// A value of the wrong kind is said where it is, a list's item by
+    /// its name, so the edit that put it there is found.
+    #[test]
+    fn a_value_of_the_wrong_kind_says_where() {
+        for (edit, path) in [
+            (
+                json!({"set": "defaults.sets", "value": "3"}),
+                "defaults.sets",
+            ),
+            (
+                json!({"set": "workouts[a].lifts.squat.reps", "value": "five"}),
+                "workouts[a].lifts.squat.reps",
+            ),
+            (
+                json!({"set": "exercises[squat].per_side", "value": 2}),
+                "exercises[squat].per_side",
+            ),
+        ] {
+            let doc = edit::apply(&program(), &[edit]).unwrap();
+            let (program, problems) = validate(&doc.to_string());
+            assert!(program.is_none());
+            assert_eq!(problems[0].path, path, "{:?}", problems[0]);
+        }
+        let doc = edit::apply(
+            &program(),
+            &[json!({"set": "defaults.reps", "value": "five"})],
+        )
+        .unwrap();
+        let (_, problems) = validate(&doc.to_string());
+        assert!(problems[0].message.contains("[6, 10]"), "{:?}", problems[0]);
+    }
+
     /// An id or key is how the rest finds an item: changed in place, it
     /// is refused, said how to rename.
     #[test]
