@@ -196,6 +196,7 @@ pub enum Fact {
     SetsPlanned(SetsPlanned),
     ExercisesGrouped(ExercisesGrouped),
     ExercisesUngrouped(ExercisesUngrouped),
+    PhaseStarted(PhaseStarted),
     /// Of a kind this version doesn't know: kept, folded as nothing.
     #[serde(skip)]
     Unknown(UnknownFact),
@@ -238,6 +239,7 @@ impl Fact {
         "SetsPlanned",
         "ExercisesGrouped",
         "ExercisesUngrouped",
+        "PhaseStarted",
     ];
 
     /// The fact's name: its key in the event's JSON.
@@ -277,6 +279,7 @@ impl Fact {
             Fact::SetsPlanned(_) => "SetsPlanned",
             Fact::ExercisesGrouped(_) => "ExercisesGrouped",
             Fact::ExercisesUngrouped(_) => "ExercisesUngrouped",
+            Fact::PhaseStarted(_) => "PhaseStarted",
             Fact::Unknown(unknown) => &unknown.name,
         }
     }
@@ -944,6 +947,35 @@ pub struct WorkoutEndMoved {
     pub workout_id: String,
     #[serde(skip_serializing_if = "crate::is_default")]
     pub ended_at_ms: i64,
+}
+
+/// The programme's phases run from here (the event's time): `phase_id`
+/// first, then the rest in order, round and round. A week counts when a
+/// workout is started in it (a calendar week, Monday first, at
+/// `utc_offset_seconds` east of UTC: the phone's when it was written, so
+/// every reader counts the same weeks). With `resume`, a detour ("deload
+/// now"): when it is over, back to that phase with its weeks done.
+/// `phase_id` "" with `resume` is the programme's own deload (`deload`),
+/// for a programme with no phase that deloads.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(default)]
+pub struct PhaseStarted {
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub phase_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub utc_offset_seconds: i32,
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub resume: Option<PhaseResume>,
+}
+
+/// Where a detour returns to.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(default)]
+pub struct PhaseResume {
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub phase_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub weeks_done: i32,
 }
 
 /// The user's own weight (pounds) and reps for a lift, and maybe its sets,

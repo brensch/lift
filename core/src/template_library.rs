@@ -5,7 +5,7 @@
 //! validated by `cargo test`.
 
 use crate::pb::{LibraryPlan, LibraryTemplate};
-use crate::program::{Program, Progression};
+use crate::program::{Program, Settings};
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashSet};
 use std::sync::OnceLock;
@@ -31,25 +31,21 @@ struct Plan {
     rules: Option<PlanRules>,
 }
 
-/// How a plan's lifts progress, as the plan is written (StrongLifts' 5×5):
-/// rules by name, and the lift that follows each. Taking the plan (setup,
-/// or making it the rotation) puts them in the program.
+/// How a plan's lifts are done, as the plan is written (StrongLifts' 5×5):
+/// each lift's usual settings. Taking the plan (setup, or making it the
+/// rotation) puts them in the program.
 #[derive(Deserialize, Clone, Debug, PartialEq)]
 pub struct PlanRules {
-    pub progressions: BTreeMap<String, Progression>,
-    pub lifts: BTreeMap<String, String>,
+    pub lifts: BTreeMap<String, Settings>,
 }
 
 impl PlanRules {
     /// `program` with these rules, or None when it has them already.
     pub fn applied(&self, program: &Program) -> Option<Program> {
         let mut out = program.clone();
-        for (name, rule) in &self.progressions {
-            out.progressions.insert(name.clone(), rule.clone());
-        }
-        for (lift, rule) in &self.lifts {
+        for (lift, settings) in &self.lifts {
             if let Some(e) = out.exercises.iter_mut().find(|e| &e.key == lift) {
-                e.progression = Some(rule.clone());
+                e.settings = settings.clone();
             }
         }
         (out != *program).then_some(out)
@@ -161,8 +157,8 @@ fn parse(text: &str) -> Result<Parsed, String> {
     Ok((out, plans, rules))
 }
 
-/// Each plan's rules, checked: every lift the built-in program's, every
-/// rule one the plan names, and the built-in program with them valid.
+/// Each plan's rules, checked: every lift the built-in program's, and the
+/// built-in program with them valid.
 fn plan_rules_of(plans: &[Plan]) -> Result<BTreeMap<String, PlanRules>, String> {
     let mut out = BTreeMap::new();
     for plan in plans {
@@ -170,14 +166,9 @@ fn plan_rules_of(plans: &[Plan]) -> Result<BTreeMap<String, PlanRules>, String> 
             continue;
         };
         let id = plan.id.trim();
-        for (lift, rule) in &rules.lifts {
+        for lift in rules.lifts.keys() {
             if !Program::builtin().knows(lift) {
                 return Err(format!("plan {id}: unknown exercise {lift:?}"));
-            }
-            if !rules.progressions.contains_key(rule) {
-                return Err(format!(
-                    "plan {id}: {lift} follows {rule:?}, which it doesn't name"
-                ));
             }
         }
         if let Some(program) = rules.applied(&Program::builtin()) {
@@ -318,12 +309,12 @@ mod tests {
         let sl = plan_rules("stronglifts").expect("StrongLifts has its rules");
         let program = sl.applied(&Program::builtin()).unwrap();
         for (lift, sets) in [("squat", 5), ("bench_press", 5), ("deadlift", 1)] {
-            match &*program.progression_of(lift) {
-                Progression::Linear { sets: s, reps, .. } => {
-                    assert_eq!((*s, *reps), (Some(sets), 5), "{lift}")
-                }
-                other => panic!("{lift}: {other:?}"),
-            }
+            let r = program.resolve(lift, Default::default());
+            assert_eq!(
+                (r.sets, r.rep_low, r.progression.kind()),
+                (sets, 5, "linear"),
+                "{lift}"
+            );
         }
         assert!(sl.applied(&program).is_none(), "applied once");
         for plan in &plans {
@@ -357,7 +348,7 @@ mod tests {
         assert!(parse(&dup).unwrap_err().contains("appears twice"));
         // No plans at all is fine.
         assert!(parse(head).unwrap().1.is_empty());
-        let rule = format!("{head}plans:\n  - id: p\n    name: P\n    templates: [a]\n    rules:\n      progressions: {{}}\n      lifts: {{squat: nope}}\n");
-        assert!(parse(&rule).unwrap_err().contains("doesn't name"));
+        let rule = format!("{head}plans:\n  - id: p\n    name: P\n    templates: [a]\n    rules:\n      lifts: {{nope: {{sets: 5}}}}\n");
+        assert!(parse(&rule).unwrap_err().contains("unknown exercise"));
     }
 }

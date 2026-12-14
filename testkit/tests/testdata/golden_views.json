@@ -26,7 +26,6 @@
           "estimated_seconds": 660,
           "exercise": "squat",
           "max": 109.08332824707031,
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -52,6 +51,7 @@
           "rep_low": 5,
           "reps": 6,
           "rest_seconds": 180,
+          "scale": 1.0,
           "sets": 3,
           "warmups": true,
           "weight": 85.0
@@ -65,7 +65,6 @@
           "estimated_seconds": 660,
           "exercise": "bench_press",
           "max": 89.83332824707031,
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -90,6 +89,7 @@
           "rep_low": 5,
           "reps": 6,
           "rest_seconds": 180,
+          "scale": 1.0,
           "sets": 3,
           "warmups": true,
           "weight": 70.0
@@ -103,7 +103,6 @@
           "estimated_seconds": 660,
           "exercise": "deadlift",
           "max": 129.8333282470703,
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -129,6 +128,7 @@
           "rep_low": 5,
           "reps": 6,
           "rest_seconds": 180,
+          "scale": 1.0,
           "sets": 3,
           "warmups": true,
           "weight": 100.0
@@ -142,7 +142,6 @@
           "estimated_seconds": 660,
           "exercise": "overhead_press",
           "max": 66.66667175292969,
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -167,6 +166,7 @@
           "rep_low": 5,
           "reps": 8,
           "rest_seconds": 180,
+          "scale": 1.0,
           "sets": 3,
           "warmups": true,
           "weight": 50.0
@@ -180,7 +180,6 @@
           "estimated_seconds": 660,
           "exercise": "barbell_row",
           "max": 121.5,
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -205,6 +204,7 @@
           "rep_low": 5,
           "reps": 8,
           "rest_seconds": 180,
+          "scale": 1.0,
           "sets": 3,
           "warmups": true,
           "weight": 90.0
@@ -218,7 +218,6 @@
           "calibration": true,
           "estimated_seconds": 660,
           "exercise": "hip_thrust",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -230,6 +229,7 @@
           "rep_low": 5,
           "reps": 5,
           "rest_seconds": 180,
+          "scale": 1.0,
           "sets": 3,
           "warmups": true,
           "weight": 45.0
@@ -242,7 +242,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "bulgarian_split_squat",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -254,6 +253,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -265,7 +265,6 @@
           "calibration": true,
           "estimated_seconds": 660,
           "exercise": "romanian_deadlift",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -277,6 +276,7 @@
           "rep_low": 5,
           "reps": 5,
           "rest_seconds": 180,
+          "scale": 1.0,
           "sets": 3,
           "warmups": true,
           "weight": 45.0
@@ -289,7 +289,6 @@
           "calibration": true,
           "estimated_seconds": 660,
           "exercise": "glute_bridge",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -301,6 +300,7 @@
           "rep_low": 5,
           "reps": 5,
           "rest_seconds": 180,
+          "scale": 1.0,
           "sets": 3,
           "warmups": true,
           "weight": 45.0
@@ -313,7 +313,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "lunge",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -325,6 +324,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -336,7 +336,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "leg_curl",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -348,6 +347,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 40.0
         },
@@ -359,7 +359,6 @@
           "calibration": true,
           "estimated_seconds": 660,
           "exercise": "incline_bench_press",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -371,6 +370,7 @@
           "rep_low": 5,
           "reps": 5,
           "rest_seconds": 180,
+          "scale": 1.0,
           "sets": 3,
           "warmups": true,
           "weight": 45.0
@@ -383,7 +383,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "dumbbell_bench_press",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -395,6 +394,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -406,7 +406,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "incline_dumbbell_press",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -418,6 +417,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -429,7 +429,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "dumbbell_fly",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -441,6 +440,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -452,7 +452,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "cable_fly",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -464,6 +463,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -474,7 +474,6 @@
         "decision": {
           "estimated_seconds": 300,
           "exercise": "push_up",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -485,6 +484,7 @@
           "rep_low": 5,
           "reps": 5,
           "rest_seconds": 90,
+          "scale": 1.0,
           "sets": 3
         },
         "equipment": 5
@@ -493,7 +493,6 @@
         "decision": {
           "estimated_seconds": 300,
           "exercise": "chest_dip",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -504,6 +503,7 @@
           "rep_low": 5,
           "reps": 5,
           "rest_seconds": 90,
+          "scale": 1.0,
           "sets": 3
         },
         "equipment": 5
@@ -513,7 +513,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "machine_chest_press",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -525,6 +524,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 40.0
         },
@@ -536,7 +536,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "pec_deck",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -548,6 +547,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 40.0
         },
@@ -558,7 +558,6 @@
         "decision": {
           "estimated_seconds": 300,
           "exercise": "pull_up",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -569,6 +568,7 @@
           "rep_low": 5,
           "reps": 5,
           "rest_seconds": 90,
+          "scale": 1.0,
           "sets": 3
         },
         "equipment": 5
@@ -577,7 +577,6 @@
         "decision": {
           "estimated_seconds": 300,
           "exercise": "chin_up",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -588,6 +587,7 @@
           "rep_low": 5,
           "reps": 5,
           "rest_seconds": 90,
+          "scale": 1.0,
           "sets": 3
         },
         "equipment": 5
@@ -597,7 +597,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "lat_pulldown",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -609,6 +608,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -620,7 +620,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "seated_cable_row",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -632,6 +631,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -643,7 +643,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "dumbbell_row",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -655,6 +654,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -666,7 +666,6 @@
           "calibration": true,
           "estimated_seconds": 660,
           "exercise": "t_bar_row",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -678,6 +677,7 @@
           "rep_low": 5,
           "reps": 5,
           "rest_seconds": 180,
+          "scale": 1.0,
           "sets": 3,
           "warmups": true,
           "weight": 45.0
@@ -690,7 +690,6 @@
           "calibration": true,
           "estimated_seconds": 660,
           "exercise": "pendlay_row",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -702,6 +701,7 @@
           "rep_low": 5,
           "reps": 5,
           "rest_seconds": 180,
+          "scale": 1.0,
           "sets": 3,
           "warmups": true,
           "weight": 45.0
@@ -714,7 +714,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "face_pull",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -726,6 +725,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -737,7 +737,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "shrug",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -749,6 +748,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 45.0
         },
@@ -759,7 +759,6 @@
         "decision": {
           "estimated_seconds": 300,
           "exercise": "back_extension",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -770,6 +769,7 @@
           "rep_low": 5,
           "reps": 5,
           "rest_seconds": 90,
+          "scale": 1.0,
           "sets": 3
         },
         "equipment": 5
@@ -779,7 +779,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "dumbbell_shoulder_press",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -791,6 +790,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -802,7 +802,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "arnold_press",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -814,6 +813,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -825,7 +825,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "lateral_raise",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -837,6 +836,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -848,7 +848,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "front_raise",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -860,6 +859,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -871,7 +871,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "rear_delt_fly",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -883,6 +882,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -894,7 +894,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "upright_row",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -906,6 +905,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 45.0
         },
@@ -917,7 +917,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "barbell_curl",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -929,6 +928,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 45.0
         },
@@ -940,7 +940,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "dumbbell_curl",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -952,6 +951,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -963,7 +963,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "hammer_curl",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -975,6 +974,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -986,7 +986,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "preacher_curl",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -998,6 +997,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 45.0
         },
@@ -1009,7 +1009,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "concentration_curl",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1021,6 +1020,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -1032,7 +1032,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "cable_curl",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1044,6 +1043,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -1055,7 +1055,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "tricep_pushdown",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1067,6 +1066,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -1078,7 +1078,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "overhead_tricep_extension",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1090,6 +1089,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -1101,7 +1101,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "skull_crusher",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1113,6 +1112,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 45.0
         },
@@ -1124,7 +1124,6 @@
           "calibration": true,
           "estimated_seconds": 660,
           "exercise": "close_grip_bench_press",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1136,6 +1135,7 @@
           "rep_low": 5,
           "reps": 5,
           "rest_seconds": 180,
+          "scale": 1.0,
           "sets": 3,
           "warmups": true,
           "weight": 45.0
@@ -1147,7 +1147,6 @@
         "decision": {
           "estimated_seconds": 300,
           "exercise": "tricep_dip",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1158,6 +1157,7 @@
           "rep_low": 5,
           "reps": 5,
           "rest_seconds": 90,
+          "scale": 1.0,
           "sets": 3
         },
         "equipment": 5
@@ -1167,7 +1167,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "tricep_kickback",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1179,6 +1178,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -1190,7 +1190,6 @@
           "calibration": true,
           "estimated_seconds": 660,
           "exercise": "front_squat",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1202,6 +1201,7 @@
           "rep_low": 5,
           "reps": 5,
           "rest_seconds": 180,
+          "scale": 1.0,
           "sets": 3,
           "warmups": true,
           "weight": 45.0
@@ -1214,7 +1214,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "leg_press",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1226,6 +1225,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 40.0
         },
@@ -1237,7 +1237,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "leg_extension",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1249,6 +1248,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 40.0
         },
@@ -1260,7 +1260,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "hack_squat",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1272,6 +1271,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 40.0
         },
@@ -1283,7 +1283,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "goblet_squat",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1295,6 +1294,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -1306,7 +1306,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "walking_lunge",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1318,6 +1317,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -1329,7 +1329,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "step_up",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1341,6 +1340,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -1352,7 +1352,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "calf_raise",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1364,6 +1363,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -1375,7 +1375,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "seated_calf_raise",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1387,6 +1386,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 40.0
         },
@@ -1397,7 +1397,6 @@
         "decision": {
           "estimated_seconds": 300,
           "exercise": "nordic_curl",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1408,6 +1407,7 @@
           "rep_low": 5,
           "reps": 5,
           "rest_seconds": 90,
+          "scale": 1.0,
           "sets": 3
         },
         "equipment": 5
@@ -1417,7 +1417,6 @@
           "calibration": true,
           "estimated_seconds": 660,
           "exercise": "good_morning",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1429,6 +1428,7 @@
           "rep_low": 5,
           "reps": 5,
           "rest_seconds": 180,
+          "scale": 1.0,
           "sets": 3,
           "warmups": true,
           "weight": 45.0
@@ -1441,7 +1441,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "glute_kickback",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1453,6 +1452,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -1464,7 +1464,6 @@
           "calibration": true,
           "estimated_seconds": 660,
           "exercise": "sumo_deadlift",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1476,6 +1475,7 @@
           "rep_low": 5,
           "reps": 5,
           "rest_seconds": 180,
+          "scale": 1.0,
           "sets": 3,
           "warmups": true,
           "weight": 45.0
@@ -1488,7 +1488,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "sumo_squat",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1500,6 +1499,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -1511,7 +1511,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "curtsy_lunge",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1523,6 +1522,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -1533,7 +1533,6 @@
         "decision": {
           "estimated_seconds": 300,
           "exercise": "frog_pump",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1544,6 +1543,7 @@
           "rep_low": 5,
           "reps": 5,
           "rest_seconds": 90,
+          "scale": 1.0,
           "sets": 3
         },
         "equipment": 5
@@ -1552,7 +1552,6 @@
         "decision": {
           "estimated_seconds": 300,
           "exercise": "single_leg_hip_thrust",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1563,6 +1562,7 @@
           "rep_low": 5,
           "reps": 5,
           "rest_seconds": 90,
+          "scale": 1.0,
           "sets": 3
         },
         "equipment": 5
@@ -1572,7 +1572,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "cable_pull_through",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1584,6 +1583,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -1595,7 +1595,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "hip_abduction",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1607,6 +1606,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 40.0
         },
@@ -1618,7 +1618,6 @@
           "calibration": true,
           "estimated_seconds": 540,
           "exercise": "hip_adduction",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1630,6 +1629,7 @@
           "rep_low": 8,
           "reps": 8,
           "rest_seconds": 120,
+          "scale": 1.0,
           "sets": 3,
           "weight": 40.0
         },
@@ -1640,7 +1640,6 @@
         "decision": {
           "estimated_seconds": 300,
           "exercise": "plank",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1651,6 +1650,7 @@
           "rep_low": 5,
           "reps": 5,
           "rest_seconds": 90,
+          "scale": 1.0,
           "sets": 3
         },
         "equipment": 5
@@ -1659,7 +1659,6 @@
         "decision": {
           "estimated_seconds": 300,
           "exercise": "hanging_leg_raise",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1670,6 +1669,7 @@
           "rep_low": 5,
           "reps": 5,
           "rest_seconds": 90,
+          "scale": 1.0,
           "sets": 3
         },
         "equipment": 5
@@ -1679,7 +1679,6 @@
           "calibration": true,
           "estimated_seconds": 480,
           "exercise": "cable_crunch",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1691,6 +1690,7 @@
           "rep_low": 5,
           "reps": 5,
           "rest_seconds": 90,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -1702,7 +1702,6 @@
           "calibration": true,
           "estimated_seconds": 480,
           "exercise": "russian_twist",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1714,6 +1713,7 @@
           "rep_low": 5,
           "reps": 5,
           "rest_seconds": 90,
+          "scale": 1.0,
           "sets": 3,
           "weight": 20.0
         },
@@ -1724,7 +1724,6 @@
         "decision": {
           "estimated_seconds": 300,
           "exercise": "ab_wheel_rollout",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1735,6 +1734,7 @@
           "rep_low": 5,
           "reps": 5,
           "rest_seconds": 90,
+          "scale": 1.0,
           "sets": 3
         },
         "equipment": 5
@@ -1743,7 +1743,6 @@
         "decision": {
           "estimated_seconds": 300,
           "exercise": "sit_up",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1754,6 +1753,7 @@
           "rep_low": 5,
           "reps": 5,
           "rest_seconds": 90,
+          "scale": 1.0,
           "sets": 3
         },
         "equipment": 5
@@ -1762,7 +1762,6 @@
         "decision": {
           "estimated_seconds": 300,
           "exercise": "crunch",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1773,6 +1772,7 @@
           "rep_low": 5,
           "reps": 5,
           "rest_seconds": 90,
+          "scale": 1.0,
           "sets": 3
         },
         "equipment": 5
@@ -1781,7 +1781,6 @@
         "decision": {
           "estimated_seconds": 300,
           "exercise": "mountain_climber",
-          "progression": "estimated_max",
           "progression_kind": "estimated_max",
           "reasons": [
             {
@@ -1792,6 +1791,7 @@
           "rep_low": 5,
           "reps": 5,
           "rest_seconds": 90,
+          "scale": 1.0,
           "sets": 3
         },
         "equipment": 5
@@ -2008,7 +2008,6 @@
               "estimated_seconds": 660,
               "exercise": "squat",
               "max": 109.08332824707031,
-              "progression": "estimated_max",
               "progression_kind": "estimated_max",
               "reasons": [
                 {
@@ -2034,6 +2033,7 @@
               "rep_low": 5,
               "reps": 6,
               "rest_seconds": 180,
+              "scale": 1.0,
               "sets": 3,
               "warmups": true,
               "weight": 85.0
@@ -2047,7 +2047,6 @@
               "estimated_seconds": 840,
               "exercise": "barbell_row",
               "max": 121.5,
-              "progression": "estimated_max",
               "progression_kind": "estimated_max",
               "reasons": [
                 {
@@ -2072,6 +2071,7 @@
               "rep_low": 5,
               "reps": 8,
               "rest_seconds": 180,
+              "scale": 1.0,
               "sets": 3,
               "warmups": true,
               "weight": 90.0
@@ -2085,7 +2085,6 @@
               "estimated_seconds": 840,
               "exercise": "bench_press",
               "max": 89.83332824707031,
-              "progression": "estimated_max",
               "progression_kind": "estimated_max",
               "reasons": [
                 {
@@ -2110,6 +2109,7 @@
               "rep_low": 5,
               "reps": 6,
               "rest_seconds": 180,
+              "scale": 1.0,
               "sets": 3,
               "warmups": true,
               "weight": 70.0
@@ -2129,7 +2129,6 @@
               "estimated_seconds": 660,
               "exercise": "squat",
               "max": 109.08332824707031,
-              "progression": "estimated_max",
               "progression_kind": "estimated_max",
               "reasons": [
                 {
@@ -2155,6 +2154,7 @@
               "rep_low": 5,
               "reps": 6,
               "rest_seconds": 180,
+              "scale": 1.0,
               "sets": 3,
               "warmups": true,
               "weight": 85.0
@@ -2168,7 +2168,6 @@
               "estimated_seconds": 840,
               "exercise": "overhead_press",
               "max": 66.66667175292969,
-              "progression": "estimated_max",
               "progression_kind": "estimated_max",
               "reasons": [
                 {
@@ -2193,6 +2192,7 @@
               "rep_low": 5,
               "reps": 8,
               "rest_seconds": 180,
+              "scale": 1.0,
               "sets": 3,
               "warmups": true,
               "weight": 50.0
@@ -2206,7 +2206,6 @@
               "estimated_seconds": 840,
               "exercise": "deadlift",
               "max": 129.8333282470703,
-              "progression": "estimated_max",
               "progression_kind": "estimated_max",
               "reasons": [
                 {
@@ -2232,6 +2231,7 @@
               "rep_low": 5,
               "reps": 6,
               "rest_seconds": 180,
+              "scale": 1.0,
               "sets": 3,
               "warmups": true,
               "weight": 100.0

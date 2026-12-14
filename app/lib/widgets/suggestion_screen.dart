@@ -60,6 +60,11 @@ String ruleText(RuleSummary r, WeightUnit unit) {
           .replaceAll('{low}', '${r.repLow}')
           .replaceAll('{high}', '${r.repHigh}')
           .replaceAll('{step}', step),
+    'percent_of_max' =>
+      c.rulePercentOfMax
+          .replaceAll('{sets}', '${r.sets}')
+          .replaceAll('{reps}', '${r.reps}')
+          .replaceAll('{percent}', '${(r.fraction * 100).round()}%'),
     'cycle' => c.ruleCycle.replaceAll('{n}', '${r.cycleSteps}'),
     'formula' => r.note.isNotEmpty ? r.note : c.ruleFormula,
     _ => c.ruleEstimatedMax,
@@ -75,13 +80,12 @@ String ruleText(RuleSummary r, WeightUnit unit) {
   ].join('. ');
 }
 
-/// A key or path as words: "classes.heavy.rest_seconds" → "Heavy rest
-/// seconds".
+/// A key or path as words: "defaults.rest_seconds" → "Rest seconds".
 String _words(String key) {
   final parts = key
       .replaceAll(RegExp(r'\[\d+\]'), '')
       .split('.')
-      .where((p) => p != 'classes' && p.isNotEmpty)
+      .where((p) => p != 'defaults' && p != 'settings' && p.isNotEmpty)
       .map((p) => p.replaceAll('_', ' '));
   final text = parts.join(' ');
   return text.isEmpty ? key : text[0].toUpperCase() + text.substring(1);

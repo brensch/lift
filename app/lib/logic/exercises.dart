@@ -51,7 +51,6 @@ class CatalogExercise {
 
   /// Good form in a few short cues: its info sheet ([showLiftInfo]).
   final String form;
-  final String className;
   final Measure measure;
   final bool perSide;
 
@@ -70,7 +69,6 @@ class CatalogExercise {
     this.equipment = EquipmentKind.EQUIPMENT_KIND_UNSPECIFIED,
     this.description = '',
     this.form = '',
-    this.className = '',
     this.measure = Measure.MEASURE_UNSPECIFIED,
     this.perSide = false,
     this.builtin = false,
@@ -85,7 +83,6 @@ class CatalogExercise {
     equipment: proto.equipment,
     description: proto.description,
     form: proto.form,
-    className: proto.className,
     measure: proto.measure,
     perSide: proto.perSide,
     builtin: proto.builtin,

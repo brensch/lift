@@ -334,7 +334,7 @@ fn a_draft_for_a_name_that_says_nothing() {
         let d = draft_for(&p, name, &[&row], &HashSet::new());
         assert!(!d.weights.is_empty(), "{name}");
         let mut program = (*p).clone();
-        program.exercises.push(exercise_from_draft(&d));
+        program.exercises.push(exercise_from_draft(&p, &d));
         let errors: Vec<_> = crate::program::check(&program)
             .into_iter()
             .filter(|p| p.error)
@@ -360,7 +360,18 @@ fn a_draft_for_what_no_lift_is() {
     };
     let d = draft_for(&p, "Landmine Press", &[&row], &HashSet::new());
     assert_eq!(d.key, "landmine_press");
-    assert_eq!(d.class_name, "standard");
+    // Done by the programme's defaults; a heavy barbell lift like the squat.
+    assert_eq!(d.like, "");
+    let row_bar = Row {
+        exercise: "Zercher Squat (Barbell)".into(),
+        ..row.clone()
+    };
+    let zercher = draft_for(&p, "Zercher Squat (Barbell)", &[&row_bar], &HashSet::new());
+    assert_eq!(zercher.like, "squat");
+    assert_eq!(
+        exercise_from_draft(&p, &zercher).settings,
+        p.exercise("squat").unwrap().settings
+    );
     assert_eq!(d.weights[0].muscle, "chest");
     let taken: HashSet<String> = ["landmine_press".to_string()].into();
     assert_eq!(
@@ -373,7 +384,7 @@ fn a_draft_for_what_no_lift_is() {
     assert_eq!(d.weights[0].muscle, "quads");
     // Every draft makes a lift the program takes.
     let mut program = (*p).clone();
-    program.exercises.push(exercise_from_draft(&d));
+    program.exercises.push(exercise_from_draft(&p, &d));
     let errors: Vec<_> = crate::program::check(&program)
         .into_iter()
         .filter(|p| p.error)

@@ -18,22 +18,25 @@ use schlift_core::pb::{
     ExerciseDecision, GetProgramVersionRequest, GroupExercisesRequest, PlanReasonKind,
     PlanSetsRequest, RemoveExerciseRequest, ReorderExercisesRequest, RepsLeft, SetPlan,
     SetProgramRequest, SimulateProgramRequest, SimulatedEffort, SkipWarmupsRequest,
-    SortExerciseRequest, StartSetRequest, UngroupExercisesRequest, ValidateProgramRequest,
-    WorkoutMutation, WriteWorkoutNoteRequest,
+    SortExerciseRequest, StartPhaseRequest, StartSetRequest, UngroupExercisesRequest,
+    ValidateProgramRequest, WorkoutMutation, WriteWorkoutNoteRequest,
 };
 use schlift_core::plan::Planner;
-use schlift_core::program::{edit, Program, GUIDE};
+use schlift_core::program::{edit, Context, Program, GUIDE};
 
 /// Told to the assistant when it connects.
 pub const INSTRUCTIONS: &str = "Schlift records a person's strength training. \
 Their program — one JSON document — decides every workout the app plans: the \
-exercises, the workouts, how each lift progresses, and every number the planner \
-uses. Read the guide (read_guide) first: its Editing section is how to change a \
+exercises, the workouts, each lift's settings (sets, reps, rest, warmups, how it \
+progresses, how its sets are laid out), phases over the weeks, and every number the \
+planner uses. Read the guide (read_guide) first: its Editing section is how to change a \
 program. Look with get_profile, get_progress, get_program and get_history \
 (list_exercises and list_library find exercises and ready-made workouts). Change it with `edits` — \
-small named changes like {\"set\": \"classes.heavy.rest_seconds\", \"value\": 150} — \
-not by rewriting the document; when lifts differ only in a number, give one rule \
-and set each lift's `params`. simulate_program with the edits (lifts and summary \
+small named changes like {\"set\": \"exercises[squat].settings.reps\", \"value\": 5} — \
+not by rewriting the document. A setting goes where it belongs: the programme's \
+`defaults`, a lift's own, a workout's way of doing a lift, or a phase's; \
+get_program_part with exercises[<key>] says where each of a lift's comes from. \
+simulate_program with the edits (lifts and summary \
 keep the output short; maxes, your estimate of each new lift's one-rep max, make new \
 lifts' first sessions realistic) to see what it prescribes. It returns a `draft` id: simulate that draft with only further edits to try more, then set_program with the draft and a one-line note to the person. \
 Any set type is a program's: schemes lay out a lift's sets (top sets and back-offs, \
@@ -266,7 +269,7 @@ fn draft_property() -> Value {
 
 fn edits_property() -> Value {
     json!({
-        "description": "Changes to the current program, applied in order, all or none. Each is {\"set\": path, \"value\": v}, {\"remove\": path} or {\"move\": path, \"before\": path-or-null}. A path is dot-separated, with exercises by key and workouts by id: classes.heavy.rest_seconds, workouts[upper_a].exercises, exercises[squat].progression, exercises[squat].weights.glutes, muscles[forearms].tracked, progressions.squat_lp, time_off[0].days. Setting a named item that doesn't exist adds it. See read_guide's Editing section",
+        "description": "Changes to the current program, applied in order, all or none. Each is {\"set\": path, \"value\": v}, {\"unset\": path}, {\"remove\": path} or {\"move\": path, \"before\": path-or-null}. A path is dot-separated, with exercises by key, workouts and phases by id: defaults.rest_seconds, exercises[squat].settings.reps, workouts[light].lifts.squat, phases[strength].settings.sets, workouts[upper_a].exercises, exercises[squat].weights.glutes, muscles[forearms].tracked, time_off[0].days. Setting a named item that doesn't exist adds it; unset takes a setting back to the level under it. See read_guide's Editing section",
         "type": "array",
         "items": { "type": "object" },
         "maxItems": schlift_core::program::edit::MAX_EDITS
@@ -306,9 +309,9 @@ fn tools() -> Vec<Value> {
         json!({
             "name": "read_guide",
             "title": "Read the program guide",
-            "description": "What a Schlift program is and every field in it: muscles, exercises (and the sets each counts toward each muscle), workouts, classes, progressions (estimated_max, fixed, linear, double, cycle, formula), schemes, the formula language and every planner number; and, under live, how to follow their training as it happens. Read it whole (about 9,000 tokens) before writing a program; later, `section` gives one part.",
+            "description": "What a Schlift program is and every field in it: muscles, exercises (and the sets each counts toward each muscle), workouts, settings and the levels they come from, phases, progressions (estimated_max, fixed, linear, double, cycle, percent_of_max, formula), schemes, the formula language and every planner number; and, under live, how to follow their training as it happens. Read it whole (about 9,000 tokens) before writing a program; later, `section` gives one part.",
             "inputSchema": schema(json!({
-                "section": { "type": "string", "description": "One part, by its heading: editing, muscles, exercises, workouts, classes, progressions, formula, schemes, sets, calibration, volume, recovery, equipment, example, live (any heading works; an unknown one lists them)" }
+                "section": { "type": "string", "description": "One part, by its heading: editing, muscles, exercises, workouts, settings, defaults, phases, deload, progressions, formula, schemes, override_sets, calibration, volume, recovery, equipment, example, live (any heading works; an unknown one lists them)" }
             }), &[]),
             "annotations": { "readOnlyHint": true },
         }),
@@ -412,9 +415,19 @@ fn tools() -> Vec<Value> {
             "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": false },
         }),
         json!({
+            "name": "start_phase",
+            "title": "Start a phase",
+            "description": "Run the person's phases from one, now (`phase`, an id in the program's phases), or a deload now (`deload`: true): the program's first phase that deloads, or its own `deload`, for its weeks, then back where they were, skipping the next deload. Changes what their next workouts plan; get_profile's `phase` says where they are.",
+            "inputSchema": schema(json!({
+                "phase": { "type": "string", "description": "The phase to run from now, by id" },
+                "deload": { "type": "boolean", "description": "A deload now instead" }
+            }), &[]),
+            "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": false },
+        }),
+        json!({
             "name": "list_exercises",
             "title": "Find exercises",
-            "description": "Exercises the program can use, built-in and its own: key, name, equipment, weights (what one working set counts for each muscle it trains, most first: 1 a whole set), class, whether built in, which workouts use it, and any progression, params, scheme, measure, per_side, one_dumbbell or tempo it sets (left out when it doesn't); and the program's muscles (key, name, whether tracked). Filter by muscle, equipment (one or several), a name fragment or keys.",
+            "description": "Exercises the program can use, built-in and its own: key, name, equipment, weights (what one working set counts for each muscle it trains, most first: 1 a whole set), whether built in, which workouts use it, and any settings, measure, per_side, one_dumbbell or tempo it sets (left out when it doesn't); and the program's muscles (key, name, whether tracked). Filter by muscle, equipment (one or several), a name fragment or keys.",
             "inputSchema": schema(json!({
                 "muscle": { "type": "string", "description": "Trains this muscle (a key of the program's muscles, e.g. quads, rear_delts, or one of its own)" },
                 "primary_only": { "type": "boolean", "description": "With muscle: only lifts that train it most" },
@@ -441,9 +454,9 @@ fn tools() -> Vec<Value> {
         json!({
             "name": "get_program_part",
             "title": "Get part of the program",
-            "description": "One path of the current program, when only that is needed: classes, progressions, workouts, workouts[upper_a], sets, equipment.barbell.",
+            "description": "One path of the current program, when only that is needed: defaults, phases, workouts, workouts[upper_a], equipment.barbell. A lift (exercises[squat]) comes with its settings as they are now (`resolved`, in the phase running), the level each comes from (`from`, a path to edit), and any workout's own way of doing it (`in_workouts`).",
             "inputSchema": schema(json!({
-                "path": { "type": "string", "description": "As in edits: classes.heavy, workouts[a].exercises" }
+                "path": { "type": "string", "description": "As in edits: defaults, exercises[squat], workouts[a].exercises" }
             }), &["path"]),
             "annotations": { "readOnlyHint": true },
         }),
@@ -689,8 +702,9 @@ fn plan(d: &ExerciseDecision) -> Value {
         "rest_seconds": d.rest_seconds,
         "warmups": d.warmups,
         "calibration_ramp": d.calibration,
-        "progression": d.progression,
         "kind": d.progression_kind,
+        "phase": if d.phase_id.is_empty() { Value::Null } else { json!(d.phase_id) },
+        "scale": if d.scale == 0.0 || d.scale == 1.0 { Value::Null } else { json!(round(d.scale)) },
         "estimated_max": round(d.max),
         "why": d.reasons.iter().map(|r| {
             let kind = PlanReasonKind::try_from(r.kind)
@@ -972,6 +986,7 @@ pub async fn call(
                 program_json,
                 note,
                 author,
+                utc_offset_seconds: None,
             })?;
             let events = std::mem::take(&mut call.events);
             let Some(summary) = response.summary else {
@@ -1077,6 +1092,31 @@ pub async fn call(
             let found = mcp.db.read_account(user_id, unsorted).await?;
             Ok(text(&found))
         }
+        "start_phase" => {
+            let mut account = mcp.db.read_account(user_id, Clone::clone).await?;
+            let mut call = Call::new(&mut account, now, uuid::Uuid::new_v4().to_string());
+            let started = call
+                .start_phase(StartPhaseRequest {
+                    phase_id: arguments
+                        .get("phase")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .to_string(),
+                    deload: arguments
+                        .get("deload")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(false),
+                    utc_offset_seconds: None,
+                })
+                .map_err(|e| Failure::Tool(e.to_string()))?;
+            let events = std::mem::take(&mut call.events);
+            mcp.db.push_events(user_id, events).await?;
+            tracing::info!(%user_id, client = client_name, "an assistant started a phase");
+            Ok(text(&json!({ "phase": started.phase.map(|p| json!({
+                "id": p.phase_id, "name": p.name, "week": p.week, "weeks": p.weeks,
+                "scale": p.scale, "deload_now": p.detour, "next": p.next_name,
+            })) })))
+        }
         "sort_lift" => {
             let get = |k: &str| {
                 arguments
@@ -1124,6 +1164,7 @@ pub async fn call(
                     program_json: doc.to_string(),
                     note: format!("{} is a lift of its own", lift.name),
                     author: format!("mcp:{client_name}"),
+                    utc_offset_seconds: None,
                 })?;
                 if response.summary.is_none() {
                     return Err(Failure::Tool(
@@ -1160,10 +1201,10 @@ pub async fn call(
                 .to_string();
             let part = mcp
                 .db
-                .read_account(whose, move |a| edit::part(&a.program, &path))
+                .read_account(whose, move |a| program_part(a, &path, now))
                 .await?
                 .map_err(Failure::Tool)?;
-            Ok(text(&json!({ "value": part })))
+            Ok(text(&part))
         }
         "send_feedback" => {
             let feedback = arguments
@@ -1416,10 +1457,9 @@ fn exercises(program: &Program, arguments: &Value) -> Value {
                 "name": e.name,
                 "equipment": v["equipment"],
                 "weights": weights,
-                "class": e.class,
                 "built_in": builtin.contains(&e.key),
             });
-            // Only what the lift sets: the rest is its class's, or the default.
+            // Only what the lift sets: the rest is the programme's.
             let workouts: Vec<String> = program
                 .workouts
                 .iter()
@@ -1429,14 +1469,8 @@ fn exercises(program: &Program, arguments: &Value) -> Value {
             if !workouts.is_empty() {
                 out["in_workouts"] = json!(workouts);
             }
-            if let Some(progression) = &e.progression {
-                out["progression"] = json!(progression);
-            }
-            if !e.params.is_empty() {
-                out["params"] = json!(e.params);
-            }
-            if let Some(scheme) = &e.scheme {
-                out["scheme"] = json!(scheme);
+            if !e.settings.is_empty() {
+                out["settings"] = json!(e.settings);
             }
             if v["measure"] != "reps" {
                 out["measure"] = v["measure"].clone();
@@ -1484,6 +1518,55 @@ fn problems(problems: &[schlift_core::pb::ProgramProblem]) -> Vec<Value> {
 }
 
 /// Where the person stands, for an assistant.
+/// One path of the program; a lift with its settings as they are now,
+/// where each comes from, and each workout's own way of doing it.
+fn program_part(account: &Account, path: &str, now: i64) -> Result<Value, String> {
+    let program = &account.program;
+    let value = edit::part(program, path)?;
+    let Some(key) = path
+        .strip_prefix("exercises[")
+        .and_then(|rest| rest.strip_suffix(']'))
+    else {
+        return Ok(json!({ "value": value }));
+    };
+    let phase = schlift_core::phase::at(account, program, now).map(|at| at.phase);
+    let at = |workout| Context {
+        workout,
+        phase: phase.as_ref(),
+    };
+    let resolved = |workout| {
+        let r = program.resolve(key, at(workout));
+        json!({
+            "sets": r.sets,
+            "reps": if r.rep_low == r.rep_high { json!(r.rep_low) } else { json!([r.rep_low, r.rep_high]) },
+            "rest_seconds": r.rest_seconds,
+            "warmups": r.warmups,
+            "progression": r.progression,
+            "scheme": r.scheme,
+        })
+    };
+    let from = |workout| -> serde_json::Map<String, Value> {
+        program
+            .sources(key, at(workout))
+            .into_iter()
+            .map(|(field, path)| (field.to_string(), json!(path)))
+            .collect()
+    };
+    let in_workouts: Vec<Value> = program
+        .workouts
+        .iter()
+        .filter(|w| w.lifts.contains_key(key))
+        .map(|w| json!({ "workout": w.id, "resolved": resolved(Some(&w.id)), "from": from(Some(&w.id)) }))
+        .collect();
+    Ok(json!({
+        "value": value,
+        "phase": phase.as_ref().map(|p| &p.id),
+        "resolved": resolved(None),
+        "from": from(None),
+        "in_workouts": in_workouts,
+    }))
+}
+
 fn profile(account: &Account, now: i64) -> Value {
     let view = View::new(account, now);
     let home = view.home();
@@ -1516,6 +1599,10 @@ fn profile(account: &Account, now: i64) -> Value {
         "unit": unit,
         "weights_are": "pounds, whatever the unit",
         "program": home.program.as_ref().map(|s| json!({ "name": s.name, "author": s.author, "note": s.note })),
+        "phase": home.phase.as_ref().map(|p| json!({
+            "id": p.phase_id, "name": p.name, "week": p.week, "weeks": p.weeks,
+            "scale": p.scale, "deload_now": p.detour, "next": p.next_name,
+        })),
         "workouts": home.templates.iter().map(|t| json!({
             "id": t.id, "name": t.name, "exercises": t.exercises, "rotation": t.in_rotation,
         })).collect::<Vec<_>>(),

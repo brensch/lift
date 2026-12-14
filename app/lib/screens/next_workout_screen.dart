@@ -39,7 +39,7 @@ Future<void> openNextWorkout(BuildContext context, WorkoutTemplate template) {
   return openLoaded(context, '/next', () async {
     TemplatePlan? plan;
     try {
-      plan = await wp.planTemplate(template.exercises);
+      plan = await wp.planTemplate(template.exercises, templateId: template.id);
     } catch (e) {
       debugPrint('Planning the next workout failed: $e');
     }

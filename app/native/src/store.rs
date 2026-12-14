@@ -95,10 +95,10 @@ CREATE TABLE IF NOT EXISTS session_roster (
 ) WITHOUT ROWID;
 "#;
 
-/// What `PRAGMA user_version` says a file is: 1.0's (4). A file from before
-/// keeps only who it's for and its events not yet sent, moved to 1.0
+/// What `PRAGMA user_version` says a file is: 2.0's (5). A file from before
+/// keeps only who it's for and its events not yet sent, moved to 2.0
 /// (`schlift_core::rewrite`); the server sends the rest again.
-const FORMAT: i64 = 4;
+const FORMAT: i64 = 5;
 
 /// Placed events held before they're folded into the base and let go.
 const FOLD_PLACED_AT: i64 = 256;
@@ -114,11 +114,11 @@ fn storage(error: impl std::fmt::Display) -> String {
     format!("storage: {error}")
 }
 
-/// A file from before 1.0 (or a new one): who it's for, its events not yet
-/// sent, moved to 1.0, and the heart rate it keeps (the server sends the
+/// A file from before 2.0 (or a new one): who it's for, its events not yet
+/// sent, moved to 2.0, and the heart rate it keeps (the server sends the
 /// account again, never with that); everything else (the base, what was
 /// placed, heart rate heard) goes.
-fn before_1_0(conn: &mut Connection) -> StoreResult<()> {
+fn before_2_0(conn: &mut Connection) -> StoreResult<()> {
     let has = |table: &str| -> StoreResult<bool> {
         conn.query_row(
             "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
@@ -256,7 +256,7 @@ impl Store {
             .map_err(storage)?;
         let mut conn = conn;
         if format != FORMAT {
-            before_1_0(&mut conn)?;
+            before_2_0(&mut conn)?;
         }
         // Tables added since a file was made (each `IF NOT EXISTS`).
         conn.execute_batch(SCHEMA).map_err(storage)?;
@@ -2260,7 +2260,7 @@ mod tests {
         );
     }
 
-    /// A 1.0 file made before heart rate and rosters were kept gets their
+    /// A file made before heart rate and rosters were kept gets their
     /// tables when it opens, and moves its base's heart rate into one.
     #[test]
     fn a_file_from_before_the_kept_tables_opens() {
@@ -2316,12 +2316,12 @@ mod tests {
         assert_eq!(rows, 2);
     }
 
-    /// A file from before 1.0 keeps who it's for and its events not yet
-    /// sent, moved to 1.0; its base and what was placed go, for the server
+    /// A file from before 2.0 keeps who it's for and its events not yet
+    /// sent, moved to 2.0; its base and what was placed go, for the server
     /// to send again.
     #[test]
-    fn a_file_from_before_1_0_keeps_only_what_waits() {
-        let path = temp("before-1-0");
+    fn a_file_from_before_2_0_keeps_only_what_waits() {
+        let path = temp("before-2-0");
         let conn = Connection::open(&path).unwrap();
         conn.execute_batch(&format!(
             "CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -2332,9 +2332,10 @@ mod tests {
              CREATE TABLE pending (n INTEGER PRIMARY KEY AUTOINCREMENT,
                  id TEXT NOT NULL UNIQUE, event TEXT NOT NULL);
              INSERT INTO pending (id, event) VALUES ('e1',
-                 '{{\"seq\":0,\"id\":\"e1\",\"at\":1700000000,\"WorkoutEnded\":
-                   {{\"workout_id\":\"w\",\"ended_at\":1700000005}}}}');
-             PRAGMA user_version = 3;"
+                 '{{\"seq\":0,\"id\":\"e1\",\"at_ms\":1700000000000,\"ExercisesAdded\":
+                   {{\"workout_id\":\"w\",\"decisions\":[{{\"exercise\":\"squat\",
+                     \"progression\":\"estimated_max\",\"progression_kind\":\"estimated_max\"}}]}}}}');
+             PRAGMA user_version = 4;"
         ))
         .unwrap();
         drop(conn);
@@ -2344,14 +2345,10 @@ mod tests {
         assert!(store.placed().unwrap().is_empty());
         let pending = store.pending().unwrap();
         assert_eq!(pending.len(), 1);
-        assert_eq!(
-            (pending[0].id.as_str(), pending[0].at_ms),
-            ("e1", 1_700_000_000_000)
-        );
-        let schlift_core::events::Fact::WorkoutEnded(ended) = &pending[0].fact else {
+        let schlift_core::events::Fact::ExercisesAdded(added) = &pending[0].fact else {
             panic!("{:?}", pending[0].fact);
         };
-        assert_eq!(ended.ended_at_ms, 1_700_000_005_000);
+        assert_eq!(added.decisions[0].progression_kind, "estimated_max");
     }
 
     /// After an update that changes the rules, the base by the old ones is

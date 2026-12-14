@@ -1680,7 +1680,7 @@ mod tests {
         active
     }
 
-    /// A squat never done: 3 sets in the heavy class, a ramp from `weight`.
+    /// A squat never done: 3 sets, a ramp from `weight`.
     fn ramp_decision(weight: f32) -> crate::pb::ExerciseDecision {
         crate::pb::ExerciseDecision {
             exercise: "squat".to_string(),

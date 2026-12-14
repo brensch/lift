@@ -1377,9 +1377,10 @@ impl Ledger {
         Ok(())
     }
 
-    /// The move to 1.0 (`schlift_core::rewrite`), once: every account's
-    /// events, read from the files the index names, are written again in
-    /// their 1.0 shape (numbered from 1) as new files, and in one
+    /// A move of every account's events to new shapes
+    /// (`schlift_core::rewrite`, named in `ledger_rewrites`), once: every
+    /// account's events, read from the files the index names, are written
+    /// again in the core's shapes (numbered from 1) as new files, and in one
     /// transaction the index points at those, each account's snapshot is
     /// folded from them, and the move is marked done. `reconcile` then
     /// sets the old files aside. A crash before the commit leaves the old
@@ -1399,8 +1400,11 @@ impl Ledger {
                 .fetch_all(&self.read_pool)
                 .await?;
         let dir = self.events_dir();
-        let out_dir = dir.join("rewrite");
-        let _ = std::fs::remove_dir_all(&out_dir);
+        // Each move's files in a folder of its own: an earlier move's may
+        // still be the ones the index names. A crashed try of this one is
+        // cleared.
+        let out = format!("rewrite/{name}");
+        let _ = std::fs::remove_dir_all(dir.join(&out));
         let (index, snapshots, events) =
             tokio::task::spawn_blocking(move || -> DbResult<Rewritten> {
                 // What the index names of each account: its seqs, from the
@@ -1460,7 +1464,7 @@ impl Ledger {
                 }
                 let mut index = Vec::new();
                 for (part, chunk) in rows.chunks(200_000).enumerate() {
-                    let file = format!("rewrite/r-{part:06}.parquet");
+                    let file = format!("{out}/r-{part:06}.parquet");
                     files::write_events(&dir.join(&file), chunk, 3)?;
                     index.push((file, files::spans(chunk)));
                 }
@@ -1525,7 +1529,7 @@ impl Ledger {
             rewrite = name,
             events,
             accounts = snapshots.len(),
-            "moved account events to 1.0"
+            "moved account events to new shapes"
         );
         Ok(())
     }

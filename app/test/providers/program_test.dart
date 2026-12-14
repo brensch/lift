@@ -37,7 +37,7 @@ void main() {
       );
       final before = await h.provider.getProgram();
       expect(before.guide, isNotEmpty);
-      expect(before.programJson, contains('schlift.program/v1'));
+      expect(before.programJson, contains('schlift.program/v2'));
       expect(before.summary.builtinRules, isTrue);
       await h.provider.refreshHome();
       final workouts = h.provider.templates.length;

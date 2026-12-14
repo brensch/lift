@@ -82,6 +82,7 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
         without_heart_rate,
         body_weights,
         measures,
+        phase_start,
     } = account;
     let mut shared = Programs::default();
     let versions = programs
@@ -190,6 +191,9 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
         without_heart_rate: *without_heart_rate,
         body_weights: body_weights.clone(),
         measures: measures.clone(),
+        phase_start: phase_start.as_ref().map_or(String::new(), |p| {
+            serde_json::to_string(p).expect("a phase start serialises")
+        }),
     }
 }
 
@@ -287,6 +291,10 @@ pub fn decode(snapshot: AccountSnapshot) -> Result<(Account, i64), String> {
         without_heart_rate: snapshot.without_heart_rate,
         body_weights: snapshot.body_weights,
         measures: snapshot.measures,
+        phase_start: match snapshot.phase_start.as_str() {
+            "" => None,
+            json => Some(serde_json::from_str(json).map_err(|e| e.to_string())?),
+        },
     };
     Ok((account, snapshot.seq))
 }

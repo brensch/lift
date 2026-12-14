@@ -198,7 +198,9 @@ fn backtest(account: &Account, draft: &Program, count: usize) -> Vec<SimulatedWo
                 }
             }
             exercises.retain(|ex| draft.knows(ex));
-            let planned = Planner::with_program(&before, draft, start).workout(&exercises, &[]);
+            let template = Some(record.workout.template_id.as_str()).filter(|id| !id.is_empty());
+            let planned =
+                Planner::with_program(&before, draft, start).workout(template, &exercises, &[]);
             SimulatedWorkout {
                 at_ms: start,
                 template_id: record.workout.template_id.clone(),

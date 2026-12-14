@@ -925,9 +925,22 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// [exercises] planned as one workout, exactly as Home plans
-  /// a template of them: the template editor's rows, saved or not.
-  Future<TemplatePlan> planTemplate(List<String> exercises) =>
-      _service.getTemplatePlan(exercises);
+  /// a template of them: the template editor's rows, saved or not, as
+  /// workout [templateId] does them.
+  Future<TemplatePlan> planTemplate(
+    List<String> exercises, {
+    String templateId = '',
+  }) => _service.getTemplatePlan(exercises, templateId: templateId);
+
+  /// Where the programme's phases are: Home's, as last planned.
+  PhaseStatus? get phase => _home?.hasPhase() == true ? _home!.phase : null;
+
+  /// Run the phases from [phaseId] now, or a deload now ([deload]), then
+  /// plan Home again.
+  Future<void> startPhase({String phaseId = '', bool deload = false}) async {
+    await _service.startPhase(phaseId: phaseId, deload: deload);
+    await refreshHome();
+  }
 
   /// Put [template] in the rotation the suggestion picks from, or make it
   /// a reserve. A library template keeps following the library.

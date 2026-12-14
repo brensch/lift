@@ -24,7 +24,8 @@ import '../../providers/workout_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/connect_ai.dart';
-import '../program/lift_rules_screen.dart';
+import '../../logic/program_doc.dart' show SettingsLevel;
+import '../program/settings_screen.dart';
 import '../program/supersets_screen.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/exercise_picker.dart';
@@ -95,7 +96,10 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
       return;
     }
     try {
-      final plan = await _provider.planTemplate(exercises);
+      final plan = await _provider.planTemplate(
+        exercises,
+        templateId: _isNew ? '' : widget.template!.id,
+      );
       if (mounted && listEquals(exercises, _exercises)) {
         setState(() => _plan = plan);
       }
@@ -313,11 +317,22 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
                                   onRemove: () => _setExercises(
                                     List.of(_exercises)..removeAt(index),
                                   ),
-                                  onEdit: () => showLiftRules(
-                                    context,
-                                    exercise: exercise,
-                                    onOverride: () => _editOverride(exercise),
-                                  ),
+                                  // How it's done in this workout; a
+                                  // workout not saved yet has the lift's
+                                  // usual settings.
+                                  onEdit: () async {
+                                    await showSettings(
+                                      context,
+                                      _isNew
+                                          ? SettingsLevel.lift(exercise)
+                                          : SettingsLevel.inWorkout(
+                                              widget.template!.id,
+                                              exercise,
+                                            ),
+                                      onOverride: () => _editOverride(exercise),
+                                    );
+                                    await _replan();
+                                  },
                                 );
                               },
                             ),

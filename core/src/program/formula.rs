@@ -80,8 +80,8 @@ pub const VARIABLES: &[(&str, &str)] = &[
     ),
     ("kg", "1 when the user lifts in kilograms"),
     ("bodyweight", "1 for a bodyweight lift"),
-    ("rep_low", "The bottom of the class's rep range"),
-    ("rep_high", "The top of the class's rep range"),
+    ("rep_low", "The bottom of the lift's rep range"),
+    ("rep_high", "The top of the lift's rep range"),
 ];
 
 /// Every function a formula can call: name, arity (None: two or more), and

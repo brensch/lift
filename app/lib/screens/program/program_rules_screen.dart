@@ -1,7 +1,7 @@
 /// The program's own rules, by hand: how Home picks the workout it
 /// suggests (by volume, in order, or by the day), the week a schedule
-/// gives, each muscle's weekly set target and the hours it needs to
-/// recover. Nothing changes until Save.
+/// gives, the deload "deload now" runs, each muscle's weekly set target
+/// and the hours it needs to recover. Nothing changes until Save.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -51,6 +51,7 @@ class _ProgramRulesScreenState extends State<ProgramRulesScreen> {
   Json get _d => _doc!.doc;
   Json get _volume => _d['volume'] as Json;
   Json get _recovery => _d['recovery'] as Json;
+  Json get _deload => _d['deload'] as Json;
   Json get _schedule => (_d['schedule'] ??= <String, dynamic>{}) as Json;
 
   Future<void> _save() async {
@@ -109,15 +110,26 @@ class _ProgramRulesScreenState extends State<ProgramRulesScreen> {
                         onChanged: (v) =>
                             setState(() => _d['rest_hours'] = v.round()),
                       ),
-                      FlatHeading(r.setsHeading),
+                      // What "deload now" runs without a phase that
+                      // deloads.
+                      FlatHeading(r.deloadHeading),
                       NumberRow(
-                        label: r.setsPerLift,
-                        value: (_d['sets'] as Json)['per_lift'] as num? ?? 3,
+                        label: r.deloadWeeks,
+                        value: _deload['weeks'] as num,
                         min: 1,
-                        max: 20,
-                        onChanged: (v) => setState(
-                          () => (_d['sets'] as Json)['per_lift'] = v,
-                        ),
+                        max: 4,
+                        onChanged: (v) =>
+                            setState(() => _deload['weeks'] = v.toInt()),
+                      ),
+                      NumberRow(
+                        label: r.deloadScale,
+                        value: ((_deload['scale'] as num) * 100).round(),
+                        min: 30,
+                        max: 95,
+                        step: 5,
+                        show: (v) => '$v%',
+                        onChanged: (v) =>
+                            setState(() => _deload['scale'] = v / 100),
                       ),
                       ..._targetRows(),
                       ..._recoveryRows(),

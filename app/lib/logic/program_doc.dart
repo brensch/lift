@@ -1,8 +1,9 @@
 /// The program's document, read and changed by hand: the same JSON an
 /// assistant edits (core/programs/GUIDE.md), so a person can set anything
-/// it can. Which rule and scheme a lift follows, the plain sentence for
-/// each, and the changes the hand editors make. The core checks the whole
-/// document when it's set, as it does an assistant's.
+/// it can. The levels a lift's settings are set at and where each comes
+/// from, the plain sentence for each, and the changes the hand editors
+/// make. The core checks the whole document when it's set, as it does an
+/// assistant's.
 library;
 
 import 'dart:convert';
@@ -22,9 +23,47 @@ const progressionKinds = [
   'linear',
   'double',
   'cycle',
+  'percent_of_max',
   'fixed',
   'formula',
 ];
+
+/// A lift's settings, as the document names them.
+const settingFields = [
+  'sets',
+  'reps',
+  'rest_seconds',
+  'warmups',
+  'progression',
+  'scheme',
+];
+
+/// One level a lift's settings are set at (the guide's Settings): the
+/// programme's defaults, a phase (for every lift, or for [lift]), a lift's
+/// usual settings, or [lift] in one workout.
+class SettingsLevel {
+  final String? lift;
+  final String? workout;
+  final String? phase;
+
+  const SettingsLevel.defaults() : lift = null, workout = null, phase = null;
+  const SettingsLevel.lift(String this.lift) : workout = null, phase = null;
+  const SettingsLevel.inWorkout(String this.workout, String this.lift)
+    : phase = null;
+  const SettingsLevel.phase(String this.phase, {this.lift}) : workout = null;
+
+  bool get isDefaults => lift == null && workout == null && phase == null;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SettingsLevel &&
+      other.lift == lift &&
+      other.workout == workout &&
+      other.phase == phase;
+
+  @override
+  int get hashCode => Object.hash(lift, workout, phase);
+}
 
 /// Where a muscle's lifts sit in the picker, as the document names them.
 const regionKeys = [
@@ -71,9 +110,145 @@ class ProgramDoc {
 
   List<Json> get exercises => (doc['exercises'] as List).cast<Json>();
   List<Json> get workouts => (doc['workouts'] as List).cast<Json>();
-  Json get classes => (doc['classes'] as Json);
-  Json get progressions => (doc['progressions'] as Json);
   Json get schemes => (doc['schemes'] ??= <String, dynamic>{}) as Json;
+
+  /// Every setting, for every lift that sets none of its own.
+  Json get defaults => doc['defaults'] as Json;
+
+  /// The phases, in their order; none for a programme the same every week.
+  List<Json> get phases =>
+      ((doc['phases'] ??= <dynamic>[]) as List).cast<Json>();
+
+  Json? phase(String id) => phases.where((p) => p['id'] == id).firstOrNull;
+
+  Json? workout(String id) => workouts.where((w) => w['id'] == id).firstOrNull;
+
+  /// What "deload now" runs without a phase that deloads.
+  Json get deload => doc['deload'] as Json;
+
+  /// A new phase at the end, its id from its name.
+  Json addPhase(String name) {
+    final p = <String, dynamic>{
+      'id': keyFor(name, (k) => phase(k) != null),
+      'name': name,
+      'weeks': 4,
+    };
+    phases.add(p);
+    return p;
+  }
+
+  /// The settings set at [level]; null when it sets none.
+  Json? settingsAt(SettingsLevel level) {
+    if (level.isDefaults) return defaults;
+    final lift = level.lift;
+    if (level.workout != null) {
+      return (workout(level.workout!)?['lifts'] as Json?)?[lift] as Json?;
+    }
+    if (level.phase != null) {
+      final p = phase(level.phase!);
+      if (lift == null) return p?['settings'] as Json?;
+      return (p?['lifts'] as Json?)?[lift] as Json?;
+    }
+    return exercise(lift!)?['settings'] as Json?;
+  }
+
+  /// The settings at [level], made empty if it has none, to set into.
+  Json settingsFor(SettingsLevel level) {
+    final found = settingsAt(level);
+    if (found != null) return found;
+    final made = <String, dynamic>{};
+    final lift = level.lift;
+    if (level.workout != null) {
+      ((workout(level.workout!)!['lifts'] ??= <String, dynamic>{})
+              as Json)[lift!] =
+          made;
+    } else if (level.phase != null) {
+      final p = phase(level.phase!)!;
+      if (lift == null) {
+        p['settings'] = made;
+      } else {
+        ((p['lifts'] ??= <String, dynamic>{}) as Json)[lift] = made;
+      }
+    } else {
+      exercise(lift!)!['settings'] = made;
+    }
+    return made;
+  }
+
+  /// [field] taken back at [level], so the level under it shows through;
+  /// what that leaves empty goes too. The defaults keep every field.
+  void unset(SettingsLevel level, String field) {
+    if (level.isDefaults) return;
+    final settings = settingsAt(level);
+    if (settings == null) return;
+    settings.remove(field);
+    if (settings.isNotEmpty) return;
+    final lift = level.lift;
+    if (level.workout != null) {
+      final w = workout(level.workout!)!;
+      final lifts = w['lifts'] as Json;
+      lifts.remove(lift);
+      if (lifts.isEmpty) w.remove('lifts');
+    } else if (level.phase != null) {
+      final p = phase(level.phase!)!;
+      if (lift == null) {
+        p.remove('settings');
+      } else {
+        final lifts = p['lifts'] as Json;
+        lifts.remove(lift);
+        if (lifts.isEmpty) p.remove('lifts');
+      }
+    } else {
+      exercise(lift!)!.remove('settings');
+    }
+  }
+
+  /// The levels under [level], nearest first, that a setting it doesn't
+  /// set comes from: a lift in a workout from the lift's in [phase] (the
+  /// phase running), then its usual; a phase's lift from the phase.
+  List<SettingsLevel> below(SettingsLevel level, {String? phase}) {
+    final lift = level.lift;
+    if (level.isDefaults) return const [];
+    if (level.phase != null) {
+      return [
+        if (lift != null) SettingsLevel.phase(level.phase!),
+        if (lift != null) SettingsLevel.lift(lift),
+        const SettingsLevel.defaults(),
+      ];
+    }
+    return [
+      if (level.workout != null && phase != null) ...[
+        SettingsLevel.phase(phase, lift: lift),
+        SettingsLevel.phase(phase),
+      ],
+      if (level.workout != null) SettingsLevel.lift(lift!),
+      const SettingsLevel.defaults(),
+    ];
+  }
+
+  /// [field] from the first of [levels] that sets it, and that level.
+  (Object?, SettingsLevel) from(String field, List<SettingsLevel> levels) {
+    for (final level in levels) {
+      final value = settingsAt(level)?[field];
+      if (value != null) return (value, level);
+    }
+    return (defaults[field], const SettingsLevel.defaults());
+  }
+
+  /// [lift]'s settings as they are in [workout] (none: anywhere) while
+  /// [phase] runs, field by field.
+  Json resolved(String lift, {String? workout, String? phase}) {
+    final levels = [
+      if (workout != null) SettingsLevel.inWorkout(workout, lift),
+      if (phase != null) ...[
+        SettingsLevel.phase(phase, lift: lift),
+        SettingsLevel.phase(phase),
+      ],
+      SettingsLevel.lift(lift),
+      const SettingsLevel.defaults(),
+    ];
+    return {for (final f in settingFields) f: from(f, levels).$1};
+  }
 
   /// The muscles it counts, in its order. A program from before muscles
   /// were listed has them filled in by the core when read.
@@ -143,95 +318,29 @@ class ProgramDoc {
     return out;
   }
 
-  String groupOf(String key) => exercise(key)?['class'] as String? ?? '';
-  Json group(String name) => classes[name] as Json;
-
-  /// The lifts in group [name].
-  List<String> groupLifts(String name) => [
-    for (final e in exercises)
-      if (e['class'] == name) e['key'] as String,
-  ];
-
-  /// The name of the rule [key] follows: its own, or its group's.
-  String ruleName(String key) =>
-      exercise(key)?['progression'] as String? ??
-      group(groupOf(key))['progression'] as String;
-
-  bool hasOwnRule(String key) => exercise(key)?['progression'] != null;
-
-  Json rule(String key) => progressions[ruleName(key)] as Json;
-
-  /// The scheme [key]'s sets are laid out by: its own, or its group's.
-  String schemeName(String key) =>
-      exercise(key)?['scheme'] as String? ??
-      group(groupOf(key))['scheme'] as String? ??
-      'straight';
-
-  bool hasOwnScheme(String key) => exercise(key)?['scheme'] != null;
-
-  /// The name of the lift's own rule, made when one is first set by hand.
-  static String ownRuleName(String key) => '${key}_rule';
-
-  /// The name of the lift's own layout, made when its steps are edited.
+  /// The name of a lift's own layout, made when its steps are edited.
   static String ownSchemeName(String key) => '${key}_sets';
 
-  /// [key] follows [rule] of its own; null: its group's again.
-  void setRule(String key, Json? rule) {
-    final ex = exercise(key)!;
-    final own = ownRuleName(key);
-    if (rule == null) {
-      ex['progression'] = null;
-      if (!_ruleUsed(own)) progressions.remove(own);
-      return;
-    }
-    progressions[own] = rule;
-    ex['progression'] = own;
-  }
-
-  bool _ruleUsed(String name) =>
-      exercises.any((e) => e['progression'] == name) ||
-      classes.values.any((c) => (c as Json)['progression'] == name);
-
-  /// [key]'s sets laid out by scheme [name]; null: its group's again.
-  void setScheme(String key, String? name) {
-    exercise(key)!['scheme'] = name;
-  }
-
-  /// [key]'s own layout, [steps], made or replaced.
-  void setOwnScheme(String key, List<Json> steps) {
-    final name = ownSchemeName(key);
-    schemes[name] = {'steps': steps};
-    exercise(key)!['scheme'] = name;
-  }
-
-  /// A rule of [kind] to start editing from: the lift's current numbers
+  /// A progression of [kind] to start editing from: [from]'s numbers
   /// where they carry over, sensible ones otherwise.
-  static Json starter(String kind, Json? from, Json group) {
+  static Json starter(String kind, Json? from) {
     int n(String k, int d) => (from?[k] as num?)?.toInt() ?? d;
-    final low = (group['rep_low'] as num).toInt();
-    final high = (group['rep_high'] as num).toInt();
     return switch (kind) {
       'linear' => {
         'kind': 'linear',
-        'sets': from?['sets'] ?? 3,
-        'reps': n('reps', low),
         'increment_lb': from?['increment_lb'] ?? 0,
         'deload_after_fails': n('deload_after_fails', 3),
         'deload_factor': from?['deload_factor'] ?? 0.9,
       },
       'double' => {
         'kind': 'double',
-        'sets': from?['sets'] ?? 3,
-        'rep_low': n('rep_low', low),
-        'rep_high': n('rep_high', high),
         'increment_lb': from?['increment_lb'] ?? 0,
         'rep_step': n('rep_step', 1),
       },
-      'fixed' => {
-        'kind': 'fixed',
-        'sets': n('sets', 3),
-        'reps': n('reps', low),
-        'weight_lb': from?['weight_lb'] ?? 45,
+      'fixed' => {'kind': 'fixed', 'weight_lb': from?['weight_lb'] ?? 45},
+      'percent_of_max' => {
+        'kind': 'percent_of_max',
+        'fraction': from?['fraction'] ?? 0.5,
       },
       'cycle' => {
         'kind': 'cycle',
@@ -248,29 +357,51 @@ class ProgramDoc {
   }
 }
 
+/// Reps as the document holds them: a number, or `[low, high]`.
+(int, int) repRange(Object? reps) => switch (reps) {
+  final List<dynamic> r => ((r[0] as num).toInt(), (r[1] as num).toInt()),
+  final num r => (r.toInt(), r.toInt()),
+  _ => (1, 1),
+};
+
+/// Reps as the document writes them: a number when the range is one.
+Object repsValue(int low, int high) => low == high ? low : [low, high];
+
+/// Reps in a few characters: `5`, `8–12`.
+String repsText(Object? reps) {
+  final (low, high) = repRange(reps);
+  return low == high ? '$low' : '$low–$high';
+}
+
 String _pct(num f) => '${(f * 100).round()}%';
 
 String _step(num lb, WeightUnit unit) => lb == 0
     ? copy.suggestions.ruleStepDefault
     : formatWeight(lb.toDouble(), unit, includeUnit: true);
 
-/// A rule in a sentence, as the suggestion screen says it.
-String ruleSentence(Json rule, WeightUnit unit) {
+/// A progression in a sentence, with the [sets] and [reps] it works in.
+String ruleSentence(Json rule, int sets, Object? reps, WeightUnit unit) {
   final c = copy.suggestions;
+  final (low, high) = repRange(reps);
   return switch (rule['kind']) {
     'linear' =>
       c.ruleLinear
-          .replaceAll('{reps}', '${rule['reps']}')
+          .replaceAll('{reps}', '$low')
           .replaceAll('{step}', _step(rule['increment_lb'] as num? ?? 0, unit)),
     'double' =>
       c.ruleDouble
-          .replaceAll('{low}', '${rule['rep_low']}')
-          .replaceAll('{high}', '${rule['rep_high']}')
+          .replaceAll('{low}', '$low')
+          .replaceAll('{high}', '$high')
           .replaceAll('{step}', _step(rule['increment_lb'] as num? ?? 0, unit)),
+    'percent_of_max' =>
+      c.rulePercentOfMax
+          .replaceAll('{sets}', '$sets')
+          .replaceAll('{reps}', '$low')
+          .replaceAll('{percent}', _pct(rule['fraction'] as num? ?? 0)),
     'fixed' =>
       c.ruleFixed
-          .replaceAll('{sets}', '${rule['sets']}')
-          .replaceAll('{reps}', '${rule['reps']}')
+          .replaceAll('{sets}', '$sets')
+          .replaceAll('{reps}', '$low')
           .replaceAll(
             '{weight}',
             formatWeight(

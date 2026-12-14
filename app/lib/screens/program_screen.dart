@@ -20,11 +20,13 @@ import '../providers/workout_provider.dart';
 import '../services/grpc_client.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
+import '../widgets/phase_strip.dart' show phaseLine;
 import '../widgets/suggestion_screen.dart';
 import '../widgets/common/flat.dart';
 import '../widgets/connect_ai.dart';
 import 'program/muscles_screen.dart';
 import 'program/program_rules_screen.dart';
+import 'program/phases_screen.dart';
 import 'program/progression_screen.dart';
 import 'program/rule_fields.dart' show documentForEditor;
 import '../widgets/dialogs/confirm_dialog.dart';
@@ -280,6 +282,15 @@ class _ProgramScreenState extends State<ProgramScreen> {
                   label: copy.rules.programRow,
                   subtitle: copy.rules.programRowSub,
                   onTap: () => _open((doc) => ProgressionScreen(loaded: doc)),
+                ),
+                FlatRow(
+                  icon: AppIcons.clock,
+                  label: copy.phases.row,
+                  subtitle: switch (context.watch<WorkoutProvider>().phase) {
+                    final status? => phaseLine(status),
+                    null => copy.phases.rowNone,
+                  },
+                  onTap: () => _open((doc) => PhasesScreen(loaded: doc)),
                 ),
                 FlatRow(
                   icon: AppIcons.edit,

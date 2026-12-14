@@ -1580,6 +1580,8 @@ suggestions:
   rule_estimated_max: Weight follows your estimated max
   rule_fixed: "{sets}×{reps} at {weight}, every time"
   rule_linear: "{reps} reps a set; hit them all and it adds {step}"
+  # Placeholder. A share of the estimated max: "1×20 at 50% of your max".
+  rule_percent_of_max: "{sets}×{reps} at {percent} of your max"
   rule_double: "{low}–{high} reps; {high} on every set adds {step}"
   rule_cycle: "Works through {n} steps, then starts over"
   rule_formula: A custom formula
@@ -1612,9 +1614,9 @@ connect_ai:
 # Placeholders.
 rules:
   program_row: Progression
-  program_row_sub: How each lift moves, its reps, rest and sets
+  program_row_sub: Every lift's sets, reps, rest and how it moves
   home_row: Programme rules
-  home_row_sub: How Home picks, your schedule, sets per lift, weekly targets, recovery
+  home_row_sub: How Home picks, your schedule, your deload, weekly targets, recovery
   save: Save
   failed: "Couldn't save: {error}"
   problem: "{path}: {message}"
@@ -1626,13 +1628,15 @@ rules:
   lift_override: Your own weight
   lift_override_sub: Set this lift's next sets yourself
   progression_heading: How it progresses
-  group_rule: "Same as its group ({group})"
   kind_estimated_max: Follows your estimated max
   kind_estimated_max_sub: Stays at a weight while your max covers more reps in the range, then goes up a step
   kind_linear: Linear
   kind_linear_sub: Same reps every time; hit them all and it goes up
   kind_double: Double progression
   kind_double_sub: Reps climb to the top of the range, then the weight goes up and reps reset
+  # Placeholders.
+  kind_percent_of_max: Share of your max
+  kind_percent_of_max_sub: A set share of your estimated max; it only moves the max when you beat it
   kind_cycle: Cycle
   kind_cycle_sub: Rotates through steps, each a share of your max
   kind_fixed: Fixed
@@ -1640,9 +1644,6 @@ rules:
   kind_formula: Custom formula
   kind_formula_sub: Written by an AI. Ask it to change this one.
   sets: Sets
-  sets_auto: "Use the programme's default sets ({n})"
-  sets_heading: Sets
-  sets_per_lift: Sets per lift, unless a lift says otherwise
   reps: Reps
   rep_low: Fewest reps
   rep_high: Most reps
@@ -1655,13 +1656,36 @@ rules:
   cycle_fraction: "Of your max (%)"
   add_step: Add a step
   remove_step: Remove
-  group_heading: "Reps and rest: every {group} lift"
-  group_lifts: "{lifts}"
-  rest: Rest between sets (s)
+  rest: Rest between sets
   warmups: Warmup sets first
   scheme_heading: Set layout
   scheme_own: This lift's own layout
   scheme_edit: Edit the steps
+  # The settings page, at any level. Placeholders.
+  settings_defaults_title: Every lift
+  settings_phase_title: "{phase}: every lift"
+  settings_in_phase_title: "{lift} in {phase}"
+  settings_in_workout_title: "{lift} in {workout}"
+  settings_defaults_hint: What every lift does unless it says otherwise.
+  settings_lift_hint: What this lift usually does. A phase or a workout can change it.
+  settings_phase_hint: Set here, it changes while this phase runs.
+  settings_in_workout_hint: Set here, this lift is done differently in this workout only.
+  # Where a setting not set here comes from: {level} is "every lift", "its usual", or a phase's name.
+  from_level: "From {level}"
+  level_defaults: every lift
+  level_usual: its usual
+  change: Change
+  reset: Reset
+  "on": "On"
+  "off": "Off"
+  usual_row: Its usual settings
+  usual_row_sub: What it does in every other workout
+  # A lift's settings in a line: {sets}×{reps} with {rest} like 2:00.
+  settings_line: "{sets}×{reps} · {rest} rest"
+  # The programme's own deload, in Programme rules.
+  deload_heading: Deload
+  deload_weeks: Weeks it lasts
+  deload_scale: Weights at
   other_heading: Other
   tempo: Tempo cue (e.g. 3-1-1)
   per_side: Number is per side
@@ -1735,6 +1759,44 @@ rules:
     - Saturday
     - Sunday
 
+# Settings → Program → Phases: stretches of training that run in order and
+# repeat. Placeholders.
+phases:
+  row: Phases
+  row_none: "None: every week the same"
+  title: Phases
+  none: "No phases. Add some to change your training every few weeks, like four weeks of volume, three of strength, then a lighter week."
+  heading: In order, then round again
+  add: Add a phase
+  new_name: New phase
+  # {n} weeks.
+  weeks: "{n} weeks"
+  # {pct} like 60.
+  lighter: "weights at {pct}%"
+  # Where you are: "Strength · week 2 of 3".
+  line: "{phase} · week {week} of {weeks}"
+  line_then: "{line}, then {next}"
+  deload_heading: Lighter for a while
+  deload_now: Deload now
+  deload_now_sub: "{weeks} week at {pct}%, then back where you were"
+  name: Name
+  weeks_label: Weeks
+  scale_label: Weights at
+  changes_heading: What it changes
+  every_lift: Every lift
+  save_first: Saves this phase first
+  one_lift: Change one lift
+  now_heading: Now
+  start: Start this phase now
+  start_sub: Your phases carry on from here
+  remove: Remove this phase
+  # The tag on a lift a phase changed, and its sheet.
+  why_title: "Why {sets}×{reps} today?"
+  why_phase: "{phase} phase"
+  why_week: Week
+  why_week_value: "{week} of {weeks}"
+  why_lighter: Weights at
+
 # Settings → Program → Muscles: which muscles the programme counts, each
 # one's weekly target and recovery, and muscles of your own.
 # Placeholders.
@@ -1800,10 +1862,9 @@ exercise_editor:
   per_side: The number is per side
   # Shown for a dumbbell lift: on, it is done with one dumbbell, not a pair.
   one_dumbbell: Done with one dumbbell
-  class_heading: Class
-  # {low}–{high} reps, {rest} seconds' rest.
-  class_sub: "{low}–{high} reps · {rest}s rest"
-  class_warmups: " · warmups"
+  # A new lift's sets, reps and rest, from a lift it's done like. Placeholders.
+  like_heading: Done like
+  like_lift: "Like {lift}"
   muscles_heading: What one set counts
   muscles_hint: A whole set for the muscle it's for, a share for the ones that help. At most 1 each.
   add_muscle: Add a muscle
@@ -1872,6 +1933,8 @@ next:
       double: double progression
       fixed: fixed
       cycle: cycle
+      # Placeholder.
+      percent_of_max: share of max
       formula: formula
   # One lift's page, from the lift on Home's workout. Placeholders.
   lift:

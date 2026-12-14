@@ -9,13 +9,13 @@
       "strength": 25,
       "rest_factor": 1,
       "lifts": [
-        {"exercise": "SQUAT", "name": "Squat", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 115},
-        {"exercise": "BARBELL_ROW", "name": "Barbell Row", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 95},
-        {"exercise": "BENCH_PRESS", "name": "Bench Press", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 85},
-        {"exercise": "LATERAL_RAISE", "name": "Lateral Raise", "class": "standard", "rep_low": 8, "rep_high": 12, "bodyweight": false, "starting_weight": null},
-        {"exercise": "OVERHEAD_PRESS", "name": "OHP", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 75},
-        {"exercise": "DEADLIFT", "name": "Deadlift", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 130},
-        {"exercise": "PULL_UP", "name": "Pull Up", "class": "bodyweight", "rep_low": 5, "rep_high": 15, "bodyweight": true, "starting_weight": null}
+        {"exercise": "SQUAT", "name": "Squat", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 115},
+        {"exercise": "BARBELL_ROW", "name": "Barbell Row", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 95},
+        {"exercise": "BENCH_PRESS", "name": "Bench Press", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 85},
+        {"exercise": "LATERAL_RAISE", "name": "Lateral Raise", "rest_seconds": 120, "rep_low": 8, "rep_high": 12, "bodyweight": false, "starting_weight": null},
+        {"exercise": "OVERHEAD_PRESS", "name": "OHP", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 75},
+        {"exercise": "DEADLIFT", "name": "Deadlift", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 130},
+        {"exercise": "PULL_UP", "name": "Pull Up", "rest_seconds": 90, "rep_low": 5, "rep_high": 15, "bodyweight": true, "starting_weight": null}
       ],
       "flags": [
         {"severity": "info", "kind": "estimate_off", "session": 5, "exercise": null, "detail": "estimated 45.0 min, took 51.8 min with the lifter resting as recorded"},
@@ -43,7 +43,7 @@
           "estimated_minutes": 52,
           "actual_minutes": 57.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -216,7 +216,7 @@
           "estimated_minutes": 47,
           "actual_minutes": 51.8,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -366,7 +366,7 @@
           "estimated_minutes": 48,
           "actual_minutes": 51.8,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -495,7 +495,7 @@
           "estimated_minutes": 47,
           "actual_minutes": 50.8,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -624,7 +624,7 @@
           "estimated_minutes": 45,
           "actual_minutes": 51.8,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -753,7 +753,7 @@
           "estimated_minutes": 41,
           "actual_minutes": 50.8,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 180, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 180, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -882,7 +882,7 @@
           "estimated_minutes": 42,
           "actual_minutes": 51.8,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 180, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 180, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -1011,7 +1011,7 @@
           "estimated_minutes": 41,
           "actual_minutes": 52,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 180, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 180, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -1140,7 +1140,7 @@
           "estimated_minutes": 42,
           "actual_minutes": 53,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 180, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 180, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -1269,7 +1269,7 @@
           "estimated_minutes": 41,
           "actual_minutes": 52,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 180, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 180, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -1398,7 +1398,7 @@
           "estimated_minutes": 42,
           "actual_minutes": 54.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 180, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 180, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -1527,7 +1527,7 @@
           "estimated_minutes": 41,
           "actual_minutes": 53.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 180, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 180, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -1656,7 +1656,7 @@
           "estimated_minutes": 42,
           "actual_minutes": 54.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 180, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 180, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -1785,7 +1785,7 @@
           "estimated_minutes": 41,
           "actual_minutes": 53.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 180, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 180, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -1914,7 +1914,7 @@
           "estimated_minutes": 42,
           "actual_minutes": 54.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 180, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 180, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -2043,7 +2043,7 @@
           "estimated_minutes": 41,
           "actual_minutes": 53.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 180, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 180, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -2172,7 +2172,7 @@
           "estimated_minutes": 42,
           "actual_minutes": 54.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 180, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 180, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -2301,7 +2301,7 @@
           "estimated_minutes": 41,
           "actual_minutes": 53.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 180, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 180, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -2432,13 +2432,13 @@
       "strength": 55,
       "rest_factor": 1,
       "lifts": [
-        {"exercise": "SQUAT", "name": "Squat", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 195},
-        {"exercise": "BARBELL_ROW", "name": "Barbell Row", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 155},
-        {"exercise": "BENCH_PRESS", "name": "Bench Press", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 140},
-        {"exercise": "LATERAL_RAISE", "name": "Lateral Raise", "class": "standard", "rep_low": 8, "rep_high": 12, "bodyweight": false, "starting_weight": null},
-        {"exercise": "OVERHEAD_PRESS", "name": "OHP", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 110},
-        {"exercise": "DEADLIFT", "name": "Deadlift", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 230},
-        {"exercise": "PULL_UP", "name": "Pull Up", "class": "bodyweight", "rep_low": 5, "rep_high": 15, "bodyweight": true, "starting_weight": null}
+        {"exercise": "SQUAT", "name": "Squat", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 195},
+        {"exercise": "BARBELL_ROW", "name": "Barbell Row", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 155},
+        {"exercise": "BENCH_PRESS", "name": "Bench Press", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 140},
+        {"exercise": "LATERAL_RAISE", "name": "Lateral Raise", "rest_seconds": 120, "rep_low": 8, "rep_high": 12, "bodyweight": false, "starting_weight": null},
+        {"exercise": "OVERHEAD_PRESS", "name": "OHP", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 110},
+        {"exercise": "DEADLIFT", "name": "Deadlift", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 230},
+        {"exercise": "PULL_UP", "name": "Pull Up", "rest_seconds": 90, "rep_low": 5, "rep_high": 15, "bodyweight": true, "starting_weight": null}
       ],
       "flags": [
         {"severity": "info", "kind": "estimate_off", "session": 3, "exercise": null, "detail": "estimated 48.0 min, took 56.5 min with the lifter resting as recorded"},
@@ -2468,7 +2468,7 @@
           "estimated_minutes": 52,
           "actual_minutes": 53.7,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -2635,7 +2635,7 @@
           "estimated_minutes": 47,
           "actual_minutes": 50.8,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -2783,7 +2783,7 @@
           "estimated_minutes": 48,
           "actual_minutes": 56.5,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -2912,7 +2912,7 @@
           "estimated_minutes": 47,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -3041,7 +3041,7 @@
           "estimated_minutes": 45,
           "actual_minutes": 56.5,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -3170,7 +3170,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -3299,7 +3299,7 @@
           "estimated_minutes": 45.5,
           "actual_minutes": 56.5,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -3428,7 +3428,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -3557,7 +3557,7 @@
           "estimated_minutes": 45.5,
           "actual_minutes": 56.5,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -3686,7 +3686,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -3815,7 +3815,7 @@
           "estimated_minutes": 45.5,
           "actual_minutes": 56.5,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -3944,7 +3944,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -4073,7 +4073,7 @@
           "estimated_minutes": 45.5,
           "actual_minutes": 56.5,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -4202,7 +4202,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -4331,7 +4331,7 @@
           "estimated_minutes": 45.5,
           "actual_minutes": 56.5,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -4460,7 +4460,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -4589,7 +4589,7 @@
           "estimated_minutes": 45.5,
           "actual_minutes": 56.5,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -4718,7 +4718,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -4849,13 +4849,13 @@
       "strength": 40,
       "rest_factor": 1,
       "lifts": [
-        {"exercise": "SQUAT", "name": "Squat", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 155},
-        {"exercise": "BARBELL_ROW", "name": "Barbell Row", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 125},
-        {"exercise": "BENCH_PRESS", "name": "Bench Press", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 110},
-        {"exercise": "LATERAL_RAISE", "name": "Lateral Raise", "class": "standard", "rep_low": 8, "rep_high": 12, "bodyweight": false, "starting_weight": null},
-        {"exercise": "OVERHEAD_PRESS", "name": "OHP", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 95},
-        {"exercise": "DEADLIFT", "name": "Deadlift", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 180},
-        {"exercise": "PULL_UP", "name": "Pull Up", "class": "bodyweight", "rep_low": 5, "rep_high": 15, "bodyweight": true, "starting_weight": null}
+        {"exercise": "SQUAT", "name": "Squat", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 155},
+        {"exercise": "BARBELL_ROW", "name": "Barbell Row", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 125},
+        {"exercise": "BENCH_PRESS", "name": "Bench Press", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 110},
+        {"exercise": "LATERAL_RAISE", "name": "Lateral Raise", "rest_seconds": 120, "rep_low": 8, "rep_high": 12, "bodyweight": false, "starting_weight": null},
+        {"exercise": "OVERHEAD_PRESS", "name": "OHP", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 95},
+        {"exercise": "DEADLIFT", "name": "Deadlift", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 180},
+        {"exercise": "PULL_UP", "name": "Pull Up", "rest_seconds": 90, "rep_low": 5, "rep_high": 15, "bodyweight": true, "starting_weight": null}
       ],
       "flags": [
         {"severity": "info", "kind": "estimate_off", "session": 3, "exercise": null, "detail": "estimated 48.0 min, took 54.2 min with the lifter resting as recorded"},
@@ -4878,7 +4878,7 @@
           "estimated_minutes": 52,
           "actual_minutes": 55.8,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -5047,7 +5047,7 @@
           "estimated_minutes": 47,
           "actual_minutes": 51.5,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -5197,7 +5197,7 @@
           "estimated_minutes": 48,
           "actual_minutes": 54.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -5326,7 +5326,7 @@
           "estimated_minutes": 47,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -5455,7 +5455,7 @@
           "estimated_minutes": 45,
           "actual_minutes": 54.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -5584,7 +5584,7 @@
           "estimated_minutes": 42.8,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 215, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 215, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -5713,7 +5713,7 @@
           "estimated_minutes": 48,
           "actual_minutes": 54.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -5846,7 +5846,7 @@
           "estimated_minutes": 47,
           "actual_minutes": 37,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -5974,7 +5974,7 @@
           "estimated_minutes": 48,
           "actual_minutes": 54.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -6103,7 +6103,7 @@
           "estimated_minutes": 47,
           "actual_minutes": 37,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -6229,7 +6229,7 @@
           "estimated_minutes": 42,
           "actual_minutes": 54.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 180, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 180, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -6358,7 +6358,7 @@
           "estimated_minutes": 41,
           "actual_minutes": 37,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 180, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 180, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -6484,7 +6484,7 @@
           "estimated_minutes": 48,
           "actual_minutes": 53,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -6617,7 +6617,7 @@
           "estimated_minutes": 47,
           "actual_minutes": 52,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -6749,7 +6749,7 @@
           "estimated_minutes": 48,
           "actual_minutes": 53,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -6878,7 +6878,7 @@
           "estimated_minutes": 47,
           "actual_minutes": 52,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -7007,7 +7007,7 @@
           "estimated_minutes": 43.8,
           "actual_minutes": 53,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 215, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 215, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -7136,7 +7136,7 @@
           "estimated_minutes": 41,
           "actual_minutes": 52,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 180, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 180, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -7267,13 +7267,13 @@
       "strength": 50,
       "rest_factor": 1,
       "lifts": [
-        {"exercise": "SQUAT", "name": "Squat", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 180},
-        {"exercise": "BARBELL_ROW", "name": "Barbell Row", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 145},
-        {"exercise": "BENCH_PRESS", "name": "Bench Press", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 130},
-        {"exercise": "LATERAL_RAISE", "name": "Lateral Raise", "class": "standard", "rep_low": 8, "rep_high": 12, "bodyweight": false, "starting_weight": null},
-        {"exercise": "OVERHEAD_PRESS", "name": "OHP", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 105},
-        {"exercise": "DEADLIFT", "name": "Deadlift", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 215},
-        {"exercise": "PULL_UP", "name": "Pull Up", "class": "bodyweight", "rep_low": 5, "rep_high": 15, "bodyweight": true, "starting_weight": null}
+        {"exercise": "SQUAT", "name": "Squat", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 180},
+        {"exercise": "BARBELL_ROW", "name": "Barbell Row", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 145},
+        {"exercise": "BENCH_PRESS", "name": "Bench Press", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 130},
+        {"exercise": "LATERAL_RAISE", "name": "Lateral Raise", "rest_seconds": 120, "rep_low": 8, "rep_high": 12, "bodyweight": false, "starting_weight": null},
+        {"exercise": "OVERHEAD_PRESS", "name": "OHP", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 105},
+        {"exercise": "DEADLIFT", "name": "Deadlift", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 215},
+        {"exercise": "PULL_UP", "name": "Pull Up", "rest_seconds": 90, "rep_low": 5, "rep_high": 15, "bodyweight": true, "starting_weight": null}
       ],
       "flags": [
         {"severity": "info", "kind": "estimate_off", "session": 3, "exercise": null, "detail": "estimated 48.0 min, took 55.3 min with the lifter resting as recorded"},
@@ -7293,7 +7293,7 @@
           "estimated_minutes": 52,
           "actual_minutes": 50.8,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -7455,7 +7455,7 @@
           "estimated_minutes": 47,
           "actual_minutes": 50.8,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -7603,7 +7603,7 @@
           "estimated_minutes": 48,
           "actual_minutes": 55.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -7732,7 +7732,7 @@
           "estimated_minutes": 47,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -7861,7 +7861,7 @@
           "estimated_minutes": 45,
           "actual_minutes": 55.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -7990,7 +7990,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -8119,7 +8119,7 @@
           "estimated_minutes": 45.5,
           "actual_minutes": 55.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -8248,7 +8248,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -8379,13 +8379,13 @@
       "strength": 40,
       "rest_factor": 1,
       "lifts": [
-        {"exercise": "SQUAT", "name": "Squat", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 155},
-        {"exercise": "BARBELL_ROW", "name": "Barbell Row", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 125},
-        {"exercise": "BENCH_PRESS", "name": "Bench Press", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 110},
-        {"exercise": "LATERAL_RAISE", "name": "Lateral Raise", "class": "standard", "rep_low": 8, "rep_high": 12, "bodyweight": false, "starting_weight": null},
-        {"exercise": "OVERHEAD_PRESS", "name": "OHP", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 95},
-        {"exercise": "DEADLIFT", "name": "Deadlift", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 180},
-        {"exercise": "PULL_UP", "name": "Pull Up", "class": "bodyweight", "rep_low": 5, "rep_high": 15, "bodyweight": true, "starting_weight": null}
+        {"exercise": "SQUAT", "name": "Squat", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 155},
+        {"exercise": "BARBELL_ROW", "name": "Barbell Row", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 125},
+        {"exercise": "BENCH_PRESS", "name": "Bench Press", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 110},
+        {"exercise": "LATERAL_RAISE", "name": "Lateral Raise", "rest_seconds": 120, "rep_low": 8, "rep_high": 12, "bodyweight": false, "starting_weight": null},
+        {"exercise": "OVERHEAD_PRESS", "name": "OHP", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 95},
+        {"exercise": "DEADLIFT", "name": "Deadlift", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 180},
+        {"exercise": "PULL_UP", "name": "Pull Up", "rest_seconds": 90, "rep_low": 5, "rep_high": 15, "bodyweight": true, "starting_weight": null}
       ],
       "flags": [
         {"severity": "info", "kind": "estimate_off", "session": 3, "exercise": null, "detail": "estimated 48.0 min, took 54.2 min with the lifter resting as recorded"},
@@ -8413,7 +8413,7 @@
           "estimated_minutes": 52,
           "actual_minutes": 55.8,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -8582,7 +8582,7 @@
           "estimated_minutes": 47,
           "actual_minutes": 51.5,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -8732,7 +8732,7 @@
           "estimated_minutes": 48,
           "actual_minutes": 54.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -8861,7 +8861,7 @@
           "estimated_minutes": 47,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -8990,7 +8990,7 @@
           "estimated_minutes": 45,
           "actual_minutes": 54.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -9119,7 +9119,7 @@
           "estimated_minutes": 42.8,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 215, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 215, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -9248,7 +9248,7 @@
           "estimated_minutes": 45.5,
           "actual_minutes": 56.5,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -9376,7 +9376,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -9505,7 +9505,7 @@
           "estimated_minutes": 48.2,
           "actual_minutes": 59.2,
           "sets": [3, 3, 3, 4],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -9634,7 +9634,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -9763,7 +9763,7 @@
           "estimated_minutes": 48.2,
           "actual_minutes": 59.2,
           "sets": [3, 3, 3, 4],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -9893,7 +9893,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -10022,7 +10022,7 @@
           "estimated_minutes": 48.2,
           "actual_minutes": 59.2,
           "sets": [3, 3, 3, 4],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -10152,7 +10152,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -10281,7 +10281,7 @@
           "estimated_minutes": 48.2,
           "actual_minutes": 59.2,
           "sets": [3, 3, 3, 4],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -10411,7 +10411,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -10542,13 +10542,13 @@
       "strength": 50,
       "rest_factor": 1,
       "lifts": [
-        {"exercise": "SQUAT", "name": "Squat", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 180},
-        {"exercise": "BARBELL_ROW", "name": "Barbell Row", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 145},
-        {"exercise": "BENCH_PRESS", "name": "Bench Press", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 130},
-        {"exercise": "LATERAL_RAISE", "name": "Lateral Raise", "class": "standard", "rep_low": 8, "rep_high": 12, "bodyweight": false, "starting_weight": null},
-        {"exercise": "OVERHEAD_PRESS", "name": "OHP", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 105},
-        {"exercise": "DEADLIFT", "name": "Deadlift", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 215},
-        {"exercise": "PULL_UP", "name": "Pull Up", "class": "bodyweight", "rep_low": 5, "rep_high": 15, "bodyweight": true, "starting_weight": null}
+        {"exercise": "SQUAT", "name": "Squat", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 180},
+        {"exercise": "BARBELL_ROW", "name": "Barbell Row", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 145},
+        {"exercise": "BENCH_PRESS", "name": "Bench Press", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 130},
+        {"exercise": "LATERAL_RAISE", "name": "Lateral Raise", "rest_seconds": 120, "rep_low": 8, "rep_high": 12, "bodyweight": false, "starting_weight": null},
+        {"exercise": "OVERHEAD_PRESS", "name": "OHP", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 105},
+        {"exercise": "DEADLIFT", "name": "Deadlift", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 215},
+        {"exercise": "PULL_UP", "name": "Pull Up", "rest_seconds": 90, "rep_low": 5, "rep_high": 15, "bodyweight": true, "starting_weight": null}
       ],
       "flags": [
         {"severity": "info", "kind": "estimate_off", "session": 3, "exercise": null, "detail": "estimated 48.0 min, took 56.5 min with the lifter resting as recorded"},
@@ -10576,7 +10576,7 @@
           "estimated_minutes": 52,
           "actual_minutes": 55.8,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -10745,7 +10745,7 @@
           "estimated_minutes": 47,
           "actual_minutes": 50.8,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -10893,7 +10893,7 @@
           "estimated_minutes": 48,
           "actual_minutes": 56.5,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -11022,7 +11022,7 @@
           "estimated_minutes": 47,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -11151,7 +11151,7 @@
           "estimated_minutes": 45,
           "actual_minutes": 56.5,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -11282,7 +11282,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -11411,7 +11411,7 @@
           "estimated_minutes": 45.5,
           "actual_minutes": 56.5,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -11540,7 +11540,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -11669,7 +11669,7 @@
           "estimated_minutes": 45.5,
           "actual_minutes": 56.5,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -11800,7 +11800,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -11929,7 +11929,7 @@
           "estimated_minutes": 45.5,
           "actual_minutes": 56.5,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -12058,7 +12058,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -12187,7 +12187,7 @@
           "estimated_minutes": 45.5,
           "actual_minutes": 56.5,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -12318,7 +12318,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -12447,7 +12447,7 @@
           "estimated_minutes": 45.5,
           "actual_minutes": 56.5,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -12576,7 +12576,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -12707,13 +12707,13 @@
       "strength": 40,
       "rest_factor": 1,
       "lifts": [
-        {"exercise": "SQUAT", "name": "Squat", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 155},
-        {"exercise": "BARBELL_ROW", "name": "Barbell Row", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 125},
-        {"exercise": "BENCH_PRESS", "name": "Bench Press", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 110},
-        {"exercise": "LATERAL_RAISE", "name": "Lateral Raise", "class": "standard", "rep_low": 8, "rep_high": 12, "bodyweight": false, "starting_weight": null},
-        {"exercise": "OVERHEAD_PRESS", "name": "OHP", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 95},
-        {"exercise": "DEADLIFT", "name": "Deadlift", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 180},
-        {"exercise": "PULL_UP", "name": "Pull Up", "class": "bodyweight", "rep_low": 5, "rep_high": 15, "bodyweight": true, "starting_weight": null}
+        {"exercise": "SQUAT", "name": "Squat", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 155},
+        {"exercise": "BARBELL_ROW", "name": "Barbell Row", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 125},
+        {"exercise": "BENCH_PRESS", "name": "Bench Press", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 110},
+        {"exercise": "LATERAL_RAISE", "name": "Lateral Raise", "rest_seconds": 120, "rep_low": 8, "rep_high": 12, "bodyweight": false, "starting_weight": null},
+        {"exercise": "OVERHEAD_PRESS", "name": "OHP", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 95},
+        {"exercise": "DEADLIFT", "name": "Deadlift", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 180},
+        {"exercise": "PULL_UP", "name": "Pull Up", "rest_seconds": 90, "rep_low": 5, "rep_high": 15, "bodyweight": true, "starting_weight": null}
       ],
       "flags": [
         {"severity": "info", "kind": "estimate_off", "session": 3, "exercise": null, "detail": "estimated 48.0 min, took 54.2 min with the lifter resting as recorded"},
@@ -12738,7 +12738,7 @@
           "estimated_minutes": 52,
           "actual_minutes": 55.8,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -12907,7 +12907,7 @@
           "estimated_minutes": 47,
           "actual_minutes": 51.5,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -13057,7 +13057,7 @@
           "estimated_minutes": 48,
           "actual_minutes": 54.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -13186,7 +13186,7 @@
           "estimated_minutes": 47,
           "actual_minutes": 24.8,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -13305,7 +13305,7 @@
           "estimated_minutes": 45,
           "actual_minutes": 54.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -13434,7 +13434,7 @@
           "estimated_minutes": 44,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -13563,7 +13563,7 @@
           "estimated_minutes": 43.8,
           "actual_minutes": 50,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 215, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 215, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -13690,7 +13690,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -13819,7 +13819,7 @@
           "estimated_minutes": 45.5,
           "actual_minutes": 55.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -13948,7 +13948,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -14077,7 +14077,7 @@
           "estimated_minutes": 45.5,
           "actual_minutes": 55.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -14206,7 +14206,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 17.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -14323,7 +14323,7 @@
           "estimated_minutes": 45.5,
           "actual_minutes": 55.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -14452,7 +14452,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -14581,7 +14581,7 @@
           "estimated_minutes": 45.5,
           "actual_minutes": 55.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -14710,7 +14710,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -14841,13 +14841,13 @@
       "strength": 40,
       "rest_factor": 1,
       "lifts": [
-        {"exercise": "SQUAT", "name": "Squat", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 155},
-        {"exercise": "BARBELL_ROW", "name": "Barbell Row", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 125},
-        {"exercise": "BENCH_PRESS", "name": "Bench Press", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 110},
-        {"exercise": "LATERAL_RAISE", "name": "Lateral Raise", "class": "standard", "rep_low": 8, "rep_high": 12, "bodyweight": false, "starting_weight": null},
-        {"exercise": "OVERHEAD_PRESS", "name": "OHP", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 95},
-        {"exercise": "DEADLIFT", "name": "Deadlift", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 180},
-        {"exercise": "PULL_UP", "name": "Pull Up", "class": "bodyweight", "rep_low": 5, "rep_high": 15, "bodyweight": true, "starting_weight": null}
+        {"exercise": "SQUAT", "name": "Squat", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 155},
+        {"exercise": "BARBELL_ROW", "name": "Barbell Row", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 125},
+        {"exercise": "BENCH_PRESS", "name": "Bench Press", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 110},
+        {"exercise": "LATERAL_RAISE", "name": "Lateral Raise", "rest_seconds": 120, "rep_low": 8, "rep_high": 12, "bodyweight": false, "starting_weight": null},
+        {"exercise": "OVERHEAD_PRESS", "name": "OHP", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 95},
+        {"exercise": "DEADLIFT", "name": "Deadlift", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 180},
+        {"exercise": "PULL_UP", "name": "Pull Up", "rest_seconds": 90, "rep_low": 5, "rep_high": 15, "bodyweight": true, "starting_weight": null}
       ],
       "flags": [
         {"severity": "info", "kind": "estimate_off", "session": 3, "exercise": null, "detail": "estimated 48.0 min, took 54.2 min with the lifter resting as recorded"},
@@ -14875,7 +14875,7 @@
           "estimated_minutes": 52,
           "actual_minutes": 55.8,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -15044,7 +15044,7 @@
           "estimated_minutes": 47,
           "actual_minutes": 51.5,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -15194,7 +15194,7 @@
           "estimated_minutes": 48,
           "actual_minutes": 54.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -15323,7 +15323,7 @@
           "estimated_minutes": 47,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -15452,7 +15452,7 @@
           "estimated_minutes": 45,
           "actual_minutes": 54.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -15581,7 +15581,7 @@
           "estimated_minutes": 42.8,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 215, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 215, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -15710,7 +15710,7 @@
           "estimated_minutes": 45.5,
           "actual_minutes": 55.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -15839,7 +15839,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -15968,7 +15968,7 @@
           "estimated_minutes": 45.5,
           "actual_minutes": 55.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -16097,7 +16097,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -16226,7 +16226,7 @@
           "estimated_minutes": 45.5,
           "actual_minutes": 55.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -16355,7 +16355,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -16484,7 +16484,7 @@
           "estimated_minutes": 45.5,
           "actual_minutes": 55.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -16613,7 +16613,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -16742,7 +16742,7 @@
           "estimated_minutes": 45.5,
           "actual_minutes": 55.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -16871,7 +16871,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -17029,28 +17029,28 @@
     {
       "id": "long_rests",
       "title": "Learned timings: long rests",
-      "description": "Slider at 40%, every rep hit, but the lifter rests twice what the app asks between working sets. Once ten rests of a class are on record, the plan uses the lifter's own and fits fewer sets into the hour.",
+      "description": "Slider at 40%, every rep hit, but the lifter rests twice what the app asks between working sets. Once ten rests are on record, the plan uses the lifter's own and fits fewer sets into the hour.",
       "unit": "lb",
       "strength": 40,
       "rest_factor": 2,
       "lifts": [
-        {"exercise": "SQUAT", "name": "Squat", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 155},
-        {"exercise": "BARBELL_ROW", "name": "Barbell Row", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 125},
-        {"exercise": "BENCH_PRESS", "name": "Bench Press", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 110},
-        {"exercise": "LATERAL_RAISE", "name": "Lateral Raise", "class": "standard", "rep_low": 8, "rep_high": 12, "bodyweight": false, "starting_weight": null},
-        {"exercise": "OVERHEAD_PRESS", "name": "OHP", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 95},
-        {"exercise": "DEADLIFT", "name": "Deadlift", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 180},
-        {"exercise": "PULL_UP", "name": "Pull Up", "class": "bodyweight", "rep_low": 5, "rep_high": 15, "bodyweight": true, "starting_weight": null}
+        {"exercise": "SQUAT", "name": "Squat", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 155},
+        {"exercise": "BARBELL_ROW", "name": "Barbell Row", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 125},
+        {"exercise": "BENCH_PRESS", "name": "Bench Press", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 110},
+        {"exercise": "LATERAL_RAISE", "name": "Lateral Raise", "rest_seconds": 120, "rep_low": 8, "rep_high": 12, "bodyweight": false, "starting_weight": null},
+        {"exercise": "OVERHEAD_PRESS", "name": "OHP", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 95},
+        {"exercise": "DEADLIFT", "name": "Deadlift", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 180},
+        {"exercise": "PULL_UP", "name": "Pull Up", "rest_seconds": 90, "rep_low": 5, "rep_high": 15, "bodyweight": true, "starting_weight": null}
       ],
       "flags": [
-        {"severity": "info", "kind": "estimate_off", "session": 3, "exercise": null, "detail": "estimated 66.0 min, took 80.2 min with the lifter resting as recorded"},
-        {"severity": "info", "kind": "estimate_off", "session": 4, "exercise": null, "detail": "estimated 65.0 min, took 79.3 min with the lifter resting as recorded"},
-        {"severity": "info", "kind": "estimate_off", "session": 5, "exercise": null, "detail": "estimated 66.0 min, took 80.2 min with the lifter resting as recorded"},
-        {"severity": "info", "kind": "estimate_off", "session": 6, "exercise": null, "detail": "estimated 63.8 min, took 79.3 min with the lifter resting as recorded"},
-        {"severity": "info", "kind": "estimate_off", "session": 7, "exercise": null, "detail": "estimated 66.5 min, took 81.3 min with the lifter resting as recorded"},
-        {"severity": "info", "kind": "estimate_off", "session": 8, "exercise": null, "detail": "estimated 65.5 min, took 79.3 min with the lifter resting as recorded"},
-        {"severity": "info", "kind": "estimate_off", "session": 9, "exercise": null, "detail": "estimated 66.5 min, took 81.3 min with the lifter resting as recorded"},
-        {"severity": "info", "kind": "estimate_off", "session": 10, "exercise": null, "detail": "estimated 65.5 min, took 79.3 min with the lifter resting as recorded"},
+        {"severity": "info", "kind": "estimate_off", "session": 3, "exercise": null, "detail": "estimated 70.0 min, took 80.2 min with the lifter resting as recorded"},
+        {"severity": "info", "kind": "estimate_off", "session": 4, "exercise": null, "detail": "estimated 68.0 min, took 79.3 min with the lifter resting as recorded"},
+        {"severity": "info", "kind": "estimate_off", "session": 5, "exercise": null, "detail": "estimated 70.0 min, took 80.2 min with the lifter resting as recorded"},
+        {"severity": "info", "kind": "estimate_off", "session": 6, "exercise": null, "detail": "estimated 66.8 min, took 79.3 min with the lifter resting as recorded"},
+        {"severity": "info", "kind": "estimate_off", "session": 7, "exercise": null, "detail": "estimated 70.5 min, took 81.3 min with the lifter resting as recorded"},
+        {"severity": "info", "kind": "estimate_off", "session": 8, "exercise": null, "detail": "estimated 68.5 min, took 79.3 min with the lifter resting as recorded"},
+        {"severity": "info", "kind": "estimate_off", "session": 9, "exercise": null, "detail": "estimated 70.5 min, took 81.3 min with the lifter resting as recorded"},
+        {"severity": "info", "kind": "estimate_off", "session": 10, "exercise": null, "detail": "estimated 68.5 min, took 79.3 min with the lifter resting as recorded"},
         {"severity": "info", "kind": "estimate_off", "session": 11, "exercise": null, "detail": "estimated 70.5 min, took 81.3 min with the lifter resting as recorded"},
         {"severity": "info", "kind": "estimate_off", "session": 12, "exercise": null, "detail": "estimated 68.5 min, took 79.3 min with the lifter resting as recorded"},
         {"severity": "info", "kind": "estimate_off", "session": 13, "exercise": null, "detail": "estimated 70.5 min, took 81.3 min with the lifter resting as recorded"},
@@ -17066,7 +17066,7 @@
           "estimated_minutes": 52,
           "actual_minutes": 81.8,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -17235,7 +17235,7 @@
           "estimated_minutes": 47,
           "actual_minutes": 76.5,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -17382,10 +17382,10 @@
           "day": 4,
           "template": "A",
           "note": "",
-          "estimated_minutes": 66,
+          "estimated_minutes": 70,
           "actual_minutes": 80.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 360, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 2, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -17484,7 +17484,7 @@
                 "warmups": false,
                 "calibration": false,
                 "max": 30,
-                "estimated_seconds": 480,
+                "estimated_seconds": 720,
                 "reasons": [
                   {"kind": "WEIGHT_UP", "before": 20, "after": 22.5, "detail": "HIT; 3×12 last time, 3×8 now"},
                   {"kind": "MAX_UP", "before": 0, "after": 30, "detail": "from session 1"}
@@ -17511,10 +17511,10 @@
           "day": 7,
           "template": "B",
           "note": "",
-          "estimated_minutes": 65,
+          "estimated_minutes": 68,
           "actual_minutes": 79.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 360, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 2, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -17613,7 +17613,7 @@
                 "warmups": false,
                 "calibration": false,
                 "max": 8,
-                "estimated_seconds": 420,
+                "estimated_seconds": 600,
                 "reasons": [
                   {"kind": "REPS_UP", "before": 5, "after": 6, "detail": "HIT; 3×5 last time, 3×6 now"},
                   {"kind": "MAX_UP", "before": 0, "after": 8, "detail": "from session 2"}
@@ -17640,10 +17640,10 @@
           "day": 9,
           "template": "A",
           "note": "",
-          "estimated_minutes": 66,
+          "estimated_minutes": 70,
           "actual_minutes": 80.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 360, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 2, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -17742,7 +17742,7 @@
                 "warmups": false,
                 "calibration": false,
                 "max": 30.8,
-                "estimated_seconds": 480,
+                "estimated_seconds": 720,
                 "reasons": [
                   {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×8 last time, 3×9 now"},
                   {"kind": "MAX_UP", "before": 30, "after": 30.8, "detail": "from session 3"}
@@ -17769,10 +17769,10 @@
           "day": 11,
           "template": "B",
           "note": "",
-          "estimated_minutes": 63.8,
+          "estimated_minutes": 66.8,
           "actual_minutes": 79.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 360, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 215, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 2, "warmup_seconds": 215, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -17871,7 +17871,7 @@
                 "warmups": false,
                 "calibration": false,
                 "max": 9,
-                "estimated_seconds": 420,
+                "estimated_seconds": 600,
                 "reasons": [
                   {"kind": "REPS_UP", "before": 6, "after": 7, "detail": "HIT; 3×6 last time, 3×7 now"},
                   {"kind": "MAX_UP", "before": 8, "after": 9, "detail": "from session 4"}
@@ -17898,10 +17898,10 @@
           "day": 14,
           "template": "A",
           "note": "",
-          "estimated_minutes": 66.5,
+          "estimated_minutes": 70.5,
           "actual_minutes": 81.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 360, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 2, "warmup_seconds": 250, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -18000,7 +18000,7 @@
                 "warmups": false,
                 "calibration": false,
                 "max": 31.5,
-                "estimated_seconds": 480,
+                "estimated_seconds": 720,
                 "reasons": [
                   {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×9 last time, 3×10 now"},
                   {"kind": "MAX_UP", "before": 30.8, "after": 31.5, "detail": "from session 5"}
@@ -18027,10 +18027,10 @@
           "day": 16,
           "template": "B",
           "note": "",
-          "estimated_minutes": 65.5,
+          "estimated_minutes": 68.5,
           "actual_minutes": 79.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 360, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 2, "warmup_seconds": 250, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -18129,7 +18129,7 @@
                 "warmups": false,
                 "calibration": false,
                 "max": 10,
-                "estimated_seconds": 420,
+                "estimated_seconds": 600,
                 "reasons": [
                   {"kind": "REPS_UP", "before": 7, "after": 8, "detail": "HIT; 3×7 last time, 3×8 now"},
                   {"kind": "MAX_UP", "before": 9, "after": 10, "detail": "from session 6"}
@@ -18156,10 +18156,10 @@
           "day": 18,
           "template": "A",
           "note": "",
-          "estimated_minutes": 66.5,
+          "estimated_minutes": 70.5,
           "actual_minutes": 81.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 360, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 2, "warmup_seconds": 250, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -18258,7 +18258,7 @@
                 "warmups": false,
                 "calibration": false,
                 "max": 32.3,
-                "estimated_seconds": 480,
+                "estimated_seconds": 720,
                 "reasons": [
                   {"kind": "REPS_UP", "before": 22.5, "after": 22.5, "detail": "HIT; 3×10 last time, 3×11 now"},
                   {"kind": "MAX_UP", "before": 31.5, "after": 32.3, "detail": "from session 7"}
@@ -18285,10 +18285,10 @@
           "day": 21,
           "template": "B",
           "note": "",
-          "estimated_minutes": 65.5,
+          "estimated_minutes": 68.5,
           "actual_minutes": 79.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 360, "rest_standard": 240, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 2, "warmup_seconds": 250, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -18387,7 +18387,7 @@
                 "warmups": false,
                 "calibration": false,
                 "max": 11,
-                "estimated_seconds": 420,
+                "estimated_seconds": 600,
                 "reasons": [
                   {"kind": "REPS_UP", "before": 8, "after": 9, "detail": "HIT; 3×8 last time, 3×9 now"},
                   {"kind": "MAX_UP", "before": 10, "after": 11, "detail": "from session 8"}
@@ -18417,7 +18417,7 @@
           "estimated_minutes": 70.5,
           "actual_minutes": 81.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 360, "rest_standard": 240, "rest_bodyweight": 180, "warmup_seconds": 250, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 2, "warmup_seconds": 250, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -18546,7 +18546,7 @@
           "estimated_minutes": 68.5,
           "actual_minutes": 79.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 360, "rest_standard": 240, "rest_bodyweight": 180, "warmup_seconds": 250, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 2, "warmup_seconds": 250, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -18675,7 +18675,7 @@
           "estimated_minutes": 70.5,
           "actual_minutes": 81.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 360, "rest_standard": 240, "rest_bodyweight": 180, "warmup_seconds": 250, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 2, "warmup_seconds": 250, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -18804,7 +18804,7 @@
           "estimated_minutes": 68.5,
           "actual_minutes": 79.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 360, "rest_standard": 240, "rest_bodyweight": 180, "warmup_seconds": 250, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 2, "warmup_seconds": 250, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -18935,13 +18935,13 @@
       "strength": 50,
       "rest_factor": 1,
       "lifts": [
-        {"exercise": "SQUAT", "name": "Squat", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 180},
-        {"exercise": "BARBELL_ROW", "name": "Barbell Row", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 145},
-        {"exercise": "BENCH_PRESS", "name": "Bench Press", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 130},
-        {"exercise": "LATERAL_RAISE", "name": "Lateral Raise", "class": "standard", "rep_low": 8, "rep_high": 12, "bodyweight": false, "starting_weight": null},
-        {"exercise": "OVERHEAD_PRESS", "name": "OHP", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 105},
-        {"exercise": "DEADLIFT", "name": "Deadlift", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 215},
-        {"exercise": "PULL_UP", "name": "Pull Up", "class": "bodyweight", "rep_low": 5, "rep_high": 15, "bodyweight": true, "starting_weight": null}
+        {"exercise": "SQUAT", "name": "Squat", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 180},
+        {"exercise": "BARBELL_ROW", "name": "Barbell Row", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 145},
+        {"exercise": "BENCH_PRESS", "name": "Bench Press", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 130},
+        {"exercise": "LATERAL_RAISE", "name": "Lateral Raise", "rest_seconds": 120, "rep_low": 8, "rep_high": 12, "bodyweight": false, "starting_weight": null},
+        {"exercise": "OVERHEAD_PRESS", "name": "OHP", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 105},
+        {"exercise": "DEADLIFT", "name": "Deadlift", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 215},
+        {"exercise": "PULL_UP", "name": "Pull Up", "rest_seconds": 90, "rep_low": 5, "rep_high": 15, "bodyweight": true, "starting_weight": null}
       ],
       "flags": [
         {"severity": "info", "kind": "estimate_off", "session": 3, "exercise": null, "detail": "estimated 48.0 min, took 55.3 min with the lifter resting as recorded"},
@@ -18957,7 +18957,7 @@
           "estimated_minutes": 52,
           "actual_minutes": 48,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -19116,7 +19116,7 @@
           "estimated_minutes": 47,
           "actual_minutes": 48.8,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -19258,7 +19258,7 @@
           "estimated_minutes": 48,
           "actual_minutes": 55.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -19387,7 +19387,7 @@
           "estimated_minutes": 47,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -19518,13 +19518,13 @@
       "strength": 50,
       "rest_factor": 1,
       "lifts": [
-        {"exercise": "SQUAT", "name": "Squat", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 82.5},
-        {"exercise": "BARBELL_ROW", "name": "Barbell Row", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 65},
-        {"exercise": "BENCH_PRESS", "name": "Bench Press", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 60},
-        {"exercise": "LATERAL_RAISE", "name": "Lateral Raise", "class": "standard", "rep_low": 8, "rep_high": 12, "bodyweight": false, "starting_weight": null},
-        {"exercise": "OVERHEAD_PRESS", "name": "OHP", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 47.5},
-        {"exercise": "DEADLIFT", "name": "Deadlift", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 97.5},
-        {"exercise": "PULL_UP", "name": "Pull Up", "class": "bodyweight", "rep_low": 5, "rep_high": 15, "bodyweight": true, "starting_weight": null}
+        {"exercise": "SQUAT", "name": "Squat", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 82.5},
+        {"exercise": "BARBELL_ROW", "name": "Barbell Row", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 65},
+        {"exercise": "BENCH_PRESS", "name": "Bench Press", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 60},
+        {"exercise": "LATERAL_RAISE", "name": "Lateral Raise", "rest_seconds": 120, "rep_low": 8, "rep_high": 12, "bodyweight": false, "starting_weight": null},
+        {"exercise": "OVERHEAD_PRESS", "name": "OHP", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 47.5},
+        {"exercise": "DEADLIFT", "name": "Deadlift", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 97.5},
+        {"exercise": "PULL_UP", "name": "Pull Up", "rest_seconds": 90, "rep_low": 5, "rep_high": 15, "bodyweight": true, "starting_weight": null}
       ],
       "flags": [
         {"severity": "info", "kind": "estimate_off", "session": 3, "exercise": null, "detail": "estimated 48.0 min, took 56.5 min with the lifter resting as recorded"}
@@ -19539,7 +19539,7 @@
           "estimated_minutes": 52,
           "actual_minutes": 48.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -19690,7 +19690,7 @@
           "estimated_minutes": 47,
           "actual_minutes": 46,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -19828,7 +19828,7 @@
           "estimated_minutes": 48,
           "actual_minutes": 56.5,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -19959,13 +19959,13 @@
       "strength": 50,
       "rest_factor": 1,
       "lifts": [
-        {"exercise": "SQUAT", "name": "Squat", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 180},
-        {"exercise": "BARBELL_ROW", "name": "Barbell Row", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 145},
-        {"exercise": "BENCH_PRESS", "name": "Bench Press", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 130},
-        {"exercise": "LATERAL_RAISE", "name": "Lateral Raise", "class": "standard", "rep_low": 8, "rep_high": 12, "bodyweight": false, "starting_weight": null},
-        {"exercise": "OVERHEAD_PRESS", "name": "OHP", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 105},
-        {"exercise": "DEADLIFT", "name": "Deadlift", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 215},
-        {"exercise": "PULL_UP", "name": "Pull Up", "class": "bodyweight", "rep_low": 5, "rep_high": 15, "bodyweight": true, "starting_weight": null}
+        {"exercise": "SQUAT", "name": "Squat", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 180},
+        {"exercise": "BARBELL_ROW", "name": "Barbell Row", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 145},
+        {"exercise": "BENCH_PRESS", "name": "Bench Press", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 130},
+        {"exercise": "LATERAL_RAISE", "name": "Lateral Raise", "rest_seconds": 120, "rep_low": 8, "rep_high": 12, "bodyweight": false, "starting_weight": null},
+        {"exercise": "OVERHEAD_PRESS", "name": "OHP", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 105},
+        {"exercise": "DEADLIFT", "name": "Deadlift", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 215},
+        {"exercise": "PULL_UP", "name": "Pull Up", "rest_seconds": 90, "rep_low": 5, "rep_high": 15, "bodyweight": true, "starting_weight": null}
       ],
       "flags": [
         {"severity": "info", "kind": "estimate_off", "session": 3, "exercise": null, "detail": "estimated 48.0 min, took 56.5 min with the lifter resting as recorded"},
@@ -19981,7 +19981,7 @@
           "estimated_minutes": 52,
           "actual_minutes": 49,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -20136,7 +20136,7 @@
           "estimated_minutes": 47,
           "actual_minutes": 50.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -20279,7 +20279,7 @@
           "estimated_minutes": 48,
           "actual_minutes": 56.5,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -20408,7 +20408,7 @@
           "estimated_minutes": 47,
           "actual_minutes": 54.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -20539,13 +20539,13 @@
       "strength": 35,
       "rest_factor": 1,
       "lifts": [
-        {"exercise": "SQUAT", "name": "Squat", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 62.5},
-        {"exercise": "BARBELL_ROW", "name": "Barbell Row", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 52.5},
-        {"exercise": "BENCH_PRESS", "name": "Bench Press", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 45},
-        {"exercise": "LATERAL_RAISE", "name": "Lateral Raise", "class": "standard", "rep_low": 8, "rep_high": 12, "bodyweight": false, "starting_weight": null},
-        {"exercise": "OVERHEAD_PRESS", "name": "OHP", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 40},
-        {"exercise": "DEADLIFT", "name": "Deadlift", "class": "heavy", "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 75},
-        {"exercise": "PULL_UP", "name": "Pull Up", "class": "bodyweight", "rep_low": 5, "rep_high": 15, "bodyweight": true, "starting_weight": null}
+        {"exercise": "SQUAT", "name": "Squat", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 62.5},
+        {"exercise": "BARBELL_ROW", "name": "Barbell Row", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 52.5},
+        {"exercise": "BENCH_PRESS", "name": "Bench Press", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 45},
+        {"exercise": "LATERAL_RAISE", "name": "Lateral Raise", "rest_seconds": 120, "rep_low": 8, "rep_high": 12, "bodyweight": false, "starting_weight": null},
+        {"exercise": "OVERHEAD_PRESS", "name": "OHP", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 40},
+        {"exercise": "DEADLIFT", "name": "Deadlift", "rest_seconds": 180, "rep_low": 5, "rep_high": 8, "bodyweight": false, "starting_weight": 75},
+        {"exercise": "PULL_UP", "name": "Pull Up", "rest_seconds": 90, "rep_low": 5, "rep_high": 15, "bodyweight": true, "starting_weight": null}
       ],
       "flags": [
         {"severity": "info", "kind": "estimate_off", "session": 3, "exercise": null, "detail": "estimated 48.0 min, took 54.2 min with the lifter resting as recorded"},
@@ -20573,7 +20573,7 @@
           "estimated_minutes": 52,
           "actual_minutes": 55.8,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -20742,7 +20742,7 @@
           "estimated_minutes": 47,
           "actual_minutes": 50.8,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -20890,7 +20890,7 @@
           "estimated_minutes": 48,
           "actual_minutes": 54.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -21019,7 +21019,7 @@
           "estimated_minutes": 47,
           "actual_minutes": 53.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 120},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 120},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -21148,7 +21148,7 @@
           "estimated_minutes": 45,
           "actual_minutes": 54.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 240, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 240, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -21277,7 +21277,7 @@
           "estimated_minutes": 42.8,
           "actual_minutes": 53.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 215, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 215, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -21406,7 +21406,7 @@
           "estimated_minutes": 45.5,
           "actual_minutes": 54.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -21535,7 +21535,7 @@
           "estimated_minutes": 42.8,
           "actual_minutes": 53.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 215, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 215, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -21664,7 +21664,7 @@
           "estimated_minutes": 45.5,
           "actual_minutes": 54.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -21793,7 +21793,7 @@
           "estimated_minutes": 42.8,
           "actual_minutes": 53.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 215, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 215, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -21922,7 +21922,7 @@
           "estimated_minutes": 45.5,
           "actual_minutes": 55.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -22051,7 +22051,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 53.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -22180,7 +22180,7 @@
           "estimated_minutes": 45.5,
           "actual_minutes": 55.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -22309,7 +22309,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 53.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -22438,7 +22438,7 @@
           "estimated_minutes": 45.5,
           "actual_minutes": 55.3,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",
@@ -22567,7 +22567,7 @@
           "estimated_minutes": 44.5,
           "actual_minutes": 53.2,
           "sets": [3, 3, 3, 3],
-          "costs": {"set_seconds": 40, "rest_heavy": 180, "rest_standard": 120, "rest_bodyweight": 90, "warmup_seconds": 250, "between_seconds": 60},
+          "costs": {"set_seconds": 40, "rest_factor": 1, "warmup_seconds": 250, "between_seconds": 60},
           "lifts": [
             {
               "exercise": "SQUAT",

@@ -2,9 +2,14 @@
 //! sends over MCP (see `docs/plans/mcp-edits.md`). An edit names a path,
 //! the validator's path syntax, with exercises and workouts by key and id:
 //!
-//! - `{ "set": "classes.heavy.rest_seconds", "value": 150 }`
+//! - `{ "set": "exercises[squat].settings.rest_seconds", "value": 150 }`
+//! - `{ "unset": "workouts[upper_a].lifts.squat" }`
 //! - `{ "remove": "workouts[b]" }`
 //! - `{ "move": "workouts[upper_b]", "before": "workouts[lower_a]" }`
+//!
+//! `set` makes the objects on the way that aren't there yet (a lift's
+//! first setting in a workout); `unset` takes a setting back to the level
+//! under it, and drops what it leaves empty.
 //!
 //! The edits apply in order to a copy of the program; one that can't apply
 //! stops them all and says which. The result is a whole document, checked
@@ -172,7 +177,6 @@ fn with_defaults(list_name: Option<&str>, mut value: Value) -> Value {
                 .trim()
                 .to_string();
             map.entry("short_name").or_insert(Value::String(short));
-            map.entry("progression").or_insert(Value::Null);
             map.entry("description")
                 .or_insert_with(|| Value::String(String::new()));
         }
@@ -181,13 +185,30 @@ fn with_defaults(list_name: Option<&str>, mut value: Value) -> Value {
     value
 }
 
+/// The value at `segs`, making each object on the way that isn't there.
+fn walk_making<'a>(mut at: &'a mut Value, segs: &[Seg]) -> Result<&'a mut Value, String> {
+    for (i, seg) in segs.iter().enumerate() {
+        at = match (seg, at) {
+            (Seg::Field(f), Value::Object(map)) => map
+                .entry(f.clone())
+                .or_insert_with(|| Value::Object(Default::default())),
+            (seg, at) => walk(at, std::slice::from_ref(seg))
+                .map_err(|e| format!("{}{}", describe(&segs[..i]), e))?,
+        };
+        if at.is_null() {
+            *at = Value::Object(Default::default());
+        }
+    }
+    Ok(at)
+}
+
 fn set(doc: &mut Value, segs: &[Seg], value: Value) -> Result<(), String> {
     let (last, parent_segs) = segs.split_last().expect("a path has a segment");
     let list_name = match parent_segs.last() {
         Some(Seg::Field(f)) => Some(f.as_str()),
         _ => None,
     };
-    let parent = walk(doc, parent_segs)?;
+    let parent = walk_making(doc, parent_segs)?;
     let here = describe(segs);
     match (last, parent) {
         (Seg::Field(f), Value::Object(map)) => {
@@ -283,6 +304,26 @@ fn remove(doc: &mut Value, segs: &[Seg], builtin: &BTreeSet<String>) -> Result<(
     Ok(())
 }
 
+/// A field taken out, if it's there, and each object it leaves empty on
+/// the way back up (a lift's settings in a workout with nothing left in
+/// them).
+fn unset(doc: &mut Value, segs: &[Seg]) -> Result<(), String> {
+    let here = describe(segs);
+    let Some((Seg::Field(field), parent_segs)) = segs.split_last() else {
+        return Err(format!(
+            "{here}: unset names a field; remove takes an item out of a list"
+        ));
+    };
+    let Ok(Value::Object(map)) = walk(doc, parent_segs) else {
+        return Ok(());
+    };
+    map.remove(field);
+    if map.is_empty() && matches!(parent_segs.last(), Some(Seg::Field(_))) {
+        unset(doc, parent_segs)?;
+    }
+    Ok(())
+}
+
 fn moved(doc: &mut Value, segs: &[Seg], before: Option<&[Seg]>) -> Result<(), String> {
     let here = describe(segs);
     let (Some(Seg::Named(n)), parent_segs) = (segs.last(), &segs[..segs.len() - 1]) else {
@@ -335,18 +376,18 @@ fn apply_one(
     let Value::Object(e) = edit else {
         return Err((
             String::new(),
-            "an edit is an object: set, remove or move".into(),
+            "an edit is an object: set, unset, remove or move".into(),
         ));
     };
     let path_of = |key: &str| e.get(key).and_then(Value::as_str);
-    let ops: Vec<&str> = ["set", "remove", "move"]
+    let ops: Vec<&str> = ["set", "unset", "remove", "move"]
         .into_iter()
         .filter(|k| e.contains_key(*k))
         .collect();
     let [op] = ops[..] else {
         return Err((
             String::new(),
-            "an edit has exactly one of set, remove or move".into(),
+            "an edit has exactly one of set, unset, remove or move".into(),
         ));
     };
     let path =
@@ -355,6 +396,7 @@ fn apply_one(
     let segs = parse_path(path).map_err(fail)?;
     let allowed: &[&str] = match op {
         "set" => &["set", "value"],
+        "unset" => &["unset"],
         "remove" => &["remove"],
         _ => &["move", "before"],
     };
@@ -369,6 +411,7 @@ fn apply_one(
                 .ok_or_else(|| fail("set needs a value".into()))?;
             set(doc, &segs, value).map_err(fail)
         }
+        "unset" => unset(doc, &segs).map_err(fail),
         "remove" => remove(doc, &segs, builtin).map_err(fail),
         _ => {
             let before = match e.get("before") {
@@ -484,7 +527,7 @@ pub fn complete(mut doc: Value) -> Value {
     doc
 }
 
-/// One part of a program by path (`classes`, `workouts[upper_a]`).
+/// One part of a program by path (`defaults`, `workouts[upper_a]`).
 pub fn part(program: &Program, path: &str) -> Result<Value, String> {
     let mut doc =
         crate::with_defaults(|| serde_json::to_value(program)).expect("a program serialises");
@@ -494,9 +537,10 @@ pub fn part(program: &Program, path: &str) -> Result<Value, String> {
 
 /// The edits that suggest `from`'s workout `workout_id` to someone whose
 /// program is `to`: the workout as `new_id` (in the rotation, its groups
-/// with it), and whatever of `from`'s it needs that `to` lacks: each of its
-/// exercises `to` doesn't know, and their own progression and scheme. What
-/// `to` already has is never touched. None when `from` has no such workout.
+/// and lifts' own settings with it), and whatever of `from`'s it needs that
+/// `to` lacks: each of its exercises `to` doesn't know, and the schemes
+/// they name. What `to` already has is never touched. None when `from` has
+/// no such workout.
 pub fn workout_suggestion(
     from: &Program,
     to: &Program,
@@ -505,30 +549,25 @@ pub fn workout_suggestion(
 ) -> Option<Vec<Value>> {
     let workout = from.workout(workout_id)?;
     let mut edits = Vec::new();
-    for key in &workout.exercises {
-        if to.knows(key) {
-            continue;
+    let new: Vec<&ExerciseDef> = workout
+        .exercises
+        .iter()
+        .filter(|key| !to.knows(key))
+        .filter_map(|key| from.exercise(key))
+        .collect();
+    let schemes: BTreeSet<&str> = new
+        .iter()
+        .map(|def| &def.settings)
+        .chain(workout.lifts.values())
+        .filter_map(|s| s.scheme.as_deref())
+        .collect();
+    for name in schemes {
+        if let (false, Some(scheme)) = (to.schemes.contains_key(name), from.schemes.get(name)) {
+            edits.push(serde_json::json!({ "set": format!("schemes.{name}"), "value": scheme }));
         }
-        let Some(def) = from.exercise(key) else {
-            continue;
-        };
-        if let Some(name) = &def.progression {
-            if let (false, Some(rule)) = (
-                to.progressions.contains_key(name),
-                from.progressions.get(name),
-            ) {
-                edits.push(
-                    serde_json::json!({ "set": format!("progressions.{name}"), "value": rule }),
-                );
-            }
-        }
-        if let Some(name) = &def.scheme {
-            if let (false, Some(scheme)) = (to.schemes.contains_key(name), from.schemes.get(name)) {
-                edits
-                    .push(serde_json::json!({ "set": format!("schemes.{name}"), "value": scheme }));
-            }
-        }
-        edits.push(serde_json::json!({ "set": format!("exercises[{key}]"), "value": def }));
+    }
+    for def in new {
+        edits.push(serde_json::json!({ "set": format!("exercises[{}]", def.key), "value": def }));
     }
     // Its name, unless they have a workout called that: then the first of
     // "Push 2", "Push 3"… they don't (each workout's name is its own).
@@ -553,6 +592,7 @@ pub fn workout_suggestion(
             "rotation": true,
             "notes": workout.notes,
             "groups": workout.groups,
+            "lifts": workout.lifts,
         }
     }));
     Some(edits)

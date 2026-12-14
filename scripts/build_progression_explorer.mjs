@@ -406,10 +406,10 @@ td.won { font-weight: 700; }
       return '<tr' + (flagged ? ' class="flagged"' : '') + '><td class="num">' + s.n + '</td><td class="mono date">' + esc(s.date) +
         '</td><td>' + s.template + '</td><td class="num">' + s.estimated_minutes +
         '</td><td class="num">' + s.actual_minutes + '</td><td class="nowrap">' + esc(names(s)) + '</td><td class="mono note nowrap">' +
-        'set ' + s.costs.set_seconds + 's · rest ' + s.costs.rest_heavy + '/' + s.costs.rest_standard + '/' + s.costs.rest_bodyweight +
+        'set ' + s.costs.set_seconds + 's · rest ×' + s.costs.rest_factor +
         's · warmups ' + s.costs.warmup_seconds + 's · move ' + s.costs.between_seconds + 's</td><td class="note">' + esc(s.note) + '</td></tr>';
     }).join('');
-    return '<div class="panel"><h3>Workouts</h3><p class="note">The plan\\'s estimate and the clock, in minutes; the sets each lift was given; the timings the estimate used (heavy/standard/bodyweight rest).</p><div class="scroll"><table><thead><tr><th class="num">#</th><th>Date</th><th>Tpl</th><th class="num">Est.</th><th class="num">Took</th><th>Sets</th><th>Timings</th><th>Note</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+    return '<div class="panel"><h3>Workouts</h3><p class="note">The plan\\'s estimate and the clock, in minutes; the sets each lift was given; the timings the estimate used (rest × how long the lifter rests against what is asked).</p><div class="scroll"><table><thead><tr><th class="num">#</th><th>Date</th><th>Tpl</th><th class="num">Est.</th><th class="num">Took</th><th>Sets</th><th>Timings</th><th>Note</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
   }
 
   function previewTable(sc) {
@@ -468,7 +468,7 @@ td.won { font-weight: 700; }
     var panel = el('div', { class: 'panel' });
     var range = lift.rep_low + '–' + lift.rep_high + ' reps';
     var start = lift.starting_weight != null ? ' · slider start ' + lift.starting_weight + ' ' + unit : '';
-    panel.innerHTML = '<div class="lift-head"><h3>' + esc(lift.name) + '</h3><div class="meta"><span>' + esc(lift.class) + ' · ' + range + start + '</span></div></div>';
+    panel.innerHTML = '<div class="lift-head"><h3>' + esc(lift.name) + '</h3><div class="meta"><span>' + range + ' · rest ' + lift.rest_seconds + 's' + start + '</span></div></div>';
     var c = chart(sc, lift);
     if (c) {
       var wrap = el('div', { class: 'scroll' });

@@ -527,22 +527,19 @@ class ChangeSubject extends $pb.ProtobufEnum {
       ChangeSubject._(2, _omitEnumNames ? '' : 'CHANGE_SUBJECT_EXERCISE');
   static const ChangeSubject CHANGE_SUBJECT_SCHEME =
       ChangeSubject._(3, _omitEnumNames ? '' : 'CHANGE_SUBJECT_SCHEME');
-  static const ChangeSubject CHANGE_SUBJECT_PROGRESSION =
-      ChangeSubject._(4, _omitEnumNames ? '' : 'CHANGE_SUBJECT_PROGRESSION');
-  static const ChangeSubject CHANGE_SUBJECT_CLASS =
-      ChangeSubject._(5, _omitEnumNames ? '' : 'CHANGE_SUBJECT_CLASS');
+  static const ChangeSubject CHANGE_SUBJECT_PHASE =
+      ChangeSubject._(6, _omitEnumNames ? '' : 'CHANGE_SUBJECT_PHASE');
 
   static const $core.List<ChangeSubject> values = <ChangeSubject>[
     CHANGE_SUBJECT_UNSPECIFIED,
     CHANGE_SUBJECT_WORKOUT,
     CHANGE_SUBJECT_EXERCISE,
     CHANGE_SUBJECT_SCHEME,
-    CHANGE_SUBJECT_PROGRESSION,
-    CHANGE_SUBJECT_CLASS,
+    CHANGE_SUBJECT_PHASE,
   ];
 
   static final $core.List<ChangeSubject?> _byValue =
-      $pb.ProtobufEnum.$_initByValueList(values, 5);
+      $pb.ProtobufEnum.$_initByValueList(values, 6);
   static ChangeSubject? valueOf($core.int value) =>
       value < 0 || value >= _byValue.length ? null : _byValue[value];
 

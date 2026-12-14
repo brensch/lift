@@ -118,8 +118,8 @@ CREATE TABLE IF NOT EXISTS exercises (
     short_name TEXT NOT NULL,
     equipment TEXT NOT NULL,
     muscles TEXT NOT NULL,
-    class TEXT NOT NULL,
-    progression TEXT NOT NULL,
+    -- Its usual settings, as the program writes them (JSON).
+    settings TEXT NOT NULL,
     description TEXT NOT NULL DEFAULT ''
 );
 "#;
@@ -336,8 +336,8 @@ pub fn account_export_statements(user_id: &str, account: &Account) -> Vec<Statem
             .collect();
         out.push(statement(
             "INSERT INTO exercises (key, user_id, position, name, short_name, equipment,
-             muscles, class, progression, description)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+             muscles, settings, description)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             vec![
                 e.key.as_str().into(),
                 user_id.into(),
@@ -346,8 +346,9 @@ pub fn account_export_statements(user_id: &str, account: &Account) -> Vec<Statem
                 e.short_name.as_str().into(),
                 text(serde_json::to_value(e.equipment).unwrap_or_default()).into(),
                 muscles.join(",").into(),
-                e.class.as_str().into(),
-                program.progression_name(&e.key).into(),
+                serde_json::to_string(&e.settings)
+                    .expect("settings serialise")
+                    .into(),
                 e.description.as_str().into(),
             ],
         ));

@@ -137,27 +137,26 @@ plans:
     # of five, 10 lb a time. Taking the plan (setup, or making it the
     # rotation) sets these lifts to these rules.
     rules:
-      progressions:
-        stronglifts_5x5:
-          kind: linear
+      lifts:
+        squat: &five_by_five
           sets: 5
           reps: 5
-          increment_lb: 0
-          deload_after_fails: 3
-          deload_factor: 0.9
-        stronglifts_deadlift:
-          kind: linear
+          progression:
+            kind: linear
+            increment_lb: 0
+            deload_after_fails: 3
+            deload_factor: 0.9
+        bench_press: *five_by_five
+        barbell_row: *five_by_five
+        overhead_press: *five_by_five
+        deadlift:
           sets: 1
           reps: 5
-          increment_lb: 10
-          deload_after_fails: 3
-          deload_factor: 0.9
-      lifts:
-        squat: stronglifts_5x5
-        bench_press: stronglifts_5x5
-        barbell_row: stronglifts_5x5
-        overhead_press: stronglifts_5x5
-        deadlift: stronglifts_deadlift
+          progression:
+            kind: linear
+            increment_lb: 10
+            deload_after_fails: 3
+            deload_factor: 0.9
   - id: upper_lower
     name: Upper / Lower
     blurb: Top half one day, bottom half the next.

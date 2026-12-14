@@ -183,7 +183,6 @@ const ExerciseDraft$json = {
       '6': '.workout.v1.Measure',
       '10': 'measure'
     },
-    {'1': 'class_name', '3': 6, '4': 1, '5': 9, '10': 'className'},
     {
       '1': 'weights',
       '3': 7,
@@ -194,7 +193,12 @@ const ExerciseDraft$json = {
     },
     {'1': 'per_side', '3': 8, '4': 1, '5': 8, '10': 'perSide'},
     {'1': 'description', '3': 9, '4': 1, '5': 9, '10': 'description'},
+    {'1': 'like', '3': 10, '4': 1, '5': 9, '10': 'like'},
   ],
+  '9': [
+    {'1': 6, '2': 7},
+  ],
+  '10': ['class_name'],
 };
 
 /// Descriptor for `ExerciseDraft`. Decode as a `google.protobuf.DescriptorProto`.
@@ -202,9 +206,10 @@ final $typed_data.Uint8List exerciseDraftDescriptor = $convert.base64Decode(
     'Cg1FeGVyY2lzZURyYWZ0EhAKA2tleRgBIAEoCVIDa2V5EhIKBG5hbWUYAiABKAlSBG5hbWUSHQ'
     'oKc2hvcnRfbmFtZRgDIAEoCVIJc2hvcnROYW1lEjcKCWVxdWlwbWVudBgEIAEoDjIZLndvcmtv'
     'dXQudjEuRXF1aXBtZW50S2luZFIJZXF1aXBtZW50Ei0KB21lYXN1cmUYBSABKA4yEy53b3Jrb3'
-    'V0LnYxLk1lYXN1cmVSB21lYXN1cmUSHQoKY2xhc3NfbmFtZRgGIAEoCVIJY2xhc3NOYW1lEjIK'
-    'B3dlaWdodHMYByADKAsyGC53b3Jrb3V0LnYxLk11c2NsZVdlaWdodFIHd2VpZ2h0cxIZCghwZX'
-    'Jfc2lkZRgIIAEoCFIHcGVyU2lkZRIgCgtkZXNjcmlwdGlvbhgJIAEoCVILZGVzY3JpcHRpb24=');
+    'V0LnYxLk1lYXN1cmVSB21lYXN1cmUSMgoHd2VpZ2h0cxgHIAMoCzIYLndvcmtvdXQudjEuTXVz'
+    'Y2xlV2VpZ2h0Ugd3ZWlnaHRzEhkKCHBlcl9zaWRlGAggASgIUgdwZXJTaWRlEiAKC2Rlc2NyaX'
+    'B0aW9uGAkgASgJUgtkZXNjcmlwdGlvbhISCgRsaWtlGAogASgJUgRsaWtlSgQIBhAHUgpjbGFz'
+    'c19uYW1l');
 
 @$core.Deprecated('Use importFileRequestDescriptor instead')
 const ImportFileRequest$json = {

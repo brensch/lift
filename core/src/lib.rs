@@ -46,6 +46,7 @@ pub mod history;
 pub mod ids;
 pub mod import;
 pub mod onboarding;
+pub mod phase;
 pub mod plan;
 pub mod program;
 pub mod progress;

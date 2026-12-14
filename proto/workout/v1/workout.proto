@@ -328,6 +328,8 @@ message OnMiss {
 // What one lift is given in a workout: everything its sets are laid out
 // from.
 message ExerciseDecision {
+  reserved 15;
+  reserved "progression";
   string exercise = 14;
   int32 sets = 2;
   int32 reps = 3;
@@ -349,10 +351,8 @@ message ExerciseDecision {
   // warmups, and the move to it from the lift before.
   int32 estimated_seconds = 12;
   repeated PlanReason reasons = 13;
-  // The progression it was planned by: its name in the program and its
-  // kind (`estimated_max`, `linear`, `double`, `fixed`, `cycle`,
-  // `formula`).
-  string progression = 15;
+  // The progression it was planned by: `estimated_max`, `linear`,
+  // `double`, `fixed`, `cycle`, `formula` or `percent_of_max`.
   string progression_kind = 16;
   // The sets one by one, when the program's scheme isn't straight sets or
   // the lift is in a group. Empty: `sets` identical sets of `reps` at
@@ -365,6 +365,11 @@ message ExerciseDecision {
   string group = 21;
   // The scheme's name in the program, for reading the plan back.
   string scheme = 22;
+  // The phase it was planned in ("" outside phases) and that phase's
+  // scale (1 outside phases; a deload's 0.6). A session planned below 1
+  // moves neither the max nor the lift's progression.
+  string phase_id = 23;
+  float scale = 24;
 }
 
 enum WeightChangeCause {
@@ -908,6 +913,37 @@ message GetHomeResponse {
   // The suggestion and those after it, each as if the one before were
   // done when it was due: Home's week marks the days they fall on.
   repeated UpcomingWorkout upcoming = 20;
+  // Where the programme's phases are; unset without phases (or before
+  // they're started).
+  PhaseStatus phase = 21;
+}
+
+// The phase running and where in it.
+message PhaseStatus {
+  // "" for the programme's own deload (one with no phase that deloads).
+  string phase_id = 1;
+  string name = 2;
+  // 1 in its first week, of `weeks`.
+  int32 week = 3;
+  int32 weeks = 4;
+  // Every planned weight times this: a deload's 0.6, else 1.
+  float scale = 5;
+  // A "deload now", not the phases in their order.
+  bool detour = 6;
+  string next_name = 7;
+}
+
+// Run the programme's phases from `phase_id` now, or (deload) run a deload
+// now and come back to where they were.
+message StartPhaseRequest {
+  string phase_id = 1;
+  bool deload = 2;
+  // The phone's, east of UTC: the weeks are counted in it. Unset (an
+  // assistant): the last phases' offset.
+  optional int32 utc_offset_seconds = 3;
+}
+message StartPhaseResponse {
+  PhaseStatus phase = 1;
 }
 
 message UpcomingWorkout {
@@ -1018,6 +1054,8 @@ message TemplatePlan {
 // not.
 message GetTemplatePlanRequest {
   repeated string exercises = 3;
+  // The template being edited ("" for a new one): how it does its lifts.
+  string template_id = 4;
 }
 message GetTemplatePlanResponse {
   // template_id empty.
@@ -1055,7 +1093,7 @@ message SetOverrideRequest {
   string exercise = 5;
   float weight = 2; // lb
   int32 reps = 3;
-  // None: the lift's rule's, else the program's `sets.per_lift`.
+  // None: the lift's settings'.
   optional int32 sets = 4;
 }
 message SetOverrideResponse {
@@ -1382,8 +1420,9 @@ enum ChangeSubject {
   CHANGE_SUBJECT_WORKOUT = 1;
   CHANGE_SUBJECT_EXERCISE = 2;
   CHANGE_SUBJECT_SCHEME = 3;
-  CHANGE_SUBJECT_PROGRESSION = 4;
-  CHANGE_SUBJECT_CLASS = 5;
+  reserved 4, 5;
+  reserved "CHANGE_SUBJECT_PROGRESSION", "CHANGE_SUBJECT_CLASS";
+  CHANGE_SUBJECT_PHASE = 6;
 }
 
 message SuggestedChange {
@@ -1438,9 +1477,10 @@ message WorkoutChange {
 
 // A progression as numbers, for the app to say in a sentence.
 message RuleSummary {
-  // estimated_max, fixed, linear, double, cycle or formula.
+  // estimated_max, fixed, linear, double, cycle, formula or
+  // percent_of_max.
   string kind = 1;
-  int32 sets = 2; // 0: the program's sets.per_lift
+  int32 sets = 2;
   int32 reps = 3;
   int32 rep_low = 4;
   int32 rep_high = 5;
@@ -1454,6 +1494,9 @@ message RuleSummary {
   string note = 12;
   // The scheme that lays out its sets; "straight" for identical sets.
   string scheme = 13;
+  // percent_of_max's share of the max.
+  float fraction = 14;
+  int32 rest_seconds = 15;
 }
 
 message LiftRuleChange {
@@ -1517,6 +1560,10 @@ message SetProgramRequest {
   // Set by the host, not the caller: "app" on the phone, "mcp:<client>"
   // from an assistant.
   string author = 3;
+  // The phone's, east of UTC: a programme that gains phases starts them
+  // now, counting weeks in it. Unset (an assistant): the last phases'
+  // offset.
+  optional int32 utc_offset_seconds = 4;
 }
 message SetProgramResponse {
   repeated ProgramProblem problems = 1;
@@ -1595,13 +1642,13 @@ message SimulateProgramResponse {
 
 // An exercise as every screen shows it, from the program.
 message ExerciseInfo {
+  reserved 7, 8;
+  reserved "class_name", "progression";
   string key = 1;
   string name = 2;
   string short_name = 3;
   EquipmentKind equipment = 4;
   string description = 6;
-  string class_name = 7;
-  string progression = 8;
   // What one working set counts for each muscle it trains, most first.
   repeated MuscleWeight weights = 9;
   Measure measure = 10;
@@ -1644,16 +1691,6 @@ message MuscleInfo {
   bool own_recovery = 10;
 }
 
-// The classes a lift can be in: how its reps, rest and warmups go.
-message ClassInfo {
-  string name = 1;
-  int32 rep_low = 2;
-  int32 rep_high = 3;
-  int32 rest_seconds = 4;
-  bool warmups = 5;
-  string progression = 6;
-}
-
 // Bar and plates in one unit's own scale, heaviest plate first.
 message PlateProfile {
   float bar = 1;
@@ -1668,7 +1705,8 @@ message ListExercisesResponse {
   PlateProfile kg = 3;
   // In Home's order.
   repeated MuscleInfo muscles = 4;
-  repeated ClassInfo classes = 5;
+  reserved 5;
+  reserved "classes";
 }
 
 // --- Service Definition ---

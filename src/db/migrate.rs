@@ -1,8 +1,8 @@
 //! The database's shape, one version at a time. `PRAGMA user_version` is the
 //! version a database is at; [migrate] runs every step past it, in order,
 //! each in its own transaction, at startup. A new database is made at the
-//! latest version whole ([BASELINE]); a database from before 1.0's
-//! (version 13, 0.26) is refused: nothing older is running. A new step is a
+//! latest version whole ([BASELINE]); a database from before 1.x's last
+//! (version 20) is refused: nothing older is running. A new step is a
 //! new `if version < N` block at the end, and the same change made to
 //! [BASELINE]: never edit a step that has shipped.
 //!
@@ -16,10 +16,10 @@ use sha2::{Digest, Sha256};
 use sqlx::{Pool, Sqlite};
 
 /// The version [BASELINE] and the steps below bring a database to.
-const LATEST: i64 = 20;
+const LATEST: i64 = 21;
 
-/// The oldest version a step here starts from.
-const OLDEST: i64 = 13;
+/// The oldest version a step here starts from: 1.x's.
+const OLDEST: i64 = 20;
 
 pub(super) async fn migrate(pool: &Pool<Sqlite>) -> DbResult<()> {
     let version: i64 = sqlx::query_scalar("PRAGMA user_version")
@@ -38,62 +38,14 @@ pub(super) async fn migrate(pool: &Pool<Sqlite>) -> DbResult<()> {
     }
     if version < OLDEST {
         return Err(format!(
-            "this database is at version {version}: only {OLDEST} (0.26) or later moves to 1.0"
+            "this database is at version {version}: only {OLDEST} (1.x) or later moves to 2.0"
         )
         .into());
     }
-    if version < 14 {
+    if version < 21 {
         let mut tx = pool.begin().await?;
-        sqlx::raw_sql(V14).execute(&mut *tx).await?;
-        sqlx::query("PRAGMA user_version = 14")
-            .execute(&mut *tx)
-            .await?;
-        tx.commit().await?;
-    }
-    if version < 15 {
-        let mut tx = pool.begin().await?;
-        sqlx::raw_sql(V15).execute(&mut *tx).await?;
-        sqlx::query("PRAGMA user_version = 15")
-            .execute(&mut *tx)
-            .await?;
-        tx.commit().await?;
-    }
-    if version < 16 {
-        let mut tx = pool.begin().await?;
-        sqlx::raw_sql(V16).execute(&mut *tx).await?;
-        sqlx::query("PRAGMA user_version = 16")
-            .execute(&mut *tx)
-            .await?;
-        tx.commit().await?;
-    }
-    if version < 17 {
-        let mut tx = pool.begin().await?;
-        sqlx::raw_sql(V17).execute(&mut *tx).await?;
-        sqlx::query("PRAGMA user_version = 17")
-            .execute(&mut *tx)
-            .await?;
-        tx.commit().await?;
-    }
-    if version < 18 {
-        let mut tx = pool.begin().await?;
-        sqlx::raw_sql(V18).execute(&mut *tx).await?;
-        sqlx::query("PRAGMA user_version = 18")
-            .execute(&mut *tx)
-            .await?;
-        tx.commit().await?;
-    }
-    if version < 19 {
-        let mut tx = pool.begin().await?;
-        sqlx::raw_sql(V19).execute(&mut *tx).await?;
-        sqlx::query("PRAGMA user_version = 19")
-            .execute(&mut *tx)
-            .await?;
-        tx.commit().await?;
-    }
-    if version < 20 {
-        let mut tx = pool.begin().await?;
-        sqlx::raw_sql(V20).execute(&mut *tx).await?;
-        sqlx::query("PRAGMA user_version = 20")
+        sqlx::raw_sql(V21).execute(&mut *tx).await?;
+        sqlx::query("PRAGMA user_version = 21")
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
@@ -110,126 +62,10 @@ pub(super) fn token_hash(token: &str) -> String {
         .collect()
 }
 
-/// 1.0: who trained together is kept in ms, as accounts are; and every
-/// account's events are moved to 1.0's shapes (`schlift_core::rewrite`) by
-/// the ledger when it opens, once.
-const V14: &str = r#"
-ALTER TABLE session_members RENAME COLUMN joined_at TO joined_at_ms;
-ALTER TABLE session_members RENAME COLUMN left_at TO left_at_ms;
-ALTER TABLE session_members RENAME COLUMN ended_at TO ended_at_ms;
-UPDATE session_members SET
-    joined_at_ms = joined_at_ms * 1000,
-    left_at_ms = left_at_ms * 1000,
-    ended_at_ms = ended_at_ms * 1000;
-CREATE TABLE ledger_rewrites (
-    name TEXT PRIMARY KEY,
-    done_at INTEGER NOT NULL DEFAULT 0
-) WITHOUT ROWID;
-INSERT INTO ledger_rewrites (name) VALUES ('1.0');
-"#;
-
-/// Bug reports from the app.
-const V15: &str = r#"
--- What someone reported from the app's Report a bug page: their words and
--- the app's log of the minutes before. Sent on to the owner as it comes.
-CREATE TABLE bug_reports (
-    id INTEGER PRIMARY KEY,
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    title TEXT NOT NULL,
-    body TEXT NOT NULL,
-    logs TEXT NOT NULL,
-    -- From the app's headers: "1.0.0", "android".
-    app_version TEXT NOT NULL DEFAULT '',
-    platform TEXT NOT NULL DEFAULT '',
-    created_at_ms INTEGER NOT NULL
-);
-CREATE INDEX bug_reports_user ON bug_reports(user_id, created_at_ms);
-"#;
-
-/// 1.0.1: when each user's body weight was set, so a reading from Health
-/// only replaces one entered before it was measured. A weight set before
-/// this counts as set at 0: any reading from Health is newer.
-const V16: &str = r#"
-ALTER TABLE users ADD COLUMN body_weight_set_at_ms INTEGER NOT NULL DEFAULT 0;
-"#;
-
-/// Notifications pushed to phones: their tokens, and what each person is
-/// told of which friend.
-const V17: &str = r#"
--- The phones a person is sent notifications on: each one's token from its
--- platform's push service (`push`), and which service: 'apns', 'apns-sandbox'
--- (a development build) or 'fcm'. A token the service says is gone is dropped.
-CREATE TABLE push_tokens (
-    token TEXT PRIMARY KEY,
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    platform TEXT NOT NULL,
-    updated_at INTEGER NOT NULL
-);
-CREATE INDEX push_tokens_user ON push_tokens(user_id);
-
--- What a person is told of a friend: user_id hears when friend_id does
--- `kind` ('started': starts a workout). Off unless asked for.
-CREATE TABLE friend_alerts (
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    friend_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    kind TEXT NOT NULL,
-    created_at INTEGER NOT NULL,
-    PRIMARY KEY (user_id, friend_id, kind)
-);
-CREATE INDEX friend_alerts_friend ON friend_alerts(friend_id, kind);
-"#;
-
-/// Workouts sent on to the training apps a person connects (Strava,
-/// intervals.icu).
-const V18: &str = r#"
--- The training apps a person sends their workouts to (`connect`):
--- 'strava' (signed in with Strava; its tokens, refreshed as they run out)
--- or 'intervals' (intervals.icu: their athlete id and API key, in
--- access_token). Only workouts that end after connected_at_ms are sent.
-CREATE TABLE connections (
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    service TEXT NOT NULL,
-    athlete_id TEXT NOT NULL,
-    athlete_name TEXT NOT NULL DEFAULT '',
-    access_token TEXT NOT NULL,
-    refresh_token TEXT NOT NULL DEFAULT '',
-    expires_at INTEGER NOT NULL DEFAULT 0,
-    connected_at_ms INTEGER NOT NULL,
-    PRIMARY KEY (user_id, service)
-);
-
--- Each workout sent to each service: 'done' (remote_id is its activity
--- there) or 'failed' (error says why; tried again until attempts runs out).
-CREATE TABLE connection_uploads (
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    service TEXT NOT NULL,
-    workout_id TEXT NOT NULL,
-    state TEXT NOT NULL,
-    remote_id TEXT NOT NULL DEFAULT '',
-    error TEXT NOT NULL DEFAULT '',
-    attempts INTEGER NOT NULL DEFAULT 0,
-    updated_at_ms INTEGER NOT NULL,
-    PRIMARY KEY (user_id, service, workout_id)
-);
-"#;
-
-/// The connected apps gone: Strava wants a paid subscription for its API,
-/// and intervals.icu alone wasn't worth keeping. Their tokens go with them.
-const V19: &str = r#"
-DROP TABLE connection_uploads;
-DROP TABLE connections;
-"#;
-
-/// Friends someone removed from their list.
-const V20: &str = r#"
-CREATE TABLE removed_friends (
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    friend_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    -- When they were removed, unix ms: they come back once the two start
-    -- a session together after it.
-    removed_at_ms INTEGER NOT NULL,
-    PRIMARY KEY (user_id, friend_id)
-);
+/// 2.0: every account's events are moved to 2.0's shapes (programs of
+/// settings, `schlift_core::rewrite`) by the ledger when it opens, once.
+const V21: &str = r#"
+INSERT INTO ledger_rewrites (name) VALUES ('2.0');
 "#;
 
 /// A new database, at [LATEST].
@@ -560,62 +396,36 @@ mod tests {
         assert_eq!(version(&db.read_pool).await, super::LATEST);
     }
 
-    /// A database at 0.26's version (13) moves to the same schema a new
-    /// one has, its session times in ms, and its events marked to move.
+    /// A database at 1.x's version (20) has the baseline's schema, and its
+    /// events are marked to move to 2.0.
     #[tokio::test]
-    async fn a_database_from_0_26_moves_to_the_baseline() {
+    async fn a_database_from_1_x_moves_to_2_0() {
         let fresh = sqlx::SqlitePool::connect("sqlite::memory:").await.unwrap();
         sqlx::raw_sql(super::BASELINE)
             .execute(&fresh)
             .await
             .unwrap();
         let old = sqlx::SqlitePool::connect("sqlite::memory:").await.unwrap();
-        // The baseline as it was at 13: session times in seconds, no
-        // rewrites, no time on the body weight.
-        let at_13 = super::BASELINE
-            .replace(
-                ",\n    -- When body_weight_kg was set, unix ms: when it was sent, or for one\n    -- read from Health, when Health measured it. 0 = never.\n    body_weight_set_at_ms INTEGER NOT NULL DEFAULT 0",
-                "",
-            )
-            .replace("joined_at_ms", "joined_at")
-            .replace("left_at_ms", "left_at")
-            .replace("ended_at_ms", "ended_at");
-        let at_13 = &at_13[..at_13.find("CREATE TABLE ledger_rewrites").unwrap()];
-        sqlx::raw_sql(sqlx::AssertSqlSafe(at_13.to_string()))
+        sqlx::raw_sql(super::BASELINE).execute(&old).await.unwrap();
+        sqlx::raw_sql("PRAGMA user_version = 20;")
             .execute(&old)
             .await
             .unwrap();
-        sqlx::raw_sql(
-            "PRAGMA user_version = 13;
-             INSERT INTO users (id, username, invite_token, created_at, emoji, color_hex)
-                 VALUES ('u', 'u', 'i', 0, '', '');
-             INSERT INTO session_members (session_id, user_id, joined_at, left_at, ended_at)
-                 VALUES ('s', 'u', 1700000000, 1700000060, 1700000060);",
-        )
-        .execute(&old)
-        .await
-        .unwrap();
         super::migrate(&old).await.unwrap();
         assert_eq!(version(&old).await, super::LATEST);
         assert_eq!(schema(&old).await, schema(&fresh).await);
-        let (joined, left): (i64, i64) =
-            sqlx::query_as("SELECT joined_at_ms, left_at_ms FROM session_members")
-                .fetch_one(&old)
-                .await
-                .unwrap();
-        assert_eq!((joined, left), (1_700_000_000_000, 1_700_000_060_000));
         let pending: Vec<String> =
             sqlx::query_scalar("SELECT name FROM ledger_rewrites WHERE done_at = 0")
                 .fetch_all(&old)
                 .await
                 .unwrap();
-        assert_eq!(pending, ["1.0"]);
+        assert_eq!(pending, ["2.0"]);
     }
 
     #[tokio::test]
-    async fn a_database_from_before_0_26_is_refused() {
+    async fn a_database_from_before_1_x_is_refused() {
         let old = sqlx::SqlitePool::connect("sqlite::memory:").await.unwrap();
-        sqlx::query("PRAGMA user_version = 12")
+        sqlx::query("PRAGMA user_version = 19")
             .execute(&old)
             .await
             .unwrap();

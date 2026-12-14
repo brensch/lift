@@ -20,7 +20,7 @@
 //! fails the test: a planned weight below the last one with no miss, time
 //! off, override, lowered weight or extra sets behind it; a max that rises
 //! after a missed set or falls after every rep was hit; reps outside the
-//! class's range or sets outside 2–5 (an override's own excepted). A
+//! lift's range or sets outside 2–5 (an override's own excepted). A
 //! **warning** is the rules doing what they say with a result a lifter
 //! would find odd: the max held three sessions running although every rep
 //! was hit. **Info** is context: an estimate five minutes or more off the
@@ -64,13 +64,13 @@ fn starting_weight_lb(ex: &str, unit: AppWeightUnit) -> f32 {
     builtin().opener_lb(ex, unit)
 }
 
-/// A lift whose rule names no sets does exactly the program's per_lift.
+/// Every lift does the programme's sets.
 fn min_sets() -> i32 {
-    builtin().sets.per_lift
+    builtin().defaults.sets
 }
 
 fn max_sets() -> i32 {
-    builtin().sets.per_lift
+    builtin().defaults.sets
 }
 
 fn too_heavy_reps() -> i32 {
@@ -430,7 +430,7 @@ fn scenarios() -> Vec<Scenario> {
             id: "long_rests",
             title: "Learned timings: long rests",
             description: "Slider at 40%, every rep hit, but the lifter rests twice what \
-                          the app asks between working sets. Once ten rests of a class \
+                          the app asks between working sets. Once ten rests \
                           are on record, the plan uses the lifter's own and fits fewer \
                           sets into the hour.",
             unit: WeightUnit::Lb,
@@ -634,13 +634,6 @@ impl J {
 /// The lift as the snapshot names it: its key in capitals.
 fn name(ex: &str) -> String {
     ex.to_uppercase()
-}
-
-fn class_name(ex: &str) -> String {
-    builtin()
-        .exercise(ex)
-        .map(|e| e.class.clone())
-        .unwrap_or_default()
 }
 
 fn reason_kind(kind: i32) -> PlanReasonKind {
@@ -968,11 +961,11 @@ impl<'a> Runner<'a> {
             all.extend(B.iter().filter(|e| !A.contains(e)));
             all.into_iter()
                 .map(|ex| {
-                    let r = builtin().class_of(ex).clone();
+                    let r = builtin().resolve(ex, Default::default());
                     J::Obj(vec![
                         ("exercise", s(name(ex))),
                         ("name", s(exercise_display_name(ex))),
-                        ("class", s(class_name(ex))),
+                        ("rest_seconds", J::Int(r.rest_seconds as i64)),
                         ("rep_low", J::Int(r.rep_low as i64)),
                         ("rep_high", J::Int(r.rep_high as i64)),
                         ("bodyweight", J::Bool(is_bodyweight(ex))),
@@ -1262,9 +1255,7 @@ impl<'a> Runner<'a> {
                 "costs",
                 J::Obj(vec![
                     ("set_seconds", num(costs.set_seconds)),
-                    ("rest_heavy", num(costs.rest("heavy"))),
-                    ("rest_standard", num(costs.rest("standard"))),
-                    ("rest_bodyweight", num(costs.rest("bodyweight"))),
+                    ("rest_factor", num(costs.rest_factor)),
                     ("warmup_seconds", num(costs.warmup_seconds)),
                     ("between_seconds", num(costs.between_seconds)),
                 ]),
