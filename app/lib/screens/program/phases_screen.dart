@@ -76,6 +76,26 @@ class _PhasesScreenState extends State<PhasesScreen> {
     await _load();
   }
 
+  /// The phase at [from] put at [to], saved at once; put back when the
+  /// save is refused.
+  Future<void> _move(int from, int to) async {
+    final doc = _doc!;
+    final before = [...doc.phases];
+    final moved = doc.phases.removeAt(from);
+    doc.phases.insert(to, moved);
+    setState(() => _busy = true);
+    final ok = await saveDocument(context, doc.doc);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (!ok) {
+        doc.phases
+          ..clear()
+          ..addAll(before);
+      }
+    });
+  }
+
   Future<void> _deloadNow() async {
     setState(() => _busy = true);
     try {
@@ -129,12 +149,30 @@ class _PhasesScreenState extends State<PhasesScreen> {
                     ),
                   ),
                 FlatHeading(p.heading),
-                for (final ph in doc.phases)
-                  FlatRow(
-                    label: ph['name'] as String,
-                    subtitle: _phaseSub(ph),
-                    onTap: () => _open(ph['id'] as String),
-                  ),
+                // Dragged by the grip into the order they run in.
+                ReorderableListView(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  buildDefaultDragHandles: false,
+                  onReorderItem: _busy ? (_, _) {} : _move,
+                  children: [
+                    for (final (i, ph) in doc.phases.indexed)
+                      FlatRow(
+                        key: ValueKey(ph['id']),
+                        label: ph['name'] as String,
+                        subtitle: _phaseSub(ph),
+                        chevron: false,
+                        trailing: ReorderableDragStartListener(
+                          index: i,
+                          child: Icon(
+                            AppIcons.drag,
+                            color: context.tokens.muted,
+                          ),
+                        ),
+                        onTap: () => _open(ph['id'] as String),
+                      ),
+                  ],
+                ),
                 FlatRow(
                   icon: AppIcons.addCircle,
                   label: p.add,

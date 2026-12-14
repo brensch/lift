@@ -1682,6 +1682,7 @@ rules:
   usual_row_sub: What it does in every other workout
   # A lift's settings in a line: {sets}×{reps} with {rest} like 2:00.
   settings_line: "{sets}×{reps} · {rest} rest"
+  in_phase: "{phase} now · usually {usual}"
   # The programme's own deload, in Programme rules.
   deload_heading: Deload
   deload_weeks: Weeks it lasts
