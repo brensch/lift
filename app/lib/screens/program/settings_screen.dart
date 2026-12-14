@@ -73,7 +73,6 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   ProgramDoc? _doc;
-  final _tempo = TextEditingController();
   bool _busy = false;
 
   /// Bumped on every change, for an open editor sheet to show it.
@@ -104,7 +103,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   void dispose() {
-    _tempo.dispose();
     _changed.dispose();
     super.dispose();
   }
@@ -114,17 +112,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (mounted) setState(() => _show(doc));
   }
 
-  void _show(Json raw) {
-    final doc = ProgramDoc(raw);
-    _doc = doc;
-    if (_usual) {
-      _tempo.text = doc.exercise(_level.lift!)?['tempo'] as String? ?? '';
-    }
-  }
+  void _show(Json raw) => _doc = ProgramDoc(raw);
 
   Future<void> _save() async {
     final doc = _doc!;
-    if (_usual) doc.exercise(_level.lift!)!['tempo'] = _tempo.text.trim();
     setState(() => _busy = true);
     final ok = await saveDocument(context, doc.doc);
     if (!mounted) return;
@@ -251,18 +242,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final lift = _level.lift;
     return LevelHeader(
       _sub(doc),
-      tags: [
-        if (above.isNotEmpty)
-          GestureDetector(
-            onTap: lift == null
-                ? null
-                : () => showSettings(
-                    context,
-                    SettingsLevel.phase(above.last.phase!, lift: lift),
-                  ).then((_) => _load()),
-            child: Tag(_levelName(doc, above.last), strong: true),
-          ),
-      ],
+      phase: above.isEmpty ? null : _levelName(doc, above.last),
+      onPhase: above.isEmpty || lift == null
+          ? null
+          : () => showSettings(
+              context,
+              SettingsLevel.phase(above.last.phase!, lift: lift),
+            ).then((_) => _load()),
     );
   }
 
@@ -358,6 +344,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ];
   }
 
+  /// Each setting's name on its line, short enough for the column.
+  static final _short = {
+    'sets': copy.rules.lineSets,
+    'reps': copy.rules.lineReps,
+    'rest_seconds': copy.rules.lineRest,
+    'warmups': copy.rules.lineWarmups,
+    'progression': copy.rules.lineProgression,
+    'scheme': copy.rules.lineScheme,
+  };
+
   /// One setting on a line: what, its value (quiet when borrowed, with
   /// a tag for whose), and a strong tag for what a running phase makes it.
   /// Tapped, its editor.
@@ -373,20 +369,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final (inherited, from) = doc.from(field, below);
     final set = here != null;
     final over = _over(doc, field);
+    final borrowed = !set && !_level.isDefaults;
     return ProgramLine(
-      label: label,
+      label: _short[field] ?? label,
       value: show(set ? here : inherited),
-      quiet: !set && !_level.isDefaults,
-      tags: [
-        if (!set && !_level.isDefaults) Tag(_levelName(doc, from)),
-        if (over != null)
-          Tag(
-            copy.rules.phaseTag
-                .replaceAll('{phase}', _levelName(doc, over.$2))
-                .replaceAll('{value}', show(over.$1)),
-            strong: true,
-          ),
-      ],
+      quiet: borrowed,
+      detail: borrowed ? _levelName(doc, from) : null,
+      phaseColumn: _above(doc).isNotEmpty,
+      // Only what the phase makes different.
+      now: over == null || show(over.$1) == show(set ? here : inherited)
+          ? null
+          : show(over.$1),
       onTap: () => _edit(doc, field, label, inherited, from, show, controls),
     );
   }
@@ -650,22 +643,58 @@ class _SettingsScreenState extends State<SettingsScreen> {
   List<Widget> _other(BuildContext context, ProgramDoc doc) {
     final r = copy.rules;
     final ex = doc.exercise(_level.lift!)!;
+    final tempo = ex['tempo'] as String? ?? '';
+    final perSide = ex['per_side'] as bool? ?? false;
     return [
       FlatHeading(r.otherHeading),
-      FlatSection(
-        child: TextField(
-          controller: _tempo,
-          decoration: InputDecoration(
-            labelText: r.tempo,
-            border: const OutlineInputBorder(),
+      ProgramLine(
+        label: r.lineTempo,
+        value: tempo.isEmpty ? r.none : tempo,
+        quiet: tempo.isEmpty,
+        onTap: () => _editTempo(ex),
+      ),
+      ProgramLine(
+        label: r.linePerSide,
+        value: perSide ? r.on : r.off,
+        quiet: !perSide,
+        // Tapped, it flips: nothing opens.
+        trailing: const SizedBox.shrink(),
+        onTap: () => setState(() => ex['per_side'] = !perSide),
+      ),
+    ];
+  }
+
+  /// The tempo cue, typed in a sheet.
+  Future<void> _editTempo(Json ex) async {
+    final field = TextEditingController(text: ex['tempo'] as String? ?? '');
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheet) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FlatHeading(copy.rules.lineTempo),
+              FlatSection(
+                child: TextField(
+                  controller: field,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    hintText: copy.rules.tempo,
+                    border: const OutlineInputBorder(),
+                  ),
+                  onSubmitted: (_) => Navigator.pop(sheet),
+                ),
+              ),
+            ],
           ),
         ),
       ),
-      SwitchRow(
-        label: r.perSide,
-        value: ex['per_side'] as bool? ?? false,
-        onChanged: (v) => setState(() => ex['per_side'] = v),
-      ),
-    ];
+    );
+    setState(() => ex['tempo'] = field.text.trim());
+    field.dispose();
   }
 }

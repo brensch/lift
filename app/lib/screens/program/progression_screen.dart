@@ -3,8 +3,6 @@
 /// and how it moves, in plain words. Tap one to change it (its settings).
 library;
 
-import 'dart:convert';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -57,15 +55,12 @@ class _ProgressionScreenState extends State<ProgressionScreen> {
     await _load();
   }
 
-  /// Settings in a few words: `3×8–12 · Double +5 lb`.
-  static String _line(Json s, WeightUnit unit) =>
-      '${_shape(s)} · ${ruleShort(s['progression'] as Json, unit)}';
-
   /// Sets and reps: `3×8–12`.
   static String _shape(Json s) => '${s['sets']}×${repsText(s['reps'])}';
 
   /// One line of settings at [level]'s lift (none: every lift): its usual
-  /// settings, and a strong tag for what a running [phase] makes them.
+  /// sets and reps and how it moves, and in the phase's column what a
+  /// running [phase] makes them.
   Widget _row(
     ProgramDoc doc,
     String label,
@@ -82,17 +77,12 @@ class _ProgressionScreenState extends State<ProgressionScreen> {
         : doc.resolved(lift, phase: phase.phaseId);
     return ProgramLine(
       label: label,
-      labelWidth: 130,
-      value: _line(usual, unit),
-      tags: [
-        if (phase != null && jsonEncode(now) != jsonEncode(usual))
-          Tag(
-            copy.rules.phaseTag
-                .replaceAll('{phase}', phase.name)
-                .replaceAll('{value}', _shape(now)),
-            strong: true,
-          ),
-      ],
+      labelWidth: 140,
+      strongLabel: true,
+      value: _shape(usual),
+      detail: ruleShort(usual['progression'] as Json, unit),
+      phaseColumn: phase != null,
+      now: _shape(now) != _shape(usual) ? _shape(now) : null,
       onTap: () => _open(level),
     );
   }
@@ -116,10 +106,7 @@ class _ProgressionScreenState extends State<ProgressionScreen> {
               padding: EdgeInsets.zero,
               children: [
                 const LetAiDoIt(),
-                LevelHeader(
-                  r.levelSubUsual,
-                  tags: [if (phase != null) Tag(phase.name, strong: true)],
-                ),
+                LevelHeader(r.levelSubUsual, phase: phase?.name),
                 _row(
                   doc,
                   r.settingsDefaultsTitle,

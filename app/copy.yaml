@@ -1659,6 +1659,12 @@ rules:
   rest: Rest between sets
   warmups: Warmup sets first
   scheme_heading: Set layout
+  line_sets: Sets
+  line_reps: Reps
+  line_rest: Rest
+  line_warmups: Warmups
+  line_progression: Progression
+  line_scheme: Layout
   scheme_own: This lift's own layout
   scheme_edit: Edit the steps
   # The settings page, at any level. Placeholders.
@@ -1671,10 +1677,9 @@ rules:
   short_percent_of_max: "{pct} of max"
   short_fixed: "Fixed {weight}"
   short_cycle: "Cycle, {n} steps"
-  short_estimated_max: From your max
+  short_estimated_max: From max
   # Where a setting not set here comes from: {level} is "every lift", "its usual", or a phase's name.
   use_level: "Make it the same as {level} ({value})"
-  phase_tag: "{phase}: {value}"
   settings_line: "{sets}×{reps} · {rest} rest"
   level_defaults: every lift
   level_usual: usual
@@ -1688,8 +1693,10 @@ rules:
   deload_weeks: Weeks it lasts
   deload_scale: Weights at
   other_heading: Other
-  tempo: Tempo cue (e.g. 3-1-1)
-  per_side: Number is per side
+  tempo: e.g. 3-1-1
+  line_tempo: Tempo
+  line_per_side: Per side
+  none: None
   # Scheme step editor.
   steps_title: Set layout
   role: Kind of set
