@@ -271,6 +271,7 @@ async fn an_assistant_connects_and_sets_a_program() {
             "set_program",
             "edit_workout",
             "start_phase",
+            "set_by_hand",
             "list_exercises",
             "list_library",
             "get_program_part",
@@ -743,10 +744,9 @@ async fn an_assistant_starts_a_phase() {
         &mcp,
         "set_program",
         json!({ "note": "blocks", "edits": [
-            { "set": "phases", "value": [
-                { "id": "volume", "name": "Volume", "weeks": 4, "settings": { "reps": [10, 12] } },
-                { "id": "strength", "name": "Strength", "weeks": 3, "settings": { "reps": 3, "sets": 5 } }
-            ] }
+            // By name, as the guide says, on a program with none yet.
+            { "set": "phases[volume]", "value": { "name": "Volume", "weeks": 4, "settings": { "reps": [10, 12] } } },
+            { "set": "phases[strength]", "value": { "name": "Strength", "weeks": 3, "settings": { "reps": 3, "sets": 5 } } }
         ] }),
     )
     .await
@@ -759,6 +759,49 @@ async fn an_assistant_starts_a_phase() {
         .unwrap();
     assert_eq!(started["phase"]["deload_now"], true, "{started}");
     assert_eq!(started["phase"]["next"], "Volume", "{started}");
+}
+
+#[tokio::test]
+async fn an_assistant_sets_a_lift_by_hand_and_takes_it_back() {
+    let mcp = mcp().await;
+    let set = tool(
+        &mcp,
+        "set_by_hand",
+        json!({ "lift": "bench_press", "weight_lb": 185, "reps": 5, "sets": 4 }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(set["set_by_hand"], true, "{set}");
+    let profile = tool(&mcp, "get_profile", json!({})).await.unwrap();
+    let by_hand = &profile["set_by_hand"][0];
+    assert_eq!(
+        (
+            &by_hand["exercise"],
+            &by_hand["weight_lb"],
+            &by_hand["reps"],
+            &by_hand["sets"]
+        ),
+        (&json!("bench_press"), &json!(185.0), &json!(5), &json!(4)),
+        "{profile}"
+    );
+    let cleared = tool(
+        &mcp,
+        "set_by_hand",
+        json!({ "lift": "bench_press", "clear": true }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(cleared["set_by_hand"], false, "{cleared}");
+    let profile = tool(&mcp, "get_profile", json!({})).await.unwrap();
+    assert_eq!(profile["set_by_hand"], json!([]), "{profile}");
+    assert!(tool(
+        &mcp,
+        "set_by_hand",
+        json!({ "lift": "no_such_lift", "weight_lb": 1, "reps": 5 })
+    )
+    .await
+    .unwrap_err()
+    .contains("no_such_lift"));
 }
 
 #[tokio::test]
@@ -822,6 +865,24 @@ async fn an_assistant_suggests_to_a_friend_who_allows_it() {
     .await
     .unwrap_err()
     .contains("suggest_change"));
+    // A write that takes no person is refused one, never run on the
+    // caller's own account instead.
+    for (name, arguments) in [
+        ("start_phase", json!({ "person": "Sam", "deload": true })),
+        (
+            "sort_lift",
+            json!({ "person": "Sam", "lift": "x", "into": "squat" }),
+        ),
+        ("edit_workout", json!({ "person": "Sam", "changes": [] })),
+    ] {
+        let refused = tool(&mcp, name, arguments).await.unwrap_err();
+        assert!(refused.contains("no one else's"), "{name}: {refused}");
+    }
+    let mine = mcp.db.read_account("u1", Clone::clone).await.unwrap();
+    assert!(
+        mine.phase_start.is_none(),
+        "nothing started on the caller's"
+    );
 }
 
 #[test]

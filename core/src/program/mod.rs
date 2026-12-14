@@ -96,7 +96,7 @@ pub struct Program {
     pub defaults: Defaults,
     /// Stretches of training, in order and repeating, each changing
     /// settings while it runs. None: no phases.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, skip_serializing_if = "crate::is_default")]
     pub phases: Vec<Phase>,
     /// "Deload now" when no phase deloads.
     pub deload: Deload,
@@ -147,7 +147,7 @@ pub struct ExerciseDef {
     pub one_dumbbell: bool,
     /// What one working set counts for each muscle it trains, by the
     /// muscle's key: 1 is a whole set, 0.5 half of one.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[serde(default, skip_serializing_if = "crate::is_default")]
     pub weights: BTreeMap<String, f32>,
     /// Its usual settings, over the programme's `defaults`.
     #[serde(default, skip_serializing_if = "Settings::is_empty")]
@@ -176,7 +176,7 @@ pub struct ExerciseDef {
     /// What other apps' exports called it, learned when an import's lift
     /// was sorted into it or picked for one: the next import of any of
     /// these names is this lift.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, skip_serializing_if = "crate::is_default")]
     pub also_called: Vec<String>,
 }
 
@@ -329,7 +329,7 @@ pub struct WorkoutDef {
     pub groups: Vec<GroupDef>,
     /// Lifts this workout does its own way, by key: over their usual
     /// settings and the phase's.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[serde(default, skip_serializing_if = "crate::is_default")]
     pub lifts: BTreeMap<String, Settings>,
 }
 

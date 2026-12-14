@@ -335,6 +335,28 @@ mod edits {
         assert_eq!(errors(&check(&p)), Vec::<String>::new());
     }
 
+    /// A list a program has none of yet is still a list to add to by
+    /// name and to read: the first phase, a lift's first other name.
+    #[test]
+    fn the_first_item_of_an_empty_list_is_added_by_name() {
+        assert!(program().phases.is_empty());
+        let p = apply(json!([
+            {"set": "phases[volume]", "value": {"name": "Volume", "weeks": 4, "settings": {"reps": [8, 12]}}},
+            {"set": "phases[volume].lifts.squat.sets", "value": 5},
+            {"set": "exercises[squat].also_called[0]", "value": "Back Squat"}
+        ]))
+        .unwrap();
+        assert_eq!(p.phases[0].id, "volume");
+        assert_eq!(p.phases[0].lifts["squat"].sets, Some(5));
+        assert_eq!(p.exercise("squat").unwrap().also_called, ["Back Squat"]);
+        assert_eq!(errors(&check(&p)), Vec::<String>::new());
+        assert_eq!(edit::part(&program(), "phases").unwrap(), json!([]));
+        assert_eq!(
+            edit::part(&program(), "workouts[a].lifts").unwrap(),
+            json!({})
+        );
+    }
+
     #[test]
     fn remove_and_move() {
         let p = apply(json!([

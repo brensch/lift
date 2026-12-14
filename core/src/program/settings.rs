@@ -112,7 +112,7 @@ pub struct Phase {
     #[serde(default, skip_serializing_if = "Settings::is_empty")]
     pub settings: Settings,
     /// For named lifts, over `settings`.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[serde(default, skip_serializing_if = "crate::is_default")]
     pub lifts: BTreeMap<String, Settings>,
 }
 

@@ -16,8 +16,8 @@ use schlift_core::pb::{
     AnswerRungRequest, AppendWorkoutMutationsRequest, CompleteSetRequest,
     DeleteCompletedSetRequest, DiscardWorkoutRequest, EditCompletedSetRequest, EndWorkoutRequest,
     ExerciseDecision, GetProgramVersionRequest, GroupExercisesRequest, PlanReasonKind,
-    PlanSetsRequest, RemoveExerciseRequest, ReorderExercisesRequest, RepsLeft, SetPlan,
-    SetProgramRequest, SimulateProgramRequest, SimulatedEffort, SkipWarmupsRequest,
+    PlanSetsRequest, RemoveExerciseRequest, ReorderExercisesRequest, RepsLeft, SetOverrideRequest,
+    SetPlan, SetProgramRequest, SimulateProgramRequest, SimulatedEffort, SkipWarmupsRequest,
     SortExerciseRequest, StartPhaseRequest, StartSetRequest, UngroupExercisesRequest,
     ValidateProgramRequest, WorkoutMutation, WriteWorkoutNoteRequest,
 };
@@ -425,6 +425,19 @@ fn tools() -> Vec<Value> {
             "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": false },
         }),
         json!({
+            "name": "set_by_hand",
+            "title": "Set a lift's next numbers",
+            "description": "What the person can set on their phone as a lift's next numbers: a weight and reps (and sets, optional) the lift starts from. Its max is worked out from them and its progression goes on from there; sets given here win over the program's sets until cleared. `clear`: true takes back what was set by hand, so the lift plans from its sessions and the program again. get_profile's `set_by_hand` lists what is set; clear it before changing a lift's sets in the program if the change should show.",
+            "inputSchema": schema(json!({
+                "lift": { "type": "string", "description": "The exercise's key" },
+                "weight_lb": { "type": "number", "description": "The weight, in pounds (0 for bodyweight)" },
+                "reps": { "type": "integer", "description": "Reps, 1 to 100" },
+                "sets": { "type": "integer", "description": "Sets, 1 to 20; left out, the program's" },
+                "clear": { "type": "boolean", "description": "Take back what was set by hand instead" }
+            }), &["lift"]),
+            "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": true },
+        }),
+        json!({
             "name": "list_exercises",
             "title": "Find exercises",
             "description": "Exercises the program can use, built-in and its own: key, name, equipment, weights (what one working set counts for each muscle it trains, most first: 1 a whole set), whether built in, which workouts use it, and any settings, measure, per_side, one_dumbbell or tempo it sets (left out when it doesn't); and the program's muscles (key, name, whether tracked). Filter by muscle, equipment (one or several), a name fragment or keys.",
@@ -732,18 +745,16 @@ pub async fn call(
         .filter(|p| !p.is_empty());
     let whose = match person {
         Some(p) if FOR_A_PERSON.contains(&name) => resolve_person(mcp, user_id, p).await?.0,
-        Some(_) if name == "set_program" => {
-            return Err(Failure::Tool(
-                "set_program changes your person's own program; for someone else's, suggest_change"
-                    .into(),
-            ))
+        // suggest_change is for someone else by its nature; every other
+        // tool that takes no person acts on your person's own account
+        // only, so a person given to one is refused, never ignored.
+        Some(_) if name == "suggest_change" => user_id.to_string(),
+        Some(_) => {
+            return Err(Failure::Tool(format!(
+                "{name} acts on your person's own account, no one else's; for someone else's program, suggest_change"
+            )))
         }
-        Some(_) if name == "edit_workout" => {
-            return Err(Failure::Tool(
-                "edit_workout changes your person's own workout under way, no one else's".into(),
-            ))
-        }
-        _ => user_id.to_string(),
+        None => user_id.to_string(),
     };
     let whose = whose.as_str();
     // Drafts are this assistant's person's, for this account.
@@ -1116,6 +1127,56 @@ pub async fn call(
                 "id": p.phase_id, "name": p.name, "week": p.week, "weeks": p.weeks,
                 "scale": p.scale, "deload_now": p.detour, "next": p.next_name,
             })) })))
+        }
+        "set_by_hand" => {
+            let lift = arguments
+                .get("lift")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|l| !l.is_empty())
+                .ok_or_else(|| Failure::Tool("lift is an exercise's key".into()))?
+                .to_string();
+            let clear = arguments.get("clear").and_then(Value::as_bool) == Some(true);
+            let (weight, reps, sets) = if clear {
+                (0.0, 0, None)
+            } else {
+                let weight = arguments
+                    .get("weight_lb")
+                    .and_then(Value::as_f64)
+                    .ok_or_else(|| Failure::Tool("weight_lb is required, or clear".into()))?;
+                let reps = arguments
+                    .get("reps")
+                    .and_then(Value::as_i64)
+                    .filter(|r| (1..=100).contains(r))
+                    .ok_or_else(|| Failure::Tool("reps is 1 to 100, or clear".into()))?;
+                let sets = match arguments.get("sets").and_then(Value::as_i64) {
+                    Some(n) if (1..=20).contains(&n) => Some(n as i32),
+                    Some(_) => return Err(Failure::Tool("sets is 1 to 20".into())),
+                    None => None,
+                };
+                (weight as f32, reps as i32, sets)
+            };
+            let mut account = mcp.db.read_account(user_id, Clone::clone).await?;
+            let mut call = Call::new(&mut account, now, uuid::Uuid::new_v4().to_string());
+            let set = call
+                .set_override(SetOverrideRequest {
+                    exercise: lift.clone(),
+                    weight,
+                    reps,
+                    sets,
+                })
+                .map_err(|e| Failure::Tool(format!("{lift}: {e}")))?;
+            let events = std::mem::take(&mut call.events);
+            mcp.db.push_events(user_id, events).await?;
+            tracing::info!(%user_id, client = client_name, "an assistant set a lift by hand");
+            let next = set
+                .plan
+                .as_ref()
+                .and_then(|p| p.decision.as_ref())
+                .map(plan);
+            Ok(text(
+                &json!({ "lift": lift, "set_by_hand": !clear, "next": next }),
+            ))
         }
         "sort_lift" => {
             let get = |k: &str| {
