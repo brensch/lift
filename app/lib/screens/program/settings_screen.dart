@@ -627,35 +627,13 @@ class _SettingsScreenState extends State<SettingsScreen>
 
   /// The tempo cue, typed in a sheet.
   Future<void> _editTempo(Json ex) async {
-    final field = TextEditingController(text: ex['tempo'] as String? ?? '');
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheet) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom),
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SheetTop(title: copy.rules.lineTempo),
-              FlatSection(
-                child: TextField(
-                  controller: field,
-                  autofocus: true,
-                  decoration: InputDecoration(
-                    hintText: copy.rules.tempo,
-                    border: const OutlineInputBorder(),
-                  ),
-                  onSubmitted: (_) => Navigator.pop(sheet),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    final tempo = await askText(
+      context,
+      title: copy.rules.lineTempo,
+      initial: ex['tempo'] as String? ?? '',
+      hint: copy.rules.tempo,
     );
-    setState(() => ex['tempo'] = field.text.trim());
-    field.dispose();
+    if (!mounted) return;
+    setState(() => ex['tempo'] = tempo.trim());
   }
 }

@@ -605,3 +605,82 @@ class SheetTop extends StatelessWidget {
     );
   }
 }
+
+/// A line of text typed in a sheet, opening on [initial]: what it holds
+/// when the sheet closes, however it closes.
+Future<String> askText(
+  BuildContext context, {
+  required String title,
+  required String initial,
+  String? hint,
+}) async {
+  var text = initial;
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (sheet) => _TextSheet(
+      title: title,
+      initial: initial,
+      hint: hint,
+      onChanged: (t) => text = t,
+    ),
+  );
+  return text;
+}
+
+/// [askText]'s sheet. It owns the field's controller, so the field keeps
+/// it while the sheet slides away.
+class _TextSheet extends StatefulWidget {
+  final String title;
+  final String initial;
+  final String? hint;
+  final ValueChanged<String> onChanged;
+
+  const _TextSheet({
+    required this.title,
+    required this.initial,
+    required this.hint,
+    required this.onChanged,
+  });
+
+  @override
+  State<_TextSheet> createState() => _TextSheetState();
+}
+
+class _TextSheetState extends State<_TextSheet> {
+  late final _field = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SheetTop(title: widget.title),
+            FlatSection(
+              child: TextField(
+                controller: _field,
+                autofocus: true,
+                decoration: InputDecoration(
+                  hintText: widget.hint,
+                  border: const OutlineInputBorder(),
+                ),
+                onChanged: widget.onChanged,
+                onSubmitted: (_) => Navigator.pop(context),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

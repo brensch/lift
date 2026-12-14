@@ -272,35 +272,12 @@ class _ConfigurationScreenState extends State<ConfigurationScreen> {
   }
 
   Future<void> _rename(Json phase) async {
-    final field = TextEditingController(text: phase['name'] as String);
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheet) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom),
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SheetTop(title: copy.phases.name),
-              FlatSection(
-                child: TextField(
-                  controller: field,
-                  autofocus: true,
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
-                  ),
-                  onSubmitted: (_) => Navigator.pop(sheet),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    final name = field.text.trim();
-    field.dispose();
+    final name = (await askText(
+      context,
+      title: copy.phases.name,
+      initial: phase['name'] as String,
+    )).trim();
+    if (!mounted) return;
     if (name.isEmpty || name == phase['name']) return;
     setState(() => phase['name'] = name);
     await _store();
