@@ -1,9 +1,10 @@
 //! The program: every rule that decides what a lift is given, as one JSON
 //! document the account holds (`docs/plans/programs-as-config.md`).
 //!
-//! The exercises (what each one is, how it loads, what it trains), the
-//! workouts (the templates, and which are the rotation), the classes, the
-//! progressions (how a lift moves from session to session) and every number
+//! The exercises (what each one is, how it loads, what it trains, and its
+//! usual settings), the workouts (the templates, which are the rotation,
+//! and how each does its lifts), the phases (stretches of weeks that change
+//! settings while they run), the settings every lift starts from, and every number
 //! the planner reads — the estimate, time off, the costs of a workout's parts, the
 //! warmup ladder, the calibration ramp, weekly volume, recovery, the
 //! rotation check, the equipment's steps and plates — are read from here.
@@ -17,7 +18,6 @@
 //! [GUIDE] (`programs/GUIDE.md`) describes the document for whoever writes
 //! one; [validate] checks a draft and names the path of each problem.
 
-use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::fmt;
 use std::ops::Deref;
@@ -31,14 +31,17 @@ use crate::weight_units::AppWeightUnit;
 pub mod edit;
 pub mod formula;
 mod loading;
+mod settings;
 mod validate;
+
+pub use settings::{Context, Defaults, Deload, Phase, Reps, Resolved, Settings};
 
 pub use validate::{
     check, name_key, names_doubled, same_name, valid_key, validate, validate_for_account, Problem,
 };
 
 /// The schema every program names.
-pub const SCHEMA: &str = "schlift.program/v1";
+pub const SCHEMA: &str = "schlift.program/v2";
 
 /// The built-in program, as JSON.
 pub const DEFAULT_JSON: &str = include_str!("../../programs/default.json");
@@ -89,18 +92,23 @@ pub struct Program {
     /// for; a day not named is a rest day.
     #[serde(default, skip_serializing_if = "crate::is_default")]
     pub schedule: BTreeMap<Weekday, String>,
-    /// By name; every exercise is in one.
-    pub classes: BTreeMap<String, Class>,
-    /// By name; a class or an exercise names the one it follows.
-    pub progressions: BTreeMap<String, Progression>,
-    /// By name; a class or an exercise names the one its sets are laid out
-    /// by. `straight` needn't be written.
+    /// The settings every lift starts from (`settings`).
+    pub defaults: Defaults,
+    /// Stretches of training, in order and repeating, each changing
+    /// settings while it runs. None: no phases.
+    #[serde(default, skip_serializing_if = "crate::is_default")]
+    pub phases: Vec<Phase>,
+    /// "Deload now" when no phase deloads.
+    pub deload: Deload,
+    /// By name; settings name the one a lift's sets are laid out by.
+    /// `straight` needn't be written.
     #[serde(default, skip_serializing_if = "crate::is_default")]
     pub schemes: BTreeMap<String, Scheme>,
     pub estimate: Estimate,
     /// The max cut for time away. The largest `days` reached applies.
     pub time_off: Vec<TimeOff>,
-    pub sets: Sets,
+    /// Hand-set numbers that name no sets are held for this many.
+    pub override_sets: i32,
     pub costs: CostDefaults,
     pub warmups: Warmups,
     pub calibration: Calibration,
@@ -139,22 +147,17 @@ pub struct ExerciseDef {
     pub one_dumbbell: bool,
     /// What one working set counts for each muscle it trains, by the
     /// muscle's key: 1 is a whole set, 0.5 half of one.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[serde(default, skip_serializing_if = "crate::is_default")]
     pub weights: BTreeMap<String, f32>,
-    pub class: String,
-    /// This lift's own progression, over its class's.
-    pub progression: Option<String>,
+    /// Its usual settings, over the programme's `defaults`.
+    #[serde(default, skip_serializing_if = "Settings::is_empty")]
+    pub settings: Settings,
     /// A plain description, for a lift the app has no picture of.
     pub description: String,
     /// How to do it well, in a few short cues: the lift's info sheet. Empty
     /// for a built-in lift means the app's own words for it ([`form`]).
     #[serde(default, skip_serializing_if = "crate::is_default")]
     pub form: String,
-    /// This lift's own values for numbers of the rule it follows (see
-    /// [`tune`]): one rule for several lifts that differ in a number, like
-    /// a bigger step for legs. None in a program from before it existed.
-    #[serde(default, skip_serializing_if = "crate::is_default")]
-    pub params: BTreeMap<String, f64>,
     /// What its number counts: reps, or seconds (a plank), or metres (a
     /// carry). Reps in a program from before it existed.
     #[serde(default, skip_serializing_if = "crate::is_default")]
@@ -165,9 +168,6 @@ pub struct ExerciseDef {
     /// A cue shown with its sets ("3-1-1"), or "".
     #[serde(default, skip_serializing_if = "crate::is_default")]
     pub tempo: String,
-    /// Its own scheme, over its class's.
-    #[serde(default, skip_serializing_if = "crate::is_default")]
-    pub scheme: Option<String>,
     /// Made by an import for an exercise none of the lifts was, and not yet
     /// looked at: the person, or their assistant, says whether it is one of
     /// the other lifts or a lift of its own (`Call::sort_exercise`).
@@ -176,7 +176,7 @@ pub struct ExerciseDef {
     /// What other apps' exports called it, learned when an import's lift
     /// was sorted into it or picked for one: the next import of any of
     /// these names is this lift.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[serde(default, skip_serializing_if = "crate::is_default")]
     pub also_called: Vec<String>,
 }
 
@@ -226,7 +226,7 @@ pub struct Step {
     /// Reps left in the tank to aim for: the set asks after it.
     #[serde(default, skip_serializing_if = "crate::is_default")]
     pub rir: Option<i32>,
-    /// After each set; none: the class's rest (a drop's: none).
+    /// After each set; none: the lift's rest (a drop's: none).
     #[serde(default, skip_serializing_if = "crate::is_default")]
     pub rest_seconds: Option<i32>,
     /// EMOM: the next set starts this long after this one started.
@@ -291,7 +291,7 @@ impl Role {
 
 /// A step's count: a number, or the word `rest`.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
-#[serde(untagged)]
+#[serde(untagged, expecting = "a count of sets, like 3, or the word \"rest\"")]
 pub enum StepCount {
     Sets(i32),
     Word(String),
@@ -323,29 +323,18 @@ pub struct WorkoutDef {
     /// In the rotation the suggestion picks from; otherwise a reserve.
     pub rotation: bool,
     pub notes: String,
-    /// Unused: a workout is the library entry of its name. Still read
-    /// and written (empty) so apps before 1.5, which need it, read new
-    /// workouts; dropped by a rewrite once MIN_APP_VERSION is 1.5.
-    #[serde(default)]
-    pub from_library: String,
     /// Lifts whose sets alternate (supersets, circuits). None in a program
     /// from before it existed.
     #[serde(default, skip_serializing_if = "crate::is_default")]
     pub groups: Vec<GroupDef>,
+    /// Lifts this workout does its own way, by key: over their usual
+    /// settings and the phase's.
+    #[serde(default, skip_serializing_if = "crate::is_default")]
+    pub lifts: BTreeMap<String, Settings>,
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
-pub struct Class {
-    pub rep_low: i32,
-    pub rep_high: i32,
-    pub rest_seconds: i32,
-    pub warmups: bool,
-    pub progression: String,
-    /// The name of its lifts' scheme; `straight` in a program from before
-    /// schemes.
-    #[serde(default = "straight", skip_serializing_if = "is_straight")]
-    pub scheme: String,
-}
+/// The scheme every lift had before schemes: the rule's sets, identical.
+pub const STRAIGHT: &str = "straight";
 
 fn one_step() -> i32 {
     1
@@ -355,48 +344,29 @@ fn is_one_step(value: &i32) -> bool {
     crate::skips(*value == one_step())
 }
 
-/// The scheme every lift had before schemes: the rule's sets, identical.
-pub const STRAIGHT: &str = "straight";
-
-fn straight() -> String {
-    STRAIGHT.to_string()
-}
-
-fn is_straight(value: &String) -> bool {
-    crate::skips(*value == straight())
-}
-
-/// How a lift moves from one session to the next. See the guide.
+/// How a lift moves from one session to the next. Its sets and reps are
+/// the lift's settings; see the guide.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Progression {
-    /// The walk: an estimated max from every session, the class's rep
-    /// range, `sets.per_lift` sets.
+    /// The walk: an estimated max from every session, the settings' rep
+    /// range.
     EstimatedMax,
-    /// The same sets, reps and weight every time.
-    Fixed {
-        sets: i32,
-        reps: i32,
-        weight_lb: f32,
-    },
-    /// The same reps; heavier by `increment_lb` (0: the equipment's step)
-    /// after a session with every rep hit; after `deload_after_fails`
-    /// sessions in a row with a rep missed (0: never), `deload_factor` of
-    /// the weight.
+    /// The same weight every time, at the low end of the reps.
+    Fixed { weight_lb: f32 },
+    /// The low end of the reps; heavier by `increment_lb` (0: the
+    /// equipment's step) after a session with every rep hit; after
+    /// `deload_after_fails` sessions in a row with a rep missed (0: never),
+    /// `deload_factor` of the weight.
     Linear {
-        sets: Option<i32>,
-        reps: i32,
         increment_lb: f32,
         deload_after_fails: i32,
         deload_factor: f32,
     },
-    /// Reps climb by one a session (every rep hit) from `rep_low` to
-    /// `rep_high`; past the top, heavier by `increment_lb` (0: the
-    /// equipment's step) and back to `rep_low`.
+    /// Reps climb by `rep_step` a session (every rep hit) through the
+    /// range; past the top, heavier by `increment_lb` (0: the equipment's
+    /// step) and back to the bottom.
     Double {
-        sets: Option<i32>,
-        rep_low: i32,
-        rep_high: i32,
         increment_lb: f32,
         /// How many reps (or seconds, or metres) a session climbs by.
         #[serde(default = "one_step", skip_serializing_if = "is_one_step")]
@@ -407,6 +377,9 @@ pub enum Progression {
     Cycle { steps: Vec<CycleStep> },
     /// The program's own expressions.
     Formula(Formula),
+    /// The settings' sets × reps at this fraction of the estimated max:
+    /// it follows the max and moves it only on more than it asked.
+    PercentOfMax { fraction: f32 },
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -422,109 +395,15 @@ pub struct Formula {
     /// Names the other expressions can use, in any order (no cycles).
     #[serde(rename = "let")]
     pub lets: BTreeMap<String, String>,
-    /// None: `sets.per_lift`.
+    /// None: the settings' sets.
     pub sets: Option<String>,
     pub reps: String,
     /// Pounds; snapped to what loads.
     pub weight: String,
-    /// None: the class's rest.
+    /// None: the settings' rest.
     pub rest_seconds: Option<String>,
     /// Shown beside the plan.
     pub note: String,
-}
-
-/// The numbers of a rule a lift's `params` may set: a formula's `let`
-/// names, or these fields of the other kinds that have them. The ones
-/// that count are whole numbers.
-const TUNABLE: [&str; 9] = [
-    "sets",
-    "rep_step",
-    "reps",
-    "rep_low",
-    "rep_high",
-    "deload_after_fails",
-    "increment_lb",
-    "deload_factor",
-    "weight_lb",
-];
-const WHOLE: [&str; 6] = [
-    "sets",
-    "reps",
-    "rep_low",
-    "rep_high",
-    "deload_after_fails",
-    "rep_step",
-];
-
-/// `rule` with a lift's own values for its numbers: for a formula, each
-/// name replaces the `let` of that name; for fixed, linear and double, the
-/// field. An error names the param and why it doesn't fit.
-pub fn tune(
-    rule: &Progression,
-    params: &BTreeMap<String, f64>,
-) -> Result<Progression, (String, String)> {
-    for (name, value) in params {
-        if !value.is_finite() {
-            return Err((name.clone(), "a number".into()));
-        }
-    }
-    match rule {
-        Progression::EstimatedMax | Progression::Cycle { .. } => match params.keys().next() {
-            Some(name) => Err((
-                name.clone(),
-                format!("a {} rule has no numbers a lift can set", rule.kind()),
-            )),
-            None => Ok(rule.clone()),
-        },
-        Progression::Formula(f) => {
-            let mut f = f.clone();
-            for (name, value) in params {
-                let Some(expr) = f.lets.get_mut(name) else {
-                    let lets: Vec<&str> = f.lets.keys().map(String::as_str).collect();
-                    return Err((
-                        name.clone(),
-                        format!("the formula has no `let` named {name:?} (it has {lets:?})"),
-                    ));
-                };
-                *expr = if value.fract() == 0.0 && value.abs() < 1e15 {
-                    format!("{}", *value as i64)
-                } else {
-                    format!("{value}")
-                };
-            }
-            Ok(Progression::Formula(f))
-        }
-        _ => {
-            let mut doc = serde_json::to_value(rule).expect("a rule serialises");
-            let fields = doc.as_object_mut().expect("a rule is an object");
-            for (name, value) in params {
-                if !TUNABLE.contains(&name.as_str()) || !fields.contains_key(name) {
-                    let has: Vec<&str> = fields
-                        .keys()
-                        .filter(|k| TUNABLE.contains(&k.as_str()))
-                        .map(String::as_str)
-                        .collect();
-                    return Err((
-                        name.clone(),
-                        format!("a {} rule has no {name:?} (it has {has:?})", rule.kind()),
-                    ));
-                }
-                let number = if WHOLE.contains(&name.as_str()) {
-                    if value.fract() != 0.0 {
-                        return Err((name.clone(), "a whole number".into()));
-                    }
-                    serde_json::Value::from(*value as i64)
-                } else {
-                    serde_json::Value::from(*value)
-                };
-                fields.insert(name.clone(), number);
-            }
-            serde_json::from_value(doc).map_err(|e| {
-                let name = params.keys().next().cloned().unwrap_or_default();
-                (name, e.to_string())
-            })
-        }
-    }
 }
 
 impl Progression {
@@ -536,6 +415,7 @@ impl Progression {
             Progression::Double { .. } => "double",
             Progression::Cycle { .. } => "cycle",
             Progression::Formula(_) => "formula",
+            Progression::PercentOfMax { .. } => "percent_of_max",
         }
     }
 
@@ -561,24 +441,6 @@ pub struct Estimate {
 pub struct TimeOff {
     pub days: i64,
     pub factor: f32,
-}
-
-/// How many working sets a lift gets.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
-pub struct Sets {
-    /// The working sets of a lift whose rule names none.
-    #[serde(default = "three", skip_serializing_if = "is_three")]
-    pub per_lift: i32,
-    /// An override that names no sets is held for this many.
-    pub override_sets: i32,
-}
-
-fn three() -> i32 {
-    3
-}
-
-fn is_three(value: &i32) -> bool {
-    crate::skips(*value == three())
 }
 
 /// What a workout's parts cost until the user's own timings are learned.
@@ -924,15 +786,12 @@ fn unknown_exercise() -> &'static ExerciseDef {
         equipment: EquipmentStyle::Machine,
         one_dumbbell: false,
         weights: BTreeMap::new(),
-        class: String::new(),
-        progression: None,
+        settings: Settings::default(),
         description: String::new(),
         form: String::new(),
-        params: BTreeMap::new(),
         measure: Measure::Reps,
         per_side: false,
         tempo: String::new(),
-        scheme: None,
         unsorted: false,
         also_called: Vec::new(),
     })
@@ -968,25 +827,31 @@ impl Program {
 
     /// Whether this plans by the built-in rules: everything but the
     /// workouts as the built-in program has it, its exercises included,
-    /// and any it adds on no progression of their own (what reset leaves).
+    /// and any it adds with no settings of their own (what reset leaves).
     pub fn uses_builtin_rules(&self) -> bool {
         let builtin = Program::builtin();
         // Schemes count by what's used, not what's written: a scheme no
-        // class names plans nothing, and `straight` is identical sets
-        // whether written out or not.
+        // lift names plans nothing.
         let rules = |p: &Program| Program {
             workouts: Vec::new(),
             exercises: Vec::new(),
             schemes: BTreeMap::new(),
             ..p.clone()
         };
-        let used =
-            |p: &Program, name: &str| (name != STRAIGHT).then(|| p.schemes.get(name).cloned());
+        let named = |p: &Program| -> BTreeMap<String, Scheme> {
+            let mut names: Vec<&str> = vec![&p.defaults.scheme];
+            names.extend(
+                p.exercises
+                    .iter()
+                    .filter_map(|e| e.settings.scheme.as_deref()),
+            );
+            names
+                .into_iter()
+                .filter_map(|n| p.scheme(n).map(|s| (n.to_string(), s.clone())))
+                .collect()
+        };
         rules(self) == rules(&builtin)
-            && self
-                .classes
-                .values()
-                .all(|c| used(self, &c.scheme) == used(&builtin, &c.scheme))
+            && named(self) == named(&builtin)
             && builtin
                 .exercises
                 .iter()
@@ -994,7 +859,7 @@ impl Program {
             && self
                 .exercises
                 .iter()
-                .all(|e| builtin.knows(&e.key) || e.progression.is_none())
+                .all(|e| builtin.knows(&e.key) || e.settings.is_empty())
     }
 
     pub fn knows(&self, key: &str) -> bool {
@@ -1015,54 +880,11 @@ impl Program {
         }
     }
 
-    /// The class an exercise is in. Validation makes every one resolve; an
-    /// exercise the program doesn't know reads as the first class.
-    pub fn class_of(&self, key: &str) -> &Class {
-        self.exercise(key)
-            .and_then(|e| self.classes.get(&e.class))
-            .or_else(|| self.classes.values().next())
-            .expect("a program has a class")
-    }
-
-    /// The name of the progression an exercise follows: its own, or its
-    /// class's.
-    pub fn progression_name(&self, key: &str) -> &str {
-        self.exercise(key)
-            .and_then(|e| e.progression.as_deref())
-            .unwrap_or(&self.class_of(key).progression)
-    }
-
-    /// The progression an exercise follows, with the exercise's own
-    /// `params` in it ([`tune`]). One the program doesn't define, or
-    /// params that don't fit it (validation refuses both), read as the
-    /// rule as written or the estimated max.
-    pub fn progression_of(&self, key: &str) -> Cow<'_, Progression> {
-        const ESTIMATED_MAX: Progression = Progression::EstimatedMax;
-        let rule = self
-            .progressions
-            .get(self.progression_name(key))
-            .unwrap_or(&ESTIMATED_MAX);
-        match self.exercise(key).map(|e| &e.params) {
-            Some(params) if !params.is_empty() => {
-                tune(rule, params).map_or(Cow::Borrowed(rule), Cow::Owned)
-            }
-            _ => Cow::Borrowed(rule),
-        }
-    }
-
-    /// The name of the scheme an exercise's sets are laid out by: its own,
-    /// or its class's.
-    pub fn scheme_name(&self, key: &str) -> &str {
-        self.exercise(key)
-            .and_then(|e| e.scheme.as_deref())
-            .unwrap_or(&self.class_of(key).scheme)
-    }
-
-    /// The scheme an exercise's sets are laid out by. `straight` (identical
-    /// sets, written out or not), or one the program doesn't define
-    /// (validation refuses that), is None: the rule's sets as they are.
-    pub fn scheme_of(&self, key: &str) -> Option<&Scheme> {
-        match self.scheme_name(key) {
+    /// The scheme named `name`. `straight` (identical sets, written out or
+    /// not), or one the program doesn't define (validation refuses that),
+    /// is None: the rule's sets as they are.
+    pub fn scheme(&self, name: &str) -> Option<&Scheme> {
+        match name {
             STRAIGHT => None,
             name => self.schemes.get(name),
         }

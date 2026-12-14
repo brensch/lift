@@ -7,6 +7,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/app_icons.dart';
+import '../../theme/app_theme.dart';
 import '../../theme/theme_spec.dart';
 
 /// A small mono heading: what the section below is.
@@ -539,5 +540,147 @@ class FlatMetricGrid extends StatelessWidget {
       );
     }
     return Column(children: rows);
+  }
+}
+
+/// A sheet that may be taller than the screen leaves it: [top] (its
+/// handle and title) stays put and [child] scrolls under it. The scroll
+/// takes a drag only when [child] overflows (not a primary scroll view,
+/// which always would), so on a sheet that fits a drag anywhere pulls it
+/// down, and on one that doesn't a drag on [top] does.
+class SheetScroll extends StatelessWidget {
+  final Widget top;
+  final Widget child;
+
+  const SheetScroll({
+    super.key,
+    this.top = const SheetTop(),
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      top,
+      Flexible(child: SingleChildScrollView(primary: false, child: child)),
+    ],
+  );
+}
+
+/// The top of a sheet: the app's handle ([AppTheme.sheetHandle]), and
+/// under it [title] if there is one, plain, no band.
+class SheetTop extends StatelessWidget {
+  final String? title;
+
+  const SheetTop({super.key, this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppTheme.sheetHandle(context, gap: title == null ? 12 : 4),
+        if (title case final title?)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              FlatSection.margin,
+              8,
+              FlatSection.margin,
+              8,
+            ),
+            child: Text(
+              title,
+              style: TextStyle(
+                fontSize: t.size.bodyLg,
+                fontWeight: t.weight.heavy,
+                color: t.text,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// A line of text typed in a sheet, opening on [initial]: what it holds
+/// when the sheet closes, however it closes.
+Future<String> askText(
+  BuildContext context, {
+  required String title,
+  required String initial,
+  String? hint,
+}) async {
+  var text = initial;
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (sheet) => _TextSheet(
+      title: title,
+      initial: initial,
+      hint: hint,
+      onChanged: (t) => text = t,
+    ),
+  );
+  return text;
+}
+
+/// [askText]'s sheet. It owns the field's controller, so the field keeps
+/// it while the sheet slides away.
+class _TextSheet extends StatefulWidget {
+  final String title;
+  final String initial;
+  final String? hint;
+  final ValueChanged<String> onChanged;
+
+  const _TextSheet({
+    required this.title,
+    required this.initial,
+    required this.hint,
+    required this.onChanged,
+  });
+
+  @override
+  State<_TextSheet> createState() => _TextSheetState();
+}
+
+class _TextSheetState extends State<_TextSheet> {
+  late final _field = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SheetTop(title: widget.title),
+            FlatSection(
+              child: TextField(
+                controller: _field,
+                autofocus: true,
+                decoration: InputDecoration(
+                  hintText: widget.hint,
+                  border: const OutlineInputBorder(),
+                ),
+                onChanged: widget.onChanged,
+                onSubmitted: (_) => Navigator.pop(context),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

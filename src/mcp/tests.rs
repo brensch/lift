@@ -270,8 +270,13 @@ async fn an_assistant_connects_and_sets_a_program() {
             "simulate_program",
             "set_program",
             "edit_workout",
+            "start_phase",
+            "discard_workout",
+            "record_body_weight",
+            "set_by_hand",
             "list_exercises",
             "list_library",
+            "use_plan",
             "get_program_part",
             "list_unsorted_lifts",
             "sort_lift",
@@ -298,7 +303,7 @@ async fn an_assistant_connects_and_sets_a_program() {
 
     let (_, _, got) = send(&mcp, call("get_program", json!({}))).await;
     let mut program = structured(&got)["program"].clone();
-    assert_eq!(program["schema"], "schlift.program/v1");
+    assert_eq!(program["schema"], "schlift.program/v2");
     program["name"] = "From Claude".into();
 
     let mut broken = program.clone();
@@ -349,7 +354,7 @@ async fn an_assistant_connects_and_sets_a_program() {
     let (_, _, opened) = send(&mcp, call("get_earlier_program", json!({ "id": earlier }))).await;
     assert_eq!(
         structured(&opened)["program"]["schema"],
-        "schlift.program/v1"
+        "schlift.program/v2"
     );
     let (_, _, missing) = send(&mcp, call("get_earlier_program", json!({ "id": "nope" }))).await;
     assert_eq!(missing["result"]["isError"], true);
@@ -458,7 +463,7 @@ async fn an_assistant_changes_the_program_by_edits() {
 
     let edits = json!([
         { "set": "name", "value": "Upper/Lower" },
-        { "set": "classes.heavy.rest_seconds", "value": 150 },
+        { "set": "defaults.rest_seconds", "value": 150 },
         { "set": "workouts[upper]", "value": { "name": "Upper", "exercises": ["bench_press", "barbell_row"] } },
         { "set": "workouts[lower]", "value": { "name": "Lower", "exercises": ["squat", "romanian_deadlift"] } }
     ]);
@@ -488,7 +493,7 @@ async fn an_assistant_changes_the_program_by_edits() {
     assert_eq!(set["set"], true, "{set}");
     let account = mcp.db.read_account("u1", Clone::clone).await.unwrap();
     assert_eq!(account.program.name, "Upper/Lower");
-    assert_eq!(account.program.classes["heavy"].rest_seconds, 150);
+    assert_eq!(account.program.defaults.rest_seconds, 150);
     let ids: Vec<&str> = account
         .program
         .workouts
@@ -580,7 +585,7 @@ async fn helpers_find_exercises_and_the_library() {
             "edits": [
                 { "set": "muscles[grip]", "value": { "name": "Grip", "short_name": "Grip", "region": "arms" } },
                 { "set": "exercises[farmer_hold]", "value": {
-                    "name": "Farmer Hold", "equipment": "dumbbell", "class": "standard",
+                    "name": "Farmer Hold", "equipment": "dumbbell",
                     "measure": "seconds", "weights": { "grip": 1, "traps": 0.5 } } }
             ]
         }),
@@ -634,20 +639,22 @@ async fn feedback_is_kept_short_and_capped() {
     assert_eq!(mcp.db.assistant_feedback(100).await.unwrap().len(), 20);
 }
 
-/// One rule, two lifts: the squat's params give it a bigger step than the
-/// bench's, through the simulator's own planning; `lifts` and `summary`
-/// keep the output to what was asked.
+/// Settings where they belong: the squat's own step is bigger than the
+/// bench's, through the simulator's own planning; a lift's part says where
+/// each of its settings comes from; `lifts` and `summary` keep the output
+/// to what was asked.
 #[tokio::test]
-async fn params_tune_a_shared_rule_and_the_simulator_says_only_what_was_asked() {
+async fn settings_at_their_levels_and_the_simulator_says_only_what_was_asked() {
     let mcp = mcp().await;
+    let linear = |step: i32| {
+        json!({ "sets": 3, "reps": 5, "progression": {
+            "kind": "linear", "increment_lb": step, "deload_after_fails": 3, "deload_factor": 0.9 } })
+    };
     let edits = json!([
-        { "set": "progressions.reps_then_weight", "value": {
-            "kind": "linear", "sets": 3, "reps": 5, "increment_lb": 5,
-            "deload_after_fails": 3, "deload_factor": 0.9 } },
-        { "set": "exercises[squat].progression", "value": "reps_then_weight" },
-        { "set": "exercises[squat].params", "value": { "increment_lb": 10 } },
-        { "set": "exercises[bench_press].progression", "value": "reps_then_weight" },
-        { "set": "workouts[a]", "value": { "name": "A", "exercises": ["squat", "bench_press", "barbell_row"] } }
+        { "set": "exercises[squat].settings", "value": linear(10) },
+        { "set": "exercises[bench_press].settings", "value": linear(5) },
+        { "set": "workouts[a]", "value": { "name": "A", "exercises": ["squat", "bench_press", "barbell_row"],
+            "lifts": { "barbell_row": { "reps": 12 } } } }
     ]);
     let run = tool(
         &mcp,
@@ -684,10 +691,37 @@ async fn params_tune_a_shared_rule_and_the_simulator_says_only_what_was_asked() 
     assert_eq!(bench[3] - bench[2], 5.0, "{bench:?}");
     assert!(lifts[0]["sessions"][0].as_str().unwrap().contains("hit"));
 
+    let set = tool(
+        &mcp,
+        "set_program",
+        json!({ "edits": edits, "note": "steps" }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(set["set"], true, "{set}");
+    let row = tool(
+        &mcp,
+        "get_program_part",
+        json!({ "path": "exercises[barbell_row]" }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        row["from"]["rest_seconds"], "exercises[barbell_row].settings",
+        "{row}"
+    );
+    assert_eq!(row["from"]["sets"], "defaults", "{row}");
+    assert_eq!(row["in_workouts"][0]["workout"], "a", "{row}");
+    assert_eq!(row["in_workouts"][0]["resolved"]["reps"], 12, "{row}");
+    assert_eq!(
+        row["in_workouts"][0]["from"]["reps"], "workouts[a].lifts.barbell_row",
+        "{row}"
+    );
+
     let bad = tool(
         &mcp,
         "validate_program",
-        json!({ "edits": [{ "set": "exercises[squat].params", "value": { "nope": 1 } }] }),
+        json!({ "edits": [{ "set": "exercises[squat].settings.nope", "value": 1 }] }),
     )
     .await
     .unwrap();
@@ -695,9 +729,149 @@ async fn params_tune_a_shared_rule_and_the_simulator_says_only_what_was_asked() 
     assert!(
         bad["problems"]
             .to_string()
-            .contains("exercises[squat].params.nope"),
+            .contains("exercises[squat].settings.nope"),
         "{bad}"
     );
+}
+
+/// A phase started by the assistant: where the person is, in their
+/// profile, and a deload now.
+#[tokio::test]
+async fn an_assistant_starts_a_phase() {
+    let mcp = mcp().await;
+    assert!(tool(&mcp, "start_phase", json!({ "phase": "volume" }))
+        .await
+        .unwrap_err()
+        .contains("no phases"));
+    let set = tool(
+        &mcp,
+        "set_program",
+        json!({ "note": "blocks", "edits": [
+            // By name, as the guide says, on a program with none yet.
+            { "set": "phases[volume]", "value": { "name": "Volume", "weeks": 4, "settings": { "reps": [10, 12] } } },
+            { "set": "phases[strength]", "value": { "name": "Strength", "weeks": 3, "settings": { "reps": 3, "sets": 5 } } }
+        ] }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(set["set"], true, "{set}");
+    let profile = tool(&mcp, "get_profile", json!({})).await.unwrap();
+    assert_eq!(profile["phase"]["name"], "Volume", "{profile}");
+    let started = tool(&mcp, "start_phase", json!({ "deload": true }))
+        .await
+        .unwrap();
+    assert_eq!(started["phase"]["deload_now"], true, "{started}");
+    assert_eq!(started["phase"]["next"], "Volume", "{started}");
+}
+
+/// Body weight in pounds, kept as the phone keeps it; a finished workout
+/// thrown away when asked, the one under way left to edit_workout.
+#[tokio::test]
+async fn an_assistant_records_body_weight_and_throws_away_a_workout() {
+    let mcp = mcp().await;
+    tool(&mcp, "record_body_weight", json!({ "weight_lb": 180 }))
+        .await
+        .unwrap();
+    let profile = tool(&mcp, "get_profile", json!({})).await.unwrap();
+    assert_eq!(profile["body_weight_lb"], 180.0, "{profile}");
+
+    let id = training(&mcp).await;
+    assert!(tool(&mcp, "discard_workout", json!({ "workout": id }))
+        .await
+        .unwrap_err()
+        .contains("under way"));
+    tool(
+        &mcp,
+        "edit_workout",
+        json!({ "changes": [{ "end": true }] }),
+    )
+    .await
+    .unwrap();
+    let gone = tool(&mcp, "discard_workout", json!({ "workout": id }))
+        .await
+        .unwrap();
+    assert_eq!(gone["discarded"], id.as_str());
+    let account = mcp.db.read_account("u1", Clone::clone).await.unwrap();
+    assert!(account.workout(&id).is_none());
+}
+
+/// A plan from the library as the phone takes one: its workouts the
+/// rotation, and its rules the lifts' settings.
+#[tokio::test]
+async fn an_assistant_puts_them_on_a_plan() {
+    let mcp = mcp().await;
+    let used = tool(&mcp, "use_plan", json!({ "plan": "stronglifts" }))
+        .await
+        .unwrap();
+    assert_eq!(used["plan"], "stronglifts", "{used}");
+    let profile = tool(&mcp, "get_profile", json!({})).await.unwrap();
+    let rotation: Vec<&str> = profile["workouts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|w| w["rotation"] == true)
+        .map(|w| w["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(rotation, ["StrongLifts A", "StrongLifts B"], "{profile}");
+    let squat = tool(
+        &mcp,
+        "get_program_part",
+        json!({ "path": "exercises[squat].settings" }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        (&squat["value"]["sets"], &squat["value"]["reps"]),
+        (&json!(5), &json!(5)),
+        "{squat}"
+    );
+    assert!(tool(&mcp, "use_plan", json!({ "plan": "nope" }))
+        .await
+        .unwrap_err()
+        .contains("nope"));
+}
+
+#[tokio::test]
+async fn an_assistant_sets_a_lift_by_hand_and_takes_it_back() {
+    let mcp = mcp().await;
+    let set = tool(
+        &mcp,
+        "set_by_hand",
+        json!({ "lift": "bench_press", "weight_lb": 185, "reps": 5, "sets": 4 }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(set["set_by_hand"], true, "{set}");
+    let profile = tool(&mcp, "get_profile", json!({})).await.unwrap();
+    let by_hand = &profile["set_by_hand"][0];
+    assert_eq!(
+        (
+            &by_hand["exercise"],
+            &by_hand["weight_lb"],
+            &by_hand["reps"],
+            &by_hand["sets"]
+        ),
+        (&json!("bench_press"), &json!(185.0), &json!(5), &json!(4)),
+        "{profile}"
+    );
+    let cleared = tool(
+        &mcp,
+        "set_by_hand",
+        json!({ "lift": "bench_press", "clear": true }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(cleared["set_by_hand"], false, "{cleared}");
+    let profile = tool(&mcp, "get_profile", json!({})).await.unwrap();
+    assert_eq!(profile["set_by_hand"], json!([]), "{profile}");
+    assert!(tool(
+        &mcp,
+        "set_by_hand",
+        json!({ "lift": "no_such_lift", "weight_lb": 1, "reps": 5 })
+    )
+    .await
+    .unwrap_err()
+    .contains("no_such_lift"));
 }
 
 #[tokio::test]
@@ -761,6 +935,24 @@ async fn an_assistant_suggests_to_a_friend_who_allows_it() {
     .await
     .unwrap_err()
     .contains("suggest_change"));
+    // A write that takes no person is refused one, never run on the
+    // caller's own account instead.
+    for (name, arguments) in [
+        ("start_phase", json!({ "person": "Sam", "deload": true })),
+        (
+            "sort_lift",
+            json!({ "person": "Sam", "lift": "x", "into": "squat" }),
+        ),
+        ("edit_workout", json!({ "person": "Sam", "changes": [] })),
+    ] {
+        let refused = tool(&mcp, name, arguments).await.unwrap_err();
+        assert!(refused.contains("no one else's"), "{name}: {refused}");
+    }
+    let mine = mcp.db.read_account("u1", Clone::clone).await.unwrap();
+    assert!(
+        mine.phase_start.is_none(),
+        "nothing started on the caller's"
+    );
 }
 
 #[test]
@@ -1649,6 +1841,77 @@ async fn training(mcp: &Mcp) -> String {
 /// An assistant changes the workout under way the way the phone could, and
 /// the phone (any device folding the account) gets the same workout; a
 /// change that can't apply changes nothing and says which.
+/// Notes on a set, rewritten and taken out; a lift's reps changed alone,
+/// its weight kept; how long since the last set the server has.
+#[tokio::test]
+async fn an_assistant_notes_a_set_and_changes_reps_alone() {
+    let mcp = mcp().await;
+    training(&mcp).await;
+    let history = tool(&mcp, "get_history", json!({ "limit": 1 }))
+        .await
+        .unwrap();
+    let workout = &history["workouts"][0];
+    assert_eq!(workout["last_set_minutes_ago"], 0, "{workout}");
+    let bench = workout["lifts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|l| l["exercise"] == "bench_press")
+        .unwrap();
+    let set = bench["sets"][0]["id"].as_str().unwrap().to_string();
+
+    let noted = tool(
+        &mcp,
+        "edit_workout",
+        json!({ "changes": [
+            { "note": "Elbows in", "note_set": set },
+            { "adjust": "bench_press", "weight_lb": 175 },
+            { "adjust": "bench_press", "reps": 6 }
+        ] }),
+    )
+    .await
+    .unwrap();
+    let workout = &noted["workout"];
+    let note = &workout["notes"][0];
+    assert_eq!(
+        (&note["text"], &note["set"]),
+        (&json!("Elbows in"), &json!(set)),
+        "{workout}"
+    );
+    let bench = workout["lifts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|l| l["exercise"] == "bench_press")
+        .unwrap();
+    let working = bench["sets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["kind"] == "working")
+        .unwrap();
+    // The weight it was moved to, not the plan's.
+    assert_eq!(working["target"], "6 × 175", "{bench}");
+
+    let id = note["id"].as_str().unwrap();
+    let rewritten = tool(
+        &mcp,
+        "edit_workout",
+        json!({ "changes": [{ "note": "Elbows tucked", "note_id": id }] }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(rewritten["workout"]["notes"][0]["text"], "Elbows tucked");
+    let gone = tool(
+        &mcp,
+        "edit_workout",
+        json!({ "changes": [{ "note": "", "note_id": id }] }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(gone["workout"]["notes"], json!([]));
+}
+
 #[tokio::test]
 async fn an_assistant_changes_the_workout_under_way() {
     let mcp = mcp().await;

@@ -1314,7 +1314,8 @@ program:
   title: Programme
   # {author}: who set it ("the app", or the assistant's name).
   set_by: "Set by {author}"
-  set_on: "on {date}"
+  # {time}: the time of day, as the phone shows times.
+  set_on: "on {date} at {time}"
   builtin: The built-in rules
   # The first row: the programme in use, its name under it, and the button
   # that shares its document.
@@ -1322,6 +1323,9 @@ program:
   export: Export
   author_app: you, in the app
   author_builtin: Schlift
+  # The row that opens every programme had, and that page's title.
+  history_row: History
+  history_row_sub: Every programme you've had, and a way back to one
   history_heading: Earlier programmes
   history_empty: None yet.
   reset: Back to the built-in rules
@@ -1329,18 +1333,6 @@ program:
   reset_body: Your workouts stay. How each lift progresses goes back to Schlift's own rules.
   reset_confirm: Reset
   reset_failed: Couldn't reset the programme.
-  assistants_heading: Connected assistants
-  assistants_body: An assistant you connect at schlift.com/connect can read your training and set your programme.
-  assistants_empty: None connected.
-  # Opens the website's /bot page: how to connect one.
-  assistants_connect: Connect your bot
-  assistants_connect_sub: Tell it your goals and it writes your programme
-  assistants_offline: Can't reach the server to list them.
-  # {date}: when it last used its access.
-  last_used: "Last used {date}"
-  never_used: Not used yet
-  revoke: Revoke
-  revoke_failed: Couldn't revoke it.
   # One program, opened: its note and the document itself.
   document_heading: The document
   copy: Copy
@@ -1580,6 +1572,8 @@ suggestions:
   rule_estimated_max: Weight follows your estimated max
   rule_fixed: "{sets}×{reps} at {weight}, every time"
   rule_linear: "{reps} reps a set; hit them all and it adds {step}"
+  # Placeholder. A share of the estimated max: "1×20 at 50% of your max".
+  rule_percent_of_max: "{sets}×{reps} at {percent} of your max"
   rule_double: "{low}–{high} reps; {high} on every set adds {step}"
   rule_cycle: "Works through {n} steps, then starts over"
   rule_formula: A custom formula
@@ -1605,34 +1599,47 @@ connect_ai:
   title: Connect AI
   peasant: Dawg, don't do this by hand like a peasant. Just let AI do it.
   peasant_button: Connect AI
+  dismiss: Put this away
+  # Under the steps: the assistants connected, each one revocable.
+  assistants_heading: Connected assistants
+  assistants_body: An assistant you connect can read your training and set your programme.
+  assistants_empty: None connected.
+  assistants_offline: Can't reach the server to list them.
+  # {date}: when it last used its access.
+  last_used: "Last used {date}"
+  never_used: Not used yet
+  revoke: Revoke
+  revoke_failed: Couldn't revoke it.
 
 # Editing the program by hand, as much as an assistant can: each lift's
 # progression, reps and rest, and set layout; the workouts' supersets;
 # how Home picks, the schedule, each muscle's weekly target and recovery.
 # Placeholders.
 rules:
-  program_row: Progression
-  program_row_sub: How each lift moves, its reps, rest and sets
+  program_row: Configuration
+  program_row_sub: What every lift does, usually and in each phase; the rules and muscles
   home_row: Programme rules
-  home_row_sub: How Home picks, your schedule, sets per lift, weekly targets, recovery
+  home_row_sub: How Home picks, your schedule, your deload, weekly targets, recovery
   save: Save
   failed: "Couldn't save: {error}"
   problem: "{path}: {message}"
   # The progression page: the lifts in your workouts.
-  lifts_title: Progression
+  lifts_title: Lift settings
   lifts_heading: Your lifts
   lifts_empty: No lifts in your workouts yet.
   # One lift.
   lift_override: Your own weight
   lift_override_sub: Set this lift's next sets yourself
   progression_heading: How it progresses
-  group_rule: "Same as its group ({group})"
   kind_estimated_max: Follows your estimated max
   kind_estimated_max_sub: Stays at a weight while your max covers more reps in the range, then goes up a step
   kind_linear: Linear
   kind_linear_sub: Same reps every time; hit them all and it goes up
   kind_double: Double progression
   kind_double_sub: Reps climb to the top of the range, then the weight goes up and reps reset
+  # Placeholders.
+  kind_percent_of_max: Share of your max
+  kind_percent_of_max_sub: A set share of your estimated max; it only moves the max when you beat it
   kind_cycle: Cycle
   kind_cycle_sub: Rotates through steps, each a share of your max
   kind_fixed: Fixed
@@ -1640,9 +1647,6 @@ rules:
   kind_formula: Custom formula
   kind_formula_sub: Written by an AI. Ask it to change this one.
   sets: Sets
-  sets_auto: "Use the programme's default sets ({n})"
-  sets_heading: Sets
-  sets_per_lift: Sets per lift, unless a lift says otherwise
   reps: Reps
   rep_low: Fewest reps
   rep_high: Most reps
@@ -1655,16 +1659,53 @@ rules:
   cycle_fraction: "Of your max (%)"
   add_step: Add a step
   remove_step: Remove
-  group_heading: "Reps and rest: every {group} lift"
-  group_lifts: "{lifts}"
-  rest: Rest between sets (s)
+  rest: Rest between sets
   warmups: Warmup sets first
   scheme_heading: Set layout
+  line_sets: Sets
+  line_reps: Reps
+  line_rest: Rest
+  line_warmups: Warmups
+  line_progression: Progression
+  line_scheme: Layout
   scheme_own: This lift's own layout
   scheme_edit: Edit the steps
+  # The settings page, at any level. Placeholders.
+  settings_defaults_title: Programme default
+  short_linear: "Linear +{step}"
+  short_double: "Double +{step}"
+  short_percent_of_max: "{pct} of max"
+  short_fixed: "Fixed {weight}"
+  short_cycle: "Cycle, {n} steps"
+  short_estimated_max: From max
+  # Where a setting not set here comes from: {level} is a level's name, like "Squat default".
+  use_level: "Make it the same as {level} ({value})"
+  settings_line: "{sets}×{reps} · {rest} rest"
+  # A level of settings by name, the same everywhere.
+  level_defaults: Programme default
+  # {lift} like "Squat".
+  level_lift: "{lift} default"
+  # {phase} like "Strength".
+  level_phase: "{phase} default"
+  level_phase_lift: "{lift} in {phase}"
+  # {workout} like "StrongLifts B".
+  level_workout: "{lift} in {workout}"
+  version_usual: Default
+  config_title: Configuration
+  more_heading: More
+  head_lift: Lift
+  "on": "On"
+  "off": "Off"
+  # A lift's settings in a line: {sets}×{reps} with {rest} like 2:00.
+  # The programme's own deload, in Programme rules.
+  deload_heading: Deload
+  deload_weeks: Weeks it lasts
+  deload_scale: Weights at
   other_heading: Other
-  tempo: Tempo cue (e.g. 3-1-1)
-  per_side: Number is per side
+  tempo: e.g. 3-1-1
+  line_tempo: Tempo
+  line_per_side: Per side
+  none: None
   # Scheme step editor.
   steps_title: Set layout
   role: Kind of set
@@ -1735,6 +1776,65 @@ rules:
     - Saturday
     - Sunday
 
+# Settings → Program → Phases: stretches of training that run in order and
+# repeat. Placeholders.
+phases:
+  now: Now
+  row: Phases
+  row_none: "None: every week the same"
+  title: Phases
+  none: "No phases. Add some to change your training every few weeks, like four weeks of volume, three of strength, then a lighter week."
+  heading: In order, then round again
+  add: Add a phase
+  new_name: New phase
+  # {n} weeks; one week.
+  week: "{n} week"
+  weeks: "{n} weeks"
+  # {pct} like 60.
+  # Where you are: "Strength · week 2 of 3".
+  line: "{phase} · week {week} of {weeks}"
+  line_then: "{line}, then {next}"
+  deload_heading: Lighter for a while
+  deload_now: Deload now
+  deload_now_sub: "{weeks} week at {pct}%, then back where you were"
+  name: Name
+  weeks_label: Weeks
+  scale_label: Weight
+  start: Start this phase now
+  start_sub: Your phases carry on from here
+  remove: Remove this phase
+  # Asked before a phase is removed; the body is the core's own word on
+  # where the phases go on from when it's the one running, else this.
+  remove_title: "Remove {name}?"
+  remove_body: Its settings go with it.
+  remove_confirm: Remove
+  remove_cancel: Keep it
+
+
+
+# Back from an editor with changes not saved. Placeholders.
+unsaved:
+  title: Leave without saving?
+  body: Your changes here will be lost.
+  stay: Keep editing
+  leave: Leave
+# Programme → Workouts: the programme compiled, each workout as it will run.
+# Placeholders.
+workouts:
+  row: Workouts
+  row_sub: Each workout as it runs now, and where every number comes from
+  title: Workouts
+  not_in_rotation: not in rotation
+  minutes: "About {n} min"
+  # A value's sheet: where it comes from ({source} like "Strength
+  # default"), and the way there.
+  from: "From {source}"
+  change: Change it there
+  # A lift as a sentence; each {name} is its value.
+  prose: "{sets} sets of {reps}, {rest} rest between, {warmups}. Moves {progression}, {scheme}."
+  prose_one: "{sets} set of {reps}, {warmups}. Moves {progression}, {scheme}."
+  prose_warm: warmups first
+  prose_cold: no warmups
 # Settings → Program → Muscles: which muscles the programme counts, each
 # one's weekly target and recovery, and muscles of your own.
 # Placeholders.
@@ -1800,10 +1900,9 @@ exercise_editor:
   per_side: The number is per side
   # Shown for a dumbbell lift: on, it is done with one dumbbell, not a pair.
   one_dumbbell: Done with one dumbbell
-  class_heading: Class
-  # {low}–{high} reps, {rest} seconds' rest.
-  class_sub: "{low}–{high} reps · {rest}s rest"
-  class_warmups: " · warmups"
+  # A new lift's sets, reps and rest, from a lift it's done like. Placeholders.
+  like_heading: Done like
+  like_lift: "Like {lift}"
   muscles_heading: What one set counts
   muscles_hint: A whole set for the muscle it's for, a share for the ones that help. At most 1 each.
   add_muscle: Add a muscle
@@ -1860,11 +1959,10 @@ next:
     due_in_order: Next in your rotation's order, due a rest after your last workout started.
     due_by_day: Due on its day of the week.
     picked_heading: Why
-    behind_heading: Behind this week, and it trains them
-    recovering_heading: Still recovering
+    behind_heading: Behind
+    recovering_heading: Recovering
     sets_of_target: "{sets}/{target} sets"
     hours_left: "{hours}h left"
-    plan_heading: "How - {minutes} min"
     # A progression's kind, after its name. Placeholders.
     kinds:
       estimated_max: estimated max
@@ -1872,6 +1970,8 @@ next:
       double: double progression
       fixed: fixed
       cycle: cycle
+      # Placeholder.
+      percent_of_max: share of max
       formula: formula
   # One lift's page, from the lift on Home's workout. Placeholders.
   lift:

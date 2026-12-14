@@ -32,6 +32,54 @@ pub struct SetDone {
     pub amrap: bool,
 }
 
+/// The way a lift was done: its progression, rep range and set layout. A
+/// lift progresses from its last session done the same way. History
+/// brought in without a plan has no progression: it counts for any way its
+/// reps fit.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Default)]
+pub struct Track {
+    pub progression: String,
+    pub rep_low: i32,
+    pub rep_high: i32,
+    /// "" for straight sets.
+    pub scheme: String,
+}
+
+impl Track {
+    /// The way a lift is done by `progression` (its kind) over `rep_low` to
+    /// `rep_high` in layout `scheme`, as its settings or a decision say it.
+    /// Rules that plan at one number of reps (the low end) count that one;
+    /// a cycle's and a formula's reps are their own, and don't count.
+    pub fn new(progression: &str, rep_low: i32, rep_high: i32, scheme: &str) -> Self {
+        let (rep_low, rep_high) = match progression {
+            "fixed" | "linear" | "percent_of_max" => (rep_low, rep_low),
+            "cycle" | "formula" => (0, 0),
+            _ => (rep_low, rep_high),
+        };
+        Self {
+            progression: progression.to_string(),
+            rep_low,
+            rep_high,
+            scheme: if scheme == crate::program::STRAIGHT {
+                String::new()
+            } else {
+                scheme.to_string()
+            },
+        }
+    }
+
+    /// A session done this way counts for `way`: the same way, or one
+    /// brought in without a plan whose reps fit it.
+    pub fn counts_for(&self, way: &Track) -> bool {
+        if !self.progression.is_empty() {
+            return self == way;
+        }
+        let any_reps = way.rep_low == 0 && way.rep_high == 0;
+        self.scheme == way.scheme
+            && (any_reps || (way.rep_low..=way.rep_high).contains(&self.rep_low))
+    }
+}
+
 /// One session of one lift.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SessionOutcome {
@@ -52,6 +100,14 @@ pub struct SessionOutcome {
     /// The working sets planned for it, done or not: the decision's when
     /// the workout recorded one.
     pub planned_sets: i32,
+    /// The way it was planned; history brought in without a decision has
+    /// only the reps it targeted.
+    pub track: Track,
+    /// The phase's scale it was planned at (1 outside phases): below 1, a
+    /// deload, which moves neither the max nor the track.
+    pub scale: f32,
+    /// Planned as a percent of the max: the share of the max it asked.
+    pub percent: Option<f32>,
 }
 
 impl SessionOutcome {
@@ -66,6 +122,11 @@ impl SessionOutcome {
     /// The max holds: the session stopped early, or a miss was rushed.
     pub fn excused(&self) -> bool {
         self.stopped_early || self.rushed
+    }
+
+    /// Planned in a deload: it says nothing about strength.
+    pub fn deload(&self) -> bool {
+        self.scale < 1.0
     }
 }
 
@@ -115,6 +176,14 @@ pub fn session_outcomes(record: &WorkoutRecord) -> HashMap<String, SessionOutcom
                 stopped_early: false,
                 rushed: false,
                 planned_sets: 0,
+                // Brought in without a plan: the reps it targeted.
+                track: Track {
+                    rep_low: proposed.target_reps,
+                    rep_high: proposed.target_reps,
+                    ..Track::default()
+                },
+                scale: 1.0,
+                percent: None,
             });
         if proposed.calibration {
             outcome.rungs.push(set);
@@ -142,6 +211,20 @@ pub fn session_outcomes(record: &WorkoutRecord) -> HashMap<String, SessionOutcom
     {
         if let Some(outcome) = out.get_mut(decision.exercise.as_str()) {
             outcome.planned_sets = decision.sets;
+            outcome.track = Track::new(
+                &decision.progression_kind,
+                decision.rep_low,
+                decision.rep_high,
+                &decision.scheme,
+            );
+            // Unset (0) is a decision from before phases: no scale.
+            outcome.scale = if decision.scale > 0.0 {
+                decision.scale
+            } else {
+                1.0
+            };
+            outcome.percent = (decision.progression_kind == "percent_of_max" && decision.max > 0.0)
+                .then(|| decision.weight / decision.max);
         }
     }
     // A working set never done: the lift was removed or the workout ended

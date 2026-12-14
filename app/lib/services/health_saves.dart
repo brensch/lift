@@ -29,6 +29,7 @@ import '../logic/heart_rate.dart';
 import '../theme/schlift_spec.dart';
 import 'app_logger.dart';
 import 'health_service.dart';
+import 'local_core.dart';
 import 'toast.dart';
 import 'workout_service.dart';
 
@@ -171,6 +172,16 @@ class HealthSaves {
         // the app closed first, and the workout is still under way).
         if (record == null) continue;
         result = await _write(record);
+      } on CoreException catch (e) {
+        // Thrown away since it was owed: nothing to write, nothing failed.
+        if (e.code == 'not_found') {
+          await _put(prefs, userId, owed.workoutId, null);
+          continue;
+        }
+        AppLogger.instance.warn('Health', 'owed save failed', {
+          'workoutId': owed.workoutId,
+          'error': e.toString(),
+        });
       } catch (e) {
         AppLogger.instance.warn('Health', 'owed save failed', {
           'workoutId': owed.workoutId,

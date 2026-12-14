@@ -13,27 +13,31 @@ use schlift_core::api::{Call, View};
 use schlift_core::history::done_set_ids;
 use schlift_core::pb::{
     workout_mutation, AddExercisesRequest, AdjustExerciseWeightRequest, AnswerEffortRequest,
-    AnswerRungRequest, AppendWorkoutMutationsRequest, CompleteSetRequest,
+    AnswerRungRequest, AppendWorkoutMutationsRequest, ApplyLibraryPlanRequest, CompleteSetRequest,
     DeleteCompletedSetRequest, DiscardWorkoutRequest, EditCompletedSetRequest, EndWorkoutRequest,
     ExerciseDecision, GetProgramVersionRequest, GroupExercisesRequest, PlanReasonKind,
-    PlanSetsRequest, RemoveExerciseRequest, ReorderExercisesRequest, RepsLeft, SetPlan,
-    SetProgramRequest, SimulateProgramRequest, SimulatedEffort, SkipWarmupsRequest,
-    SortExerciseRequest, StartSetRequest, UngroupExercisesRequest, ValidateProgramRequest,
-    WorkoutMutation, WriteWorkoutNoteRequest,
+    PlanSetsRequest, RecordBodyWeightRequest, RemoveExerciseRequest, ReorderExercisesRequest,
+    RepsLeft, SetOverrideRequest, SetPlan, SetProgramRequest, SimulateProgramRequest,
+    SimulatedEffort, SkipWarmupsRequest, SortExerciseRequest, StartPhaseRequest, StartSetRequest,
+    UngroupExercisesRequest, ValidateProgramRequest, WorkoutMutation, WriteWorkoutNoteRequest,
 };
 use schlift_core::plan::Planner;
-use schlift_core::program::{edit, Program, GUIDE};
+use schlift_core::program::{edit, Context, Program, GUIDE};
+use schlift_core::weight_units::{kg_to_pounds, pounds_to_kg};
 
 /// Told to the assistant when it connects.
 pub const INSTRUCTIONS: &str = "Schlift records a person's strength training. \
 Their program — one JSON document — decides every workout the app plans: the \
-exercises, the workouts, how each lift progresses, and every number the planner \
-uses. Read the guide (read_guide) first: its Editing section is how to change a \
+exercises, the workouts, each lift's settings (sets, reps, rest, warmups, how it \
+progresses, how its sets are laid out), phases over the weeks, and every number the \
+planner uses. Read the guide (read_guide) first: its Editing section is how to change a \
 program. Look with get_profile, get_progress, get_program and get_history \
 (list_exercises and list_library find exercises and ready-made workouts). Change it with `edits` — \
-small named changes like {\"set\": \"classes.heavy.rest_seconds\", \"value\": 150} — \
-not by rewriting the document; when lifts differ only in a number, give one rule \
-and set each lift's `params`. simulate_program with the edits (lifts and summary \
+small named changes like {\"set\": \"exercises[squat].settings.reps\", \"value\": 5} — \
+not by rewriting the document. A setting goes where it belongs: the programme's \
+`defaults`, a lift's own, a workout's way of doing a lift, or a phase's; \
+get_program_part with exercises[<key>] says where each of a lift's comes from. \
+simulate_program with the edits (lifts and summary \
 keep the output short; maxes, your estimate of each new lift's one-rep max, make new \
 lifts' first sessions realistic) to see what it prescribes. It returns a `draft` id: simulate that draft with only further edits to try more, then set_program with the draft and a one-line note to the person. \
 Any set type is a program's: schemes lay out a lift's sets (top sets and back-offs, \
@@ -45,10 +49,13 @@ one; see the guide's `muscles`. An import from another app holds the exercises \
 none of the lifts was as lifts of their own, waiting to be sorted: list_unsorted_lifts \
 shows them with what was done, and sort_lift says each one is another lift after all \
 or a lift of its own (with the muscles it trains). While they train, get_history's first \
-workout is the one under way, up to the set just done; edit_workout changes anything \
-about it (add, remove or reorder lifts, a lift's weight, reps or sets from here on, any \
-one set, rest, supersets and circuits, warmups, log, correct or undo a set, a note, the \
-end) and it reaches their phone at once. \
+workout is the one under way, up to the last set their phone has sent; edit_workout \
+changes anything about it (add, remove or reorder lifts, a lift's weight, reps or sets \
+from here on, any one set, rest, supersets and circuits, warmups, log, correct or undo a \
+set, a note, the end), on their phone at once while the app is open, else when it next \
+opens. start_phase runs a phase or a deload now; set_by_hand sets or clears a lift's next \
+numbers as the person can by hand; use_plan puts them on a library plan; record_body_weight \
+keeps their weight; discard_workout throws away a finished workout, only when they ask. \
 Weights are always pounds. When you are done, send_feedback: one line on what was easy or hard about \
 these tools. To follow their training as it happens, GET this endpoint with \
 Accept: text/event-stream: their account events come as notifications/message; \
@@ -132,8 +139,10 @@ number of sets from here on, change any one set (weight, reps, rest,
 AMRAP, effort target, tempo, skipped or taken out), set the rest for a
 lift, the whole workout or the rest running now, make lifts a superset or
 circuit or break one up, skip warmups, log a set, correct or undo a done
-set, write a note, or end it. It reaches their phone in a second or two,
-mid-set or not, and comes back down this stream as the same facts their
+set, start one, answer a ramp's or effort target's question, write,
+rewrite or take out a note (on the workout or a set), end it, or throw it
+away. It reaches their phone in a second or two while the app is open,
+mid-set or not (else when it next opens), and comes back down this stream as the same facts their
 phone records (`ExercisesAdded`, `ExerciseAdjusted`, `SetsPlanned`,
 `ExercisesGrouped`, `ExercisesUngrouped` and so on). Only the workout changes:
 for the ones after it, set the program. Say what you changed and why, to
@@ -142,7 +151,9 @@ them, in your own reply: the app shows the new plan, not your reasons.
 Outside workouts: `ProgramSet` (a new program, by `author`, with `note`),
 `ProgramEdited` (the workouts changed in the app), `ProgramSuggested` and
 `SuggestionAnswered`, `OverrideSet` (a lift's weight and reps set by hand
-for next time), `SettingUpdated`, `Onboarded`, `HistoryImported`,
+for next time), `PhaseStarted` (phase `phase_id` runs from now; with `resume`,
+it is a deload, empty for the built-in one, and then `resume.phase_id`
+runs on), `SettingUpdated`, `Onboarded`, `HistoryImported`,
 `BodyWeightMeasured` (their body weight, `weight_kg`, measured at
 `measured_at_ms`; `from_health` when read from Health),
 `BodyMeasureAdded` (something else they measure of their body, its `name`
@@ -266,7 +277,7 @@ fn draft_property() -> Value {
 
 fn edits_property() -> Value {
     json!({
-        "description": "Changes to the current program, applied in order, all or none. Each is {\"set\": path, \"value\": v}, {\"remove\": path} or {\"move\": path, \"before\": path-or-null}. A path is dot-separated, with exercises by key and workouts by id: classes.heavy.rest_seconds, workouts[upper_a].exercises, exercises[squat].progression, exercises[squat].weights.glutes, muscles[forearms].tracked, progressions.squat_lp, time_off[0].days. Setting a named item that doesn't exist adds it. See read_guide's Editing section",
+        "description": "Changes to the current program, applied in order, all or none. Each is {\"set\": path, \"value\": v}, {\"unset\": path}, {\"remove\": path} or {\"move\": path, \"before\": path-or-null}. A path is dot-separated, with exercises by key, workouts and phases by id: defaults.rest_seconds, exercises[squat].settings.reps, workouts[light].lifts.squat, phases[strength].settings.sets, workouts[upper_a].exercises, exercises[squat].weights.glutes, muscles[forearms].tracked, time_off[0].days. Setting a named item that doesn't exist adds it; unset takes a setting back to the level under it. See read_guide's Editing section",
         "type": "array",
         "items": { "type": "object" },
         "maxItems": schlift_core::program::edit::MAX_EDITS
@@ -306,9 +317,9 @@ fn tools() -> Vec<Value> {
         json!({
             "name": "read_guide",
             "title": "Read the program guide",
-            "description": "What a Schlift program is and every field in it: muscles, exercises (and the sets each counts toward each muscle), workouts, classes, progressions (estimated_max, fixed, linear, double, cycle, formula), schemes, the formula language and every planner number; and, under live, how to follow their training as it happens. Read it whole (about 9,000 tokens) before writing a program; later, `section` gives one part.",
+            "description": "What a Schlift program is and every field in it: muscles, exercises (and the sets each counts toward each muscle), workouts, settings and the levels they come from, phases, progressions (estimated_max, fixed, linear, double, cycle, percent_of_max, formula), schemes, the formula language and every planner number; and, under live, how to follow their training as it happens. Read it whole (about 11,000 tokens) before writing a program; later, `section` gives one part.",
             "inputSchema": schema(json!({
-                "section": { "type": "string", "description": "One part, by its heading: editing, muscles, exercises, workouts, classes, progressions, formula, schemes, sets, calibration, volume, recovery, equipment, example, live (any heading works; an unknown one lists them)" }
+                "section": { "type": "string", "description": "One part, by its heading: editing, muscles, exercises, workouts, settings, defaults, phases, deload, progressions, formula, schemes, override_sets, calibration, volume, recovery, equipment, example, live (any heading works; an unknown one lists them)" }
             }), &[]),
             "annotations": { "readOnlyHint": true },
         }),
@@ -338,7 +349,7 @@ fn tools() -> Vec<Value> {
         json!({
             "name": "get_history",
             "title": "Get workout history",
-            "description": "Workouts, newest first: the one under way (under_way, up to the set just done, each set with the id live events name), then finished ones; each lift's plan and every set's target and what was done.",
+            "description": "Workouts, newest first: the one under way (under_way, up to the last set their phone has sent, each set with the id live events name), then finished ones; each lift's plan and every set's target and what was done.",
             "inputSchema": schema(json!({
                 "exercise": { "type": "string", "description": "Only workouts with this exercise key, and only its sets" },
                 "since_days": { "type": "integer", "minimum": 1, "description": "Only the last this many days" },
@@ -387,7 +398,7 @@ fn tools() -> Vec<Value> {
         json!({
             "name": "set_program",
             "title": "Set the program",
-            "description": "Make a draft the person's program (the `draft` id simulate_program gave, edits to the current program, or a whole document): it plans every workout from the next one on (none already done changes) and reaches their phone at once. Refused, with its problems, if it has an error. Earlier programs stay in their history.",
+            "description": "Make a draft the person's program (the `draft` id simulate_program gave, edits to the current program, or a whole document): it plans every workout from the next one on (none already done changes), on their phone at once while the app is open, else when it next opens. Refused, with its problems, if it has an error. Earlier programs stay in their history.",
             "inputSchema": schema(json!({
                 "edits": edits_property(),
                 "draft": draft_property(),
@@ -399,22 +410,63 @@ fn tools() -> Vec<Value> {
         json!({
             "name": "edit_workout",
             "title": "Change the workout under way",
-            "description": "Change the workout they are doing right now, anything they could do on their phone and more: add lifts, take one out, reorder them, change a lift's weight, reps or number of sets from here on, change any one set (weight, reps, rest, AMRAP, effort target, tempo, skip it or take it out), change the rest (one lift's, the whole workout's, or the rest running now), make lifts a superset or circuit or break one up, skip a lift's warmups, start a set, log a set as done, answer how a set went, correct or undo a done set, write a note, end the workout or throw it away. It reaches their phone (and their watch) in a second or two, mid-set or not. Nothing changes the program: for the workouts after this one, set_program. Every change applies or none does. Comes back with the workout as get_history shows it, with each set's id, rest and group. Only while a workout is under way (get_history's first workout, under_way).",
+            "description": "Change the workout they are doing right now, anything they could do on their phone and more: add lifts, take one out, reorder them, change a lift's weight, reps or number of sets from here on, change any one set (weight, reps, rest, AMRAP, effort target, tempo, skip it or take it out), change the rest (one lift's, the whole workout's, or the rest running now), make lifts a superset or circuit or break one up, skip a lift's warmups, start a set, log a set as done, answer how a set went, correct or undo a done set, write a note, end the workout or throw it away. It reaches their phone (and their watch) in a second or two while the app is open, mid-set or not; else when it next opens. get_history has only what their phone has sent: with no signal it may hold sets logged since (`last_set_minutes_ago` says how long since the last one here), and an end sent meanwhile drops them, so ask before ending a workout whose last set here is long ago. Nothing changes the program: for the workouts after this one, set_program. Every change applies or none does. Comes back with the workout as get_history shows it, with each set's id, rest and group. Only while a workout is under way (get_history's first workout, under_way).",
             "inputSchema": schema(json!({
                 "changes": {
                     "type": "array",
                     "minItems": 1,
                     "maxItems": 50,
-                    "description": "In order. Each is one of: {\"add\": [\"exercise_key\", ...]} (planned as the app plans them, at the end: then order, group or set them as you like); {\"remove\": \"exercise_key\"} (its undone sets go; done ones stay); {\"adjust\": \"exercise_key\", \"weight_lb\": 185, \"reps\": 5, \"sets\": 4} (its undone working sets move to that weight and reps and its undone warmups are laid out again; sets is how many working sets in all, done ones included; leave out reps or sets to keep them); {\"order\": [\"exercise_key\", ...]} (lifts not named keep their order after these); {\"set\": \"set_id\", \"weight_lb\": 135, \"reps\": 8, \"rest_seconds\": 90, \"amrap\": true, \"rir\": 2, \"tempo\": \"3-1-1\", \"skipped\": false, \"cancel\": true} (one set not yet done, by get_history's id; give only what changes; rir -1 clears the effort target; cancel false puts a taken-out set back); {\"rest\": \"exercise_key\" or \"all\", \"rest_seconds\": 120} (the rest after every set still to do, of that lift or of the whole workout, its last set's included); {\"rest_now\": 60} (the rest running now, after the set just done, counted from when it was done); {\"group\": [\"exercise_key\", ...], \"rest_seconds\": 90} (two lifts a superset, three or more a circuit, in this order: their undone sets alternate round by round, each lift's round ending on the program's short transition rest and the last lift's on rest_seconds, or its own rest without it); {\"ungroup\": [\"exercise_key\", ...]} (out of their superset or circuit, back to one lift after another); {\"skip_warmups\": \"exercise_key\"}; {\"log_set\": \"set_id\", \"weight_lb\": 135, \"reps\": 8} (that set done now, as if they tapped Done; leave out weight or reps for the target's); {\"fix_set\": \"done_id\", \"weight_lb\": 135, \"reps\": 8} (a done set's record, by get_history's done_id); {\"undo_set\": \"done_id\"} (a done set back to not done); {\"note\": \"text\"} (a note on the workout, as they'd write one); {\"start_set\": \"set_id\"} (they're lifting it now, the clock running, as a tap on its circle); {\"answer\": \"set_id\", \"reps_left\": \"0-1\" | \"2-4\" | \"5+\", \"jump_lb\": 20} (how a ramp rung or a set with an effort target went, as they'd answer on the phone: a rung's answer decides the next rung or the working weight, jump_lb the next rung's jump); {\"end\": true, \"rating\": 3} (the workout over and saved; rating 0 cooked to 4 nice, left out when they didn't say); {\"discard\": true} alone (thrown away, as if it never happened: only when they ask).",
+                    "description": "In order. Each is one of: {\"add\": [\"exercise_key\", ...]} (planned as the app plans them, at the end: then order, group or set them as you like); {\"remove\": \"exercise_key\"} (its undone sets go; done ones stay); {\"adjust\": \"exercise_key\", \"weight_lb\": 185, \"reps\": 5, \"sets\": 4} (its undone working sets move to that weight and reps and its undone warmups are laid out again; sets is how many working sets in all, done ones included; leave out weight_lb, reps or sets to keep them); {\"order\": [\"exercise_key\", ...]} (lifts not named keep their order after these); {\"set\": \"set_id\", \"weight_lb\": 135, \"reps\": 8, \"rest_seconds\": 90, \"amrap\": true, \"rir\": 2, \"tempo\": \"3-1-1\", \"skipped\": false, \"cancel\": true} (one set not yet done, by get_history's id; give only what changes; rir -1 clears the effort target; cancel false puts a taken-out set back); {\"rest\": \"exercise_key\" or \"all\", \"rest_seconds\": 120} (the rest after every set still to do, of that lift or of the whole workout, its last set's included); {\"rest_now\": 60} (the rest running now, after the set just done, counted from when it was done); {\"group\": [\"exercise_key\", ...], \"rest_seconds\": 90} (two lifts a superset, three or more a circuit, in this order: their undone sets alternate round by round, each lift's round ending on the program's short transition rest and the last lift's on rest_seconds, or its own rest without it); {\"ungroup\": [\"exercise_key\", ...]} (out of their superset or circuit, back to one lift after another); {\"skip_warmups\": \"exercise_key\"}; {\"log_set\": \"set_id\", \"weight_lb\": 135, \"reps\": 8} (that set done now, as if they tapped Done; leave out weight or reps for the target's); {\"fix_set\": \"done_id\", \"weight_lb\": 135, \"reps\": 8} (a done set's record, by get_history's done_id); {\"undo_set\": \"done_id\"} (a done set back to not done); {\"note\": \"text\", \"note_set\": \"set_id\"} (a note on the workout, or on one set with note_set, as they'd write one; with \"note_id\" from get_history's notes it rewrites that note, and an empty note takes it out); {\"start_set\": \"set_id\"} (they're lifting it now, the clock running, as a tap on its circle); {\"answer\": \"set_id\", \"reps_left\": \"0-1\" | \"2-4\" | \"5+\", \"jump_lb\": 20} (how a ramp rung or a set with an effort target went, as they'd answer on the phone: a rung's answer decides the next rung or the working weight, jump_lb the next rung's jump); {\"end\": true, \"rating\": 3} (the workout over and saved; rating 0 cooked to 4 nice, left out when they didn't say); {\"discard\": true} alone (thrown away, as if it never happened: only when they ask).",
                     "items": change_schema(),
                 }
             }), &["changes"]),
             "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": false },
         }),
         json!({
+            "name": "start_phase",
+            "title": "Start a phase",
+            "description": "Run the person's phases from one, now (`phase`, an id in the program's phases), or a deload now (`deload`: true): the program's first phase that deloads, or its own `deload`, for its weeks, then back where they were, skipping the next deload. Changes what their next workouts plan; get_profile's `phase` says where they are.",
+            "inputSchema": schema(json!({
+                "phase": { "type": "string", "description": "The phase to run from now, by id" },
+                "deload": { "type": "boolean", "description": "A deload now instead" }
+            }), &[]),
+            "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": false },
+        }),
+        json!({
+            "name": "discard_workout",
+            "title": "Throw away a finished workout",
+            "description": "A finished workout gone from their history and their plans, as if it never happened, as they can do from the workout on their phone: only when they ask, and it can't be undone. `workout` is its id (get_history's `id`). The workout under way is thrown away with edit_workout's discard.",
+            "inputSchema": schema(json!({
+                "workout": { "type": "string", "description": "The finished workout's id, from get_history" }
+            }), &["workout"]),
+            "annotations": { "readOnlyHint": false, "destructiveHint": true, "idempotentHint": true },
+        }),
+        json!({
+            "name": "record_body_weight",
+            "title": "Record their body weight",
+            "description": "Their body weight now, as they'd enter it on their phone; in pounds, like every weight here. get_profile's `body_weight_lb` is the last one.",
+            "inputSchema": schema(json!({
+                "weight_lb": { "type": "number", "exclusiveMinimum": 0, "maximum": 1430, "description": "Their weight, in pounds" }
+            }), &["weight_lb"]),
+            "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": false },
+        }),
+        json!({
+            "name": "set_by_hand",
+            "title": "Set a lift's next numbers",
+            "description": "What the person can set on their phone as a lift's next numbers: a weight and reps (and sets, optional) the lift starts from. Its max is worked out from them and its progression goes on from there; sets given here win over the program's sets until cleared. `clear`: true takes back what was set by hand, so the lift plans from its sessions and the program again. get_profile's `set_by_hand` lists what is set; clear it before changing a lift's sets in the program if the change should show.",
+            "inputSchema": schema(json!({
+                "lift": { "type": "string", "description": "The exercise's key" },
+                "weight_lb": { "type": "number", "description": "The weight, in pounds (0 for bodyweight)" },
+                "reps": { "type": "integer", "description": "Reps, 1 to 100" },
+                "sets": { "type": "integer", "description": "Sets, 1 to 20; left out, the program's" },
+                "clear": { "type": "boolean", "description": "Take back what was set by hand instead" }
+            }), &["lift"]),
+            "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": true },
+        }),
+        json!({
             "name": "list_exercises",
             "title": "Find exercises",
-            "description": "Exercises the program can use, built-in and its own: key, name, equipment, weights (what one working set counts for each muscle it trains, most first: 1 a whole set), class, whether built in, which workouts use it, and any progression, params, scheme, measure, per_side, one_dumbbell or tempo it sets (left out when it doesn't); and the program's muscles (key, name, whether tracked). Filter by muscle, equipment (one or several), a name fragment or keys.",
+            "description": "Exercises the program can use, built-in and its own: key, name, equipment, weights (what one working set counts for each muscle it trains, most first: 1 a whole set), whether built in, which workouts use it, and any settings, measure, per_side, one_dumbbell or tempo it sets (left out when it doesn't); and the program's muscles (key, name, whether tracked). Filter by muscle, equipment (one or several), a name fragment or keys.",
             "inputSchema": schema(json!({
                 "muscle": { "type": "string", "description": "Trains this muscle (a key of the program's muscles, e.g. quads, rear_delts, or one of its own)" },
                 "primary_only": { "type": "boolean", "description": "With muscle: only lifts that train it most" },
@@ -434,16 +486,25 @@ fn tools() -> Vec<Value> {
         json!({
             "name": "list_library",
             "title": "Ready-made workouts",
-            "description": "Schlift's workout library: workouts (id, name, group, blurb, exercise keys) and plans (a named rotation of them). To use one, add it with an edit: {\"set\": \"workouts[<new id>]\", \"value\": {\"name\": ..., \"exercises\": [...]}}: a workout is the entry of its name.",
+            "description": "Schlift's workout library: workouts (id, name, group, blurb, exercise keys) and plans (a named rotation of them). To use one workout, add it with an edit: {\"set\": \"workouts[<new id>]\", \"value\": {\"name\": ..., \"exercises\": [...]}}: a workout is the entry of its name. To put them on a whole plan, use_plan.",
             "inputSchema": schema(json!({}), &[]),
             "annotations": { "readOnlyHint": true },
         }),
         json!({
+            "name": "use_plan",
+            "title": "Put them on a ready-made plan",
+            "description": "What choosing a plan from the library does on their phone: its workouts added (those they have already kept), made the rotation in the plan's order with their other workouts after it, and the plan's rules (warmups, calibration, the plan's exercise settings) taken into their program. `plan` is a plan's id from list_library.",
+            "inputSchema": schema(json!({
+                "plan": { "type": "string", "description": "A plan's id (list_library)" }
+            }), &["plan"]),
+            "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": true },
+        }),
+        json!({
             "name": "get_program_part",
             "title": "Get part of the program",
-            "description": "One path of the current program, when only that is needed: classes, progressions, workouts, workouts[upper_a], sets, equipment.barbell.",
+            "description": "One path of the current program, when only that is needed: defaults, phases, workouts, workouts[upper_a], equipment.barbell. A lift (exercises[squat]) comes with its settings as they are now (`resolved`, in the phase running), the level each comes from (`from`, a path to edit), and any workout's own way of doing it (`in_workouts`).",
             "inputSchema": schema(json!({
-                "path": { "type": "string", "description": "As in edits: classes.heavy, workouts[a].exercises" }
+                "path": { "type": "string", "description": "As in edits: defaults, exercises[squat], workouts[a].exercises" }
             }), &["path"]),
             "annotations": { "readOnlyHint": true },
         }),
@@ -689,8 +750,9 @@ fn plan(d: &ExerciseDecision) -> Value {
         "rest_seconds": d.rest_seconds,
         "warmups": d.warmups,
         "calibration_ramp": d.calibration,
-        "progression": d.progression,
         "kind": d.progression_kind,
+        "phase": if d.phase_id.is_empty() { Value::Null } else { json!(d.phase_id) },
+        "scale": if d.scale == 0.0 || d.scale == 1.0 { Value::Null } else { json!(round(d.scale)) },
         "estimated_max": round(d.max),
         "why": d.reasons.iter().map(|r| {
             let kind = PlanReasonKind::try_from(r.kind)
@@ -718,18 +780,16 @@ pub async fn call(
         .filter(|p| !p.is_empty());
     let whose = match person {
         Some(p) if FOR_A_PERSON.contains(&name) => resolve_person(mcp, user_id, p).await?.0,
-        Some(_) if name == "set_program" => {
-            return Err(Failure::Tool(
-                "set_program changes your person's own program; for someone else's, suggest_change"
-                    .into(),
-            ))
+        // suggest_change is for someone else by its nature; every other
+        // tool that takes no person acts on your person's own account
+        // only, so a person given to one is refused, never ignored.
+        Some(_) if name == "suggest_change" => user_id.to_string(),
+        Some(_) => {
+            return Err(Failure::Tool(format!(
+                "{name} acts on your person's own account, no one else's; for someone else's program, suggest_change"
+            )))
         }
-        Some(_) if name == "edit_workout" => {
-            return Err(Failure::Tool(
-                "edit_workout changes your person's own workout under way, no one else's".into(),
-            ))
-        }
-        _ => user_id.to_string(),
+        None => user_id.to_string(),
     };
     let whose = whose.as_str();
     // Drafts are this assistant's person's, for this account.
@@ -972,6 +1032,7 @@ pub async fn call(
                 program_json,
                 note,
                 author,
+                utc_offset_seconds: None,
             })?;
             let events = std::mem::take(&mut call.events);
             let Some(summary) = response.summary else {
@@ -1077,6 +1138,155 @@ pub async fn call(
             let found = mcp.db.read_account(user_id, unsorted).await?;
             Ok(text(&found))
         }
+        "start_phase" => {
+            let mut account = mcp.db.read_account(user_id, Clone::clone).await?;
+            let mut call = Call::new(&mut account, now, uuid::Uuid::new_v4().to_string());
+            let started = call
+                .start_phase(StartPhaseRequest {
+                    phase_id: arguments
+                        .get("phase")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .to_string(),
+                    deload: arguments
+                        .get("deload")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(false),
+                    utc_offset_seconds: None,
+                })
+                .map_err(|e| Failure::Tool(e.to_string()))?;
+            let events = std::mem::take(&mut call.events);
+            mcp.db.push_events(user_id, events).await?;
+            tracing::info!(%user_id, client = client_name, "an assistant started a phase");
+            Ok(text(&json!({ "phase": started.phase.map(|p| json!({
+                "id": p.phase_id, "name": p.name, "week": p.week, "weeks": p.weeks,
+                "scale": p.scale, "deload_now": p.detour, "next": p.next_name,
+            })) })))
+        }
+        "discard_workout" => {
+            let id = arguments
+                .get("workout")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|w| !w.is_empty())
+                .ok_or_else(|| {
+                    Failure::Tool("workout is a finished workout's id, from get_history".into())
+                })?
+                .to_string();
+            let mut account = mcp.db.read_account(user_id, Clone::clone).await?;
+            match account.workout(&id) {
+                None => {
+                    return Err(Failure::Tool(format!(
+                        "no workout {id:?}: get_history gives their ids"
+                    )))
+                }
+                Some(w) if w.workout.ended_at_ms == 0 => {
+                    return Err(Failure::Tool(
+                        "that one is under way: edit_workout's discard throws it away".into(),
+                    ))
+                }
+                Some(_) => {}
+            }
+            let mut call = Call::new(&mut account, now, uuid::Uuid::new_v4().to_string());
+            call.discard_workout(DiscardWorkoutRequest {
+                workout_id: id.clone(),
+            })
+            .map_err(|e| Failure::Tool(format!("can't discard it ({e})")))?;
+            let events = std::mem::take(&mut call.events);
+            mcp.db.push_events(user_id, events).await?;
+            tracing::info!(%user_id, client = client_name, "an assistant discarded a finished workout");
+            Ok(text(&json!({ "discarded": id })))
+        }
+        "record_body_weight" => {
+            let lb = arguments
+                .get("weight_lb")
+                .and_then(Value::as_f64)
+                .ok_or_else(|| Failure::Tool("weight_lb is their weight in pounds".into()))?;
+            let mut account = mcp.db.read_account(user_id, Clone::clone).await?;
+            let mut call = Call::new(&mut account, now, uuid::Uuid::new_v4().to_string());
+            call.record_body_weight(RecordBodyWeightRequest {
+                weight_kg: pounds_to_kg(lb as f32),
+                measured_at_ms: now,
+                ..Default::default()
+            })
+            .map_err(|e| Failure::Tool(e.to_string()))?;
+            let events = std::mem::take(&mut call.events);
+            mcp.db.push_events(user_id, events).await?;
+            tracing::info!(%user_id, client = client_name, "an assistant recorded body weight");
+            Ok(text(&json!({ "body_weight_lb": round(lb as f32) })))
+        }
+        "use_plan" => {
+            let plan = arguments
+                .get("plan")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|p| !p.is_empty())
+                .ok_or_else(|| Failure::Tool("plan is a plan's id from list_library".into()))?
+                .to_string();
+            let mut account = mcp.db.read_account(user_id, Clone::clone).await?;
+            let mut call = Call::new(&mut account, now, uuid::Uuid::new_v4().to_string());
+            call.apply_library_plan(ApplyLibraryPlanRequest {
+                plan_id: plan.clone(),
+            })
+            .map_err(|e| Failure::Tool(e.to_string()))?;
+            let events = std::mem::take(&mut call.events);
+            mcp.db.push_events(user_id, events).await?;
+            tracing::info!(%user_id, client = client_name, "an assistant put them on a plan");
+            let (program, left_out) = shown(&account.program);
+            Ok(text(
+                &json!({ "plan": plan, "program": program, "left_out": left_out }),
+            ))
+        }
+        "set_by_hand" => {
+            let lift = arguments
+                .get("lift")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|l| !l.is_empty())
+                .ok_or_else(|| Failure::Tool("lift is an exercise's key".into()))?
+                .to_string();
+            let clear = arguments.get("clear").and_then(Value::as_bool) == Some(true);
+            let (weight, reps, sets) = if clear {
+                (0.0, 0, None)
+            } else {
+                let weight = arguments
+                    .get("weight_lb")
+                    .and_then(Value::as_f64)
+                    .ok_or_else(|| Failure::Tool("weight_lb is required, or clear".into()))?;
+                let reps = arguments
+                    .get("reps")
+                    .and_then(Value::as_i64)
+                    .filter(|r| (1..=100).contains(r))
+                    .ok_or_else(|| Failure::Tool("reps is 1 to 100, or clear".into()))?;
+                let sets = match arguments.get("sets").and_then(Value::as_i64) {
+                    Some(n) if (1..=20).contains(&n) => Some(n as i32),
+                    Some(_) => return Err(Failure::Tool("sets is 1 to 20".into())),
+                    None => None,
+                };
+                (weight as f32, reps as i32, sets)
+            };
+            let mut account = mcp.db.read_account(user_id, Clone::clone).await?;
+            let mut call = Call::new(&mut account, now, uuid::Uuid::new_v4().to_string());
+            let set = call
+                .set_override(SetOverrideRequest {
+                    exercise: lift.clone(),
+                    weight,
+                    reps,
+                    sets,
+                })
+                .map_err(|e| Failure::Tool(format!("{lift}: {e}")))?;
+            let events = std::mem::take(&mut call.events);
+            mcp.db.push_events(user_id, events).await?;
+            tracing::info!(%user_id, client = client_name, "an assistant set a lift by hand");
+            let next = set
+                .plan
+                .as_ref()
+                .and_then(|p| p.decision.as_ref())
+                .map(plan);
+            Ok(text(
+                &json!({ "lift": lift, "set_by_hand": !clear, "next": next }),
+            ))
+        }
         "sort_lift" => {
             let get = |k: &str| {
                 arguments
@@ -1124,6 +1334,7 @@ pub async fn call(
                     program_json: doc.to_string(),
                     note: format!("{} is a lift of its own", lift.name),
                     author: format!("mcp:{client_name}"),
+                    utc_offset_seconds: None,
                 })?;
                 if response.summary.is_none() {
                     return Err(Failure::Tool(
@@ -1160,10 +1371,10 @@ pub async fn call(
                 .to_string();
             let part = mcp
                 .db
-                .read_account(whose, move |a| edit::part(&a.program, &path))
+                .read_account(whose, move |a| program_part(a, &path, now))
                 .await?
                 .map_err(Failure::Tool)?;
-            Ok(text(&json!({ "value": part })))
+            Ok(text(&part))
         }
         "send_feedback" => {
             let feedback = arguments
@@ -1416,10 +1627,9 @@ fn exercises(program: &Program, arguments: &Value) -> Value {
                 "name": e.name,
                 "equipment": v["equipment"],
                 "weights": weights,
-                "class": e.class,
                 "built_in": builtin.contains(&e.key),
             });
-            // Only what the lift sets: the rest is its class's, or the default.
+            // Only what the lift sets: the rest is the programme's.
             let workouts: Vec<String> = program
                 .workouts
                 .iter()
@@ -1429,14 +1639,8 @@ fn exercises(program: &Program, arguments: &Value) -> Value {
             if !workouts.is_empty() {
                 out["in_workouts"] = json!(workouts);
             }
-            if let Some(progression) = &e.progression {
-                out["progression"] = json!(progression);
-            }
-            if !e.params.is_empty() {
-                out["params"] = json!(e.params);
-            }
-            if let Some(scheme) = &e.scheme {
-                out["scheme"] = json!(scheme);
+            if !e.settings.is_empty() {
+                out["settings"] = json!(e.settings);
             }
             if v["measure"] != "reps" {
                 out["measure"] = v["measure"].clone();
@@ -1484,6 +1688,55 @@ fn problems(problems: &[schlift_core::pb::ProgramProblem]) -> Vec<Value> {
 }
 
 /// Where the person stands, for an assistant.
+/// One path of the program; a lift with its settings as they are now,
+/// where each comes from, and each workout's own way of doing it.
+fn program_part(account: &Account, path: &str, now: i64) -> Result<Value, String> {
+    let program = &account.program;
+    let value = edit::part(program, path)?;
+    let Some(key) = path
+        .strip_prefix("exercises[")
+        .and_then(|rest| rest.strip_suffix(']'))
+    else {
+        return Ok(json!({ "value": value }));
+    };
+    let phase = schlift_core::phase::at(account, program, now).map(|at| at.phase);
+    let at = |workout| Context {
+        workout,
+        phase: phase.as_ref(),
+    };
+    let resolved = |workout| {
+        let r = program.resolve(key, at(workout));
+        json!({
+            "sets": r.sets,
+            "reps": if r.rep_low == r.rep_high { json!(r.rep_low) } else { json!([r.rep_low, r.rep_high]) },
+            "rest_seconds": r.rest_seconds,
+            "warmups": r.warmups,
+            "progression": r.progression,
+            "scheme": r.scheme,
+        })
+    };
+    let from = |workout| -> serde_json::Map<String, Value> {
+        program
+            .sources(key, at(workout))
+            .into_iter()
+            .map(|(field, path)| (field.to_string(), json!(path)))
+            .collect()
+    };
+    let in_workouts: Vec<Value> = program
+        .workouts
+        .iter()
+        .filter(|w| w.lifts.contains_key(key))
+        .map(|w| json!({ "workout": w.id, "resolved": resolved(Some(&w.id)), "from": from(Some(&w.id)) }))
+        .collect();
+    Ok(json!({
+        "value": value,
+        "phase": phase.as_ref().map(|p| &p.id),
+        "resolved": resolved(None),
+        "from": from(None),
+        "in_workouts": in_workouts,
+    }))
+}
+
 fn profile(account: &Account, now: i64) -> Value {
     let view = View::new(account, now);
     let home = view.home();
@@ -1516,12 +1769,17 @@ fn profile(account: &Account, now: i64) -> Value {
         "unit": unit,
         "weights_are": "pounds, whatever the unit",
         "program": home.program.as_ref().map(|s| json!({ "name": s.name, "author": s.author, "note": s.note })),
+        "phase": home.phase.as_ref().map(|p| json!({
+            "id": p.phase_id, "name": p.name, "week": p.week, "weeks": p.weeks,
+            "scale": p.scale, "deload_now": p.detour, "next": p.next_name,
+        })),
         "workouts": home.templates.iter().map(|t| json!({
             "id": t.id, "name": t.name, "exercises": t.exercises, "rotation": t.in_rotation,
         })).collect::<Vec<_>>(),
         "suggested_next": home.suggested_template_id,
         "finished_workouts": view.finished().len(),
         "starting_weights_lb": account.starting_weights,
+        "body_weight_lb": account.body_weights.last().map(|b| round(kg_to_pounds(b.weight_kg))),
         "set_by_hand": account.overrides.iter().map(|(k, o)| json!({
             "exercise": k, "weight_lb": round(o.weight), "reps": o.reps, "sets": o.sets, "on": date(o.at_ms),
         })).collect::<Vec<_>>(),
@@ -1574,11 +1832,36 @@ fn history(
                     .flatten()
                     .map(|c| (c.rest_until_ms - now) / 1000)
                     .filter(|left| *left > 0),
+                // How long since the last set this server has: a phone
+                // offline holds what it has logged since.
+                "last_set_minutes_ago": under_way
+                    .then(|| r.completed_sets.iter().map(|c| c.ended_at_ms).filter(|t| *t > 0).max())
+                    .flatten()
+                    .map(|t| (now - t) / 60_000),
                 "workout_id": r.workout.template_id,
+                // What they wrote: on the workout, or a set (its id).
+                "notes": r.workout.notes.iter().filter(|n| !n.draft).map(|n| {
+                    let mut note = json!({ "text": n.text });
+                    if under_way {
+                        note["id"] = json!(n.id);
+                    }
+                    if !n.set_id.is_empty() {
+                        note["set"] = json!(n.set_id);
+                    }
+                    note
+                }).collect::<Vec<_>>(),
                 "lifts": keys.iter().map(|key| {
                     let planned = r.decision(key);
+                    let done_ids = done_set_ids(&r.completed_sets);
+                    // A lift still being done (a set left to do) shows its
+                    // taken-out sets, marked, so one can be put back
+                    // (cancel: false); a lift taken out doesn't.
+                    let going = under_way
+                        && r.proposed_sets.iter().any(|s| {
+                            s.exercise == *key && !s.cancelled && !done_ids.contains(&s.id)
+                        });
                     let sets: Vec<Value> = r.proposed_sets.iter()
-                        .filter(|s| s.exercise == *key && !s.cancelled)
+                        .filter(|s| s.exercise == *key && (!s.cancelled || going))
                         .map(|s| {
                             let done = r.completed_sets.iter().find(|c| c.proposed_set_id == s.id && c.ended_at_ms > 0);
                             let mut set = json!({
@@ -1599,6 +1882,9 @@ fn history(
                                 }
                                 if s.skipped {
                                     set["skipped"] = json!(true);
+                                }
+                                if s.cancelled {
+                                    set["taken_out"] = json!(true);
                                 }
                                 if s.amrap {
                                     set["amrap"] = json!(true);
@@ -1633,6 +1919,7 @@ fn change_schema() -> Value {
         "ungroup": strings, "skip_warmups": string, "log_set": string,
         "fix_set": string, "undo_set": string,
         "note": { "type": "string", "maxLength": 2000 },
+        "note_set": string, "note_id": string,
         "end": { "type": "boolean" },
         "weight_lb": { "type": "number", "minimum": 0 },
         "reps": { "type": "integer", "minimum": 0 },
@@ -1753,11 +2040,29 @@ fn workout_change(account: &Account, i: usize, c: &Value) -> Result<WorkoutMutat
             }),
             "adjust" => {
                 let exercise = lift(&lifts, i, c["adjust"].as_str().unwrap_or_default())?;
-                let Some(weight) = number(c, "weight_lb").filter(|w| *w >= 0.0) else {
+                if ["weight_lb", "reps", "sets"]
+                    .iter()
+                    .all(|k| c.get(*k).is_none())
+                {
                     return Err(bad(
                         i,
-                        "`adjust` needs `weight_lb` (0 for bodyweight)".into(),
+                        "`adjust` changes weight_lb, reps or sets: give one".into(),
                     ));
+                }
+                // Left out: the weight it's planned at now.
+                let weight = match number(c, "weight_lb") {
+                    Some(w) if w >= 0.0 => w,
+                    Some(_) => return Err(bad(i, "`weight_lb` is 0 or more".into())),
+                    // Where it is now: the last change, not the plan.
+                    None => match workout.decision(&exercise) {
+                        Some(_) => f64::from(workout.planned_weight(&exercise)),
+                        None => {
+                            return Err(bad(
+                                i,
+                                format!("{exercise} has no plan to keep; give `weight_lb`"),
+                            ))
+                        }
+                    },
                 };
                 M::AdjustExerciseWeight(AdjustExerciseWeightRequest {
                     workout_id: workout_id.clone(),
@@ -1935,13 +2240,25 @@ fn workout_change(account: &Account, i: usize, c: &Value) -> Result<WorkoutMutat
             }
             "note" => {
                 let text = c["note"].as_str().unwrap_or_default().trim().to_string();
-                if text.is_empty() {
-                    return Err(bad(i, "`note` is the note's text".into()));
+                let note_id = c["note_id"].as_str().unwrap_or_default().to_string();
+                if text.is_empty() && note_id.is_empty() {
+                    return Err(bad(
+                        i,
+                        "`note` is the note's text; empty, with note_id, takes it out".into(),
+                    ));
+                }
+                if !note_id.is_empty() && !workout.workout.notes.iter().any(|n| n.id == note_id) {
+                    return Err(bad(
+                        i,
+                        format!("no note {note_id:?}: get_history's notes give their ids"),
+                    ));
                 }
                 M::WriteNote(WriteWorkoutNoteRequest {
                     workout_id: workout_id.clone(),
+                    note_id,
                     text,
-                    ..Default::default()
+                    set_id: c["note_set"].as_str().unwrap_or_default().to_string(),
+                    draft: false,
                 })
             }
             "start_set" => {

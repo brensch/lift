@@ -34,6 +34,9 @@ use crate::workout::{
 pub struct Call<'a> {
     pub account: &'a mut Account,
     pub now_ms: i64,
+    /// The phone's offset east of UTC, when a request gave it: what phases
+    /// started by this call count their weeks in. Else the last phases'.
+    pub utc_offset_seconds: i32,
     pub event_id: String,
     /// What this call recorded, for the host to store and sync.
     pub events: Vec<Event>,
@@ -66,9 +69,14 @@ impl<'a> Call<'a> {
     }
 
     pub fn new(account: &'a mut Account, now_ms: i64, event_id: impl Into<String>) -> Self {
+        let utc_offset_seconds = account
+            .phase_start
+            .as_ref()
+            .map_or(0, |p| p.started.utc_offset_seconds);
         Self {
             account,
             now_ms,
+            utc_offset_seconds,
             event_id: event_id.into(),
             events: Vec::new(),
         }
@@ -179,7 +187,9 @@ impl<'a> Call<'a> {
             self.now_ms
         };
         let exercises = known_exercises(&self.account.program, &req.exercises);
-        let mut decisions = Planner::new(self.account, started_at_ms).workout(&exercises, &[]);
+        let template = Some(req.template_id.as_str()).filter(|id| !id.is_empty());
+        let mut decisions =
+            Planner::new(self.account, started_at_ms).workout(template, &exercises, &[]);
         // A saved workout's supersets and circuits, among the lifts it starts
         // with.
         if let Some(template) = self.account.program.workout(&req.template_id) {
@@ -260,7 +270,8 @@ impl<'a> Call<'a> {
                 "Every lift is in the workout already".into(),
             ));
         }
-        let decisions = Planner::new(self.account, self.now_ms).workout(&added, &planned);
+        let template = Some(record.workout.template_id.as_str()).filter(|id| !id.is_empty());
+        let decisions = Planner::new(self.account, self.now_ms).workout(template, &added, &planned);
         check_decisions(&decisions)?;
         self.record(Fact::ExercisesAdded(ExercisesAdded {
             workout_id: req.workout_id,
@@ -407,20 +418,81 @@ impl<'a> Call<'a> {
         note: &str,
     ) -> Result<Vec<Problem>, CoreError> {
         let mut problems = program::check(&program);
-        problems.extend(program::validate_for_account(
-            &program,
-            &self.account.exercises_used(),
-        ));
-        problems.extend(program::names_doubled(&self.account.program, &program));
+        problems.extend(as_set(self.account, &program, self.now_ms));
         if problems.iter().any(|p| p.error) {
             return Ok(problems);
         }
+        let gains_phases = self.account.program.phases.is_empty() && !program.phases.is_empty();
+        let first_phase = program.phases.first().map(|p| p.id.clone());
+        // The phase they're counted from taken away: on from where they
+        // are, not back to the first (a deload running runs on).
+        let restart = match crate::phase::restart_after(self.account, &program, self.now_ms) {
+            Some(crate::phase::Restart::From(phase_id)) => Some(PhaseStarted {
+                phase_id,
+                utc_offset_seconds: self.utc_offset_seconds,
+                resume: None,
+            }),
+            _ => None,
+        };
         self.record(Fact::ProgramSet(ProgramSet {
             program: ProgramRef::new(program),
             author: author.to_string(),
             note: note.chars().take(MAX_NOTE_CHARS).collect(),
         }))?;
+        // Phases added: they run from now, the first first.
+        if let (true, Some(phase_id)) = (gains_phases, first_phase) {
+            self.record(Fact::PhaseStarted(PhaseStarted {
+                phase_id,
+                utc_offset_seconds: self.utc_offset_seconds,
+                resume: None,
+            }))?;
+        }
+        if let Some(started) = restart {
+            self.record(Fact::PhaseStarted(started))?;
+        }
         Ok(problems)
+    }
+
+    /// Run the phases from one now, or a deload now ("deload now": back to
+    /// where they were after it).
+    pub fn start_phase(&mut self, req: StartPhaseRequest) -> Result<StartPhaseResponse, CoreError> {
+        let program = self.account.program.clone();
+        let offset = req.utc_offset_seconds.unwrap_or(self.utc_offset_seconds);
+        if program.phases.is_empty() && !req.deload {
+            return Err(CoreError::FailedPrecondition(
+                "The programme has no phases".into(),
+            ));
+        }
+        let started = if req.deload {
+            let deload = crate::phase::deload_phase(&program);
+            // Back to the phase running, with the weeks it's done; with no
+            // phases, the deload alone.
+            let at = crate::phase::at(self.account, &program, self.now_ms);
+            if at.as_ref().is_some_and(|a| a.detour) {
+                return Err(CoreError::FailedPrecondition("A deload is running".into()));
+            }
+            PhaseStarted {
+                phase_id: deload.id,
+                utc_offset_seconds: offset,
+                resume: Some(PhaseResume {
+                    phase_id: at.as_ref().map(|a| a.phase.id.clone()).unwrap_or_default(),
+                    weeks_done: at.map_or(0, |a| a.week - 1),
+                }),
+            }
+        } else {
+            if program.phase(&req.phase_id).is_none() {
+                return Err(CoreError::InvalidArgument("No such phase".into()));
+            }
+            PhaseStarted {
+                phase_id: req.phase_id,
+                utc_offset_seconds: offset,
+                resume: None,
+            }
+        };
+        self.record(Fact::PhaseStarted(started))?;
+        Ok(StartPhaseResponse {
+            phase: self.view().phase_status(),
+        })
     }
 
     /// One edit to the program's workouts, recorded: refused, recording
@@ -519,6 +591,9 @@ impl<'a> Call<'a> {
 
     pub fn set_program(&mut self, req: SetProgramRequest) -> Result<SetProgramResponse, CoreError> {
         let (program, mut problems) = program::validate(&req.program_json);
+        if let Some(offset) = req.utc_offset_seconds {
+            self.utc_offset_seconds = offset;
+        }
         let author = if req.author.is_empty() {
             AUTHOR_APP
         } else {
@@ -561,26 +636,32 @@ impl<'a> Call<'a> {
         let mut program = rules.with_workouts(current.workouts.clone());
         let mut keep: BTreeSet<String> = self.account.exercises_used();
         keep.extend(current.workouts.iter().flat_map(|w| w.exercises.clone()));
-        let fallback_class = program.classes.keys().next().cloned().unwrap_or_default();
         for key in keep {
             if program.knows(&key) {
                 continue;
             }
+            // Done by the rules it goes back to.
             if let Some(def) = current.exercise(&key) {
-                let mut def = def.clone();
-                // Its own progression only if the rules it goes back to
-                // have one by that name; otherwise its class's.
-                if def
-                    .progression
-                    .as_ref()
-                    .is_some_and(|p| !program.progressions.contains_key(p))
-                {
-                    def.progression = None;
-                }
-                if !program.classes.contains_key(&def.class) {
-                    def.class = fallback_class.clone();
-                }
-                program.exercises.push(def);
+                program.exercises.push(program::ExerciseDef {
+                    settings: Default::default(),
+                    ..def.clone()
+                });
+            }
+        }
+        // A workout's own way naming a scheme the rules don't have: laid
+        // out straight.
+        let schemes = program.schemes.clone();
+        for settings in program
+            .workouts
+            .iter_mut()
+            .flat_map(|w| w.lifts.values_mut())
+        {
+            if settings
+                .scheme
+                .as_deref()
+                .is_some_and(|n| n != program::STRAIGHT && !schemes.contains_key(n))
+            {
+                settings.scheme = None;
             }
         }
         let problems = self.record_program(program, AUTHOR_APP, &note)?;
@@ -644,6 +725,16 @@ impl<'a> Call<'a> {
                     .collect()
             })
             .unwrap_or_default();
+        // The lifts it does its own way, still in it.
+        let lifts = existing
+            .map(|w| {
+                w.lifts
+                    .iter()
+                    .filter(|(k, _)| exercises.contains(k))
+                    .map(|(k, s)| (k.clone(), s.clone()))
+                    .collect()
+            })
+            .unwrap_or_default();
         let workout = WorkoutDef {
             id: if template.id.is_empty() {
                 derived_id(&self.next_event_id(), 0)
@@ -654,8 +745,8 @@ impl<'a> Call<'a> {
             exercises,
             rotation: template.in_rotation,
             notes: template.notes.clone(),
-            from_library: String::new(),
             groups,
+            lifts,
         };
         let id = workout.id.clone();
         if existing != Some(&workout) {
@@ -907,7 +998,7 @@ impl<'a> Call<'a> {
                 }
                 // Held for the person (or an assistant) to sort out: one of
                 // their lifts after all, or a lift of its own.
-                let mut lift = import::exercise_from_draft(draft);
+                let mut lift = import::exercise_from_draft(&program, draft);
                 lift.unsorted = true;
                 program.exercises.push(lift);
             }
@@ -1795,21 +1886,30 @@ impl<'a> View<'a> {
     pub fn exercise_plan(&self, exercise: &str) -> ExercisePlan {
         let planner = Planner::new(self.account, self.now_ms);
         let decision = planner
-            .workout(&[exercise.to_string()], &[])
+            .workout(None, &[exercise.to_string()], &[])
             .pop()
             .unwrap_or_default();
         planner.view(decision)
     }
 
-    /// `exercises` planned at now as one workout: what starting a template
-    /// of them would record.
-    pub fn template_plan(&self, exercises: &[String]) -> TemplatePlan {
-        self.plan_template(&Planner::new(self.account, self.now_ms), exercises)
+    /// `exercises` planned at now as one workout (the template `template`,
+    /// if it is one): what starting it would record.
+    pub fn template_plan(&self, template: Option<&str>, exercises: &[String]) -> TemplatePlan {
+        self.plan_template(
+            &Planner::new(self.account, self.now_ms),
+            template,
+            exercises,
+        )
     }
 
-    fn plan_template(&self, planner: &Planner, exercises: &[String]) -> TemplatePlan {
+    fn plan_template(
+        &self,
+        planner: &Planner,
+        template: Option<&str>,
+        exercises: &[String],
+    ) -> TemplatePlan {
         let lifts = known_exercises(planner.program(), exercises);
-        let decisions = planner.workout(&lifts, &[]);
+        let decisions = planner.workout(template, &lifts, &[]);
         TemplatePlan {
             template_id: String::new(),
             estimated_seconds: decisions.iter().map(|d| d.estimated_seconds).sum(),
@@ -1822,7 +1922,10 @@ impl<'a> View<'a> {
         req: GetTemplatePlanRequest,
     ) -> Result<GetTemplatePlanResponse, CoreError> {
         Ok(GetTemplatePlanResponse {
-            plan: Some(self.template_plan(&req.exercises)),
+            plan: Some(self.template_plan(
+                Some(req.template_id.as_str()).filter(|id| !id.is_empty()),
+                &req.exercises,
+            )),
         })
     }
 
@@ -1844,7 +1947,11 @@ impl<'a> View<'a> {
         let plans = program
             .exercises
             .iter()
-            .filter_map(|e| planner.workout(std::slice::from_ref(&e.key), &[]).pop())
+            .filter_map(|e| {
+                planner
+                    .workout(None, std::slice::from_ref(&e.key), &[])
+                    .pop()
+            })
             .map(|decision| planner.view(decision))
             .collect();
         let volume = muscle_volume(program, &self.account.workouts, self.now_ms);
@@ -1904,7 +2011,7 @@ impl<'a> View<'a> {
             .iter()
             .map(|t| TemplatePlan {
                 template_id: t.id.clone(),
-                ..self.plan_template(&planner, &t.exercises)
+                ..self.plan_template(&planner, Some(&t.id), &t.exercises)
             })
             .collect();
 
@@ -1930,6 +2037,7 @@ impl<'a> View<'a> {
             templates: program.workouts.iter().map(template_of).collect(),
             program: Some(self.program_summary()),
             upcoming,
+            phase: self.phase_status(),
             recent_started_at_ms: {
                 let since = self.now_ms - 14 * crate::plan::DAY_MS;
                 let mut at: Vec<i64> = self
@@ -1974,6 +2082,20 @@ impl<'a> View<'a> {
     // ── The program ──
 
     /// The program that plans, in brief.
+    /// Where the programme's phases are now, as Home shows it.
+    pub fn phase_status(&self) -> Option<PhaseStatus> {
+        let at = crate::phase::at(self.account, self.program(), self.now_ms)?;
+        Some(PhaseStatus {
+            phase_id: at.phase.id.clone(),
+            name: at.phase.name.clone(),
+            week: at.week,
+            weeks: at.phase.weeks,
+            scale: at.phase.scale,
+            detour: at.detour,
+            next_name: at.next.map(|p| p.name).unwrap_or_default(),
+        })
+    }
+
     pub fn program_summary(&self) -> ProgramSummary {
         match self.account.programs.last() {
             Some(version) => version_summary(version),
@@ -2039,10 +2161,7 @@ impl<'a> View<'a> {
     ) -> Result<ValidateProgramResponse, CoreError> {
         let (program, mut problems) = program::validate(&req.program_json);
         if let Some(program) = &program {
-            problems.extend(program::validate_for_account(
-                program,
-                &self.account.exercises_used(),
-            ));
+            problems.extend(as_set(self.account, program, self.now_ms));
         }
         Ok(ValidateProgramResponse {
             problems: problems.iter().map(problem_proto).collect(),
@@ -2229,18 +2348,6 @@ impl<'a> View<'a> {
                 plates: plates.kg.clone(),
             }),
             muscles: muscle_infos(program),
-            classes: program
-                .classes
-                .iter()
-                .map(|(name, c)| ClassInfo {
-                    name: name.clone(),
-                    rep_low: c.rep_low,
-                    rep_high: c.rep_high,
-                    rest_seconds: c.rest_seconds,
-                    warmups: c.warmups,
-                    progression: c.progression.clone(),
-                })
-                .collect(),
         }
     }
 }
@@ -2277,8 +2384,6 @@ pub fn exercise_info(program: &Program, e: &crate::program::ExerciseDef) -> Exer
         equipment: e.equipment.to_proto() as i32,
         description: e.description.clone(),
         form: crate::program::form(e).to_string(),
-        class_name: e.class.clone(),
-        progression: program.progression_name(&e.key).to_string(),
         weights: program
             .weights(&e.key)
             .into_iter()
@@ -2340,8 +2445,8 @@ fn library_copy(entry: &LibraryTemplate, rotation: bool, event_id: &str, n: usiz
         exercises: entry.exercises.clone(),
         rotation,
         notes: String::new(),
-        from_library: String::new(),
         groups: Vec::new(),
+        lifts: Default::default(),
     }
 }
 
@@ -2478,6 +2583,7 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "RemoveBodyMeasure" => remove_body_measure,
             "RecordMeasurements" => record_measurements,
             "SortExercise" => sort_exercise,
+            "StartPhase" => start_phase,
         }
         reads {
             "GetWorkout" => get_workout,
@@ -2548,16 +2654,19 @@ fn author_of(s: &ProgramSuggested) -> String {
 }
 
 /// What each edit does, for the app to say: adds or changes a workout (by
-/// name), an exercise, a scheme, a progression or a class; anything else
+/// name), an exercise, a scheme or a phase; anything else
 /// sets one of the program's numbers (by path).
 fn describe_changes(program: &Program, edits: &[serde_json::Value]) -> Vec<SuggestedChange> {
     let mut out: Vec<SuggestedChange> = Vec::new();
     for edit in edits {
-        let (verb, path) = match (edit.get("set"), edit.get("remove"), edit.get("move")) {
-            (Some(p), _, _) => ("set", p.as_str().unwrap_or_default()),
-            (_, Some(p), _) => ("remove", p.as_str().unwrap_or_default()),
-            (_, _, Some(p)) => ("move", p.as_str().unwrap_or_default()),
-            _ => continue,
+        let op = ["set", "unset", "remove", "move"]
+            .into_iter()
+            .find_map(|op| Some((op, edit.get(op)?.as_str().unwrap_or_default())));
+        // Taking a setting back is a change to what holds it.
+        let (verb, path) = match op {
+            Some(("unset", p)) => ("set", p),
+            Some(found) => found,
+            None => continue,
         };
         let named = |list: &str| -> Option<String> {
             let rest = path.strip_prefix(list)?.strip_prefix('[')?;
@@ -2590,12 +2699,13 @@ fn describe_changes(program: &Program, edits: &[serde_json::Value]) -> Vec<Sugge
         } else if let Some(name) = entry("schemes") {
             let exists = program.schemes.contains_key(&name);
             (ChangeSubject::Scheme, name, exists)
-        } else if let Some(name) = entry("progressions") {
-            let exists = program.progressions.contains_key(&name);
-            (ChangeSubject::Progression, name, exists)
-        } else if let Some(name) = entry("classes") {
-            let exists = program.classes.contains_key(&name);
-            (ChangeSubject::Class, name, exists)
+        } else if let Some(id) = named("phases") {
+            let existing = program.phase(&id).map(|p| p.name.clone());
+            (
+                ChangeSubject::Phase,
+                value_name.or(existing.clone()).unwrap_or(id),
+                existing.is_some(),
+            )
         } else {
             // A field inside something: say what it's in, once.
             let head = path.split(['.', '[']).next().unwrap_or_default();
@@ -2609,6 +2719,10 @@ fn describe_changes(program: &Program, edits: &[serde_json::Value]) -> Vec<Sugge
                 .or_else(|| {
                     inner("exercises", ChangeSubject::Exercise)
                         .map(|(s, k)| (s, program.exercise(&k).map_or(k, |e| e.name.clone())))
+                })
+                .or_else(|| {
+                    inner("phases", ChangeSubject::Phase)
+                        .map(|(s, id)| (s, program.phase(&id).map_or(id, |p| p.name.clone())))
                 })
                 .unwrap_or((ChangeSubject::Unspecified, head.to_string()));
             (subject, key, true)
@@ -2652,61 +2766,49 @@ fn suggested_workout(edits: &[serde_json::Value]) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// A lift's rule as numbers: its progression (its own `params` in it) and
-/// the scheme that lays out its sets.
+/// A lift's usual settings as numbers: how it progresses, its sets, reps
+/// and rest, and the scheme that lays out its sets.
 fn rule_summary(p: &Program, key: &str) -> RuleSummary {
     use crate::program::Progression as P;
+    let s = p.resolve(key, Default::default());
     let mut r = RuleSummary {
-        scheme: p.scheme_name(key).to_string(),
+        kind: s.progression.kind().to_string(),
+        scheme: s.scheme.clone(),
+        sets: s.sets,
+        reps: s.rep_low,
+        rep_low: s.rep_low,
+        rep_high: s.rep_high,
+        rest_seconds: s.rest_seconds,
         ..Default::default()
     };
-    let rule = p.progression_of(key);
-    r.kind = rule.kind().to_string();
-    match &*rule {
+    match &s.progression {
         P::EstimatedMax => {}
-        P::Fixed {
-            sets,
-            reps,
-            weight_lb,
-        } => {
-            r.sets = *sets;
-            r.reps = *reps;
-            r.weight_lb = *weight_lb;
-        }
+        P::Fixed { weight_lb } => r.weight_lb = *weight_lb,
         P::Linear {
-            sets,
-            reps,
             increment_lb,
             deload_after_fails,
             deload_factor,
         } => {
-            r.sets = sets.unwrap_or(0);
-            r.reps = *reps;
             r.increment_lb = *increment_lb;
             r.deload_after_fails = *deload_after_fails;
             r.deload_factor = *deload_factor;
         }
         P::Double {
-            sets,
-            rep_low,
-            rep_high,
             increment_lb,
             rep_step,
         } => {
-            r.sets = sets.unwrap_or(0);
-            r.rep_low = *rep_low;
-            r.rep_high = *rep_high;
             r.increment_lb = *increment_lb;
             r.rep_step = *rep_step;
         }
         P::Cycle { steps } => r.cycle_steps = steps.len() as i32,
         P::Formula(f) => r.note = f.note.clone(),
+        P::PercentOfMax { fraction } => r.fraction = *fraction,
     }
     r
 }
 
 /// The numbers two programs differ in, outside what is said elsewhere
-/// (exercises, workouts, progressions, schemes, the name and notes): each
+/// (exercises, workouts, phases, schemes, the name and notes): each
 /// by its path. At most 20.
 fn number_changes(before: &Program, after: &Program) -> Vec<NumberChange> {
     fn walk(path: &str, a: &serde_json::Value, b: &serde_json::Value, out: &mut Vec<NumberChange>) {
@@ -2748,7 +2850,7 @@ fn number_changes(before: &Program, after: &Program) -> Vec<NumberChange> {
             for k in [
                 "exercises",
                 "workouts",
-                "progressions",
+                "phases",
                 "schemes",
                 "name",
                 "notes",
@@ -2773,4 +2875,14 @@ fn import_weights(unit: i32, chosen: bool) -> import::Weights {
     } else {
         import::Weights::AsStated(unit)
     }
+}
+
+/// What a program would meet as the account's: its lifts as the account
+/// has them, no workout name doubled, and where the phases would run on
+/// from. Validating, simulating and setting it check the same.
+pub(crate) fn as_set(account: &Account, program: &Program, now_ms: i64) -> Vec<Problem> {
+    let mut problems = program::validate_for_account(program, &account.exercises_used());
+    problems.extend(program::names_doubled(&account.program, program));
+    problems.extend(crate::phase::restart_problem(account, program, now_ms));
+    problems
 }

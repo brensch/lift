@@ -1,34 +1,32 @@
-/// Settings → Program: the document that plans every workout — who set it
-/// (the app, or an assistant over MCP) and why, the ones before it, a way
-/// back to the built-in rules — and the assistants allowed to set it.
+/// Settings → Program: the document that plans every workout: its phases,
+/// settings and workouts, the ones before it, and a way back to the
+/// built-in rules.
 library;
 
 import 'dart:io';
 
-import 'package:fixnum/fixnum.dart';
-import 'package:go_router/go_router.dart';
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../gen/copy.dart';
-import '../gen/workout/v1/assistant.pb.dart';
 import '../gen/workout/v1/workout.pb.dart';
-import '../logic/utils.dart';
 import '../providers/workout_provider.dart';
-import '../services/grpc_client.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
+import '../widgets/phase_strip.dart';
 import '../widgets/suggestion_screen.dart';
 import '../widgets/common/flat.dart';
 import '../widgets/connect_ai.dart';
-import 'program/muscles_screen.dart';
-import 'program/program_rules_screen.dart';
-import 'program/progression_screen.dart';
+import 'program/phases_screen.dart';
+import 'program/configuration_screen.dart';
+import 'program/workouts_screen.dart';
 import 'program/rule_fields.dart' show documentForEditor;
 import '../widgets/dialogs/confirm_dialog.dart';
-import 'program_document_screen.dart';
+import 'program_history_screen.dart';
 import 'open_loaded.dart';
 
 class ProgramScreen extends StatefulWidget {
@@ -41,25 +39,28 @@ class ProgramScreen extends StatefulWidget {
   State<ProgramScreen> createState() => _ProgramScreenState();
 }
 
-/// The assistants as the server last listed them: the server's, so a page
-/// opens on these and has them again when it answers.
-List<AssistantGrant>? _lastGrants;
-
 /// Open the program loaded ([openLoaded]).
 Future<void> openProgram(BuildContext context) =>
     openLoaded(context, '/program', context.read<WorkoutProvider>().getProgram);
 
 class _ProgramScreenState extends State<ProgramScreen> {
   late GetProgramResponse? _program = widget.loaded;
-  List<AssistantGrant>? _grants = _lastGrants;
-  bool _grantsFailed = false;
   bool _busy = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _load(program: widget.loaded == null);
+    if (widget.loaded == null) _load();
+  }
+
+  /// The programme's phases for the strip: each id, name and weeks.
+  static List<(String, String, int)> _phases(GetProgramResponse program) {
+    final doc = jsonDecode(program.programJson) as Map<String, dynamic>;
+    return [
+      for (final p in (doc['phases'] as List? ?? const []).cast<Map>())
+        (p['id'] as String, p['name'] as String, (p['weeks'] as num).toInt()),
+    ];
   }
 
   /// A page of the hand editors; the program again when it's closed.
@@ -67,7 +68,7 @@ class _ProgramScreenState extends State<ProgramScreen> {
     final wp = context.read<WorkoutProvider>();
     final loaded = await documentForEditor(context);
     if (!mounted) return;
-    await Navigator.of(context, rootNavigator: true).push(
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) =>
             ChangeNotifierProvider.value(value: wp, child: page(loaded)),
@@ -76,30 +77,10 @@ class _ProgramScreenState extends State<ProgramScreen> {
     await _load();
   }
 
-  /// The program is the phone's own (the core); the assistants are the
-  /// server's, so they can be out of reach while the program isn't.
-  /// [program]: read the program again too (not just the assistants).
-  Future<void> _load({bool program = true}) async {
-    final provider = context.read<WorkoutProvider>();
-    final grpc = context.read<GrpcClient>();
-    if (program) {
-      final read = await provider.getProgram();
-      if (mounted) setState(() => _program = read);
-    }
-    try {
-      final listed = await grpc.assistantService.listAssistants(
-        ListAssistantsRequest(),
-      );
-      _lastGrants = listed.grants;
-      if (mounted) {
-        setState(() {
-          _grants = listed.grants;
-          _grantsFailed = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) setState(() => _grantsFailed = true);
-    }
+  /// The programme again, as an editor left it.
+  Future<void> _load() async {
+    final read = await context.read<WorkoutProvider>().getProgram();
+    if (mounted) setState(() => _program = read);
   }
 
   Future<void> _reset() async {
@@ -126,78 +107,6 @@ class _ProgramScreenState extends State<ProgramScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
-  }
-
-  Future<void> _revoke(AssistantGrant grant) async {
-    final grpc = context.read<GrpcClient>();
-    setState(() => _error = null);
-    try {
-      await grpc.assistantService.revokeAssistant(
-        RevokeAssistantRequest(grantId: grant.grantId),
-      );
-      if (mounted) {
-        setState(
-          () => _grants = [
-            for (final g in _grants ?? const <AssistantGrant>[])
-              if (g.grantId != grant.grantId) g,
-          ],
-        );
-      }
-    } catch (_) {
-      if (mounted) setState(() => _error = copy.program.revokeFailed);
-    }
-  }
-
-  /// Who an author is, in words: the app, Schlift, or the assistant's name.
-  static String _author(String author) {
-    final t = copy.program;
-    if (author.startsWith('mcp:')) return author.substring(4);
-    // Accepted from someone's suggestion: them, by name.
-    if (author.startsWith('person:')) return author.substring(7);
-    return switch (author) {
-      'app' => t.authorApp,
-      'migration' || 'builtin' || '' => t.authorBuiltin,
-      _ => author,
-    };
-  }
-
-  static String _date(Int64 ms) =>
-      dayDate(DateTime.fromMillisecondsSinceEpoch(ms.toInt()));
-
-  /// Who set [s] and when.
-  static String _byline(ProgramSummary s) {
-    final t = copy.program;
-    if (s.id.isEmpty) return t.builtin;
-    return [
-      t.setBy.replaceAll('{author}', _author(s.author)),
-      if (s.setAtMs > 0) t.setOn.replaceAll('{date}', _date(s.setAtMs)),
-    ].join(' ');
-  }
-
-  /// One program: its name, who set it and when, and its note. Tapped, it
-  /// opens: the program in use with its document in hand, an earlier one
-  /// read, with a way back to it.
-  Widget _summaryRow(
-    ProgramSummary s, {
-    required IconData icon,
-    required bool current,
-  }) {
-    final by = _byline(s);
-    return FlatRow(
-      icon: icon,
-      label: s.name.isEmpty ? copy.program.builtin : s.name,
-      subtitle: s.note.isEmpty ? by : '$by\n${s.note}',
-      onTap: () async {
-        final changed = await showProgramDocument(
-          context,
-          summary: s,
-          byline: by,
-          json: current ? _program?.programJson : null,
-          current: current,
-        );
-        if (changed) await _load();
-      },
-    );
   }
 
   /// The programme in use, as a header: Current, its name under it, and
@@ -235,19 +144,6 @@ class _ProgramScreenState extends State<ProgramScreen> {
     );
   }
 
-  Widget _grantRow(AssistantGrant g) {
-    final t = copy.program;
-    return FlatRow(
-      icon: AppIcons.bot,
-      label: g.clientName,
-      subtitle: g.lastUsedAt > 0
-          // The server's own time of it: unix seconds.
-          ? t.lastUsed.replaceAll('{date}', _date(g.lastUsedAt * 1000))
-          : t.neverUsed,
-      trailing: TextButton(onPressed: () => _revoke(g), child: Text(t.revoke)),
-    );
-  }
-
   /// A quiet line of text in a section.
   Widget _note(BuildContext context, String text, {bool error = false}) {
     final cs = Theme.of(context).colorScheme;
@@ -268,30 +164,43 @@ class _ProgramScreenState extends State<ProgramScreen> {
     final t = copy.program;
     final program = _program;
     return Scaffold(
-      appBar: AppBar(title: PageTitle(t.title)),
+      appBar: AppBar(title: PageTitle(t.title), actions: const [AiButton()]),
       body: program == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               children: [
                 const LetAiDoIt(),
                 _currentRow(program),
+                // The cycle at a glance, when it has phases.
+                if (_phases(program) case final phases when phases.isNotEmpty)
+                  PhaseStrip(
+                    phases: phases,
+                    status: context.watch<WorkoutProvider>().phase,
+                  ),
+                // Three views: the phases' order, what the programme sets,
+                // and the workouts it makes of that.
                 FlatRow(
-                  icon: AppIcons.progress,
-                  label: copy.rules.programRow,
-                  subtitle: copy.rules.programRowSub,
-                  onTap: () => _open((doc) => ProgressionScreen(loaded: doc)),
+                  icon: AppIcons.clock,
+                  label: copy.phases.row,
+                  subtitle: switch (_phases(program)) {
+                    final phases when phases.isNotEmpty => [
+                      for (final (_, name, _) in phases) name,
+                    ].join(' → '),
+                    _ => copy.phases.rowNone,
+                  },
+                  onTap: () => _open((doc) => PhasesScreen(loaded: doc)),
                 ),
                 FlatRow(
                   icon: AppIcons.edit,
-                  label: copy.rules.homeRow,
-                  subtitle: copy.rules.homeRowSub,
-                  onTap: () => _open((doc) => ProgramRulesScreen(loaded: doc)),
+                  label: copy.rules.programRow,
+                  subtitle: copy.rules.programRowSub,
+                  onTap: () => _open((doc) => ConfigurationScreen(loaded: doc)),
                 ),
                 FlatRow(
-                  icon: AppIcons.bodyWeight,
-                  label: copy.muscles.row,
-                  subtitle: copy.muscles.rowSub,
-                  onTap: () => _open((doc) => MusclesScreen(loaded: doc)),
+                  icon: AppIcons.progress,
+                  label: copy.workouts.row,
+                  subtitle: copy.workouts.rowSub,
+                  onTap: () => _open((doc) => WorkoutsScreen(loaded: doc)),
                 ),
                 if (!program.summary.builtinRules)
                   FlatRow(
@@ -321,32 +230,18 @@ class _ProgramScreenState extends State<ProgramScreen> {
                       onTap: () => openSuggestion(context, suggestion),
                     ),
                 ],
-                FlatHeading(t.historyHeading),
-                if (program.history.isEmpty) _note(context, t.historyEmpty),
-                for (final s in program.history)
-                  _summaryRow(
-                    s,
-                    icon: AppIcons.history,
-                    current: s.id == program.summary.id,
-                  ),
-                FlatHeading(t.assistantsHeading),
-                _note(context, t.assistantsBody),
-                if (_grantsFailed)
-                  _note(context, t.assistantsOffline)
-                else if (_grants == null)
-                  const Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Center(child: CircularProgressIndicator()),
-                  )
-                else if (_grants!.isEmpty)
-                  _note(context, t.assistantsEmpty)
-                else
-                  for (final g in _grants!) _grantRow(g),
                 FlatRow(
-                  icon: AppIcons.bot,
-                  label: t.assistantsConnect,
-                  subtitle: t.assistantsConnectSub,
-                  onTap: () => context.push('/connect-ai'),
+                  icon: AppIcons.history,
+                  label: t.historyRow,
+                  subtitle: t.historyRowSub,
+                  onTap: () async {
+                    await Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ProgramHistoryScreen(program: program),
+                      ),
+                    );
+                    await _load();
+                  },
                 ),
               ],
             ),

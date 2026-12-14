@@ -7,8 +7,8 @@ use std::sync::Arc;
 
 use crate::events::{
     BodyMeasureAdded, BodyMeasureEdited, BodyMeasured, BodyWeightMeasured, Event, Fact,
-    HistoryImported, OverrideSet, ProgramEdited, ProgramSet, ProgramSuggested, WorkoutStarted,
-    WorkoutsEdit,
+    HistoryImported, OverrideSet, PhaseStarted, ProgramEdited, ProgramSet, ProgramSuggested,
+    WorkoutStarted, WorkoutsEdit,
 };
 use crate::history::WorkoutRecord;
 use crate::ids::Ids;
@@ -102,6 +102,13 @@ pub struct ProgramVersion {
     pub program: ProgramRef,
 }
 
+/// A `PhaseStarted`, and when.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct PhaseStart {
+    pub at_ms: i64,
+    pub started: PhaseStarted,
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Account {
     /// At most one per kind.
@@ -131,6 +138,10 @@ pub struct Account {
     /// What else the person measures of their body, in the order they were
     /// added, each with its readings oldest first.
     pub measures: Vec<BodyMeasure>,
+    /// Where the programme's phases run from: the last `PhaseStarted`, and
+    /// when. Which phase and week it is now is worked out when asked
+    /// (`crate::phase`).
+    pub phase_start: Option<PhaseStart>,
     /// Heart-rate readings are left out: the server never reads them (the
     /// phone shows them), and they are most of what an account holds.
     pub without_heart_rate: bool,
@@ -208,6 +219,21 @@ impl Account {
                 suggestion.answer = Some((answered.accepted, at));
             }
             Fact::OverrideSet(set) => self.set_override(set, at)?,
+            Fact::PhaseStarted(started) => {
+                if started.phase_id.len() > 64
+                    || started.utc_offset_seconds.abs() > 18 * 3600
+                    || started
+                        .resume
+                        .as_ref()
+                        .is_some_and(|r| r.phase_id.len() > 64 || !(0..=52).contains(&r.weeks_done))
+                {
+                    return Err(invalid("Phase out of range"));
+                }
+                self.phase_start = Some(PhaseStart {
+                    at_ms: at,
+                    started: started.clone(),
+                });
+            }
             Fact::Onboarded(onboarded) => {
                 if onboarded.unit != crate::pb::WeightUnit::Unspecified as i32 {
                     self.set_setting(UserSetting {

@@ -412,8 +412,9 @@ pub fn learned(
         .collect()
 }
 
-/// A lift of the account's own from a draft.
-pub fn exercise_from_draft(draft: &ExerciseDraft) -> ExerciseDef {
+/// A lift of the account's own from a draft, for `program`: its usual
+/// settings those of the lift it's done like.
+pub fn exercise_from_draft(program: &Program, draft: &ExerciseDraft) -> ExerciseDef {
     let equipment = match EquipmentKind::try_from(draft.equipment) {
         Ok(EquipmentKind::Barbell) => EquipmentStyle::Barbell,
         Ok(EquipmentKind::Dumbbell) => EquipmentStyle::Dumbbell,
@@ -438,15 +439,15 @@ pub fn exercise_from_draft(draft: &ExerciseDraft) -> ExerciseDef {
             .filter(|w| w.sets > 0.0)
             .map(|w| (w.muscle.clone(), w.sets))
             .collect(),
-        class: draft.class_name.clone(),
-        progression: None,
+        settings: program
+            .exercise(&draft.like)
+            .map(|like| like.settings.clone())
+            .unwrap_or_default(),
         description: draft.description.trim().to_string(),
         form: String::new(),
-        params: BTreeMap::new(),
         measure,
         per_side: draft.per_side,
         tempo: String::new(),
-        scheme: None,
         unsorted: false,
         also_called: Vec::new(),
     }

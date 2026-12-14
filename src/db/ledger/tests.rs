@@ -418,63 +418,60 @@ async fn a_push_to_an_account_that_isnt_there_fails() {
         .is_err());
 }
 
-/// An event as stored before 1.0: times in unix seconds, `at` for the
-/// event's own, and a start's `exercises`.
-fn before_1_0(event: &Event) -> serde_json::Value {
-    fn walk(value: &mut serde_json::Value) {
-        match value {
-            serde_json::Value::Object(map) => {
-                for (from, to) in [
-                    ("at_ms", "at"),
-                    ("started_at_ms", "started_at"),
-                    ("completed_at_ms", "completed_at"),
-                    ("ended_at_ms", "ended_at"),
-                ] {
-                    if let Some(ms) = map.remove(from) {
-                        map.insert(to.into(), (ms.as_i64().unwrap() / 1000).into());
-                    }
-                }
-                map.values_mut().for_each(walk);
-            }
-            serde_json::Value::Array(items) => items.iter_mut().for_each(walk),
-            _ => {}
-        }
-    }
-    let mut value = serde_json::to_value(event).unwrap();
-    walk(&mut value);
-    if let Some(started) = value.get_mut("WorkoutStarted") {
-        started["exercises"] = serde_json::json!(["pull_up"]);
-    }
-    value
-}
+/// The built-in program as 1.x stored it.
+const PROGRAM_BEFORE_2_0: &str =
+    include_str!("../../../core/tests/testdata/program_before_2_0.json");
 
-/// The move to 1.0: the files' events, as stored before it, are written
-/// again in ms, numbered from 1, with a snapshot by these rules; the old
-/// files are set aside, and it runs once.
+/// The move to 2.0: the files' events, as stored before it (a program of
+/// classes, decisions naming their rule), are written again in 2.0's
+/// shapes, in their places, with a snapshot by these rules; the old files
+/// are set aside, and it runs once.
 #[tokio::test]
-async fn events_move_to_1_0_once() {
+async fn events_move_to_2_0_once() {
     let dir = dir();
     drop(open(&dir, holding()).await);
     let mut phone = Phone::new();
-    // Whole seconds, as times before 1.0 were.
-    let now = (now_ms() - 3_600_000) / 1000 * 1000;
-    let mut events = phone.workout(now, 2, true);
-    let rows: Vec<files::Row> = events
+    let now = now_ms() - 3_600_000;
+    let program: serde_json::Value = serde_json::from_str(PROGRAM_BEFORE_2_0).unwrap();
+    let mut stored = vec![serde_json::json!({
+        "seq": 1, "id": Uuid::new_v4().to_string(), "at_ms": now - 60_000,
+        "ProgramSet": { "program": program, "author": "app", "note": "before 2.0" }
+    })];
+    for event in phone.workout(now, 2, true) {
+        let mut value = serde_json::to_value(&event).unwrap();
+        // A decision named its rule.
+        if let Some(decisions) = value
+            .get_mut("WorkoutStarted")
+            .and_then(|f| f.get_mut("decisions"))
+            .and_then(serde_json::Value::as_array_mut)
+        {
+            for d in decisions {
+                d["progression"] = "estimated_max".into();
+            }
+        }
+        value["seq"] = (stored.len() as i64 + 1).into();
+        stored.push(value);
+    }
+    let rows: Vec<files::Row> = stored
         .iter()
-        .enumerate()
-        .map(|(n, event)| files::Row {
-            user_id: "u".into(),
-            // Seqs as an old account had them, not from 1.
-            seq: n as i64 + 10,
-            id: event.id.clone(),
-            at_ms: event.at_ms / 1000,
-            kind: event.fact.name().to_string(),
-            workout_id: event.workout_id().unwrap_or_default().to_string(),
-            heart_rate: is_heart_rate(event),
-            event: before_1_0(event).to_string(),
+        .map(|value| {
+            let event: Event = serde_json::from_value(value.clone())
+                .unwrap_or_else(|_| schlift_core::rewrite::event(value).unwrap());
+            files::Row {
+                user_id: "u".into(),
+                seq: event.seq,
+                id: event.id.clone(),
+                at_ms: event.at_ms,
+                kind: event.fact.name().to_string(),
+                workout_id: event.workout_id().unwrap_or_default().to_string(),
+                heart_rate: is_heart_rate(&event),
+                event: value.to_string(),
+            }
         })
         .collect();
-    let old = "old/o-000000.parquet";
+    // Where the 1.0 move left the events: a move after it must not clear
+    // them before reading them.
+    let old = "rewrite/r-000000.parquet";
     files::write_events(&dir.join("events").join(old), &rows, 3).unwrap();
     let pool = sqlx::SqlitePool::connect(&format!("sqlite://{}/server.sqlite", dir.display()))
         .await
@@ -492,43 +489,49 @@ async fn events_move_to_1_0_once() {
     }
     sqlx::query(
         "INSERT INTO account_snapshots (user_id, seq, fold, state, updated_at)
-         VALUES ('u', ?, 'before 1.0', x'', 0)",
+         VALUES ('u', ?, 'before 2.0', x'', 0)",
     )
-    .bind(rows.len() as i64 + 9)
+    .bind(rows.len() as i64)
     .execute(&pool)
     .await
     .unwrap();
-    sqlx::query("INSERT INTO ledger_rewrites (name) VALUES ('1.0')")
+    sqlx::query("INSERT INTO ledger_rewrites (name) VALUES ('2.0')")
         .execute(&pool)
         .await
         .unwrap();
     pool.close().await;
 
     let db = open(&dir, holding()).await;
-    for (n, event) in events.iter_mut().enumerate() {
-        event.seq = n as i64 + 1;
-    }
-    let stored = db.events_after("u", 0, i64::MAX).await.unwrap();
+    let moved = schlift_core::rewrite::account(&stored);
+    let place = |seq: i64, id: &str| (seq, id.to_string());
     assert_eq!(
-        stored.iter().map(|e| (e.seq, e.at_ms)).collect::<Vec<_>>(),
-        events.iter().map(|e| (e.seq, e.at_ms)).collect::<Vec<_>>(),
-        "seqs from 1, times in ms"
+        db.events_after("u", 0, i64::MAX)
+            .await
+            .unwrap()
+            .iter()
+            .map(|e| place(e.seq, &e.id))
+            .collect::<Vec<_>>(),
+        stored
+            .iter()
+            .map(|v| place(v["seq"].as_i64().unwrap(), v["id"].as_str().unwrap()))
+            .collect::<Vec<_>>(),
+        "every event, in its place"
     );
     let read = db.read_account("u", Clone::clone).await.unwrap();
-    assert_eq!(read, Account::fold_without_heart_rate(&events));
-    assert_eq!(read, without_heart_rate(&phone.account));
-    let (snapshot, seq, last_id) = db.snapshot_now("u").await.unwrap();
+    assert_eq!(read, Account::fold_without_heart_rate(&moved));
     assert_eq!(
-        (seq, last_id),
-        (events.len() as i64, events.last().unwrap().id.clone())
+        read.program.defaults,
+        schlift_core::program::Program::builtin().defaults
     );
+    let (snapshot, seq, _) = db.snapshot_now("u").await.unwrap();
+    assert_eq!(seq, stored.len() as i64);
     assert_eq!(schlift_core::snapshot::restore(&snapshot).unwrap().0, read);
     let fold: String = sqlx::query_scalar("SELECT fold FROM account_snapshots WHERE user_id = 'u'")
         .fetch_one(&db.read_pool)
         .await
         .unwrap();
     assert_eq!(fold, schlift_core::FOLD);
-    let done: i64 = sqlx::query_scalar("SELECT done_at FROM ledger_rewrites WHERE name = '1.0'")
+    let done: i64 = sqlx::query_scalar("SELECT done_at FROM ledger_rewrites WHERE name = '2.0'")
         .fetch_one(&db.read_pool)
         .await
         .unwrap();

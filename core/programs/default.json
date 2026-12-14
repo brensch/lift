@@ -1,7 +1,7 @@
 {
-  "schema": "schlift.program/v1",
+  "schema": "schlift.program/v2",
   "name": "Schlift",
-  "notes": "The built-in program. Every lift has an estimated max, walked from its sessions; the class gives the rep range, rest and warmups. Each lift counts toward the muscles it trains by its weights (1 a whole set): its main mover 1, a muscle it works hard but second 0.5 (Pelland et al. 2024 found this half-set rule fits the growth data best), one it barely loads 0.25.",
+  "notes": "The built-in program. Every lift has an estimated max, walked from its sessions; a lift's settings give its sets, reps, rest and warmups. Each lift counts toward the muscles it trains by its weights (1 a whole set): its main mover 1, a muscle it works hard but second 0.5 (Pelland et al. 2024 found this half-set rule fits the growth data best), one it barely loads 0.25.",
   "muscles": [
     {
       "key": "chest",
@@ -127,8 +127,11 @@
         "glutes": 0.5,
         "quads": 1
       },
-      "class": "heavy",
-      "progression": null,
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
       "description": ""
     },
     {
@@ -141,8 +144,11 @@
         "shoulders": 0.5,
         "triceps": 0.5
       },
-      "class": "heavy",
-      "progression": null,
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
       "description": ""
     },
     {
@@ -158,8 +164,11 @@
         "hamstrings": 0.5,
         "traps": 0.5
       },
-      "class": "heavy",
-      "progression": null,
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
       "description": ""
     },
     {
@@ -172,8 +181,11 @@
         "traps": 0.25,
         "triceps": 0.5
       },
-      "class": "heavy",
-      "progression": null,
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
       "description": ""
     },
     {
@@ -188,8 +200,11 @@
         "rear_delts": 0.5,
         "traps": 0.5
       },
-      "class": "heavy",
-      "progression": null,
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
       "description": ""
     },
     {
@@ -202,8 +217,11 @@
         "glutes": 1,
         "hamstrings": 0.25
       },
-      "class": "heavy",
-      "progression": null,
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
       "description": ""
     },
     {
@@ -216,8 +234,6 @@
         "glutes": 0.5,
         "quads": 1
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -232,8 +248,11 @@
         "glutes": 0.5,
         "hamstrings": 1
       },
-      "class": "heavy",
-      "progression": null,
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
       "description": ""
     },
     {
@@ -245,8 +264,11 @@
         "glutes": 1,
         "hamstrings": 0.25
       },
-      "class": "heavy",
-      "progression": null,
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
       "description": ""
     },
     {
@@ -259,8 +281,6 @@
         "glutes": 0.5,
         "quads": 1
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -271,8 +291,6 @@
       "weights": {
         "hamstrings": 1
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -285,8 +303,11 @@
         "shoulders": 0.5,
         "triceps": 0.5
       },
-      "class": "heavy",
-      "progression": null,
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
       "description": ""
     },
     {
@@ -299,8 +320,6 @@
         "shoulders": 0.5,
         "triceps": 0.5
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -313,8 +332,6 @@
         "shoulders": 0.5,
         "triceps": 0.5
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -326,8 +343,6 @@
         "chest": 1,
         "shoulders": 0.25
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -339,8 +354,6 @@
         "chest": 1,
         "shoulders": 0.25
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -354,8 +367,10 @@
         "shoulders": 0.5,
         "triceps": 0.5
       },
-      "class": "bodyweight",
-      "progression": null,
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
       "description": ""
     },
     {
@@ -368,8 +383,10 @@
         "shoulders": 0.5,
         "triceps": 0.5
       },
-      "class": "bodyweight",
-      "progression": null,
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
       "description": ""
     },
     {
@@ -382,8 +399,6 @@
         "shoulders": 0.5,
         "triceps": 0.5
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -395,8 +410,6 @@
         "chest": 1,
         "shoulders": 0.25
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -410,8 +423,10 @@
         "forearms": 0.25,
         "rear_delts": 0.25
       },
-      "class": "bodyweight",
-      "progression": null,
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
       "description": ""
     },
     {
@@ -424,8 +439,10 @@
         "biceps": 0.5,
         "forearms": 0.25
       },
-      "class": "bodyweight",
-      "progression": null,
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
       "description": ""
     },
     {
@@ -438,8 +455,6 @@
         "biceps": 0.5,
         "rear_delts": 0.25
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -453,8 +468,6 @@
         "rear_delts": 0.5,
         "traps": 0.5
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -469,8 +482,6 @@
         "rear_delts": 0.5,
         "traps": 0.25
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -485,8 +496,11 @@
         "rear_delts": 0.5,
         "traps": 0.5
       },
-      "class": "heavy",
-      "progression": null,
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
       "description": ""
     },
     {
@@ -501,8 +515,11 @@
         "rear_delts": 0.5,
         "traps": 0.5
       },
-      "class": "heavy",
-      "progression": null,
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
       "description": ""
     },
     {
@@ -514,8 +531,6 @@
         "rear_delts": 1,
         "traps": 0.5
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -527,8 +542,6 @@
         "forearms": 0.25,
         "traps": 1
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -541,8 +554,10 @@
         "glutes": 0.5,
         "hamstrings": 0.5
       },
-      "class": "bodyweight",
-      "progression": null,
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
       "description": ""
     },
     {
@@ -555,8 +570,6 @@
         "traps": 0.25,
         "triceps": 0.5
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -568,8 +581,6 @@
         "shoulders": 1,
         "triceps": 0.5
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -581,8 +592,6 @@
         "shoulders": 1,
         "traps": 0.25
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -593,8 +602,6 @@
       "weights": {
         "shoulders": 1
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -606,8 +613,6 @@
         "rear_delts": 1,
         "traps": 0.25
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -620,8 +625,6 @@
         "shoulders": 1,
         "traps": 0.5
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -633,8 +636,6 @@
         "biceps": 1,
         "forearms": 0.25
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -646,8 +647,6 @@
         "biceps": 1,
         "forearms": 0.25
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -659,8 +658,6 @@
         "biceps": 1,
         "forearms": 0.5
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -672,8 +669,6 @@
         "biceps": 1,
         "forearms": 0.25
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -686,8 +681,6 @@
         "biceps": 1,
         "forearms": 0.25
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -699,8 +692,6 @@
         "biceps": 1,
         "forearms": 0.25
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -711,8 +702,6 @@
       "weights": {
         "triceps": 1
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -724,8 +713,6 @@
       "weights": {
         "triceps": 1
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -736,8 +723,6 @@
       "weights": {
         "triceps": 1
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -750,8 +735,11 @@
         "shoulders": 0.25,
         "triceps": 1
       },
-      "class": "heavy",
-      "progression": null,
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
       "description": ""
     },
     {
@@ -764,8 +752,10 @@
         "shoulders": 0.25,
         "triceps": 1
       },
-      "class": "bodyweight",
-      "progression": null,
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
       "description": ""
     },
     {
@@ -776,8 +766,6 @@
       "weights": {
         "triceps": 1
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -791,8 +779,11 @@
         "glutes": 0.5,
         "quads": 1
       },
-      "class": "heavy",
-      "progression": null,
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
       "description": ""
     },
     {
@@ -805,8 +796,6 @@
         "glutes": 0.5,
         "quads": 1
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -817,8 +806,6 @@
       "weights": {
         "quads": 1
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -831,8 +818,6 @@
         "glutes": 0.5,
         "quads": 1
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -846,8 +831,6 @@
         "glutes": 0.5,
         "quads": 1
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -860,8 +843,6 @@
         "glutes": 0.5,
         "quads": 1
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -873,8 +854,6 @@
         "glutes": 0.5,
         "quads": 1
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -885,8 +864,6 @@
       "weights": {
         "calves": 1
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -897,8 +874,6 @@
       "weights": {
         "calves": 1
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -909,8 +884,10 @@
       "weights": {
         "hamstrings": 1
       },
-      "class": "bodyweight",
-      "progression": null,
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
       "description": ""
     },
     {
@@ -924,8 +901,11 @@
         "glutes": 0.5,
         "hamstrings": 1
       },
-      "class": "heavy",
-      "progression": null,
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
       "description": ""
     },
     {
@@ -937,8 +917,6 @@
         "glutes": 1,
         "hamstrings": 0.25
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -955,8 +933,11 @@
         "quads": 0.25,
         "traps": 0.25
       },
-      "class": "heavy",
-      "progression": null,
+      "settings": {
+        "reps": [5, 8],
+        "rest_seconds": 180,
+        "warmups": true
+      },
       "description": ""
     },
     {
@@ -970,8 +951,6 @@
         "glutes": 1,
         "quads": 0.5
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -984,8 +963,6 @@
         "glutes": 1,
         "quads": 0.5
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -996,8 +973,10 @@
       "weights": {
         "glutes": 1
       },
-      "class": "bodyweight",
-      "progression": null,
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
       "description": ""
     },
     {
@@ -1009,8 +988,10 @@
         "glutes": 1,
         "hamstrings": 0.25
       },
-      "class": "bodyweight",
-      "progression": null,
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
       "description": ""
     },
     {
@@ -1022,8 +1003,6 @@
         "glutes": 1,
         "hamstrings": 0.5
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -1034,8 +1013,6 @@
       "weights": {
         "glutes": 1
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -1046,8 +1023,6 @@
       "weights": {
         "adductors": 1
       },
-      "class": "standard",
-      "progression": null,
       "description": ""
     },
     {
@@ -1058,8 +1033,10 @@
       "weights": {
         "core": 1
       },
-      "class": "bodyweight",
-      "progression": null,
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
       "description": ""
     },
     {
@@ -1071,8 +1048,10 @@
         "core": 1,
         "forearms": 0.25
       },
-      "class": "bodyweight",
-      "progression": null,
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
       "description": ""
     },
     {
@@ -1083,8 +1062,10 @@
       "weights": {
         "core": 1
       },
-      "class": "bodyweight",
-      "progression": null,
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
       "description": ""
     },
     {
@@ -1096,8 +1077,10 @@
       "weights": {
         "core": 1
       },
-      "class": "bodyweight",
-      "progression": null,
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
       "description": ""
     },
     {
@@ -1108,8 +1091,10 @@
       "weights": {
         "core": 1
       },
-      "class": "bodyweight",
-      "progression": null,
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
       "description": ""
     },
     {
@@ -1120,8 +1105,10 @@
       "weights": {
         "core": 1
       },
-      "class": "bodyweight",
-      "progression": null,
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
       "description": ""
     },
     {
@@ -1132,8 +1119,10 @@
       "weights": {
         "core": 1
       },
-      "class": "bodyweight",
-      "progression": null,
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
       "description": ""
     },
     {
@@ -1144,8 +1133,10 @@
       "weights": {
         "core": 1
       },
-      "class": "bodyweight",
-      "progression": null,
+      "settings": {
+        "reps": [5, 15],
+        "rest_seconds": 90
+      },
       "description": ""
     }
   ],
@@ -1153,36 +1144,19 @@
   "next": "volume",
   "rest_hours": 48,
   "schedule": {},
-  "classes": {
-    "heavy": {
-      "rep_low": 5,
-      "rep_high": 8,
-      "rest_seconds": 180,
-      "warmups": true,
-      "progression": "estimated_max",
-      "scheme": "straight"
-    },
-    "standard": {
-      "rep_low": 8,
-      "rep_high": 12,
-      "rest_seconds": 120,
-      "warmups": false,
-      "progression": "estimated_max",
-      "scheme": "straight"
-    },
-    "bodyweight": {
-      "rep_low": 5,
-      "rep_high": 15,
-      "rest_seconds": 90,
-      "warmups": false,
-      "progression": "estimated_max",
-      "scheme": "straight"
-    }
-  },
-  "progressions": {
-    "estimated_max": {
+  "defaults": {
+    "sets": 3,
+    "reps": [8, 12],
+    "rest_seconds": 120,
+    "warmups": false,
+    "progression": {
       "kind": "estimated_max"
-    }
+    },
+    "scheme": "straight"
+  },
+  "deload": {
+    "weeks": 1,
+    "scale": 0.6
   },
   "schemes": {
     "straight": {
@@ -1303,10 +1277,7 @@
       "factor": 0.9
     }
   ],
-  "sets": {
-    "per_lift": 3,
-    "override_sets": 5
-  },
+  "override_sets": 5,
   "costs": {
     "set_seconds": 40.0,
     "warmup_seconds": 240.0,

@@ -4,6 +4,8 @@
 /// into the program's document, which the core checks.
 library;
 
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -66,7 +68,20 @@ class ExerciseEditScreen extends StatefulWidget {
   State<ExerciseEditScreen> createState() => _ExerciseEditScreenState();
 }
 
-class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
+class _ExerciseEditScreenState extends State<ExerciseEditScreen>
+    with Unsaved<ExerciseEditScreen> {
+  @override
+  Object? get editing => _doc == null
+      ? null
+      : [
+          _e,
+          '$_weights',
+          _name.text,
+          _short.text,
+          _description.text,
+          _form.text,
+        ];
+
   ProgramDoc? _doc;
   late Json _e;
   bool _busy = false;
@@ -87,6 +102,9 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
   @override
   void initState() {
     super.initState();
+    for (final c in [_name, _short, _description, _form]) {
+      c.addListener(_typed);
+    }
     final loaded = widget.loaded;
     if (loaded == null) {
       _load();
@@ -104,6 +122,9 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
     super.dispose();
   }
 
+  /// Typing is a change: Save and back look again.
+  void _typed() => setState(() {});
+
   Future<void> _load() async {
     final doc = await context.read<WorkoutProvider>().programDocument();
     if (mounted) setState(() => _show(doc));
@@ -115,13 +136,7 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
         ? null
         : doc.exercise(widget.exerciseKey!);
     final e = found == null
-        ? <String, dynamic>{
-            'equipment': 'barbell',
-            'measure': 'reps',
-            'class': doc.classes.containsKey('standard')
-                ? 'standard'
-                : doc.classes.keys.first,
-          }
+        ? <String, dynamic>{'equipment': 'barbell', 'measure': 'reps'}
         : jsonCopy(found);
     final weights =
         ((e['weights'] as Json?) ?? {}).entries
@@ -192,6 +207,7 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
       Navigator.pop(context, key);
     } else {
       await _load();
+      if (mounted) setState(kept);
     }
   }
 
@@ -201,17 +217,19 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
     final picked = await showModalBottomSheet<String>(
       context: context,
       builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            for (final m in doc.muscles)
-              if (!have.contains(m['key']))
-                FlatRow(
-                  label: m['name'] as String,
-                  subtitle: regionName(m['region'] as String),
-                  onTap: () => Navigator.pop(context, m['key'] as String),
-                ),
-          ],
+        child: SheetScroll(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final m in doc.muscles)
+                if (!have.contains(m['key']))
+                  FlatRow(
+                    label: m['name'] as String,
+                    subtitle: regionName(m['region'] as String),
+                    onTap: () => Navigator.pop(context, m['key'] as String),
+                  ),
+            ],
+          ),
         ),
       ),
     );
@@ -220,7 +238,9 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => guardUnsaved(_page(context));
+
+  Widget _page(BuildContext context) {
     final c = copy.exerciseEditor;
     final doc = _doc;
     return Scaffold(
@@ -274,7 +294,7 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
                             }
                           }),
                         ),
-                      ..._classes(doc),
+                      if (widget.exerciseKey == null) ..._likes(doc),
                       TextFieldRow(
                         controller: _description,
                         label: c.description,
@@ -290,7 +310,7 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
                     ],
                   ),
                 ),
-                SaveBar(onSave: _save, busy: _busy),
+                SaveBar(onSave: _save, busy: _busy, edited: edited),
               ],
             ),
     );
@@ -312,27 +332,41 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
       ),
   ];
 
-  List<Widget> _classes(ProgramDoc doc) {
+  /// A new lift's settings, from a lift it's done like: a heavy barbell
+  /// lift, an accessory (the programme's), or a bodyweight lift.
+  List<Widget> _likes(ProgramDoc doc) {
     final c = copy.exerciseEditor;
+    final own = _e['settings'];
     return [
-      FlatHeading(c.classHeading),
-      for (final entry in doc.classes.entries)
-        PickRow(
-          label: entry.key,
-          sub: _classLine(entry.value as Json),
-          selected: _e['class'] == entry.key,
-          onTap: () => setState(() => _e['class'] = entry.key),
-        ),
+      FlatHeading(c.likeHeading),
+      for (final key in const ['squat', 'barbell_curl', 'pull_up'])
+        if (doc.exercise(key) != null)
+          PickRow(
+            label: c.likeLift.replaceAll('{lift}', exerciseName(key)),
+            sub: _settingsLine(doc.resolved(key)),
+            selected:
+                jsonEncode(own) == jsonEncode(doc.exercise(key)!['settings']),
+            onTap: () => setState(() {
+              final settings = doc.exercise(key)!['settings'];
+              if (settings == null) {
+                _e.remove('settings');
+              } else {
+                _e['settings'] = jsonCopy(settings);
+              }
+            }),
+          ),
     ];
   }
 
-  String _classLine(Json group) {
-    final c = copy.exerciseEditor;
-    final line = c.classSub
-        .replaceAll('{low}', '${group['rep_low']}')
-        .replaceAll('{high}', '${group['rep_high']}')
-        .replaceAll('{rest}', '${group['rest_seconds']}');
-    return group['warmups'] == true ? '$line${c.classWarmups}' : line;
+  static String _settingsLine(Json s) {
+    final rest = (s['rest_seconds'] as num).toInt();
+    return copy.rules.settingsLine
+        .replaceAll('{sets}', '${s['sets']}')
+        .replaceAll('{reps}', repsText(s['reps']))
+        .replaceAll(
+          '{rest}',
+          '${rest ~/ 60}:${(rest % 60).toString().padLeft(2, '0')}',
+        );
   }
 
   List<Widget> _muscles(ProgramDoc doc) {

@@ -789,9 +789,11 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _lastLoadError = null;
     notifyListeners();
     try {
+      final was = _workout?.id;
       final active = await _service.getActiveWorkout();
       if (active != null) {
         _applyWorkoutResponse(await _service.getWorkout(active.id));
+        await _oweHealth(active.id);
 
         _mergeHeartRate(await _service.getWorkoutHeartRate(active.id));
         _scheduleMoment();
@@ -799,6 +801,13 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
         _clearWorkout();
         // No workout: no status left over from one the app didn't see end.
         if (!_sandbox) unawaited(LiveStatus.cancel());
+        // Ended or thrown away elsewhere (their assistant, another
+        // device): its rest's notifications go. Health was owed it from
+        // its start, and writes it once it's ended (or drops it, gone).
+        if (was != null) {
+          if (!_sandbox) await NotificationService.cancelAll();
+          _wasResting = false;
+        }
       }
       _setHome(await _service.getHome());
       // A workout ended before the app was last closed may still owe Health.
@@ -809,6 +818,15 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     } finally {
       notifyListeners();
     }
+  }
+
+  /// Health owed [workoutId] from its start: written once it has ended,
+  /// whoever ends it and even if the app is closed meanwhile; dropped if
+  /// it's thrown away. Its end owes it again, with the weight then.
+  Future<void> _oweHealth(String workoutId) async {
+    final userId = _userId;
+    if (userId == null) return;
+    await _healthSaves?.owe(userId, workoutId, bodyWeightKg: _bodyWeightKg);
   }
 
   /// Write the finished workouts this account still owes Health.
@@ -873,6 +891,11 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     return errors;
   }
 
+  /// What setting [document] would meet: its errors and warnings.
+  Future<List<ProgramProblem>> checkProgramDocument(
+    Map<String, dynamic> document,
+  ) async => (await _service.validateProgram(jsonEncode(document))).problems;
+
   /// One earlier program, its document included.
   Future<GetProgramVersionResponse> getProgramVersion(String id) =>
       _service.getProgramVersion(id);
@@ -925,9 +948,22 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// [exercises] planned as one workout, exactly as Home plans
-  /// a template of them: the template editor's rows, saved or not.
-  Future<TemplatePlan> planTemplate(List<String> exercises) =>
-      _service.getTemplatePlan(exercises);
+  /// a template of them: the template editor's rows, saved or not, as
+  /// workout [templateId] does them.
+  Future<TemplatePlan> planTemplate(
+    List<String> exercises, {
+    String templateId = '',
+  }) => _service.getTemplatePlan(exercises, templateId: templateId);
+
+  /// Where the programme's phases are: Home's, as last planned.
+  PhaseStatus? get phase => _home?.hasPhase() == true ? _home!.phase : null;
+
+  /// Run the phases from [phaseId] now, or a deload now ([deload]), then
+  /// plan Home again.
+  Future<void> startPhase({String phaseId = '', bool deload = false}) async {
+    await _service.startPhase(phaseId: phaseId, deload: deload);
+    await refreshHome();
+  }
 
   /// Put [template] in the rotation the suggestion picks from, or make it
   /// a reserve. A library template keeps following the library.
@@ -1009,6 +1045,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
         motivation: randomMotivation(),
       );
       _applyWorkoutResponse(await _service.getWorkout(started.id));
+      await _oweHealth(started.id);
       _scheduleMoment();
       notifyListeners();
       if (!_sandbox) onWorkoutStarted?.call();

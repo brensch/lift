@@ -69,18 +69,17 @@ String planLine(ExerciseDecision d, WeightUnit unit) {
   return parts.join(', ');
 }
 
-/// The program's progression that set a lift, what kind it is, and its
-/// rep range: "StrongLifts · linear · 5-8".
+/// How a lift progresses and its rep range: "linear · 5-8".
 String planRule(ExerciseDecision d) {
   final k = copy.next.why.kinds;
   return [
-    if (d.progression.isNotEmpty) d.progression,
     switch (d.progressionKind) {
       'estimated_max' => k.estimatedMax,
       'linear' => k.linear,
       'double' => k.double,
       'fixed' => k.fixed,
       'cycle' => k.cycle,
+      'percent_of_max' => k.percentOfMax,
       'formula' => k.formula,
       final other => other.replaceAll('_', ' '),
     },

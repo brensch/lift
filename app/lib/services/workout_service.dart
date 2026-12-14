@@ -261,13 +261,43 @@ class WorkoutServiceWrapper {
   );
 
   /// Make [json] (a whole document) the program, as set by hand; its
-  /// problems come back, and with an error nothing was set.
+  /// problems come back, and with an error nothing was set. Phases it
+  /// gains start now, their weeks counted in this phone's time.
+  /// What setting [json] would meet, without setting it.
+  Future<ValidateProgramResponse> validateProgram(String json) => _call(
+    'ValidateProgram',
+    ValidateProgramRequest(programJson: json),
+    ValidateProgramResponse.fromBuffer,
+  );
+
   Future<SetProgramResponse> setProgram(String json, {String note = ''}) =>
       _call(
         'SetProgram',
-        SetProgramRequest(programJson: json, note: note),
+        SetProgramRequest(
+          programJson: json,
+          note: note,
+          utcOffsetSeconds: Clock.now().timeZoneOffset.inSeconds,
+        ),
         SetProgramResponse.fromBuffer,
       );
+
+  /// Run the phases from [phaseId] now, or a deload now ([deload]): back
+  /// where they were after it. Where they are then.
+  Future<PhaseStatus> startPhase({
+    String phaseId = '',
+    bool deload = false,
+  }) async {
+    final started = await _call(
+      'StartPhase',
+      StartPhaseRequest(
+        phaseId: phaseId,
+        deload: deload,
+        utcOffsetSeconds: Clock.now().timeZoneOffset.inSeconds,
+      ),
+      StartPhaseResponse.fromBuffer,
+    );
+    return started.phase;
+  }
 
   /// Back to the built-in rules, or to the earlier program [to]'s, the
   /// workouts as they are now kept.
@@ -286,13 +316,7 @@ class WorkoutServiceWrapper {
     );
     MuscleCatalog.set(listed.muscles);
     ExerciseCatalog.setProgram(listed.exercises.map(CatalogExercise.from));
-    _classes = listed.classes;
   }
-
-  List<ClassInfo> _classes = const [];
-
-  /// The program's classes, as last listed with the exercises.
-  List<ClassInfo> get classes => _classes;
 
   /// What another app's export holds, and which lift each of its
   /// exercises is: its weights in [unit] if [unitChosen], else in the unit
@@ -360,13 +384,15 @@ class WorkoutServiceWrapper {
       )).template;
 
   /// [exercises] planned as one workout, as starting a template of them
-  /// would plan it.
-  Future<TemplatePlan> getTemplatePlan(List<String> exercises) async =>
-      (await _call(
-        'GetTemplatePlan',
-        GetTemplatePlanRequest(exercises: exercises),
-        GetTemplatePlanResponse.fromBuffer,
-      )).plan;
+  /// would plan it: as workout [templateId] does them, when it's saved.
+  Future<TemplatePlan> getTemplatePlan(
+    List<String> exercises, {
+    String templateId = '',
+  }) async => (await _call(
+    'GetTemplatePlan',
+    GetTemplatePlanRequest(exercises: exercises, templateId: templateId),
+    GetTemplatePlanResponse.fromBuffer,
+  )).plan;
 
   /// The workout as moving [exercise] to [weightLb] (and [targetReps],
   /// [sets]; 0 leaves them) would leave it, without doing it: for the edit

@@ -533,10 +533,10 @@ class ExerciseDraft extends $pb.GeneratedMessage {
     $core.String? shortName,
     $1.EquipmentKind? equipment,
     $1.Measure? measure,
-    $core.String? className,
     $core.Iterable<$1.MuscleWeight>? weights,
     $core.bool? perSide,
     $core.String? description,
+    $core.String? like,
   }) {
     final result = create();
     if (key != null) result.key = key;
@@ -544,10 +544,10 @@ class ExerciseDraft extends $pb.GeneratedMessage {
     if (shortName != null) result.shortName = shortName;
     if (equipment != null) result.equipment = equipment;
     if (measure != null) result.measure = measure;
-    if (className != null) result.className = className;
     if (weights != null) result.weights.addAll(weights);
     if (perSide != null) result.perSide = perSide;
     if (description != null) result.description = description;
+    if (like != null) result.like = like;
     return result;
   }
 
@@ -571,11 +571,11 @@ class ExerciseDraft extends $pb.GeneratedMessage {
         enumValues: $1.EquipmentKind.values)
     ..aE<$1.Measure>(5, _omitFieldNames ? '' : 'measure',
         enumValues: $1.Measure.values)
-    ..aOS(6, _omitFieldNames ? '' : 'className')
     ..pPM<$1.MuscleWeight>(7, _omitFieldNames ? '' : 'weights',
         subBuilder: $1.MuscleWeight.create)
     ..aOB(8, _omitFieldNames ? '' : 'perSide')
     ..aOS(9, _omitFieldNames ? '' : 'description')
+    ..aOS(10, _omitFieldNames ? '' : 'like')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -642,35 +642,37 @@ class ExerciseDraft extends $pb.GeneratedMessage {
   @$pb.TagNumber(5)
   void clearMeasure() => $_clearField(5);
 
-  @$pb.TagNumber(6)
-  $core.String get className => $_getSZ(5);
-  @$pb.TagNumber(6)
-  set className($core.String value) => $_setString(5, value);
-  @$pb.TagNumber(6)
-  $core.bool hasClassName() => $_has(5);
-  @$pb.TagNumber(6)
-  void clearClassName() => $_clearField(6);
-
   @$pb.TagNumber(7)
-  $pb.PbList<$1.MuscleWeight> get weights => $_getList(6);
+  $pb.PbList<$1.MuscleWeight> get weights => $_getList(5);
 
   @$pb.TagNumber(8)
-  $core.bool get perSide => $_getBF(7);
+  $core.bool get perSide => $_getBF(6);
   @$pb.TagNumber(8)
-  set perSide($core.bool value) => $_setBool(7, value);
+  set perSide($core.bool value) => $_setBool(6, value);
   @$pb.TagNumber(8)
-  $core.bool hasPerSide() => $_has(7);
+  $core.bool hasPerSide() => $_has(6);
   @$pb.TagNumber(8)
   void clearPerSide() => $_clearField(8);
 
   @$pb.TagNumber(9)
-  $core.String get description => $_getSZ(8);
+  $core.String get description => $_getSZ(7);
   @$pb.TagNumber(9)
-  set description($core.String value) => $_setString(8, value);
+  set description($core.String value) => $_setString(7, value);
   @$pb.TagNumber(9)
-  $core.bool hasDescription() => $_has(8);
+  $core.bool hasDescription() => $_has(7);
   @$pb.TagNumber(9)
   void clearDescription() => $_clearField(9);
+
+  /// A lift of the program's whose usual settings it starts with ("" for
+  /// the programme's defaults).
+  @$pb.TagNumber(10)
+  $core.String get like => $_getSZ(8);
+  @$pb.TagNumber(10)
+  set like($core.String value) => $_setString(8, value);
+  @$pb.TagNumber(10)
+  $core.bool hasLike() => $_has(8);
+  @$pb.TagNumber(10)
+  void clearLike() => $_clearField(10);
 }
 
 class ImportFileRequest extends $pb.GeneratedMessage {

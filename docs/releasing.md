@@ -33,12 +33,12 @@ A normal release, start to finish:
 ```bash
 # 1. code lands on main → prod backend deploys itself
 # 2. build the apps onto the testing tracks
-git tag v0.10.2 origin/main && git push origin v0.10.2
+git tag v26.51.0 origin/main && git push origin v26.51.0
 # 3. file the changes under the release and write its store notes: this
-#    moves changes/next.md to changes/0.10.2.md (dated today) and drafts
-#    release-notes/0.10.2.md from it. Rewrite the draft, merge, then promote
-make cut-release VERSION=0.10.2
-git tag prod-v0.10.2 origin/main && git push origin prod-v0.10.2
+#    moves changes/next.md to changes/26.51.0.md (dated today) and drafts
+#    release-notes/26.51.0.md from it. Rewrite the draft, merge, then promote
+make cut-release VERSION=26.51.0
+git tag prod-v26.51.0 origin/main && git push origin prod-v26.51.0
 # 4. (only when the listing changed) push text + screenshots
 gh workflow run store-assets.yml -f action=push -f dry_run=true   # then dry_run=false
 ```
@@ -62,8 +62,20 @@ Releases from before this (through 0.18.2) were backfilled from the commit
 subjects between their tags (`scripts/changes.py backfill`), so they read
 like commit messages. A released file is not edited afterwards.
 
-The version comes from the tag (`v0.10.2` ships as `0.10.2`, build number
+The version comes from the tag (`v26.51.0` ships as `26.51.0`, build number
 `1000 + run number`). `app/pubspec.yaml` stays at its `0.0.0+1` placeholder.
+
+### Version numbers: year.week.release
+
+From 26.51.0 (2026-12-14) a version is `YY.WW.N`: the ISO year's last two
+digits, the ISO week (`date +%g.%-V` gives both; no leading zero, so week 2
+is `26.2`), and the release within that week from 0 (a second release that
+week is `.1`). Every version check compares numbers part by part (the
+server's `MIN_APP_VERSION` gate, the change log, the stores), so it sorts
+above the old `1.5.0`-style versions, which run up to 1.5.x. Use the ISO
+year with the ISO week: the last days of December can be week 1 of the
+next year (`27.1`), and the first days of January the last week of the old
+one.
 
 ---
 

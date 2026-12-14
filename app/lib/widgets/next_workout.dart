@@ -1,5 +1,5 @@
-/// Home's next workout: when it's due ("Due now: Day A", "Thu: Day B"),
-/// and under it two halves: last week, this week and next, Monday to
+/// Home's next workout: the phase it's in, when it's due ("Due now: Day
+/// A", "Thu: Day B"), and under it two halves: last week, this week and next, Monday to
 /// Sunday, the days trained marked and the days the next ones fall on (to Schedule's
 /// calendar); and the body, its muscles as worked as they are (to their
 /// page).
@@ -14,6 +14,7 @@ import '../theme/theme_spec.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import 'body/body_figure.dart';
 import 'common/flat.dart';
+import 'phase_strip.dart' show phaseLine;
 
 class NextWorkoutSection extends StatelessWidget {
   /// When it's due (unix ms; 0 or past: now).
@@ -42,7 +43,11 @@ class NextWorkoutSection extends StatelessWidget {
     this.onOpenBody,
     this.volume = const [],
     this.recovery = const [],
+    this.phase,
   });
+
+  /// Where the programme's phases are; null without phases.
+  final PhaseStatus? phase;
 
   /// The arrow on the heading, and the weeks: the Schedule page.
   final VoidCallback? onOpen;
@@ -106,29 +111,46 @@ class NextWorkoutSection extends StatelessWidget {
                 FlatSection.margin + 20,
                 12,
               ),
-              child: Text.rich(
-                TextSpan(
-                  style: TextStyle(
-                    fontSize: t.size.headline,
-                    fontWeight: t.weight.heavy,
-                    color: t.text,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (phase case final phase?)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        phaseLine(phase),
+                        style: TextStyle(
+                          fontSize: t.size.small,
+                          fontWeight: t.weight.bold,
+                          color: t.primary,
+                        ),
+                      ),
+                    ),
+                  Text.rich(
+                    TextSpan(
+                      style: TextStyle(
+                        fontSize: t.size.headline,
+                        fontWeight: t.weight.heavy,
+                        color: t.text,
+                      ),
+                      children: [
+                        if (workout case final name?) ...[
+                          TextSpan(
+                            text: '${dueLabel(dueAtMs, now)}: ',
+                            style: TextStyle(color: isDue ? t.primary : t.text),
+                          ),
+                          TextSpan(text: name),
+                        ] else
+                          TextSpan(
+                            text: copy.next.nothing,
+                            style: TextStyle(color: t.muted),
+                          ),
+                      ],
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  children: [
-                    if (workout case final name?) ...[
-                      TextSpan(
-                        text: '${dueLabel(dueAtMs, now)}: ',
-                        style: TextStyle(color: isDue ? t.primary : t.text),
-                      ),
-                      TextSpan(text: name),
-                    ] else
-                      TextSpan(
-                        text: copy.next.nothing,
-                        style: TextStyle(color: t.muted),
-                      ),
-                  ],
-                ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+                ],
               ),
             ),
           ),

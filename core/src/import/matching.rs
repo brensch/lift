@@ -766,7 +766,8 @@ pub(super) fn nearest(muscle: &str) -> &str {
 
 /// A lift of the account's own for an exercise no lift is: its key from
 /// its name (unique in the program and among `taken`), its equipment and
-/// measure from the export, its class and muscles guessed.
+/// measure from the export, its muscles guessed, and a lift it is done
+/// like (whose usual settings it starts with).
 pub(super) fn draft_for(
     program: &Program,
     name: &str,
@@ -783,8 +784,10 @@ pub(super) fn draft_for(
         None if !loaded => EquipmentStyle::Bodyweight,
         None => EquipmentStyle::Machine,
     };
-    let class = if style == EquipmentStyle::Bodyweight {
-        "bodyweight"
+    // A heavy barbell lift is done like the squat; a bodyweight one like
+    // the pull-up; anything else by the programme's defaults.
+    let like = if style == EquipmentStyle::Bodyweight {
+        "pull_up"
     } else if style == EquipmentStyle::Barbell
         && [
             "squat", "deadlift", "press", "row", "thrust", "clean", "snatch", "jerk",
@@ -792,15 +795,11 @@ pub(super) fn draft_for(
         .iter()
         .any(|w| base.contains(w))
     {
-        "heavy"
+        "squat"
     } else {
-        "standard"
+        ""
     };
-    let class = if program.classes.contains_key(class) {
-        class.to_string()
-    } else {
-        program.classes.keys().next().cloned().unwrap_or_default()
-    };
+    let like = if program.knows(like) { like } else { "" }.to_string();
     let list = &program.muscles;
     let known = |m: &str| list.iter().any(|d| d.key == m);
     let mut weights: Vec<MuscleWeight> = Vec::new();
@@ -866,7 +865,7 @@ pub(super) fn draft_for(
         },
         equipment: style.to_proto() as i32,
         measure: measure.to_proto() as i32,
-        class_name: class,
+        like,
         weights,
         per_side: base.contains("single") || base.contains("one arm") || base.contains("one leg"),
         description: String::new(),

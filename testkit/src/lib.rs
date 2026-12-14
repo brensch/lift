@@ -401,19 +401,20 @@ pub fn edits(store: &mut Store, lifter: &mut Lifter, start: i64) -> Result<i64> 
     let current = GetProgramResponse::decode(got.as_slice()).map_err(|e| e.to_string())?;
     let mut program: serde_json::Value =
         serde_json::from_str(&current.program_json).map_err(|e| e.to_string())?;
-    program["progressions"]["lp"] = serde_json::json!({
-        "kind": "linear", "sets": 3, "reps": 5, "increment_lb": 0.0,
-        "deload_after_fails": 3, "deload_factor": 0.9
+    let linear = serde_json::json!({
+        "sets": 3, "reps": 5,
+        "progression": { "kind": "linear", "increment_lb": 0.0,
+                         "deload_after_fails": 3, "deload_factor": 0.9 }
     });
     // Overhead press by a top set and back-offs that ask how hard they
     // were, and the first workout's first two lifts as a superset.
     program["schemes"]["top_backoff"]["steps"][1]["rir"] = 2.into();
     for e in program["exercises"].as_array_mut().into_iter().flatten() {
         if e["key"] == "squat" {
-            e["progression"] = "lp".into();
+            e["settings"] = linear.clone();
         }
         if e["key"] == "overhead_press" {
-            e["scheme"] = "top_backoff".into();
+            e["settings"]["scheme"] = "top_backoff".into();
         }
     }
     if let Some(first) = program["workouts"].get_mut(0) {
@@ -431,7 +432,7 @@ pub fn edits(store: &mut Store, lifter: &mut Lifter, start: i64) -> Result<i64> 
         .push(serde_json::json!({
             "key": "zercher_squat", "name": "Zercher Squat", "short_name": "Zercher",
             "equipment": "barbell", "muscles": ["quads", "glutes", "core"],
-            "class": "heavy", "progression": "lp",
+            "settings": linear,
             "description": "The bar in the crooks of the elbows."
         }));
     write(
@@ -441,6 +442,7 @@ pub fn edits(store: &mut Store, lifter: &mut Lifter, start: i64) -> Result<i64> 
             program_json: program.to_string(),
             note: "Linear squats".into(),
             author: "mcp:golden".into(),
+            ..Default::default()
         },
         start,
     )?;

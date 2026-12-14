@@ -1,7 +1,7 @@
 //! Checking a program before it is set: its shape (every field there, no
 //! field it doesn't have), every number in range, every name resolving,
 //! every formula parsing and giving a sane answer on a spread of
-//! histories. Each problem names where it is (`progressions.squat_lp.reps`).
+//! histories. Each problem names where it is (`exercises[squat].settings.reps`).
 //! A program with an error is refused; warnings are only said.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -40,7 +40,7 @@ impl Problem {
 /// trains from, and folding it on every device would cost.
 pub const MAX_EXERCISES: usize = 500;
 pub const MAX_WORKOUTS: usize = 100;
-pub const MAX_PROGRESSIONS: usize = 200;
+pub const MAX_PHASES: usize = 12;
 pub const MAX_JSON_BYTES: usize = 512 * 1024;
 
 /// A draft as JSON: parsed, then checked. The program comes back when it
@@ -62,11 +62,16 @@ pub fn validate(json: &str) -> (Option<Program>, Vec<Problem>) {
     // Keys the program doesn't have: a typo, or a field from another
     // schema, which would otherwise be dropped silently.
     let mut problems = Vec::new();
-    let program: Program = match serde_ignored::deserialize(value, |at| {
+    let mut not_a_field = |at: serde_ignored::Path| {
         problems.push(Problem::error(path_of(&at), "not a field of a program"));
-    }) {
+    };
+    let unknown = serde_ignored::Deserializer::new(value.clone(), &mut not_a_field);
+    let program: Program = match serde_path_to_error::deserialize(unknown) {
         Ok(p) => p,
-        Err(e) => return (None, vec![Problem::error("", e.to_string())]),
+        Err(e) => {
+            let path = error_path(&value, e.path());
+            return (None, vec![Problem::error(path, e.into_inner().to_string())]);
+        }
     };
     problems.extend(check(&program));
     name_paths(&program, &mut problems);
@@ -74,7 +79,7 @@ pub fn validate(json: &str) -> (Option<Program>, Vec<Problem>) {
 }
 
 /// Exercises and workouts named in a path by key and id, not position:
-/// `exercises[zercher_squat].class`, `workouts[upper_a].exercises`, the
+/// `exercises[zercher_squat].settings`, `workouts[upper_a].exercises`, the
 /// paths an assistant's edits use, so a problem points at the edit that
 /// fixes it. A position stays where the key or id is missing, malformed or
 /// used twice, since then it is the only way to say which one.
@@ -82,6 +87,7 @@ pub fn name_paths(p: &Program, problems: &mut [Problem]) {
     let names = |list: &str| -> Vec<Option<String>> {
         let all: Vec<&str> = match list {
             "exercises" => p.exercises.iter().map(|e| e.key.as_str()).collect(),
+            "phases" => p.phases.iter().map(|ph| ph.id.as_str()).collect(),
             _ => p.workouts.iter().map(|w| w.id.as_str()).collect(),
         };
         all.iter()
@@ -102,6 +108,7 @@ pub fn name_paths(p: &Program, problems: &mut [Problem]) {
     let lists = [
         ("exercises", names("exercises")),
         ("workouts", names("workouts")),
+        ("phases", names("phases")),
         ("muscles", muscles),
     ];
     for problem in problems.iter_mut() {
@@ -134,7 +141,7 @@ pub fn is_path_name(name: &str) -> bool {
 }
 
 /// A path as serde_ignored gives it, as the problems write one:
-/// `classes.heavy.reps`, `exercises[3].name`.
+/// `defaults.reps`, `exercises[3].name`.
 fn path_of(at: &serde_ignored::Path) -> String {
     use serde_ignored::Path;
     match at {
@@ -145,6 +152,36 @@ fn path_of(at: &serde_ignored::Path) -> String {
         | Path::NewtypeStruct { parent }
         | Path::NewtypeVariant { parent } => path_of(parent),
     }
+}
+
+/// Where a value that didn't read is, as an edit names it: a list's item
+/// by its key or id when it has one, else its position.
+fn error_path(value: &Value, at: &serde_path_to_error::Path) -> String {
+    use serde_path_to_error::Segment;
+    let mut out = String::new();
+    let mut here = Some(value);
+    for seg in at.iter() {
+        match seg {
+            Segment::Map { key } => {
+                out = join(&out, key);
+                here = here.and_then(|v| v.get(key));
+            }
+            Segment::Seq { index } => {
+                let item = here.and_then(|v| v.get(*index));
+                let name = item
+                    .and_then(|i| i.get("key").or_else(|| i.get("id")))
+                    .and_then(Value::as_str)
+                    .filter(|n| is_path_name(n));
+                match name {
+                    Some(n) => out.push_str(&format!("[{n}]")),
+                    None => out.push_str(&format!("[{index}]")),
+                }
+                here = item;
+            }
+            Segment::Enum { .. } | Segment::Unknown => {}
+        }
+    }
+    out
 }
 
 fn join(path: &str, key: &str) -> String {
@@ -252,48 +289,159 @@ fn check_positions(p: &Program) -> Vec<Problem> {
     if p.name.trim().is_empty() {
         c.warn("name", "a program with a name is easier to tell apart");
     }
-    check_classes(p, &mut c);
+    check_defaults(p, &mut c);
     check_muscles(p, &mut c);
-    check_progressions(p, &mut c);
     check_schemes(p, &mut c);
     check_exercises(p, &mut c);
     check_workouts(p, &mut c);
+    check_phases(p, &mut c);
+    check_percent_of_max(p, &mut c);
     check_numbers(p, &mut c);
     c.out
 }
 
-fn check_classes(p: &Program, c: &mut Checker) {
-    if p.classes.is_empty() {
-        c.err("classes", "a program needs at least one class");
+/// The settings every lift starts from: each as any level's.
+fn check_defaults(p: &Program, c: &mut Checker) {
+    let d = &p.defaults;
+    let as_settings = Settings {
+        sets: Some(d.sets),
+        reps: Some(d.reps),
+        rest_seconds: Some(d.rest_seconds),
+        warmups: Some(d.warmups),
+        progression: Some(d.progression.clone()),
+        scheme: Some(d.scheme.clone()),
+    };
+    check_settings(p, "defaults", &as_settings, c);
+    c.int("deload.weeks", p.deload.weeks.into(), 1, 4);
+    c.above("deload.scale", p.deload.scale, 0.0, 1.0);
+    if p.deload.scale >= 1.0 {
+        c.err("deload.scale", "under 1: a deload is lighter");
     }
-    for (name, class) in &p.classes {
-        let at = format!("classes.{name}");
-        if !valid_key(name) {
-            c.err(&at, "a name is lowercase letters, digits and underscores");
-        }
-        c.int(&format!("{at}.rep_low"), class.rep_low.into(), 1, 100);
-        c.int(&format!("{at}.rep_high"), class.rep_high.into(), 1, 100);
-        if class.rep_high < class.rep_low {
-            c.err(format!("{at}.rep_high"), "under rep_low");
-        }
-        c.int(
-            &format!("{at}.rest_seconds"),
-            class.rest_seconds.into(),
-            0,
-            1800,
-        );
-        if !p.progressions.contains_key(&class.progression) {
+}
+
+/// One level's settings: numbers in range, a scheme the program has, a
+/// sound progression.
+fn check_settings(p: &Program, at: &str, s: &Settings, c: &mut Checker) {
+    if let Some(sets) = s.sets {
+        c.int(&format!("{at}.sets"), sets.into(), 1, 20);
+    }
+    if let Some(reps) = s.reps {
+        c.int(&format!("{at}.reps"), reps.low().into(), 1, 100);
+        c.int(&format!("{at}.reps"), reps.high().into(), 1, 100);
+        if reps.high() < reps.low() {
             c.err(
-                format!("{at}.progression"),
-                format!("no progression {:?}", class.progression),
+                format!("{at}.reps"),
+                "the top of the range is under the bottom",
             );
         }
-        if !scheme_known(p, &class.scheme) {
+    }
+    if let Some(rest) = s.rest_seconds {
+        c.int(&format!("{at}.rest_seconds"), rest.into(), 0, 1800);
+    }
+    if let Some(name) = &s.scheme {
+        if !scheme_known(p, name) {
+            c.err(format!("{at}.scheme"), format!("no scheme {name:?}"));
+        }
+    }
+    if let Some(rule) = &s.progression {
+        check_progression(&format!("{at}.progression"), rule, c);
+    }
+}
+
+/// Phases: ids unique, weeks and scale in range, settings sound, and
+/// lifts the program has.
+fn check_phases(p: &Program, c: &mut Checker) {
+    if p.phases.len() > MAX_PHASES {
+        c.err("phases", format!("more than {MAX_PHASES}"));
+    }
+    let mut ids = BTreeSet::new();
+    for (i, phase) in p.phases.iter().enumerate() {
+        let at = format!("phases[{i}]");
+        if !valid_key(&phase.id) {
             c.err(
-                format!("{at}.scheme"),
-                format!("no scheme {:?}", class.scheme),
+                format!("{at}.id"),
+                "lowercase letters, digits and underscores, starting with a letter",
             );
         }
+        if !ids.insert(phase.id.as_str()) {
+            c.err(format!("{at}.id"), format!("{:?} is used twice", phase.id));
+        }
+        if phase.name.trim().is_empty() || phase.name.chars().count() > 30 {
+            c.err(format!("{at}.name"), "1 to 30 characters");
+        }
+        c.int(&format!("{at}.weeks"), phase.weeks.into(), 1, 26);
+        c.above(&format!("{at}.scale"), phase.scale, 0.0, 1.0);
+        check_settings(p, &format!("{at}.settings"), &phase.settings, c);
+        check_lifts(p, &format!("{at}.lifts"), &phase.lifts, c);
+    }
+}
+
+/// A lift on a percent of its max does reps someone can do at it: by the
+/// program's estimate, no more than a little past a true max (90% of max
+/// is about 3 reps, not 10). Checked as each lift resolves in each workout
+/// and each phase, since the share and the reps may be set at two levels.
+fn check_percent_of_max(p: &Program, c: &mut Checker) {
+    let mut seen = BTreeSet::new();
+    let phases: Vec<Option<&Phase>> = std::iter::once(None)
+        .chain(p.phases.iter().map(Some))
+        .collect();
+    for e in &p.exercises {
+        let workouts: Vec<Option<&str>> = std::iter::once(None)
+            .chain(
+                p.workouts
+                    .iter()
+                    .filter(|w| w.exercises.contains(&e.key))
+                    .map(|w| Some(w.id.as_str())),
+            )
+            .collect();
+        for phase in &phases {
+            for workout in &workouts {
+                let r = p.resolve(
+                    &e.key,
+                    Context {
+                        workout: *workout,
+                        phase: *phase,
+                    },
+                );
+                let Progression::PercentOfMax { fraction } = r.progression else {
+                    continue;
+                };
+                let asks = fraction * (1.0 + r.rep_low as f32 / p.estimate.divisor);
+                if asks > PERCENT_MOST && seen.insert((e.key.clone(), r.rep_low)) {
+                    let at = match (workout, phase) {
+                        (Some(w), _) => format!("workouts[{w}].lifts.{}", e.key),
+                        (None, Some(ph)) => format!("phases[{}]", ph.id),
+                        (None, None) => format!("exercises[{}].settings", e.key),
+                    };
+                    c.err(
+                        at,
+                        format!(
+                            "{} reps at {:.0}% of max is more than anyone can do: fewer reps or a lower share",
+                            r.rep_low,
+                            fraction * 100.0
+                        ),
+                    );
+                }
+            }
+        }
+    }
+}
+
+/// How far past a true max percent-of-max work may ask (by the estimate):
+/// a little, since estimates are rough.
+const PERCENT_MOST: f32 = 1.05;
+
+/// Settings for named lifts: each a lift the program has.
+fn check_lifts(p: &Program, at: &str, lifts: &BTreeMap<String, Settings>, c: &mut Checker) {
+    for (key, settings) in lifts {
+        let at = format!("{at}.{key}");
+        if !p.knows(key) {
+            c.err(&at, format!("no exercise {key:?}"));
+        }
+        if settings.is_empty() {
+            c.warn(&at, "sets nothing: leave it out");
+        }
+        check_settings(p, &at, settings, c);
     }
 }
 
@@ -384,23 +532,7 @@ fn check_exercises(p: &Program, c: &mut Checker) {
             c.err(format!("{at}.form"), "at most 500 characters");
         }
         check_weights(p, e, &at, c);
-        if !p.classes.contains_key(&e.class) {
-            c.err(format!("{at}.class"), format!("no class {:?}", e.class));
-        }
-        if let Some(name) = &e.progression {
-            if !p.progressions.contains_key(name) {
-                c.err(
-                    format!("{at}.progression"),
-                    format!("no progression {name:?}"),
-                );
-            }
-        }
-        check_params(p, e, &at, c);
-        if let Some(name) = &e.scheme {
-            if !scheme_known(p, name) {
-                c.err(format!("{at}.scheme"), format!("no scheme {name:?}"));
-            }
-        }
+        check_settings(p, &format!("{at}.settings"), &e.settings, c);
         if e.tempo.chars().count() > 20 {
             c.err(format!("{at}.tempo"), "at most 20 characters");
         }
@@ -438,7 +570,7 @@ fn check_weights(p: &Program, e: &ExerciseDef, at: &str, c: &mut Checker) {
     }
 }
 
-/// A scheme a class or an exercise may name: one the program defines, or
+/// A scheme settings may name: one the program defines, or
 /// `straight`, which needn't be written.
 fn scheme_known(p: &Program, name: &str) -> bool {
     name == STRAIGHT || p.schemes.contains_key(name)
@@ -565,24 +697,6 @@ fn check_schemes(p: &Program, c: &mut Checker) {
     }
 }
 
-/// A lift's `params` name numbers its rule has, and the rule they make is
-/// as sound as any written out.
-fn check_params(p: &Program, e: &ExerciseDef, at: &str, c: &mut Checker) {
-    if e.params.is_empty() {
-        return;
-    }
-    if e.params.len() > 20 {
-        c.err(format!("{at}.params"), "at most 20");
-    }
-    let Some(rule) = p.progressions.get(p.progression_name(&e.key)) else {
-        return; // named above
-    };
-    match tune(rule, &e.params) {
-        Err((name, message)) => c.err(format!("{at}.params.{name}"), message),
-        Ok(tuned) => check_progression(&format!("{at}.params"), &tuned, c),
-    }
-}
-
 fn check_workouts(p: &Program, c: &mut Checker) {
     if p.workouts.len() > MAX_WORKOUTS {
         c.err("workouts", format!("more than {MAX_WORKOUTS}"));
@@ -650,6 +764,15 @@ fn check_workouts(p: &Program, c: &mut Checker) {
         if w.groups.len() > 10 {
             c.err(format!("{at}.groups"), "at most 10");
         }
+        for key in w.lifts.keys() {
+            if !w.exercises.contains(key) {
+                c.err(
+                    format!("{at}.lifts.{key}"),
+                    format!("{key:?} isn't one of the workout's exercises"),
+                );
+            }
+        }
+        check_lifts(p, &format!("{at}.lifts"), &w.lifts, c);
     }
     if !p.workouts.is_empty() && !p.workouts.iter().any(|w| w.rotation) {
         c.warn(
@@ -659,48 +782,18 @@ fn check_workouts(p: &Program, c: &mut Checker) {
     }
 }
 
-fn check_progressions(p: &Program, c: &mut Checker) {
-    if p.progressions.len() > MAX_PROGRESSIONS {
-        c.err("progressions", format!("more than {MAX_PROGRESSIONS}"));
-    }
-    for (name, rule) in &p.progressions {
-        let at = format!("progressions.{name}");
-        if !valid_key(name) {
-            c.err(&at, "a name is lowercase letters, digits and underscores");
-        }
-        check_progression(&at, rule, c);
-    }
-}
-
-/// One rule's numbers in range and its formula sound, named from `at`: a
-/// rule in `progressions`, or one as a lift's `params` tune it.
+/// One rule's numbers in range and its formula sound, named from `at`.
 fn check_progression(at: &str, rule: &Progression, c: &mut Checker) {
-    let sets = |c: &mut Checker, sets: i32| c.int(&format!("{at}.sets"), sets.into(), 1, 20);
-    let reps = |c: &mut Checker, path: &str, reps: i32| {
-        c.int(&format!("{at}.{path}"), reps.into(), 1, 100)
-    };
     match rule {
         Progression::EstimatedMax => {}
-        Progression::Fixed {
-            sets: s,
-            reps: r,
-            weight_lb,
-        } => {
-            sets(c, *s);
-            reps(c, "reps", *r);
+        Progression::Fixed { weight_lb } => {
             c.num(&format!("{at}.weight_lb"), *weight_lb, 0.0, 2000.0);
         }
         Progression::Linear {
-            sets: s,
-            reps: r,
             increment_lb,
             deload_after_fails,
             deload_factor,
         } => {
-            if let Some(s) = s {
-                sets(c, *s);
-            }
-            reps(c, "reps", *r);
             c.num(&format!("{at}.increment_lb"), *increment_lb, 0.0, 100.0);
             c.int(
                 &format!("{at}.deload_after_fails"),
@@ -711,20 +804,9 @@ fn check_progression(at: &str, rule: &Progression, c: &mut Checker) {
             c.above(&format!("{at}.deload_factor"), *deload_factor, 0.0, 1.0);
         }
         Progression::Double {
-            sets: s,
-            rep_low,
-            rep_high,
             increment_lb,
             rep_step,
         } => {
-            if let Some(s) = s {
-                sets(c, *s);
-            }
-            reps(c, "rep_low", *rep_low);
-            reps(c, "rep_high", *rep_high);
-            if rep_high < rep_low {
-                c.err(format!("{at}.rep_high"), "under rep_low");
-            }
             c.num(&format!("{at}.increment_lb"), *increment_lb, 0.0, 100.0);
             c.int(&format!("{at}.rep_step"), (*rep_step).into(), 1, 60);
         }
@@ -740,6 +822,9 @@ fn check_progression(at: &str, rule: &Progression, c: &mut Checker) {
             }
         }
         Progression::Formula(f) => check_formula(at, f, c),
+        Progression::PercentOfMax { fraction } => {
+            c.above(&format!("{at}.fraction"), *fraction, 0.0, 1.0);
+        }
     }
 }
 
@@ -949,9 +1034,7 @@ fn check_numbers(p: &Program, c: &mut Checker) {
         c.int(&format!("time_off[{i}].days"), t.days, 1, 3650);
         c.above(&format!("time_off[{i}].factor"), t.factor, 0.0, 1.0);
     }
-    let s = &p.sets;
-    c.int("sets.per_lift", s.per_lift.into(), 1, 20);
-    c.int("sets.override_sets", s.override_sets.into(), 1, 20);
+    c.int("override_sets", p.override_sets.into(), 1, 20);
     let k = &p.costs;
     c.above("costs.set_seconds", k.set_seconds, 0.0, 3600.0);
     c.num("costs.warmup_seconds", k.warmup_seconds, 0.0, 3600.0);
@@ -1135,8 +1218,9 @@ pub fn valid_key(key: &str) -> bool {
 }
 
 /// The checks that need the account: a program may not drop an exercise
-/// the account has done, set by hand or starts from, and the workouts it
-/// keeps keep their ids. `used` is every exercise the account names.
+/// the account has done, set by hand or starts from. `used` is every
+/// exercise the account names. (Ids aren't changed in place: an edit
+/// refuses it; a workout or phase taken away and another added is that.)
 pub fn validate_for_account(p: &Program, used: &BTreeSet<String>) -> Vec<Problem> {
     let mut out = Vec::new();
     for key in used {

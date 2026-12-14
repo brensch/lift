@@ -578,8 +578,8 @@ mod home_and_onboarding {
             exercises: vec!["bench_press".into(), "overhead_press".into()],
             rotation: true,
             notes: String::new(),
-            from_library: String::new(),
             groups: vec![],
+            lifts: Default::default(),
         }];
         let set = app
             .call()
@@ -587,6 +587,7 @@ mod home_and_onboarding {
                 program_json: program.to_json(),
                 note: "from the bot".into(),
                 author: "mcp:test".into(),
+                ..Default::default()
             })
             .unwrap();
         assert!(set.problems.iter().all(|p| !p.error), "{:?}", set.problems);
@@ -1103,7 +1104,7 @@ mod sets {
         onboard(&mut app, WeightUnit::Lb);
         let d = app
             .view()
-            .template_plan(&["squat".to_string(), "bench_press".to_string()]);
+            .template_plan(None, &["squat".to_string(), "bench_press".to_string()]);
         let sets: Vec<i32> = d
             .plans
             .iter()
@@ -2239,6 +2240,28 @@ mod rotation {
         app.view().home()
     }
 
+    /// A plan's rules lay its numbers over each lift's own settings: what
+    /// it doesn't say (squat's warmups) the lift keeps.
+    #[test]
+    fn a_plan_keeps_what_its_rules_leave_out() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let squat = |app: &App| {
+            app.account
+                .program
+                .exercises
+                .iter()
+                .find(|e| e.key == "squat")
+                .unwrap()
+                .settings
+                .clone()
+        };
+        assert_eq!(squat(&app).warmups, Some(true));
+        apply_plan(&mut app, "stronglifts");
+        let after = squat(&app);
+        assert_eq!((after.sets, after.warmups), (Some(5), Some(true)));
+    }
+
     /// The library lists the ready-made plans built in.
     #[test]
     fn library_lists_the_plans() {
@@ -2982,7 +3005,7 @@ mod refused_writes {
             .map(|ex| record.decision(ex).cloned().unwrap())
             .collect();
         let expected = schlift_core::plan::Planner::new(&app.account, app.now_ms)
-            .workout(&["bench_press".to_string()], &planned)
+            .workout(None, &["bench_press".to_string()], &planned)
             .pop()
             .unwrap();
         batch(&mut app, vec![add("bench_press")]);
@@ -3846,7 +3869,7 @@ mod sessions {
 
 mod programs {
     use super::*;
-    use schlift_core::program::{ExerciseDef, Program, Progression};
+    use schlift_core::program::{ExerciseDef, Program, Progression, Reps, Settings};
 
     /// The account's program as a document to edit.
     fn current(app: &App) -> Program {
@@ -3859,6 +3882,7 @@ mod programs {
                 program_json: program.to_json(),
                 note: "a test".into(),
                 author: author.into(),
+                ..Default::default()
             })
             .unwrap()
     }
@@ -3879,31 +3903,41 @@ mod programs {
             equipment: schlift_core::program::EquipmentStyle::Barbell,
             one_dumbbell: false,
             weights: [("quads".to_string(), 1.0), ("glutes".to_string(), 0.5)].into(),
-            class: "heavy".into(),
-            progression: Some("lp".into()),
+            // Heavy: warmups, a long rest, and linear.
+            settings: Settings {
+                rest_seconds: Some(180),
+                warmups: Some(true),
+                ..linear()
+            },
             description: "The bar in the crooks of the elbows.".into(),
             form: String::new(),
-            params: Default::default(),
             measure: Default::default(),
             per_side: false,
             tempo: String::new(),
-            scheme: None,
             unsorted: false,
             also_called: Vec::new(),
         }
     }
 
-    fn with_linear(mut p: Program) -> Program {
-        p.progressions.insert(
-            "lp".into(),
-            Progression::Linear {
-                sets: Some(3),
-                reps: 5,
+    /// Three sets of five, a step a session.
+    fn linear() -> Settings {
+        Settings {
+            sets: Some(3),
+            reps: Some(Reps::One(5)),
+            progression: Some(Progression::Linear {
                 increment_lb: 0.0,
                 deload_after_fails: 3,
                 deload_factor: 0.9,
-            },
-        );
+            }),
+            ..Default::default()
+        }
+    }
+
+    /// `p` with `lift` on [linear].
+    fn with_linear(mut p: Program, lift: &str) -> Program {
+        for e in p.exercises.iter_mut().filter(|e| e.key == lift) {
+            e.settings = linear();
+        }
         p
     }
 
@@ -3913,11 +3947,8 @@ mod programs {
     fn a_program_set_plans_and_is_kept() {
         let mut app = App::new();
         onboard(&mut app, WeightUnit::Lb);
-        let mut p = with_linear(current(&app));
+        let mut p = with_linear(current(&app), "squat");
         p.name = "Linear".into();
-        for e in p.exercises.iter_mut().filter(|e| e.key == "squat") {
-            e.progression = Some("lp".into());
-        }
         let response = set(&mut app, &p, "mcp:test");
         assert_eq!(errors(&response.problems), Vec::<String>::new());
         let summary = response.summary.unwrap();
@@ -3928,9 +3959,8 @@ mod programs {
         assert_eq!(summary.note, "a test");
 
         let squat = plan(&app, "squat");
-        assert_eq!(squat.progression, "lp");
         assert_eq!(squat.progression_kind, "linear");
-        assert_eq!(squat.sets, 3, "the rule's sets, not the budget's");
+        assert_eq!(squat.sets, 3, "the lift's sets");
 
         let got = app.view().get_program();
         assert_eq!(Program::parse(&got.program_json).unwrap(), p);
@@ -3951,12 +3981,12 @@ mod programs {
         onboard(&mut app, WeightUnit::Lb);
         let events = app.log.len();
         let mut p = current(&app);
-        p.sets.per_lift = 0;
+        p.defaults.sets = 0;
         let response = set(&mut app, &p, "mcp:test");
         assert!(response.summary.is_none());
         assert!(errors(&response.problems)
             .iter()
-            .any(|e| e.starts_with("sets.per_lift")));
+            .any(|e| e.starts_with("defaults.sets")));
         let not_json = app
             .call()
             .set_program(SetProgramRequest {
@@ -3972,6 +4002,31 @@ mod programs {
                 program_json: p.to_json(),
             })
             .unwrap();
+        assert_eq!(checked.problems, response.problems);
+    }
+
+    /// Two workouts of one name are refused as validating it says first,
+    /// so a clean check means it sets.
+    #[test]
+    fn a_doubled_workout_name_is_said_before_it_is_set() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let mut p = current(&app);
+        let other = p.workouts[1].name.clone();
+        p.workouts[0].name = other;
+        let checked = app
+            .view()
+            .validate_program(ValidateProgramRequest {
+                program_json: p.to_json(),
+            })
+            .unwrap();
+        assert!(
+            !errors(&checked.problems).is_empty(),
+            "{:?}",
+            checked.problems
+        );
+        let response = set(&mut app, &p, "mcp:test");
+        assert!(response.summary.is_none());
         assert_eq!(checked.problems, response.problems);
     }
 
@@ -3999,7 +4054,7 @@ mod programs {
     fn a_custom_exercise_trains_end_to_end() {
         let mut app = App::new();
         onboard(&mut app, WeightUnit::Lb);
-        let mut p = with_linear(current(&app));
+        let mut p = current(&app);
         p.exercises.push(zercher());
         p.workouts.push(schlift_core::program::WorkoutDef {
             id: "z".into(),
@@ -4007,8 +4062,8 @@ mod programs {
             exercises: vec!["zercher_squat".into(), "pull_up".into()],
             rotation: true,
             notes: String::new(),
-            from_library: String::new(),
             groups: Vec::new(),
+            lifts: Default::default(),
         });
         assert_eq!(
             errors(&set(&mut app, &p, "mcp:test").problems),
@@ -4021,7 +4076,6 @@ mod programs {
             .find(|e| e.key == "zercher_squat")
             .expect("listed");
         assert_eq!(info.name, "Zercher Squat");
-        assert_eq!(info.progression, "lp");
         assert_eq!(listed.lb.unwrap().bar, 45.0);
 
         // Never done: it ramps.
@@ -4081,7 +4135,7 @@ mod programs {
         .unwrap();
         let edit = call.events.clone();
         // The assistant, meanwhile: a new rule for squat.
-        let mut p = with_linear(current(&app));
+        let mut p = with_linear(current(&app), "squat");
         p.name = "Assistant".into();
         let mut server = Account::fold(&synced);
         let mut call = Call::new(&mut server, NOW + 5_000, "assistant");
@@ -4101,7 +4155,10 @@ mod programs {
             .collect();
         let account = Account::fold(&log);
         assert_eq!(account.program.name, "Assistant", "kept");
-        assert!(account.program.progressions.contains_key("lp"));
+        assert_eq!(
+            account.program.exercise("squat").unwrap().settings,
+            linear()
+        );
         assert_eq!(account.program.workout(&workout.id).unwrap().name, "Mine");
     }
 
@@ -4155,7 +4212,7 @@ mod programs {
     fn a_reset_keeps_the_workouts_and_custom_lifts() {
         let mut app = App::new();
         onboard(&mut app, WeightUnit::Lb);
-        let mut p = with_linear(current(&app));
+        let mut p = current(&app);
         p.exercises.push(zercher());
         set(&mut app, &p, "mcp:test");
         import_session(&mut app, "zercher_squat", 135.0, 5, &[5, 5, 5], NOW - DAY);
@@ -4172,8 +4229,7 @@ mod programs {
         let program = &app.account.program;
         assert_eq!(program.workouts, workouts);
         let kept = program.exercise("zercher_squat").expect("kept");
-        assert_eq!(kept.progression, None, "on its class's rule again");
-        assert!(!program.progressions.contains_key("lp"));
+        assert!(kept.settings.is_empty(), "by the built-in rules again");
         assert_eq!(
             plan(&app, "zercher_squat").progression_kind,
             "estimated_max"
@@ -4187,7 +4243,7 @@ mod programs {
         // History imported, never onboarded: no workouts in the program.
         let mut app = App::new();
         import_session(&mut app, "squat", 200.0, 5, &[5, 5, 5], NOW - 2 * DAY);
-        let p = with_linear(current(&app));
+        let p = with_linear(current(&app), "squat");
         let run = |exercises: Vec<String>| {
             app.view()
                 .simulate_program(SimulateProgramRequest {
@@ -4217,15 +4273,15 @@ mod programs {
     fn going_back_to_an_earlier_program_keeps_todays_workouts() {
         let mut app = App::new();
         onboard(&mut app, WeightUnit::Lb);
-        let mut linear = with_linear(current(&app));
-        linear.name = "Linear".into();
-        set(&mut app, &linear, "mcp:test");
+        let mut earlier_program = with_linear(current(&app), "squat");
+        earlier_program.name = "Linear".into();
+        set(&mut app, &earlier_program, "mcp:test");
         let earlier = app.view().program_summary().id;
         let mut later = current(&app);
-        later.progressions.clear();
-        for e in later.exercises.iter_mut() {
-            e.progression = None;
-        }
+        later
+            .exercises
+            .iter_mut()
+            .for_each(|e| e.settings = Default::default());
         later.warmups.rest_seconds = 45;
         set(&mut app, &later, "mcp:test");
         let workouts = app.account.program.workouts.clone();
@@ -4242,7 +4298,7 @@ mod programs {
         assert!(!summary.builtin_rules);
         let program = &app.account.program;
         assert_eq!(program.workouts, workouts);
-        assert!(program.progressions.contains_key("lp"));
+        assert_eq!(program.exercise("squat").unwrap().settings, linear());
         assert_ne!(program.warmups.rest_seconds, 45);
         assert!(matches!(
             app.call()
@@ -4260,10 +4316,7 @@ mod programs {
         onboard(&mut app, WeightUnit::Lb);
         import_session(&mut app, "squat", 200.0, 5, &[5, 5, 5], NOW - 3 * DAY);
         import_session(&mut app, "squat", 205.0, 5, &[5, 5, 4], NOW - DAY);
-        let mut p = with_linear(current(&app));
-        for e in p.exercises.iter_mut().filter(|e| e.key == "squat") {
-            e.progression = Some("lp".into());
-        }
+        let p = with_linear(current(&app), "squat");
         let squats = |effort: SimulatedEffort, sessions: i32| {
             app.view()
                 .simulate_program(SimulateProgramRequest {
@@ -4331,6 +4384,7 @@ mod set_types {
                 program_json: program.to_json(),
                 note: "set types".into(),
                 author: "test".into(),
+                ..Default::default()
             })
             .unwrap();
         let errors: Vec<_> = set.problems.iter().filter(|p| p.error).collect();
@@ -4351,7 +4405,7 @@ mod set_types {
     fn scheme_on(app: &mut App, lift: &str, scheme: &str) {
         let mut p = current(app);
         for e in p.exercises.iter_mut().filter(|e| e.key == lift) {
-            e.scheme = Some(scheme.into());
+            e.settings.scheme = Some(scheme.into());
         }
         set_program(app, &p);
     }
@@ -4592,11 +4646,11 @@ mod set_types {
             exercises: vec!["bench_press".into(), "barbell_row".into()],
             rotation: true,
             notes: String::new(),
-            from_library: String::new(),
             groups: vec![GroupDef {
                 exercises: vec!["bench_press".into(), "barbell_row".into()],
                 rest_seconds: Some(90),
             }],
+            lifts: Default::default(),
         });
         set_program(&mut app, &p);
         let started = app
@@ -4706,7 +4760,7 @@ mod set_types {
         let mut p = current(&app);
         p.schemes.get_mut("top_backoff").unwrap().steps[1].rir = Some(2);
         for e in p.exercises.iter_mut().filter(|e| e.key == "squat") {
-            e.scheme = Some("top_backoff".into());
+            e.settings.scheme = Some("top_backoff".into());
         }
         set_program(&mut app, &p);
         let started = start(&mut app, &["squat"]);
@@ -4876,32 +4930,31 @@ mod set_types {
 /// A hold climbs by its `rep_step`: seconds at a time, not one.
 mod rep_step {
     use super::*;
-    use schlift_core::program::{Measure, Program, Progression};
+    use schlift_core::program::{Measure, Program, Progression, Reps, Settings};
 
     #[test]
     fn a_double_climbs_by_its_step() {
         let mut app = App::new();
         onboard(&mut app, WeightUnit::Lb);
         let mut p: Program = (*app.account.program).clone();
-        p.progressions.insert(
-            "hold".into(),
-            Progression::Double {
-                sets: Some(3),
-                rep_low: 30,
-                rep_high: 60,
-                increment_lb: 0.0,
-                rep_step: 5,
-            },
-        );
         for e in p.exercises.iter_mut().filter(|e| e.key == "plank") {
             e.measure = Measure::Seconds;
-            e.progression = Some("hold".into());
+            e.settings = Settings {
+                sets: Some(3),
+                reps: Some(Reps::Range(30, 60)),
+                progression: Some(Progression::Double {
+                    increment_lb: 0.0,
+                    rep_step: 5,
+                }),
+                ..Default::default()
+            };
         }
         app.call()
             .set_program(SetProgramRequest {
                 program_json: p.to_json(),
                 note: "holds".into(),
                 author: "test".into(),
+                ..Default::default()
             })
             .unwrap();
         import_session(&mut app, "plank", 0.0, 30, &[30, 30, 30], NOW - 2 * DAY);
@@ -5042,10 +5095,9 @@ mod suggestions {
         onboard(&mut app, WeightUnit::Lb);
         import_session(&mut app, "squat", 200.0, 5, &[5, 5, 5], NOW - 2 * DAY);
         let edits = json!([
-            { "set": "progressions.lp", "value": {
-                "kind": "linear", "sets": 3, "reps": 5, "increment_lb": 5.0,
-                "deload_after_fails": 3, "deload_factor": 0.9 } },
-            { "set": "exercises[squat].progression", "value": "lp" },
+            { "set": "exercises[squat].settings", "value": {
+                "sets": 3, "reps": 5, "progression": { "kind": "linear", "increment_lb": 5.0,
+                "deload_after_fails": 3, "deload_factor": 0.9 } } },
             { "set": "workouts[sam_arms]", "value": {
                 "name": "Sam's arms", "exercises": ["barbell_curl", "skull_crusher"] } },
             { "set": "transition_seconds", "value": 45 }
@@ -5430,5 +5482,238 @@ mod records {
             .find(|r| r.0 == RecordKind::Reps)
             .map(|r| (r.2, r.3));
         assert_eq!(reps, Some((8.0, 5.0)));
+    }
+}
+
+/// Phases: added, they run from now; Home says where they are; "deload
+/// now" runs the deload (lighter, and moving no max), then back.
+mod phases {
+    use super::*;
+    use schlift_core::program::{Phase, Program, Reps, Settings};
+
+    fn with_phases(app: &mut App) {
+        let mut p: Program = (*app.account.program).clone();
+        p.phases = vec![
+            Phase {
+                id: "volume".into(),
+                name: "Volume".into(),
+                weeks: 4,
+                scale: 1.0,
+                settings: Settings {
+                    reps: Some(Reps::Range(10, 12)),
+                    ..Default::default()
+                },
+                lifts: Default::default(),
+            },
+            Phase {
+                id: "strength".into(),
+                name: "Strength".into(),
+                weeks: 3,
+                scale: 1.0,
+                settings: Settings {
+                    reps: Some(Reps::One(3)),
+                    sets: Some(5),
+                    ..Default::default()
+                },
+                lifts: Default::default(),
+            },
+        ];
+        let set = app
+            .call()
+            .set_program(SetProgramRequest {
+                program_json: p.to_json(),
+                note: "phases".into(),
+                author: "app".into(),
+                utc_offset_seconds: Some(36_000),
+            })
+            .unwrap();
+        assert!(set.problems.iter().all(|p| !p.error), "{:?}", set.problems);
+    }
+
+    #[test]
+    fn phases_run_from_when_they_are_added() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        assert!(home(&mut app).phase.is_none(), "no phases, nothing shown");
+        with_phases(&mut app);
+        let phase = home(&mut app).phase.unwrap();
+        assert_eq!(
+            (phase.name.as_str(), phase.week, phase.weeks),
+            ("Volume", 1, 4)
+        );
+        assert_eq!(phase.next_name, "Strength");
+        assert_eq!(plan(&app, "barbell_curl").reps, 10, "the phase's reps");
+        // Started on: the phase's settings.
+        app.call()
+            .start_phase(StartPhaseRequest {
+                phase_id: "strength".into(),
+                ..Default::default()
+            })
+            .unwrap();
+        let curl = plan(&app, "barbell_curl");
+        assert_eq!((curl.sets, curl.reps), (5, 3));
+        assert_eq!(curl.phase_id, "strength");
+        let state = Account::fold(&app.log);
+        assert_eq!(state.phase_start, app.account.phase_start, "it folds");
+    }
+
+    #[test]
+    fn a_deload_now_is_lighter_then_back() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        import_session(&mut app, "squat", 200.0, 8, &[8, 8, 8], NOW - 2 * DAY);
+        with_phases(&mut app);
+        let before = plan(&app, "squat");
+        let status = app
+            .call()
+            .start_phase(StartPhaseRequest {
+                deload: true,
+                ..Default::default()
+            })
+            .unwrap()
+            .phase
+            .unwrap();
+        assert!(status.detour);
+        assert_eq!(status.next_name, "Volume", "back where it was");
+        let light = plan(&app, "squat");
+        assert_eq!(light.scale, 0.6);
+        assert!(
+            light.weight < before.weight * 0.7,
+            "{} after {}",
+            light.weight,
+            before.weight
+        );
+        assert!(matches!(
+            app.call().start_phase(StartPhaseRequest {
+                deload: true,
+                ..Default::default()
+            }),
+            Err(CoreError::FailedPrecondition(_))
+        ));
+    }
+
+    fn set_phases(app: &mut App, phases: Vec<Phase>) -> Vec<ProgramProblem> {
+        let mut p: Program = (*app.account.program).clone();
+        p.phases = phases;
+        app.call()
+            .set_program(SetProgramRequest {
+                program_json: p.to_json(),
+                note: "x".into(),
+                author: "app".into(),
+                utc_offset_seconds: Some(36_000),
+            })
+            .unwrap()
+            .problems
+    }
+
+    fn deload_now(app: &mut App) {
+        app.call()
+            .start_phase(StartPhaseRequest {
+                deload: true,
+                ..Default::default()
+            })
+            .unwrap();
+    }
+
+    /// A deload over long ago stays over: taking a phase away moves the
+    /// phases on, it doesn't start the deload again.
+    #[test]
+    fn a_deload_long_over_isnt_started_again() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        with_phases(&mut app);
+        deload_now(&mut app);
+        app.now_ms += 21 * DAY;
+        assert!(!home(&mut app).phase.unwrap().detour);
+        let kept = app.account.program.phases[1..].to_vec();
+        set_phases(&mut app, kept);
+        let phase = home(&mut app).phase.unwrap();
+        assert_eq!((phase.name.as_str(), phase.detour), ("Strength", false));
+    }
+
+    /// Phases added after a deload without them run from the first, not
+    /// as another deload.
+    #[test]
+    fn phases_added_after_a_deload_start_plainly() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        deload_now(&mut app);
+        app.now_ms += 30 * DAY;
+        with_phases(&mut app);
+        let phase = home(&mut app).phase.unwrap();
+        assert_eq!((phase.name.as_str(), phase.detour), ("Volume", false));
+    }
+
+    /// The phase a running deload returns to taken away: the deload runs
+    /// on as it was (its weeks not started again), said first.
+    #[test]
+    fn a_running_deload_runs_on_when_its_return_goes() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        with_phases(&mut app);
+        deload_now(&mut app);
+        let started = app.account.phase_start.clone();
+        app.now_ms += 3 * DAY;
+        let kept = app.account.program.phases[1..].to_vec();
+        let problems = set_phases(&mut app, kept);
+        assert!(
+            problems
+                .iter()
+                .any(|p| !p.error && p.message.contains("after it")),
+            "{problems:?}"
+        );
+        assert_eq!(app.account.phase_start, started, "the deload as it was");
+        assert!(home(&mut app).phase.unwrap().detour);
+    }
+
+    /// Taking away the phase running moves them on to the one after it,
+    /// said first; not back to the first. Taking away another moves
+    /// nothing.
+    #[test]
+    fn taking_away_the_phase_running_moves_on_not_back() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        with_phases(&mut app);
+        let mut p: Program = (*app.account.program).clone();
+        let mut peak = p.phases[1].clone();
+        peak.id = "peak".into();
+        peak.name = "Peak".into();
+        p.phases.push(peak);
+        let set = |app: &mut App, p: &Program| {
+            app.call()
+                .set_program(SetProgramRequest {
+                    program_json: p.to_json(),
+                    note: "x".into(),
+                    author: "app".into(),
+                    utc_offset_seconds: Some(36_000),
+                })
+                .unwrap()
+                .problems
+        };
+        set(&mut app, &p);
+        app.call()
+            .start_phase(StartPhaseRequest {
+                phase_id: "strength".into(),
+                ..Default::default()
+            })
+            .unwrap();
+
+        // Volume is first: without the move, that's where they'd go.
+        p.phases.retain(|ph| ph.id != "strength");
+        let problems = set(&mut app, &p);
+        assert!(
+            problems
+                .iter()
+                .any(|p| !p.error && p.path == "phases" && p.message.contains("Peak")),
+            "{problems:?}"
+        );
+        assert_eq!(home(&mut app).phase.unwrap().name, "Peak");
+
+        p.phases.retain(|ph| ph.id != "volume");
+        let problems = set(&mut app, &p);
+        assert!(problems.is_empty(), "{problems:?}");
+        assert_eq!(home(&mut app).phase.unwrap().name, "Peak");
+        let state = Account::fold(&app.log);
+        assert_eq!(state.phase_start, app.account.phase_start, "it folds");
     }
 }

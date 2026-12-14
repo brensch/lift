@@ -85,10 +85,7 @@ pub fn simulate_detailed(
     } else {
         let (program, mut problems) = program::validate(&req.program_json);
         if let Some(program) = &program {
-            problems.extend(program::validate_for_account(
-                program,
-                &account.exercises_used(),
-            ));
+            problems.extend(crate::api::as_set(account, program, now_ms));
         }
         match program {
             Some(program) if !problems.iter().any(|p| p.error) => {
@@ -198,7 +195,9 @@ fn backtest(account: &Account, draft: &Program, count: usize) -> Vec<SimulatedWo
                 }
             }
             exercises.retain(|ex| draft.knows(ex));
-            let planned = Planner::with_program(&before, draft, start).workout(&exercises, &[]);
+            let template = Some(record.workout.template_id.as_str()).filter(|id| !id.is_empty());
+            let planned =
+                Planner::with_program(&before, draft, start).workout(template, &exercises, &[]);
             SimulatedWorkout {
                 at_ms: start,
                 template_id: record.workout.template_id.clone(),

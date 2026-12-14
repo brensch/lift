@@ -275,17 +275,21 @@ const ChangeSubject$json = {
     {'1': 'CHANGE_SUBJECT_WORKOUT', '2': 1},
     {'1': 'CHANGE_SUBJECT_EXERCISE', '2': 2},
     {'1': 'CHANGE_SUBJECT_SCHEME', '2': 3},
-    {'1': 'CHANGE_SUBJECT_PROGRESSION', '2': 4},
-    {'1': 'CHANGE_SUBJECT_CLASS', '2': 5},
+    {'1': 'CHANGE_SUBJECT_PHASE', '2': 6},
   ],
+  '4': [
+    {'1': 4, '2': 4},
+    {'1': 5, '2': 5},
+  ],
+  '5': ['CHANGE_SUBJECT_PROGRESSION', 'CHANGE_SUBJECT_CLASS'],
 };
 
 /// Descriptor for `ChangeSubject`. Decode as a `google.protobuf.EnumDescriptorProto`.
 final $typed_data.Uint8List changeSubjectDescriptor = $convert.base64Decode(
     'Cg1DaGFuZ2VTdWJqZWN0Eh4KGkNIQU5HRV9TVUJKRUNUX1VOU1BFQ0lGSUVEEAASGgoWQ0hBTk'
     'dFX1NVQkpFQ1RfV09SS09VVBABEhsKF0NIQU5HRV9TVUJKRUNUX0VYRVJDSVNFEAISGQoVQ0hB'
-    'TkdFX1NVQkpFQ1RfU0NIRU1FEAMSHgoaQ0hBTkdFX1NVQkpFQ1RfUFJPR1JFU1NJT04QBBIYCh'
-    'RDSEFOR0VfU1VCSkVDVF9DTEFTUxAF');
+    'TkdFX1NVQkpFQ1RfU0NIRU1FEAMSGAoUQ0hBTkdFX1NVQkpFQ1RfUEhBU0UQBiIECAQQBCIECA'
+    'UQBSoaQ0hBTkdFX1NVQkpFQ1RfUFJPR1JFU1NJT04qFENIQU5HRV9TVUJKRUNUX0NMQVNT');
 
 @$core.Deprecated('Use simulatedEffortDescriptor instead')
 const SimulatedEffort$json = {
@@ -728,7 +732,6 @@ const ExerciseDecision$json = {
       '6': '.workout.v1.PlanReason',
       '10': 'reasons'
     },
-    {'1': 'progression', '3': 15, '4': 1, '5': 9, '10': 'progression'},
     {'1': 'progression_kind', '3': 16, '4': 1, '5': 9, '10': 'progressionKind'},
     {
       '1': 'scheme_sets',
@@ -750,7 +753,13 @@ const ExerciseDecision$json = {
     {'1': 'tempo', '3': 20, '4': 1, '5': 9, '10': 'tempo'},
     {'1': 'group', '3': 21, '4': 1, '5': 9, '10': 'group'},
     {'1': 'scheme', '3': 22, '4': 1, '5': 9, '10': 'scheme'},
+    {'1': 'phase_id', '3': 23, '4': 1, '5': 9, '10': 'phaseId'},
+    {'1': 'scale', '3': 24, '4': 1, '5': 2, '10': 'scale'},
   ],
+  '9': [
+    {'1': 15, '2': 16},
+  ],
+  '10': ['progression'],
 };
 
 /// Descriptor for `ExerciseDecision`. Decode as a `google.protobuf.DescriptorProto`.
@@ -761,12 +770,13 @@ final $typed_data.Uint8List exerciseDecisionDescriptor = $convert.base64Decode(
     'JtdXBzEhcKB3JlcF9sb3cYByABKAVSBnJlcExvdxIZCghyZXBfaGlnaBgIIAEoBVIHcmVwSGln'
     'aBIQCgNtYXgYCSABKAJSA21heBIgCgtjYWxpYnJhdGlvbhgKIAEoCFILY2FsaWJyYXRpb24SKw'
     'oRZXN0aW1hdGVkX3NlY29uZHMYDCABKAVSEGVzdGltYXRlZFNlY29uZHMSMAoHcmVhc29ucxgN'
-    'IAMoCzIWLndvcmtvdXQudjEuUGxhblJlYXNvblIHcmVhc29ucxIgCgtwcm9ncmVzc2lvbhgPIA'
-    'EoCVILcHJvZ3Jlc3Npb24SKQoQcHJvZ3Jlc3Npb25fa2luZBgQIAEoCVIPcHJvZ3Jlc3Npb25L'
-    'aW5kEjcKC3NjaGVtZV9zZXRzGBEgAygLMhYud29ya291dC52MS5QbGFubmVkU2V0UgpzY2hlbW'
-    'VTZXRzEi0KB21lYXN1cmUYEiABKA4yEy53b3Jrb3V0LnYxLk1lYXN1cmVSB21lYXN1cmUSGQoI'
-    'cGVyX3NpZGUYEyABKAhSB3BlclNpZGUSFAoFdGVtcG8YFCABKAlSBXRlbXBvEhQKBWdyb3VwGB'
-    'UgASgJUgVncm91cBIWCgZzY2hlbWUYFiABKAlSBnNjaGVtZQ==');
+    'IAMoCzIWLndvcmtvdXQudjEuUGxhblJlYXNvblIHcmVhc29ucxIpChBwcm9ncmVzc2lvbl9raW'
+    '5kGBAgASgJUg9wcm9ncmVzc2lvbktpbmQSNwoLc2NoZW1lX3NldHMYESADKAsyFi53b3Jrb3V0'
+    'LnYxLlBsYW5uZWRTZXRSCnNjaGVtZVNldHMSLQoHbWVhc3VyZRgSIAEoDjITLndvcmtvdXQudj'
+    'EuTWVhc3VyZVIHbWVhc3VyZRIZCghwZXJfc2lkZRgTIAEoCFIHcGVyU2lkZRIUCgV0ZW1wbxgU'
+    'IAEoCVIFdGVtcG8SFAoFZ3JvdXAYFSABKAlSBWdyb3VwEhYKBnNjaGVtZRgWIAEoCVIGc2NoZW'
+    '1lEhkKCHBoYXNlX2lkGBcgASgJUgdwaGFzZUlkEhQKBXNjYWxlGBggASgCUgVzY2FsZUoECA8Q'
+    'EFILcHJvZ3Jlc3Npb24=');
 
 @$core.Deprecated('Use weightChangeDescriptor instead')
 const WeightChange$json = {
@@ -2077,6 +2087,14 @@ const GetHomeResponse$json = {
       '6': '.workout.v1.UpcomingWorkout',
       '10': 'upcoming'
     },
+    {
+      '1': 'phase',
+      '3': 21,
+      '4': 1,
+      '5': 11,
+      '6': '.workout.v1.PhaseStatus',
+      '10': 'phase'
+    },
   ],
 };
 
@@ -2096,7 +2114,76 @@ final $typed_data.Uint8List getHomeResponseDescriptor = $convert.base64Decode(
     'FyeUlkcxImCg9jdXJyZW50X3BsYW5faWQYESABKAlSDWN1cnJlbnRQbGFuSWQSNAoHcHJvZ3Jh'
     'bRgSIAEoCzIaLndvcmtvdXQudjEuUHJvZ3JhbVN1bW1hcnlSB3Byb2dyYW0SLwoUcmVjZW50X3'
     'N0YXJ0ZWRfYXRfbXMYEyADKANSEXJlY2VudFN0YXJ0ZWRBdE1zEjcKCHVwY29taW5nGBQgAygL'
-    'Mhsud29ya291dC52MS5VcGNvbWluZ1dvcmtvdXRSCHVwY29taW5n');
+    'Mhsud29ya291dC52MS5VcGNvbWluZ1dvcmtvdXRSCHVwY29taW5nEi0KBXBoYXNlGBUgASgLMh'
+    'cud29ya291dC52MS5QaGFzZVN0YXR1c1IFcGhhc2U=');
+
+@$core.Deprecated('Use phaseStatusDescriptor instead')
+const PhaseStatus$json = {
+  '1': 'PhaseStatus',
+  '2': [
+    {'1': 'phase_id', '3': 1, '4': 1, '5': 9, '10': 'phaseId'},
+    {'1': 'name', '3': 2, '4': 1, '5': 9, '10': 'name'},
+    {'1': 'week', '3': 3, '4': 1, '5': 5, '10': 'week'},
+    {'1': 'weeks', '3': 4, '4': 1, '5': 5, '10': 'weeks'},
+    {'1': 'scale', '3': 5, '4': 1, '5': 2, '10': 'scale'},
+    {'1': 'detour', '3': 6, '4': 1, '5': 8, '10': 'detour'},
+    {'1': 'next_name', '3': 7, '4': 1, '5': 9, '10': 'nextName'},
+  ],
+};
+
+/// Descriptor for `PhaseStatus`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List phaseStatusDescriptor = $convert.base64Decode(
+    'CgtQaGFzZVN0YXR1cxIZCghwaGFzZV9pZBgBIAEoCVIHcGhhc2VJZBISCgRuYW1lGAIgASgJUg'
+    'RuYW1lEhIKBHdlZWsYAyABKAVSBHdlZWsSFAoFd2Vla3MYBCABKAVSBXdlZWtzEhQKBXNjYWxl'
+    'GAUgASgCUgVzY2FsZRIWCgZkZXRvdXIYBiABKAhSBmRldG91chIbCgluZXh0X25hbWUYByABKA'
+    'lSCG5leHROYW1l');
+
+@$core.Deprecated('Use startPhaseRequestDescriptor instead')
+const StartPhaseRequest$json = {
+  '1': 'StartPhaseRequest',
+  '2': [
+    {'1': 'phase_id', '3': 1, '4': 1, '5': 9, '10': 'phaseId'},
+    {'1': 'deload', '3': 2, '4': 1, '5': 8, '10': 'deload'},
+    {
+      '1': 'utc_offset_seconds',
+      '3': 3,
+      '4': 1,
+      '5': 5,
+      '9': 0,
+      '10': 'utcOffsetSeconds',
+      '17': true
+    },
+  ],
+  '8': [
+    {'1': '_utc_offset_seconds'},
+  ],
+};
+
+/// Descriptor for `StartPhaseRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List startPhaseRequestDescriptor = $convert.base64Decode(
+    'ChFTdGFydFBoYXNlUmVxdWVzdBIZCghwaGFzZV9pZBgBIAEoCVIHcGhhc2VJZBIWCgZkZWxvYW'
+    'QYAiABKAhSBmRlbG9hZBIxChJ1dGNfb2Zmc2V0X3NlY29uZHMYAyABKAVIAFIQdXRjT2Zmc2V0'
+    'U2Vjb25kc4gBAUIVChNfdXRjX29mZnNldF9zZWNvbmRz');
+
+@$core.Deprecated('Use startPhaseResponseDescriptor instead')
+const StartPhaseResponse$json = {
+  '1': 'StartPhaseResponse',
+  '2': [
+    {
+      '1': 'phase',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.workout.v1.PhaseStatus',
+      '10': 'phase'
+    },
+  ],
+};
+
+/// Descriptor for `StartPhaseResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List startPhaseResponseDescriptor = $convert.base64Decode(
+    'ChJTdGFydFBoYXNlUmVzcG9uc2USLQoFcGhhc2UYASABKAsyFy53b3Jrb3V0LnYxLlBoYXNlU3'
+    'RhdHVzUgVwaGFzZQ==');
 
 @$core.Deprecated('Use upcomingWorkoutDescriptor instead')
 const UpcomingWorkout$json = {
@@ -2308,13 +2395,15 @@ const GetTemplatePlanRequest$json = {
   '1': 'GetTemplatePlanRequest',
   '2': [
     {'1': 'exercises', '3': 3, '4': 3, '5': 9, '10': 'exercises'},
+    {'1': 'template_id', '3': 4, '4': 1, '5': 9, '10': 'templateId'},
   ],
 };
 
 /// Descriptor for `GetTemplatePlanRequest`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List getTemplatePlanRequestDescriptor =
     $convert.base64Decode(
-        'ChZHZXRUZW1wbGF0ZVBsYW5SZXF1ZXN0EhwKCWV4ZXJjaXNlcxgDIAMoCVIJZXhlcmNpc2Vz');
+        'ChZHZXRUZW1wbGF0ZVBsYW5SZXF1ZXN0EhwKCWV4ZXJjaXNlcxgDIAMoCVIJZXhlcmNpc2VzEh'
+        '8KC3RlbXBsYXRlX2lkGAQgASgJUgp0ZW1wbGF0ZUlk');
 
 @$core.Deprecated('Use getTemplatePlanResponseDescriptor instead')
 const GetTemplatePlanResponse$json = {
@@ -3601,6 +3690,8 @@ const RuleSummary$json = {
     {'1': 'cycle_steps', '3': 11, '4': 1, '5': 5, '10': 'cycleSteps'},
     {'1': 'note', '3': 12, '4': 1, '5': 9, '10': 'note'},
     {'1': 'scheme', '3': 13, '4': 1, '5': 9, '10': 'scheme'},
+    {'1': 'fraction', '3': 14, '4': 1, '5': 2, '10': 'fraction'},
+    {'1': 'rest_seconds', '3': 15, '4': 1, '5': 5, '10': 'restSeconds'},
   ],
 };
 
@@ -3612,7 +3703,8 @@ final $typed_data.Uint8List ruleSummaryDescriptor = $convert.base64Decode(
     'xvYWRfYWZ0ZXJfZmFpbHMYByABKAVSEGRlbG9hZEFmdGVyRmFpbHMSIwoNZGVsb2FkX2ZhY3Rv'
     'chgIIAEoAlIMZGVsb2FkRmFjdG9yEhkKCHJlcF9zdGVwGAkgASgFUgdyZXBTdGVwEhsKCXdlaW'
     'dodF9sYhgKIAEoAlIId2VpZ2h0TGISHwoLY3ljbGVfc3RlcHMYCyABKAVSCmN5Y2xlU3RlcHMS'
-    'EgoEbm90ZRgMIAEoCVIEbm90ZRIWCgZzY2hlbWUYDSABKAlSBnNjaGVtZQ==');
+    'EgoEbm90ZRgMIAEoCVIEbm90ZRIWCgZzY2hlbWUYDSABKAlSBnNjaGVtZRIaCghmcmFjdGlvbh'
+    'gOIAEoAlIIZnJhY3Rpb24SIQoMcmVzdF9zZWNvbmRzGA8gASgFUgtyZXN0U2Vjb25kcw==');
 
 @$core.Deprecated('Use liftRuleChangeDescriptor instead')
 const LiftRuleChange$json = {
@@ -3809,13 +3901,27 @@ const SetProgramRequest$json = {
     {'1': 'program_json', '3': 1, '4': 1, '5': 9, '10': 'programJson'},
     {'1': 'note', '3': 2, '4': 1, '5': 9, '10': 'note'},
     {'1': 'author', '3': 3, '4': 1, '5': 9, '10': 'author'},
+    {
+      '1': 'utc_offset_seconds',
+      '3': 4,
+      '4': 1,
+      '5': 5,
+      '9': 0,
+      '10': 'utcOffsetSeconds',
+      '17': true
+    },
+  ],
+  '8': [
+    {'1': '_utc_offset_seconds'},
   ],
 };
 
 /// Descriptor for `SetProgramRequest`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List setProgramRequestDescriptor = $convert.base64Decode(
     'ChFTZXRQcm9ncmFtUmVxdWVzdBIhCgxwcm9ncmFtX2pzb24YASABKAlSC3Byb2dyYW1Kc29uEh'
-    'IKBG5vdGUYAiABKAlSBG5vdGUSFgoGYXV0aG9yGAMgASgJUgZhdXRob3I=');
+    'IKBG5vdGUYAiABKAlSBG5vdGUSFgoGYXV0aG9yGAMgASgJUgZhdXRob3ISMQoSdXRjX29mZnNl'
+    'dF9zZWNvbmRzGAQgASgFSABSEHV0Y09mZnNldFNlY29uZHOIAQFCFQoTX3V0Y19vZmZzZXRfc2'
+    'Vjb25kcw==');
 
 @$core.Deprecated('Use setProgramResponseDescriptor instead')
 const SetProgramResponse$json = {
@@ -4014,8 +4120,6 @@ const ExerciseInfo$json = {
       '10': 'equipment'
     },
     {'1': 'description', '3': 6, '4': 1, '5': 9, '10': 'description'},
-    {'1': 'class_name', '3': 7, '4': 1, '5': 9, '10': 'className'},
-    {'1': 'progression', '3': 8, '4': 1, '5': 9, '10': 'progression'},
     {
       '1': 'weights',
       '3': 9,
@@ -4038,6 +4142,11 @@ const ExerciseInfo$json = {
     {'1': 'unsorted', '3': 15, '4': 1, '5': 8, '10': 'unsorted'},
     {'1': 'form', '3': 16, '4': 1, '5': 9, '10': 'form'},
   ],
+  '9': [
+    {'1': 7, '2': 8},
+    {'1': 8, '2': 9},
+  ],
+  '10': ['class_name', 'progression'],
 };
 
 /// Descriptor for `ExerciseInfo`. Decode as a `google.protobuf.DescriptorProto`.
@@ -4045,12 +4154,12 @@ final $typed_data.Uint8List exerciseInfoDescriptor = $convert.base64Decode(
     'CgxFeGVyY2lzZUluZm8SEAoDa2V5GAEgASgJUgNrZXkSEgoEbmFtZRgCIAEoCVIEbmFtZRIdCg'
     'pzaG9ydF9uYW1lGAMgASgJUglzaG9ydE5hbWUSNwoJZXF1aXBtZW50GAQgASgOMhkud29ya291'
     'dC52MS5FcXVpcG1lbnRLaW5kUgllcXVpcG1lbnQSIAoLZGVzY3JpcHRpb24YBiABKAlSC2Rlc2'
-    'NyaXB0aW9uEh0KCmNsYXNzX25hbWUYByABKAlSCWNsYXNzTmFtZRIgCgtwcm9ncmVzc2lvbhgI'
-    'IAEoCVILcHJvZ3Jlc3Npb24SMgoHd2VpZ2h0cxgJIAMoCzIYLndvcmtvdXQudjEuTXVzY2xlV2'
-    'VpZ2h0Ugd3ZWlnaHRzEi0KB21lYXN1cmUYCiABKA4yEy53b3Jrb3V0LnYxLk1lYXN1cmVSB21l'
-    'YXN1cmUSGQoIcGVyX3NpZGUYCyABKAhSB3BlclNpZGUSGAoHYnVpbHRpbhgMIAEoCFIHYnVpbH'
-    'RpbhIhCgxvbmVfZHVtYmJlbGwYDiABKAhSC29uZUR1bWJiZWxsEhoKCHVuc29ydGVkGA8gASgI'
-    'Ugh1bnNvcnRlZBISCgRmb3JtGBAgASgJUgRmb3Jt');
+    'NyaXB0aW9uEjIKB3dlaWdodHMYCSADKAsyGC53b3Jrb3V0LnYxLk11c2NsZVdlaWdodFIHd2Vp'
+    'Z2h0cxItCgdtZWFzdXJlGAogASgOMhMud29ya291dC52MS5NZWFzdXJlUgdtZWFzdXJlEhkKCH'
+    'Blcl9zaWRlGAsgASgIUgdwZXJTaWRlEhgKB2J1aWx0aW4YDCABKAhSB2J1aWx0aW4SIQoMb25l'
+    'X2R1bWJiZWxsGA4gASgIUgtvbmVEdW1iYmVsbBIaCgh1bnNvcnRlZBgPIAEoCFIIdW5zb3J0ZW'
+    'QSEgoEZm9ybRgQIAEoCVIEZm9ybUoECAcQCEoECAgQCVIKY2xhc3NfbmFtZVILcHJvZ3Jlc3Np'
+    'b24=');
 
 @$core.Deprecated('Use muscleWeightDescriptor instead')
 const MuscleWeight$json = {
@@ -4091,26 +4200,6 @@ final $typed_data.Uint8List muscleInfoDescriptor = $convert.base64Decode(
     'RhcmdldF9oaWdoGAcgASgFUgp0YXJnZXRIaWdoEh0KCm93bl90YXJnZXQYCCABKAhSCW93blRh'
     'cmdldBIlCg5yZWNvdmVyeV9ob3VycxgJIAEoA1INcmVjb3ZlcnlIb3VycxIhCgxvd25fcmVjb3'
     'ZlcnkYCiABKAhSC293blJlY292ZXJ5');
-
-@$core.Deprecated('Use classInfoDescriptor instead')
-const ClassInfo$json = {
-  '1': 'ClassInfo',
-  '2': [
-    {'1': 'name', '3': 1, '4': 1, '5': 9, '10': 'name'},
-    {'1': 'rep_low', '3': 2, '4': 1, '5': 5, '10': 'repLow'},
-    {'1': 'rep_high', '3': 3, '4': 1, '5': 5, '10': 'repHigh'},
-    {'1': 'rest_seconds', '3': 4, '4': 1, '5': 5, '10': 'restSeconds'},
-    {'1': 'warmups', '3': 5, '4': 1, '5': 8, '10': 'warmups'},
-    {'1': 'progression', '3': 6, '4': 1, '5': 9, '10': 'progression'},
-  ],
-};
-
-/// Descriptor for `ClassInfo`. Decode as a `google.protobuf.DescriptorProto`.
-final $typed_data.Uint8List classInfoDescriptor = $convert.base64Decode(
-    'CglDbGFzc0luZm8SEgoEbmFtZRgBIAEoCVIEbmFtZRIXCgdyZXBfbG93GAIgASgFUgZyZXBMb3'
-    'cSGQoIcmVwX2hpZ2gYAyABKAVSB3JlcEhpZ2gSIQoMcmVzdF9zZWNvbmRzGAQgASgFUgtyZXN0'
-    'U2Vjb25kcxIYCgd3YXJtdXBzGAUgASgIUgd3YXJtdXBzEiAKC3Byb2dyZXNzaW9uGAYgASgJUg'
-    'twcm9ncmVzc2lvbg==');
 
 @$core.Deprecated('Use plateProfileDescriptor instead')
 const PlateProfile$json = {
@@ -4171,15 +4260,11 @@ const ListExercisesResponse$json = {
       '6': '.workout.v1.MuscleInfo',
       '10': 'muscles'
     },
-    {
-      '1': 'classes',
-      '3': 5,
-      '4': 3,
-      '5': 11,
-      '6': '.workout.v1.ClassInfo',
-      '10': 'classes'
-    },
   ],
+  '9': [
+    {'1': 5, '2': 6},
+  ],
+  '10': ['classes'],
 };
 
 /// Descriptor for `ListExercisesResponse`. Decode as a `google.protobuf.DescriptorProto`.
@@ -4187,8 +4272,8 @@ final $typed_data.Uint8List listExercisesResponseDescriptor = $convert.base64Dec
     'ChVMaXN0RXhlcmNpc2VzUmVzcG9uc2USNgoJZXhlcmNpc2VzGAEgAygLMhgud29ya291dC52MS'
     '5FeGVyY2lzZUluZm9SCWV4ZXJjaXNlcxIoCgJsYhgCIAEoCzIYLndvcmtvdXQudjEuUGxhdGVQ'
     'cm9maWxlUgJsYhIoCgJrZxgDIAEoCzIYLndvcmtvdXQudjEuUGxhdGVQcm9maWxlUgJrZxIwCg'
-    'dtdXNjbGVzGAQgAygLMhYud29ya291dC52MS5NdXNjbGVJbmZvUgdtdXNjbGVzEi8KB2NsYXNz'
-    'ZXMYBSADKAsyFS53b3Jrb3V0LnYxLkNsYXNzSW5mb1IHY2xhc3Nlcw==');
+    'dtdXNjbGVzGAQgAygLMhYud29ya291dC52MS5NdXNjbGVJbmZvUgdtdXNjbGVzSgQIBRAGUgdj'
+    'bGFzc2Vz');
 
 @$core.Deprecated('Use getUserRequestDescriptor instead')
 const GetUserRequest$json = {

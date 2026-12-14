@@ -81,15 +81,19 @@ message ImportedExercise {
 // exercise screen, and the importer's guess for an exercise it doesn't
 // know.
 message ExerciseDraft {
+  reserved 6;
+  reserved "class_name";
   string key = 1;
   string name = 2;
   string short_name = 3;
   EquipmentKind equipment = 4;
   Measure measure = 5;
-  string class_name = 6;
   repeated MuscleWeight weights = 7;
   bool per_side = 8;
   string description = 9;
+  // A lift of the program's whose usual settings it starts with ("" for
+  // the programme's defaults).
+  string like = 10;
 }
 
 message ImportFileRequest {

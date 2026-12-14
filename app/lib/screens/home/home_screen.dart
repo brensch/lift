@@ -146,8 +146,8 @@ class _HomeScreenState extends State<HomeScreen> {
       useRootNavigator: true,
       isScrollControlled: true,
       builder: (sheet) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
+        child: SheetScroll(
+          top: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -171,29 +171,29 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final template in saved)
-                      TemplateChip(
-                        template: template,
-                        selected: template.id == _selectedTemplateId,
-                        recommended: false,
-                        onTap: () => Navigator.pop(sheet, template.id),
-                      ),
-                    _ActionChip(
-                      icon: AppIcons.lightning,
-                      label: copy.home.emptyChip,
-                      selected: _selectedTemplateId == _emptyWorkoutId,
-                      onTap: () => Navigator.pop(sheet, _emptyWorkoutId),
-                    ),
-                  ],
-                ),
-              ),
             ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final template in saved)
+                  TemplateChip(
+                    template: template,
+                    selected: template.id == _selectedTemplateId,
+                    recommended: false,
+                    onTap: () => Navigator.pop(sheet, template.id),
+                  ),
+                _ActionChip(
+                  icon: AppIcons.lightning,
+                  label: copy.home.emptyChip,
+                  selected: _selectedTemplateId == _emptyWorkoutId,
+                  onTap: () => Navigator.pop(sheet, _emptyWorkoutId),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -295,6 +295,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       : () => openNextWorkout(context, suggested),
                   volume: home.volume,
                   recovery: home.recovery,
+                  phase: home.hasPhase() ? home.phase : null,
                   laterDueAtMs: [
                     for (final u in home.upcoming.skip(1)) u.dueAtMs.toInt(),
                   ],

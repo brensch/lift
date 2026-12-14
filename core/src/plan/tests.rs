@@ -1,5 +1,5 @@
 use super::*;
-use crate::program::{CycleStep, ProgramRef};
+use crate::program::{CycleStep, ProgramRef, Reps, Settings};
 
 fn builtin() -> ProgramRef {
     Program::builtin()
@@ -20,12 +20,19 @@ fn plan_lift(
     unit: AppWeightUnit,
 ) -> ExerciseDecision {
     let program = builtin();
+    let settings = program.resolve(ex, Default::default());
+    // Its sessions all done this way.
+    let track = TrackView {
+        last: walk.last.clone(),
+        ..Default::default()
+    };
     super::plan_lift(
         &LiftInputs {
             program: &program,
             exercise: ex,
+            settings: &settings,
             walk,
-            sessions: &[],
+            track: &track,
             start,
             over,
             now_ms,
@@ -101,6 +108,9 @@ fn session(id: &str, day: i64, sets: Vec<SetDone>) -> SessionOutcome {
         rungs: Vec::new(),
         stopped_early: false,
         rushed: false,
+        track: Track::default(),
+        scale: 1.0,
+        percent: None,
     }
 }
 
@@ -624,27 +634,32 @@ fn rounding_down_gives_an_extra_rep() {
 
 // ── Sets ──
 
+/// A lift as the time estimate counts it, resting as its settings say.
 fn lift(ex: &str) -> Lift {
+    let settings = builtin().resolve(ex, Default::default());
     Lift {
         exercise: ex.to_string(),
-        class: builtin().exercise(ex).unwrap().class.clone(),
-        fixed_sets: None,
+        rest_seconds: settings.rest_seconds,
+        sets: settings.sets,
         lead_in: false,
         extra_seconds: 0.0,
     }
 }
 
-/// A lift whose rule names no sets does the program's `per_lift`; a
-/// rule's or an override's sets are kept.
+/// A lift's sets are its settings': the programme's, its own over them.
 #[test]
-fn sets_are_the_programs_per_lift_unless_fixed() {
-    let mut fixed = lift("lateral_raise");
-    fixed.fixed_sets = Some(1);
-    let lifts = [fixed, lift("barbell_curl")];
-    assert_eq!(allocate(&builtin(), &lifts), vec![1, 3]);
-    let mut p = Program::clone(&builtin());
-    p.sets.per_lift = 5;
-    assert_eq!(allocate(&p, &lifts), vec![1, 5]);
+fn sets_are_the_settings() {
+    let mut p = (*builtin()).clone();
+    assert_eq!(p.resolve("barbell_curl", Default::default()).sets, 3);
+    p.defaults.sets = 5;
+    p.exercises
+        .iter_mut()
+        .find(|e| e.key == "lateral_raise")
+        .unwrap()
+        .settings
+        .sets = Some(1);
+    assert_eq!(p.resolve("barbell_curl", Default::default()).sets, 5);
+    assert_eq!(p.resolve("lateral_raise", Default::default()).sets, 1);
 }
 
 /// Sets tapped through a second apart teach nothing: the defaults stay.
@@ -705,6 +720,7 @@ fn learned_timings_replace_the_defaults_at_ten() {
                 id: id.clone(),
                 exercise: "lateral_raise".to_string(),
                 target_reps: 8,
+                rest_seconds: 200,
                 ..Default::default()
             });
             record.completed_sets.push(CompletedSet {
@@ -720,10 +736,16 @@ fn learned_timings_replace_the_defaults_at_ten() {
     };
     let few = Costs::learned(&builtin(), &build(10), 2_000_000);
     assert_eq!(few.set_seconds, 30.0, "ten sets lifted");
-    assert_eq!(few.rest("standard"), 120.0, "nine rests: the default");
+    let raise = lift("lateral_raise");
+    assert_eq!(few.rest(&raise), 120.0, "nine rests: its settings'");
     let enough = Costs::learned(&builtin(), &build(11), 2_000_000);
-    assert_eq!(enough.rest("standard"), 100.0);
-    assert_eq!(enough.rest("heavy"), 180.0, "other classes keep theirs");
+    assert_eq!(enough.rest_factor, 0.5, "100 s taken of 200 asked");
+    assert_eq!(enough.rest(&raise), 60.0);
+    assert_eq!(
+        enough.rest(&lift("squat")),
+        90.0,
+        "every lift, by what it asks"
+    );
     assert_eq!(
         Costs::learned(&builtin(), &build(11), 1_000_000 + 29 * DAY_MS),
         Costs::defaults(&builtin())
@@ -732,16 +754,38 @@ fn learned_timings_replace_the_defaults_at_ten() {
 
 // ── The program's other rules ──
 
+/// The built-in program with `ex` done by `settings` (over its own).
+fn with_settings(ex: &str, settings: Settings) -> Program {
+    let mut p = (*builtin()).clone();
+    let e = p.exercises.iter_mut().find(|e| e.key == ex).unwrap();
+    let own = &mut e.settings;
+    own.sets = settings.sets.or(own.sets);
+    own.reps = settings.reps.or(own.reps);
+    own.progression = settings.progression.or(own.progression.take());
+    p
+}
+
 /// The built-in program with `ex` following `rule`.
 fn with_rule(ex: &str, rule: Progression) -> Program {
-    let mut p = (*builtin()).clone();
-    p.progressions.insert("rule".into(), rule);
-    p.exercises
-        .iter_mut()
-        .find(|e| e.key == ex)
-        .unwrap()
-        .progression = Some("rule".into());
-    p
+    with_settings(
+        ex,
+        Settings {
+            progression: Some(rule),
+            ..Default::default()
+        },
+    )
+}
+
+/// `sessions` as done the way `ex` is planned now.
+fn done_this_way(p: &Program, ex: &str, sessions: &[SessionOutcome]) -> Vec<SessionOutcome> {
+    let track = p.resolve(ex, Default::default()).track();
+    sessions
+        .iter()
+        .map(|s| SessionOutcome {
+            track: track.clone(),
+            ..s.clone()
+        })
+        .collect()
 }
 
 fn plan_by(
@@ -751,13 +795,17 @@ fn plan_by(
     sets: i32,
     now_ms: i64,
 ) -> ExerciseDecision {
-    let w = super::walk(p, ex, sessions, None);
+    let sessions = done_this_way(p, ex, sessions);
+    let settings = p.resolve(ex, Default::default());
+    let w = super::walk(p, ex, &sessions, None);
+    let track = TrackView::of(p, &sessions, &settings.track());
     super::plan_lift(
         &LiftInputs {
             program: p,
             exercise: ex,
+            settings: &settings,
             walk: &w,
-            sessions,
+            track: &track,
             start: None,
             over: None,
             now_ms,
@@ -767,13 +815,17 @@ fn plan_by(
     )
 }
 
-fn sets_by(p: &Program, ex: &str, sessions: &[SessionOutcome]) -> Option<i32> {
-    let w = super::walk(p, ex, sessions, None);
+fn sets_by(p: &Program, ex: &str, sessions: &[SessionOutcome]) -> i32 {
+    let sessions = done_this_way(p, ex, sessions);
+    let settings = p.resolve(ex, Default::default());
+    let w = super::walk(p, ex, &sessions, None);
+    let track = TrackView::of(p, &sessions, &settings.track());
     rule_sets(&LiftInputs {
         program: p,
         exercise: ex,
+        settings: &settings,
         walk: &w,
-        sessions,
+        track: &track,
         start: None,
         over: None,
         now_ms: 0,
@@ -781,13 +833,17 @@ fn sets_by(p: &Program, ex: &str, sessions: &[SessionOutcome]) -> Option<i32> {
     })
 }
 
-fn linear(deload_after_fails: i32, increment_lb: f32) -> Progression {
-    Progression::Linear {
+/// Three sets of five, linear.
+fn linear(deload_after_fails: i32, increment_lb: f32) -> Settings {
+    Settings {
         sets: Some(3),
-        reps: 5,
-        increment_lb,
-        deload_after_fails,
-        deload_factor: 0.9,
+        reps: Some(Reps::One(5)),
+        progression: Some(Progression::Linear {
+            increment_lb,
+            deload_after_fails,
+            deload_factor: 0.9,
+        }),
+        ..Default::default()
     }
 }
 
@@ -807,7 +863,7 @@ fn missed(day: i64, weight: f32) -> SessionOutcome {
 /// tenth off after three misses in a row at it.
 #[test]
 fn linear_adds_a_step_holds_and_deloads() {
-    let p = with_rule("squat", linear(3, 0.0));
+    let p = with_settings("squat", linear(3, 0.0));
     let d = plan_by(
         &p,
         "squat",
@@ -818,9 +874,8 @@ fn linear_adds_a_step_holds_and_deloads() {
     assert_eq!((d.weight, d.reps, d.sets), (205.0, 5, 3));
     assert_eq!(versus(&d), (PlanReasonKind::WeightUp, PlanChangeCause::Hit));
     assert_eq!(kinds(&d).last(), Some(&PlanReasonKind::Rule));
-    assert_eq!(d.progression, "rule");
     assert_eq!(d.progression_kind, "linear");
-    assert_eq!(sets_by(&p, "squat", &[]), Some(3));
+    assert_eq!(sets_by(&p, "squat", &[]), 3);
 
     let two = [missed(1, 200.0), missed(3, 200.0)];
     let d = plan_by(&p, "squat", &two, 3, 4 * DAY_MS);
@@ -847,7 +902,7 @@ fn linear_adds_a_step_holds_and_deloads() {
     let after = [missed(1, 200.0), missed(3, 200.0), missed(5, 190.0)];
     assert_eq!(plan_by(&p, "squat", &after, 3, 6 * DAY_MS).weight, 190.0);
 
-    let ten = with_rule("squat", linear(0, 10.0));
+    let ten = with_settings("squat", linear(0, 10.0));
     let d = plan_by(
         &ten,
         "squat",
@@ -861,7 +916,7 @@ fn linear_adds_a_step_holds_and_deloads() {
 /// Linear after time away: the weight cut by the program's table.
 #[test]
 fn linear_after_time_off() {
-    let p = with_rule("squat", linear(3, 0.0));
+    let p = with_settings("squat", linear(3, 0.0));
     let d = plan_by(
         &p,
         "squat",
@@ -878,14 +933,15 @@ fn linear_after_time_off() {
 /// back to the bottom; a miss holds both.
 #[test]
 fn double_climbs_reps_then_weight() {
-    let p = with_rule(
+    let p = with_settings(
         "lateral_raise",
-        Progression::Double {
-            sets: None,
-            rep_low: 8,
-            rep_high: 12,
-            increment_lb: 0.0,
-            rep_step: 1,
+        Settings {
+            reps: Some(Reps::Range(8, 12)),
+            progression: Some(Progression::Double {
+                increment_lb: 0.0,
+                rep_step: 1,
+            }),
+            ..Default::default()
         },
     );
     let d = plan_by(
@@ -916,22 +972,19 @@ fn double_climbs_reps_then_weight() {
     );
     let d = plan_by(&p, "lateral_raise", &[miss], 3, 2 * DAY_MS);
     assert_eq!((d.weight, d.reps), (20.0, 10));
-    assert_eq!(
-        sets_by(&p, "lateral_raise", &[]),
-        None,
-        "the program's sets a lift"
-    );
+    assert_eq!(sets_by(&p, "lateral_raise", &[]), 3, "the programme's sets");
 }
 
 /// Fixed: the same numbers every time, snapped to what loads, no ramp.
 #[test]
 fn fixed_is_fixed() {
-    let p = with_rule(
+    let p = with_settings(
         "squat",
-        Progression::Fixed {
-            sets: 4,
-            reps: 6,
-            weight_lb: 132.0,
+        Settings {
+            sets: Some(4),
+            reps: Some(Reps::One(6)),
+            progression: Some(Progression::Fixed { weight_lb: 132.0 }),
+            ..Default::default()
         },
     );
     let d = plan_by(&p, "squat", &[], 4, 0);
@@ -941,7 +994,7 @@ fn fixed_is_fixed() {
         (130.0, 6, 4),
         "the nearest loadable"
     );
-    assert_eq!(sets_by(&p, "squat", &[]), Some(4));
+    assert_eq!(sets_by(&p, "squat", &[]), 4);
 }
 
 /// A cycle: one step a session, round and round, at fractions of the max.
@@ -976,17 +1029,13 @@ fn cycle_steps_by_session() {
         .find(|r| r.kind == PlanReasonKind::CycleStep as i32)
         .unwrap();
     assert_eq!((step.count, step.of), (2, 3));
-    assert_eq!(sets_by(&p, "squat", &one), Some(3));
+    assert_eq!(sets_by(&p, "squat", &one), 3);
     let three_done = [
         session("w1", 1, three(200.0, 5)),
         session("w2", 3, three(170.0, 3)),
         session("w3", 5, vec![set(190.0, 1, true)]),
     ];
-    assert_eq!(
-        sets_by(&p, "squat", &three_done),
-        Some(3),
-        "back to the first"
-    );
+    assert_eq!(sets_by(&p, "squat", &three_done), 3, "back to the first");
     assert_eq!(plan_by(&p, "squat", &three_done, 3, 6 * DAY_MS).reps, 5);
 }
 
@@ -1031,7 +1080,7 @@ fn formula_plans_from_its_expressions() {
     let rule = d.reasons.last().unwrap();
     assert_eq!(rule.kind, PlanReasonKind::Rule as i32);
     assert_eq!(rule.text, "Reps to eight, then a step.");
-    assert_eq!(sets_by(&p, "squat", &[]), Some(3));
+    assert_eq!(sets_by(&p, "squat", &[]), 3);
 }
 
 /// A formula that fails on this history plans by the estimated max, and
@@ -1065,7 +1114,7 @@ fn a_failing_formula_falls_back() {
 /// Whatever the rule (but fixed), a loaded lift never done ramps first.
 #[test]
 fn a_lift_never_done_ramps_under_any_rule() {
-    let p = with_rule("squat", linear(3, 0.0));
+    let p = with_settings("squat", linear(3, 0.0));
     let d = plan_by(&p, "squat", &[], 3, 0);
     assert!(d.calibration);
     assert_eq!(

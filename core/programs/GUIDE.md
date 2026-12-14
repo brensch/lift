@@ -4,7 +4,8 @@ Schlift records training: the person taps each set as they do it, and the
 app keeps every set, weight and rep in a log that is only ever added to.
 What the app *tells them to lift* comes from their **program**: one JSON
 document that holds every training rule. It covers which exercises exist,
-which workouts they do, how each lift progresses from session to session,
+which workouts they do, each lift's settings (sets, reps, rest, warmups,
+how it progresses and how its sets are laid out), phases over the weeks,
 and every number the planner uses.
 
 You (an assistant) write the program once, and the app then plans every
@@ -54,38 +55,56 @@ why.
 ```json
 [
   { "set": "name", "value": "Upper/Lower for size" },
-  { "set": "classes.heavy.rest_seconds", "value": 150 },
+  { "set": "defaults.rest_seconds", "value": 150 },
   { "set": "workouts[upper_a]", "value": {
       "name": "Upper A", "exercises": ["bench_press", "barbell_row", "lateral_raise"] } },
   { "set": "workouts[a].rotation", "value": false },
   { "remove": "workouts[b]" },
   { "move": "workouts[upper_a]", "before": "workouts[a]" },
-  { "set": "progressions.squat_lp", "value": {
-      "kind": "linear", "reps": 5, "increment_lb": 5,
-      "deload_after_fails": 3, "deload_factor": 0.9 } },
-  { "set": "exercises[squat].progression", "value": "squat_lp" }
+  { "set": "exercises[squat].settings", "value": {
+      "sets": 5, "reps": 5, "progression": { "kind": "linear", "increment_lb": 5,
+      "deload_after_fails": 3, "deload_factor": 0.9 } } },
+  { "set": "workouts[upper_a].lifts.lateral_raise.reps", "value": [12, 20] },
+  { "unset": "exercises[squat].settings.rest_seconds" }
 ]
 ```
 
 - **Paths** are dot-separated from the top of the document. An exercise is
   `exercises[<key>]` and a workout `workouts[<id>]`, by name, never by
   position. Lists without names use a position: `time_off[0].days`,
-  `warmups.ladder[2].reps`. Map entries are fields: `classes.heavy`,
-  `progressions.squat_lp`, `muscles[chest].recovery_hours`.
+  `warmups.ladder[2].reps`. A phase is `phases[<id>]` and a muscle
+  `muscles[<key>]`. A list of names, like a workout's lifts, names each by
+  itself: `workouts[a].exercises[squat]`. Map entries are fields:
+  `schemes.top_backoff`, `workouts[a].lifts.squat`,
+  `muscles[chest].recovery_hours`.
 - **`set`** puts the value at the path, replacing what is there. To change
   one field, point at that field (`workouts[a].rotation`), not the whole
-  item. Setting an exercise or workout that doesn't exist adds it at the
-  end; its key or id comes from the path. A new workout's `rotation`
+  item. Setting an exercise, workout, phase or muscle that doesn't exist
+  adds it at the end, the first of a list too (`phases[volume]` on a
+  program with none); its key or id comes from the path, and stays: to
+  rename one, remove it and set the new one. A lift goes into a workout
+  with its name as the value: `{"set": "workouts[a].exercises[barbell_row]",
+  "value": "barbell_row"}`. A list by position grows by its length:
+  `time_off[2]` on a list of 2. A new workout's `rotation`
   defaults to true and its `notes` to "". A new
-  exercise's `short_name` defaults to its name (cut to 12), `progression`
-  to none and `description` to "".
+  exercise's `short_name` defaults to its name (cut to 12) and
+  `description` to "". What isn't there on the way is made: setting
+  `workouts[a].lifts.squat.sets` gives the workout its own settings for
+  the squat.
+- **`unset`** takes a setting back, so the level under it shows through
+  (`exercises[squat].settings.reps`, `workouts[a].lifts.squat`); what it
+  leaves empty goes too. Unsetting what isn't set does nothing.
 - **`remove`** takes out a workout, an exercise of the program's own, a
-  list item or a map entry. Built-in exercises stay: leave one out of the
-  workouts instead.
-- **`move`** reorders a workout or exercise: `"before"` names the item it
-  goes in front of, or `null` for the end.
+  phase, a muscle, a list item or a map entry. Built-in exercises stay:
+  leave one out of the workouts instead. A lift taken out of a workout
+  (`workouts[a].exercises[squat]`) takes its settings there and its place
+  in a group with it.
+- **`move`** reorders a named item in its list (a workout, exercise,
+  phase, muscle, or a workout's lift): `"before"` names the item of the
+  same list it goes in front of, or `null` for the end.
 - `validate_program`, `simulate_program` and `set_program` all take the
-  same `edits`. Each says how many `applied`.
+  same `edits`. Each says how many `applied`. A problem names its path as
+  the edits do, so the edit at fault is the one at that path.
 
 A whole document still works for a full rewrite: send `program` instead of
 `edits`. Every field is required and a field the program doesn't have is
@@ -101,7 +120,7 @@ equipment can load in their unit. 20 kg is 44.0925 lb. A 2.5 kg step is
 
 ```json
 {
-  "schema": "schlift.program/v1",
+  "schema": "schlift.program/v2",
   "name": "Strength block",
   "notes": "Three days a week; wants a bigger squat.",
   "muscles": [ … ],
@@ -110,11 +129,14 @@ equipment can load in their unit. 20 kg is 44.0925 lb. A 2.5 kg step is
   "next": "volume",
   "rest_hours": 48,
   "schedule": { … },
-  "classes": { … },
-  "progressions": { … },
+  "defaults": { … },
+  "phases": [ … ],
+  "deload": { … },
+  "transition_seconds": 15,
+  "schemes": { … },
   "estimate": { … },
   "time_off": [ … ],
-  "sets": { … },
+  "override_sets": 5,
   "costs": { … },
   "warmups": { … },
   "calibration": { … },
@@ -126,7 +148,7 @@ equipment can load in their unit. 20 kg is 44.0925 lb. A 2.5 kg step is
 }
 ```
 
-- `schema`: always `"schlift.program/v1"`.
+- `schema`: always `"schlift.program/v2"`.
 - `name`: what the person sees the program called.
 - `notes`: free text for whoever reads it next (you, later). Say who it is
   for and why it is the way it is.
@@ -180,7 +202,7 @@ Each one looks like this:
 ```json
 { "key": "zercher_squat", "name": "Zercher Squat", "short_name": "Zercher",
   "equipment": "barbell", "weights": { "quads": 1, "glutes": 0.5, "adductors": 0.5, "core": 0.25 },
-  "class": "heavy", "progression": null,
+  "settings": { "reps": [5, 8], "rest_seconds": 180, "warmups": true },
   "description": "The bar held in the crooks of the elbows." }
 ```
 
@@ -204,20 +226,14 @@ Each one looks like this:
   it. A muscle counts as trained by a lift (for recovery, the rotation
   check and the suggestion) when the lift gives it at least
   `recovery.min_credit` (0.5) of a set.
-- `class`: a name in `classes`: how its reps, rest and warmups go (a heavy
-  barbell lift, an accessory, a bodyweight lift). A new kind of lift can
-  have a new class.
-- `progression`: a name in `progressions` that overrides the class's, or
-  `null` to use the class's.
+- `settings` (optional): its usual settings, over the programme's
+  `defaults` (see Settings). Leave out what it does as the defaults do.
 - `description`: plain words on how to do it, up to 500 characters. The app
   shows it for lifts it has no picture of, which includes every lift you
   add.
 - `form` (optional): good form in a few short cues, up to 500 characters:
   what the lift's info sheet shows beside its picture. Left out, a built-in
   lift has the app's own cues; give one for every lift you add.
-- `params` (optional): this lift's own values for numbers of the rule it
-  follows, so one rule serves lifts that differ in a number. See "One rule,
-  several lifts" under `progressions`.
 - `measure` (optional): what its number counts: `"reps"` (the default),
   `"seconds"` (a plank, a hang) or `"metres"` (a carry, a sled push). Its
   rule, scheme and history all count that: a `double` from 30 to 60 with
@@ -231,12 +247,13 @@ Each one looks like this:
   app shows their total beside it; one dumbbell's is just that dumbbell.
 - `tempo` (optional): a short cue such as `"3-1-1"` or `"pause at the
   bottom"`, at most 20 characters. Shown with its sets, never timed.
-- `scheme` (optional): a name in `schemes` that lays out its sets, over its
-  class's.
 - `also_called` (optional): names other apps' exports gave this lift
   (`"Incline press dumb bells"`), at most 30, each 1 to 60 characters. An
   import matches any of them to this lift. Sorting an imported lift into
   this one adds its name here; you may add or remove names too.
+- `unsorted` (set by an import, never by you): an imported lift nobody has
+  said is one of the others or its own yet. `list_unsorted_lifts` shows
+  them and `sort_lift` sorts each.
 
 To add a lift, add an entry with a new key. You cannot remove a lift the
 person has done, has a starting weight for, or has set by hand; validation
@@ -256,7 +273,6 @@ The workouts the person picks from, in their order:
   Removing a workout changes nothing already done: finished workouts keep
   their name and every set, and their lifts' history carries on in any
   workout that has them.
-- `name`: 1 to 60 characters.
 - `exercises`: keys from `exercises`, in order, each once, at most 30.
 - `rotation`: `true` puts it in the rotation that Home suggests from;
   `false` makes it a reserve. Which one Home suggests is `next`'s rule.
@@ -277,6 +293,16 @@ The workouts the person picks from, in their order:
   so on (a set's drops and minis stay with it). Between lifts inside a
   round the rest is the program's `transition_seconds`; after a round,
   `rest_seconds`, or the last lift's own rest when it's `null`.
+- `lifts` (optional): lifts this workout does its own way, by key, each a
+  settings object over the lift's usual ones and the phase's: twenty light
+  squats here, five by five on another day.
+
+  ```json
+  "lifts": { "squat": { "sets": 1, "reps": 20,
+                        "progression": { "kind": "percent_of_max", "fraction": 0.5 } } }
+  ```
+
+  Each key is one of this workout's exercises.
 
 The person can still start any workout, or a workout of any lifts, in the
 app. The app's template editor changes this list too.
@@ -330,61 +356,116 @@ rest day. The days are the person's own (their phone's time zone);
                                 "thu": "upper_b", "fri": "lower_b" } }
 ```
 
-### `classes`
+### Settings
 
-Groups of lifts that share a rep range, rest and warmups:
+How a lift is done is one small set of settings, the same at every level:
 
 ```json
-"heavy": { "rep_low": 5, "rep_high": 8, "rest_seconds": 180, "warmups": true,
-           "progression": "estimated_max" }
+{ "sets": 3, "reps": [6, 10], "rest_seconds": 180, "warmups": true,
+  "progression": { "kind": "double", "increment_lb": 0 },
+  "scheme": "straight" }
 ```
 
-- `rep_low` and `rep_high`: the rep range, 1 to 100.
-- `rest_seconds`: the rest after each working set, 0 to 1800.
-- `warmups`: whether the warmup ladder (`warmups`) leads into the working
-  sets.
-- `progression`: the name in `progressions` that its lifts follow.
-- `scheme`: the name in `schemes` its lifts' sets are laid out by;
-  `"straight"` (identical sets) unless you change it.
+- `sets`: working sets, 1 to 20.
+- `reps`: a number (`5`) or a range (`[6, 10]`), 1 to 100 (seconds or
+  metres for a lift measured so).
+- `rest_seconds`: after each working set, 0 to 1800.
+- `warmups`: whether the warmup ladder (`warmups`) leads in.
+- `progression`: how it moves from session to session (below), written
+  out in place.
+- `scheme`: a name in `schemes` that lays out its sets; `"straight"` is
+  identical sets.
 
-Names are lowercase with underscores. The built-in program has `heavy`
-(barbell compounds), `standard` (every other loaded lift) and `bodyweight`.
+Every field is optional at every level but `defaults`, and each comes from
+the first level that sets it:
 
-### `progressions`
+1. the lift in the workout being done (`workouts[x].lifts.<key>`);
+2. the running phase, for that lift (`phases[p].lifts.<key>`);
+3. the running phase, for every lift (`phases[p].settings`);
+4. the lift's usual settings (`exercises[key].settings`);
+5. the programme's `defaults`.
 
-How a lift moves from one session to the next, by name. Each one is an
-object with a `kind`. Every kind is a pure function of the lift's finished
-sessions and the program, so nothing is stored between workouts.
+So set a thing once where it belongs: the programme's rest in `defaults`,
+heavy barbell lifts' reps and warmups on those lifts, a light day's reps on
+that workout, a strength block's reps on its phase. A phase's settings
+for every lift beat each lift's usual ones, or a phase would change
+nothing for a plan whose lifts all have their own; a lift that should
+stay itself through a phase (a deadlift's one set in a block of fours)
+gets its own settings in that phase. `get_program_part`
+with a lift shows its settings resolved, and where each came from.
+
+### `defaults`
+
+The settings every lift starts from, each field given. The built-in
+programme's: 3 sets of 8 to 12, 120 seconds' rest, no warmups, by the
+estimated max, straight sets.
+
+### `phases`
+
+Stretches of training that run in order and repeat: four weeks of volume,
+three of strength, a deload week.
+
+```json
+"phases": [
+  { "id": "volume", "name": "Volume", "weeks": 4, "settings": { "reps": [8, 12] } },
+  { "id": "strength", "name": "Strength", "weeks": 3,
+    "settings": { "reps": 3, "sets": 5, "rest_seconds": 180 },
+    "lifts": { "lateral_raise": { "reps": [10, 15] } } },
+  { "id": "deload", "name": "Deload", "weeks": 1, "scale": 0.6 }
+]
+```
+
+- `id`: stable, lowercase with underscores; workouts done in a phase name
+  it. `name`: 1 to 30 characters, what the person sees.
+- `weeks`: 1 to 26, counted in **weeks trained**: a calendar week (Monday
+  first, the person's time) with a workout started in it. A week off
+  pauses the phases; nothing is missed.
+- `scale` (optional, default 1): every planned weight times this while it
+  runs, after everything else (a deload's 0.6). A session planned under 1
+  moves neither the lift's max nor its progression.
+- `settings` and `lifts`: what changes while it runs (see Settings).
+
+Phases start when they are added (the first first), and after the last
+comes the first again. The person sees where they are on Home and can
+start any phase now; so can you, with `start_phase` (a phase by id, or a
+deload now), and `get_profile`'s `phase` says where they are. Taking away
+the phase running moves them on to the next one the change keeps, at its
+first week; the problems say so before it's set. Leave `phases` out for a
+programme that is the same every week.
+
+### `deload`
+
+`{ "weeks": 1, "scale": 0.6 }`: what "deload now" runs when the programme
+has no phase that deloads (one with a `scale` under 1 is used instead). It
+runs its weeks trained (two calendar weeks at most), then the phases carry
+on where they were, skipping their next deload.
+
+### Progressions
+
+How a lift moves from one session to the next: a `progression` in its
+settings, an object with a `kind`. Every kind is a pure function of the
+lift's finished sessions and the program, so nothing is stored between
+workouts.
 
 These apply to every kind:
 
+- **One max, ways of doing it:** every lift has one estimated max, walked
+  from every session. A lift done two ways (heavy in one workout, light in
+  another) progresses each way from its last session done that way: its
+  progression, reps and set layout. A way new to it, or back after the lift
+  was done another way, starts from what the max gives (and a way coming
+  back no lower than where it left off).
 - **Never done:** a loaded lift first runs the calibration ramp (see
   `calibration`), which finds its max in the first session. The ramp
   settles inside the decision's rep range, at the reps that progression
   works in. `fixed` doesn't ramp. A bodyweight lift starts at the bottom of
   its range.
 - **Set by hand:** when the person types their own weight × reps for a
-  lift, the next session is exactly that, and the progression carries on
-  from it.
-- **Sets:** a progression that gives no `sets` (or `null`) does
-  `sets.per_lift` (see `sets`).
-- **One rule, several lifts:** an exercise's `params` set its own values
-  for numbers of the rule it follows, instead of a copy of the rule that
-  differs in one number. For a `formula` a name is one of its `let` names,
-  and the lift's number replaces that expression. For `fixed`, `linear`
-  and `double` it is one of the rule's fields (`sets`, `reps`, `rep_low`,
-  `rep_high`, `increment_lb`, `deload_after_fails`, `deload_factor`,
-  `weight_lb`). `estimated_max` and `cycle` have none. Bigger jumps for
-  legs, from one rule:
-
-  ```json
-  { "set": "progressions.reps_then_weight.let.jump_lb", "value": "5" },
-  { "set": "exercises[squat].params", "value": { "jump_lb": 10 } },
-  { "set": "exercises[deadlift].params", "value": { "jump_lb": 10 } }
-  ```
-
-  A name the rule doesn't have, or a value that puts the rule out of
-  range, is an error at the lift (`exercises[squat].params.jump_lb`).
+  lift, the next session is exactly that, laid out by its scheme, and the
+  progression carries on from it.
+- **Sets and reps** are the settings'. `fixed`, `linear` and
+  `percent_of_max` work at the bottom of `reps`; a `cycle` step and a
+  `formula` give their own.
 - **Reasons:** each plan tells the person why, in the app's words. It
   compares the plan with the last session (heavier, lighter, more reps,
   fewer, the same, and why), then the progression's own steps.
@@ -404,26 +485,25 @@ its sessions with the Epley estimate (`estimate`):
   max holds.
 
 The plan stays at the last weight for as many reps as the max covers in the
-class's range. Past the top of the range it goes up one step. With time
-off, the max is cut (`time_off`). Sets are `sets.per_lift`.
+settings' rep range. Past the top of the range it goes up one step. With
+time off, the max is cut (`time_off`).
 
 #### `fixed`
 
 ```json
-{ "kind": "fixed", "sets": 3, "reps": 10, "weight_lb": 25 }
+{ "kind": "fixed", "weight_lb": 25 }
 ```
 
-The same numbers every time, with no ramp. Use it for accessories that
-never change, or for a deload week.
+The same weight every time, at the bottom of the reps, with no ramp. Use
+it for accessories that never change.
 
 #### `linear`
 
 ```json
-{ "kind": "linear", "sets": 3, "reps": 5, "increment_lb": 0,
-  "deload_after_fails": 3, "deload_factor": 0.9 }
+{ "kind": "linear", "increment_lb": 0, "deload_after_fails": 3, "deload_factor": 0.9 }
 ```
 
-- The same reps every session.
+- The same reps every session: the bottom of the settings' `reps`.
 - Every rep hit: heavier by `increment_lb`, where 0 means the equipment's
   step.
 - A rep missed: the same weight.
@@ -431,19 +511,17 @@ never change, or for a deload week.
   `deload_factor` of it, which must be over 0 and at most 1.
 - Time off cuts the weight by the `time_off` table.
 
-`sets` may be `null` for `sets.per_lift`.
-
 #### `double`
 
 ```json
-{ "kind": "double", "sets": null, "rep_low": 8, "rep_high": 12, "increment_lb": 0,
-  "rep_step": 1 }
+{ "kind": "double", "increment_lb": 0, "rep_step": 1 }
 ```
 
-Reps climb by `rep_step` (default 1) each session with every rep hit, from `rep_low` to
-`rep_high`. Past the top, the weight goes up a step (`increment_lb`, where
-0 means the equipment's step) and reps go back to `rep_low`. A miss holds
-both. A bodyweight lift with `increment_lb` 0 stays at the top.
+Reps climb by `rep_step` (default 1) each session with every rep hit,
+through the settings' `reps` range. Past the top, the weight goes up a
+step (`increment_lb`, where 0 means the equipment's step) and reps go back
+to the bottom. A miss holds both. A bodyweight lift with `increment_lb` 0
+stays at the top.
 
 #### `cycle`
 
@@ -456,9 +534,23 @@ both. A bodyweight lift with `increment_lb` 0 stays at the top.
 
 One step per session, round and round. Each step is sets × reps at
 `fraction` of the walked estimated max, with the weight snapped down to
-what loads. The step is the number of sessions the lift has done, modulo
-the steps. Use it for waves, heavy/light days and peaking blocks. There
-are 1 to 52 steps, and each `fraction` is over 0 and at most 1.5.
+what loads. The step is the number of sessions done this way, modulo the
+steps. Use it for waves and heavy/light/medium rotations. There are 1 to
+52 steps, and each `fraction` is over 0 and at most 1.5.
+
+#### `percent_of_max`
+
+```json
+{ "kind": "percent_of_max", "fraction": 0.5 }
+```
+
+The settings' sets of the bottom of its reps at `fraction` of the
+estimated max, snapped down to what loads: twenty squats at half the max,
+three at 85%. It follows the max, and moves it only by more than it
+asked: reps past the target, or an effort answer. A full hit holds the
+max; a miss under 80% of max holds it too (a bad day, not a weaker lift);
+no more than 12 reps are read. Validation refuses reps nobody can do at
+the share (90% for 10).
 
 #### `formula`
 
@@ -476,8 +568,8 @@ Your own rule, as expressions:
 
 - `weight` is in pounds and is snapped to what loads.
 - `reps` is rounded and must come to 1–100.
-- `sets` is rounded to 1–20; `null` is `sets.per_lift`.
-- `rest_seconds` is 0–1800; `null` uses the class's.
+- `sets` is rounded to 1–20; `null` is the settings'.
+- `rest_seconds` is 0–1800; `null` is the settings'.
 - `note` (up to 300 characters) is shown beside the plan, so write it for
   the person.
 - `let` names expressions the others can use, in any order, but none may
@@ -512,7 +604,7 @@ load).
 | `last.missed` | 1 when a rep was missed (not stopped early or rushed) |
 | `last.stopped_early` | 1 when working sets were left undone, or a miss was rushed |
 | `has_last` | 1 once there is a session to compare with |
-| `sessions` | The lift's finished sessions with working sets |
+| `sessions` | Its finished sessions with working sets, done this way |
 | `hits_in_row` | Sessions in a row, to the last, with every rep hit |
 | `fails_in_row` | Sessions in a row, to the last, with a miss at the last weight |
 | `days_off` | Whole days since the lift was last done |
@@ -521,8 +613,8 @@ load).
 | `step` | The equipment's step (lb) in the person's unit |
 | `kg` | 1 when they lift in kilograms |
 | `bodyweight` | 1 for a bodyweight lift |
-| `rep_low` | The bottom of the class's rep range |
-| `rep_high` | The top of the class's rep range |
+| `rep_low` | The bottom of the settings' rep range |
+| `rep_high` | The top of the settings' rep range |
 
 For a periodised formula, use `sessions % n` to know where in a block the
 lift is.
@@ -532,8 +624,8 @@ lift is.
 How a lift's sets are laid out. A progression decides a lift's working
 weight W, its reps R and how many main sets N it does; its scheme turns
 those into the sets one by one: top sets and back-offs, pyramids, AMRAP
-sets, drop sets, rest-pause and myo-reps, clusters, EMOM. A class names
-its scheme, and an exercise may name its own.
+sets, drop sets, rest-pause and myo-reps, clusters, EMOM. A lift's
+settings name its scheme.
 
 ```json
 "top_backoff": { "steps": [
@@ -549,7 +641,7 @@ A scheme is a list of `steps`, each some sets of one role, in order:
   max, and count `volume.partial_credit` of a set toward a muscle's week).
   The first step is a main one.
 - `count`: a number of sets (0 to 20), or `"rest"`: N less the numbered
-  main sets, so the rule (or `sets.per_lift`) still sets the volume. At most
+  main sets, so the settings still set the volume. At most
   one step takes the rest, and only a main one.
 - `reps` (optional): the number for each set (reps, seconds or metres, by
   the lift's measure). Without it, the rule's R.
@@ -566,14 +658,14 @@ A scheme is a list of `steps`, each some sets of one role, in order:
   off instead is a miss. Beginners judge this poorly, so ask for it where
   it matters.
 - `rest_seconds` (optional): after each of its sets; for a `mini`, the
-  short pause before each one. Without it, the class's rest. A set before
-  a drop rests none, and a lift's last drop or mini rests the class's rest.
+  short pause before each one. Without it, the lift's rest. A set before
+  a drop rests none, and a lift's last drop or mini rests the lift's rest.
 - `every_seconds` (optional): EMOM. The next set starts this long after
   this one started (10 to 600).
 - `on_miss` (optional): what missing one of its sets (logged short of its
   reps) changes for the rest of the lift that workout. Any of:
   - `rest_seconds`: the rest after the missed set (0 to 1800); never
-    less than its usual rest, so give more than the class's or the step's;
+    less than its usual rest, so give more than the lift's or the step's;
   - `fraction`: the lift's sets still to do at this share of their weight
     (under 1), snapped to what loads;
   - `stop`: true drops the lift's sets still to do (not with `fraction`).
@@ -587,8 +679,7 @@ A scheme is a list of `steps`, each some sets of one role, in order:
 
 The built-in program defines `straight`, `top_backoff`, `plus_set` (5/3/1's
 last set), `pyramid`, `drop_finish`, `myo`, `cluster` and `emom`. Use them,
-or write your own. A lift whose weight the person set by hand does exactly
-that, straight sets, until the rule takes over again.
+or write your own.
 
 ### `estimate`
 
@@ -609,14 +700,13 @@ A list of `{ "days": 21, "factor": 0.9 }`. Once a lift has gone that many
 days without being done, its max (or weight, for `linear` and `double`) is
 cut to `factor`. The entry with the most `days` reached applies.
 
-### `sets`
+### `override_sets`
 
-- `per_lift`: the working sets of a lift whose progression names none
-  (`estimated_max`, and `linear` or `double` with `sets: null`). 3 unless
-  you change it; give a rule its own `sets`, or a lift its own rule, for
-  more or fewer.
-- `override_sets`: a weight × reps the person set by hand without naming
-  sets holds for this many.
+A weight × reps set by hand (the person's next-numbers sheet, or
+`set_by_hand`) without naming sets holds for this many. What is set by
+hand is the lift's starting point over its history, and its sets win over
+the settings' until it's cleared: `get_profile`'s `set_by_hand` lists
+them.
 
 There is no time budget: a person short on time does less, or asks you.
 
@@ -629,10 +719,14 @@ from their set timestamps:
 - `warmup_seconds`: a lift's warmups or ramp.
 - `between_seconds`: moving to the next lift.
 
-The rest after a set is the class's. Timings are learned over the last
-`learn_window_days`, once there are `learn_samples` of a kind. Sets shorter
-than `learn_min_set_seconds`, and gaps shorter than
-`learn_min_gap_seconds`, were tapped through and are not learned from.
+A rest counts as planned until the person's own is learned: one factor
+for the person, the median of the rest they took over the rest it was
+planned with, across every lift, which a workout's time estimate scales
+each planned rest by. The rest the timer gives stays the planned one.
+Timings are learned over the last `learn_window_days`, once there are
+`learn_samples` of a kind. Sets shorter than `learn_min_set_seconds`, and
+gaps shorter than `learn_min_gap_seconds`, were tapped through and are not
+learned from.
 
 ### `warmups`
 
@@ -729,36 +823,38 @@ the bar and a pair of plates make, and never go under the bar.
 ## A worked example
 
 Three days a week, with squat on linear progression, a double progression
-for a new exercise, and a three-step wave for deadlift. Only the parts that
-differ from the built-in program are shown; the document you set holds
-everything.
+for a new exercise, a three-step wave for deadlift, a light squat day, and
+phases. Only the parts that differ from the built-in program are shown;
+the document you set holds everything.
 
 ```json
-"progressions": {
-  "estimated_max": { "kind": "estimated_max" },
-  "lp": { "kind": "linear", "sets": 3, "reps": 5, "increment_lb": 0,
-          "deload_after_fails": 3, "deload_factor": 0.9 },
-  "reps_then_weight": { "kind": "double", "sets": 3, "rep_low": 6, "rep_high": 10,
-                        "increment_lb": 0 },
-  "wave": { "kind": "cycle", "steps": [
-    { "sets": 3, "reps": 5, "fraction": 0.7 },
-    { "sets": 3, "reps": 3, "fraction": 0.8 },
-    { "sets": 1, "reps": 1, "fraction": 0.9 } ] }
-},
 "exercises": [
-  { "key": "squat", "...": "...", "progression": "lp" },
-  { "key": "deadlift", "...": "...", "progression": "wave" },
+  { "key": "squat", "...": "...",
+    "settings": { "sets": 3, "reps": 5, "rest_seconds": 180, "warmups": true,
+                  "progression": { "kind": "linear", "increment_lb": 0,
+                                   "deload_after_fails": 3, "deload_factor": 0.9 } } },
+  { "key": "deadlift", "...": "...",
+    "settings": { "progression": { "kind": "cycle", "steps": [
+      { "sets": 3, "reps": 5, "fraction": 0.7 },
+      { "sets": 3, "reps": 3, "fraction": 0.8 },
+      { "sets": 1, "reps": 1, "fraction": 0.9 } ] } } },
   { "key": "pause_squat", "name": "Pause Squat", "short_name": "Pause Sq",
-    "equipment": "barbell", "weights": { "quads": 1, "glutes": 0.5, "adductors": 0.5 }, "class": "heavy",
-    "progression": "reps_then_weight",
+    "equipment": "barbell", "weights": { "quads": 1, "glutes": 0.5, "adductors": 0.5 },
+    "settings": { "reps": [6, 10], "progression": { "kind": "double", "increment_lb": 0 } },
     "description": "A full two-second pause in the hole, then drive up." }
 ],
 "workouts": [
   { "id": "mon", "name": "Monday", "exercises": ["squat", "bench_press", "barbell_row"],
     "rotation": true, "notes": "" },
-  { "id": "wed", "name": "Wednesday", "exercises": ["deadlift", "overhead_press", "pull_up"],
-    "rotation": true, "notes": "" },
+  { "id": "wed", "name": "Wednesday", "exercises": ["deadlift", "overhead_press", "squat"],
+    "rotation": true, "notes": "",
+    "lifts": { "squat": { "sets": 1, "reps": 20,
+                          "progression": { "kind": "percent_of_max", "fraction": 0.5 } } } },
   { "id": "fri", "name": "Friday", "exercises": ["pause_squat", "bench_press", "barbell_row"],
     "rotation": true, "notes": "" }
+],
+"phases": [
+  { "id": "build", "name": "Build", "weeks": 5 },
+  { "id": "deload", "name": "Deload", "weeks": 1, "scale": 0.6 }
 ]
 ```

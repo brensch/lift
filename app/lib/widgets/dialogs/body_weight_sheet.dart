@@ -104,6 +104,9 @@ class _BodyWeightSheetState extends State<_BodyWeightSheet> {
         curve: Curves.easeOut,
         padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + bottomInset),
         child: SingleChildScrollView(
+          // Scrolls only when the keyboard leaves it too little room, so
+          // otherwise a drag takes the sheet down.
+          primary: false,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,

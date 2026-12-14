@@ -284,7 +284,7 @@ fn run_user(
                     once.push(ex.clone());
                 }
             }
-            let preview = Planner::new(&sim.account, at_time).workout(&once, &[]);
+            let preview = Planner::new(&sim.account, at_time).workout(None, &once, &[]);
             let request = StartWorkoutRequest {
                 name: format!("Fuzz {session_idx}"),
                 exercises,

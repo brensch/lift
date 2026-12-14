@@ -72,18 +72,18 @@ fn one_dumbbell_is_for_dumbbell_lifts() {
 #[test]
 fn names_resolve_and_numbers_are_in_range() {
     let mut v = default_json();
-    v["exercises"][0]["class"] = "nope".into();
-    v["classes"]["heavy"]["rep_high"] = 2.into();
-    v["sets"]["per_lift"] = 0.into();
+    v["exercises"][0]["settings"]["scheme"] = "nope".into();
+    v["exercises"][1]["settings"]["reps"] = serde_json::json!([8, 2]);
+    v["defaults"]["sets"] = 0.into();
     v["equipment"]["plates"]["lb"] = serde_json::json!([45.0, 45.0]);
     v["workouts"] = serde_json::json!([
         {"id": "a", "name": "A", "exercises": ["squat", "squat", "nope"], "rotation": true, "notes": ""}
     ]);
     let errs = errors(&problems_of(&v));
     for path in [
-        "exercises[squat].class",
-        "classes.heavy.rep_high",
-        "sets.per_lift",
+        "exercises[squat].settings.scheme",
+        "exercises[bench_press].settings.reps",
+        "defaults.sets",
         "equipment.plates.lb[1]",
         "workouts[a].exercises[1]",
         "workouts[a].exercises[2]",
@@ -103,7 +103,7 @@ fn a_custom_exercise_checks_out() {
         .push(serde_json::json!({
             "key": "zercher_squat", "name": "Zercher Squat", "short_name": "Zercher",
             "equipment": "barbell", "weights": {"quads": 1, "glutes": 0.5, "core": 0.5},
-            "class": "heavy", "progression": null,
+            "settings": {"reps": [5, 8], "rest_seconds": 180, "warmups": true},
             "description": "The bar in the crooks of the elbows."
         }));
     assert_eq!(errors(&problems_of(&v)), Vec::<String>::new());
@@ -125,7 +125,7 @@ fn a_custom_exercise_checks_out() {
 fn formulas_are_checked_before_they_are_set() {
     let with = |reps: &str, weight: &str| {
         let mut v = default_json();
-        v["progressions"]["mine"] = serde_json::json!({
+        v["exercises"][0]["settings"]["progression"] = serde_json::json!({
             "kind": "formula", "let": {"top": "10"}, "sets": null,
             "reps": reps, "weight": weight, "rest_seconds": null, "note": ""
         });
@@ -146,7 +146,8 @@ fn formulas_are_checked_before_they_are_set() {
     assert!(errs.iter().any(|e| e.contains("outside")), "{errs:?}");
     let errs = with("5 +", "last.weight");
     assert!(
-        errs.iter().any(|e| e.starts_with("progressions.mine.reps")),
+        errs.iter()
+            .any(|e| e.starts_with("exercises[squat].settings.progression.reps")),
         "{errs:?}"
     );
 }
@@ -180,6 +181,7 @@ fn the_guide_covers_the_document() {
         "double",
         "cycle",
         "formula",
+        "percent_of_max",
     ] {
         if !GUIDE.contains(&format!("`{kind}`")) {
             missing.push(kind.to_string());
@@ -197,7 +199,8 @@ fn the_guide_covers_the_document() {
     }
     for section in [
         "estimate",
-        "sets",
+        "defaults",
+        "deload",
         "costs",
         "warmups",
         "calibration",
@@ -280,22 +283,31 @@ mod edits {
     fn set_reaches_fields_maps_and_named_items() {
         let p = apply(json!([
             {"set": "name", "value": "Size"},
-            {"set": "classes.heavy.rest_seconds", "value": 150},
+            {"set": "defaults.rest_seconds", "value": 150},
             {"set": "workouts[a].rotation", "value": false},
-            {"set": "exercises[squat].progression", "value": "squat_lp"},
-            {"set": "progressions.squat_lp", "value": {
-                "kind": "linear", "reps": 5, "increment_lb": 5, "deload_after_fails": 3, "deload_factor": 0.9}},
+            {"set": "exercises[squat].settings.progression", "value": {
+                "kind": "linear", "increment_lb": 5, "deload_after_fails": 3, "deload_factor": 0.9}},
+            {"set": "workouts[a].lifts.squat.reps", "value": 20},
             {"set": "time_off[0].days", "value": 50}
         ]))
         .unwrap();
         assert_eq!(p.name, "Size");
-        assert_eq!(p.classes["heavy"].rest_seconds, 150);
+        assert_eq!(p.defaults.rest_seconds, 150);
         assert!(!p.workout("a").unwrap().rotation);
         assert_eq!(
-            p.exercise("squat").unwrap().progression.as_deref(),
-            Some("squat_lp")
+            p.exercise("squat")
+                .unwrap()
+                .settings
+                .progression
+                .as_ref()
+                .map(Progression::kind),
+            Some("linear")
         );
-        assert!(p.progressions.contains_key("squat_lp"));
+        // Made on the way: the workout's settings for the lift.
+        assert_eq!(
+            p.workout("a").unwrap().lifts["squat"].reps,
+            Some(crate::program::Reps::One(20))
+        );
         assert_eq!(p.time_off[0].days, 50);
         assert_eq!(errors(&check(&p)), Vec::<String>::new());
     }
@@ -307,7 +319,7 @@ mod edits {
         let p = apply(json!([
             {"set": "workouts[upper_a]", "value": {"name": "Upper A", "exercises": ["bench_press", "barbell_row"]}},
             {"set": "exercises[zercher_squat]", "value": {
-                "name": "Zercher Squat", "equipment": "barbell", "weights": {"quads": 1, "glutes": 0.5}, "class": "heavy"}}
+                "name": "Zercher Squat", "equipment": "barbell", "weights": {"quads": 1, "glutes": 0.5}}}
         ]))
         .unwrap();
         let w = p.workouts.last().unwrap();
@@ -321,6 +333,106 @@ mod edits {
             ("zercher_squat", "Zercher Squa")
         );
         assert_eq!(errors(&check(&p)), Vec::<String>::new());
+    }
+
+    /// A list a program has none of yet is still a list to add to by
+    /// name and to read: the first phase, a lift's first other name.
+    #[test]
+    fn the_first_item_of_an_empty_list_is_added_by_name() {
+        assert!(program().phases.is_empty());
+        let p = apply(json!([
+            {"set": "phases[volume]", "value": {"name": "Volume", "weeks": 4, "settings": {"reps": [8, 12]}}},
+            {"set": "phases[volume].lifts.squat.sets", "value": 5},
+            {"set": "exercises[squat].also_called[0]", "value": "Back Squat"}
+        ]))
+        .unwrap();
+        assert_eq!(p.phases[0].id, "volume");
+        assert_eq!(p.phases[0].lifts["squat"].sets, Some(5));
+        assert_eq!(p.exercise("squat").unwrap().also_called, ["Back Squat"]);
+        assert_eq!(errors(&check(&p)), Vec::<String>::new());
+        assert_eq!(edit::part(&program(), "phases").unwrap(), json!([]));
+        assert_eq!(
+            edit::part(&program(), "workouts[a].lifts").unwrap(),
+            json!({})
+        );
+    }
+
+    /// A value of the wrong kind is said where it is, a list's item by
+    /// its name, so the edit that put it there is found.
+    #[test]
+    fn a_value_of_the_wrong_kind_says_where() {
+        for (edit, path) in [
+            (
+                json!({"set": "defaults.sets", "value": "3"}),
+                "defaults.sets",
+            ),
+            (
+                json!({"set": "workouts[a].lifts.squat.reps", "value": "five"}),
+                "workouts[a].lifts.squat.reps",
+            ),
+            (
+                json!({"set": "exercises[squat].per_side", "value": 2}),
+                "exercises[squat].per_side",
+            ),
+        ] {
+            let doc = edit::apply(&program(), &[edit]).unwrap();
+            let (program, problems) = validate(&doc.to_string());
+            assert!(program.is_none());
+            assert_eq!(problems[0].path, path, "{:?}", problems[0]);
+        }
+        let doc = edit::apply(
+            &program(),
+            &[json!({"set": "defaults.reps", "value": "five"})],
+        )
+        .unwrap();
+        let (_, problems) = validate(&doc.to_string());
+        assert!(problems[0].message.contains("[6, 10]"), "{:?}", problems[0]);
+    }
+
+    /// A workout's lifts by their keys: added, moved and taken out by name;
+    /// one taken out takes its settings there and its place in a group.
+    #[test]
+    fn a_workouts_lifts_by_name() {
+        let p = apply(json!([
+            {"set": "workouts[a].exercises[barbell_row]", "value": "barbell_row"},
+            {"move": "workouts[a].exercises[bench_press]", "before": "workouts[a].exercises[squat]"},
+            {"set": "workouts[a].lifts.squat.reps", "value": 3},
+            {"set": "workouts[a].groups", "value": [{"exercises": ["squat", "barbell_row"]}]}
+        ]))
+        .unwrap();
+        let a = p.workout("a").unwrap();
+        assert_eq!(a.exercises, ["bench_press", "squat", "barbell_row"]);
+        assert_eq!(a.groups.len(), 1);
+        let p = apply(json!([
+            {"set": "workouts[a].lifts.squat.reps", "value": 3},
+            {"set": "workouts[a].groups", "value": [{"exercises": ["squat", "bench_press"]}]},
+            {"remove": "workouts[a].exercises[squat]"}
+        ]))
+        .unwrap();
+        let a = p.workout("a").unwrap();
+        assert_eq!(a.exercises, ["bench_press"]);
+        assert!(a.lifts.is_empty() && a.groups.is_empty(), "{a:?}");
+        assert_eq!(errors(&check(&p)), Vec::<String>::new());
+    }
+
+    /// An id or key is how the rest finds an item: changed in place, it
+    /// is refused, said how to rename.
+    #[test]
+    fn a_default_is_changed_not_taken_away() {
+        let e = apply(json!([{"unset": "defaults.sets"}])).unwrap_err();
+        assert!(e.message.contains("always set"), "{}", e.message);
+    }
+
+    #[test]
+    fn an_items_id_is_not_set_in_place() {
+        for path in ["workouts[a].id", "exercises[squat].key", "workouts[0].id"] {
+            let e = apply(json!([{"set": path, "value": "other"}])).unwrap_err();
+            assert!(
+                e.message.contains("remove it and set the new one"),
+                "{path}: {}",
+                e.message
+            );
+        }
     }
 
     #[test]
@@ -398,9 +510,9 @@ mod edits {
         assert_eq!(back, program());
 
         let changed = apply(json!([
-            {"set": "exercises[squat].class", "value": "standard"},
+            {"set": "exercises[squat].settings.rest_seconds", "value": 90},
             {"set": "exercises[zercher_squat]", "value": {
-                "name": "Zercher Squat", "equipment": "barbell", "weights": {"quads": 1}, "class": "heavy"}}
+                "name": "Zercher Squat", "equipment": "barbell", "weights": {"quads": 1}}}
         ]))
         .unwrap();
         let (doc, left_out) = edit::compact(&changed);
@@ -415,7 +527,7 @@ mod edits {
         let back: Program = serde_json::from_value(edit::complete(doc)).unwrap();
         assert_eq!(back, changed);
         assert!(
-            doc_size(&edit::compact(&program()).0) * 4
+            doc_size(&edit::compact(&program()).0) * 3
                 < doc_size(&serde_json::to_value(program()).unwrap())
         );
     }
@@ -444,130 +556,197 @@ mod edits {
             edit::part(&program(), "workouts[b].exercises").unwrap(),
             json!(["deadlift"])
         );
-        assert!(edit::part(&program(), "classes.nope").is_err());
+        assert!(edit::part(&program(), "defaults.nope").is_err());
     }
 }
 
-/// One rule, several lifts: a lift's `params` set its own values for the
-/// rule's numbers, and are checked against the rule it follows.
-mod params {
+/// Settings in layers: each field from the first level that sets it.
+mod layers {
     use super::*;
+    use crate::program::{Context, Phase, Reps, Settings};
     use serde_json::json;
 
-    fn with(edits: serde_json::Value) -> serde_json::Value {
-        let mut v = default_json();
-        v["progressions"]["steps"] = json!({
-            "kind": "formula", "let": { "jump_lb": "5" }, "sets": "3", "reps": "8",
-            "weight": "if(has_last and last.hit, last.weight + jump_lb, if(has_last, last.weight, start))",
-            "rest_seconds": null, "note": "A step a session." });
-        v["progressions"]["lp"] = json!({
-            "kind": "linear", "sets": 3, "reps": 5, "increment_lb": 5,
-            "deload_after_fails": 3, "deload_factor": 0.9 });
-        for (key, value) in edits.as_object().unwrap() {
-            let e = v["exercises"]
-                .as_array_mut()
-                .unwrap()
-                .iter_mut()
-                .find(|e| e["key"] == key.as_str())
-                .unwrap();
-            for (field, x) in value.as_object().unwrap() {
-                e[field] = x.clone();
-            }
-        }
-        v
+    fn program() -> Program {
+        let mut p = (*Program::builtin()).clone();
+        p.workouts = vec![WorkoutDef {
+            id: "light".into(),
+            name: "Light".into(),
+            exercises: vec!["squat".into()],
+            rotation: true,
+            notes: String::new(),
+            groups: Vec::new(),
+            lifts: [(
+                "squat".to_string(),
+                Settings {
+                    sets: Some(1),
+                    reps: Some(Reps::One(20)),
+                    progression: Some(Progression::PercentOfMax { fraction: 0.5 }),
+                    ..Default::default()
+                },
+            )]
+            .into(),
+        }];
+        p.phases = vec![Phase {
+            id: "strength".into(),
+            name: "Strength".into(),
+            weeks: 3,
+            scale: 1.0,
+            settings: Settings {
+                reps: Some(Reps::One(3)),
+                ..Default::default()
+            },
+            lifts: [(
+                "squat".to_string(),
+                Settings {
+                    sets: Some(5),
+                    ..Default::default()
+                },
+            )]
+            .into(),
+        }];
+        p
     }
 
     #[test]
-    fn a_lift_tunes_the_rule_it_follows() {
-        let v = with(json!({
-            "squat": { "progression": "steps", "params": { "jump_lb": 10 } },
-            "bench_press": { "progression": "steps" },
-            "deadlift": { "progression": "lp", "params": { "increment_lb": 10, "reps": 3 } }
-        }));
-        let (program, problems) = validate(&v.to_string());
-        assert_eq!(errors(&problems), Vec::<String>::new());
-        let p = program.unwrap();
-        let Progression::Formula(squat) = &*p.progression_of("squat") else {
-            panic!()
-        };
-        let Progression::Formula(bench) = &*p.progression_of("bench_press") else {
-            panic!()
-        };
-        assert_eq!(
-            (
-                squat.lets["jump_lb"].as_str(),
-                bench.lets["jump_lb"].as_str()
-            ),
-            ("10", "5")
+    fn each_field_comes_from_the_first_level_that_sets_it() {
+        let p = program();
+        let strength = p.phase("strength");
+        let usual = p.resolve("squat", Context::default());
+        assert_eq!((usual.sets, usual.rep_low, usual.rep_high), (3, 5, 8));
+        assert_eq!((usual.rest_seconds, usual.warmups), (180, true));
+        // The phase: its lift's sets, its reps for every lift.
+        let phased = p.resolve(
+            "squat",
+            Context {
+                workout: None,
+                phase: strength,
+            },
         );
-        assert!(matches!(
-            &*p.progression_of("deadlift"),
-            Progression::Linear { increment_lb, reps: 3, .. } if *increment_lb == 10.0
-        ));
-        // The shared rule itself is untouched.
-        assert!(matches!(
-            &p.progressions["lp"],
-            Progression::Linear { reps: 5, .. }
-        ));
+        assert_eq!((phased.sets, phased.rep_low, phased.rep_high), (5, 3, 3));
+        assert_eq!(phased.phase.as_deref(), Some("strength"));
+        // The workout's own way wins over both; what it doesn't set comes
+        // from below.
+        let light = p.resolve(
+            "squat",
+            Context {
+                workout: Some("light"),
+                phase: strength,
+            },
+        );
+        assert_eq!(
+            (light.sets, light.rep_low, light.rest_seconds),
+            (1, 20, 180)
+        );
+        assert_eq!(light.progression.kind(), "percent_of_max");
+        // Another lift: the phase's reps, the programme's sets.
+        let curl = p.resolve(
+            "barbell_curl",
+            Context {
+                workout: None,
+                phase: strength,
+            },
+        );
+        assert_eq!((curl.sets, curl.rep_low), (3, 3));
     }
 
     #[test]
-    fn params_that_dont_fit_are_named() {
-        let cases = [
-            (
-                json!({ "squat": { "progression": "steps", "params": { "jmp": 10 } } }),
-                "exercises[squat].params.jmp",
-                "no `let` named",
-            ),
-            (
-                json!({ "squat": { "progression": "lp", "params": { "reps": 2.5 } } }),
-                "exercises[squat].params.reps",
-                "whole number",
-            ),
-            (
-                json!({ "squat": { "progression": "lp", "params": { "increment_lb": 500 } } }),
-                "exercises[squat].params.increment_lb",
-                "outside",
-            ),
-            (
-                json!({ "squat": { "progression": "lp", "params": { "note": 1 } } }),
-                "exercises[squat].params.note",
-                "has no",
-            ),
-            (
-                json!({ "squat": { "params": { "jump_lb": 1 } } }),
-                "exercises[squat].params.jump_lb",
-                "no numbers",
-            ),
-        ];
-        for (edit, path, says) in cases {
-            let errs = errors(&problems_of(&with(edit)));
-            assert!(
-                errs.iter().any(|e| e.starts_with(path) && e.contains(says)),
-                "{path}: {errs:?}"
-            );
-        }
+    fn each_field_names_the_level_it_comes_from() {
+        let p = program();
+        let strength = p.phase("strength");
+        let from: std::collections::BTreeMap<_, _> = p
+            .sources(
+                "squat",
+                Context {
+                    workout: Some("light"),
+                    phase: strength,
+                },
+            )
+            .into_iter()
+            .collect();
+        assert_eq!(from["sets"], "workouts[light].lifts.squat");
+        assert_eq!(from["progression"], "workouts[light].lifts.squat");
+        assert_eq!(from["rest_seconds"], "exercises[squat].settings");
+        assert_eq!(from["scheme"], "defaults");
+        let from: std::collections::BTreeMap<_, _> = p
+            .sources(
+                "squat",
+                Context {
+                    workout: None,
+                    phase: strength,
+                },
+            )
+            .into_iter()
+            .collect();
+        assert_eq!(from["sets"], "phases[strength].lifts.squat");
+        assert_eq!(from["reps"], "phases[strength].settings");
     }
 
-    /// A formula a lift tunes is tried on the sample histories like any
-    /// other: a step that makes it give nonsense is caught.
     #[test]
-    fn a_tuned_formula_is_tried_on_the_samples() {
-        let v =
-            with(json!({ "squat": { "progression": "steps", "params": { "jump_lb": -5000 } } }));
-        let errs = errors(&problems_of(&v));
+    fn unset_goes_back_a_level_and_drops_what_it_empties() {
+        let p = program();
+        let doc = edit::apply(&p, &[json!({"unset": "workouts[light].lifts.squat.sets"})]).unwrap();
+        let after: Program = serde_json::from_value(doc).unwrap();
+        assert_eq!(after.workout("light").unwrap().lifts["squat"].sets, None);
+        let doc = edit::apply(
+            &p,
+            &[
+                json!({"unset": "workouts[light].lifts.squat.sets"}),
+                json!({"unset": "workouts[light].lifts.squat.reps"}),
+                json!({"unset": "workouts[light].lifts.squat.progression"}),
+            ],
+        )
+        .unwrap();
+        let after: Program = serde_json::from_value(doc).unwrap();
+        assert!(after.workout("light").unwrap().lifts.is_empty());
+        // Nothing there: nothing to do.
+        assert!(edit::apply(&p, &[json!({"unset": "exercises[squat].settings.sets"})]).is_ok());
+    }
+
+    /// Work no one can do at a share of their max is refused where it is
+    /// set, whichever level set the share and the reps.
+    #[test]
+    fn percent_of_max_asks_for_reps_someone_can_do() {
+        let mut p = program();
+        assert_eq!(errors(&check(&p)), Vec::<String>::new(), "half of max × 20");
+        let light = p.workouts[0].lifts.get_mut("squat").unwrap();
+        light.progression = Some(Progression::PercentOfMax { fraction: 0.9 });
+        light.reps = Some(Reps::One(10));
+        let errs = errors(&check(&p));
         assert!(
             errs.iter()
-                .any(|e| e.starts_with("exercises[squat].params")),
+                .any(|e| e.starts_with("workouts[light].lifts.squat")),
             "{errs:?}"
         );
+        let light = p.workouts[0].lifts.get_mut("squat").unwrap();
+        light.reps = Some(Reps::One(3));
+        assert_eq!(errors(&check(&p)), Vec::<String>::new(), "90% × 3");
     }
 
-    /// A program from before params reads as it did.
     #[test]
-    fn stored_programs_without_params_read() {
-        let p = Program::parse(DEFAULT_JSON).unwrap();
-        assert!(p.exercises.iter().all(|e| e.params.is_empty()));
+    fn phases_and_workout_lifts_are_checked() {
+        let mut p = program();
+        p.phases.push(Phase {
+            id: "strength".into(),
+            name: String::new(),
+            weeks: 0,
+            scale: 1.5,
+            settings: Settings::default(),
+            lifts: [("nope".to_string(), Settings::default())].into(),
+        });
+        p.workouts[0]
+            .lifts
+            .insert("deadlift".into(), Settings::default());
+        let errs = errors(&check(&p));
+        for path in [
+            "phases[1].id",
+            "phases[1].name",
+            "phases[1].weeks",
+            "phases[1].scale",
+            "phases[1].lifts.nope",
+            "workouts[light].lifts.deadlift",
+        ] {
+            assert!(errs.iter().any(|e| e.starts_with(path)), "{path}: {errs:?}");
+        }
     }
 }
 
@@ -581,54 +760,6 @@ mod muscles {
         let p = Program::builtin();
         assert!(p.exercises.iter().all(|e| !e.weights.is_empty()));
         assert_eq!(errors(&check(&p)), Vec::<String>::new());
-    }
-
-    /// A program from before muscles were its own (no `muscles`, no
-    /// `weights`) is moved to 1.0 reading as it always did: the ten built-in muscles, its
-    /// bands and hours from the legacy fields, the first muscle a whole
-    /// set and each after it `secondary_credit`.
-    #[test]
-    fn a_program_from_before_reads_as_it_did() {
-        let mut doc = serde_json::to_value(&*Program::builtin()).unwrap();
-        doc.as_object_mut().unwrap().remove("muscles");
-        for e in doc["exercises"].as_array_mut().unwrap() {
-            e.as_object_mut().unwrap().remove("weights");
-        }
-        doc["exercises"][0]["muscles"] = json!(["quads", "glutes", "core"]);
-        doc["volume"]["targets"] = json!({ "shoulders": { "low": 16, "high": 24 } });
-        doc["volume"]["secondary_credit"] = json!(0.4);
-        doc["recovery"]["hours"] = json!({ "chest": 60 });
-        doc["sets"]["default_budget_minutes"] = json!(60);
-        crate::rewrite::move_program(doc.as_object_mut().unwrap());
-        let p: Program = serde_json::from_value(doc).unwrap();
-        let keys: Vec<String> = p.muscles.iter().map(|m| m.key.clone()).collect();
-        assert_eq!(
-            keys,
-            [
-                "chest",
-                "back",
-                "shoulders",
-                "biceps",
-                "triceps",
-                "quads",
-                "hamstrings",
-                "glutes",
-                "calves",
-                "core"
-            ]
-        );
-        assert_eq!(
-            p.weights("squat"),
-            [
-                ("quads".to_string(), 1.0),
-                ("glutes".to_string(), 0.4),
-                ("core".to_string(), 0.4)
-            ]
-        );
-        assert_eq!(p.band("shoulders"), (16, 24));
-        assert_eq!(p.band("chest"), (10, 20));
-        assert_eq!(p.recovery_hours("chest"), 60);
-        assert_eq!(p.recovery_hours("back"), p.recovery.default_hours);
     }
 
     /// A lift's weights name the program's muscles, at most a whole set
@@ -700,7 +831,7 @@ fn workouts_have_names_of_their_own() {
         exercises: vec![lift.clone()],
         rotation: true,
         notes: String::new(),
-        from_library: String::new(),
+        lifts: Default::default(),
         groups: Vec::new(),
     };
     let one = builtin.with_workouts(vec![workout("a", "Day A")]);
@@ -732,7 +863,7 @@ fn a_suggested_workout_takes_a_free_name() {
         exercises: vec!["bench_press".into()],
         rotation: true,
         notes: String::new(),
-        from_library: String::new(),
+        lifts: Default::default(),
         groups: Vec::new(),
     };
     let mut from = (*Program::builtin()).clone();

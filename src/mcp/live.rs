@@ -494,6 +494,8 @@ fn text(fact: &Fact) -> Option<String> {
         Fact::ExercisesReordered(f) => format!("Lifts reordered: {}", f.exercises.join(", ")),
         Fact::SessionSet(_) => "Training together with others".into(),
         Fact::WorkoutEnded(_) => "Workout ended".into(),
+        Fact::PhaseStarted(f) if f.resume.is_some() => "A deload started now".into(),
+        Fact::PhaseStarted(f) => format!("Phase started: {}", f.phase_id),
         Fact::WorkoutDiscarded(_) => "Workout discarded (as if it never happened)".into(),
         Fact::WorkoutEndMoved(_) => "A finished workout's end moved".into(),
         Fact::WorkoutNoted(f) if f.text.is_empty() => "A workout note removed".into(),

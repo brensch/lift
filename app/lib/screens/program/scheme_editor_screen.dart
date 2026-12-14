@@ -17,7 +17,7 @@ import 'rule_fields.dart';
 
 /// Edit a copy of [steps]; the new steps, or null when backed out of.
 Future<List<Json>?> editSchemeSteps(BuildContext context, List<Json> steps) =>
-    Navigator.of(context, rootNavigator: true).push(
+    Navigator.of(context).push(
       MaterialPageRoute<List<Json>>(
         settings: const RouteSettings(name: '/scheme-steps'),
         builder: (_) => SchemeEditorScreen(steps: steps),
@@ -32,7 +32,11 @@ class SchemeEditorScreen extends StatefulWidget {
   State<SchemeEditorScreen> createState() => _SchemeEditorScreenState();
 }
 
-class _SchemeEditorScreenState extends State<SchemeEditorScreen> {
+class _SchemeEditorScreenState extends State<SchemeEditorScreen>
+    with Unsaved<SchemeEditorScreen> {
+  @override
+  Object? get editing => _steps;
+
   late final List<Json> _steps = [
     for (final s in widget.steps) Map<String, dynamic>.of(s),
   ];
@@ -51,11 +55,16 @@ class _SchemeEditorScreenState extends State<SchemeEditorScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => guardUnsaved(_page(context));
+
+  Widget _page(BuildContext context) {
     final r = copy.rules;
     final t = context.tokens;
     return Scaffold(
-      appBar: AppBar(title: PageTitle(r.stepsTitle)),
+      appBar: AppBar(
+        title: PageTitle(r.stepsTitle),
+        actions: const [AiButton()],
+      ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -82,6 +91,7 @@ class _SchemeEditorScreenState extends State<SchemeEditorScreen> {
             ),
           ),
           SaveBar(
+            edited: edited,
             onSave: _steps.isEmpty
                 ? null
                 : () => Navigator.pop(context, _steps),

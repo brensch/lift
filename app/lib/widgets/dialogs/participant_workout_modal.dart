@@ -133,6 +133,9 @@ class _ParticipantWorkoutSheet extends StatelessWidget {
                       ),
                     )
                   : ListView(
+                      // Scrolls only when the workout doesn't fit, so a
+                      // drag on one that does takes the sheet down.
+                      primary: false,
                       shrinkWrap: true,
                       padding: EdgeInsets.zero,
                       children: [

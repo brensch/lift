@@ -1,15 +1,19 @@
-//! The move to 1.0 (`schlift_core::rewrite`): the events stored before it,
-//! one of every fact (`testdata/stored_events_before_1_0.json`, never
+//! The move to 2.0 (`schlift_core::rewrite`): the events stored before it,
+//! one of every fact (`testdata/stored_events_before_2_0.json`, never
 //! changed), move to exactly the start of `testdata/stored_events.json`,
-//! the 1.0 events that every later core must keep reading
+//! the 2.0 events that every later core must keep reading
 //! (`stored_events.rs`); after them come the kinds of fact added since,
 //! which no rewrite made. `GOLDEN=rewrite` writes the start of that file
 //! again from the move, to review in the diff.
 
 use schlift_core::events::{Event, Fact};
+use schlift_core::program::Program;
 use serde_json::Value;
 
-const BEFORE: &str = include_str!("testdata/stored_events_before_1_0.json");
+const BEFORE: &str = include_str!("testdata/stored_events_before_2_0.json");
+
+/// The built-in program as 1.x stored it.
+const PROGRAM_BEFORE: &str = include_str!("testdata/program_before_2_0.json");
 
 fn moved() -> Vec<Event> {
     let before: Vec<Value> = serde_json::from_str(BEFORE).unwrap();
@@ -17,14 +21,14 @@ fn moved() -> Vec<Event> {
 }
 
 #[test]
-fn the_events_stored_before_move_to_the_1_0_events() {
+fn the_events_stored_before_move_to_the_2_0_events() {
     let moved = moved();
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/tests/testdata/stored_events.json"
     );
     let stored: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
-    // The facts added since 1.0 follow the moved ones.
+    // The facts added since 2.0 follow the moved ones.
     let since: Vec<Value> = stored.iter().skip(moved.len()).cloned().collect();
     let mut written: Vec<Value> = moved
         .iter()
@@ -47,58 +51,21 @@ fn the_events_stored_before_move_to_the_1_0_events() {
     assert_eq!(written, stored, "GOLDEN=rewrite writes it again");
 }
 
-/// Every event reads (nothing is lost), keeps its id and order, and every
-/// time is the second it was, in ms.
+/// Every event reads (nothing is lost) and keeps its id, place and time.
 #[test]
-fn every_event_moves_with_its_time_in_ms() {
+fn every_event_moves_in_its_place() {
     let before: Vec<Value> = serde_json::from_str(BEFORE).unwrap();
     let moved = moved();
     assert_eq!(moved.len(), before.len());
-    for (n, (old, new)) in before.iter().zip(&moved).enumerate() {
-        assert_eq!(new.seq, n as i64 + 1);
+    for (old, new) in before.iter().zip(&moved) {
+        assert_eq!(old["seq"].as_i64(), Some(new.seq));
         assert_eq!(old["id"].as_str(), Some(new.id.as_str()));
+        assert_eq!(old["at_ms"].as_i64(), Some(new.at_ms));
         assert!(!matches!(new.fact, Fact::Unknown(_)), "{} reads", new.id);
-        let at = old["at"].as_i64().unwrap() * 1000;
-        match (&new.fact, old.get("WorkoutNoted")) {
-            // A note's time is the time it was given, when it was new.
-            (Fact::WorkoutNoted(noted), Some(was)) if noted.note_id == new.id => {
-                let given = was["at"]
-                    .as_i64()
-                    .filter(|a| *a > 0)
-                    .map_or(at, |a| a * 1000);
-                assert_eq!(new.at_ms, given);
-            }
-            _ => assert_eq!(new.at_ms, at, "{}", new.id),
-        }
-        let old_time = |fact: &str, key: &str| old[fact][key].as_i64().map(|s| s * 1000);
-        match &new.fact {
-            Fact::WorkoutStarted(f) => {
-                assert_eq!(
-                    Some(f.started_at_ms),
-                    old_time("WorkoutStarted", "started_at")
-                )
-            }
-            Fact::SetStarted(f) => {
-                assert_eq!(Some(f.started_at_ms), old_time("SetStarted", "started_at"))
-            }
-            Fact::SetCompleted(f) => {
-                assert_eq!(
-                    Some(f.completed_at_ms),
-                    old_time("SetCompleted", "completed_at")
-                )
-            }
-            Fact::WorkoutEnded(f) => {
-                assert_eq!(Some(f.ended_at_ms), old_time("WorkoutEnded", "ended_at"))
-            }
-            Fact::WorkoutEndMoved(f) => {
-                assert_eq!(Some(f.ended_at_ms), old_time("WorkoutEndMoved", "ended_at"))
-            }
-            _ => {}
-        }
     }
 }
 
-/// A 1.0 event is read as it is: moving twice moves once.
+/// A 2.0 event is read as it is: moving twice moves once.
 #[test]
 fn a_moved_event_stays_as_it_is() {
     let moved = moved();
@@ -120,4 +87,17 @@ fn a_fact_is_named_by_its_key() {
             event.fact.name()
         );
     }
+}
+
+/// The built-in program as 1.x stored it moves to the built-in program:
+/// every lift is planned as it was, from settings now. (Only its notes,
+/// written for people, were written again.)
+#[test]
+fn the_built_in_program_moves_to_the_built_in_program() {
+    let mut program: serde_json::Map<String, Value> = serde_json::from_str(PROGRAM_BEFORE).unwrap();
+    schlift_core::rewrite::program_to_2(&mut program);
+    let mut moved = Program::parse(&Value::Object(program).to_string()).unwrap();
+    let builtin = Program::builtin();
+    moved.notes = builtin.notes.clone();
+    assert_eq!(moved, *builtin);
 }

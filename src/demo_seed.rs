@@ -167,7 +167,7 @@ impl LiftWalk {
     /// The day's session `weeks` into the history: weight, reps, and
     /// whether the last set came up short.
     fn session(&mut self, p: &Program, ex: &str, opening: f32, weeks: f32) -> (f32, i32, bool) {
-        let r = p.class_of(ex);
+        let r = p.resolve(ex, Default::default());
         let span = (r.rep_high - r.rep_low + 1).max(1);
         let reps = r.rep_low + (self.uniform() * span as f32) as i32 % span;
         self.wander = self.wander * 0.92 + self.normal() * 0.012;
@@ -215,7 +215,7 @@ fn session(
     let mut clock = start + 120_000;
     for ex in &template.exercises {
         let ex = ex.as_str();
-        let r = p.class_of(ex).clone();
+        let r = p.resolve(ex, Default::default());
         let opening = history.openings.get(ex).copied().unwrap_or(0.0);
         let username = history.username;
         let (weight, reps, missed) = history
@@ -276,8 +276,7 @@ fn session(
                 max: p
                     .estimate
                     .max_needed(weight, reps, SETS, p.is_bodyweight(ex)),
-                progression: p.progression_name(ex).to_string(),
-                progression_kind: p.progression_of(ex).kind().to_string(),
+                progression_kind: r.progression.kind().to_string(),
                 ..Default::default()
             }),
             changes: Vec::new(),

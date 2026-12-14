@@ -21,6 +21,7 @@ import '../services/error_modal_service.dart';
 import '../services/image_saver.dart';
 import '../services/workout_service.dart';
 import '../theme/app_icons.dart';
+import '../theme/app_theme.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
 import 'share_stickers.dart';
@@ -226,7 +227,6 @@ class _ShareScreenState extends State<ShareScreen> {
 
   Future<void> _options(StickerKind kind) => showModalBottomSheet<void>(
     context: context,
-    showDragHandle: true,
     isScrollControlled: true,
     builder: (_) => _Options(
       kind: kind,
@@ -599,132 +599,145 @@ class _OptionsState extends State<_Options> {
         : const <ShareLift>[];
     // Across the whole screen, however few options a card has.
     return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              kind.label,
-              style: TextStyle(
-                fontSize: t.size.title,
-                fontWeight: t.weight.heavy,
-              ),
-            ),
-            if (kind == StickerKind.barbell) ...[
-              // The plates' own colours, or the whole bar in one: null is
-              // the plates'.
-              _heading(t, copy.share.colour),
-              _chips<StickerInk?>(
-                const [
-                  null,
-                  StickerInk.light,
-                  StickerInk.dark,
-                  StickerInk.orange,
-                ],
-                _style.plates ? null : _style.ink,
-                (ink) => ink == null ? copy.share.plateColours : _inkName(ink),
-                (ink) => _set(
-                  ink == null
-                      ? _style.copyWith(plates: true, ink: StickerInk.light)
-                      : _style.copyWith(plates: false, ink: ink),
+      child: SheetScroll(
+        top: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppTheme.sheetHandle(context, inset: 20),
+              Text(
+                kind.label,
+                style: TextStyle(
+                  fontSize: t.size.title,
+                  fontWeight: t.weight.heavy,
                 ),
               ),
-            ] else if (kind.inked) ...[
-              _heading(t, copy.share.colour),
-              _chips(
-                StickerInk.values,
-                _style.ink,
-                _inkName,
-                (ink) => _set(_style.copyWith(ink: ink)),
-              ),
             ],
-            if (lifts.length > 1) ...[
-              _heading(t, copy.share.lift),
-              _chips(
-                [for (final l in lifts) l.exercise],
-                _lift,
-                (e) => lifts.firstWhere((l) => l.exercise == e).name,
-                (e) {
-                  setState(() => _lift = e);
-                  _set(_style.copyWith(lift: e));
-                },
-              ),
-            ],
-            // Each record the workout set, on or off the card.
-            if (kind == StickerKind.records)
-              for (final r in widget.workout.records)
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(recordName(r.kind)),
-                  subtitle: r.lift == null ? null : Text(r.lift!.name),
-                  value: !_style.hidden.contains(r.key),
-                  onChanged: (on) => _set(
-                    _style.copyWith(
-                      hidden: on
-                          ? ({..._style.hidden}..remove(r.key))
-                          : {..._style.hidden, r.key},
-                    ),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (kind == StickerKind.barbell) ...[
+                // The plates' own colours, or the whole bar in one: null is
+                // the plates'.
+                _heading(t, copy.share.colour),
+                _chips<StickerInk?>(
+                  const [
+                    null,
+                    StickerInk.light,
+                    StickerInk.dark,
+                    StickerInk.orange,
+                  ],
+                  _style.plates ? null : _style.ink,
+                  (ink) =>
+                      ink == null ? copy.share.plateColours : _inkName(ink),
+                  (ink) => _set(
+                    ink == null
+                        ? _style.copyWith(plates: true, ink: StickerInk.light)
+                        : _style.copyWith(plates: false, ink: ink),
                   ),
                 ),
-            if (kind == StickerKind.pills) ...[
-              _heading(t, copy.share.align),
-              _chips(
-                const [
-                  WrapAlignment.start,
-                  WrapAlignment.center,
-                  WrapAlignment.end,
-                ],
-                _style.align,
-                (a) => switch (a) {
-                  WrapAlignment.start => copy.share.alignLeft,
-                  WrapAlignment.end => copy.share.alignRight,
-                  _ => copy.share.alignCenter,
-                },
-                (a) => _set(_style.copyWith(align: a)),
-              ),
+              ] else if (kind.inked) ...[
+                _heading(t, copy.share.colour),
+                _chips(
+                  StickerInk.values,
+                  _style.ink,
+                  _inkName,
+                  (ink) => _set(_style.copyWith(ink: ink)),
+                ),
+              ],
+              if (lifts.length > 1) ...[
+                _heading(t, copy.share.lift),
+                _chips(
+                  [for (final l in lifts) l.exercise],
+                  _lift,
+                  (e) => lifts.firstWhere((l) => l.exercise == e).name,
+                  (e) {
+                    setState(() => _lift = e);
+                    _set(_style.copyWith(lift: e));
+                  },
+                ),
+              ],
+              // Each record the workout set, on or off the card.
+              if (kind == StickerKind.records)
+                for (final r in widget.workout.records)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(recordName(r.kind)),
+                    subtitle: r.lift == null ? null : Text(r.lift!.name),
+                    value: !_style.hidden.contains(r.key),
+                    onChanged: (on) => _set(
+                      _style.copyWith(
+                        hidden: on
+                            ? ({..._style.hidden}..remove(r.key))
+                            : {..._style.hidden, r.key},
+                      ),
+                    ),
+                  ),
+              if (kind == StickerKind.pills) ...[
+                _heading(t, copy.share.align),
+                _chips(
+                  const [
+                    WrapAlignment.start,
+                    WrapAlignment.center,
+                    WrapAlignment.end,
+                  ],
+                  _style.align,
+                  (a) => switch (a) {
+                    WrapAlignment.start => copy.share.alignLeft,
+                    WrapAlignment.end => copy.share.alignRight,
+                    _ => copy.share.alignCenter,
+                  },
+                  (a) => _set(_style.copyWith(align: a)),
+                ),
+              ],
+              if (kind == StickerKind.heart)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(copy.share.showFigures),
+                  value: _style.figures,
+                  onChanged: (v) => _set(_style.copyWith(figures: v)),
+                ),
+              if (kind == StickerKind.sets &&
+                  widget.workout.lifts.any((l) => l.warmups.isNotEmpty))
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(copy.share.showWarmups),
+                  value: _style.warmups,
+                  onChanged: (v) => _set(_style.copyWith(warmups: v)),
+                ),
+              if (kind.weighs)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(copy.share.showWeights),
+                  value: _style.weights,
+                  onChanged: (v) => _set(_style.copyWith(weights: v)),
+                ),
+              if (kind.beats && widget.workout.bpm.length > 1)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(copy.share.showHeart),
+                  value: _style.heart,
+                  onChanged: (v) => _set(_style.copyWith(heart: v)),
+                ),
+              // The line shaded by lift: where there is a line to shade.
+              if ((kind == StickerKind.heart ||
+                      (kind == StickerKind.sets && _style.heart)) &&
+                  widget.workout.bpm.length > 1)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(copy.share.showLifts),
+                  value: _style.regions,
+                  onChanged: (v) => _set(_style.copyWith(regions: v)),
+                ),
             ],
-            if (kind == StickerKind.heart)
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(copy.share.showFigures),
-                value: _style.figures,
-                onChanged: (v) => _set(_style.copyWith(figures: v)),
-              ),
-            if (kind == StickerKind.sets &&
-                widget.workout.lifts.any((l) => l.warmups.isNotEmpty))
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(copy.share.showWarmups),
-                value: _style.warmups,
-                onChanged: (v) => _set(_style.copyWith(warmups: v)),
-              ),
-            if (kind.weighs)
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(copy.share.showWeights),
-                value: _style.weights,
-                onChanged: (v) => _set(_style.copyWith(weights: v)),
-              ),
-            if (kind.beats && widget.workout.bpm.length > 1)
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(copy.share.showHeart),
-                value: _style.heart,
-                onChanged: (v) => _set(_style.copyWith(heart: v)),
-              ),
-            // The line shaded by lift: where there is a line to shade.
-            if ((kind == StickerKind.heart ||
-                    (kind == StickerKind.sets && _style.heart)) &&
-                widget.workout.bpm.length > 1)
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(copy.share.showLifts),
-                value: _style.regions,
-                onChanged: (v) => _set(_style.copyWith(regions: v)),
-              ),
-          ],
+          ),
         ),
       ),
     );

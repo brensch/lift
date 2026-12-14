@@ -37,6 +37,7 @@ class AccountSnapshot extends $pb.GeneratedMessage {
     $core.bool? withoutHeartRate,
     $core.Iterable<$1.BodyWeightReading>? bodyWeights,
     $core.Iterable<$1.BodyMeasure>? measures,
+    $core.String? phaseStart,
   }) {
     final result = create();
     if (fold != null) result.fold = fold;
@@ -54,6 +55,7 @@ class AccountSnapshot extends $pb.GeneratedMessage {
     if (withoutHeartRate != null) result.withoutHeartRate = withoutHeartRate;
     if (bodyWeights != null) result.bodyWeights.addAll(bodyWeights);
     if (measures != null) result.measures.addAll(measures);
+    if (phaseStart != null) result.phaseStart = phaseStart;
     return result;
   }
 
@@ -93,6 +95,7 @@ class AccountSnapshot extends $pb.GeneratedMessage {
         subBuilder: $1.BodyWeightReading.create)
     ..pPM<$1.BodyMeasure>(15, _omitFieldNames ? '' : 'measures',
         subBuilder: $1.BodyMeasure.create)
+    ..aOS(16, _omitFieldNames ? '' : 'phaseStart')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -201,6 +204,16 @@ class AccountSnapshot extends $pb.GeneratedMessage {
   /// In the order they were added.
   @$pb.TagNumber(15)
   $pb.PbList<$1.BodyMeasure> get measures => $_getList(14);
+
+  /// The last PhaseStarted, as JSON with its time (`at_ms`); "" for none.
+  @$pb.TagNumber(16)
+  $core.String get phaseStart => $_getSZ(15);
+  @$pb.TagNumber(16)
+  set phaseStart($core.String value) => $_setString(15, value);
+  @$pb.TagNumber(16)
+  $core.bool hasPhaseStart() => $_has(15);
+  @$pb.TagNumber(16)
+  void clearPhaseStart() => $_clearField(16);
 }
 
 class SnapshotProgramVersion extends $pb.GeneratedMessage {

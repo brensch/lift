@@ -37,6 +37,8 @@ message AccountSnapshot {
   repeated BodyWeightReading body_weights = 14;
   // In the order they were added.
   repeated BodyMeasure measures = 15;
+  // The last PhaseStarted, as JSON with its time (`at_ms`); "" for none.
+  string phase_start = 16;
 }
 
 message SnapshotProgramVersion {

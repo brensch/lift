@@ -39,7 +39,7 @@ Future<void> editMuscles(BuildContext context) async {
   final auth = context.read<AuthProvider>();
   final loaded = await documentForEditor(context);
   if (!context.mounted) return;
-  await Navigator.of(context, rootNavigator: true).push(
+  await Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => ChangeNotifierProvider.value(
         value: wp,
@@ -99,7 +99,7 @@ class _MusclesScreenState extends State<MusclesScreen> {
     final c = copy.muscles;
     final doc = _doc;
     return Scaffold(
-      appBar: AppBar(title: PageTitle(c.title)),
+      appBar: AppBar(title: PageTitle(c.title), actions: const [AiButton()]),
       body: doc == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -166,7 +166,11 @@ class MuscleScreen extends StatefulWidget {
   State<MuscleScreen> createState() => _MuscleScreenState();
 }
 
-class _MuscleScreenState extends State<MuscleScreen> {
+class _MuscleScreenState extends State<MuscleScreen>
+    with Unsaved<MuscleScreen> {
+  @override
+  Object? get editing => _doc == null ? null : [_m, _name.text, _short.text];
+
   ProgramDoc? _doc;
   late Json _m;
   bool _busy = false;
@@ -178,6 +182,9 @@ class _MuscleScreenState extends State<MuscleScreen> {
   @override
   void initState() {
     super.initState();
+    for (final c in [_name, _short]) {
+      c.addListener(_typed);
+    }
     final loaded = widget.loaded;
     if (loaded == null) {
       _load();
@@ -192,6 +199,9 @@ class _MuscleScreenState extends State<MuscleScreen> {
     _short.dispose();
     super.dispose();
   }
+
+  /// Typing is a change: Save and back look again.
+  void _typed() => setState(() {});
 
   Future<void> _load() async {
     final doc = await context.read<WorkoutProvider>().programDocument();
@@ -259,7 +269,9 @@ class _MuscleScreenState extends State<MuscleScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => guardUnsaved(_page(context));
+
+  Widget _page(BuildContext context) {
     final c = copy.muscles;
     final doc = _doc;
     return Scaffold(
@@ -279,7 +291,7 @@ class _MuscleScreenState extends State<MuscleScreen> {
                     children: [..._fields(doc), ..._lifts(doc)],
                   ),
                 ),
-                SaveBar(onSave: _save, busy: _busy),
+                SaveBar(onSave: _save, busy: _busy, edited: edited),
               ],
             ),
     );
