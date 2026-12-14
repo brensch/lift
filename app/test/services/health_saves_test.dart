@@ -11,6 +11,7 @@ import 'package:schlift/logic/exercises.dart' show exerciseShortName;
 import 'package:schlift/providers/workout_provider.dart';
 import 'package:schlift/services/health_saves.dart';
 import 'package:schlift/services/health_service.dart';
+import 'package:schlift/logic/clock.dart';
 
 import '../support/provider_harness.dart';
 
@@ -114,6 +115,31 @@ void main() {
     final (p, saves) = await open(health);
     final (id, _) = await train(p, saves, [10, 20]);
     expect(health.writes.map((w) => w.workoutId), [id]);
+    expect(await HealthSaves.owed(user), isEmpty);
+  });
+
+  test('a workout ended somewhere else is written too', () async {
+    final health = FakeHealth(HealthWriteResult.stored);
+    final (p, saves) = await open(health);
+    await p.startWorkout('Test', exercises: const ['squat']);
+    final id = p.workout!.id;
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    // Their assistant ends it: the core, not this provider.
+    await h.service.endWorkout(id, endedAtMs: Clock.nowMs());
+    await p.loadActiveWorkout(user);
+    await saves.settled;
+    expect(p.workout, isNull);
+    expect(health.writes.map((w) => w.workoutId), [id]);
+  });
+
+  test('a workout thrown away somewhere else is owed nothing', () async {
+    final health = FakeHealth(HealthWriteResult.stored);
+    final (p, saves) = await open(health);
+    await p.startWorkout('Test', exercises: const ['squat']);
+    await h.service.discardWorkout(p.workout!.id);
+    await p.loadActiveWorkout(user);
+    await saves.settled;
+    expect(health.writes, isEmpty);
     expect(await HealthSaves.owed(user), isEmpty);
   });
 

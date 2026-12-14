@@ -72,13 +72,20 @@ why.
 - **Paths** are dot-separated from the top of the document. An exercise is
   `exercises[<key>]` and a workout `workouts[<id>]`, by name, never by
   position. Lists without names use a position: `time_off[0].days`,
-  `warmups.ladder[2].reps`. A phase is `phases[<id>]`. Map entries are
-  fields: `schemes.top_backoff`, `workouts[a].lifts.squat`,
+  `warmups.ladder[2].reps`. A phase is `phases[<id>]` and a muscle
+  `muscles[<key>]`. A list of names, like a workout's lifts, names each by
+  itself: `workouts[a].exercises[squat]`. Map entries are fields:
+  `schemes.top_backoff`, `workouts[a].lifts.squat`,
   `muscles[chest].recovery_hours`.
 - **`set`** puts the value at the path, replacing what is there. To change
   one field, point at that field (`workouts[a].rotation`), not the whole
-  item. Setting an exercise or workout that doesn't exist adds it at the
-  end; its key or id comes from the path. A new workout's `rotation`
+  item. Setting an exercise, workout, phase or muscle that doesn't exist
+  adds it at the end, the first of a list too (`phases[volume]` on a
+  program with none); its key or id comes from the path, and stays: to
+  rename one, remove it and set the new one. A lift goes into a workout
+  with its name as the value: `{"set": "workouts[a].exercises[barbell_row]",
+  "value": "barbell_row"}`. A list by position grows by its length:
+  `time_off[2]` on a list of 2. A new workout's `rotation`
   defaults to true and its `notes` to "". A new
   exercise's `short_name` defaults to its name (cut to 12) and
   `description` to "". What isn't there on the way is made: setting
@@ -88,12 +95,16 @@ why.
   (`exercises[squat].settings.reps`, `workouts[a].lifts.squat`); what it
   leaves empty goes too. Unsetting what isn't set does nothing.
 - **`remove`** takes out a workout, an exercise of the program's own, a
-  list item or a map entry. Built-in exercises stay: leave one out of the
-  workouts instead.
-- **`move`** reorders a workout or exercise: `"before"` names the item it
-  goes in front of, or `null` for the end.
+  phase, a muscle, a list item or a map entry. Built-in exercises stay:
+  leave one out of the workouts instead. A lift taken out of a workout
+  (`workouts[a].exercises[squat]`) takes its settings there and its place
+  in a group with it.
+- **`move`** reorders a named item in its list (a workout, exercise,
+  phase, muscle, or a workout's lift): `"before"` names the item of the
+  same list it goes in front of, or `null` for the end.
 - `validate_program`, `simulate_program` and `set_program` all take the
-  same `edits`. Each says how many `applied`.
+  same `edits`. Each says how many `applied`. A problem names its path as
+  the edits do, so the edit at fault is the one at that path.
 
 A whole document still works for a full rewrite: send `program` instead of
 `edits`. Every field is required and a field the program doesn't have is
@@ -121,6 +132,7 @@ equipment can load in their unit. 20 kg is 44.0925 lb. A 2.5 kg step is
   "defaults": { … },
   "phases": [ … ],
   "deload": { … },
+  "transition_seconds": 15,
   "schemes": { … },
   "estimate": { … },
   "time_off": [ … ],
@@ -239,6 +251,9 @@ Each one looks like this:
   (`"Incline press dumb bells"`), at most 30, each 1 to 60 characters. An
   import matches any of them to this lift. Sorting an imported lift into
   this one adds its name here; you may add or remove names too.
+- `unsorted` (set by an import, never by you): an imported lift nobody has
+  said is one of the others or its own yet. `list_unsorted_lifts` shows
+  them and `sort_lift` sorts each.
 
 To add a lift, add an entry with a new key. You cannot remove a lift the
 person has done, has a starting weight for, or has set by hand; validation
@@ -258,7 +273,6 @@ The workouts the person picks from, in their order:
   Removing a workout changes nothing already done: finished workouts keep
   their name and every set, and their lifts' history carries on in any
   workout that has them.
-- `name`: 1 to 60 characters.
 - `exercises`: keys from `exercises`, in order, each once, at most 30.
 - `rotation`: `true` puts it in the rotation that Home suggests from;
   `false` makes it a reserve. Which one Home suggests is `next`'s rule.
@@ -409,8 +423,11 @@ three of strength, a deload week.
 
 Phases start when they are added (the first first), and after the last
 comes the first again. The person sees where they are on Home and can
-start any phase now. Leave `phases` out for a programme that is the same
-every week.
+start any phase now; so can you, with `start_phase` (a phase by id, or a
+deload now), and `get_profile`'s `phase` says where they are. Taking away
+the phase running moves them on to the next one the change keeps, at its
+first week; the problems say so before it's set. Leave `phases` out for a
+programme that is the same every week.
 
 ### `deload`
 
@@ -681,8 +698,11 @@ cut to `factor`. The entry with the most `days` reached applies.
 
 ### `override_sets`
 
-A weight × reps the person set by hand without naming sets holds for this
-many.
+A weight × reps set by hand (the person's next-numbers sheet, or
+`set_by_hand`) without naming sets holds for this many. What is set by
+hand is the lift's starting point over its history, and its sets win over
+the settings' until it's cleared: `get_profile`'s `set_by_hand` lists
+them.
 
 There is no time budget: a person short on time does less, or asks you.
 
@@ -695,11 +715,14 @@ from their set timestamps:
 - `warmup_seconds`: a lift's warmups or ramp.
 - `between_seconds`: moving to the next lift.
 
-The rest after a set is the lift's, until its own is learned. Timings are
-learned over the last `learn_window_days`, once there are `learn_samples`
-of a kind (each lift's rest on its own). Sets shorter
-than `learn_min_set_seconds`, and gaps shorter than
-`learn_min_gap_seconds`, were tapped through and are not learned from.
+A rest counts as planned until the person's own is learned: one factor
+for the person, the median of the rest they took over the rest it was
+planned with, across every lift, which a workout's time estimate scales
+each planned rest by. The rest the timer gives stays the planned one.
+Timings are learned over the last `learn_window_days`, once there are
+`learn_samples` of a kind. Sets shorter than `learn_min_set_seconds`, and
+gaps shorter than `learn_min_gap_seconds`, were tapped through and are not
+learned from.
 
 ### `warmups`
 

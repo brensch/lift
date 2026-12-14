@@ -789,6 +789,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _lastLoadError = null;
     notifyListeners();
     try {
+      final was = _workout?.id;
       final active = await _service.getActiveWorkout();
       if (active != null) {
         _applyWorkoutResponse(await _service.getWorkout(active.id));
@@ -799,6 +800,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
         _clearWorkout();
         // No workout: no status left over from one the app didn't see end.
         if (!_sandbox) unawaited(LiveStatus.cancel());
+        if (was != null) await _endedElsewhere(was);
       }
       _setHome(await _service.getHome());
       // A workout ended before the app was last closed may still owe Health.
@@ -809,6 +811,25 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     } finally {
       notifyListeners();
     }
+  }
+
+  /// The workout this phone had under way, ended somewhere else (their
+  /// assistant, another device): what ending it here does but the summary.
+  /// Its rest's notifications go, and Health is owed it, unless it was
+  /// thrown away (then it isn't in the account at all).
+  Future<void> _endedElsewhere(String workoutId) async {
+    if (!_sandbox) await NotificationService.cancelAll();
+    _wasResting = false;
+    final userId = _userId;
+    if (userId == null || _healthSaves == null) return;
+    final GetWorkoutResponse ended;
+    try {
+      ended = await _service.getWorkout(workoutId);
+    } on Object {
+      return;
+    }
+    if (ended.workout.endedAtMs == 0) return;
+    await _healthSaves.owe(userId, workoutId, bodyWeightKg: _bodyWeightKg);
   }
 
   /// Write the finished workouts this account still owes Health.
