@@ -58,58 +58,64 @@ class PhaseStrip extends StatelessWidget {
     final running = status != null && !status!.detour ? status!.phaseId : null;
     final total = phases.fold(0, (sum, p) => sum + p.$3);
     final now = _now();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Each phase's name over its stretch of the line.
-          Row(
-            children: [
-              for (final (id, name, weeks) in phases)
-                Expanded(
-                  flex: weeks,
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 2, right: 4),
-                    child: Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: t.size.small,
-                        fontWeight: t.weight.bold,
-                        color: id == running ? t.primary : t.muted,
+    // A block of its own, ending in a hairline as the rows under it do.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: t.hairline)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Each phase's name over its stretch of the line.
+            Row(
+              children: [
+                for (final (id, name, weeks) in phases)
+                  Expanded(
+                    flex: weeks,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 2, right: 4),
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: t.size.small,
+                          fontWeight: t.weight.bold,
+                          color: id == running ? t.primary : t.muted,
+                        ),
                       ),
                     ),
                   ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            SizedBox(
+              height: 22,
+              child: CustomPaint(
+                painter: _Timeline(
+                  weeks: [for (final p in phases) p.$3],
+                  running: phases.indexWhere((p) => p.$1 == running),
+                  total: total,
+                  now: now,
+                  track: t.surfaceHigh,
+                  fill: t.primary,
+                  tick: t.background,
+                  marker: t.text,
+                  radius: t.radiusXs,
                 ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          SizedBox(
-            height: 22,
-            child: CustomPaint(
-              painter: _Timeline(
-                weeks: [for (final p in phases) p.$3],
-                running: phases.indexWhere((p) => p.$1 == running),
-                total: total,
-                now: now,
-                track: t.surfaceHigh,
-                fill: t.primary,
-                tick: t.background,
-                marker: t.text,
-                radius: t.radiusXs,
               ),
             ),
-          ),
-          if (status != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              phaseLine(status!),
-              style: TextStyle(fontSize: t.size.small, color: t.muted),
-            ),
+            if (status != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                phaseLine(status!),
+                style: TextStyle(fontSize: t.size.small, color: t.muted),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
