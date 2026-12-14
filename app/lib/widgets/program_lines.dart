@@ -197,8 +197,7 @@ class ColumnHeads extends StatelessWidget {
 /// a column of [labelWidth] (the line's subject when [strongLabel]); its
 /// [value] (grey when [quiet]: borrowed, or nothing of its own), with
 /// [detail] after it, small and grey; with [phaseColumn],
-/// what the running phase makes it ([now], orange) in that column, tapped
-/// ([onNow]) to where the phase sets it; then
+/// what the running phase makes it ([now], orange) in that column; then
 /// [tags], then [trailing], or a chevron when it opens.
 class ProgramLine extends StatelessWidget {
   final String label;
@@ -208,7 +207,6 @@ class ProgramLine extends StatelessWidget {
   final bool strongLabel;
   final bool phaseColumn;
   final String? now;
-  final VoidCallback? onNow;
   final List<Widget> tags;
   final Widget? trailing;
   final VoidCallback? onTap;
@@ -223,7 +221,6 @@ class ProgramLine extends StatelessWidget {
     this.strongLabel = false,
     this.phaseColumn = false,
     this.now,
-    this.onNow,
     this.tags = const [],
     this.trailing,
     this.onTap,
@@ -280,21 +277,14 @@ class ProgramLine extends StatelessWidget {
             ),
             ...tags,
             if (phaseColumn)
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: now == null ? null : onNow,
-                child: SizedBox(
-                  width: _phaseColumn,
-                  height: 48,
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: Text(
-                      now ?? '',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: body.copyWith(color: t.primary),
-                    ),
-                  ),
+              SizedBox(
+                width: _phaseColumn,
+                child: Text(
+                  now ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                  style: body.copyWith(color: t.primary),
                 ),
               ),
             SizedBox(

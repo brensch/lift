@@ -3,6 +3,8 @@
 /// and how it moves, in plain words. Tap one to change it (its settings).
 library;
 
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -82,13 +84,33 @@ class _ProgressionScreenState extends State<ProgressionScreen> {
       value: _shape(usual),
       detail: ruleShort(usual['progression'] as Json, unit),
       phaseColumn: phase != null,
-      now: _shape(now) != _shape(usual) ? _shape(now) : null,
-      // The phase's value: the lift on that phase's tab.
-      onNow: phase == null
-          ? null
-          : () => _open(SettingsLevel.phase(phase.phaseId, lift: lift)),
-      onTap: () => _open(level),
+      now: _difference(usual, now, unit),
+      // While a phase runs, the lift opens on that phase's tab: what is
+      // done now.
+      onTap: () => _open(
+        phase == null ? level : SettingsLevel.phase(phase.phaseId, lift: lift),
+      ),
     );
+  }
+
+  /// What [now] does differently from [usual], the first that differs in
+  /// a few words: sets and reps, else the rest, the progression, the
+  /// layout, the warmups; null when nothing does.
+  static String? _difference(Json usual, Json now, WeightUnit unit) {
+    bool differs(String f) => jsonEncode(now[f]) != jsonEncode(usual[f]);
+    if (differs('sets') || differs('reps')) return _shape(now);
+    if (differs('rest_seconds')) {
+      final rest = (now['rest_seconds'] as num).toInt();
+      return '${rest ~/ 60}:${(rest % 60).toString().padLeft(2, '0')}';
+    }
+    if (differs('progression')) {
+      return ruleShort(now['progression'] as Json, unit);
+    }
+    if (differs('scheme')) return now['scheme'] as String;
+    if (differs('warmups')) {
+      return now['warmups'] == true ? copy.rules.on : copy.rules.off;
+    }
+    return null;
   }
 
   @override
