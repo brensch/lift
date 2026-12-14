@@ -3,7 +3,7 @@
 **Status: building.** Replaces classes, named progressions and per-lift
 `params` with one bag of settings set at a few levels, and adds phases.
 A 2.0 release: stored programmes are rewritten (`core/src/rewrite.rs`) and
-`MIN_APP_VERSION` goes to 2.0.0 with it. The design was reviewed by four
+`MIN_APP_VERSION` goes to 26.51.0 (the release that carries it) with it. The design was reviewed by four
 panels; the explainer is the artifact "Layered programmes".
 
 ## The model

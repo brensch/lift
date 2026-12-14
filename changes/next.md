@@ -1,7 +1,7 @@
 - The store listing's pictures now show the app as it is: the new Home, Lifts, Time page and watch screens.
 - The body map is the same on both sides, and the abs end in a clean line.
 - Everything about a workout can be changed while you do it, in the app and by your AI assistant: make lifts a superset from a lift's sheet, set the rest for one lift or every lift, long-press any set to change its weight, reps, rest or take it out, and tap the band while resting to rest longer or end the rest.
-- Schlift 2.0: every lift's sets, reps, rest, warmups and how it progresses are now one set of settings you can change for every lift, one lift, or one lift in one workout, and each setting shows where it comes from.
+- Every lift's sets, reps, rest, warmups and how it progresses are now one set of settings you can change for every lift, one lift, or one lift in one workout, and each setting shows where it comes from.
 - Phases: give your programme blocks of weeks (heavier, lighter, different reps) and Home shows which one you're in; "Deload now" runs a lighter week or two whenever you need it.
 - How long a workout will take is learned from how long you actually rest, across every lift.
 - Your AI assistant can now add phases and start one, set or clear a lift's next numbers, put you on a ready-made plan, log your body weight, write and fix notes on a set, and throw away a finished workout you ask it to; a workout it ends for you is still saved to Apple Health or Health Connect.
