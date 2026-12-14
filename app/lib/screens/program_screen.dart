@@ -7,7 +7,6 @@ import 'dart:io';
 
 import 'dart:convert';
 
-import 'package:fixnum/fixnum.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -173,16 +172,18 @@ class _ProgramScreenState extends State<ProgramScreen> {
     };
   }
 
-  static String _date(Int64 ms) =>
-      dayDate(DateTime.fromMillisecondsSinceEpoch(ms.toInt()));
-
-  /// Who set [s] and when.
-  static String _byline(ProgramSummary s) {
+  /// Who set [s] and when: the time too, as several are often set in a
+  /// day.
+  String _byline(ProgramSummary s) {
     final t = copy.program;
     if (s.id.isEmpty) return t.builtin;
+    final at = DateTime.fromMillisecondsSinceEpoch(s.setAtMs.toInt());
     return [
       t.setBy.replaceAll('{author}', _author(s.author)),
-      if (s.setAtMs > 0) t.setOn.replaceAll('{date}', _date(s.setAtMs)),
+      if (s.setAtMs > 0)
+        t.setOn
+            .replaceAll('{date}', dayDate(at))
+            .replaceAll('{time}', TimeOfDay.fromDateTime(at).format(context)),
     ].join(' ');
   }
 
@@ -254,7 +255,14 @@ class _ProgramScreenState extends State<ProgramScreen> {
       label: g.clientName,
       subtitle: g.lastUsedAt > 0
           // The server's own time of it: unix seconds.
-          ? t.lastUsed.replaceAll('{date}', _date(g.lastUsedAt * 1000))
+          ? t.lastUsed.replaceAll(
+              '{date}',
+              dayDate(
+                DateTime.fromMillisecondsSinceEpoch(
+                  g.lastUsedAt.toInt() * 1000,
+                ),
+              ),
+            )
           : t.neverUsed,
       trailing: TextButton(onPressed: () => _revoke(g), child: Text(t.revoke)),
     );

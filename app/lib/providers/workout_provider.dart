@@ -891,6 +891,11 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     return errors;
   }
 
+  /// What setting [document] would meet: its errors and warnings.
+  Future<List<ProgramProblem>> checkProgramDocument(
+    Map<String, dynamic> document,
+  ) async => (await _service.validateProgram(jsonEncode(document))).problems;
+
   /// One earlier program, its document included.
   Future<GetProgramVersionResponse> getProgramVersion(String id) =>
       _service.getProgramVersion(id);

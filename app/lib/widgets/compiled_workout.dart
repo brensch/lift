@@ -411,7 +411,8 @@ class _LiftPlan extends StatelessWidget {
       'scheme': (lift.scheme, lift.scheme.value.toLowerCase()),
     };
     final spans = <InlineSpan>[];
-    final template = w.prose;
+    // One set rests between nothing.
+    final template = lift.sets.value == '1' ? w.proseOne : w.prose;
     var at = 0;
     for (final m in RegExp(r'\{(\w+)\}').allMatches(template)) {
       spans.add(TextSpan(text: template.substring(at, m.start)));

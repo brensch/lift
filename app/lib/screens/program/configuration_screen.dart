@@ -7,6 +7,8 @@
 /// programme's rules and its muscles.
 library;
 
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -19,6 +21,7 @@ import '../../providers/workout_provider.dart';
 import '../../theme/app_icons.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/connect_ai.dart';
+import '../../widgets/dialogs/confirm_dialog.dart';
 import '../../widgets/phase_strip.dart' show weeksText;
 import '../../widgets/program_lines.dart';
 import 'muscles_screen.dart';
@@ -328,9 +331,29 @@ class _ConfigurationScreenState extends State<ConfigurationScreen> {
     if (mounted) setState(() => _busy = false);
   }
 
+  /// Asked first: when it's the phase running, the core says where they
+  /// go on from.
   Future<void> _remove(String id) async {
+    final p = copy.phases;
+    final name = _doc!.phase(id)?['name'] as String? ?? '';
+    final next = jsonDecode(jsonEncode(_doc!.doc)) as Json;
+    (next['phases'] as List).removeWhere((ph) => (ph as Json)['id'] == id);
+    final problems = await context.read<WorkoutProvider>().checkProgramDocument(
+      next,
+    );
+    if (!mounted) return;
+    final moves = problems.where((q) => !q.error && q.path == 'phases');
+    final ok = await confirmDialog(
+      context,
+      title: p.removeTitle.replaceAll('{name}', name),
+      body: moves.isEmpty ? p.removeBody : moves.first.message,
+      confirm: p.removeConfirm,
+      cancel: p.removeCancel,
+      destructive: true,
+    );
+    if (!ok || !mounted) return;
     setState(() {
-      _doc!.phases.removeWhere((p) => p['id'] == id);
+      _doc!.phases.removeWhere((ph) => ph['id'] == id);
       _tab = null;
     });
     await _store();

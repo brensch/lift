@@ -263,6 +263,13 @@ class WorkoutServiceWrapper {
   /// Make [json] (a whole document) the program, as set by hand; its
   /// problems come back, and with an error nothing was set. Phases it
   /// gains start now, their weeks counted in this phone's time.
+  /// What setting [json] would meet, without setting it.
+  Future<ValidateProgramResponse> validateProgram(String json) => _call(
+    'ValidateProgram',
+    ValidateProgramRequest(programJson: json),
+    ValidateProgramResponse.fromBuffer,
+  );
+
   Future<SetProgramResponse> setProgram(String json, {String note = ''}) =>
       _call(
         'SetProgram',

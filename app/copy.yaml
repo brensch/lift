@@ -1314,7 +1314,8 @@ program:
   title: Programme
   # {author}: who set it ("the app", or the assistant's name).
   set_by: "Set by {author}"
-  set_on: "on {date}"
+  # {time}: the time of day, as the phone shows times.
+  set_on: "on {date} at {time}"
   builtin: The built-in rules
   # The first row: the programme in use, its name under it, and the button
   # that shares its document.
@@ -1801,6 +1802,12 @@ phases:
   start: Start this phase now
   start_sub: Your phases carry on from here
   remove: Remove this phase
+  # Asked before a phase is removed; the body is the core's own word on
+  # where the phases go on from when it's the one running, else this.
+  remove_title: "Remove {name}?"
+  remove_body: Its settings go with it.
+  remove_confirm: Remove
+  remove_cancel: Keep it
 
 
 
@@ -1824,6 +1831,7 @@ workouts:
   change: Change it there
   # A lift as a sentence; each {name} is its value.
   prose: "{sets} sets of {reps}, {rest} rest between, {warmups}. Moves {progression}, {scheme}."
+  prose_one: "{sets} set of {reps}, {warmups}. Moves {progression}, {scheme}."
   prose_warm: warmups first
   prose_cold: no warmups
 # Settings → Program → Muscles: which muscles the programme counts, each

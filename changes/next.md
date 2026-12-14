@@ -5,3 +5,5 @@
 - Phases: give your programme blocks of weeks (heavier, lighter, different reps) and Home shows which one you're in; "Deload now" runs a lighter week or two whenever you need it.
 - How long a workout will take is learned from how long you actually rest, across every lift.
 - Your AI assistant can now add phases and start one, set or clear a lift's next numbers, put you on a ready-made plan, log your body weight, write and fix notes on a set, and throw away a finished workout you ask it to; a workout it ends for you is still saved to Apple Health or Health Connect.
+- Removing a phase asks first, and when it's the one you're in, says which phase you carry on from.
+- Earlier programmes show the time they were set, so a day's changes are told apart.

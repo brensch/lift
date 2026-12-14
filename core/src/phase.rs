@@ -224,13 +224,12 @@ pub fn restart_problem(
             .map_or(id.to_string(), |p| p.name.clone())
     };
     let message = match restart_after(account, next, now_ms)? {
-        Restart::From(id) => format!(
-            "this takes away the phase the phases are counted from; they run on from {}, its first week",
-            name(&id)
-        ),
+        Restart::From(id) => format!("Your phases go on from {}, week 1.", name(&id)),
         Restart::AfterDeload => format!(
-            "this takes away the phase the deload running returns to; after it, the phases start from {}",
-            next.phases.first().map_or(String::new(), |p| p.name.clone())
+            "Your deload runs on; after it, your phases start from {}.",
+            next.phases
+                .first()
+                .map_or(String::new(), |p| p.name.clone())
         ),
     };
     Some(crate::program::Problem {
