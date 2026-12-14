@@ -68,7 +68,20 @@ class ExerciseEditScreen extends StatefulWidget {
   State<ExerciseEditScreen> createState() => _ExerciseEditScreenState();
 }
 
-class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
+class _ExerciseEditScreenState extends State<ExerciseEditScreen>
+    with Unsaved<ExerciseEditScreen> {
+  @override
+  Object? get editing => _doc == null
+      ? null
+      : [
+          _e,
+          '$_weights',
+          _name.text,
+          _short.text,
+          _description.text,
+          _form.text,
+        ];
+
   ProgramDoc? _doc;
   late Json _e;
   bool _busy = false;
@@ -89,6 +102,9 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
   @override
   void initState() {
     super.initState();
+    for (final c in [_name, _short, _description, _form]) {
+      c.addListener(_typed);
+    }
     final loaded = widget.loaded;
     if (loaded == null) {
       _load();
@@ -105,6 +121,9 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
     _form.dispose();
     super.dispose();
   }
+
+  /// Typing is a change: Save and back look again.
+  void _typed() => setState(() {});
 
   Future<void> _load() async {
     final doc = await context.read<WorkoutProvider>().programDocument();
@@ -188,6 +207,7 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
       Navigator.pop(context, key);
     } else {
       await _load();
+      if (mounted) setState(kept);
     }
   }
 
@@ -200,6 +220,7 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
         child: ListView(
           shrinkWrap: true,
           children: [
+            const SheetTop(),
             for (final m in doc.muscles)
               if (!have.contains(m['key']))
                 FlatRow(
@@ -216,7 +237,9 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => guardUnsaved(_page(context));
+
+  Widget _page(BuildContext context) {
     final c = copy.exerciseEditor;
     final doc = _doc;
     return Scaffold(
@@ -286,7 +309,7 @@ class _ExerciseEditScreenState extends State<ExerciseEditScreen> {
                     ],
                   ),
                 ),
-                SaveBar(onSave: _save, busy: _busy),
+                SaveBar(onSave: _save, busy: _busy, edited: edited),
               ],
             ),
     );

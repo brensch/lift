@@ -283,7 +283,7 @@ class _ConfigurationScreenState extends State<ConfigurationScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              FlatHeading(copy.phases.name),
+              SheetTop(title: copy.phases.name),
               FlatSection(
                 child: TextField(
                   controller: field,
@@ -325,7 +325,7 @@ class _ConfigurationScreenState extends State<ConfigurationScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              FlatHeading(label),
+              SheetTop(title: label),
               NumberRow(
                 label: label,
                 value: picked,

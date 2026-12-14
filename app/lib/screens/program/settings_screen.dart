@@ -35,7 +35,7 @@ Future<void> showSettings(
   final wp = context.read<WorkoutProvider>();
   final loaded = await documentForEditor(context);
   if (!context.mounted) return;
-  await Navigator.of(context, rootNavigator: true).push(
+  await Navigator.of(context).push(
     MaterialPageRoute<void>(
       settings: const RouteSettings(name: '/settings-level'),
       builder: (_) => ChangeNotifierProvider.value(
@@ -71,7 +71,11 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends State<SettingsScreen>
+    with Unsaved<SettingsScreen> {
+  @override
+  Object? get editing => _doc?.doc;
+
   ProgramDoc? _doc;
   bool _busy = false;
 
@@ -125,6 +129,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       Navigator.pop(context);
     } else {
       await _load();
+      if (mounted) setState(kept);
     }
   }
 
@@ -134,23 +139,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return id != null && doc.phase(id) != null ? id : null;
   }
 
-  /// Where a setting from [level] comes from, in words.
-  String _levelName(ProgramDoc doc, SettingsLevel level) {
-    final r = copy.rules;
-    if (level.isDefaults) return r.levelDefaults;
-    if (level.phase != null) {
-      final name = doc.phase(level.phase!)?['name'] as String? ?? '';
-      return level.lift == null
-          ? r.levelPhaseEveryLift.replaceAll('{phase}', name)
-          : name;
-    }
-    return r.levelUsual;
-  }
-
-  /// What the page is about: the lift, or every lift.
-  String _title() => _level.lift == null
+  /// What the page is about: the lift, or for the defaults the tab's
+  /// ("Programme default", "Strength default").
+  String _title(ProgramDoc? doc) => _level.lift != null
+      ? exerciseName(_level.lift!)
+      : doc == null
       ? copy.rules.settingsDefaultsTitle
-      : exerciseName(_level.lift!);
+      : levelName(doc, _level);
 
   /// The versions of it, as its tabs show them: its usual settings, each
   /// phase's (the one running marked), and for a lift each workout's it is
@@ -185,10 +180,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => guardUnsaved(_page(context));
+
+  Widget _page(BuildContext context) {
     final doc = _doc;
     return Scaffold(
-      appBar: AppBar(title: PageTitle(_title()), actions: const [AiButton()]),
+      appBar: AppBar(
+        title: PageTitle(_title(doc)),
+        actions: const [AiButton()],
+      ),
       body: doc == null
           ? const Center(child: CircularProgressIndicator())
           : Column(
@@ -212,7 +212,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ],
                   ),
                 ),
-                SaveBar(onSave: _save, busy: _busy),
+                SaveBar(onSave: _save, busy: _busy, edited: edited),
               ],
             ),
     );
@@ -350,7 +350,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       label: _short[field] ?? label,
       value: show(set ? here : inherited),
       quiet: borrowed,
-      detail: borrowed ? _levelName(doc, from) : null,
+      detail: borrowed ? levelName(doc, from) : null,
       onTap: () => _edit(doc, field, label, inherited, from, show, controls),
     );
   }
@@ -387,14 +387,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: ListView(
                 shrinkWrap: true,
                 children: [
-                  FlatHeading(label),
+                  SheetTop(title: label),
                   if (own != null) ...controls(),
                   // Back to the level under, saying what that gives.
                   if (!_level.isDefaults && (wasSet || own == null))
                     FlatRow(
                       icon: AppIcons.refresh,
                       label: r.useLevel
-                          .replaceAll('{level}', _levelName(doc, from))
+                          .replaceAll('{level}', levelName(doc, from))
                           .replaceAll('{value}', show(inherited)),
                       onTap: () {
                         setState(() => doc.unset(_level, field));
@@ -633,7 +633,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              FlatHeading(copy.rules.lineTempo),
+              SheetTop(title: copy.rules.lineTempo),
               FlatSection(
                 child: TextField(
                   controller: field,

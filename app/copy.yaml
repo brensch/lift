@@ -1669,20 +1669,26 @@ rules:
   scheme_own: This lift's own layout
   scheme_edit: Edit the steps
   # The settings page, at any level. Placeholders.
-  settings_defaults_title: Every lift
+  settings_defaults_title: Programme default
   short_linear: "Linear +{step}"
   short_double: "Double +{step}"
   short_percent_of_max: "{pct} of max"
   short_fixed: "Fixed {weight}"
   short_cycle: "Cycle, {n} steps"
   short_estimated_max: From max
-  # Where a setting not set here comes from: {level} is "every lift", "its usual", or a phase's name.
+  # Where a setting not set here comes from: {level} is a level's name, like "Squat default".
   use_level: "Make it the same as {level} ({value})"
   settings_line: "{sets}×{reps} · {rest} rest"
-  level_defaults: every lift
-  level_usual: usual
-  level_phase_every_lift: "{phase}, every lift"
-  version_usual: Usual
+  # A level of settings by name, the same everywhere.
+  level_defaults: Programme default
+  # {lift} like "Squat".
+  level_lift: "{lift} default"
+  # {phase} like "Strength".
+  level_phase: "{phase} default"
+  level_phase_lift: "{lift} in {phase}"
+  # {workout} like "StrongLifts B".
+  level_workout: "{lift} in {workout}"
+  version_usual: Default
   config_title: Configuration
   more_heading: More
   head_lift: Lift
@@ -1797,20 +1803,29 @@ phases:
   remove: Remove this phase
 
 
+
+# Back from an editor with changes not saved. Placeholders.
+unsaved:
+  title: Leave without saving?
+  body: Your changes here will be lost.
+  stay: Keep editing
+  leave: Leave
 # Programme → Workouts: the programme compiled, each workout as it will run.
 # Placeholders.
 workouts:
   row: Workouts
   row_sub: Each workout as it runs now, and where every number comes from
   title: Workouts
-  sets: "{n} sets"
-  reps: "{n} reps"
-  rest: "{rest} rest"
-  warmups_on: Warmups
-  warmups_off: No warmups
   not_in_rotation: not in rotation
   minutes: "About {n} min"
-  this_workout: this workout
+  # A value's sheet: where it comes from ({source} like "Strength
+  # default"), and the way there.
+  from: "From {source}"
+  change: Change it there
+  # A lift as a sentence; each {name} is its value.
+  prose: "{sets} sets of {reps}, {rest} rest between, {warmups}. Moves {progression}, {scheme}."
+  prose_warm: warmups first
+  prose_cold: no warmups
 # Settings → Program → Muscles: which muscles the programme counts, each
 # one's weekly target and recovery, and muscles of your own.
 # Placeholders.

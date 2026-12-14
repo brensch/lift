@@ -203,6 +203,7 @@ class _OtherAppImportScreenState extends State<OtherAppImportScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            const SheetTop(),
             if (e.exercise.isNotEmpty)
               FlatRow(
                 label: c.asLift.replaceAll('{lift}', exerciseName(e.exercise)),
@@ -406,6 +407,7 @@ class _LiftListState extends State<_LiftList> {
         height: MediaQuery.sizeOf(context).height * 0.8,
         child: Column(
           children: [
+            const SheetTop(),
             Padding(
               padding: const EdgeInsets.all(16),
               child: TextField(

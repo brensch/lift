@@ -10,6 +10,7 @@ import 'dart:convert';
 
 import '../gen/copy.dart';
 import '../gen/workout/v1/settings.pb.dart' show WeightUnit;
+import 'exercises.dart';
 import 'weight_units.dart';
 
 typedef Json = Map<String, dynamic>;
@@ -378,6 +379,29 @@ String _pct(num f) => '${(f * 100).round()}%';
 String _step(num lb, WeightUnit unit) => lb == 0
     ? copy.suggestions.ruleStepDefault
     : formatWeight(lb.toDouble(), unit, includeUnit: true);
+
+/// A level of settings by name, the same everywhere: "Programme
+/// default", "Squat default", "Strength default", "Squat in Strength",
+/// "Squat in StrongLifts B".
+String levelName(ProgramDoc doc, SettingsLevel level) {
+  final r = copy.rules;
+  final lift = level.lift == null ? '' : exerciseName(level.lift!);
+  if (level.workout case final id?) {
+    return r.levelWorkout
+        .replaceAll('{lift}', lift)
+        .replaceAll('{workout}', doc.workout(id)?['name'] as String? ?? '');
+  }
+  if (level.phase case final id?) {
+    final phase = doc.phase(id)?['name'] as String? ?? '';
+    return level.lift == null
+        ? r.levelPhase.replaceAll('{phase}', phase)
+        : r.levelPhaseLift
+              .replaceAll('{lift}', lift)
+              .replaceAll('{phase}', phase);
+  }
+  if (level.lift != null) return r.levelLift.replaceAll('{lift}', lift);
+  return r.levelDefaults;
+}
 
 /// A layout by its name in words: "Straight sets", "Top set, back-offs";
 /// [lift]'s own layout as that.

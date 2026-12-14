@@ -21,6 +21,7 @@ import '../services/error_modal_service.dart';
 import '../services/image_saver.dart';
 import '../services/workout_service.dart';
 import '../theme/app_icons.dart';
+import '../theme/app_theme.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
 import 'share_stickers.dart';
@@ -226,7 +227,6 @@ class _ShareScreenState extends State<ShareScreen> {
 
   Future<void> _options(StickerKind kind) => showModalBottomSheet<void>(
     context: context,
-    showDragHandle: true,
     isScrollControlled: true,
     builder: (_) => _Options(
       kind: kind,
@@ -605,6 +605,7 @@ class _OptionsState extends State<_Options> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
+            AppTheme.sheetHandle(context, inset: 20),
             Text(
               kind.label,
               style: TextStyle(

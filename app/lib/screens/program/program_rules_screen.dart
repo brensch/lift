@@ -26,7 +26,11 @@ class ProgramRulesScreen extends StatefulWidget {
   State<ProgramRulesScreen> createState() => _ProgramRulesScreenState();
 }
 
-class _ProgramRulesScreenState extends State<ProgramRulesScreen> {
+class _ProgramRulesScreenState extends State<ProgramRulesScreen>
+    with Unsaved<ProgramRulesScreen> {
+  @override
+  Object? get editing => _doc?.doc;
+
   ProgramDoc? _doc;
   bool _busy = false;
 
@@ -65,6 +69,7 @@ class _ProgramRulesScreenState extends State<ProgramRulesScreen> {
       Navigator.pop(context);
     } else {
       await _load();
+      if (mounted) setState(kept);
     }
   }
 
@@ -76,7 +81,9 @@ class _ProgramRulesScreenState extends State<ProgramRulesScreen> {
   );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => guardUnsaved(_page(context));
+
+  Widget _page(BuildContext context) {
     final r = copy.rules;
     return Scaffold(
       appBar: AppBar(title: PageTitle(r.homeRow), actions: const [AiButton()]),
@@ -136,7 +143,7 @@ class _ProgramRulesScreenState extends State<ProgramRulesScreen> {
                     ],
                   ),
                 ),
-                SaveBar(onSave: _save, busy: _busy),
+                SaveBar(onSave: _save, busy: _busy, edited: edited),
               ],
             ),
     );

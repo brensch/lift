@@ -141,7 +141,7 @@ class _SortLiftsScreenState extends State<SortLiftsScreen> {
         child: ListView(
           shrinkWrap: true,
           children: [
-            FlatHeading(lift.name),
+            SheetTop(title: lift.name),
             for (final m in maybe)
               FlatRow(
                 label: m.name,

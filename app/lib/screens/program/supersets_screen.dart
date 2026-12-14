@@ -20,7 +20,7 @@ Future<void> showSupersets(BuildContext context, String workoutId) async {
   final wp = context.read<WorkoutProvider>();
   final loaded = await documentForEditor(context);
   if (!context.mounted) return;
-  await Navigator.of(context, rootNavigator: true).push(
+  await Navigator.of(context).push(
     MaterialPageRoute<void>(
       settings: const RouteSettings(name: '/supersets'),
       builder: (_) => ChangeNotifierProvider.value(
@@ -44,7 +44,11 @@ class SupersetsScreen extends StatefulWidget {
   State<SupersetsScreen> createState() => _SupersetsScreenState();
 }
 
-class _SupersetsScreenState extends State<SupersetsScreen> {
+class _SupersetsScreenState extends State<SupersetsScreen>
+    with Unsaved<SupersetsScreen> {
+  @override
+  Object? get editing => _doc?.doc;
+
   ProgramDoc? _doc;
   Json? _workout;
   bool _busy = false;
@@ -93,11 +97,14 @@ class _SupersetsScreenState extends State<SupersetsScreen> {
       Navigator.pop(context);
     } else {
       await _load();
+      if (mounted) setState(kept);
     }
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => guardUnsaved(_page(context));
+
+  Widget _page(BuildContext context) {
     final r = copy.rules;
     final t = context.tokens;
     final w = _workout;
@@ -200,7 +207,7 @@ class _SupersetsScreenState extends State<SupersetsScreen> {
                     ],
                   ),
                 ),
-                SaveBar(onSave: _save, busy: _busy),
+                SaveBar(onSave: _save, busy: _busy, edited: edited),
               ],
             ),
     );

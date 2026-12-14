@@ -79,7 +79,7 @@ class _ProgramScreenState extends State<ProgramScreen> {
     final wp = context.read<WorkoutProvider>();
     final loaded = await documentForEditor(context);
     if (!mounted) return;
-    await Navigator.of(context, rootNavigator: true).push(
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) =>
             ChangeNotifierProvider.value(value: wp, child: page(loaded)),

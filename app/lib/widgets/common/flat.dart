@@ -7,6 +7,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/app_icons.dart';
+import '../../theme/app_theme.dart';
 import '../../theme/theme_spec.dart';
 
 /// A small mono heading: what the section below is.
@@ -539,5 +540,42 @@ class FlatMetricGrid extends StatelessWidget {
       );
     }
     return Column(children: rows);
+  }
+}
+
+/// The top of a sheet: the app's handle ([AppTheme.sheetHandle]), and
+/// under it [title] if there is one, plain, no band.
+class SheetTop extends StatelessWidget {
+  final String? title;
+
+  const SheetTop({super.key, this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppTheme.sheetHandle(context, gap: title == null ? 12 : 4),
+        if (title case final title?)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              FlatSection.margin,
+              8,
+              FlatSection.margin,
+              8,
+            ),
+            child: Text(
+              title,
+              style: TextStyle(
+                fontSize: t.size.bodyLg,
+                fontWeight: t.weight.heavy,
+                color: t.text,
+              ),
+            ),
+          ),
+      ],
+    );
   }
 }
