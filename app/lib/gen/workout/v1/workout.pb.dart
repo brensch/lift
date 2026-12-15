@@ -12893,10 +12893,12 @@ class AnswerChangeRequest extends $pb.GeneratedMessage {
   factory AnswerChangeRequest({
     $core.String? changeId,
     $core.bool? accept,
+    $core.Iterable<$core.String>? changeIds,
   }) {
     final result = create();
     if (changeId != null) result.changeId = changeId;
     if (accept != null) result.accept = accept;
+    if (changeIds != null) result.changeIds.addAll(changeIds);
     return result;
   }
 
@@ -12915,6 +12917,7 @@ class AnswerChangeRequest extends $pb.GeneratedMessage {
       createEmptyInstance: create)
     ..aOS(1, _omitFieldNames ? '' : 'changeId')
     ..aOB(2, _omitFieldNames ? '' : 'accept')
+    ..pPS(3, _omitFieldNames ? '' : 'changeIds')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -12953,6 +12956,11 @@ class AnswerChangeRequest extends $pb.GeneratedMessage {
   $core.bool hasAccept() => $_has(1);
   @$pb.TagNumber(2)
   void clearAccept() => $_clearField(2);
+
+  /// Several answered together, instead of change_id: all of them, or
+  /// (accepting, one that doesn't apply) none.
+  @$pb.TagNumber(3)
+  $pb.PbList<$core.String> get changeIds => $_getList(2);
 }
 
 class AnswerChangeResponse extends $pb.GeneratedMessage {

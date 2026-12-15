@@ -127,31 +127,44 @@ impl Event {
     /// with what a plan holds, and a pushed event is folded on the server and
     /// on every partner's phone, so the server takes no more than this.
     pub fn plans_are_sane(&self) -> bool {
-        let sane = |decisions: &[ExerciseDecision]| {
-            decisions.len() <= 100
-                && decisions
+        fact_is_sane(&self.fact)
+    }
+}
+
+/// [`Event::plans_are_sane`] for one fact, and for each an accepted
+/// change carries.
+fn fact_is_sane(fact: &Fact) -> bool {
+    let sane = |decisions: &[ExerciseDecision]| {
+        decisions.len() <= 100
+            && decisions
+                .iter()
+                .all(|d| d.sets <= 100 && d.weight.abs() <= 100_000.0)
+    };
+    match fact {
+        Fact::WorkoutStarted(started) => sane(&started.decisions),
+        Fact::ExercisesAdded(added) => sane(&added.decisions),
+        // Each set asked for past those there is made one at a time.
+        Fact::ExerciseAdjusted(adjusted) => adjusted.sets <= 100,
+        Fact::SetsPlanned(planned) => planned.sets.len() <= 1000,
+        Fact::ExercisesGrouped(grouped) => grouped.exercises.len() <= 100,
+        Fact::ExercisesUngrouped(ungrouped) => ungrouped.exercises.len() <= 100,
+        // A program is folded on every device: it must be one the core
+        // would set.
+        Fact::ProgramSet(set) => crate::program::check(&set.program).iter().all(|p| !p.error),
+        Fact::ChangeProposed(proposed) => proposed.is_sane(),
+        Fact::ChangeAnswered(answered) => {
+            answered.facts.len() <= MAX_ANSWER_FACTS
+                && answered
+                    .facts
                     .iter()
-                    .all(|d| d.sets <= 100 && d.weight.abs() <= 100_000.0)
-        };
-        match &self.fact {
-            Fact::WorkoutStarted(started) => sane(&started.decisions),
-            Fact::ExercisesAdded(added) => sane(&added.decisions),
-            // Each set asked for past those there is made one at a time.
-            Fact::ExerciseAdjusted(adjusted) => adjusted.sets <= 100,
-            Fact::SetsPlanned(planned) => planned.sets.len() <= 1000,
-            Fact::ExercisesGrouped(grouped) => grouped.exercises.len() <= 100,
-            Fact::ExercisesUngrouped(ungrouped) => ungrouped.exercises.len() <= 100,
-            // A program is folded on every device: it must be one the core
-            // would set.
-            Fact::ProgramSet(set) => crate::program::check(&set.program).iter().all(|p| !p.error),
-            Fact::ChangeProposed(proposed) => proposed.is_sane(),
-            Fact::ProgramEdited(edited) => match &edited.edit {
-                WorkoutsEdit::Add { workouts } => workouts.len() <= 100,
-                WorkoutsEdit::Reorder { workout_ids, .. } => workout_ids.len() <= 1000,
-                _ => true,
-            },
-            _ => true,
+                    .all(|f| ChangeAnswered::carries(f) && fact_is_sane(f))
         }
+        Fact::ProgramEdited(edited) => match &edited.edit {
+            WorkoutsEdit::Add { workouts } => workouts.len() <= 100,
+            WorkoutsEdit::Reorder { workout_ids, .. } => workout_ids.len() <= 1000,
+            _ => true,
+        },
+        _ => true,
     }
 }
 
@@ -944,6 +957,32 @@ pub struct ChangeAnswered {
     pub accepted: bool,
     #[serde(skip_serializing_if = "crate::is_default")]
     pub withdrawn: bool,
+    /// Accepted: what it does to the account, as decided when it was
+    /// accepted, folded with the answer or not at all. A change withdrawn
+    /// or answered on another device before this reached the account
+    /// folds as nothing, what it does included. Its changes to a workout
+    /// under way are not here: they are that workout's own events, after
+    /// this one.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub facts: Vec<Fact>,
+}
+
+/// The most facts an accepted change carries.
+pub const MAX_ANSWER_FACTS: usize = 64;
+
+impl ChangeAnswered {
+    /// Whether `fact` is one an accepted change carries: what changes the
+    /// account outside a workout under way.
+    pub fn carries(fact: &Fact) -> bool {
+        matches!(
+            fact,
+            Fact::ProgramSet(_)
+                | Fact::OverrideSet(_)
+                | Fact::BodyWeightMeasured(_)
+                | Fact::PhaseStarted(_)
+                | Fact::WorkoutDiscarded(_)
+        )
+    }
 }
 
 /// A change to the program someone else suggested (a person the account

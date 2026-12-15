@@ -62,6 +62,10 @@ pub struct Mcp {
     /// on clients nobody connected drops the oldest, so a flood would push
     /// out the ones people were about to allow.
     pub registrations: std::sync::Arc<crate::rate::Limiter>,
+    /// What one person's assistants may send another (changes and
+    /// suggestions), by sender and owner: the core caps what waits, this
+    /// how often, so a loop can't fill their list as fast as they clear it.
+    pub proposals: std::sync::Arc<crate::rate::Limiter>,
     /// Drafts checked by simulate_program, by id.
     pub drafts: std::sync::Arc<tools::Drafts>,
     /// Client ID metadata documents: fetched, checked and kept a while.
@@ -79,6 +83,10 @@ pub struct Mcp {
 /// Registrations from one address: a few at once, then one a minute.
 const REGISTRATIONS_BURST: u32 = 10;
 const REGISTRATION_REFILL: std::time::Duration = std::time::Duration::from_secs(60);
+/// Sends from one person to another: a burst, then one every few minutes
+/// (twenty an hour).
+pub const PROPOSALS_BURST: u32 = 20;
+const PROPOSAL_REFILL: std::time::Duration = std::time::Duration::from_secs(180);
 /// The redirect URIs a client registers, together.
 const MAX_REDIRECT_BYTES: usize = 2048;
 
@@ -105,6 +113,10 @@ impl Mcp {
             registrations: std::sync::Arc::new(crate::rate::Limiter::new(
                 REGISTRATIONS_BURST,
                 REGISTRATION_REFILL,
+            )),
+            proposals: std::sync::Arc::new(crate::rate::Limiter::new(
+                PROPOSALS_BURST,
+                PROPOSAL_REFILL,
             )),
             drafts: Default::default(),
             cimd: std::sync::Arc::new(cimd::Cimd::https()),

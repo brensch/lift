@@ -93,4 +93,7 @@ message SnapshotChange {
   bool accepted = 5;
   bool withdrawn = 6;
   int64 answered_at_ms = 7;
+  // The programme it was sent against, as a digest: another now means the
+  // programme changed since.
+  uint64 base = 8;
 }

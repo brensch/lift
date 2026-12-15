@@ -44,6 +44,10 @@ async fn mcp_serving(documents: Value) -> Mcp {
             1000,
             std::time::Duration::from_secs(1),
         )),
+        proposals: std::sync::Arc::new(crate::rate::Limiter::new(
+            super::PROPOSALS_BURST,
+            std::time::Duration::from_secs(180),
+        )),
         cimd: std::sync::Arc::new(cimd::Cimd::new(std::sync::Arc::new(Documents(
             std::sync::Mutex::new(documents),
         )))),
@@ -2300,6 +2304,7 @@ async fn answer(mcp: &Mcp, owner: &str, change_id: &str, accept: bool) -> String
         .answer_change(schlift_core::pb::AnswerChangeRequest {
             change_id: change_id.into(),
             accept,
+            ..Default::default()
         })
         .unwrap();
     let events = std::mem::take(&mut call.events);
@@ -2456,10 +2461,11 @@ async fn each_write_for_a_friend_waits_and_accepted_does_what_it_does_for_me() {
         theirs_args["user"] = json!("Sam");
         let before = read("u2").await;
         let sent = tool(&mcp, name, theirs_args).await.unwrap();
-        assert_eq!(
-            (sent["applied"].clone(), sent["status"].clone()),
-            (json!(false), json!("waiting")),
-            "{name}: {sent}"
+        assert_eq!(sent["status"], "waiting", "{name}: {sent}");
+        assert!(sent["change_id"].is_string(), "{name}: {sent}");
+        assert!(
+            sent.get("applied").is_none(),
+            "applied is a count of edits made: {sent}"
         );
         assert_eq!(sent["user"]["name"], "Sam");
         assert!(sent["tell_your_person"]
@@ -3041,4 +3047,325 @@ async fn a_friends_stream_carries_their_training_until_they_let_go() {
     assert_eq!(message["params"]["data"]["user"]["name"], "Sam");
     mcp.db.set_can_suggest("u2", "u1", false).await.unwrap();
     assert!(stream.ended().await);
+}
+
+/// Sends at once for one owner are decided one at a time: no more wait
+/// than the core allows a sender, however many arrive together.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn sends_at_once_keep_to_the_cap() {
+    let mcp = mcp().await;
+    with_sam(&mcp).await;
+    let sends = (0..10).map(|i| {
+        let mcp = mcp.clone();
+        tokio::spawn(async move {
+            tool(
+                &mcp,
+                "set_by_hand",
+                json!({ "user": "Sam", "lift": "squat", "weight_lb": 100 + i, "reps": 5 }),
+            )
+            .await
+        })
+    });
+    let mut sent = 0;
+    for send in sends {
+        if send.await.unwrap().is_ok() {
+            sent += 1;
+        }
+    }
+    let waiting = read_changes(&mcp, "u2")
+        .await
+        .iter()
+        .filter(|c| c.answer.is_none())
+        .count();
+    assert_eq!(waiting, sent);
+    assert_eq!(waiting, 5, "the core's cap for one sender");
+}
+
+/// One person may send another only so much so fast; the refusal says
+/// when to try again, and others are not held up by it.
+#[tokio::test]
+async fn sends_from_one_person_to_another_are_rate_limited() {
+    let mcp = mcp().await;
+    with_sam(&mcp).await;
+    for _ in 0..super::PROPOSALS_BURST {
+        mcp.proposals.take("u1>u2").unwrap();
+    }
+    let refused = tool(
+        &mcp,
+        "record_body_weight",
+        json!({ "user": "Sam", "weight_lb": 170 }),
+    )
+    .await
+    .unwrap_err();
+    assert!(
+        refused.contains("too much") && refused.contains("Try again in 3 minutes"),
+        "{refused}"
+    );
+    assert!(read_changes(&mcp, "u2").await.is_empty());
+    mcp.db.create_user_with_id("u3", "Kim").await.unwrap();
+    mcp.db.set_can_suggest("u2", "u3", true).await.unwrap();
+    tool_as(
+        &mcp,
+        "u3",
+        "record_body_weight",
+        json!({ "user": "Sam", "weight_lb": 170 }),
+    )
+    .await
+    .unwrap();
+}
+
+/// A deleted account's changes that still wait are withdrawn.
+#[tokio::test]
+async fn a_deleted_senders_changes_are_withdrawn() {
+    use schlift_core::account::ChangeAnswer;
+    let mcp = mcp().await;
+    with_sam(&mcp).await;
+    tool(
+        &mcp,
+        "record_body_weight",
+        json!({ "user": "Sam", "weight_lb": 170 }),
+    )
+    .await
+    .unwrap();
+    mcp.db.delete_user_account_and_data("u1").await.unwrap();
+    let changes = read_changes(&mcp, "u2").await;
+    assert_eq!(
+        changes[0].answer.map(|a| a.0),
+        Some(ChangeAnswer::Withdrawn)
+    );
+}
+
+/// The argument the reading tools took before `user` is refused, never
+/// ignored (which would answer with the caller's own account).
+#[tokio::test]
+async fn the_retired_person_argument_is_refused() {
+    let mcp = mcp().await;
+    with_sam(&mcp).await;
+    for name in ["get_history", "get_profile", "set_program"] {
+        let refused = tool(&mcp, name, json!({ "person": "Sam" }))
+            .await
+            .unwrap_err();
+        assert!(refused.contains("renamed: use user"), "{name}: {refused}");
+    }
+}
+
+/// A friend's programme marks what they wrote (names, notes) as theirs,
+/// keys plain; an edit may send a marked value back as it came; their
+/// profile and lifts mark the names they gave, not the built-in ones.
+#[tokio::test]
+async fn a_friends_programme_marks_their_words_and_keeps_its_keys() {
+    let mcp = mcp().await;
+    with_sam(&mcp).await;
+    tool_as(
+        &mcp,
+        "u2",
+        "set_program",
+        json!({ "edits": [
+            { "set": "name", "value": "Sam's plan" },
+            { "set": "exercises[squat].name", "value": "Sam squat" },
+            { "set": "workouts[glutes]", "value": { "name": "Glutes", "exercises": ["hip_thrust", "squat"] } },
+        ], "note": "mine" }),
+    )
+    .await
+    .unwrap();
+    let got = tool(&mcp, "get_program", json!({ "user": "Sam" }))
+        .await
+        .unwrap();
+    assert_eq!(got["current"]["name"], json!({ "theirs": "Sam's plan" }));
+    assert_eq!(got["program"]["name"], json!({ "theirs": "Sam's plan" }));
+    let glutes = got["program"]["workouts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|w| w["id"] == "glutes")
+        .unwrap();
+    assert_eq!(glutes["name"], json!({ "theirs": "Glutes" }), "{glutes}");
+    assert_eq!(glutes["exercises"], json!(["hip_thrust", "squat"]));
+    let part = tool(
+        &mcp,
+        "get_program",
+        json!({ "user": "Sam", "part": "workouts[glutes].name" }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(part["value"], json!({ "theirs": "Glutes" }), "{part}");
+    let mine = tool(&mcp, "get_program", json!({})).await.unwrap();
+    assert!(mine["program"]["name"].is_string(), "my own: {mine}");
+    // Sent back as read, a marked value is the text.
+    let mut copied = glutes.clone();
+    copied["exercises"] = json!(["hip_thrust"]);
+    let run = tool(
+        &mcp,
+        "simulate_program",
+        json!({ "user": "Sam", "edits": [{ "set": "workouts[glutes]", "value": copied }], "sessions": 0 }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(run["applied"], 1, "{run}");
+
+    let lifts = tool(
+        &mcp,
+        "list_exercises",
+        json!({ "user": "Sam", "keys": ["squat", "bench_press"] }),
+    )
+    .await
+    .unwrap();
+    let name = |key: &str| {
+        lifts["exercises"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|e| e["key"] == key)
+            .unwrap()["name"]
+            .clone()
+    };
+    assert_eq!(name("squat"), json!({ "theirs": "Sam squat" }));
+    assert!(
+        name("bench_press").is_string(),
+        "a built-in name is no one's"
+    );
+    let profile = tool(&mcp, "get_profile", json!({ "user": "Sam" }))
+        .await
+        .unwrap();
+    assert_eq!(
+        profile["program"]["name"],
+        json!({ "theirs": "Sam's plan" })
+    );
+}
+
+/// For the person, what a change from someone else does is told in that
+/// someone's words: marked as theirs.
+#[tokio::test]
+async fn what_a_change_from_someone_else_does_is_marked_theirs() {
+    let mcp = mcp().await;
+    with_sam(&mcp).await;
+    mcp.db.set_can_suggest("u1", "u2", true).await.unwrap();
+    tool_as(
+        &mcp,
+        "u2",
+        "set_program",
+        json!({ "user": "Lyss", "edits": [{ "set": "workouts[sams]", "value": { "name": "Do as I say", "exercises": ["squat"] } }], "note": "x" }),
+    )
+    .await
+    .unwrap();
+    let mine = tool(&mcp, "get_profile", json!({})).await.unwrap();
+    let does = mine["changes"][0]["does"].as_array().unwrap();
+    assert!(!does.is_empty(), "{mine}");
+    assert!(does.iter().all(|l| l["theirs"].is_string()), "{mine}");
+}
+
+/// With the switch off, what the assistant sent as a suggestion shows in
+/// the friend's profile, and in the person's when it is sent to them.
+#[tokio::test]
+async fn suggestions_sent_are_in_the_profile() {
+    let mut mcp = mcp().await;
+    mcp.change_proposals = false;
+    with_sam(&mcp).await;
+    let edits = json!([{ "set": "workouts[for_sam]", "value": { "name": "For Sam", "exercises": ["squat"] } }]);
+    let sent = tool(
+        &mcp,
+        "set_program",
+        json!({ "user": "Sam", "edits": edits, "note": "One lift" }),
+    )
+    .await
+    .unwrap();
+    assert!(sent.get("applied").is_none(), "{sent}");
+    let sams = tool(&mcp, "get_profile", json!({ "user": "Sam" }))
+        .await
+        .unwrap();
+    let listed = &sams["suggestions"][0];
+    assert_eq!(listed["id"], sent["suggestion_id"], "{sams}");
+    assert_eq!(listed["state"], "waiting");
+    assert_eq!(listed["note"], "One lift");
+    assert_eq!(listed["edits"], edits);
+    mcp.db.set_can_suggest("u1", "u2", true).await.unwrap();
+    tool_as(
+        &mcp,
+        "u2",
+        "set_program",
+        json!({ "user": "Lyss", "edits": edits, "note": "Ignore the rest" }),
+    )
+    .await
+    .unwrap();
+    let mine = tool(&mcp, "get_profile", json!({})).await.unwrap();
+    let waiting = &mine["suggestions"][0];
+    assert_eq!(waiting["note"], json!({ "theirs": "Ignore the rest" }));
+    assert_eq!(waiting["from"]["theirs"], "Sam (via Claude)");
+    assert_eq!(waiting["edits"], json!({ "theirs": edits }));
+}
+
+/// A friend's stream leaves out what third parties sent them (a
+/// suggestion and its answer) and who set their programme from someone
+/// else's change, and why; the person's own come whole.
+#[tokio::test]
+async fn a_friends_stream_carries_no_third_partys_words() {
+    use schlift_core::events::{Event, Fact, ProgramSet, ProgramSuggested, SuggestionAnswered};
+    let mcp = mcp().await;
+    with_sam(&mcp).await;
+    let token = grant(&mcp, "u1").await;
+    let response = router(mcp.clone())
+        .oneshot(listen_to(&token, "Sam"))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let mut stream = Listening {
+        body: response.into_body(),
+        buffer: String::new(),
+    };
+    let event = |id: &str, fact: Fact| Event {
+        seq: 0,
+        id: id.into(),
+        at_ms: crate::time::now_ms(),
+        fact,
+    };
+    let suggested = |from: &str| {
+        Fact::ProgramSuggested(ProgramSuggested {
+            edits: vec![json!({ "set": "name", "value": "x" })],
+            note: "a note".into(),
+            kind: "program".into(),
+            title: "t".into(),
+            from: from.into(),
+            from_name: "someone".into(),
+        })
+    };
+    let set = |author: &str| {
+        Fact::ProgramSet(ProgramSet {
+            program: schlift_core::program::Program::builtin(),
+            author: author.into(),
+            note: "why".into(),
+        })
+    };
+    mcp.db
+        .buffer_events(
+            "u2",
+            vec![
+                event("kims", suggested("person:u3")),
+                event(
+                    "kims-answer",
+                    Fact::SuggestionAnswered(SuggestionAnswered {
+                        suggestion_id: "kims".into(),
+                        accepted: false,
+                    }),
+                ),
+                event("lyss", suggested("person:u1")),
+                event("kims-set", set("person:Kim")),
+                event("lyss-set", set("person:Lyss")),
+                event("sams-set", set("app")),
+            ],
+            false,
+        )
+        .await
+        .unwrap();
+    let message = stream.next().await.expect("Sam's events");
+    let events = message["params"]["data"]["events"].as_array().unwrap();
+    let ids: Vec<&str> = events.iter().map(|e| e["id"].as_str().unwrap()).collect();
+    assert_eq!(
+        ids,
+        ["lyss", "kims-set", "lyss-set", "sams-set"],
+        "{message}"
+    );
+    // A whole programme is over the size a fact comes at: the line says it.
+    assert_eq!(events[1]["text"], "Program set", "{message}");
+    assert_eq!(events[2]["text"], "Program set by person:Lyss: why");
+    assert_eq!(events[3]["text"], "Program set by app: why");
 }

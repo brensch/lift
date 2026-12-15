@@ -649,6 +649,7 @@ async fn changes_sent_are_told_once_a_while_and_used_ones_quietly() {
     call.answer_change(AnswerChangeRequest {
         change_id: proposed[0].id.clone(),
         accept: true,
+        ..Default::default()
     })
     .unwrap();
     let events = std::mem::take(&mut call.events);

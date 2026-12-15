@@ -15,7 +15,8 @@
 //! `?user=` follows someone who lets the person in instead (checked as a
 //! tool's `user` is, again with each token check, and ended at once by
 //! `Change::AccessRemoved`); it carries their training, never the changes
-//! anyone else sent them.
+//! or suggestions anyone else sent them, nor who else set their programme
+//! or threw a workout away and why.
 //!
 //! What a stream costs is a broadcast receiver on the person's topic (the
 //! one their phones' Sync streams share), a task, a small channel and the
@@ -25,6 +26,7 @@
 //! oldest), the server `MAX_STREAMS`; each lasts at most `MAX_LIFE`, and no
 //! longer than its token, and the client reconnects with a fresh one.
 
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::convert::Infallible;
 use std::hash::{Hash, Hasher};
@@ -204,10 +206,21 @@ pub async fn open(mcp: &Mcp, user_id: String, owner: super::people::User, token:
     let left = Duration::from_secs(
         u64::try_from(expires_at - crate::time::now_unix()).unwrap_or_default(),
     );
+    // What a programme or a discarded workout says of its author when the
+    // person sent it: `person:<their name>` (the core's `author_from`).
+    let author = match mcp.db.get_user(&user_id).await {
+        Ok(user) => user.map(|u| format!("person:{}", u.name)),
+        Err(error) => {
+            tracing::error!(%error, "opening an assistant's live stream");
+            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+        }
+    }
+    .unwrap_or_default();
     let stream = Follow {
         db: mcp.db.clone(),
         token: token.to_string(),
         user_id,
+        author,
         owner,
         until: Instant::now() + left.min(MAX_LIFE),
         sent: Recent::default(),
@@ -234,6 +247,8 @@ struct Follow {
     token: String,
     /// The person the assistant is for: whose slot it holds.
     user_id: String,
+    /// The person as an author: `person:<name>`.
+    author: String,
     /// Whose account it follows: the person's, or someone who lets them in.
     owner: super::people::User,
     /// When it ends: `MAX_LIFE` after it opened, or its token's expiry.
@@ -302,36 +317,83 @@ impl Follow {
                 .unwrap_or(true)
     }
 
-    /// Whether a friend's stream may carry `event`: a change someone else
-    /// sent them, or its answer, is theirs and that someone's.
-    async fn for_this_stream(&self, event: &Event) -> bool {
+    /// `event` as this stream may carry it, if at all. A friend's carries
+    /// their training and their own words, and of what others sent them
+    /// only what the person sent: someone else's change, suggestion or
+    /// answer to one is left out, and a programme set or workout thrown
+    /// away from someone else's change comes without who or why.
+    async fn for_this_stream<'a>(&self, event: &'a Event) -> Option<Cow<'a, Event>> {
         if self.owner.me {
-            return true;
+            return Some(Cow::Borrowed(event));
         }
         let from = format!("person:{}", self.user_id);
-        match &event.fact {
+        let sent_by_them = match &event.fact {
             Fact::ChangeProposed(c) => c.from == from,
+            Fact::ProgramSuggested(s) => s.from == from,
             Fact::ChangeAnswered(a) => {
                 let id = a.change_id.clone();
-                self.db
-                    .read_account(&self.owner.id, move |account| {
-                        account
-                            .changes
-                            .iter()
-                            .any(|c| c.id == id && c.proposed.from == from)
-                    })
-                    .await
-                    .unwrap_or(false)
+                self.read_owner(move |account| {
+                    account
+                        .changes
+                        .iter()
+                        .any(|c| c.id == id && c.proposed.from == from)
+                })
+                .await
+            }
+            Fact::SuggestionAnswered(a) => {
+                let id = a.suggestion_id.clone();
+                self.read_owner(move |account| {
+                    account
+                        .suggestions
+                        .iter()
+                        .any(|s| s.id == id && s.suggested.from == from)
+                })
+                .await
+            }
+            Fact::ProgramSet(set) if self.someone_elses(&set.author) => {
+                let mut event = event.clone();
+                if let Fact::ProgramSet(set) = &mut event.fact {
+                    set.author.clear();
+                    set.note.clear();
+                }
+                return Some(Cow::Owned(event));
+            }
+            Fact::WorkoutDiscarded(discarded) if self.someone_elses(&discarded.author) => {
+                let mut event = event.clone();
+                if let Fact::WorkoutDiscarded(discarded) = &mut event.fact {
+                    discarded.author.clear();
+                }
+                return Some(Cow::Owned(event));
             }
             _ => true,
-        }
+        };
+        sent_by_them.then_some(Cow::Borrowed(event))
+    }
+
+    /// Whether an author is a third person: neither the owner (the app,
+    /// their own assistants) nor the person this stream is for.
+    fn someone_elses(&self, author: &str) -> bool {
+        author.starts_with("person:") && author != self.author
+    }
+
+    async fn read_owner(
+        &self,
+        read: impl FnOnce(&schlift_core::account::Account) -> bool + Send + 'static,
+    ) -> bool {
+        self.db
+            .read_account(&self.owner.id, read)
+            .await
+            .unwrap_or(false)
     }
 
     /// The events it hasn't sent, in notifications; whether it's still open.
     async fn send(&mut self, events: &[Event]) -> bool {
-        let mut new: Vec<&Event> = Vec::new();
+        let mut new: Vec<Cow<Event>> = Vec::new();
         for event in events {
-            if self.sent.add(&event.id) && self.for_this_stream(event).await {
+            if !self.sent.add(&event.id) {
+                continue;
+            }
+            if let Some(event) = self.for_this_stream(event).await {
                 new.push(event);
             }
         }
@@ -555,7 +617,16 @@ fn text(fact: &Fact) -> Option<String> {
             format!("Note: {text}")
         }
         Fact::HeartRateRecorded(_) => "The workout's heart rate recorded".into(),
-        Fact::ProgramSet(f) => format!("Program set by {}: {}", f.author, f.note),
+        Fact::ProgramSet(f) => {
+            let mut text = String::from("Program set");
+            if !f.author.is_empty() {
+                text += &format!(" by {}", f.author);
+            }
+            if !f.note.is_empty() {
+                text += &format!(": {}", f.note);
+            }
+            text
+        }
         Fact::ProgramEdited(_) => "The program's workouts edited in the app".into(),
         Fact::ProgramSuggested(f) => format!("Suggestion from {}: {}", f.from_name, f.title),
         Fact::SuggestionAnswered(f) => format!(

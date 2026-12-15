@@ -1618,6 +1618,9 @@ message GetChangesResponse {
 message AnswerChangeRequest {
   string change_id = 1;
   bool accept = 2;
+  // Several answered together, instead of change_id: all of them, or
+  // (accepting, one that doesn't apply) none.
+  repeated string change_ids = 3;
 }
 message AnswerChangeResponse {
   // Accepting it didn't apply: why, and nothing was recorded.

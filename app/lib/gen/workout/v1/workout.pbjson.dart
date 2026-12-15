@@ -3996,13 +3996,14 @@ const AnswerChangeRequest$json = {
   '2': [
     {'1': 'change_id', '3': 1, '4': 1, '5': 9, '10': 'changeId'},
     {'1': 'accept', '3': 2, '4': 1, '5': 8, '10': 'accept'},
+    {'1': 'change_ids', '3': 3, '4': 3, '5': 9, '10': 'changeIds'},
   ],
 };
 
 /// Descriptor for `AnswerChangeRequest`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List answerChangeRequestDescriptor = $convert.base64Decode(
     'ChNBbnN3ZXJDaGFuZ2VSZXF1ZXN0EhsKCWNoYW5nZV9pZBgBIAEoCVIIY2hhbmdlSWQSFgoGYW'
-    'NjZXB0GAIgASgIUgZhY2NlcHQ=');
+    'NjZXB0GAIgASgIUgZhY2NlcHQSHQoKY2hhbmdlX2lkcxgDIAMoCVIJY2hhbmdlSWRz');
 
 @$core.Deprecated('Use answerChangeResponseDescriptor instead')
 const AnswerChangeResponse$json = {

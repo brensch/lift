@@ -6,9 +6,9 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
 
 use crate::events::{
-    BodyMeasureAdded, BodyMeasureEdited, BodyMeasured, BodyWeightMeasured, ChangeProposed, Event,
-    Fact, HistoryImported, OverrideSet, PhaseStarted, ProgramEdited, ProgramSet, ProgramSuggested,
-    WorkoutStarted, WorkoutsEdit,
+    BodyMeasureAdded, BodyMeasureEdited, BodyMeasured, BodyWeightMeasured, ChangeAnswered,
+    ChangeProposed, Event, Fact, HistoryImported, OverrideSet, PhaseStarted, ProgramEdited,
+    ProgramSet, ProgramSuggested, WorkoutStarted, WorkoutsEdit,
 };
 use crate::history::WorkoutRecord;
 use crate::ids::Ids;
@@ -101,6 +101,21 @@ pub struct Change {
     pub proposed: ChangeProposed,
     /// How it was answered, and when; None while it waits.
     pub answer: Option<(ChangeAnswer, i64)>,
+    /// The programme it was sent against ([`program_digest`]): another
+    /// now means the programme changed since, in any way.
+    pub base: u64,
+}
+
+/// The answered changes an account keeps, the newest: the log has the rest.
+pub const MAX_ANSWERED_CHANGES: usize = 20;
+
+/// A programme as a number (FNV-1a of its JSON), the same on every device:
+/// two that differ in anything differ here but by chance.
+pub fn program_digest(program: &Program) -> u64 {
+    let json = serde_json::to_vec(program).expect("a program serialises");
+    json.iter().fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
+        (hash ^ u64::from(*byte)).wrapping_mul(0x0100_0000_01b3)
+    })
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -250,6 +265,7 @@ impl Account {
                     at_ms: at,
                     proposed: proposed.clone(),
                     answer: None,
+                    base: program_digest(&self.program),
                 });
             }
             Fact::ChangeAnswered(answered) => {
@@ -259,15 +275,48 @@ impl Account {
                     (false, true) => ChangeAnswer::Withdrawn,
                     (false, false) => ChangeAnswer::Declined,
                 };
-                let change = self
+                let index = self
                     .changes
-                    .iter_mut()
-                    .find(|c| c.id == answered.change_id)
+                    .iter()
+                    .position(|c| c.id == answered.change_id)
                     .ok_or_else(|| CoreError::NotFound("No such change".into()))?;
-                if change.answer.is_some() {
+                if self.changes[index].answer.is_some() {
                     return Err(invalid("that change is already answered"));
                 }
+                // What an accepted change does lands with the answer, or
+                // none of it does.
+                if !answered.facts.is_empty() {
+                    if answer != ChangeAnswer::Accepted {
+                        return Err(invalid("only an accepted change does anything"));
+                    }
+                    let mut after = self.clone();
+                    for (i, fact) in answered.facts.iter().enumerate() {
+                        if !ChangeAnswered::carries(fact) {
+                            return Err(invalid("an accepted change can't do that"));
+                        }
+                        after.apply(&Event {
+                            seq: event.seq,
+                            id: format!("{}.{i}", event.id),
+                            at_ms: at,
+                            fact: fact.clone(),
+                        })?;
+                    }
+                    *self = after;
+                }
+                let change = &mut self.changes[index];
                 change.answer = Some((answer, at));
+                // What it did is in the log: answered, it keeps who sent it
+                // and what it was called, not the programmes it held.
+                change.proposed.ops.clear();
+                let answered_count = self.changes.iter().filter(|c| c.answer.is_some()).count();
+                if answered_count > MAX_ANSWERED_CHANGES {
+                    let oldest = self
+                        .changes
+                        .iter()
+                        .position(|c| c.answer.is_some())
+                        .expect("one is answered");
+                    self.changes.remove(oldest);
+                }
             }
             Fact::OverrideSet(set) => self.set_override(set, at)?,
             Fact::PhaseStarted(started) => {

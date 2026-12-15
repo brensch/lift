@@ -5791,6 +5791,7 @@ mod changes {
             .answer_change(AnswerChangeRequest {
                 change_id: change_id.into(),
                 accept,
+                ..Default::default()
             })
             .unwrap()
     }
@@ -5852,9 +5853,17 @@ mod changes {
             .call()
             .record_program(program, "person:Sam", "From me")
             .unwrap();
-        let mut expected = kinds_since(&direct, logged_direct);
-        expected.push("ChangeAnswered".into());
-        assert_eq!(accepted, expected);
+        // One fact: the answer, carrying what doing it by hand records.
+        assert_eq!(accepted, ["ChangeAnswered"]);
+        let Fact::ChangeAnswered(answered) = &app.log.last().unwrap().fact else {
+            unreachable!()
+        };
+        let carried: Vec<String> = answered
+            .facts
+            .iter()
+            .map(|f| f.name().to_string())
+            .collect();
+        assert_eq!(carried, kinds_since(&direct, logged_direct));
         assert_eq!(app.account.overrides, direct.account.overrides);
         assert_eq!(app.account.body_weights, direct.account.body_weights);
         let set = app.account.programs.last().unwrap();
@@ -5872,7 +5881,8 @@ mod changes {
             .call()
             .answer_change(AnswerChangeRequest {
                 change_id: id,
-                accept: false
+                accept: false,
+                ..Default::default()
             })
             .is_err());
     }
@@ -5922,6 +5932,89 @@ mod changes {
         assert_eq!(app.view().get_changes().pending, 1, "still waiting");
     }
 
+    /// Accepted on a phone that hadn't heard the change was withdrawn: the
+    /// answer and everything it does fold as nothing.
+    #[test]
+    fn an_accept_after_a_withdrawal_does_nothing() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let id = from(&mut app, "Sam", vec![by_hand("squat", 225.0, 5)]).unwrap();
+        let mut phone = App {
+            account: app.account.clone(),
+            now_ms: app.now_ms,
+            log: app.log.clone(),
+        };
+        assert_eq!(answer(&mut phone, &id, true).problem, "");
+        assert!(!phone.account.overrides.is_empty());
+        app.call().withdraw_changes("person:Sam").unwrap();
+        let late = phone.log.last().unwrap().clone();
+        assert!(app.account.replay(&late).is_some(), "already answered");
+        assert!(app.account.overrides.is_empty(), "nothing it does lands");
+    }
+
+    /// Several answered together are all accepted, or (one not applying)
+    /// none of them is.
+    #[test]
+    fn changes_accepted_together_all_land_or_none_does() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let fits = from(&mut app, "Sam", vec![by_hand("squat", 225.0, 5)]).unwrap();
+        let workout = import_session(&mut app, "squat", 200.0, 5, &[5, 5, 5], NOW - 2 * DAY);
+        let gone = from(
+            &mut app,
+            "Sam",
+            vec![ChangeOp::Discard {
+                workout_id: workout.clone(),
+            }],
+        )
+        .unwrap();
+        app.call()
+            .discard_workout(DiscardWorkoutRequest {
+                workout_id: workout,
+            })
+            .unwrap();
+        let both = app
+            .call()
+            .answer_change(AnswerChangeRequest {
+                change_ids: vec![fits.clone(), gone],
+                accept: true,
+                ..Default::default()
+            })
+            .unwrap();
+        assert!(!both.problem.is_empty());
+        assert!(
+            app.account.overrides.is_empty(),
+            "the first didn't land either"
+        );
+        assert_eq!(app.view().get_changes().pending, 2);
+    }
+
+    /// A programme edited in the app since a new one was sent counts as
+    /// changed since, as one set does.
+    #[test]
+    fn a_programme_edited_since_is_moved() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let program = ProgramRef::new(renamed(&app, "Sam's"));
+        from(
+            &mut app,
+            "Sam",
+            vec![ChangeOp::SetProgram {
+                program,
+                note: String::new(),
+            }],
+        )
+        .unwrap();
+        assert!(!app.view().changes()[0].program_moved);
+        let template = app.account.program.workouts[0].id.clone();
+        app.call()
+            .delete_template(DeleteTemplateRequest {
+                template_id: template,
+            })
+            .unwrap();
+        assert!(app.view().changes()[0].program_moved);
+    }
+
     #[test]
     fn a_discard_accepted_says_who() {
         let mut app = App::new();
@@ -5943,7 +6036,10 @@ mod changes {
             .log
             .iter()
             .find_map(|e| match &e.fact {
-                Fact::WorkoutDiscarded(d) => Some(d.clone()),
+                Fact::ChangeAnswered(a) => a.facts.iter().find_map(|f| match f {
+                    Fact::WorkoutDiscarded(d) => Some(d.clone()),
+                    _ => None,
+                }),
                 _ => None,
             })
             .unwrap();

@@ -105,6 +105,12 @@ fn move_event(value: &mut Value) {
                 }
             }
         }
+        // What an accepted change carries is moved as the events it is.
+        "ChangeAnswered" => {
+            if let Some(Value::Array(facts)) = fact.get_mut("facts") {
+                facts.iter_mut().for_each(move_event);
+            }
+        }
         "ProgramSuggested" => {
             if let Some(Value::Array(edits)) = fact.get_mut("edits") {
                 edits.retain_mut(suggested_edit);

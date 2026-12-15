@@ -1,7 +1,7 @@
 use super::*;
 use rusqlite::OptionalExtension;
 use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex, Weak};
 
 use schlift_core::events::{Event, Fact};
 use schlift_core::session::SHOWN_FOR_MS;
@@ -45,6 +45,15 @@ struct JoinRequest {
     to: String,
     created_at_ms: i64,
 }
+
+/// A lock for each account someone else is sending a change to, or
+/// whose access to it is being taken away, held across deciding and
+/// placing: two sends can't both pass the core's caps, and a send decided
+/// before access goes is placed before the withdrawal that follows it
+/// (then withdrawn with the rest), or refused. Held weakly: an entry goes
+/// once no one holds or waits for its lock.
+#[derive(Default)]
+pub(super) struct OwnerLocks(Mutex<HashMap<String, Weak<tokio::sync::Mutex<()>>>>);
 
 impl JoinRequests {
     fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<String, JoinRequest>> {
@@ -471,11 +480,41 @@ impl ServerDb {
         Ok(())
     }
 
+    /// `owner`'s lock for changes others send them, held until the guard
+    /// drops ([`OwnerLocks`]).
+    pub async fn lock_owner(&self, owner: &str) -> tokio::sync::OwnedMutexGuard<()> {
+        let lock = {
+            let mut locks = self.owner_locks.0.lock().expect("owner locks");
+            match locks.get(owner).and_then(Weak::upgrade) {
+                Some(lock) => lock,
+                None => {
+                    locks.retain(|_, lock| lock.strong_count() > 0);
+                    let lock = Arc::new(tokio::sync::Mutex::new(()));
+                    locks.insert(owner.to_string(), Arc::downgrade(&lock));
+                    lock
+                }
+            }
+        };
+        lock.lock_owned().await
+    }
+
     /// `owner` no longer lets `editor` in: what `editor` sent them that
     /// still waits is withdrawn (decided in the core, recorded in the
     /// owner's account), and `editor`'s assistants' streams of the owner
-    /// end now.
-    async fn access_removed(&self, owner: &str, editor: &str) -> DbResult<()> {
+    /// end now, even if the withdrawal failed.
+    pub(super) async fn access_removed(&self, owner: &str, editor: &str) -> DbResult<()> {
+        let withdrawn = self.withdraw_sent(owner, editor).await;
+        self.notify(
+            Topic::User(owner.to_string()),
+            Change::AccessRemoved(editor.to_string()),
+        );
+        withdrawn
+    }
+
+    /// What `editor` sent `owner` that still waits, withdrawn, under the
+    /// owner's lock: a send placed after this was refused.
+    async fn withdraw_sent(&self, owner: &str, editor: &str) -> DbResult<()> {
+        let _held = self.lock_owner(owner).await;
         let mut account = self.read_account(owner, Clone::clone).await?;
         let mut call = schlift_core::api::Call::new(
             &mut account,
@@ -489,10 +528,6 @@ impl ServerDb {
             let events = std::mem::take(&mut call.events);
             self.push_events(owner, events).await?;
         }
-        self.notify(
-            Topic::User(owner.to_string()),
-            Change::AccessRemoved(editor.to_string()),
-        );
         Ok(())
     }
 

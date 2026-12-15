@@ -620,6 +620,14 @@ pub async fn tell_changes_used(
             a.changes
                 .iter()
                 .filter(|c| ids.contains(&c.id))
+                // Accepted as folded: an accept that came after the change
+                // was withdrawn folded as nothing, and used nothing.
+                .filter(|c| {
+                    matches!(
+                        c.answer,
+                        Some((schlift_core::account::ChangeAnswer::Accepted, _))
+                    )
+                })
                 .filter_map(|c| {
                     let from = c.proposed.from.strip_prefix("person:")?;
                     Some((c.id.clone(), from.to_string()))

@@ -28,6 +28,12 @@ impl Limiter {
 
     /// Spend one of `client`'s allowance: false when it has none left.
     pub fn allow(&self, client: &str) -> bool {
+        self.take(client).is_ok()
+    }
+
+    /// Spend one of `client`'s allowance; with none left, how long until
+    /// there is one.
+    pub fn take(&self, client: &str) -> Result<(), Duration> {
         let mut clients = self.clients.lock().unwrap_or_else(|e| e.into_inner());
         let refilled = |(left, at): (f64, Instant)| {
             (left + at.elapsed().as_secs_f64() / self.refill.as_secs_f64()).min(self.burst)
@@ -35,17 +41,17 @@ impl Limiter {
         if clients.len() >= MAX_CLIENTS && !clients.contains_key(client) {
             clients.retain(|_, entry| refilled(*entry) < self.burst);
             if clients.len() >= MAX_CLIENTS {
-                return false;
+                return Err(self.refill);
             }
         }
         let left = clients
             .get(client)
             .map_or(self.burst, |entry| refilled(*entry));
         if left < 1.0 {
-            return false;
+            return Err(self.refill.mul_f64(1.0 - left));
         }
         clients.insert(client.to_string(), (left - 1.0, Instant::now()));
-        true
+        Ok(())
     }
 }
 
@@ -71,6 +77,8 @@ mod tests {
         assert!((0..3).all(|_| limiter.allow("a")));
         assert!(!limiter.allow("a"), "past the burst");
         assert!(limiter.allow("b"), "others have their own");
+        let wait = limiter.take("a").unwrap_err();
+        assert!(wait > Duration::from_secs(3590) && wait <= Duration::from_secs(3600));
     }
 
     #[test]

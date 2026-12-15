@@ -227,6 +227,8 @@ impl ServerDb {
     /// hear the session without it, and its requests to join go.
     pub async fn delete_user_account_and_data(&self, user_id: &str) -> DbResult<()> {
         let session = self.get_user_session_pointer(user_id).await?;
+        // Those who let them in, read before the cascade takes the rows.
+        let owners = self.owners_for(user_id).await?;
         // On the one write connection: a push already under way lands
         // before it (and goes with it), one after finds no account.
         let mut tx = self.write_pool.begin().await?;
@@ -270,6 +272,13 @@ impl ServerDb {
             self.session_changed(&session);
         }
         self.notify(Topic::User(user_id.to_string()), Change::SignedOut);
+        // What they sent that still waits is withdrawn; a failure doesn't
+        // undo the deletion, which has happened.
+        for owner in owners {
+            if let Err(error) = self.access_removed(&owner, user_id).await {
+                tracing::warn!(%error, %owner, "withdrawing a deleted account's changes");
+            }
+        }
         Ok(())
     }
 

@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file workout/v1/snapshot.proto.
  */
 export const file_workout_v1_snapshot: GenFile = /*@__PURE__*/
-  fileDesc("Chl3b3Jrb3V0L3YxL3NuYXBzaG90LnByb3RvEgp3b3Jrb3V0LnYxIsIECg9BY2NvdW50U25hcHNob3QSDAoEZm9sZBgBIAEoCRILCgNzZXEYAiABKAMSEAoIcHJvZ3JhbXMYAyADKAkSKQoIc2V0dGluZ3MYBCADKAsyFy53b3Jrb3V0LnYxLlVzZXJTZXR0aW5nEjQKCHZlcnNpb25zGAUgAygLMiIud29ya291dC52MS5TbmFwc2hvdFByb2dyYW1WZXJzaW9uEg8KB3Byb2dyYW0YBiABKA0SPAoQc3RhcnRpbmdfd2VpZ2h0cxgHIAMoCzIiLndvcmtvdXQudjEuU25hcHNob3RTdGFydGluZ1dlaWdodBIvCglvdmVycmlkZXMYCCADKAsyHC53b3Jrb3V0LnYxLlNuYXBzaG90T3ZlcnJpZGUSLQoId29ya291dHMYCSADKAsyGy53b3Jrb3V0LnYxLlNuYXBzaG90V29ya291dBIzCgtzdWdnZXN0aW9ucxgKIAMoCzIeLndvcmtvdXQudjEuU25hcHNob3RTdWdnZXN0aW9uEhkKEWFjdGl2ZV93b3Jrb3V0X2lkGAsgASgJEhEKCW9uYm9hcmRlZBgMIAEoCBIaChJ3aXRob3V0X2hlYXJ0X3JhdGUYDSABKAgSMwoMYm9keV93ZWlnaHRzGA4gAygLMh0ud29ya291dC52MS5Cb2R5V2VpZ2h0UmVhZGluZxIpCghtZWFzdXJlcxgPIAMoCzIXLndvcmtvdXQudjEuQm9keU1lYXN1cmUSEwoLcGhhc2Vfc3RhcnQYECABKAkiYgoWU25hcHNob3RQcm9ncmFtVmVyc2lvbhIKCgJpZBgBIAEoCRINCgVhdF9tcxgCIAEoAxIOCgZhdXRob3IYAyABKAkSDAoEbm90ZRgEIAEoCRIPCgdwcm9ncmFtGAUgASgNIjYKFlNuYXBzaG90U3RhcnRpbmdXZWlnaHQSDAoEbGlmdBgBIAEoCRIOCgZ3ZWlnaHQYAiABKAIibQoQU25hcHNob3RPdmVycmlkZRIMCgRsaWZ0GAEgASgJEg0KBWF0X21zGAIgASgDEg4KBndlaWdodBgDIAEoAhIMCgRyZXBzGAQgASgFEhAKCGhhc19zZXRzGAUgASgIEgwKBHNldHMYBiABKAUinQIKD1NuYXBzaG90V29ya291dBIkCgd3b3Jrb3V0GAEgASgLMhMud29ya291dC52MS5Xb3Jrb3V0Ei4KDXByb3Bvc2VkX3NldHMYAiADKAsyFy53b3Jrb3V0LnYxLlByb3Bvc2VkU2V0EjAKDmNvbXBsZXRlZF9zZXRzGAMgAygLMhgud29ya291dC52MS5Db21wbGV0ZWRTZXQSLgoNZXhlcmNpc2VfbG9ncxgEIAMoCzIXLndvcmtvdXQudjEuRXhlcmNpc2VMb2cSCgoCa2cYBSABKAgSDwoHcHJvZ3JhbRgGIAEoDRI1CgpoZWFydF9yYXRlGAcgAygLMiEud29ya291dC52MS5Xb3Jrb3V0SGVhcnRSYXRlUG9pbnQifgoSU25hcHNob3RTdWdnZXN0aW9uEgoKAmlkGAEgASgJEg0KBWF0X21zGAIgASgDEhEKCXN1Z2dlc3RlZBgDIAEoCRIQCghhbnN3ZXJlZBgEIAEoCBIQCghhY2NlcHRlZBgFIAEoCBIWCg5hbnN3ZXJlZF9hdF9tcxgGIAEoA2IGcHJvdG8z", [file_workout_v1_settings, file_workout_v1_workout]);
+  fileDesc("Chl3b3Jrb3V0L3YxL3NuYXBzaG90LnByb3RvEgp3b3Jrb3V0LnYxIu8ECg9BY2NvdW50U25hcHNob3QSDAoEZm9sZBgBIAEoCRILCgNzZXEYAiABKAMSEAoIcHJvZ3JhbXMYAyADKAkSKQoIc2V0dGluZ3MYBCADKAsyFy53b3Jrb3V0LnYxLlVzZXJTZXR0aW5nEjQKCHZlcnNpb25zGAUgAygLMiIud29ya291dC52MS5TbmFwc2hvdFByb2dyYW1WZXJzaW9uEg8KB3Byb2dyYW0YBiABKA0SPAoQc3RhcnRpbmdfd2VpZ2h0cxgHIAMoCzIiLndvcmtvdXQudjEuU25hcHNob3RTdGFydGluZ1dlaWdodBIvCglvdmVycmlkZXMYCCADKAsyHC53b3Jrb3V0LnYxLlNuYXBzaG90T3ZlcnJpZGUSLQoId29ya291dHMYCSADKAsyGy53b3Jrb3V0LnYxLlNuYXBzaG90V29ya291dBIzCgtzdWdnZXN0aW9ucxgKIAMoCzIeLndvcmtvdXQudjEuU25hcHNob3RTdWdnZXN0aW9uEhkKEWFjdGl2ZV93b3Jrb3V0X2lkGAsgASgJEhEKCW9uYm9hcmRlZBgMIAEoCBIaChJ3aXRob3V0X2hlYXJ0X3JhdGUYDSABKAgSMwoMYm9keV93ZWlnaHRzGA4gAygLMh0ud29ya291dC52MS5Cb2R5V2VpZ2h0UmVhZGluZxIpCghtZWFzdXJlcxgPIAMoCzIXLndvcmtvdXQudjEuQm9keU1lYXN1cmUSEwoLcGhhc2Vfc3RhcnQYECABKAkSKwoHY2hhbmdlcxgRIAMoCzIaLndvcmtvdXQudjEuU25hcHNob3RDaGFuZ2UiYgoWU25hcHNob3RQcm9ncmFtVmVyc2lvbhIKCgJpZBgBIAEoCRINCgVhdF9tcxgCIAEoAxIOCgZhdXRob3IYAyABKAkSDAoEbm90ZRgEIAEoCRIPCgdwcm9ncmFtGAUgASgNIjYKFlNuYXBzaG90U3RhcnRpbmdXZWlnaHQSDAoEbGlmdBgBIAEoCRIOCgZ3ZWlnaHQYAiABKAIibQoQU25hcHNob3RPdmVycmlkZRIMCgRsaWZ0GAEgASgJEg0KBWF0X21zGAIgASgDEg4KBndlaWdodBgDIAEoAhIMCgRyZXBzGAQgASgFEhAKCGhhc19zZXRzGAUgASgIEgwKBHNldHMYBiABKAUinQIKD1NuYXBzaG90V29ya291dBIkCgd3b3Jrb3V0GAEgASgLMhMud29ya291dC52MS5Xb3Jrb3V0Ei4KDXByb3Bvc2VkX3NldHMYAiADKAsyFy53b3Jrb3V0LnYxLlByb3Bvc2VkU2V0EjAKDmNvbXBsZXRlZF9zZXRzGAMgAygLMhgud29ya291dC52MS5Db21wbGV0ZWRTZXQSLgoNZXhlcmNpc2VfbG9ncxgEIAMoCzIXLndvcmtvdXQudjEuRXhlcmNpc2VMb2cSCgoCa2cYBSABKAgSDwoHcHJvZ3JhbRgGIAEoDRI1CgpoZWFydF9yYXRlGAcgAygLMiEud29ya291dC52MS5Xb3Jrb3V0SGVhcnRSYXRlUG9pbnQifgoSU25hcHNob3RTdWdnZXN0aW9uEgoKAmlkGAEgASgJEg0KBWF0X21zGAIgASgDEhEKCXN1Z2dlc3RlZBgDIAEoCRIQCghhbnN3ZXJlZBgEIAEoCBIQCghhY2NlcHRlZBgFIAEoCBIWCg5hbnN3ZXJlZF9hdF9tcxgGIAEoAyKaAQoOU25hcHNob3RDaGFuZ2USCgoCaWQYASABKAkSDQoFYXRfbXMYAiABKAMSEAoIcHJvcG9zZWQYAyABKAkSEAoIYW5zd2VyZWQYBCABKAgSEAoIYWNjZXB0ZWQYBSABKAgSEQoJd2l0aGRyYXduGAYgASgIEhYKDmFuc3dlcmVkX2F0X21zGAcgASgDEgwKBGJhc2UYCCABKARiBnByb3RvMw", [file_workout_v1_settings, file_workout_v1_workout]);
 
 /**
  * @generated from message workout.v1.AccountSnapshot
@@ -114,6 +114,11 @@ export type AccountSnapshot = Message<"workout.v1.AccountSnapshot"> & {
    * @generated from field: string phase_start = 16;
    */
   phaseStart: string;
+
+  /**
+   * @generated from field: repeated workout.v1.SnapshotChange changes = 17;
+   */
+  changes: SnapshotChange[];
 };
 
 /**
@@ -314,4 +319,61 @@ export type SnapshotSuggestion = Message<"workout.v1.SnapshotSuggestion"> & {
  */
 export const SnapshotSuggestionSchema: GenMessage<SnapshotSuggestion> = /*@__PURE__*/
   messageDesc(file_workout_v1_snapshot, 5);
+
+/**
+ * @generated from message workout.v1.SnapshotChange
+ */
+export type SnapshotChange = Message<"workout.v1.SnapshotChange"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: int64 at_ms = 2;
+   */
+  atMs: bigint;
+
+  /**
+   * The ChangeProposed fact, as JSON.
+   *
+   * @generated from field: string proposed = 3;
+   */
+  proposed: string;
+
+  /**
+   * @generated from field: bool answered = 4;
+   */
+  answered: boolean;
+
+  /**
+   * @generated from field: bool accepted = 5;
+   */
+  accepted: boolean;
+
+  /**
+   * @generated from field: bool withdrawn = 6;
+   */
+  withdrawn: boolean;
+
+  /**
+   * @generated from field: int64 answered_at_ms = 7;
+   */
+  answeredAtMs: bigint;
+
+  /**
+   * The programme it was sent against, as a digest: another now means the
+   * programme changed since.
+   *
+   * @generated from field: uint64 base = 8;
+   */
+  base: bigint;
+};
+
+/**
+ * Describes the message workout.v1.SnapshotChange.
+ * Use `create(SnapshotChangeSchema)` to create a new message.
+ */
+export const SnapshotChangeSchema: GenMessage<SnapshotChange> = /*@__PURE__*/
+  messageDesc(file_workout_v1_snapshot, 6);
 
