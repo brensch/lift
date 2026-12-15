@@ -94,6 +94,79 @@ String _words(String key) {
 String _number(double v) =>
     v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(2);
 
+/// A suggestion's explanation as the diff a sent change carries: the same
+/// shape, drawn by [programDiffRows].
+ProgramDiff diffOf(ExplainSuggestionResponse shown) => ProgramDiff(
+  rotationBefore: shown.rotationBefore,
+  rotationAfter: shown.rotationAfter,
+  workouts: shown.workouts,
+  lifts: shown.lifts,
+  numbers: shown.numbers,
+);
+
+/// What a programme change does, as rows under headings: the week before
+/// and after, how each lift's progression moves, and the other numbers it
+/// changes. The suggestion page and a waiting change's card draw it.
+List<Widget> programDiffRows(
+  BuildContext context,
+  ProgramDiff diff,
+  WeightUnit unit,
+) {
+  final c = copy.suggestions;
+  final mono = context.tokens.mono(
+    TextStyle(fontSize: context.tokens.size.body),
+  );
+  final week = <Widget>[];
+  final before = diff.rotationBefore.join(' · ');
+  final after = diff.rotationAfter.join(' · ');
+  if (before != after) {
+    week.add(FlatRow(label: after, subtitle: before));
+  }
+  for (final w in diff.workouts) {
+    final line = switch (w.verb) {
+      ChangeVerb.CHANGE_VERB_ADD => c.workoutAdded,
+      ChangeVerb.CHANGE_VERB_REMOVE => c.workoutRemoved,
+      _ => c.workoutChanged,
+    };
+    week.add(
+      FlatRow(
+        label: line.replaceAll('{name}', w.name),
+        subtitle: w.exercises.isEmpty ? null : w.exercises.join(', '),
+      ),
+    );
+  }
+  return [
+    if (week.isNotEmpty) ...[FlatHeading(c.weekHeading), ...week],
+    if (diff.lifts.isNotEmpty) ...[
+      FlatHeading(c.liftsHeading),
+      for (final l in diff.lifts)
+        FlatRow(
+          label: l.name,
+          subtitle: [
+            ruleText(l.after, unit),
+            if (l.hasBefore())
+              c.ruleWas.replaceAll('{rule}', ruleText(l.before, unit))
+            else
+              c.ruleNewLift,
+          ].join('\n'),
+        ),
+    ],
+    if (diff.numbers.isNotEmpty) ...[
+      FlatHeading(c.alsoHeading),
+      for (final n in diff.numbers)
+        FlatRow(
+          label: _words(n.path),
+          trailing: Text(
+            c.numberLine
+                .replaceAll('{before}', _number(n.before))
+                .replaceAll('{after}', _number(n.after)),
+            style: mono,
+          ),
+        ),
+    ],
+  ];
+}
+
 class SuggestionScreen extends StatefulWidget {
   final Suggestion suggestion;
 
@@ -158,29 +231,6 @@ class _SuggestionScreenState extends State<SuggestionScreen> {
     final fits = s.problem.isEmpty;
     final shown = _shown;
     final muted = TextStyle(fontSize: t.size.body, color: t.muted);
-    final mono = t.mono(TextStyle(fontSize: t.size.body));
-
-    final week = <Widget>[];
-    if (shown != null) {
-      final before = shown.rotationBefore.join(' · ');
-      final after = shown.rotationAfter.join(' · ');
-      if (before != after) {
-        week.add(FlatRow(label: after, subtitle: before));
-      }
-      for (final w in shown.workouts) {
-        final line = switch (w.verb) {
-          ChangeVerb.CHANGE_VERB_ADD => c.workoutAdded,
-          ChangeVerb.CHANGE_VERB_REMOVE => c.workoutRemoved,
-          _ => c.workoutChanged,
-        };
-        week.add(
-          FlatRow(
-            label: line.replaceAll('{name}', w.name),
-            subtitle: w.exercises.isEmpty ? null : w.exercises.join(', '),
-          ),
-        );
-      }
-    }
 
     return Scaffold(
       appBar: AppBar(title: PageTitle(c.heading)),
@@ -212,34 +262,7 @@ class _SuggestionScreenState extends State<SuggestionScreen> {
               padding: EdgeInsets.all(24),
               child: Center(child: CircularProgressIndicator()),
             ),
-          if (week.isNotEmpty) ...[FlatHeading(c.weekHeading), ...week],
-          if (shown != null && shown.lifts.isNotEmpty) ...[
-            FlatHeading(c.liftsHeading),
-            for (final l in shown.lifts)
-              FlatRow(
-                label: l.name,
-                subtitle: [
-                  ruleText(l.after, unit),
-                  if (l.hasBefore())
-                    c.ruleWas.replaceAll('{rule}', ruleText(l.before, unit))
-                  else
-                    c.ruleNewLift,
-                ].join('\n'),
-              ),
-          ],
-          if (shown != null && shown.numbers.isNotEmpty) ...[
-            FlatHeading(c.alsoHeading),
-            for (final n in shown.numbers)
-              FlatRow(
-                label: _words(n.path),
-                trailing: Text(
-                  c.numberLine
-                      .replaceAll('{before}', _number(n.before))
-                      .replaceAll('{after}', _number(n.after)),
-                  style: mono,
-                ),
-              ),
-          ],
+          if (shown != null) ...programDiffRows(context, diffOf(shown), unit),
           if (waiting && !fits)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),

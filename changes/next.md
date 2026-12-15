@@ -2,3 +2,4 @@
 - The body on Home draws its outline at once and sharp at any size, rather than a picture that came in a moment late and blurred.
 - Weights on Home's next workout no longer run into their "lb" the first time the app opens.
 - An AI assistant a friend uses can now send you changes to your programme, weights and workouts when you let that friend in, and nothing changes until you say yes.
+- Changes a friend or their AI sends you wait on Home and the Programme screen, one card per person to use or turn down, and a change to the workout you're doing shows on the lift it changes.

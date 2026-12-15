@@ -1588,9 +1588,42 @@ suggestions:
   accepted: Using it
   declined: Declined
   # Multiplayer → a friend.
-  can_suggest: Can suggest workouts
-  can_suggest_body: They see your training and can send you workouts or changes. Nothing changes until you say yes.
+  # Placeholder.
+  can_suggest: Can send me changes
+  # Placeholder.
+  can_suggest_body: They and their AI can see your training (body weight included) and send you changes to your programme, weights and today's workout. Nothing changes until you say yes.
   suggest_workout: Suggest a workout
+
+# Changes a friend (or their AI) sent, waiting for a yes: one card per
+# sender on Home and the Program screen, and a slim card on the lift a
+# change to the workout under way changes. Placeholders.
+changes:
+  program_heading: Waiting changes
+  # Who sent them. {name}: the person; {via}: the AI they used.
+  from_via: "{name} (via {via})"
+  # The card's line: who, then what. {more} is more_line when there are
+  # more than one.
+  card_title: "{from}: {title}"
+  more_line: " + {n} more"
+  # A change with no title of its own.
+  untitled: a change
+  expand: Show what changes
+  collapse: Hide
+  program_moved: Your programme has changed since this was sent. Using it replaces those changes.
+  accept_one: Use this
+  accept_all: Use these
+  decline: No thanks
+  # A change that no longer applies: why, and only Dismiss.
+  no_longer_applies: "No longer applies: {problem}"
+  dismiss: Dismiss
+  # A change that throws a workout away. {date}: the day it was.
+  discard: "Throw away {name} from {date}"
+  # Mid-workout, on the lift it changes. {name}: who, e.g. "Brend's
+  # Claude"; {what}: the numbers, from the core.
+  sender_via: "{name}'s {via}"
+  workout_line: "{name}: {what}"
+  use_it: Use it
+  not_now: "No"
 
 # Connecting an AI over MCP: the menu's page (the steps are setup's, under
 # onboarding.bot), and the line at the top of the screens that edit the

@@ -6018,6 +6018,51 @@ mod changes {
         assert_eq!(app.call().withdraw_changes("person:Sam").unwrap(), 0);
     }
 
+    /// A weight change to a lift part done says what it is now and from
+    /// which set, and names the lift it changes (where the app shows it).
+    #[test]
+    fn a_weight_change_mid_lift_says_from_which_set() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        import_session(&mut app, "squat", 200.0, 5, &[5, 5, 5], NOW - 86_400_000);
+        let started = start(&mut app, &["squat"]);
+        let sets = working(&started.proposed_sets, "squat");
+        assert!(sets.len() >= 3, "{sets:?}");
+        let now = sets[0].target_weight;
+        for set in &sets[..2] {
+            app.call()
+                .append_workout_mutations(AppendWorkoutMutationsRequest {
+                    mutations: vec![mutation(Mutation::CompleteSet(CompleteSetRequest {
+                        workout_id: started.id.clone(),
+                        proposed_set_id: set.id.clone(),
+                        actual_reps: 5,
+                        actual_weight: set.target_weight,
+                        completed_at_ms: NOW,
+                    }))],
+                })
+                .unwrap();
+        }
+        let heavier = ChangeOp::Workout {
+            workout_id: started.id.clone(),
+            mutations: vec![mutation(Mutation::AdjustExerciseWeight(
+                AdjustExerciseWeightRequest {
+                    workout_id: started.id.clone(),
+                    exercise: "squat".into(),
+                    working_weight: now + 20.0,
+                    target_reps: 5,
+                    sets: 0,
+                },
+            ))],
+        };
+        from(&mut app, "Sam", vec![heavier]).unwrap();
+        let step = &app.view().changes()[0].steps[0];
+        assert_eq!(step.exercises, ["squat"]);
+        assert_eq!(
+            step.lines,
+            [format!("Squat: {} → {} lb × 5 from set 3", now, now + 20.0)]
+        );
+    }
+
     /// A change to the workout under way lapses when it ends: shown with
     /// why, and it can't be accepted, only dismissed.
     #[test]
@@ -6041,6 +6086,7 @@ mod changes {
         let shown = &app.view().changes()[0];
         assert_eq!((shown.problem.as_str(), shown.lapsed), ("", false));
         assert_eq!(shown.steps[0].lines, ["Squat: 225 lb × 5 from here"]);
+        assert_eq!(shown.steps[0].exercises, ["squat"]);
         app.call()
             .end_workout(EndWorkoutRequest {
                 workout_id: started.id.clone(),

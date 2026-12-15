@@ -1579,6 +1579,9 @@ message ChangeStep {
   // A start_phase: the phase (empty with deload), or a deload now.
   string phase_id = 14;
   bool deload = 15;
+  // A workout: the lifts it changes (keys), in order; the app shows it on
+  // the first one's section.
+  repeated string exercises = 16;
 }
 
 message Change {

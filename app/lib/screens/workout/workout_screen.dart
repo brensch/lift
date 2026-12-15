@@ -14,7 +14,11 @@ import '../../widgets/dialogs/weight_adjust_sheet.dart';
 import '../../widgets/exercise_picker.dart';
 import '../../widgets/notifications_off_notice.dart';
 import '../../widgets/workout_bar/workout_focus.dart';
+import '../../gen/workout/v1/group.pb.dart' show TrainingPartner;
+import '../../providers/multiplayer_provider.dart';
+import '../../widgets/waiting_changes.dart' show senderUser;
 import 'exercise_section.dart';
+import 'workout_change_card.dart';
 import 'section_workout.dart';
 import 'workout_note.dart';
 import 'workout_panels.dart';
@@ -173,6 +177,31 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         ).firstMatch(wp.workout!.name)?.group(1)?.trim() ??
         wp.workout!.name;
 
+    // A friend's change to this workout, offered on the lift it changes
+    // (atop the list when that lift isn't in it): one at a time, the
+    // newest, and never over a set's how-did-it-go question.
+    final change = wp.askingSetId.isEmpty ? wp.workoutChange : null;
+    final partners = change == null
+        ? const <TrainingPartner>[]
+        : context.select<MultiplayerProvider, List<TrainingPartner>>(
+            (m) => m.trainingPartners,
+          );
+    final changeLift = change?.steps.expand((s) => s.exercises).firstOrNull;
+    final changeSection = changeLift == null
+        ? null
+        : sections
+              .where((s) => s.any((b) => b.exercise == changeLift))
+              .firstOrNull;
+    Widget? changeCard(List<ExerciseBlock>? section) =>
+        change == null || section != changeSection
+        ? null
+        : WorkoutChangeCard(
+            key: ValueKey('change-${change.id}'),
+            change: change,
+            user: senderUser(partners, change.from),
+            onAnswer: wp.answerChanges,
+          );
+
     final sectionWorkout = SectionWorkout.mine(wp);
     final divider = Divider(
       height: 1,
@@ -200,6 +229,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
             physics: const ClampingScrollPhysics(),
             padding: EdgeInsets.zero,
             children: [
+              ?changeCard(null),
               // With nothing in hand (every set done) the line has no
               // exercise to sit with: it heads the list.
               if (focusedBlock == null)
@@ -210,6 +240,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               // Done exercises stay pinned at the top; the rest drag
               // into any order by their grip.
               for (final section in completedSections) ...[
+                ?changeCard(section),
                 ExerciseSection(
                   key: ValueKey('section-${idOf(section)}'),
                   blocks: section,
@@ -262,6 +293,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                     key: ValueKey('reorder-${idOf(section)}'),
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      ?changeCard(section),
                       ExerciseSection(
                         key: _sectionKey(section),
                         blocks: section,

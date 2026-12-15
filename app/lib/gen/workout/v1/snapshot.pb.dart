@@ -38,6 +38,7 @@ class AccountSnapshot extends $pb.GeneratedMessage {
     $core.Iterable<$1.BodyWeightReading>? bodyWeights,
     $core.Iterable<$1.BodyMeasure>? measures,
     $core.String? phaseStart,
+    $core.Iterable<SnapshotChange>? changes,
   }) {
     final result = create();
     if (fold != null) result.fold = fold;
@@ -56,6 +57,7 @@ class AccountSnapshot extends $pb.GeneratedMessage {
     if (bodyWeights != null) result.bodyWeights.addAll(bodyWeights);
     if (measures != null) result.measures.addAll(measures);
     if (phaseStart != null) result.phaseStart = phaseStart;
+    if (changes != null) result.changes.addAll(changes);
     return result;
   }
 
@@ -96,6 +98,8 @@ class AccountSnapshot extends $pb.GeneratedMessage {
     ..pPM<$1.BodyMeasure>(15, _omitFieldNames ? '' : 'measures',
         subBuilder: $1.BodyMeasure.create)
     ..aOS(16, _omitFieldNames ? '' : 'phaseStart')
+    ..pPM<SnapshotChange>(17, _omitFieldNames ? '' : 'changes',
+        subBuilder: SnapshotChange.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -214,6 +218,9 @@ class AccountSnapshot extends $pb.GeneratedMessage {
   $core.bool hasPhaseStart() => $_has(15);
   @$pb.TagNumber(16)
   void clearPhaseStart() => $_clearField(16);
+
+  @$pb.TagNumber(17)
+  $pb.PbList<SnapshotChange> get changes => $_getList(16);
 }
 
 class SnapshotProgramVersion extends $pb.GeneratedMessage {
@@ -722,6 +729,133 @@ class SnapshotSuggestion extends $pb.GeneratedMessage {
   $core.bool hasAnsweredAtMs() => $_has(5);
   @$pb.TagNumber(6)
   void clearAnsweredAtMs() => $_clearField(6);
+}
+
+class SnapshotChange extends $pb.GeneratedMessage {
+  factory SnapshotChange({
+    $core.String? id,
+    $fixnum.Int64? atMs,
+    $core.String? proposed,
+    $core.bool? answered,
+    $core.bool? accepted,
+    $core.bool? withdrawn,
+    $fixnum.Int64? answeredAtMs,
+  }) {
+    final result = create();
+    if (id != null) result.id = id;
+    if (atMs != null) result.atMs = atMs;
+    if (proposed != null) result.proposed = proposed;
+    if (answered != null) result.answered = answered;
+    if (accepted != null) result.accepted = accepted;
+    if (withdrawn != null) result.withdrawn = withdrawn;
+    if (answeredAtMs != null) result.answeredAtMs = answeredAtMs;
+    return result;
+  }
+
+  SnapshotChange._();
+
+  factory SnapshotChange.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory SnapshotChange.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SnapshotChange',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..aInt64(2, _omitFieldNames ? '' : 'atMs')
+    ..aOS(3, _omitFieldNames ? '' : 'proposed')
+    ..aOB(4, _omitFieldNames ? '' : 'answered')
+    ..aOB(5, _omitFieldNames ? '' : 'accepted')
+    ..aOB(6, _omitFieldNames ? '' : 'withdrawn')
+    ..aInt64(7, _omitFieldNames ? '' : 'answeredAtMs')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SnapshotChange clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SnapshotChange copyWith(void Function(SnapshotChange) updates) =>
+      super.copyWith((message) => updates(message as SnapshotChange))
+          as SnapshotChange;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static SnapshotChange create() => SnapshotChange._();
+  @$core.override
+  SnapshotChange createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static SnapshotChange getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SnapshotChange>(create);
+  static SnapshotChange? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get atMs => $_getI64(1);
+  @$pb.TagNumber(2)
+  set atMs($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasAtMs() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearAtMs() => $_clearField(2);
+
+  /// The ChangeProposed fact, as JSON.
+  @$pb.TagNumber(3)
+  $core.String get proposed => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set proposed($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasProposed() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearProposed() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.bool get answered => $_getBF(3);
+  @$pb.TagNumber(4)
+  set answered($core.bool value) => $_setBool(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasAnswered() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearAnswered() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.bool get accepted => $_getBF(4);
+  @$pb.TagNumber(5)
+  set accepted($core.bool value) => $_setBool(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasAccepted() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearAccepted() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.bool get withdrawn => $_getBF(5);
+  @$pb.TagNumber(6)
+  set withdrawn($core.bool value) => $_setBool(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasWithdrawn() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearWithdrawn() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $fixnum.Int64 get answeredAtMs => $_getI64(6);
+  @$pb.TagNumber(7)
+  set answeredAtMs($fixnum.Int64 value) => $_setInt64(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasAnsweredAtMs() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearAnsweredAtMs() => $_clearField(7);
 }
 
 const $core.bool _omitFieldNames =

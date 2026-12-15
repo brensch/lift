@@ -28,6 +28,7 @@ void main() {
       joinInvite: (_) async {},
       open: (_) {},
       openSuggestion: (_) async {},
+      openChanges: (_) async {},
     );
     final payload = PushPayload.parse(
       '{"v":1,"open":"/lifts","prompt":{"title":"t","actions":['
@@ -50,5 +51,21 @@ void main() {
     )!;
     expect(payload.suggestionId, 's1');
     expect(PushPayload.parse('{"v":1}')!.suggestionId, isEmpty);
+  });
+
+  test('changes sent open Home; one used opens nothing', () {
+    final sent = PushPayload.parse(
+      '{"v":1,"kind":"change_sent","group":"changes-u2","change_id":"c1",'
+      '"from_id":"u2"}',
+    )!;
+    expect(sent.changesSent, isTrue);
+    expect(sent.changeId, 'c1');
+    final used = PushPayload.parse(
+      '{"v":1,"kind":"change_used","group":"change-used-u1","change_id":"c1",'
+      '"owner_id":"u1"}',
+    )!;
+    expect(used.changesSent, isFalse);
+    expect(used.open, isNull);
+    expect(used.suggestionId, isEmpty);
   });
 }

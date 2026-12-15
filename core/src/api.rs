@@ -2779,6 +2779,7 @@ impl<'a> View<'a> {
                     workout_id: workout_id.clone(),
                     workout_name: record.map(|r| r.workout.name.clone()).unwrap_or_default(),
                     workout_started_at_ms: record.map_or(0, |r| r.workout.started_at_ms),
+                    exercises: mutation_lifts(mutations, record),
                     ..Default::default()
                 }
             }
@@ -3235,14 +3236,28 @@ fn mutation_line(
         M::AddExercises(r) => format!("Add {}", names(&r.exercises)),
         M::RemoveExercise(r) => format!("Remove {}", lift(&r.exercise)),
         M::AdjustExerciseWeight(r) => {
-            let mut parts = vec![weight(r.working_weight)];
+            // From the lift's next working set still to do, against its
+            // weight now: "Squat: 205 → 225 lb × 5 from set 3".
+            let next = record.and_then(|w| next_working_set(w, &r.exercise));
+            let mut parts = vec![match next {
+                Some((_, now)) if now > 0.0 && now != r.working_weight => {
+                    let now = weight(now);
+                    let now = now.split(' ').next().unwrap_or(&now).to_string();
+                    format!("{now} → {}", weight(r.working_weight))
+                }
+                _ => weight(r.working_weight),
+            }];
             if r.target_reps > 0 {
                 parts[0] = format!("{} × {}", parts[0], r.target_reps);
             }
             if r.sets > 0 {
                 parts.push(format!("{} sets", r.sets));
             }
-            format!("{}: {} from here", lift(&r.exercise), parts.join(", "))
+            let from = match next {
+                Some((n, _)) if n > 0 => format!("from set {}", n + 1),
+                _ => "from here".to_string(),
+            };
+            format!("{}: {} {from}", lift(&r.exercise), parts.join(", "))
         }
         M::ReorderExercises(r) => format!("Order: {}", names(&r.exercises)),
         M::PlanSets(r) => r
@@ -3318,6 +3333,66 @@ fn mutation_line(
         // Not sent by another person (`sendable`).
         _ => String::new(),
     }
+}
+
+/// [exercise]'s next working set still to do in [record]: its place among
+/// the lift's working sets (from 0) and its weight now.
+fn next_working_set(record: &WorkoutRecord, exercise: &str) -> Option<(usize, f32)> {
+    let done = |id: &str| {
+        record
+            .completed_sets
+            .iter()
+            .any(|c| c.proposed_set_id == id && c.ended_at_ms != 0)
+    };
+    record
+        .proposed_sets
+        .iter()
+        .filter(|s| s.exercise == exercise && !s.warmup && !s.calibration && !s.cancelled)
+        .enumerate()
+        .find(|(_, s)| !done(&s.id))
+        .map(|(n, s)| (n, s.target_weight))
+}
+
+/// The lifts a workout change touches, by key, first seen first: the app
+/// shows the change on the first one's section.
+fn mutation_lifts(mutations: &[WorkoutMutation], record: Option<&WorkoutRecord>) -> Vec<String> {
+    use workout_mutation::Mutation as M;
+    let of_set = |id: &str| -> Option<String> {
+        record?
+            .proposed_sets
+            .iter()
+            .find(|s| s.id == id)
+            .map(|s| s.exercise.clone())
+    };
+    let of_done = |id: &str| -> Option<String> {
+        let done = record?.completed_sets.iter().find(|c| c.id == id)?;
+        of_set(&done.proposed_set_id)
+    };
+    let mut lifts: Vec<String> = Vec::new();
+    for m in mutations.iter().filter_map(|m| m.mutation.as_ref()) {
+        let keys: Vec<String> = match m {
+            M::AddExercises(r) => r.exercises.clone(),
+            M::RemoveExercise(r) => vec![r.exercise.clone()],
+            M::AdjustExerciseWeight(r) => vec![r.exercise.clone()],
+            M::PlanSets(r) => r
+                .sets
+                .iter()
+                .filter_map(|p| of_set(&p.proposed_set_id))
+                .collect(),
+            M::GroupExercises(r) => r.exercises.clone(),
+            M::UngroupExercises(r) => r.exercises.clone(),
+            M::SkipWarmups(r) if r.proposed_set_id.is_empty() => vec![r.exercise.clone()],
+            M::SkipWarmups(r) => of_set(&r.proposed_set_id).into_iter().collect(),
+            M::EditCompletedSet(r) => of_done(&r.completed_set_id).into_iter().collect(),
+            _ => Vec::new(),
+        };
+        for key in keys {
+            if !key.is_empty() && !lifts.contains(&key) {
+                lifts.push(key);
+            }
+        }
+    }
+    lifts
 }
 
 /// Who a program from a suggestion or a change is by, as the history says

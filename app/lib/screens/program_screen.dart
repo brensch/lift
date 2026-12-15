@@ -19,6 +19,7 @@ import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/phase_strip.dart';
 import '../widgets/suggestion_screen.dart';
+import '../widgets/waiting_changes.dart';
 import '../widgets/common/flat.dart';
 import '../widgets/connect_ai.dart';
 import 'program/phases_screen.dart';
@@ -163,6 +164,7 @@ class _ProgramScreenState extends State<ProgramScreen> {
   Widget build(BuildContext context) {
     final t = copy.program;
     final program = _program;
+    final changeCards = waitingChangeCards(context);
     return Scaffold(
       appBar: AppBar(title: PageTitle(t.title), actions: const [AiButton()]),
       body: program == null
@@ -209,6 +211,20 @@ class _ProgramScreenState extends State<ProgramScreen> {
                     onTap: _busy ? null : _reset,
                   ),
                 if (_error != null) _note(context, _error!, error: true),
+                // Waiting changes, a card a sender, above what was set
+                // before.
+                if (changeCards.isNotEmpty) ...[
+                  FlatHeading(copy.changes.programHeading),
+                  for (final (i, card) in changeCards.indexed) ...[
+                    if (i > 0)
+                      Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: context.tokens.hairline,
+                      ),
+                    card,
+                  ],
+                ],
                 // Waiting suggestions, above what was set before.
                 if (context
                     .watch<WorkoutProvider>()

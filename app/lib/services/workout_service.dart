@@ -253,6 +253,17 @@ class WorkoutServiceWrapper {
         AnswerSuggestionResponse.fromBuffer,
       );
 
+  /// Changes others sent: waiting first (oldest first), then the answered.
+  Future<GetChangesResponse> getChanges() =>
+      _call('GetChanges', GetChangesRequest(), GetChangesResponse.fromBuffer);
+
+  /// Accept (all of it recorded, or none) or decline a change.
+  Future<AnswerChangeResponse> answerChange(String id, bool accept) => _call(
+    'AnswerChange',
+    AnswerChangeRequest(changeId: id, accept: accept),
+    AnswerChangeResponse.fromBuffer,
+  );
+
   /// One earlier program, its document included.
   Future<GetProgramVersionResponse> getProgramVersion(String id) => _call(
     'GetProgramVersion',

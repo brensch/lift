@@ -127,7 +127,15 @@ class PushPayload {
 
   /// A suggestion made to them: tapped, it opens; empty when not one.
   final String suggestionId;
+
+  /// Changes a friend sent (`change_sent`): tapped, Home and what waits.
+  /// A change of theirs used (`change_used`) is said quietly and opens
+  /// nothing more.
+  final String changeId;
   final PushPrompt? prompt;
+
+  /// Whether this tells of changes sent to them, waiting for a yes.
+  bool get changesSent => kind == 'change_sent';
 
   const PushPayload({
     required this.kind,
@@ -136,6 +144,7 @@ class PushPayload {
     this.open,
     this.prompt,
     this.suggestionId = '',
+    this.changeId = '',
   });
 
   /// [raw] as the server sent it; null when it isn't one (or is from a
@@ -161,6 +170,7 @@ class PushPayload {
       open: open is String && open.startsWith('/') ? open : null,
       prompt: prompt is Map<String, dynamic> ? PushPrompt._parse(prompt) : null,
       suggestionId: _string(decoded['suggestion_id']),
+      changeId: _string(decoded['change_id']),
     );
   }
 

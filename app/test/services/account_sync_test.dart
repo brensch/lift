@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:fixnum/fixnum.dart';
@@ -13,6 +12,7 @@ import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/services/account_sync.dart';
 import 'package:schlift/services/grpc_client.dart';
 
+import '../support/packed.dart';
 import '../support/provider_harness.dart';
 
 /// A server that turns every Sync away as too old an app.
@@ -61,23 +61,6 @@ SyncResponse _joinRequest(String id) => SyncResponse(
   joinRequests: GetJoinRequestsResponse(requests: [JoinRequest(requestId: id)]),
 );
 
-/// [events] as the server packs them: a JSON array in a zstd frame, here
-/// with its blocks stored uncompressed (which any zstd decoder reads).
-List<int> _packed(List<Map<String, Object>> events) {
-  final json = utf8.encode(jsonEncode(events));
-  const block = 1 << 17;
-  // Magic number; no content size, checksum or dictionary; a 128 KiB window.
-  final out = <int>[0x28, 0xB5, 0x2F, 0xFD, 0x00, 0x38];
-  for (var at = 0; at < json.length; at += block) {
-    final end = at + block < json.length ? at + block : json.length;
-    final header = (end - at) << 3 | (end == json.length ? 1 : 0);
-    out
-      ..addAll([header & 0xFF, header >> 8 & 0xFF, header >> 16 & 0xFF])
-      ..addAll(json.sublist(at, end));
-  }
-  return out;
-}
-
 /// The server's history in pieces of [per], as a restore sends it. The
 /// facts are of a kind this app doesn't know, which fold as nothing.
 List<SyncResponse> _restore(int pieces, {int per = 3}) {
@@ -87,7 +70,7 @@ List<SyncResponse> _restore(int pieces, {int per = 3}) {
       SyncResponse(
         events: Events(
           head: Int64(head),
-          packed: _packed([
+          packed: packed([
             for (var i = 1; i <= per; i++)
               {
                 'seq': piece * per + i,

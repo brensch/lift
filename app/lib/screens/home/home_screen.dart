@@ -44,6 +44,7 @@ import '../muscle_map_screen.dart';
 import '../next_lift_screen.dart';
 import '../../widgets/lift_guide.dart';
 import '../../widgets/user_square.dart';
+import '../../widgets/waiting_changes.dart';
 import '../next_workout_screen.dart';
 import '../schedule_screen.dart';
 import '../../theme/app_icons.dart';
@@ -306,6 +307,8 @@ class _HomeScreenState extends State<HomeScreen> {
               id: 'home_templates',
               child: _TemplateChips(
                 suggested: [
+                  // What friends sent, waiting: a card a sender.
+                  ...waitingChangeCards(context),
                   for (final suggestion in suggestions)
                     _SuggestionRow(
                       // A gym bro's (or their assistant's): them, by
