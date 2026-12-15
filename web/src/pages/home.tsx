@@ -64,7 +64,13 @@ function StoreButtons({ size = "lg" }: { size?: "lg" | "default" }) {
   return (
     <div className="flex gap-3 flex-wrap justify-center">
       {stores.map((store) => (
-        <a key={store.url} href={store.url} className="no-underline">
+        <a
+          key={store.url}
+          href={store.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="no-underline"
+        >
           <Button variant="primary" size={size} className="group">
             {store.label}
             <ArrowRight
@@ -161,7 +167,10 @@ export function HomePage() {
                   key={s.src}
                   className="snap-start shrink-0 w-[260px] sm:w-[300px] m-0 flex flex-col"
                 >
-                  <figcaption className="mb-5">
+                  {/* Room for a title on two lines and a subtitle under it, the
+                      same under every slide, so a longer caption doesn't push
+                      its picture lower than the rest. */}
+                  <figcaption className="mb-5 min-h-[6rem] md:min-h-[6.5rem]">
                     <h3 className="font-display font-bold text-2xl md:text-3xl tracking-tight m-0">
                       {s.title}
                     </h3>
