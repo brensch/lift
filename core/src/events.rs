@@ -16,6 +16,7 @@
 
 use crate::pb::{
     ExerciseDecision, ExerciseWeight, ImportedWorkout, UserSetting, WorkoutHeartRatePoint,
+    WorkoutMutation,
 };
 use crate::program::{ExerciseDef, ProgramRef, Rules, WorkoutDef};
 use serde::de::Error as _;
@@ -143,6 +144,7 @@ impl Event {
             // A program is folded on every device: it must be one the core
             // would set.
             Fact::ProgramSet(set) => crate::program::check(&set.program).iter().all(|p| !p.error),
+            Fact::ChangeProposed(proposed) => proposed.is_sane(),
             Fact::ProgramEdited(edited) => match &edited.edit {
                 WorkoutsEdit::Add { workouts } => workouts.len() <= 100,
                 WorkoutsEdit::Reorder { workout_ids, .. } => workout_ids.len() <= 1000,
@@ -197,6 +199,8 @@ pub enum Fact {
     ExercisesGrouped(ExercisesGrouped),
     ExercisesUngrouped(ExercisesUngrouped),
     PhaseStarted(PhaseStarted),
+    ChangeProposed(ChangeProposed),
+    ChangeAnswered(ChangeAnswered),
     /// Of a kind this version doesn't know: kept, folded as nothing.
     #[serde(skip)]
     Unknown(UnknownFact),
@@ -240,6 +244,8 @@ impl Fact {
         "ExercisesGrouped",
         "ExercisesUngrouped",
         "PhaseStarted",
+        "ChangeProposed",
+        "ChangeAnswered",
     ];
 
     /// The fact's name: its key in the event's JSON.
@@ -280,6 +286,8 @@ impl Fact {
             Fact::ExercisesGrouped(_) => "ExercisesGrouped",
             Fact::ExercisesUngrouped(_) => "ExercisesUngrouped",
             Fact::PhaseStarted(_) => "PhaseStarted",
+            Fact::ChangeProposed(_) => "ChangeProposed",
+            Fact::ChangeAnswered(_) => "ChangeAnswered",
             Fact::Unknown(unknown) => &unknown.name,
         }
     }
@@ -823,6 +831,121 @@ pub struct ProgramSet {
     pub note: String,
 }
 
+/// Changes someone the account lets in sent it (a friend, or their
+/// assistant), waiting for the person: nothing of it happens until they
+/// say yes (`ChangeAnswered`), and then all of it, through the same calls
+/// the person's own writes make, or none. Recorded by the server in the
+/// account it's for. Its id is the event's.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(default)]
+pub struct ChangeProposed {
+    /// What it does, in order, as decided when it was sent.
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub ops: Vec<ChangeOp>,
+    /// Their one line on why, to the person.
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub note: String,
+    /// What it's called where it's listed.
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub title: String,
+    /// Who: `person:<user id>`.
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub from: String,
+    /// What to call them, as they were then.
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub from_name: String,
+    /// The assistant that made it, as it calls itself (a claim, not
+    /// checked); empty when the person made it themselves.
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub via: String,
+    /// The programme it was made against (the `ProgramSet` event's id;
+    /// empty for the built-in one): when the account's has moved since,
+    /// the app says so first.
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub program_id: String,
+}
+
+/// The most ops one change holds.
+pub const MAX_CHANGE_OPS: usize = 20;
+/// The most workout changes one op holds.
+pub const MAX_CHANGE_MUTATIONS: usize = 100;
+/// The largest programme one op holds, as compact JSON: several times any
+/// real one.
+pub const MAX_CHANGE_PROGRAM_BYTES: usize = 200_000;
+
+impl ChangeProposed {
+    /// Within the caps, and every programme in it one the core would set.
+    pub fn is_sane(&self) -> bool {
+        (1..=MAX_CHANGE_OPS).contains(&self.ops.len())
+            && self.ops.iter().all(|op| match op {
+                ChangeOp::SetProgram { program, .. } => {
+                    serde_json::to_vec(program).is_ok_and(|b| b.len() <= MAX_CHANGE_PROGRAM_BYTES)
+                        && crate::program::check(program).iter().all(|p| !p.error)
+                }
+                ChangeOp::Workout { mutations, .. } => {
+                    (1..=MAX_CHANGE_MUTATIONS).contains(&mutations.len())
+                }
+                _ => true,
+            })
+    }
+}
+
+/// One thing a sent change does: a call the person could have made
+/// themselves, decided when it was sent (a library plan already its
+/// programme, every time filled in).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub enum ChangeOp {
+    /// The whole programme, set by the sender with their note.
+    SetProgram {
+        program: ProgramRef,
+        #[serde(default, skip_serializing_if = "crate::is_default")]
+        note: String,
+    },
+    /// A lift's weight and reps by hand (as `OverrideSet`).
+    SetByHand(OverrideSet),
+    BodyWeight {
+        #[serde(default, skip_serializing_if = "crate::is_default")]
+        weight_kg: f32,
+        #[serde(default, skip_serializing_if = "crate::is_default")]
+        measured_at_ms: i64,
+    },
+    /// As `StartPhaseRequest`: a phase from now, or a deload now.
+    StartPhase {
+        #[serde(default, skip_serializing_if = "crate::is_default")]
+        phase_id: String,
+        #[serde(default, skip_serializing_if = "crate::is_default")]
+        deload: bool,
+        #[serde(default, skip_serializing_if = "crate::is_default")]
+        utc_offset_seconds: Option<i32>,
+    },
+    Discard {
+        #[serde(default, skip_serializing_if = "crate::is_default")]
+        workout_id: String,
+    },
+    /// Changes to one workout (the one under way, or a finished one's
+    /// done sets corrected), each of a kind another person may make.
+    Workout {
+        #[serde(default, skip_serializing_if = "crate::is_default")]
+        workout_id: String,
+        #[serde(default, skip_serializing_if = "crate::is_default")]
+        mutations: Vec<WorkoutMutation>,
+    },
+}
+
+/// The answer to a sent change: accepted (what it does recorded just
+/// before this), declined, or withdrawn (the sender's access taken away,
+/// or a newer programme from them replacing it).
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(default)]
+pub struct ChangeAnswered {
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub change_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub accepted: bool,
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub withdrawn: bool,
+}
+
 /// A change to the program someone else suggested (a person the account
 /// lets suggest, or an assistant on "ask me first"): the MCP's edits
 /// (`program::edit`), applied to whatever program is current when it is
@@ -936,6 +1059,10 @@ pub struct HistoryImported {
 pub struct WorkoutDiscarded {
     #[serde(skip_serializing_if = "crate::is_default")]
     pub workout_id: String,
+    /// Who threw it away when it wasn't the person: `person:<name>` for a
+    /// change someone sent them that they accepted. Empty: the person.
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub author: String,
 }
 
 /// A finished workout's end moved: a correction, for one left running long

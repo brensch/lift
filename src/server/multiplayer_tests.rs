@@ -870,6 +870,7 @@ mod session_history_tests {
                 &bob_id,
                 vec![event(Fact::WorkoutDiscarded(WorkoutDiscarded {
                     workout_id: stale,
+                    ..Default::default()
                 }))],
             )
             .await

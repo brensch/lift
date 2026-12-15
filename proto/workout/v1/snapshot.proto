@@ -39,6 +39,7 @@ message AccountSnapshot {
   repeated BodyMeasure measures = 15;
   // The last PhaseStarted, as JSON with its time (`at_ms`); "" for none.
   string phase_start = 16;
+  repeated SnapshotChange changes = 17;
 }
 
 message SnapshotProgramVersion {
@@ -81,4 +82,15 @@ message SnapshotSuggestion {
   bool answered = 4;
   bool accepted = 5;
   int64 answered_at_ms = 6;
+}
+
+message SnapshotChange {
+  string id = 1;
+  int64 at_ms = 2;
+  // The ChangeProposed fact, as JSON.
+  string proposed = 3;
+  bool answered = 4;
+  bool accepted = 5;
+  bool withdrawn = 6;
+  int64 answered_at_ms = 7;
 }

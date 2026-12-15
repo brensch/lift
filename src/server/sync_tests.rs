@@ -176,6 +176,7 @@ mod store {
                 fact: schlift_core::events::Fact::WorkoutDiscarded(
                     schlift_core::events::WorkoutDiscarded {
                         workout_id: "w".into(),
+                        ..Default::default()
                     },
                 ),
             })

@@ -91,6 +91,20 @@ fn move_event(value: &mut Value) {
                 }
             }
         }
+        // Every programme a change holds is reached, as a `ProgramSet`'s.
+        "ChangeProposed" => {
+            if let Some(Value::Array(ops)) = fact.get_mut("ops") {
+                for op in ops.iter_mut() {
+                    if let Some(program) = op
+                        .get_mut("SetProgram")
+                        .and_then(|o| o.get_mut("program"))
+                        .and_then(Value::as_object_mut)
+                    {
+                        program_to_2(program);
+                    }
+                }
+            }
+        }
         "ProgramSuggested" => {
             if let Some(Value::Array(edits)) = fact.get_mut("edits") {
                 edits.retain_mut(suggested_edit);

@@ -511,6 +511,13 @@ fn text(fact: &Fact) -> Option<String> {
             "Suggestion {}",
             if f.accepted { "accepted" } else { "declined" }
         ),
+        // Who sent it, and what it says, is theirs: not on the stream.
+        Fact::ChangeProposed(_) => "A change sent to them, waiting for their answer".into(),
+        Fact::ChangeAnswered(f) if f.withdrawn => "A change sent to them withdrawn".into(),
+        Fact::ChangeAnswered(f) => format!(
+            "A change sent to them {}",
+            if f.accepted { "accepted" } else { "declined" }
+        ),
         Fact::OverrideSet(_) => "A lift's weight set by hand for next time".into(),
         Fact::SettingUpdated(_) => "A setting changed".into(),
         Fact::HistoryImported(f) => format!("{} workouts imported", f.workouts.len()),

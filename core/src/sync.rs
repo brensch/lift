@@ -105,6 +105,7 @@ mod tests {
             at_ms: 1,
             fact: Fact::WorkoutDiscarded(WorkoutDiscarded {
                 workout_id: "w".into(),
+                ..Default::default()
             }),
         }
     }

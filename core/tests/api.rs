@@ -5717,3 +5717,570 @@ mod phases {
         assert_eq!(state.phase_start, app.account.phase_start, "it folds");
     }
 }
+
+mod changes {
+    use super::*;
+    use schlift_core::account::ChangeAnswer;
+    use schlift_core::events::{ChangeOp, ChangeProposed, OverrideSet};
+    use schlift_core::program::{Program, ProgramRef};
+
+    fn from(app: &mut App, who: &str, ops: Vec<ChangeOp>) -> Result<String, CoreError> {
+        app.call().propose_change(ChangeProposed {
+            ops,
+            note: "From me".into(),
+            title: "A change".into(),
+            from: format!("person:{who}"),
+            from_name: who.into(),
+            via: "Claude".into(),
+            ..Default::default()
+        })
+    }
+
+    fn by_hand(exercise: &str, weight: f32, reps: i32) -> ChangeOp {
+        ChangeOp::SetByHand(OverrideSet {
+            exercise: exercise.into(),
+            weight,
+            reps,
+            sets: None,
+        })
+    }
+
+    /// The account's programme, renamed: a whole programme to send.
+    fn renamed(app: &App, name: &str) -> Program {
+        Program {
+            name: name.into(),
+            ..(*app.account.program.0).clone()
+        }
+    }
+
+    fn answer(app: &mut App, change_id: &str, accept: bool) -> AnswerChangeResponse {
+        app.call()
+            .answer_change(AnswerChangeRequest {
+                change_id: change_id.into(),
+                accept,
+            })
+            .unwrap()
+    }
+
+    fn kinds_since(app: &App, from: usize) -> Vec<String> {
+        app.log[from..]
+            .iter()
+            .map(|e| e.fact.name().to_string())
+            .collect()
+    }
+
+    /// Accepted, a change records what doing it directly records, by the
+    /// sender, then that it was accepted.
+    #[test]
+    fn accepted_a_change_records_what_doing_it_does() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let program = renamed(&app, "Sam's plan");
+        let ops = vec![
+            by_hand("squat", 225.0, 5),
+            ChangeOp::BodyWeight {
+                weight_kg: 80.0,
+                measured_at_ms: 0,
+            },
+            ChangeOp::SetProgram {
+                program: ProgramRef::new(program.clone()),
+                note: String::new(),
+            },
+        ];
+        let id = from(&mut app, "Sam", ops).unwrap();
+        assert!(app.account.overrides.is_empty(), "nothing changes yet");
+        assert_eq!(app.view().get_changes().pending, 1);
+        let logged = app.log.len();
+        assert_eq!(answer(&mut app, &id, true).problem, "");
+        let accepted = kinds_since(&app, logged);
+
+        let mut direct = App::new();
+        onboard(&mut direct, WeightUnit::Lb);
+        let logged_direct = direct.log.len();
+        direct
+            .call()
+            .set_override(SetOverrideRequest {
+                exercise: "squat".into(),
+                weight: 225.0,
+                reps: 5,
+                sets: None,
+            })
+            .unwrap();
+        direct
+            .call()
+            .record_body_weight(RecordBodyWeightRequest {
+                weight_kg: 80.0,
+                measured_at_ms: NOW,
+                ..Default::default()
+            })
+            .unwrap();
+        let program = renamed(&direct, "Sam's plan");
+        direct
+            .call()
+            .record_program(program, "person:Sam", "From me")
+            .unwrap();
+        let mut expected = kinds_since(&direct, logged_direct);
+        expected.push("ChangeAnswered".into());
+        assert_eq!(accepted, expected);
+        assert_eq!(app.account.overrides, direct.account.overrides);
+        assert_eq!(app.account.body_weights, direct.account.body_weights);
+        let set = app.account.programs.last().unwrap();
+        assert_eq!(
+            (
+                set.author.as_str(),
+                set.note.as_str(),
+                set.program.name.as_str()
+            ),
+            ("person:Sam", "From me", "Sam's plan")
+        );
+        let shown = &app.view().changes()[0];
+        assert_eq!(shown.state, ChangeState::Accepted as i32);
+        assert!(app
+            .call()
+            .answer_change(AnswerChangeRequest {
+                change_id: id,
+                accept: false
+            })
+            .is_err());
+    }
+
+    #[test]
+    fn declined_a_change_records_only_the_answer() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let id = from(&mut app, "Sam", vec![by_hand("squat", 225.0, 5)]).unwrap();
+        let before = app.account.clone();
+        let logged = app.log.len();
+        answer(&mut app, &id, false);
+        assert_eq!(kinds_since(&app, logged), ["ChangeAnswered"]);
+        assert_eq!(app.account.overrides, before.overrides);
+        assert_eq!(app.view().changes()[0].state, ChangeState::Declined as i32);
+    }
+
+    /// One op that no longer applies: nothing of the change is recorded,
+    /// and the answer says why.
+    #[test]
+    fn a_change_is_accepted_whole_or_not_at_all() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let workout = import_session(&mut app, "squat", 200.0, 5, &[5, 5, 5], NOW - 2 * DAY);
+        let id = from(
+            &mut app,
+            "Sam",
+            vec![
+                by_hand("bench_press", 135.0, 5),
+                ChangeOp::Discard {
+                    workout_id: workout.clone(),
+                },
+            ],
+        )
+        .unwrap();
+        app.call()
+            .discard_workout(DiscardWorkoutRequest {
+                workout_id: workout,
+            })
+            .unwrap();
+        assert!(!app.view().changes()[0].problem.is_empty());
+        let logged = app.log.len();
+        let answered = answer(&mut app, &id, true);
+        assert!(!answered.problem.is_empty());
+        assert_eq!(app.log.len(), logged, "nothing recorded");
+        assert!(!app.account.overrides.contains_key("bench_press"));
+        assert_eq!(app.view().get_changes().pending, 1, "still waiting");
+    }
+
+    #[test]
+    fn a_discard_accepted_says_who() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let workout = import_session(&mut app, "squat", 200.0, 5, &[5, 5, 5], NOW - 2 * DAY);
+        let id = from(
+            &mut app,
+            "Sam",
+            vec![ChangeOp::Discard {
+                workout_id: workout.clone(),
+            }],
+        )
+        .unwrap();
+        let lines = &app.view().changes()[0].steps[0].lines;
+        assert!(lines[0].starts_with("Discard the workout"), "{lines:?}");
+        assert_eq!(answer(&mut app, &id, true).problem, "");
+        assert!(app.account.workout(&workout).is_none());
+        let discarded = app
+            .log
+            .iter()
+            .find_map(|e| match &e.fact {
+                Fact::WorkoutDiscarded(d) => Some(d.clone()),
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(discarded.author, "person:Sam");
+    }
+
+    /// Nobody is asked about a change that can't be made, or one of a kind
+    /// only the person makes.
+    #[test]
+    fn a_change_must_apply_when_sent() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        assert!(from(&mut app, "Sam", vec![by_hand("no_such_lift", 100.0, 5)]).is_err());
+        assert!(from(&mut app, "Sam", vec![]).is_err());
+        let started = start(&mut app, &["squat"]);
+        let set = started.proposed_sets[0].clone();
+        let log_a_set = ChangeOp::Workout {
+            workout_id: started.id.clone(),
+            mutations: vec![mutation(Mutation::CompleteSet(CompleteSetRequest {
+                workout_id: started.id.clone(),
+                proposed_set_id: set.id,
+                actual_reps: 5,
+                actual_weight: 100.0,
+                completed_at_ms: NOW,
+            }))],
+        };
+        assert!(from(&mut app, "Sam", vec![log_a_set]).is_err());
+        assert!(app.account.changes.is_empty());
+    }
+
+    #[test]
+    fn one_sender_and_everyone_can_only_have_so_many_waiting() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        for i in 0..5 {
+            from(&mut app, "Sam", vec![by_hand("squat", 100.0 + i as f32, 5)]).unwrap();
+        }
+        assert!(matches!(
+            from(&mut app, "Sam", vec![by_hand("squat", 200.0, 5)]),
+            Err(CoreError::FailedPrecondition(_))
+        ));
+        for n in 1..10 {
+            for _ in 0..5 {
+                from(
+                    &mut app,
+                    &format!("friend{n}"),
+                    vec![by_hand("squat", 100.0, 5)],
+                )
+                .unwrap();
+            }
+        }
+        assert_eq!(app.view().get_changes().pending, 50);
+        assert!(from(&mut app, "friend10", vec![by_hand("squat", 100.0, 5)]).is_err());
+        // Answering makes room.
+        let id = app.view().changes()[0].id.clone();
+        answer(&mut app, &id, false);
+        from(&mut app, "friend10", vec![by_hand("squat", 100.0, 5)]).unwrap();
+    }
+
+    #[test]
+    fn a_new_programme_replaces_the_one_waiting_from_the_same_sender() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let set_program = |name: &str, app: &App| ChangeOp::SetProgram {
+            program: ProgramRef::new(renamed(app, name)),
+            note: String::new(),
+        };
+        let op = set_program("One", &app);
+        let first = from(&mut app, "Sam", vec![op]).unwrap();
+        let op = set_program("Alex's", &app);
+        let theirs = from(&mut app, "Alex", vec![op]).unwrap();
+        let weights = from(&mut app, "Sam", vec![by_hand("squat", 100.0, 5)]).unwrap();
+        let op = set_program("Two", &app);
+        let second = from(&mut app, "Sam", vec![op]).unwrap();
+        let state = |app: &App, id: &str| {
+            app.account
+                .changes
+                .iter()
+                .find(|c| c.id == id)
+                .unwrap()
+                .answer
+                .map(|(a, _)| a)
+        };
+        assert_eq!(state(&app, &first), Some(ChangeAnswer::Withdrawn));
+        assert_eq!(state(&app, &theirs), None, "another sender's stays");
+        assert_eq!(state(&app, &weights), None, "not a programme: stays");
+        assert_eq!(state(&app, &second), None);
+        assert_eq!(app.view().get_changes().pending, 3);
+    }
+
+    #[test]
+    fn taking_access_away_withdraws_what_they_sent() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        from(&mut app, "Sam", vec![by_hand("squat", 100.0, 5)]).unwrap();
+        from(&mut app, "Sam", vec![by_hand("bench_press", 100.0, 5)]).unwrap();
+        let kept = from(&mut app, "Alex", vec![by_hand("squat", 100.0, 5)]).unwrap();
+        assert_eq!(app.call().withdraw_changes("person:Sam").unwrap(), 2);
+        let changes = app.view().get_changes();
+        assert_eq!(changes.pending, 1);
+        assert_eq!(changes.changes[0].id, kept);
+        assert!(changes.changes[1..]
+            .iter()
+            .all(|c| c.state == ChangeState::Withdrawn as i32));
+        assert_eq!(app.call().withdraw_changes("person:Sam").unwrap(), 0);
+    }
+
+    /// A change to the workout under way lapses when it ends: shown with
+    /// why, and it can't be accepted, only dismissed.
+    #[test]
+    fn a_change_to_a_workout_lapses_when_it_ends() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let started = start(&mut app, &["squat", "bench_press"]);
+        let heavier = ChangeOp::Workout {
+            workout_id: started.id.clone(),
+            mutations: vec![mutation(Mutation::AdjustExerciseWeight(
+                AdjustExerciseWeightRequest {
+                    workout_id: started.id.clone(),
+                    exercise: "squat".into(),
+                    working_weight: 225.0,
+                    target_reps: 5,
+                    sets: 0,
+                },
+            ))],
+        };
+        let id = from(&mut app, "Sam", vec![heavier]).unwrap();
+        let shown = &app.view().changes()[0];
+        assert_eq!((shown.problem.as_str(), shown.lapsed), ("", false));
+        assert_eq!(shown.steps[0].lines, ["Squat: 225 lb × 5 from here"]);
+        app.call()
+            .end_workout(EndWorkoutRequest {
+                workout_id: started.id.clone(),
+                ended_at_ms: NOW + 60_000,
+                rating: None,
+            })
+            .unwrap();
+        let shown = &app.view().changes()[0];
+        assert!(shown.lapsed && !shown.problem.is_empty());
+        let logged = app.log.len();
+        assert!(!answer(&mut app, &id, true).problem.is_empty());
+        assert_eq!(app.log.len(), logged);
+        answer(&mut app, &id, false);
+        assert_eq!(app.view().get_changes().pending, 0);
+    }
+
+    #[test]
+    fn a_change_to_the_workout_under_way_accepted_changes_it() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let started = start(&mut app, &["squat", "bench_press"]);
+        let ops = vec![ChangeOp::Workout {
+            workout_id: started.id.clone(),
+            mutations: vec![
+                mutation(Mutation::RemoveExercise(RemoveExerciseRequest {
+                    workout_id: started.id.clone(),
+                    exercise: "bench_press".into(),
+                })),
+                mutation(Mutation::AdjustExerciseWeight(
+                    AdjustExerciseWeightRequest {
+                        workout_id: started.id.clone(),
+                        exercise: "squat".into(),
+                        working_weight: 225.0,
+                        target_reps: 5,
+                        sets: 0,
+                    },
+                )),
+            ],
+        }];
+        let id = from(&mut app, "Sam", ops).unwrap();
+        assert_eq!(answer(&mut app, &id, true).problem, "");
+        let workout = app
+            .view()
+            .get_workout(GetWorkoutRequest {
+                workout_id: started.id.clone(),
+            })
+            .unwrap();
+        let squat = working(&workout.proposed_sets, "squat");
+        assert!(squat.iter().all(|s| s.target_weight == 225.0));
+        assert!(working(&workout.proposed_sets, "bench_press").is_empty());
+    }
+
+    /// Every workout change must record something; one that can't apply
+    /// records nothing of them all.
+    #[test]
+    fn strict_workout_changes_are_all_or_none() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let started = start(&mut app, &["squat"]);
+        let before = app.account.clone();
+        let logged = app.log.len();
+        let refused = app.call().apply_workout_changes(vec![
+            mutation(Mutation::AdjustExerciseWeight(
+                AdjustExerciseWeightRequest {
+                    workout_id: started.id.clone(),
+                    exercise: "squat".into(),
+                    working_weight: 225.0,
+                    target_reps: 5,
+                    sets: 0,
+                },
+            )),
+            // No such workout.
+            mutation(Mutation::RemoveExercise(RemoveExerciseRequest {
+                workout_id: "none".into(),
+                exercise: "squat".into(),
+            })),
+        ]);
+        assert!(
+            matches!(&refused, Err(CoreError::FailedPrecondition(m)) if m.starts_with("changes[1]")),
+            "{refused:?}"
+        );
+        assert_eq!(app.log.len(), logged);
+        assert_eq!(app.account, before);
+        app.call()
+            .apply_workout_changes(vec![mutation(Mutation::RemoveExercise(
+                RemoveExerciseRequest {
+                    workout_id: started.id.clone(),
+                    exercise: "squat".into(),
+                },
+            ))])
+            .unwrap();
+        assert_eq!(app.log.len(), logged + 1);
+    }
+
+    #[test]
+    fn a_change_says_what_it_does() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let mut program = renamed(&app, "Sam's plan");
+        program.transition_seconds = 45;
+        from(
+            &mut app,
+            "Sam",
+            vec![
+                by_hand("squat", 225.0, 5),
+                ChangeOp::BodyWeight {
+                    weight_kg: 80.0,
+                    measured_at_ms: 0,
+                },
+                ChangeOp::SetProgram {
+                    program: ProgramRef::new(program),
+                    note: String::new(),
+                },
+            ],
+        )
+        .unwrap();
+        let shown = &app.view().changes()[0];
+        assert_eq!(
+            (
+                shown.from_name.as_str(),
+                shown.via.as_str(),
+                shown.program_moved
+            ),
+            ("Sam", "Claude", false)
+        );
+        assert_eq!(shown.steps[0].lines, ["Squat: 225 lb × 5 by hand"]);
+        assert_eq!(shown.steps[1].lines, ["Body weight 176.4 lb"]);
+        assert_eq!(shown.steps[1].measured_at_ms, NOW, "filled in when sent");
+        let diff = shown.steps[2].diff.as_ref().unwrap();
+        assert!(diff
+            .numbers
+            .iter()
+            .any(|n| n.path == "transition_seconds" && n.after == 45.0));
+        // The programme moved since: the app says so first.
+        let program_json = renamed(&app, "Mine").to_json();
+        app.call()
+            .set_program(SetProgramRequest {
+                program_json,
+                ..Default::default()
+            })
+            .unwrap();
+        assert!(app.view().changes()[0].program_moved);
+    }
+
+    /// Another account's programme, made this one's: its own lifts (by
+    /// history or a hand-set weight) stay, a lift both have by another key
+    /// is called by this account's, and workouts it has by name keep their
+    /// ids.
+    #[test]
+    fn adopting_a_programme_keeps_what_is_the_accounts_own() {
+        let mut target = App::new();
+        onboard(&mut target, WeightUnit::Lb);
+        let mut mine = (*target.account.program.0).clone();
+        let squat = mine.exercise("squat").unwrap().clone();
+        mine.exercises.push(schlift_core::program::ExerciseDef {
+            key: "zercher_squat".into(),
+            name: "Zercher Squat".into(),
+            ..squat.clone()
+        });
+        mine.exercises.push(schlift_core::program::ExerciseDef {
+            key: "belt_squat".into(),
+            name: "Belt Squat".into(),
+            ..squat.clone()
+        });
+        target
+            .call()
+            .set_program(SetProgramRequest {
+                program_json: mine.to_json(),
+                ..Default::default()
+            })
+            .unwrap();
+        target
+            .call()
+            .set_override(SetOverrideRequest {
+                exercise: "zercher_squat".into(),
+                weight: 135.0,
+                reps: 5,
+                sets: None,
+            })
+            .unwrap();
+        import_session(&mut target, "belt_squat", 200.0, 5, &[5, 5, 5], NOW - DAY);
+
+        let mut source = App::new();
+        onboard(&mut source, WeightUnit::Lb);
+        let mut theirs = (*source.account.program.0).clone();
+        theirs.name = "Theirs".into();
+        // Belt squat, by another key.
+        theirs.exercises.push(schlift_core::program::ExerciseDef {
+            key: "belt_squat_machine".into(),
+            name: "belt squat".into(),
+            ..squat
+        });
+        theirs.workouts[0]
+            .exercises
+            .push("belt_squat_machine".into());
+        let adopted = schlift_core::program::adopt(&theirs, &target.account);
+        assert_eq!(adopted.name, "Theirs");
+        assert!(adopted.knows("zercher_squat"), "a hand-set lift stays");
+        assert!(adopted.knows("belt_squat"));
+        assert!(
+            !adopted.knows("belt_squat_machine"),
+            "called by its key here"
+        );
+        assert!(adopted.workouts[0]
+            .exercises
+            .contains(&"belt_squat".to_string()));
+        for w in &adopted.workouts {
+            let here = target
+                .account
+                .program
+                .workouts
+                .iter()
+                .find(|m| m.name == w.name)
+                .unwrap();
+            assert_eq!(w.id, here.id, "{} keeps its id", w.name);
+        }
+        let overrides = target.account.overrides.clone();
+        let set = target
+            .call()
+            .record_program(adopted, "person:Sam", "")
+            .unwrap();
+        assert!(set.iter().all(|p| !p.error), "{set:?}");
+        assert_eq!(target.account.overrides, overrides, "hand-set weights stay");
+    }
+
+    #[test]
+    fn changes_survive_a_snapshot() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let a = from(&mut app, "Sam", vec![by_hand("squat", 100.0, 5)]).unwrap();
+        let b = from(&mut app, "Sam", vec![by_hand("bench_press", 100.0, 5)]).unwrap();
+        from(&mut app, "Alex", vec![by_hand("squat", 110.0, 5)]).unwrap();
+        from(&mut app, "Kim", vec![by_hand("squat", 120.0, 5)]).unwrap();
+        answer(&mut app, &a, true);
+        answer(&mut app, &b, false);
+        app.call().withdraw_changes("person:Alex").unwrap();
+        let written = schlift_core::snapshot::snapshot(&app.account, 7);
+        let (restored, seq) = schlift_core::snapshot::restore(&written).unwrap();
+        assert_eq!(seq, 7);
+        assert_eq!(restored, app.account);
+        assert_eq!(restored.changes.len(), 4);
+    }
+}
