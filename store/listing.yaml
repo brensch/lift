@@ -208,6 +208,7 @@ screenshots:
     title: Track progress
   - file: store_workouts.png
     title: Unlimited custom routines
+    subtitle: yes unlimited, try me
   - file: wear_01_active_set.png
     apple_file: apple_watch_01_active_set.png
     device: watch
