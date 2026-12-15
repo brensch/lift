@@ -47,14 +47,31 @@ void main() {
     addTearDown(h.dispose);
     answers.clear();
     await tester.pumpWidget(
-      ChangeNotifierProvider.value(
-        value: h.settings,
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: h.settings),
+          ChangeNotifierProvider.value(value: h.provider),
+        ],
         child: MaterialApp(
           theme: AppTheme.theme,
           home: Scaffold(body: SingleChildScrollView(child: child)),
         ),
       ),
     );
+  }
+
+  /// [changes] waiting, and their page open, answers going to [answer].
+  Future<void> openPage(WidgetTester tester, List<Change> changes) async {
+    await pump(tester, const SizedBox());
+    h.provider.debugChanges = changes;
+    final nav = tester.state<NavigatorState>(find.byType(Navigator));
+    nav.push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            ChangesScreen(from: changes.first.from, onAnswer: answer),
+      ),
+    );
+    await tester.pumpAndSettle();
   }
 
   test('changes are grouped by who sent them, in order', () {
@@ -74,39 +91,57 @@ void main() {
     );
   });
 
-  testWidgets('one card says who, the first and how many more; '
-      'Use these takes them all, in order', (tester) async {
-    await pump(
-      tester,
-      WaitingChangeCard(
-        changes: [
-          _change('a', title: 'New programme'),
-          _change('b', steps: [_byHand('Squat: 225 lb × 5 by hand')]),
-          _change('c', steps: [_byHand('Bench: 185 lb × 5 by hand')]),
-        ],
-        onAnswer: answer,
+  testWidgets('a row says who, the first and how many more; tapped, their '
+      'page', (tester) async {
+    final changes = [
+      _change('a', title: 'New programme'),
+      _change('b', steps: [_byHand('Squat: 225 lb × 5 by hand')]),
+    ];
+    await pump(tester, WaitingChangeCard(changes: changes));
+    h.provider.debugChanges = changes;
+    expect(
+      find.textContaining(
+        'Sam (via Claude): New programme + 1 more',
+        findRichText: true,
       ),
+      findsOne,
     );
-    expect(find.text('Sam (via Claude): New programme + 2 more'), findsOne);
-    // Shut, the steps aren't shown; opened, they are.
     expect(find.textContaining('Squat'), findsNothing);
-    await tester.tap(find.textContaining('Sam (via Claude)'));
-    await tester.pump();
+    await tester.tap(find.byType(WaitingChangeCard));
+    await tester.pumpAndSettle();
+    expect(find.byType(ChangesScreen), findsOne);
     expect(find.textContaining('Squat'), findsWidgets);
+  });
 
+  testWidgets('a programme change with no title is called that', (
+    tester,
+  ) async {
+    final change = _change(
+      'a',
+      steps: [
+        ChangeStep(kind: 'set_program', lines: ['Programme: Mine']),
+      ],
+    );
+    expect(titleOfChange(change), copy.changes.programChanged);
+  });
+
+  testWidgets('the page shows every change and Use these takes them all, '
+      'in order', (tester) async {
+    await openPage(tester, [
+      _change('a', title: 'New programme'),
+      _change('b', steps: [_byHand('Squat: 225 lb × 5 by hand')]),
+      _change('c', steps: [_byHand('Bench: 185 lb × 5 by hand')]),
+    ]);
+    expect(find.text('Sam (via Claude)'), findsOne);
+    expect(find.textContaining('Squat'), findsWidgets);
+    expect(find.textContaining('Bench'), findsWidgets);
     await tester.tap(find.text(copy.changes.acceptAll));
     await tester.pump();
     expect(answers, ['a,b,c:yes']);
   });
 
   testWidgets('No thanks declines them all', (tester) async {
-    await pump(
-      tester,
-      WaitingChangeCard(
-        changes: [_change('a', title: 'One')],
-        onAnswer: answer,
-      ),
-    );
+    await openPage(tester, [_change('a', title: 'One')]);
     expect(find.text(copy.changes.acceptOne), findsOne);
     await tester.tap(find.text(copy.changes.decline));
     await tester.pump();
@@ -115,24 +150,17 @@ void main() {
 
   testWidgets('one that no longer applies is greyed with why, and only '
       'dismissed', (tester) async {
-    await pump(
-      tester,
-      WaitingChangeCard(
-        changes: [
-          _change('a', title: 'Heavier', problem: 'Your squat sets are done'),
-        ],
-        onAnswer: answer,
-      ),
-    );
+    await openPage(tester, [
+      _change('a', title: 'Heavier', problem: 'Your squat sets are done'),
+    ]);
     final why = copy.changes.noLongerApplies.replaceAll(
       '{problem}',
       'Your squat sets are done',
     );
     expect(find.text(why), findsOne);
-    final context = tester.element(find.text(why));
     expect(
       tester.widget<Text>(find.text(why)).style?.color,
-      context.tokens.muted,
+      tester.element(find.text(why)).tokens.muted,
     );
     expect(find.text(copy.changes.acceptOne), findsNothing);
     expect(find.text(copy.changes.acceptAll), findsNothing);
@@ -145,29 +173,21 @@ void main() {
   testWidgets('a discard is said in the error colour, the workout and its '
       'day named', (tester) async {
     final day = DateTime(2026, 3, 4, 18);
-    await pump(
-      tester,
-      WaitingChangeCard(
-        changes: [
-          _change(
-            'a',
-            title: 'Tidy up',
-            steps: [
-              ChangeStep(
-                kind: 'discard',
-                lines: ['Discard the workout Legs of 2026-03-04'],
-                workoutId: 'w1',
-                workoutName: 'Legs',
-                workoutStartedAtMs: Int64(day.millisecondsSinceEpoch),
-              ),
-            ],
+    await openPage(tester, [
+      _change(
+        'a',
+        title: 'Tidy up',
+        steps: [
+          ChangeStep(
+            kind: 'discard',
+            lines: ['Discard the workout Legs of 2026-03-04'],
+            workoutId: 'w1',
+            workoutName: 'Legs',
+            workoutStartedAtMs: Int64(day.millisecondsSinceEpoch),
           ),
         ],
-        onAnswer: answer,
       ),
-    );
-    await tester.tap(find.textContaining('Sam (via Claude)'));
-    await tester.pump();
+    ]);
     final row = find.textContaining('Legs');
     expect(row, findsOne);
     expect(tester.widget<Text>(row).data, contains('Mar 4'));

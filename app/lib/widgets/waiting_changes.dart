@@ -1,7 +1,7 @@
-/// Changes a friend (or their AI) sent, waiting for a yes: one card per
-/// sender, on Home and the Program screen. The card says who and what
-/// ("Sam (via Claude): New programme + 2 more"), opens to every step of
-/// every change, and answers them all at once: Use these, or No thanks. A
+/// Changes a friend (or their AI) sent, waiting for a yes: one row per
+/// sender, on Home and the Program screen, saying who and what ("From Sam
+/// (via Claude): Programme changes + 2 more"). Tapped, their page: every
+/// step of every change, answered all at once, Use these or No thanks. A
 /// change that no longer applies is greyed with why, and only dismissed.
 library;
 
@@ -63,42 +63,135 @@ List<Widget> waitingChangeCards(BuildContext context) {
         key: ValueKey('changes-${group.first.from}'),
         changes: group,
         user: senderUser(partners, group.first.from),
-        onAnswer: wp.answerChanges,
       ),
   ];
 }
 
-class WaitingChangeCard extends StatefulWidget {
+class WaitingChangeCard extends StatelessWidget {
   /// One sender's waiting changes, oldest first.
   final List<Change> changes;
 
   /// The sender, when they're a gym bro: their name and square.
   final User? user;
 
-  /// Answers these changes in order; says why when one doesn't apply.
-  final Future<String?> Function(List<Change> changes, bool accept) onAnswer;
+  const WaitingChangeCard({super.key, required this.changes, this.user});
 
-  const WaitingChangeCard({
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final c = copy.changes;
+    final first = changes.first;
+    final fits = changes.any((ch) => ch.problem.isEmpty);
+    final more = changes.length > 1
+        ? c.moreLine.replaceAll('{n}', '${changes.length - 1}')
+        : '';
+    // "From {user}:": what is either side of the person, as a suggestion's
+    // row on Home says it.
+    final [before, after] = copy.suggestions.homeFrom.split('{user}');
+    return InkWell(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ChangesScreen(from: first.from, user: user),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          FlatSection.margin,
+          14,
+          FlatSection.margin - 4,
+          14,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text.rich(
+                TextSpan(
+                  style: TextStyle(
+                    fontSize: t.size.bodyLg,
+                    fontWeight: t.weight.bold,
+                    color: fits ? t.text : t.muted,
+                  ),
+                  children: [
+                    TextSpan(
+                      text: '${before.trimRight()} ',
+                      style: TextStyle(color: t.muted),
+                    ),
+                    if (user case final user?)
+                      WidgetSpan(
+                        alignment: PlaceholderAlignment.middle,
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: UserSquare(
+                            user: user,
+                            size: 22,
+                            emojiSize: t.size.small,
+                          ),
+                        ),
+                      ),
+                    TextSpan(text: '${senderName(first, user)}$after '),
+                    TextSpan(
+                      text: '${titleOfChange(first)}$more',
+                      style: TextStyle(color: fits ? t.primary : t.muted),
+                    ),
+                  ],
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(AppIcons.opensPage, size: 16, color: t.muted),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One sender's waiting changes, whole: who, each change's note and
+/// steps, and the answer at the bottom, in reach however long they are.
+/// Read from the provider, so it opens whole and closes once answered.
+class ChangesScreen extends StatefulWidget {
+  /// Whose changes: a change's `from`.
+  final String from;
+
+  /// The sender, when they're a gym bro: their name and square.
+  final User? user;
+
+  /// Answers changes in order, saying why one didn't apply; the
+  /// provider's own unless given (a test's).
+  final Future<String?> Function(List<Change> changes, bool accept)? onAnswer;
+
+  const ChangesScreen({
     super.key,
-    required this.changes,
-    required this.onAnswer,
+    required this.from,
     this.user,
+    this.onAnswer,
   });
 
   @override
-  State<WaitingChangeCard> createState() => _WaitingChangeCardState();
+  State<ChangesScreen> createState() => _ChangesScreenState();
 }
 
-class _WaitingChangeCardState extends State<WaitingChangeCard> {
-  bool _open = false;
+class _ChangesScreenState extends State<ChangesScreen> {
   bool _busy = false;
 
   Future<void> _answer(List<Change> changes, bool accept) async {
     setState(() => _busy = true);
-    final problem = await widget.onAnswer(changes, accept);
+    final answer =
+        widget.onAnswer ?? context.read<WorkoutProvider>().answerChanges;
+    final problem = await answer(changes, accept);
     if (!mounted) return;
     setState(() => _busy = false);
-    if (problem != null) showToast(msg: problem);
+    if (problem != null) {
+      showToast(msg: problem);
+      return;
+    }
+    if (!context.read<WorkoutProvider>().pendingChanges.any(
+      (ch) => ch.from == widget.from,
+    )) {
+      Navigator.of(context).pop();
+    }
   }
 
   @override
@@ -106,8 +199,10 @@ class _WaitingChangeCardState extends State<WaitingChangeCard> {
     final t = context.tokens;
     final c = copy.changes;
     final unit = context.watch<SettingsProvider>().weightUnit;
-    final changes = widget.changes;
-    final first = changes.first;
+    final changes = [
+      for (final ch in context.watch<WorkoutProvider>().pendingChanges)
+        if (ch.from == widget.from) ch,
+    ];
     final fitting = [
       for (final ch in changes)
         if (ch.problem.isEmpty) ch,
@@ -119,91 +214,59 @@ class _WaitingChangeCardState extends State<WaitingChangeCard> {
     final moved = fitting.any(
       (ch) => ch.programMoved && ch.steps.any((s) => s.kind == 'set_program'),
     );
-    final title = c.cardTitle
-        .replaceAll('{from}', senderName(first, widget.user))
-        .replaceAll('{title}', _titleOf(first));
-    final more = changes.length > 1
-        ? c.moreLine.replaceAll('{n}', '${changes.length - 1}')
-        : '';
     final body = TextStyle(fontSize: t.size.body, color: t.text);
     final muted = TextStyle(fontSize: t.size.body, color: t.muted);
-    const pad = EdgeInsets.symmetric(horizontal: FlatSection.margin);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        InkWell(
-          onTap: () => setState(() => _open = !_open),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              FlatSection.margin,
-              14,
-              FlatSection.margin - 4,
-              8,
-            ),
-            child: Row(
-              children: [
-                if (widget.user case final user?)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: UserSquare(
-                      user: user,
-                      size: 22,
-                      emojiSize: t.size.small,
+    return Scaffold(
+      appBar: AppBar(title: PageTitle(c.pageTitle)),
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 16),
+        children: [
+          if (changes.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                FlatSection.margin,
+                10,
+                FlatSection.margin,
+                12,
+              ),
+              child: Row(
+                children: [
+                  if (widget.user case final user?)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 10),
+                      child: UserSquare(
+                        user: user,
+                        size: 28,
+                        emojiSize: t.size.body,
+                      ),
+                    ),
+                  Expanded(
+                    child: Text(
+                      senderName(changes.first, widget.user),
+                      style: TextStyle(
+                        fontSize: t.size.titleLg,
+                        fontWeight: t.weight.heavy,
+                      ),
                     ),
                   ),
-                Expanded(
-                  child: Text(
-                    '$title$more',
-                    style: TextStyle(
-                      fontSize: t.size.bodyLg,
-                      fontWeight: t.weight.bold,
-                      color: fitting.isEmpty ? t.muted : t.text,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Icon(
-                  _open ? AppIcons.expandUp : AppIcons.expandDown,
-                  size: 16,
-                  color: t.muted,
-                  semanticLabel: _open ? c.collapse : c.expand,
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ),
-        if (moved)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              FlatSection.margin,
-              0,
-              FlatSection.margin,
-              8,
-            ),
-            child: Text(
-              c.programMoved,
-              style: TextStyle(fontSize: t.size.body, color: t.overdue),
-            ),
-          ),
-        // Shut, a card of nothing that applies still says why.
-        if (!_open && fitting.isEmpty)
-          for (final ch in stale)
+          if (moved)
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 FlatSection.margin,
                 0,
                 FlatSection.margin,
-                8,
+                10,
               ),
               child: Text(
-                c.noLongerApplies.replaceAll('{problem}', ch.problem),
-                style: muted,
+                c.programMoved,
+                style: TextStyle(fontSize: t.size.body, color: t.overdue),
               ),
             ),
-        if (_open)
           for (final ch in changes)
-            _ChangeBody(
+            ChangeBody(
               change: ch,
               unit: unit,
               busy: _busy,
@@ -211,45 +274,62 @@ class _WaitingChangeCardState extends State<WaitingChangeCard> {
               body: body,
               muted: muted,
             ),
-        Padding(
-          padding: pad.copyWith(bottom: 10),
-          child: Row(
-            children: [
-              if (fitting.isNotEmpty) ...[
-                FilledButton(
-                  onPressed: _busy ? null : () => _answer(fitting, true),
-                  child: Text(fitting.length == 1 ? c.acceptOne : c.acceptAll),
+        ],
+      ),
+      bottomNavigationBar: changes.isEmpty
+          ? null
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (fitting.isNotEmpty) ...[
+                      SizedBox(
+                        height: 52,
+                        child: FilledButton(
+                          onPressed: _busy
+                              ? null
+                              : () => _answer(fitting, true),
+                          child: Text(
+                            fitting.length == 1 ? c.acceptOne : c.acceptAll,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _busy ? null : () => _answer(fitting, false),
+                        child: Text(c.decline),
+                      ),
+                    ] else
+                      TextButton(
+                        onPressed: _busy ? null : () => _answer(stale, false),
+                        child: Text(c.dismiss),
+                      ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                TextButton(
-                  onPressed: _busy ? null : () => _answer(fitting, false),
-                  child: Text(c.decline, style: TextStyle(color: t.text)),
-                ),
-              ] else
-                TextButton(
-                  onPressed: _busy ? null : () => _answer(stale, false),
-                  child: Text(c.dismiss, style: TextStyle(color: t.text)),
-                ),
-            ],
-          ),
-        ),
-      ],
+              ),
+            ),
     );
   }
 }
 
-/// What a change is called on its card: its title, else what it does.
-String _titleOf(Change change) {
+/// What a change is called on its row: its title; for the programme
+/// changed, that; else its first step's words.
+String titleOfChange(Change change) {
   if (change.title.isNotEmpty) return change.title;
+  if (change.steps.any((s) => s.kind == 'set_program')) {
+    return copy.changes.programChanged;
+  }
   for (final s in change.steps) {
     if (s.lines.isNotEmpty) return s.lines.first;
   }
   return copy.changes.untitled;
 }
 
-/// One change opened: its title and note, then each step; greyed with
-/// why when it no longer applies.
-class _ChangeBody extends StatelessWidget {
+/// One change on its sender's page: its title (if it has one) and
+/// note, then each step; greyed with why when it no longer applies.
+class ChangeBody extends StatelessWidget {
   final Change change;
   final WeightUnit unit;
   final bool busy;
@@ -260,7 +340,8 @@ class _ChangeBody extends StatelessWidget {
   final TextStyle body;
   final TextStyle muted;
 
-  const _ChangeBody({
+  const ChangeBody({
+    super.key,
     required this.change,
     required this.unit,
     required this.busy,
@@ -287,12 +368,11 @@ class _ChangeBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        padded(
-          Text(
-            _titleOf(change),
-            style: text.copyWith(fontWeight: t.weight.bold),
+        // Its own title when it has one; its steps say what it does.
+        if (change.title.isNotEmpty)
+          padded(
+            Text(change.title, style: text.copyWith(fontWeight: t.weight.bold)),
           ),
-        ),
         if (change.note.isNotEmpty) padded(Text(change.note, style: text)),
         if (stale) ...[
           padded(

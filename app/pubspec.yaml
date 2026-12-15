@@ -44,6 +44,8 @@ dependencies:
   file_selector: ^1.0.3
 
 dev_dependencies:
+  # PKCE in the e2e scenarios' assistant (integration_test/support).
+  crypto: ^3.0.0
   flutter_test:
     sdk: flutter
   integration_test:

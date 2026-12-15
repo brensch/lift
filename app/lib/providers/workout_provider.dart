@@ -3,7 +3,8 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:io' show Platform;
 import 'dart:math' show min;
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/foundation.dart'
+    show ValueListenable, visibleForTesting;
 import 'package:material_ui/material_ui.dart';
 import 'package:fixnum/fixnum.dart';
 import '../gen/copy.dart';
@@ -570,6 +571,13 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     for (final c in _changes)
       if (c.state == ChangeState.CHANGE_STATE_UNSPECIFIED) c,
   ];
+
+  /// The changes as if just read: for a widget test.
+  @visibleForTesting
+  set debugChanges(List<Change> changes) {
+    _changes = changes;
+    notifyListeners();
+  }
 
   Future<void> refreshChanges() async {
     try {

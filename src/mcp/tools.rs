@@ -1179,11 +1179,6 @@ async fn run(ctx: &Ctx<'_>, user: &User, name: &str, arguments: &Value) -> Resul
                         deload,
                         utc_offset_seconds: None,
                     },
-                    if deload {
-                        "A deload now".to_string()
-                    } else {
-                        format!("Phase {phase_id} from now")
-                    },
                 )
                 .await;
             }
@@ -1215,7 +1210,7 @@ async fn run(ctx: &Ctx<'_>, user: &User, name: &str, arguments: &Value) -> Resul
                 })?
                 .to_string();
             let mut account = mcp.db.read_account(&user.id, Clone::clone).await?;
-            let name = match account.workout(&id) {
+            match account.workout(&id) {
                 None => {
                     return Err(Failure::Tool(format!(
                         "no workout {id:?}: get_history gives their ids"
@@ -1229,16 +1224,10 @@ async fn run(ctx: &Ctx<'_>, user: &User, name: &str, arguments: &Value) -> Resul
                             .into()
                     }))
                 }
-                Some(w) => w.workout.name.clone(),
-            };
+                Some(_) => {}
+            }
             if !user.me {
-                return send(
-                    ctx,
-                    user,
-                    ChangeOp::Discard { workout_id: id },
-                    format!("Discard {name}"),
-                )
-                .await;
+                return send(ctx, user, ChangeOp::Discard { workout_id: id }).await;
             }
             let mut call = Call::new(&mut account, now, uuid::Uuid::new_v4().to_string());
             call.discard_workout(DiscardWorkoutRequest {
@@ -1263,7 +1252,6 @@ async fn run(ctx: &Ctx<'_>, user: &User, name: &str, arguments: &Value) -> Resul
                         weight_kg: pounds_to_kg(lb as f32),
                         measured_at_ms: now,
                     },
-                    "Body weight".into(),
                 )
                 .await;
             }
@@ -1318,7 +1306,6 @@ async fn run(ctx: &Ctx<'_>, user: &User, name: &str, arguments: &Value) -> Resul
                         reps,
                         sets,
                     }),
-                    format!("{lift} by hand"),
                 )
                 .await;
             }
@@ -1431,12 +1418,22 @@ async fn run(ctx: &Ctx<'_>, user: &User, name: &str, arguments: &Value) -> Resul
 /// A write for someone else: sent to wait for their yes, while the server
 /// writes changes (`CHANGE_PROPOSALS`); else refused until their app can
 /// answer one.
-async fn send(ctx: &Ctx<'_>, user: &User, op: ChangeOp, title: String) -> Result<Value, Failure> {
+/// Untitled: the app names it by what it does, in the person's words.
+async fn send(ctx: &Ctx<'_>, user: &User, op: ChangeOp) -> Result<Value, Failure> {
     if !ctx.mcp.change_proposals {
         return Err(people::not_yet(user));
     }
     let note = String::new();
-    people::propose(ctx.mcp, ctx.caller, ctx.client, user, vec![op], note, title).await
+    people::propose(
+        ctx.mcp,
+        ctx.caller,
+        ctx.client,
+        user,
+        vec![op],
+        note,
+        String::new(),
+    )
+    .await
 }
 
 /// simulate_program: the draft run (or, with `sessions: 0`, only checked)
@@ -1739,7 +1736,13 @@ async fn send_program(
     let (Some(program), _) = schlift_core::program::validate(&drafted.doc) else {
         return Err(Failure::Tool("the program doesn't read".into()));
     };
-    let title = program.name.clone();
+    // A programme of another name is a new one, called by it; the same
+    // programme changed is named by the app from what it does.
+    let title = if program.name == account.program.name {
+        String::new()
+    } else {
+        program.name.clone()
+    };
     let mut out = people::propose(
         mcp,
         ctx.caller,
@@ -1867,10 +1870,6 @@ async fn edit_workout(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<V
     let events = std::mem::take(&mut call.events);
     drop(call);
     if !user.me {
-        let name = account
-            .workout(&workout_id)
-            .map(|w| w.workout.name.clone())
-            .unwrap_or_default();
         return send(
             ctx,
             user,
@@ -1878,7 +1877,6 @@ async fn edit_workout(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<V
                 workout_id,
                 mutations,
             },
-            name,
         )
         .await;
     }

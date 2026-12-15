@@ -1603,14 +1603,14 @@ changes:
   program_heading: Waiting changes
   # Who sent them. {name}: the person; {via}: the AI they used.
   from_via: "{name} (via {via})"
-  # The card's line: who, then what. {more} is more_line when there are
-  # more than one.
-  card_title: "{from}: {title}"
+  # After a row's first change, when there are more. Placeholder.
   more_line: " + {n} more"
   # A change with no title of its own.
   untitled: a change
-  expand: Show what changes
-  collapse: Hide
+  # A change to the programme they have, when it has no title of its own.
+  program_changed: Programme changes
+  # The page of one sender's waiting changes.
+  page_title: Waiting changes
   program_moved: Your programme has changed since this was sent. Using it replaces those changes.
   accept_one: Use this
   accept_all: Use these
