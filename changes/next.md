@@ -1,0 +1,1 @@
+- On schlift.com, the store buttons open the App Store and Google Play in a new tab, and the screenshots line up however long their captions are.

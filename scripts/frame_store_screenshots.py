@@ -193,13 +193,15 @@ def watch_html(
     )
 
 
-def page_html(target: Target, raw_png: Path, title: str, whole: bool = False) -> str:
-    """A capture in a phone under the title, the phone as big as the room
-    under it lets it be, sitting on the orange band."""
+def page_html(
+    target: Target, raw_png: Path, title: str, whole: bool = False, subtitle: str = ""
+) -> str:
+    """A capture in a phone under the title (and its subtitle), the phone as
+    big as the room under it lets it be, sitting on the orange band."""
     shot = base64.b64encode(raw_png.read_bytes()).decode()
     raw_w, raw_h = png_size(raw_png)
     w, h = target.width, target.height
-    css, caption, room = _caption(w, h, title)
+    css, caption, room = _caption(w, h, title, subtitle)
     # The phone is always as wide, however many lines the title takes: it
     # runs off the bottom when the room is short.
     # `whole` shrinks it to fit instead, for a screen whose bottom is the
@@ -582,7 +584,13 @@ def slide_html(target: Target, slide: dict, features: list[dict]) -> str:
     if layout == "watch":
         apple = RAW / slide["apple_file"] if slide.get("apple_file") else None
         return watch_html(target, raw, slide["title"], apple, slide.get("subtitle", ""))
-    return page_html(target, raw, slide["title"], whole=slide.get("fit") == "whole")
+    return page_html(
+        target,
+        raw,
+        slide["title"],
+        whole=slide.get("fit") == "whole",
+        subtitle=slide.get("subtitle", ""),
+    )
 
 
 def render_all() -> list[Path]:
