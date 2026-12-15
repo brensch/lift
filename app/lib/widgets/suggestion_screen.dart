@@ -144,11 +144,14 @@ List<Widget> programDiffRows(
         FlatRow(
           label: l.name,
           subtitle: [
-            ruleText(l.after, unit),
-            if (l.hasBefore())
-              c.ruleWas.replaceAll('{rule}', ruleText(l.before, unit))
-            else
+            // The rule when it moved (a rest alone says only the rest).
+            if (!l.hasBefore()) ...[
+              ruleText(l.after, unit),
               c.ruleNewLift,
+            ] else if (ruleText(l.before, unit) != ruleText(l.after, unit)) ...[
+              ruleText(l.after, unit),
+              c.ruleWas.replaceAll('{rule}', ruleText(l.before, unit)),
+            ],
             if (l.hasBefore() && l.before.restSeconds != l.after.restSeconds)
               c.ruleRest
                   .replaceAll('{before}', formatRestClock(l.before.restSeconds))
