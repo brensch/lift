@@ -1,6 +1,0 @@
-- On schlift.com, the store buttons open the App Store and Google Play in a new tab, and the screenshots line up however long their captions are.
-- The body on Home draws its outline at once and sharp at any size, rather than a picture that came in a moment late and blurred.
-- Weights on Home's next workout no longer run into their "lb" the first time the app opens.
-- An AI assistant a friend uses can now send you changes to your programme, weights and workouts when you let that friend in, and nothing changes until you say yes.
-- Changes a friend or their AI sends you wait on Home and the Programme screen, one line per person that opens to everything they sent, to use or turn down; a change to the workout you're doing shows on the lift it changes.
-- Using a friend's changes applies all of them or none, and a change they took back can't be used later from a phone that hadn't heard yet.
