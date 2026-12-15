@@ -272,3 +272,25 @@ changes or notes.
 3. Bridge codegen; the app: the waiting cards, the mid-workout card, the
    switch copy, history.
 4. e2e, `changes/next.md`, fmt, lint. Release, then the gate and switch.
+
+## Build shapes (fixed before building)
+
+- `sort_lift` for someone else is refused ("only they can sort their
+  imported lifts"): no `Sort` op.
+- `ChangeOp` (core/src/events.rs, serde, externally tagged like `Fact`):
+  - `SetProgram { program: ProgramRef, note }`
+  - `SetByHand { …the OverrideSet fact's fields… }`
+  - `BodyWeight { weight_kg, measured_at_ms }`
+  - `StartPhase { …the StartPhaseRequest's fields, plain… }`
+  - `Discard { workout_id }`
+  - `Workout { workout_id, mutations: Vec<pb::WorkoutMutation> }` (only
+    the kinds allowed for others)
+- `ChangeProposed { ops, note, title, from, from_name, via,
+  program_id }` (`program_id`: the programme it was made against).
+- `ChangeAnswered { change_id, accepted, withdrawn }`.
+- Core: `Call::propose_change`, `Call::answer_change { change_id,
+  accept }`, `Call::withdraw_changes { from }`; `View::changes()` for the
+  app and the MCP (each with its sender, ops in words, the programme diff,
+  state and any `problem`); `Call::apply_workout_changes` (strict).
+- Proto: `GetChanges`, `AnswerChange` (request/response) for the app;
+  `Change` with its lines.
