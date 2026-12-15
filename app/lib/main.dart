@@ -122,6 +122,12 @@ void main() async {
   // The pages that edit the programme open knowing whether the AI line
   // was put away.
   await AiHint.load();
+  // The faces, so the first frame is laid out in them.
+  try {
+    await loadFonts();
+  } catch (e) {
+    AppLogger.instance.warn('fonts', 'not preloaded: $e');
+  }
   // Stamp every RPC with the app version for the server's update gate.
   try {
     final info = await PackageInfo.fromPlatform();

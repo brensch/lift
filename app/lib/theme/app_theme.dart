@@ -348,3 +348,26 @@ class AppTheme {
     );
   }
 }
+
+/// Every face the app draws in, read from the bundled files before the
+/// first frame. A face google_fonts hasn't loaded yet is drawn in the
+/// platform's for a frame or more, and anything measured meanwhile (a
+/// column of figures sized to its widest) keeps the fallback's widths.
+Future<void> loadFonts([ThemeSpec s = schliftSpec]) {
+  const sans = [
+    FontWeight.w400,
+    FontWeight.w500,
+    FontWeight.w600,
+    FontWeight.w700,
+    FontWeight.w800,
+  ];
+  const mono = [FontWeight.w300, FontWeight.w400, FontWeight.w500];
+  const wordmark = [FontWeight.w400, FontWeight.w700];
+  return GoogleFonts.pendingFonts([
+    for (final font in {s.bodyFont, s.headingFont, s.buttonFont})
+      for (final w in sans) GoogleFonts.getFont(font, fontWeight: w),
+    for (final w in mono) GoogleFonts.getFont(s.monoFont, fontWeight: w),
+    for (final w in wordmark)
+      GoogleFonts.getFont(s.wordmarkFont, fontWeight: w),
+  ]);
+}

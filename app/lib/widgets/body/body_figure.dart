@@ -1,9 +1,9 @@
 /// The body, front and back, each muscle filled in orange as far as its
 /// week's sets have come toward the top of its band, and striped while it
 /// is still recovering: the guides' character, drawn as a muscle chart
-/// (`assets/body/lines.png`, in the text's colour over the fills), its
-/// regions traced from it ([bodyRegions]). A muscle it doesn't draw isn't
-/// shown.
+/// ([bodyLines], in the text's colour over the fills), its regions traced
+/// from it ([bodyRegions]). All of it is shapes, painted in the same frame
+/// and sharp at any size. A muscle it doesn't draw isn't shown.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -41,19 +41,7 @@ class BodyFigure extends StatelessWidget {
           },
           body: t.surfaceHigh,
           fill: t.primary,
-        ),
-        // The chart's lines over the fills, decoded at the size shown
-        // rather than the drawing's own.
-        child: LayoutBuilder(
-          builder: (context, c) => Image.asset(
-            'assets/body/lines.png',
-            fit: BoxFit.fill,
-            color: t.text,
-            colorBlendMode: BlendMode.srcIn,
-            filterQuality: FilterQuality.medium,
-            cacheWidth: (c.maxWidth * MediaQuery.devicePixelRatioOf(context))
-                .ceil(),
-          ),
+          ink: t.text,
         ),
       ),
     );
@@ -65,12 +53,14 @@ class _BodyPainter extends CustomPainter {
   final Set<String> recovering;
   final Color body;
   final Color fill;
+  final Color ink;
 
   _BodyPainter({
     required this.levels,
     required this.recovering,
     required this.body,
     required this.fill,
+    required this.ink,
   });
 
   /// Each region's path at the last size painted: the same figure is
@@ -78,15 +68,26 @@ class _BodyPainter extends CustomPainter {
   static Size? _pathsSize;
   static final _paths = <String, Path>{};
 
+  static Path? _lines;
+
   static Path _pathOf(String key, Size size) {
-    if (size != _pathsSize) {
-      _paths.clear();
-      _pathsSize = size;
-    }
+    _sized(size);
     return _paths.putIfAbsent(
       key,
       () => _path(bodyRegions[key] ?? const [], size),
     );
+  }
+
+  static Path _linesOf(Size size) {
+    _sized(size);
+    return _lines ??= _path(bodyLines, size);
+  }
+
+  static void _sized(Size size) {
+    if (size == _pathsSize) return;
+    _paths.clear();
+    _lines = null;
+    _pathsSize = size;
   }
 
   static Path _path(List<List<double>> outlines, Size size) {
@@ -112,6 +113,7 @@ class _BodyPainter extends CustomPainter {
       canvas.drawPath(path, Paint()..color = Color.lerp(body, fill, level)!);
       if (recovering.contains(key)) _stripe(canvas, path, size, unit);
     }
+    canvas.drawPath(_linesOf(size), Paint()..color = ink);
   }
 
   /// Diagonal stripes over a region still recovering.
@@ -138,6 +140,7 @@ class _BodyPainter extends CustomPainter {
   bool shouldRepaint(_BodyPainter old) =>
       old.body != body ||
       old.fill != fill ||
+      old.ink != ink ||
       old.recovering.length != recovering.length ||
       !old.recovering.containsAll(recovering) ||
       old.levels.length != levels.length ||
