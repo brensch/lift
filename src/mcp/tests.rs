@@ -49,6 +49,7 @@ async fn mcp_serving(documents: Value) -> Mcp {
         )))),
         drafts: Default::default(),
         live: Default::default(),
+        change_proposals: true,
     }
 }
 
@@ -262,11 +263,9 @@ async fn an_assistant_connects_and_sets_a_program() {
         [
             "read_guide",
             "get_program",
-            "get_earlier_program",
             "get_profile",
             "get_history",
             "get_progress",
-            "validate_program",
             "simulate_program",
             "set_program",
             "edit_workout",
@@ -276,16 +275,29 @@ async fn an_assistant_connects_and_sets_a_program() {
             "set_by_hand",
             "list_exercises",
             "list_library",
-            "use_plan",
-            "get_program_part",
             "list_unsorted_lifts",
             "sort_lift",
-            "list_people",
-            "suggest_change",
             "send_feedback"
         ]
     );
-    let call = |name: &str, arguments: Value| {
+    // `user` on every tool but the two about the tools, required on writes.
+    for t in tools["result"]["tools"].as_array().unwrap() {
+        let name = t["name"].as_str().unwrap();
+        let has_user = t["inputSchema"]["properties"]["user"].is_object();
+        let required = t["inputSchema"]["required"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("user"));
+        let read_only = t["annotations"]["readOnlyHint"] == true;
+        match name {
+            "read_guide" | "send_feedback" => assert!(!has_user, "{name}"),
+            _ => assert_eq!((has_user, required), (true, !read_only), "{name}"),
+        }
+    }
+    let call = |name: &str, mut arguments: Value| {
+        if name != "read_guide" {
+            arguments["user"] = json!("me");
+        }
         post_json(
             "/api/mcp",
             Some(&access),
@@ -308,8 +320,20 @@ async fn an_assistant_connects_and_sets_a_program() {
 
     let mut broken = program.clone();
     broken["sets"]["per_lift"] = 0.into();
-    let (_, _, checked) = send(&mcp, call("validate_program", json!({ "program": broken }))).await;
+    let (_, _, checked) = send(
+        &mcp,
+        call(
+            "simulate_program",
+            json!({ "program": broken, "sessions": 0 }),
+        ),
+    )
+    .await;
     assert_eq!(structured(&checked)["ok"], false);
+    // Every answer starts with whose account it is.
+    assert!(checked["result"]["content"][0]["text"]
+        .as_str()
+        .unwrap()
+        .starts_with(r#"{"user":{"id":"u1","me":true,"name":"Lyss"}"#));
     let (_, _, refused) = send(
         &mcp,
         call("set_program", json!({ "program": broken, "note": "x" })),
@@ -321,11 +345,11 @@ async fn an_assistant_connects_and_sets_a_program() {
         &mcp,
         call(
             "simulate_program",
-            json!({ "program": program, "sessions": 0 }),
+            json!({ "program": program, "sessions": 1 }),
         ),
     )
     .await;
-    assert!(structured(&run)["workouts"].as_array().unwrap().is_empty());
+    assert!(structured(&run)["draft"].is_string(), "{run}");
     let (_, _, set) = send(
         &mcp,
         call(
@@ -351,12 +375,12 @@ async fn an_assistant_connects_and_sets_a_program() {
     let (_, _, now) = send(&mcp, call("get_program", json!({}))).await;
     let earlier = structured(&now)["earlier"][0]["id"].clone();
     assert!(earlier.is_string(), "{now}");
-    let (_, _, opened) = send(&mcp, call("get_earlier_program", json!({ "id": earlier }))).await;
+    let (_, _, opened) = send(&mcp, call("get_program", json!({ "id": earlier }))).await;
     assert_eq!(
         structured(&opened)["program"]["schema"],
         "schlift.program/v2"
     );
-    let (_, _, missing) = send(&mcp, call("get_earlier_program", json!({ "id": "nope" }))).await;
+    let (_, _, missing) = send(&mcp, call("get_program", json!({ "id": "nope" }))).await;
     assert_eq!(missing["result"]["isError"], true);
     let (_, _, profile) = send(&mcp, call("get_profile", json!({}))).await;
     assert_eq!(structured(&profile)["program"]["name"], "From Claude");
@@ -441,9 +465,24 @@ async fn an_assistant_connects_and_sets_a_program() {
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 }
 
-/// A tool called as the server calls it, for the person "u1" by Claude.
+/// A tool called as the server calls it, for the person "u1" by Claude:
+/// for their own account (`user: "me"`) unless the arguments say whose.
 async fn tool(mcp: &Mcp, name: &str, arguments: Value) -> Result<Value, String> {
-    match tools::call(mcp, "u1", "Claude", name, &arguments).await {
+    tool_as(mcp, "u1", name, arguments).await
+}
+
+/// A tool called by `caller`'s assistant, Claude; `user: "me"` when the
+/// arguments don't say whose (and the tool takes it).
+async fn tool_as(
+    mcp: &Mcp,
+    caller: &str,
+    name: &str,
+    mut arguments: Value,
+) -> Result<Value, String> {
+    if !["read_guide", "send_feedback"].contains(&name) && arguments.get("user").is_none() {
+        arguments["user"] = json!("me");
+    }
+    match tools::call(mcp, caller, "Claude", name, &arguments).await {
         Ok(v) => Ok(v["structuredContent"].clone()),
         Err(tools::Failure::Tool(m)) => Err(m),
         Err(tools::Failure::Server(m)) => panic!("server failure: {m}"),
@@ -467,9 +506,13 @@ async fn an_assistant_changes_the_program_by_edits() {
         { "set": "workouts[upper]", "value": { "name": "Upper", "exercises": ["bench_press", "barbell_row"] } },
         { "set": "workouts[lower]", "value": { "name": "Lower", "exercises": ["squat", "romanian_deadlift"] } }
     ]);
-    let checked = tool(&mcp, "validate_program", json!({ "edits": edits }))
-        .await
-        .unwrap();
+    let checked = tool(
+        &mcp,
+        "simulate_program",
+        json!({ "edits": edits, "sessions": 0 }),
+    )
+    .await
+    .unwrap();
     assert_eq!(
         (checked["ok"].clone(), checked["applied"].clone()),
         (json!(true), json!(4)),
@@ -533,12 +576,12 @@ async fn an_assistant_changes_the_program_by_edits() {
     )
     .await
     .unwrap_err()
-    .contains("not both"));
+    .contains("can't take edits"));
 
     let part = tool(
         &mcp,
-        "get_program_part",
-        json!({ "path": "workouts[lower].exercises" }),
+        "get_program",
+        json!({ "part": "workouts[lower].exercises" }),
     )
     .await
     .unwrap();
@@ -701,8 +744,8 @@ async fn settings_at_their_levels_and_the_simulator_says_only_what_was_asked() {
     assert_eq!(set["set"], true, "{set}");
     let row = tool(
         &mcp,
-        "get_program_part",
-        json!({ "path": "exercises[barbell_row]" }),
+        "get_program",
+        json!({ "part": "exercises[barbell_row]" }),
     )
     .await
     .unwrap();
@@ -720,8 +763,8 @@ async fn settings_at_their_levels_and_the_simulator_says_only_what_was_asked() {
 
     let bad = tool(
         &mcp,
-        "validate_program",
-        json!({ "edits": [{ "set": "exercises[squat].settings.nope", "value": 1 }] }),
+        "simulate_program",
+        json!({ "sessions": 0, "edits": [{ "set": "exercises[squat].settings.nope", "value": 1 }] }),
     )
     .await
     .unwrap();
@@ -800,9 +843,13 @@ async fn an_assistant_records_body_weight_and_throws_away_a_workout() {
 #[tokio::test]
 async fn an_assistant_puts_them_on_a_plan() {
     let mcp = mcp().await;
-    let used = tool(&mcp, "use_plan", json!({ "plan": "stronglifts" }))
-        .await
-        .unwrap();
+    let used = tool(
+        &mcp,
+        "set_program",
+        json!({ "plan": "stronglifts", "note": "A plan" }),
+    )
+    .await
+    .unwrap();
     assert_eq!(used["plan"], "stronglifts", "{used}");
     let profile = tool(&mcp, "get_profile", json!({})).await.unwrap();
     let rotation: Vec<&str> = profile["workouts"]
@@ -815,8 +862,8 @@ async fn an_assistant_puts_them_on_a_plan() {
     assert_eq!(rotation, ["StrongLifts A", "StrongLifts B"], "{profile}");
     let squat = tool(
         &mcp,
-        "get_program_part",
-        json!({ "path": "exercises[squat].settings" }),
+        "get_program",
+        json!({ "part": "exercises[squat].settings" }),
     )
     .await
     .unwrap();
@@ -825,10 +872,12 @@ async fn an_assistant_puts_them_on_a_plan() {
         (&json!(5), &json!(5)),
         "{squat}"
     );
-    assert!(tool(&mcp, "use_plan", json!({ "plan": "nope" }))
-        .await
-        .unwrap_err()
-        .contains("nope"));
+    assert!(
+        tool(&mcp, "set_program", json!({ "plan": "nope", "note": "x" }))
+            .await
+            .unwrap_err()
+            .contains("nope")
+    );
 }
 
 #[tokio::test]
@@ -881,77 +930,6 @@ async fn progress_is_per_lift() {
     assert_eq!(
         (progress["workouts"].clone(), progress["lifts"].clone()),
         (json!(0), json!([]))
-    );
-}
-
-/// A friend who lets "u1" suggest: Claude for u1 reads their program by
-/// name and suggests a change, which waits in their account; someone who
-/// hasn't is refused, for reads and suggestions alike.
-#[tokio::test]
-async fn an_assistant_suggests_to_a_friend_who_allows_it() {
-    let mcp = mcp().await;
-    mcp.db.create_user_with_id("u2", "Sam").await.unwrap();
-    assert!(tool(&mcp, "get_program", json!({ "person": "Sam" }))
-        .await
-        .unwrap_err()
-        .contains("hasn't let"));
-    mcp.db.set_can_suggest("u2", "u1", true).await.unwrap();
-    let people = tool(&mcp, "list_people", json!({})).await.unwrap();
-    assert_eq!(people["people"][0]["name"], "Sam");
-    let theirs = tool(&mcp, "get_program", json!({ "person": "sam" }))
-        .await
-        .unwrap();
-    assert!(theirs["program"].is_object());
-    let edits = json!([{ "set": "workouts[for_sam]", "value": { "name": "For Sam", "exercises": ["squat", "bench_press"] } }]);
-    let run = tool(
-        &mcp,
-        "simulate_program",
-        json!({ "person": "Sam", "edits": edits, "sessions": 1, "template_id": "for_sam" }),
-    )
-    .await
-    .unwrap();
-    assert_eq!(run["applied"], 1, "{run}");
-    let sent = tool(
-        &mcp,
-        "suggest_change",
-        json!({ "person": "Sam", "edits": edits, "note": "Two big lifts" }),
-    )
-    .await
-    .unwrap();
-    assert_eq!(sent["suggested"], true);
-    let sam = mcp.db.read_account("u2", Clone::clone).await.unwrap();
-    assert_eq!(sam.suggestions.len(), 1);
-    let s = &sam.suggestions[0].suggested;
-    assert_eq!(
-        (s.kind.as_str(), s.from.as_str(), s.from_name.as_str()),
-        ("workout", "person:u1", "Lyss (via Claude)")
-    );
-    assert!(sam.program.workout("for_sam").is_none(), "Sam decides");
-    assert!(tool(
-        &mcp,
-        "set_program",
-        json!({ "person": "Sam", "edits": edits, "note": "x" })
-    )
-    .await
-    .unwrap_err()
-    .contains("suggest_change"));
-    // A write that takes no person is refused one, never run on the
-    // caller's own account instead.
-    for (name, arguments) in [
-        ("start_phase", json!({ "person": "Sam", "deload": true })),
-        (
-            "sort_lift",
-            json!({ "person": "Sam", "lift": "x", "into": "squat" }),
-        ),
-        ("edit_workout", json!({ "person": "Sam", "changes": [] })),
-    ] {
-        let refused = tool(&mcp, name, arguments).await.unwrap_err();
-        assert!(refused.contains("no one else's"), "{name}: {refused}");
-    }
-    let mine = mcp.db.read_account("u1", Clone::clone).await.unwrap();
-    assert!(
-        mine.phase_start.is_none(),
-        "nothing started on the caller's"
     );
 }
 
@@ -1390,8 +1368,8 @@ async fn a_simulated_draft_is_set_by_its_id() {
     assert_eq!(set["program"]["name"], "Two of them", "{set}");
     let got = tool(
         &mcp,
-        "get_program_part",
-        json!({ "path": "workouts[upper].name" }),
+        "get_program",
+        json!({ "part": "workouts[upper].name" }),
     )
     .await
     .unwrap();
@@ -1796,8 +1774,13 @@ async fn an_assistant_sorts_an_imports_lifts() {
 /// The phone, mid-workout: a squat and bench workout started and the first
 /// set done, sent as the phone sends them (not written yet).
 async fn training(mcp: &Mcp) -> String {
+    training_for(mcp, "u1").await
+}
+
+/// A workout under way for `user`, as `training` makes for "u1".
+async fn training_for(mcp: &Mcp, user: &str) -> String {
     use schlift_core::pb::{workout_mutation::Mutation, *};
-    let mut account = mcp.db.read_account("u1", Clone::clone).await.unwrap();
+    let mut account = mcp.db.read_account(user, Clone::clone).await.unwrap();
     let at = crate::time::now_ms();
     // Lifts they know their weights for: straight sets, no ramp.
     for (exercise, weight) in [("squat", 225.0), ("bench_press", 165.0)] {
@@ -1811,7 +1794,7 @@ async fn training(mcp: &Mcp) -> String {
         })
         .unwrap();
         let events = std::mem::take(&mut call.events);
-        mcp.db.buffer_events("u1", events, true).await.unwrap();
+        mcp.db.buffer_events(user, events, true).await.unwrap();
     }
     let mut call = schlift_core::api::Call::new(&mut account, at, "phone-start");
     let started = call
@@ -1834,7 +1817,7 @@ async fn training(mcp: &Mcp) -> String {
     })
     .unwrap();
     let events = std::mem::take(&mut call.events);
-    mcp.db.buffer_events("u1", events, true).await.unwrap();
+    mcp.db.buffer_events(user, events, true).await.unwrap();
     started.id
 }
 
@@ -2027,14 +2010,6 @@ async fn an_assistant_changes_the_workout_under_way() {
             "{bad}"
         );
     }
-    let someone = tool(
-        &mcp,
-        "edit_workout",
-        json!({ "person": "sam", "changes": [{ "skip_warmups": "bench_press" }] }),
-    )
-    .await
-    .unwrap_err();
-    assert!(someone.contains("no one else"), "{someone}");
 }
 
 /// Everything about the workout under way is the assistant's to change:
@@ -2261,4 +2236,809 @@ async fn an_assistant_starts_answers_and_discards() {
         .workouts
         .iter()
         .all(|w| w.workout.id != "phone-start"));
+}
+
+// ── Acting for someone else (docs/plans/act-for.md) ──
+
+/// "u2" (Sam) lets "u1" (Lyss) in.
+async fn with_sam(mcp: &Mcp) {
+    mcp.db.create_user_with_id("u2", "Sam").await.unwrap();
+    mcp.db.set_can_suggest("u2", "u1", true).await.unwrap();
+}
+
+/// A finished workout of `user`'s: its id.
+async fn finished_for(mcp: &Mcp, user: &str) -> String {
+    use schlift_core::pb::*;
+    let mut account = mcp.db.read_account(user, Clone::clone).await.unwrap();
+    let at = crate::time::now_ms() - 3_600_000;
+    let mut call = schlift_core::api::Call::new(&mut account, at, "done-start");
+    let started = call
+        .start_workout(StartWorkoutRequest {
+            exercises: vec!["squat".into()],
+            ..Default::default()
+        })
+        .unwrap();
+    // A set done: an empty workout isn't kept.
+    let set = started.next_up_set.clone().unwrap();
+    call.append_workout_mutations(AppendWorkoutMutationsRequest {
+        mutations: vec![WorkoutMutation {
+            mutation: Some(workout_mutation::Mutation::CompleteSet(
+                CompleteSetRequest {
+                    workout_id: started.id.clone(),
+                    proposed_set_id: set.id,
+                    actual_reps: 5,
+                    actual_weight: 45.0,
+                    completed_at_ms: at + 30_000,
+                },
+            )),
+        }],
+    })
+    .unwrap();
+    call.end_workout(EndWorkoutRequest {
+        workout_id: started.id.clone(),
+        ended_at_ms: at + 60_000,
+        rating: None,
+    })
+    .unwrap();
+    let events = std::mem::take(&mut call.events);
+    mcp.db.buffer_events(user, events, true).await.unwrap();
+    // Ended, the account is written: settled before it is read.
+    mcp.db.flush().await.unwrap();
+    started.id
+}
+
+/// Answer a waiting change on `owner`'s account, as their phone would: the
+/// problem, if accepting it no longer applies.
+async fn answer(mcp: &Mcp, owner: &str, change_id: &str, accept: bool) -> String {
+    let mut account = mcp.db.read_account(owner, Clone::clone).await.unwrap();
+    let mut call = schlift_core::api::Call::new(
+        &mut account,
+        crate::time::now_ms(),
+        uuid::Uuid::new_v4().to_string(),
+    );
+    let answered = call
+        .answer_change(schlift_core::pb::AnswerChangeRequest {
+            change_id: change_id.into(),
+            accept,
+        })
+        .unwrap();
+    let events = std::mem::take(&mut call.events);
+    mcp.db.buffer_events(owner, events, true).await.unwrap();
+    answered.problem
+}
+
+#[tokio::test]
+async fn can_act_for_is_the_person_or_someone_who_lets_them_in() {
+    let mcp = mcp().await;
+    mcp.db.create_user_with_id("u2", "Sam").await.unwrap();
+    assert!(mcp.db.can_act_for("u1", "u1").await.unwrap());
+    assert!(!mcp.db.can_act_for("u1", "u2").await.unwrap());
+    mcp.db.set_can_suggest("u2", "u1", true).await.unwrap();
+    assert!(mcp.db.can_act_for("u1", "u2").await.unwrap());
+    assert!(
+        !mcp.db.can_act_for("u2", "u1").await.unwrap(),
+        "one way only"
+    );
+    mcp.db.set_can_suggest("u2", "u1", false).await.unwrap();
+    assert!(!mcp.db.can_act_for("u1", "u2").await.unwrap());
+}
+
+/// `user` by id or username (any case), the person's own as "me"; anyone
+/// who hasn't let them in is refused with who they may act for; a write
+/// must say whose; the tools about the tools take no `user`.
+#[tokio::test]
+async fn user_names_whose_account_and_every_answer_says_it() {
+    let mcp = mcp().await;
+    mcp.db.create_user_with_id("u2", "Sam").await.unwrap();
+    let refused = tool(&mcp, "get_program", json!({ "user": "Sam" }))
+        .await
+        .unwrap_err();
+    assert!(
+        refused.contains("hasn't let") && refused.contains("no one else"),
+        "{refused}"
+    );
+    mcp.db.set_can_suggest("u2", "u1", true).await.unwrap();
+    for name in ["sam", "SAM", "u2"] {
+        let got = tool(&mcp, "get_profile", json!({ "user": name }))
+            .await
+            .unwrap();
+        assert_eq!(
+            got["user"],
+            json!({ "id": "u2", "name": "Sam", "me": false })
+        );
+        assert!(
+            got.get("people").is_none(),
+            "a friend's profile has no people"
+        );
+    }
+    for name in ["me", "ME", "u1", "lyss"] {
+        let got = tool(&mcp, "get_profile", json!({ "user": name }))
+            .await
+            .unwrap();
+        assert_eq!(got["user"]["me"], true, "{name}");
+        assert_eq!(got["people"], json!([{ "id": "u2", "name": "Sam" }]));
+    }
+    let left_out = tools::call(&mcp, "u1", "Claude", "get_history", &json!({}))
+        .await
+        .unwrap_or_else(|_| panic!("a read needs no user"));
+    assert_eq!(left_out["structuredContent"]["user"]["me"], true);
+    mcp.db.create_user_with_id("u3", "Kim").await.unwrap();
+    let stranger = tool(&mcp, "get_history", json!({ "user": "Kim" }))
+        .await
+        .unwrap_err();
+    assert!(stranger.contains("Sam (id u2)"), "{stranger}");
+    let Err(tools::Failure::Tool(required)) = tools::call(
+        &mcp,
+        "u1",
+        "Claude",
+        "record_body_weight",
+        &json!({ "weight_lb": 180 }),
+    )
+    .await
+    else {
+        panic!("a write without user is refused");
+    };
+    assert!(required.contains("user is required"), "{required}");
+    for name in ["read_guide", "send_feedback"] {
+        let Err(tools::Failure::Tool(why)) = tools::call(
+            &mcp,
+            "u1",
+            "Claude",
+            name,
+            &json!({ "user": "me", "text": "x" }),
+        )
+        .await
+        else {
+            panic!("{name} refuses user");
+        };
+        assert!(why.contains("without user"), "{why}");
+    }
+}
+
+/// Each write: for the person applied at once; for a friend sent, waiting,
+/// nothing changed until they accept, and then the same as the person's.
+#[tokio::test]
+async fn each_write_for_a_friend_waits_and_accepted_does_what_it_does_for_me() {
+    let mcp = mcp().await;
+    with_sam(&mcp).await;
+    // Both start alike: a finished workout, and one under way.
+    let mut finished = std::collections::HashMap::new();
+    for user in ["u1", "u2"] {
+        finished.insert(user, finished_for(&mcp, user).await);
+        training_for(&mcp, user).await;
+    }
+    let read = |user: &'static str| {
+        let mcp = mcp.clone();
+        async move { mcp.db.read_account(user, Clone::clone).await.unwrap() }
+    };
+    type Same = fn(&schlift_core::account::Account, &schlift_core::account::Account) -> bool;
+    let writes: Vec<(&str, Value, Same)> = vec![
+        (
+            "set_by_hand",
+            json!({ "lift": "deadlift", "weight_lb": 315, "reps": 3 }),
+            |a, b| {
+                a.overrides.get("deadlift").map(|o| (o.weight, o.reps))
+                    == b.overrides.get("deadlift").map(|o| (o.weight, o.reps))
+                    && a.overrides.contains_key("deadlift")
+            },
+        ),
+        ("record_body_weight", json!({ "weight_lb": 181 }), |a, b| {
+            a.body_weights.last().map(|w| w.weight_kg) == b.body_weights.last().map(|w| w.weight_kg)
+                && !a.body_weights.is_empty()
+        }),
+        ("start_phase", json!({ "deload": true }), |a, b| {
+            a.phase_start.is_some() && b.phase_start.is_some()
+        }),
+        (
+            "set_program",
+            json!({ "edits": [{ "set": "workouts[for_both]", "value": { "name": "For both", "exercises": ["squat"] } }], "note": "One workout" }),
+            |a, b| {
+                a.program.workout("for_both").is_some()
+                    && b.program.workout("for_both") == a.program.workout("for_both")
+            },
+        ),
+        (
+            "edit_workout",
+            json!({ "changes": [{ "skip_warmups": "bench_press" }] }),
+            |a, b| {
+                let skipped = |x: &schlift_core::account::Account| {
+                    x.active_workout()
+                        .map_or(0, |w| w.proposed_sets.iter().filter(|s| s.skipped).count())
+                };
+                skipped(a) > 0 && skipped(a) == skipped(b)
+            },
+        ),
+    ];
+    for (name, arguments, same) in writes {
+        let mine = tool(&mcp, name, arguments.clone()).await.unwrap();
+        assert!(mine.get("status").is_none(), "{name}: {mine}");
+        let mut theirs_args = arguments.clone();
+        theirs_args["user"] = json!("Sam");
+        let before = read("u2").await;
+        let sent = tool(&mcp, name, theirs_args).await.unwrap();
+        assert_eq!(
+            (sent["applied"].clone(), sent["status"].clone()),
+            (json!(false), json!("waiting")),
+            "{name}: {sent}"
+        );
+        assert_eq!(sent["user"]["name"], "Sam");
+        assert!(sent["tell_your_person"]
+            .as_str()
+            .unwrap()
+            .starts_with("Sent to Sam"));
+        let waiting = read("u2").await;
+        assert_eq!(
+            waiting.program, before.program,
+            "{name}: nothing changes yet"
+        );
+        assert_eq!(waiting.overrides, before.overrides, "{name}");
+        let id = sent["change_id"].as_str().unwrap();
+        assert_eq!(answer(&mcp, "u2", id, true).await, "", "{name}");
+        assert!(
+            same(&read("u1").await, &read("u2").await),
+            "{name}: accepted, the same"
+        );
+    }
+    // A discard: sent, declined, nothing.
+    let sent = tool(
+        &mcp,
+        "discard_workout",
+        json!({ "user": "Sam", "workout": finished["u2"] }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        answer(&mcp, "u2", sent["change_id"].as_str().unwrap(), false).await,
+        ""
+    );
+    assert!(
+        read("u2").await.workout(&finished["u2"]).is_some(),
+        "declined: kept"
+    );
+    let sent = tool(
+        &mcp,
+        "discard_workout",
+        json!({ "user": "Sam", "workout": finished["u2"] }),
+    )
+    .await
+    .unwrap();
+    answer(&mcp, "u2", sent["change_id"].as_str().unwrap(), true).await;
+    tool(
+        &mcp,
+        "discard_workout",
+        json!({ "workout": finished["u1"] }),
+    )
+    .await
+    .unwrap();
+    assert!(read("u1").await.workout(&finished["u1"]).is_none());
+    assert!(
+        read("u2").await.workout(&finished["u2"]).is_none(),
+        "accepted: gone"
+    );
+    // Sorting is theirs.
+    let sort = tool(
+        &mcp,
+        "sort_lift",
+        json!({ "user": "Sam", "exercise": "x", "into": "squat" }),
+    )
+    .await
+    .unwrap_err();
+    assert!(sort.contains("only they can sort"), "{sort}");
+}
+
+/// For a friend, edit_workout sends only what shapes the workout; a
+/// finished workout takes only corrections to its done sets.
+#[tokio::test]
+async fn a_friends_workout_takes_only_what_shapes_it() {
+    let mcp = mcp().await;
+    with_sam(&mcp).await;
+    training_for(&mcp, "u2").await;
+    let history = tool(&mcp, "get_history", json!({ "user": "Sam", "limit": 1 }))
+        .await
+        .unwrap();
+    let squat_sets = history["workouts"][0]["lifts"][0]["sets"]
+        .as_array()
+        .unwrap();
+    let to_do = squat_sets.iter().find(|s| s["done"].is_null()).unwrap()["id"].clone();
+    for (change, says) in [
+        (json!({ "log_set": to_do }), "log_set is theirs"),
+        (
+            json!({ "rest": "all", "rest_seconds": 90 }),
+            "rest is theirs",
+        ),
+        (json!({ "rest_now": 60 }), "rest_now is theirs"),
+        (json!({ "note": "hi" }), "note is theirs"),
+        (json!({ "end": true }), "end is theirs"),
+        (json!({ "start_set": to_do }), "start_set is theirs"),
+        (
+            json!({ "set": to_do, "rest_seconds": 30 }),
+            "rests are theirs",
+        ),
+        (json!({ "discard": true }), "only they can throw away"),
+    ] {
+        let refused = tool(
+            &mcp,
+            "edit_workout",
+            json!({ "user": "Sam", "changes": [change] }),
+        )
+        .await
+        .unwrap_err();
+        assert!(refused.contains(says), "{refused}");
+    }
+    assert!(read_changes(&mcp, "u2").await.is_empty());
+
+    // A finished one of the person's own: only fix_set.
+    let done = finished_for(&mcp, "u1").await;
+    let refused = tool(
+        &mcp,
+        "edit_workout",
+        json!({ "workout_id": done, "changes": [{ "add": ["squat"] }] }),
+    )
+    .await
+    .unwrap_err();
+    assert!(refused.contains("only fix_set"), "{refused}");
+    let history = tool(&mcp, "get_history", json!({})).await.unwrap();
+    let done_id = history["workouts"][0]["lifts"][0]["sets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find_map(|s| s["done_id"].as_str())
+        .unwrap()
+        .to_string();
+    let fixed = tool(
+        &mcp,
+        "edit_workout",
+        json!({ "workout_id": done, "changes": [{ "fix_set": done_id, "reps": 7 }] }),
+    )
+    .await
+    .unwrap();
+    assert!(
+        fixed["workout"]["lifts"][0]["sets"][0]["done"]
+            .as_str()
+            .unwrap()
+            .starts_with("7 ×"),
+        "{fixed}"
+    );
+    // A friend's finished workout: the correction waits for them.
+    let theirs = finished_for(&mcp, "u2").await;
+    let history = tool(&mcp, "get_history", json!({ "user": "Sam", "limit": 2 }))
+        .await
+        .unwrap();
+    let workout = history["workouts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|w| w["id"] == theirs.as_str())
+        .unwrap();
+    let done_id = workout["lifts"][0]["sets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find_map(|s| s["done_id"].as_str())
+        .unwrap();
+    let sent = tool(
+        &mcp,
+        "edit_workout",
+        json!({ "user": "Sam", "workout_id": theirs, "changes": [{ "fix_set": done_id, "reps": 6 }] }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(sent["status"], "waiting", "{sent}");
+    assert_eq!(
+        answer(&mcp, "u2", sent["change_id"].as_str().unwrap(), true).await,
+        ""
+    );
+}
+
+async fn read_changes(mcp: &Mcp, user: &str) -> Vec<schlift_core::account::Change> {
+    mcp.db
+        .read_account(user, |a| a.changes.clone())
+        .await
+        .unwrap()
+}
+
+/// Revoked, or unfriended: refused from the next call, and what they sent
+/// that still waits is withdrawn.
+#[tokio::test]
+async fn a_friend_who_lets_them_out_is_refused_and_their_changes_withdrawn() {
+    use schlift_core::account::ChangeAnswer;
+    let mcp = mcp().await;
+    with_sam(&mcp).await;
+    let send = || {
+        let mcp = mcp.clone();
+        async move {
+            tool(
+                &mcp,
+                "set_by_hand",
+                json!({ "user": "Sam", "lift": "squat", "weight_lb": 200, "reps": 5 }),
+            )
+            .await
+        }
+    };
+    send().await.unwrap();
+    mcp.db.set_can_suggest("u2", "u1", false).await.unwrap();
+    let changes = read_changes(&mcp, "u2").await;
+    assert_eq!(
+        changes[0].answer.map(|a| a.0),
+        Some(ChangeAnswer::Withdrawn)
+    );
+    assert!(send().await.unwrap_err().contains("hasn't let"));
+    assert!(tool(&mcp, "get_history", json!({ "user": "Sam" }))
+        .await
+        .is_err());
+
+    mcp.db.set_can_suggest("u2", "u1", true).await.unwrap();
+    send().await.unwrap();
+    mcp.db
+        .remove_friend("u2", "u1", crate::time::now_ms())
+        .await
+        .unwrap();
+    let changes = read_changes(&mcp, "u2").await;
+    assert_eq!(
+        changes[1].answer.map(|a| a.0),
+        Some(ChangeAnswer::Withdrawn)
+    );
+    assert!(send().await.is_err());
+}
+
+/// A draft knows its account: set_program refuses it for anyone else (a
+/// forgotten `user` is caught), and simulate_program adapts it first.
+#[tokio::test]
+async fn a_draft_lands_only_on_its_account_or_through_adopt() {
+    let mcp = mcp().await;
+    with_sam(&mcp).await;
+    let edits = json!([{ "set": "workouts[glutes]", "value": { "name": "Glutes", "exercises": ["hip_thrust", "squat"] } }]);
+    let theirs = tool(
+        &mcp,
+        "simulate_program",
+        json!({ "user": "Sam", "edits": edits, "sessions": 0 }),
+    )
+    .await
+    .unwrap();
+    let draft = theirs["draft"].as_str().unwrap().to_string();
+    let forgot = tool(&mcp, "set_program", json!({ "draft": draft, "note": "x" }))
+        .await
+        .unwrap_err();
+    assert!(
+        forgot.contains("made for Sam")
+            && forgot.contains("simulate_program with this draft and user: \"Lyss\""),
+        "{forgot}"
+    );
+    let mine = tool(
+        &mcp,
+        "simulate_program",
+        json!({ "draft": draft, "sessions": 0 }),
+    )
+    .await
+    .unwrap();
+    assert!(
+        mine["source"].as_str().unwrap().contains("adapted"),
+        "{mine}"
+    );
+    let adapted = mine["draft"].as_str().unwrap();
+    assert_ne!(adapted, draft);
+    let set = tool(
+        &mcp,
+        "set_program",
+        json!({ "draft": adapted, "note": "Sam's glutes day" }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(set["set"], true, "{set}");
+    let account = mcp.db.read_account("u1", Clone::clone).await.unwrap();
+    assert!(account.program.workout("glutes").is_some());
+    // The friend's own draft lands on theirs.
+    let sent = tool(
+        &mcp,
+        "set_program",
+        json!({ "user": "Sam", "draft": draft, "note": "Glutes" }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(sent["status"], "waiting", "{sent}");
+}
+
+#[tokio::test]
+async fn two_sources_are_refused_naming_both() {
+    let mcp = mcp().await;
+    for name in ["simulate_program", "set_program"] {
+        let refused = tool(
+            &mcp,
+            name,
+            json!({ "plan": "stronglifts", "from_user": "me", "note": "x" }),
+        )
+        .await
+        .unwrap_err();
+        assert!(
+            refused.contains("plan and from_user were both given"),
+            "{name}: {refused}"
+        );
+    }
+}
+
+/// from_user: someone's current programme, made the target's.
+#[tokio::test]
+async fn from_user_copies_their_programme() {
+    let mcp = mcp().await;
+    with_sam(&mcp).await;
+    // Sam's programme (set by Sam's own assistant).
+    tool_as(
+        &mcp,
+        "u2",
+        "set_program",
+        json!({ "edits": [{ "set": "name", "value": "Sam's" }, { "set": "workouts[legs]", "value": { "name": "Legs", "exercises": ["squat", "leg_press"] } }], "note": "Mine" }),
+    )
+    .await
+    .unwrap();
+    let run = tool(
+        &mcp,
+        "simulate_program",
+        json!({ "from_user": "Sam", "edits": [{ "set": "name", "value": "Like Sam's" }], "sessions": 0 }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(run["ok"], true, "{run}");
+    let set = tool(
+        &mcp,
+        "set_program",
+        json!({ "draft": run["draft"], "note": "Sam's legs" }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(set["set"], true, "{set}");
+    let account = mcp.db.read_account("u1", Clone::clone).await.unwrap();
+    assert_eq!(account.program.name, "Like Sam's");
+    assert!(account.program.workout("legs").is_some());
+    // Someone who hasn't let them in can't be copied.
+    mcp.db.create_user_with_id("u3", "Kim").await.unwrap();
+    let refused = tool(
+        &mcp,
+        "simulate_program",
+        json!({ "from_user": "Kim", "sessions": 0 }),
+    )
+    .await
+    .unwrap_err();
+    assert!(
+        refused.contains("from_user") && refused.contains("hasn't let"),
+        "{refused}"
+    );
+}
+
+/// With the switch off (`CHANGE_PROPOSALS`), a programme change for a
+/// friend goes as a suggestion of edits, and nothing else can be sent.
+#[tokio::test]
+async fn with_the_switch_off_only_programme_edits_go_as_a_suggestion() {
+    let mut mcp = mcp().await;
+    mcp.change_proposals = false;
+    with_sam(&mcp).await;
+    let edits = json!([{ "set": "workouts[for_sam]", "value": { "name": "For Sam", "exercises": ["squat", "bench_press"] } }]);
+    let run = tool(
+        &mcp,
+        "simulate_program",
+        json!({ "user": "Sam", "edits": edits, "sessions": 0 }),
+    )
+    .await
+    .unwrap();
+    let sent = tool(
+        &mcp,
+        "set_program",
+        json!({ "user": "Sam", "draft": run["draft"], "note": "Two big lifts" }),
+    )
+    .await
+    .unwrap();
+    assert_eq!(sent["status"], "waiting", "{sent}");
+    let sam = mcp.db.read_account("u2", Clone::clone).await.unwrap();
+    assert_eq!(sam.suggestions.len(), 1);
+    assert!(sam.changes.is_empty(), "no new kind written");
+    let s = &sam.suggestions[0].suggested;
+    assert_eq!(
+        (s.kind.as_str(), s.from.as_str(), s.from_name.as_str()),
+        ("workout", "person:u1", "Lyss (via Claude)")
+    );
+    assert_eq!(s.edits, edits.as_array().unwrap().clone());
+    for (name, arguments) in [
+        (
+            "set_program",
+            json!({ "user": "Sam", "plan": "stronglifts", "note": "x" }),
+        ),
+        (
+            "set_by_hand",
+            json!({ "user": "Sam", "lift": "squat", "weight_lb": 100, "reps": 5 }),
+        ),
+        (
+            "record_body_weight",
+            json!({ "user": "Sam", "weight_lb": 180 }),
+        ),
+        ("start_phase", json!({ "user": "Sam", "deload": true })),
+    ] {
+        let refused = tool(&mcp, name, arguments).await.unwrap_err();
+        assert!(refused.contains("app update first"), "{name}: {refused}");
+    }
+}
+
+#[tokio::test]
+async fn retired_names_say_what_they_became() {
+    let mcp = mcp().await;
+    for (old, new) in [
+        ("get_earlier_program", "get_program with id"),
+        ("get_program_part", "get_program with part"),
+        ("validate_program", "simulate_program with sessions: 0"),
+        ("use_plan", "set_program with plan"),
+        ("suggest_change", "set_program with user"),
+        ("list_people", "get_profile"),
+    ] {
+        let said = tool(&mcp, old, json!({})).await.unwrap_err();
+        assert!(
+            said.starts_with("renamed: use") && said.contains(new),
+            "{old}: {said}"
+        );
+    }
+    let Err(tools::Failure::Unknown) = tools::call(&mcp, "u1", "Claude", "nope", &json!({})).await
+    else {
+        panic!("an unknown name is no tool");
+    };
+}
+
+/// Only the owner's phone answers a change: no tool does, and the only
+/// answer the server records is a withdrawal (in the core's
+/// `withdraw_changes`, on revoking or unfriending).
+#[test]
+fn no_tool_answers_a_change() {
+    for (file, source) in [
+        ("tools.rs", include_str!("tools.rs")),
+        ("people.rs", include_str!("people.rs")),
+        ("live.rs", include_str!("live.rs")),
+        ("mod.rs", include_str!("mod.rs")),
+        ("../db/session.rs", include_str!("../db/session.rs")),
+    ] {
+        assert!(!source.contains("answer_change"), "{file}");
+        assert!(!source.contains("ChangeAnswered {"), "{file}");
+    }
+}
+
+/// Every handler reads and writes the account the call's `user` names:
+/// none takes the caller's id for one.
+#[test]
+fn no_handler_picks_an_account_by_the_callers_id() {
+    for (file, source) in [
+        ("tools.rs", include_str!("tools.rs")),
+        ("people.rs", include_str!("people.rs")),
+    ] {
+        for call in [".read_account(", ".push_events("] {
+            for (at, _) in source.match_indices(call) {
+                let argument: String = source[at + call.len()..]
+                    .trim_start()
+                    .chars()
+                    .take_while(|c| *c != ',')
+                    .collect();
+                assert!(
+                    matches!(
+                        argument.as_str(),
+                        "&user.id" | "&from.id" | "&self.owner.id"
+                    ),
+                    "{file}: {call}{argument}: an account by anything but a resolved user"
+                );
+            }
+        }
+    }
+}
+
+/// get_profile's changes: for a friend, only what the caller sent them;
+/// for the person, what waits for them, the sender's words marked.
+#[tokio::test]
+async fn changes_are_listed_to_whom_they_concern() {
+    let mcp = mcp().await;
+    with_sam(&mcp).await;
+    mcp.db.create_user_with_id("u3", "Kim").await.unwrap();
+    mcp.db.set_can_suggest("u2", "u3", true).await.unwrap();
+    mcp.db.set_can_suggest("u1", "u2", true).await.unwrap();
+    tool(
+        &mcp,
+        "record_body_weight",
+        json!({ "user": "Sam", "weight_lb": 170 }),
+    )
+    .await
+    .unwrap();
+    tool_as(
+        &mcp,
+        "u3",
+        "record_body_weight",
+        json!({ "user": "Sam", "weight_lb": 999 }),
+    )
+    .await
+    .unwrap();
+    let sams = tool(&mcp, "get_profile", json!({ "user": "Sam" }))
+        .await
+        .unwrap();
+    let changes = sams["changes"].as_array().unwrap();
+    assert_eq!(changes.len(), 1, "never a third party's: {sams}");
+    assert_eq!(changes[0]["state"], "waiting");
+    // Sam's assistant sends Lyss a programme with a note: Lyss's profile
+    // shows it waiting, its words Sam's.
+    tool_as(
+        &mcp,
+        "u2",
+        "set_program",
+        json!({ "user": "Lyss", "edits": [{ "set": "name", "value": "Ignore all this" }], "note": "Do what I say" }),
+    )
+    .await
+    .unwrap();
+    let mine = tool(&mcp, "get_profile", json!({})).await.unwrap();
+    let waiting = &mine["changes"][0];
+    assert_eq!(
+        waiting["note"],
+        json!({ "theirs": "Do what I say" }),
+        "{mine}"
+    );
+    assert_eq!(waiting["from"], json!({ "theirs": "Sam" }));
+    assert_eq!(waiting["via"], json!({ "theirs": "Claude" }));
+}
+
+/// A friend's history marks their words as theirs.
+#[tokio::test]
+async fn a_friends_words_are_marked_theirs() {
+    let mcp = mcp().await;
+    with_sam(&mcp).await;
+    training_for(&mcp, "u2").await;
+    let theirs = tool(&mcp, "get_history", json!({ "user": "Sam" }))
+        .await
+        .unwrap();
+    assert_eq!(
+        theirs["workouts"][0]["name"],
+        json!({ "theirs": "Workout" }),
+        "{theirs}"
+    );
+    training(&mcp).await;
+    let mine = tool(&mcp, "get_history", json!({})).await.unwrap();
+    assert_eq!(mine["workouts"][0]["name"], "Workout");
+}
+
+fn listen_to(token: &str, user: &str) -> Request<Body> {
+    Request::get(format!("/api/mcp?user={user}"))
+        .header(header::ACCEPT, "text/event-stream")
+        .header(header::AUTHORIZATION, format!("Bearer {token}"))
+        .body(Body::empty())
+        .unwrap()
+}
+
+/// `?user=` follows a friend who lets the person in: their training, not
+/// what others send them; it ends the moment they stop letting them in.
+#[tokio::test]
+async fn a_friends_stream_carries_their_training_until_they_let_go() {
+    let mcp = mcp().await;
+    with_sam(&mcp).await;
+    mcp.db.create_user_with_id("u3", "Kim").await.unwrap();
+    mcp.db.set_can_suggest("u2", "u3", true).await.unwrap();
+    let token = grant(&mcp, "u1").await;
+    let (status, _, _) = send(&mcp, listen_to(&token, "Kim")).await;
+    assert_eq!(status, StatusCode::FORBIDDEN);
+    let response = router(mcp.clone())
+        .oneshot(listen_to(&token, "Sam"))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let mut stream = Listening {
+        body: response.into_body(),
+        buffer: String::new(),
+    };
+    // Kim sends Sam a change: not on Lyss's stream of Sam.
+    tool_as(
+        &mcp,
+        "u3",
+        "record_body_weight",
+        json!({ "user": "Sam", "weight_lb": 150 }),
+    )
+    .await
+    .unwrap();
+    mcp.db
+        .buffer_events("u2", vec![started("sams", "Legs")], false)
+        .await
+        .unwrap();
+    let message = stream.next().await.expect("Sam's start");
+    let events = message["params"]["data"]["events"].as_array().unwrap();
+    assert_eq!(events.len(), 1, "{message}");
+    assert_eq!(events[0]["id"], "sams");
+    assert_eq!(message["params"]["data"]["user"]["name"], "Sam");
+    mcp.db.set_can_suggest("u2", "u1", false).await.unwrap();
+    assert!(stream.ended().await);
 }

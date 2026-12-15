@@ -12272,6 +12272,744 @@ class AnswerSuggestionResponse extends $pb.GeneratedMessage {
   void clearProblem() => $_clearField(1);
 }
 
+/// What a programme change does: what the week becomes, how each lift's
+/// rule changes, and the other numbers it changes (as a suggestion's
+/// explanation lays it out).
+class ProgramDiff extends $pb.GeneratedMessage {
+  factory ProgramDiff({
+    $core.Iterable<$core.String>? rotationBefore,
+    $core.Iterable<$core.String>? rotationAfter,
+    $core.Iterable<WorkoutChange>? workouts,
+    $core.Iterable<LiftRuleChange>? lifts,
+    $core.Iterable<NumberChange>? numbers,
+  }) {
+    final result = create();
+    if (rotationBefore != null) result.rotationBefore.addAll(rotationBefore);
+    if (rotationAfter != null) result.rotationAfter.addAll(rotationAfter);
+    if (workouts != null) result.workouts.addAll(workouts);
+    if (lifts != null) result.lifts.addAll(lifts);
+    if (numbers != null) result.numbers.addAll(numbers);
+    return result;
+  }
+
+  ProgramDiff._();
+
+  factory ProgramDiff.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ProgramDiff.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ProgramDiff',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..pPS(1, _omitFieldNames ? '' : 'rotationBefore')
+    ..pPS(2, _omitFieldNames ? '' : 'rotationAfter')
+    ..pPM<WorkoutChange>(3, _omitFieldNames ? '' : 'workouts',
+        subBuilder: WorkoutChange.create)
+    ..pPM<LiftRuleChange>(4, _omitFieldNames ? '' : 'lifts',
+        subBuilder: LiftRuleChange.create)
+    ..pPM<NumberChange>(5, _omitFieldNames ? '' : 'numbers',
+        subBuilder: NumberChange.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ProgramDiff clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ProgramDiff copyWith(void Function(ProgramDiff) updates) =>
+      super.copyWith((message) => updates(message as ProgramDiff))
+          as ProgramDiff;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ProgramDiff create() => ProgramDiff._();
+  @$core.override
+  ProgramDiff createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ProgramDiff getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ProgramDiff>(create);
+  static ProgramDiff? _defaultInstance;
+
+  /// The rotation's workouts by name, now and with the change.
+  @$pb.TagNumber(1)
+  $pb.PbList<$core.String> get rotationBefore => $_getList(0);
+
+  @$pb.TagNumber(2)
+  $pb.PbList<$core.String> get rotationAfter => $_getList(1);
+
+  @$pb.TagNumber(3)
+  $pb.PbList<WorkoutChange> get workouts => $_getList(2);
+
+  @$pb.TagNumber(4)
+  $pb.PbList<LiftRuleChange> get lifts => $_getList(3);
+
+  @$pb.TagNumber(5)
+  $pb.PbList<NumberChange> get numbers => $_getList(4);
+}
+
+/// One thing a change does.
+class ChangeStep extends $pb.GeneratedMessage {
+  factory ChangeStep({
+    $core.String? kind,
+    $core.Iterable<$core.String>? lines,
+    ProgramDiff? diff,
+    $core.String? note,
+    $core.String? workoutId,
+    $core.String? workoutName,
+    $fixnum.Int64? workoutStartedAtMs,
+    $core.String? exercise,
+    $core.double? weightLb,
+    $core.int? reps,
+    $core.int? sets,
+    $core.double? weightKg,
+    $fixnum.Int64? measuredAtMs,
+    $core.String? phaseId,
+    $core.bool? deload,
+    $core.Iterable<$core.String>? exercises,
+  }) {
+    final result = create();
+    if (kind != null) result.kind = kind;
+    if (lines != null) result.lines.addAll(lines);
+    if (diff != null) result.diff = diff;
+    if (note != null) result.note = note;
+    if (workoutId != null) result.workoutId = workoutId;
+    if (workoutName != null) result.workoutName = workoutName;
+    if (workoutStartedAtMs != null)
+      result.workoutStartedAtMs = workoutStartedAtMs;
+    if (exercise != null) result.exercise = exercise;
+    if (weightLb != null) result.weightLb = weightLb;
+    if (reps != null) result.reps = reps;
+    if (sets != null) result.sets = sets;
+    if (weightKg != null) result.weightKg = weightKg;
+    if (measuredAtMs != null) result.measuredAtMs = measuredAtMs;
+    if (phaseId != null) result.phaseId = phaseId;
+    if (deload != null) result.deload = deload;
+    if (exercises != null) result.exercises.addAll(exercises);
+    return result;
+  }
+
+  ChangeStep._();
+
+  factory ChangeStep.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ChangeStep.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ChangeStep',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'kind')
+    ..pPS(2, _omitFieldNames ? '' : 'lines')
+    ..aOM<ProgramDiff>(3, _omitFieldNames ? '' : 'diff',
+        subBuilder: ProgramDiff.create)
+    ..aOS(4, _omitFieldNames ? '' : 'note')
+    ..aOS(5, _omitFieldNames ? '' : 'workoutId')
+    ..aOS(6, _omitFieldNames ? '' : 'workoutName')
+    ..aInt64(7, _omitFieldNames ? '' : 'workoutStartedAtMs')
+    ..aOS(8, _omitFieldNames ? '' : 'exercise')
+    ..aD(9, _omitFieldNames ? '' : 'weightLb', fieldType: $pb.PbFieldType.OF)
+    ..aI(10, _omitFieldNames ? '' : 'reps')
+    ..aI(11, _omitFieldNames ? '' : 'sets')
+    ..aD(12, _omitFieldNames ? '' : 'weightKg', fieldType: $pb.PbFieldType.OF)
+    ..aInt64(13, _omitFieldNames ? '' : 'measuredAtMs')
+    ..aOS(14, _omitFieldNames ? '' : 'phaseId')
+    ..aOB(15, _omitFieldNames ? '' : 'deload')
+    ..pPS(16, _omitFieldNames ? '' : 'exercises')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ChangeStep clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ChangeStep copyWith(void Function(ChangeStep) updates) =>
+      super.copyWith((message) => updates(message as ChangeStep)) as ChangeStep;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ChangeStep create() => ChangeStep._();
+  @$core.override
+  ChangeStep createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ChangeStep getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ChangeStep>(create);
+  static ChangeStep? _defaultInstance;
+
+  /// set_program, set_by_hand, body_weight, start_phase, discard or workout.
+  @$pb.TagNumber(1)
+  $core.String get kind => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set kind($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasKind() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearKind() => $_clearField(1);
+
+  /// What it does, in short lines (English, from the core): "Squat: 225 lb
+  /// × 5 by hand".
+  @$pb.TagNumber(2)
+  $pb.PbList<$core.String> get lines => $_getList(1);
+
+  /// A set_program: what it changes, against the programme as it is now.
+  @$pb.TagNumber(3)
+  ProgramDiff get diff => $_getN(2);
+  @$pb.TagNumber(3)
+  set diff(ProgramDiff value) => $_setField(3, value);
+  @$pb.TagNumber(3)
+  $core.bool hasDiff() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearDiff() => $_clearField(3);
+  @$pb.TagNumber(3)
+  ProgramDiff ensureDiff() => $_ensure(2);
+
+  /// A set_program: the sender's note on it.
+  @$pb.TagNumber(4)
+  $core.String get note => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set note($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasNote() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearNote() => $_clearField(4);
+
+  /// A discard or workout: the workout, its name and when it started.
+  @$pb.TagNumber(5)
+  $core.String get workoutId => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set workoutId($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasWorkoutId() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearWorkoutId() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.String get workoutName => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set workoutName($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasWorkoutName() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearWorkoutName() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $fixnum.Int64 get workoutStartedAtMs => $_getI64(6);
+  @$pb.TagNumber(7)
+  set workoutStartedAtMs($fixnum.Int64 value) => $_setInt64(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasWorkoutStartedAtMs() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearWorkoutStartedAtMs() => $_clearField(7);
+
+  /// A set_by_hand: the lift (key) and the numbers (lb).
+  @$pb.TagNumber(8)
+  $core.String get exercise => $_getSZ(7);
+  @$pb.TagNumber(8)
+  set exercise($core.String value) => $_setString(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasExercise() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearExercise() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $core.double get weightLb => $_getN(8);
+  @$pb.TagNumber(9)
+  set weightLb($core.double value) => $_setFloat(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasWeightLb() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearWeightLb() => $_clearField(9);
+
+  @$pb.TagNumber(10)
+  $core.int get reps => $_getIZ(9);
+  @$pb.TagNumber(10)
+  set reps($core.int value) => $_setSignedInt32(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasReps() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearReps() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $core.int get sets => $_getIZ(10);
+  @$pb.TagNumber(11)
+  set sets($core.int value) => $_setSignedInt32(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasSets() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearSets() => $_clearField(11);
+
+  /// A body_weight.
+  @$pb.TagNumber(12)
+  $core.double get weightKg => $_getN(11);
+  @$pb.TagNumber(12)
+  set weightKg($core.double value) => $_setFloat(11, value);
+  @$pb.TagNumber(12)
+  $core.bool hasWeightKg() => $_has(11);
+  @$pb.TagNumber(12)
+  void clearWeightKg() => $_clearField(12);
+
+  @$pb.TagNumber(13)
+  $fixnum.Int64 get measuredAtMs => $_getI64(12);
+  @$pb.TagNumber(13)
+  set measuredAtMs($fixnum.Int64 value) => $_setInt64(12, value);
+  @$pb.TagNumber(13)
+  $core.bool hasMeasuredAtMs() => $_has(12);
+  @$pb.TagNumber(13)
+  void clearMeasuredAtMs() => $_clearField(13);
+
+  /// A start_phase: the phase (empty with deload), or a deload now.
+  @$pb.TagNumber(14)
+  $core.String get phaseId => $_getSZ(13);
+  @$pb.TagNumber(14)
+  set phaseId($core.String value) => $_setString(13, value);
+  @$pb.TagNumber(14)
+  $core.bool hasPhaseId() => $_has(13);
+  @$pb.TagNumber(14)
+  void clearPhaseId() => $_clearField(14);
+
+  @$pb.TagNumber(15)
+  $core.bool get deload => $_getBF(14);
+  @$pb.TagNumber(15)
+  set deload($core.bool value) => $_setBool(14, value);
+  @$pb.TagNumber(15)
+  $core.bool hasDeload() => $_has(14);
+  @$pb.TagNumber(15)
+  void clearDeload() => $_clearField(15);
+
+  /// A workout: the lifts it changes (keys), in order; the app shows it on
+  /// the first one's section.
+  @$pb.TagNumber(16)
+  $pb.PbList<$core.String> get exercises => $_getList(15);
+}
+
+class Change extends $pb.GeneratedMessage {
+  factory Change({
+    $core.String? id,
+    $fixnum.Int64? atMs,
+    $core.String? from,
+    $core.String? fromName,
+    $core.String? via,
+    $core.String? note,
+    $core.String? title,
+    ChangeState? state,
+    $fixnum.Int64? answeredAtMs,
+    $core.String? problem,
+    $core.bool? lapsed,
+    $core.bool? programMoved,
+    $core.Iterable<ChangeStep>? steps,
+  }) {
+    final result = create();
+    if (id != null) result.id = id;
+    if (atMs != null) result.atMs = atMs;
+    if (from != null) result.from = from;
+    if (fromName != null) result.fromName = fromName;
+    if (via != null) result.via = via;
+    if (note != null) result.note = note;
+    if (title != null) result.title = title;
+    if (state != null) result.state = state;
+    if (answeredAtMs != null) result.answeredAtMs = answeredAtMs;
+    if (problem != null) result.problem = problem;
+    if (lapsed != null) result.lapsed = lapsed;
+    if (programMoved != null) result.programMoved = programMoved;
+    if (steps != null) result.steps.addAll(steps);
+    return result;
+  }
+
+  Change._();
+
+  factory Change.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory Change.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'Change',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..aInt64(2, _omitFieldNames ? '' : 'atMs')
+    ..aOS(3, _omitFieldNames ? '' : 'from')
+    ..aOS(4, _omitFieldNames ? '' : 'fromName')
+    ..aOS(5, _omitFieldNames ? '' : 'via')
+    ..aOS(6, _omitFieldNames ? '' : 'note')
+    ..aOS(7, _omitFieldNames ? '' : 'title')
+    ..aE<ChangeState>(8, _omitFieldNames ? '' : 'state',
+        enumValues: ChangeState.values)
+    ..aInt64(9, _omitFieldNames ? '' : 'answeredAtMs')
+    ..aOS(10, _omitFieldNames ? '' : 'problem')
+    ..aOB(11, _omitFieldNames ? '' : 'lapsed')
+    ..aOB(12, _omitFieldNames ? '' : 'programMoved')
+    ..pPM<ChangeStep>(13, _omitFieldNames ? '' : 'steps',
+        subBuilder: ChangeStep.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Change clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Change copyWith(void Function(Change) updates) =>
+      super.copyWith((message) => updates(message as Change)) as Change;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static Change create() => Change._();
+  @$core.override
+  Change createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static Change getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<Change>(create);
+  static Change? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get atMs => $_getI64(1);
+  @$pb.TagNumber(2)
+  set atMs($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasAtMs() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearAtMs() => $_clearField(2);
+
+  /// `person:<user id>`, and what to call them.
+  @$pb.TagNumber(3)
+  $core.String get from => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set from($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasFrom() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearFrom() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get fromName => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set fromName($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasFromName() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearFromName() => $_clearField(4);
+
+  /// The assistant that made it, as it calls itself; empty: the person.
+  @$pb.TagNumber(5)
+  $core.String get via => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set via($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasVia() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearVia() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.String get note => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set note($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasNote() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearNote() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.String get title => $_getSZ(6);
+  @$pb.TagNumber(7)
+  set title($core.String value) => $_setString(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasTitle() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearTitle() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  ChangeState get state => $_getN(7);
+  @$pb.TagNumber(8)
+  set state(ChangeState value) => $_setField(8, value);
+  @$pb.TagNumber(8)
+  $core.bool hasState() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearState() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $fixnum.Int64 get answeredAtMs => $_getI64(8);
+  @$pb.TagNumber(9)
+  set answeredAtMs($fixnum.Int64 value) => $_setInt64(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasAnsweredAtMs() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearAnsweredAtMs() => $_clearField(9);
+
+  /// Waiting, but it no longer applies to the account as it is now: why.
+  /// Only declining is offered then.
+  @$pb.TagNumber(10)
+  $core.String get problem => $_getSZ(9);
+  @$pb.TagNumber(10)
+  set problem($core.String value) => $_setString(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasProblem() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearProblem() => $_clearField(10);
+
+  /// Of those: a change to a workout that is over.
+  @$pb.TagNumber(11)
+  $core.bool get lapsed => $_getBF(10);
+  @$pb.TagNumber(11)
+  set lapsed($core.bool value) => $_setBool(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasLapsed() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearLapsed() => $_clearField(11);
+
+  /// The programme has changed since it was made.
+  @$pb.TagNumber(12)
+  $core.bool get programMoved => $_getBF(11);
+  @$pb.TagNumber(12)
+  set programMoved($core.bool value) => $_setBool(11, value);
+  @$pb.TagNumber(12)
+  $core.bool hasProgramMoved() => $_has(11);
+  @$pb.TagNumber(12)
+  void clearProgramMoved() => $_clearField(12);
+
+  @$pb.TagNumber(13)
+  $pb.PbList<ChangeStep> get steps => $_getList(12);
+}
+
+class GetChangesRequest extends $pb.GeneratedMessage {
+  factory GetChangesRequest() => create();
+
+  GetChangesRequest._();
+
+  factory GetChangesRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetChangesRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetChangesRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetChangesRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetChangesRequest copyWith(void Function(GetChangesRequest) updates) =>
+      super.copyWith((message) => updates(message as GetChangesRequest))
+          as GetChangesRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetChangesRequest create() => GetChangesRequest._();
+  @$core.override
+  GetChangesRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GetChangesRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetChangesRequest>(create);
+  static GetChangesRequest? _defaultInstance;
+}
+
+class GetChangesResponse extends $pb.GeneratedMessage {
+  factory GetChangesResponse({
+    $core.Iterable<Change>? changes,
+    $core.int? pending,
+  }) {
+    final result = create();
+    if (changes != null) result.changes.addAll(changes);
+    if (pending != null) result.pending = pending;
+    return result;
+  }
+
+  GetChangesResponse._();
+
+  factory GetChangesResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory GetChangesResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'GetChangesResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..pPM<Change>(1, _omitFieldNames ? '' : 'changes',
+        subBuilder: Change.create)
+    ..aI(2, _omitFieldNames ? '' : 'pending')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetChangesResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  GetChangesResponse copyWith(void Function(GetChangesResponse) updates) =>
+      super.copyWith((message) => updates(message as GetChangesResponse))
+          as GetChangesResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static GetChangesResponse create() => GetChangesResponse._();
+  @$core.override
+  GetChangesResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static GetChangesResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<GetChangesResponse>(create);
+  static GetChangesResponse? _defaultInstance;
+
+  /// Waiting first (oldest first), then the answered, newest first.
+  @$pb.TagNumber(1)
+  $pb.PbList<Change> get changes => $_getList(0);
+
+  @$pb.TagNumber(2)
+  $core.int get pending => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set pending($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasPending() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearPending() => $_clearField(2);
+}
+
+/// Accept (all of it recorded, as if the person had done it, or none) or
+/// decline.
+class AnswerChangeRequest extends $pb.GeneratedMessage {
+  factory AnswerChangeRequest({
+    $core.String? changeId,
+    $core.bool? accept,
+  }) {
+    final result = create();
+    if (changeId != null) result.changeId = changeId;
+    if (accept != null) result.accept = accept;
+    return result;
+  }
+
+  AnswerChangeRequest._();
+
+  factory AnswerChangeRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory AnswerChangeRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'AnswerChangeRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'changeId')
+    ..aOB(2, _omitFieldNames ? '' : 'accept')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AnswerChangeRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AnswerChangeRequest copyWith(void Function(AnswerChangeRequest) updates) =>
+      super.copyWith((message) => updates(message as AnswerChangeRequest))
+          as AnswerChangeRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static AnswerChangeRequest create() => AnswerChangeRequest._();
+  @$core.override
+  AnswerChangeRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static AnswerChangeRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<AnswerChangeRequest>(create);
+  static AnswerChangeRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get changeId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set changeId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasChangeId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearChangeId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.bool get accept => $_getBF(1);
+  @$pb.TagNumber(2)
+  set accept($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasAccept() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearAccept() => $_clearField(2);
+}
+
+class AnswerChangeResponse extends $pb.GeneratedMessage {
+  factory AnswerChangeResponse({
+    $core.String? problem,
+  }) {
+    final result = create();
+    if (problem != null) result.problem = problem;
+    return result;
+  }
+
+  AnswerChangeResponse._();
+
+  factory AnswerChangeResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory AnswerChangeResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'AnswerChangeResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'problem')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AnswerChangeResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AnswerChangeResponse copyWith(void Function(AnswerChangeResponse) updates) =>
+      super.copyWith((message) => updates(message as AnswerChangeResponse))
+          as AnswerChangeResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static AnswerChangeResponse create() => AnswerChangeResponse._();
+  @$core.override
+  AnswerChangeResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static AnswerChangeResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<AnswerChangeResponse>(create);
+  static AnswerChangeResponse? _defaultInstance;
+
+  /// Accepting it didn't apply: why, and nothing was recorded.
+  @$pb.TagNumber(1)
+  $core.String get problem => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set problem($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasProblem() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearProblem() => $_clearField(1);
+}
+
 class GetProgramVersionRequest extends $pb.GeneratedMessage {
   factory GetProgramVersionRequest({
     $core.String? id,

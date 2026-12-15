@@ -103,6 +103,14 @@ const AccountSnapshot$json = {
       '10': 'measures'
     },
     {'1': 'phase_start', '3': 16, '4': 1, '5': 9, '10': 'phaseStart'},
+    {
+      '1': 'changes',
+      '3': 17,
+      '4': 3,
+      '5': 11,
+      '6': '.workout.v1.SnapshotChange',
+      '10': 'changes'
+    },
   ],
 };
 
@@ -121,7 +129,8 @@ final $typed_data.Uint8List accountSnapshotDescriptor = $convert.base64Decode(
     'Ym9hcmRlZBIsChJ3aXRob3V0X2hlYXJ0X3JhdGUYDSABKAhSEHdpdGhvdXRIZWFydFJhdGUSQA'
     'oMYm9keV93ZWlnaHRzGA4gAygLMh0ud29ya291dC52MS5Cb2R5V2VpZ2h0UmVhZGluZ1ILYm9k'
     'eVdlaWdodHMSMwoIbWVhc3VyZXMYDyADKAsyFy53b3Jrb3V0LnYxLkJvZHlNZWFzdXJlUghtZW'
-    'FzdXJlcxIfCgtwaGFzZV9zdGFydBgQIAEoCVIKcGhhc2VTdGFydA==');
+    'FzdXJlcxIfCgtwaGFzZV9zdGFydBgQIAEoCVIKcGhhc2VTdGFydBI0CgdjaGFuZ2VzGBEgAygL'
+    'Mhoud29ya291dC52MS5TbmFwc2hvdENoYW5nZVIHY2hhbmdlcw==');
 
 @$core.Deprecated('Use snapshotProgramVersionDescriptor instead')
 const SnapshotProgramVersion$json = {
@@ -253,3 +262,24 @@ final $typed_data.Uint8List snapshotSuggestionDescriptor = $convert.base64Decode
     '1zEhwKCXN1Z2dlc3RlZBgDIAEoCVIJc3VnZ2VzdGVkEhoKCGFuc3dlcmVkGAQgASgIUghhbnN3'
     'ZXJlZBIaCghhY2NlcHRlZBgFIAEoCFIIYWNjZXB0ZWQSJAoOYW5zd2VyZWRfYXRfbXMYBiABKA'
     'NSDGFuc3dlcmVkQXRNcw==');
+
+@$core.Deprecated('Use snapshotChangeDescriptor instead')
+const SnapshotChange$json = {
+  '1': 'SnapshotChange',
+  '2': [
+    {'1': 'id', '3': 1, '4': 1, '5': 9, '10': 'id'},
+    {'1': 'at_ms', '3': 2, '4': 1, '5': 3, '10': 'atMs'},
+    {'1': 'proposed', '3': 3, '4': 1, '5': 9, '10': 'proposed'},
+    {'1': 'answered', '3': 4, '4': 1, '5': 8, '10': 'answered'},
+    {'1': 'accepted', '3': 5, '4': 1, '5': 8, '10': 'accepted'},
+    {'1': 'withdrawn', '3': 6, '4': 1, '5': 8, '10': 'withdrawn'},
+    {'1': 'answered_at_ms', '3': 7, '4': 1, '5': 3, '10': 'answeredAtMs'},
+  ],
+};
+
+/// Descriptor for `SnapshotChange`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List snapshotChangeDescriptor = $convert.base64Decode(
+    'Cg5TbmFwc2hvdENoYW5nZRIOCgJpZBgBIAEoCVICaWQSEwoFYXRfbXMYAiABKANSBGF0TXMSGg'
+    'oIcHJvcG9zZWQYAyABKAlSCHByb3Bvc2VkEhoKCGFuc3dlcmVkGAQgASgIUghhbnN3ZXJlZBIa'
+    'CghhY2NlcHRlZBgFIAEoCFIIYWNjZXB0ZWQSHAoJd2l0aGRyYXduGAYgASgIUgl3aXRoZHJhd2'
+    '4SJAoOYW5zd2VyZWRfYXRfbXMYByABKANSDGFuc3dlcmVkQXRNcw==');

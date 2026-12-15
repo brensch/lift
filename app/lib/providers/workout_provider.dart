@@ -3,7 +3,8 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:io' show Platform;
 import 'dart:math' show min;
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/foundation.dart'
+    show ValueListenable, visibleForTesting;
 import 'package:material_ui/material_ui.dart';
 import 'package:fixnum/fixnum.dart';
 import '../gen/copy.dart';
@@ -329,6 +330,8 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
         _applyWorkoutResponse(response.workoutState);
       }
       notifyListeners();
+      // A change offered on a lift goes once the set it changes is done.
+      if (workoutChange != null) unawaited(refreshChanges());
     } catch (e) {
       _handleError(e);
     }
@@ -561,9 +564,79 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     return null;
   }
 
+  /// Changes others sent: waiting first (oldest first), then the answered.
+  List<Change> _changes = const [];
+  List<Change> get changes => _changes;
+  List<Change> get pendingChanges => [
+    for (final c in _changes)
+      if (c.state == ChangeState.CHANGE_STATE_UNSPECIFIED) c,
+  ];
+
+  /// The changes as if just read: for a widget test.
+  @visibleForTesting
+  set debugChanges(List<Change> changes) {
+    _changes = changes;
+    notifyListeners();
+  }
+
+  Future<void> refreshChanges() async {
+    try {
+      _changes = (await _service.getChanges()).changes;
+      notifyListeners();
+    } catch (e) {
+      AppLogger.instance.warn('Workout', 'getChanges failed', {'error': '$e'});
+    }
+  }
+
+  /// The change to the workout under way to offer on its lift: waiting,
+  /// still applying, every step of it a change to this workout; the
+  /// newest when there are several. Null when there's none.
+  Change? get workoutChange {
+    final id = _workout?.id;
+    if (id == null || isWorkoutEnded) return null;
+    for (final c in pendingChanges.reversed) {
+      if (c.problem.isEmpty &&
+          c.steps.isNotEmpty &&
+          c.steps.every((s) => s.kind == 'workout' && s.workoutId == id)) {
+        return c;
+      }
+    }
+    return null;
+  }
+
+  /// Accept or decline [changes] in their order, all of one sender's at
+  /// once. One that doesn't apply stops it there and says why (those
+  /// before it stay answered); null when every one was.
+  Future<String?> answerChanges(List<Change> changes, bool accept) async {
+    String? problem;
+    try {
+      for (final c in changes) {
+        final response = await _service.answerChange(c.id, accept);
+        if (response.problem.isNotEmpty) {
+          problem = response.problem;
+          break;
+        }
+      }
+    } catch (e) {
+      AppLogger.instance.warn('Workout', 'answerChange failed', {
+        'error': '$e',
+        'accept': accept,
+      });
+      problem = copy.suggestions.answerFailed.replaceAll('{error}', '$e');
+    }
+    // What was answered shows, whichever way it went: the workout and
+    // Home moved with an accepted change.
+    if (accept && _workout != null) await _reload();
+    _setHome(await _service.getHome());
+    await refreshChanges();
+    return problem;
+  }
+
   void _setHome(GetHomeResponse? home) {
-    // Suggestions arrive with everything else: look again when Home does.
+    // Suggestions and changes arrive with everything else: look again
+    // when Home does.
     if (!_sandbox) unawaited(refreshSuggestions());
+    if (!_sandbox) unawaited(refreshChanges());
     _home = home;
     _onboarded.value = home?.onboarded;
     // The reminder follows what's due: a workout done, the program changed.

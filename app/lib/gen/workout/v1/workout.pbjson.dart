@@ -291,6 +291,23 @@ final $typed_data.Uint8List changeSubjectDescriptor = $convert.base64Decode(
     'TkdFX1NVQkpFQ1RfU0NIRU1FEAMSGAoUQ0hBTkdFX1NVQkpFQ1RfUEhBU0UQBiIECAQQBCIECA'
     'UQBSoaQ0hBTkdFX1NVQkpFQ1RfUFJPR1JFU1NJT04qFENIQU5HRV9TVUJKRUNUX0NMQVNT');
 
+@$core.Deprecated('Use changeStateDescriptor instead')
+const ChangeState$json = {
+  '1': 'ChangeState',
+  '2': [
+    {'1': 'CHANGE_STATE_UNSPECIFIED', '2': 0},
+    {'1': 'CHANGE_STATE_ACCEPTED', '2': 1},
+    {'1': 'CHANGE_STATE_DECLINED', '2': 2},
+    {'1': 'CHANGE_STATE_WITHDRAWN', '2': 3},
+  ],
+};
+
+/// Descriptor for `ChangeState`. Decode as a `google.protobuf.EnumDescriptorProto`.
+final $typed_data.Uint8List changeStateDescriptor = $convert.base64Decode(
+    'CgtDaGFuZ2VTdGF0ZRIcChhDSEFOR0VfU1RBVEVfVU5TUEVDSUZJRUQQABIZChVDSEFOR0VfU1'
+    'RBVEVfQUNDRVBURUQQARIZChVDSEFOR0VfU1RBVEVfREVDTElORUQQAhIaChZDSEFOR0VfU1RB'
+    'VEVfV0lUSERSQVdOEAM=');
+
 @$core.Deprecated('Use simulatedEffortDescriptor instead')
 const SimulatedEffort$json = {
   '1': 'SimulatedEffort',
@@ -3809,6 +3826,196 @@ const AnswerSuggestionResponse$json = {
 final $typed_data.Uint8List answerSuggestionResponseDescriptor =
     $convert.base64Decode(
         'ChhBbnN3ZXJTdWdnZXN0aW9uUmVzcG9uc2USGAoHcHJvYmxlbRgBIAEoCVIHcHJvYmxlbQ==');
+
+@$core.Deprecated('Use programDiffDescriptor instead')
+const ProgramDiff$json = {
+  '1': 'ProgramDiff',
+  '2': [
+    {'1': 'rotation_before', '3': 1, '4': 3, '5': 9, '10': 'rotationBefore'},
+    {'1': 'rotation_after', '3': 2, '4': 3, '5': 9, '10': 'rotationAfter'},
+    {
+      '1': 'workouts',
+      '3': 3,
+      '4': 3,
+      '5': 11,
+      '6': '.workout.v1.WorkoutChange',
+      '10': 'workouts'
+    },
+    {
+      '1': 'lifts',
+      '3': 4,
+      '4': 3,
+      '5': 11,
+      '6': '.workout.v1.LiftRuleChange',
+      '10': 'lifts'
+    },
+    {
+      '1': 'numbers',
+      '3': 5,
+      '4': 3,
+      '5': 11,
+      '6': '.workout.v1.NumberChange',
+      '10': 'numbers'
+    },
+  ],
+};
+
+/// Descriptor for `ProgramDiff`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List programDiffDescriptor = $convert.base64Decode(
+    'CgtQcm9ncmFtRGlmZhInCg9yb3RhdGlvbl9iZWZvcmUYASADKAlSDnJvdGF0aW9uQmVmb3JlEi'
+    'UKDnJvdGF0aW9uX2FmdGVyGAIgAygJUg1yb3RhdGlvbkFmdGVyEjUKCHdvcmtvdXRzGAMgAygL'
+    'Mhkud29ya291dC52MS5Xb3Jrb3V0Q2hhbmdlUgh3b3Jrb3V0cxIwCgVsaWZ0cxgEIAMoCzIaLn'
+    'dvcmtvdXQudjEuTGlmdFJ1bGVDaGFuZ2VSBWxpZnRzEjIKB251bWJlcnMYBSADKAsyGC53b3Jr'
+    'b3V0LnYxLk51bWJlckNoYW5nZVIHbnVtYmVycw==');
+
+@$core.Deprecated('Use changeStepDescriptor instead')
+const ChangeStep$json = {
+  '1': 'ChangeStep',
+  '2': [
+    {'1': 'kind', '3': 1, '4': 1, '5': 9, '10': 'kind'},
+    {'1': 'lines', '3': 2, '4': 3, '5': 9, '10': 'lines'},
+    {
+      '1': 'diff',
+      '3': 3,
+      '4': 1,
+      '5': 11,
+      '6': '.workout.v1.ProgramDiff',
+      '10': 'diff'
+    },
+    {'1': 'note', '3': 4, '4': 1, '5': 9, '10': 'note'},
+    {'1': 'workout_id', '3': 5, '4': 1, '5': 9, '10': 'workoutId'},
+    {'1': 'workout_name', '3': 6, '4': 1, '5': 9, '10': 'workoutName'},
+    {
+      '1': 'workout_started_at_ms',
+      '3': 7,
+      '4': 1,
+      '5': 3,
+      '10': 'workoutStartedAtMs'
+    },
+    {'1': 'exercise', '3': 8, '4': 1, '5': 9, '10': 'exercise'},
+    {'1': 'weight_lb', '3': 9, '4': 1, '5': 2, '10': 'weightLb'},
+    {'1': 'reps', '3': 10, '4': 1, '5': 5, '10': 'reps'},
+    {'1': 'sets', '3': 11, '4': 1, '5': 5, '10': 'sets'},
+    {'1': 'weight_kg', '3': 12, '4': 1, '5': 2, '10': 'weightKg'},
+    {'1': 'measured_at_ms', '3': 13, '4': 1, '5': 3, '10': 'measuredAtMs'},
+    {'1': 'phase_id', '3': 14, '4': 1, '5': 9, '10': 'phaseId'},
+    {'1': 'deload', '3': 15, '4': 1, '5': 8, '10': 'deload'},
+    {'1': 'exercises', '3': 16, '4': 3, '5': 9, '10': 'exercises'},
+  ],
+};
+
+/// Descriptor for `ChangeStep`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List changeStepDescriptor = $convert.base64Decode(
+    'CgpDaGFuZ2VTdGVwEhIKBGtpbmQYASABKAlSBGtpbmQSFAoFbGluZXMYAiADKAlSBWxpbmVzEi'
+    'sKBGRpZmYYAyABKAsyFy53b3Jrb3V0LnYxLlByb2dyYW1EaWZmUgRkaWZmEhIKBG5vdGUYBCAB'
+    'KAlSBG5vdGUSHQoKd29ya291dF9pZBgFIAEoCVIJd29ya291dElkEiEKDHdvcmtvdXRfbmFtZR'
+    'gGIAEoCVILd29ya291dE5hbWUSMQoVd29ya291dF9zdGFydGVkX2F0X21zGAcgASgDUhJ3b3Jr'
+    'b3V0U3RhcnRlZEF0TXMSGgoIZXhlcmNpc2UYCCABKAlSCGV4ZXJjaXNlEhsKCXdlaWdodF9sYh'
+    'gJIAEoAlIId2VpZ2h0TGISEgoEcmVwcxgKIAEoBVIEcmVwcxISCgRzZXRzGAsgASgFUgRzZXRz'
+    'EhsKCXdlaWdodF9rZxgMIAEoAlIId2VpZ2h0S2cSJAoObWVhc3VyZWRfYXRfbXMYDSABKANSDG'
+    '1lYXN1cmVkQXRNcxIZCghwaGFzZV9pZBgOIAEoCVIHcGhhc2VJZBIWCgZkZWxvYWQYDyABKAhS'
+    'BmRlbG9hZBIcCglleGVyY2lzZXMYECADKAlSCWV4ZXJjaXNlcw==');
+
+@$core.Deprecated('Use changeDescriptor instead')
+const Change$json = {
+  '1': 'Change',
+  '2': [
+    {'1': 'id', '3': 1, '4': 1, '5': 9, '10': 'id'},
+    {'1': 'at_ms', '3': 2, '4': 1, '5': 3, '10': 'atMs'},
+    {'1': 'from', '3': 3, '4': 1, '5': 9, '10': 'from'},
+    {'1': 'from_name', '3': 4, '4': 1, '5': 9, '10': 'fromName'},
+    {'1': 'via', '3': 5, '4': 1, '5': 9, '10': 'via'},
+    {'1': 'note', '3': 6, '4': 1, '5': 9, '10': 'note'},
+    {'1': 'title', '3': 7, '4': 1, '5': 9, '10': 'title'},
+    {
+      '1': 'state',
+      '3': 8,
+      '4': 1,
+      '5': 14,
+      '6': '.workout.v1.ChangeState',
+      '10': 'state'
+    },
+    {'1': 'answered_at_ms', '3': 9, '4': 1, '5': 3, '10': 'answeredAtMs'},
+    {'1': 'problem', '3': 10, '4': 1, '5': 9, '10': 'problem'},
+    {'1': 'lapsed', '3': 11, '4': 1, '5': 8, '10': 'lapsed'},
+    {'1': 'program_moved', '3': 12, '4': 1, '5': 8, '10': 'programMoved'},
+    {
+      '1': 'steps',
+      '3': 13,
+      '4': 3,
+      '5': 11,
+      '6': '.workout.v1.ChangeStep',
+      '10': 'steps'
+    },
+  ],
+};
+
+/// Descriptor for `Change`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List changeDescriptor = $convert.base64Decode(
+    'CgZDaGFuZ2USDgoCaWQYASABKAlSAmlkEhMKBWF0X21zGAIgASgDUgRhdE1zEhIKBGZyb20YAy'
+    'ABKAlSBGZyb20SGwoJZnJvbV9uYW1lGAQgASgJUghmcm9tTmFtZRIQCgN2aWEYBSABKAlSA3Zp'
+    'YRISCgRub3RlGAYgASgJUgRub3RlEhQKBXRpdGxlGAcgASgJUgV0aXRsZRItCgVzdGF0ZRgIIA'
+    'EoDjIXLndvcmtvdXQudjEuQ2hhbmdlU3RhdGVSBXN0YXRlEiQKDmFuc3dlcmVkX2F0X21zGAkg'
+    'ASgDUgxhbnN3ZXJlZEF0TXMSGAoHcHJvYmxlbRgKIAEoCVIHcHJvYmxlbRIWCgZsYXBzZWQYCy'
+    'ABKAhSBmxhcHNlZBIjCg1wcm9ncmFtX21vdmVkGAwgASgIUgxwcm9ncmFtTW92ZWQSLAoFc3Rl'
+    'cHMYDSADKAsyFi53b3Jrb3V0LnYxLkNoYW5nZVN0ZXBSBXN0ZXBz');
+
+@$core.Deprecated('Use getChangesRequestDescriptor instead')
+const GetChangesRequest$json = {
+  '1': 'GetChangesRequest',
+};
+
+/// Descriptor for `GetChangesRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getChangesRequestDescriptor =
+    $convert.base64Decode('ChFHZXRDaGFuZ2VzUmVxdWVzdA==');
+
+@$core.Deprecated('Use getChangesResponseDescriptor instead')
+const GetChangesResponse$json = {
+  '1': 'GetChangesResponse',
+  '2': [
+    {
+      '1': 'changes',
+      '3': 1,
+      '4': 3,
+      '5': 11,
+      '6': '.workout.v1.Change',
+      '10': 'changes'
+    },
+    {'1': 'pending', '3': 2, '4': 1, '5': 5, '10': 'pending'},
+  ],
+};
+
+/// Descriptor for `GetChangesResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List getChangesResponseDescriptor = $convert.base64Decode(
+    'ChJHZXRDaGFuZ2VzUmVzcG9uc2USLAoHY2hhbmdlcxgBIAMoCzISLndvcmtvdXQudjEuQ2hhbm'
+    'dlUgdjaGFuZ2VzEhgKB3BlbmRpbmcYAiABKAVSB3BlbmRpbmc=');
+
+@$core.Deprecated('Use answerChangeRequestDescriptor instead')
+const AnswerChangeRequest$json = {
+  '1': 'AnswerChangeRequest',
+  '2': [
+    {'1': 'change_id', '3': 1, '4': 1, '5': 9, '10': 'changeId'},
+    {'1': 'accept', '3': 2, '4': 1, '5': 8, '10': 'accept'},
+  ],
+};
+
+/// Descriptor for `AnswerChangeRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List answerChangeRequestDescriptor = $convert.base64Decode(
+    'ChNBbnN3ZXJDaGFuZ2VSZXF1ZXN0EhsKCWNoYW5nZV9pZBgBIAEoCVIIY2hhbmdlSWQSFgoGYW'
+    'NjZXB0GAIgASgIUgZhY2NlcHQ=');
+
+@$core.Deprecated('Use answerChangeResponseDescriptor instead')
+const AnswerChangeResponse$json = {
+  '1': 'AnswerChangeResponse',
+  '2': [
+    {'1': 'problem', '3': 1, '4': 1, '5': 9, '10': 'problem'},
+  ],
+};
+
+/// Descriptor for `AnswerChangeResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List answerChangeResponseDescriptor =
+    $convert.base64Decode(
+        'ChRBbnN3ZXJDaGFuZ2VSZXNwb25zZRIYCgdwcm9ibGVtGAEgASgJUgdwcm9ibGVt');
 
 @$core.Deprecated('Use getProgramVersionRequestDescriptor instead')
 const GetProgramVersionRequest$json = {

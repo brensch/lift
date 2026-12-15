@@ -188,9 +188,43 @@ fn record_every_fact() -> Vec<Event> {
     events.append(&mut call.events);
     events.append(&mut record_measures(&mut account, ended + 7_500_000));
     events.append(&mut record_regrouped(&mut account, ended + DAY));
+    let after = events.last().unwrap().at_ms + DAY;
+    events.append(&mut record_changes(&mut account, after));
     for (n, event) in events.iter_mut().enumerate() {
         event.seq = n as i64 + 1;
     }
+    events
+}
+
+/// A change a friend sent (placed by the server, so made here as the core
+/// makes it), declined.
+fn record_changes(account: &mut Account, at_ms: i64) -> Vec<Event> {
+    use schlift_core::events::{ChangeOp, ChangeProposed, OverrideSet};
+    let mut call = Call::new(account, at_ms, "golden-change");
+    let change = call
+        .propose_change(ChangeProposed {
+            ops: vec![ChangeOp::SetByHand(OverrideSet {
+                exercise: "squat".into(),
+                weight: 225.0,
+                reps: 5,
+                sets: None,
+            })],
+            note: "Heavier".into(),
+            title: "Squat".into(),
+            from: "person:golden-friend".into(),
+            from_name: "Sam".into(),
+            via: "Claude".into(),
+            ..Default::default()
+        })
+        .unwrap();
+    let mut events = std::mem::take(&mut call.events);
+    let mut call = Call::new(account, at_ms + 60_000, "golden-change-answered");
+    call.answer_change(schlift_core::pb::AnswerChangeRequest {
+        change_id: change,
+        accept: false,
+    })
+    .unwrap();
+    events.append(&mut call.events);
     events
 }
 

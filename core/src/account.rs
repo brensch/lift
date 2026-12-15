@@ -6,8 +6,8 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
 
 use crate::events::{
-    BodyMeasureAdded, BodyMeasureEdited, BodyMeasured, BodyWeightMeasured, Event, Fact,
-    HistoryImported, OverrideSet, PhaseStarted, ProgramEdited, ProgramSet, ProgramSuggested,
+    BodyMeasureAdded, BodyMeasureEdited, BodyMeasured, BodyWeightMeasured, ChangeProposed, Event,
+    Fact, HistoryImported, OverrideSet, PhaseStarted, ProgramEdited, ProgramSet, ProgramSuggested,
     WorkoutStarted, WorkoutsEdit,
 };
 use crate::history::WorkoutRecord;
@@ -91,6 +91,27 @@ pub struct Suggestion {
     pub answer: Option<(bool, i64)>,
 }
 
+/// A change someone sent the account (`ChangeProposed`), waiting or
+/// answered.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Change {
+    /// The `ChangeProposed` event's id.
+    pub id: String,
+    pub at_ms: i64,
+    pub proposed: ChangeProposed,
+    /// How it was answered, and when; None while it waits.
+    pub answer: Option<(ChangeAnswer, i64)>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ChangeAnswer {
+    Accepted,
+    Declined,
+    /// Taken back for the sender: their access gone, or replaced by a
+    /// newer change of theirs.
+    Withdrawn,
+}
+
 /// One program the account has had: who set it, when and why.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ProgramVersion {
@@ -127,6 +148,8 @@ pub struct Account {
     pub workouts: Vec<Arc<WorkoutRecord>>,
     /// Changes others suggested, oldest first, answered or not.
     pub suggestions: Vec<Suggestion>,
+    /// Changes others sent, oldest first, answered or not.
+    pub changes: Vec<Change>,
     /// The workout under way, or empty.
     pub active_workout_id: String,
     /// Sign-up is done.
@@ -217,6 +240,34 @@ impl Account {
                     return Err(invalid("that suggestion is already answered"));
                 }
                 suggestion.answer = Some((answered.accepted, at));
+            }
+            Fact::ChangeProposed(proposed) => {
+                if !(1..=crate::events::MAX_CHANGE_OPS).contains(&proposed.ops.len()) {
+                    return Err(invalid("a change is 1 to 20 things to do"));
+                }
+                self.changes.push(Change {
+                    id: event.id.clone(),
+                    at_ms: at,
+                    proposed: proposed.clone(),
+                    answer: None,
+                });
+            }
+            Fact::ChangeAnswered(answered) => {
+                let answer = match (answered.accepted, answered.withdrawn) {
+                    (true, true) => return Err(invalid("a change is accepted or withdrawn")),
+                    (true, false) => ChangeAnswer::Accepted,
+                    (false, true) => ChangeAnswer::Withdrawn,
+                    (false, false) => ChangeAnswer::Declined,
+                };
+                let change = self
+                    .changes
+                    .iter_mut()
+                    .find(|c| c.id == answered.change_id)
+                    .ok_or_else(|| CoreError::NotFound("No such change".into()))?;
+                if change.answer.is_some() {
+                    return Err(invalid("that change is already answered"));
+                }
+                change.answer = Some((answer, at));
             }
             Fact::OverrideSet(set) => self.set_override(set, at)?,
             Fact::PhaseStarted(started) => {

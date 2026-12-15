@@ -16,6 +16,7 @@ import 'package:fixnum/fixnum.dart';
 import 'package:grpc/grpc.dart';
 import 'package:protobuf/protobuf.dart' show GeneratedMessage;
 import 'package:schlift/gen/workout/v1/account.pbgrpc.dart';
+import 'package:schlift/gen/workout/v1/assistant.pbgrpc.dart';
 import 'package:schlift/gen/workout/v1/auth.pbgrpc.dart';
 import 'package:schlift/gen/workout/v1/group.pbgrpc.dart';
 import 'package:schlift/gen/workout/v1/settings.pb.dart';
@@ -30,6 +31,9 @@ class Api {
   late final AuthServiceClient auth = AuthServiceClient(_channel);
   late final SyncServiceClient sync = SyncServiceClient(_channel);
   late final MultiplayerServiceClient multiplayer = MultiplayerServiceClient(
+    _channel,
+  );
+  late final AssistantServiceClient assistants = AssistantServiceClient(
     _channel,
   );
 

@@ -166,14 +166,21 @@ pub fn payload(device: &str, message: &Message) -> serde_json::Value {
             "message": { "token": device, "data": data, "android": { "priority": "HIGH" } }
         });
     }
+    let mut notification =
+        serde_json::json!({ "channel_id": message.channel, "tag": message.group });
+    if message.quiet {
+        // Shown low in the shade, without a sound.
+        notification["notification_priority"] = "PRIORITY_LOW".into();
+        notification["default_sound"] = false.into();
+    }
     serde_json::json!({
         "message": {
             "token": device,
             "notification": { "title": message.title, "body": message.body },
             "data": data,
             "android": {
-                "priority": "HIGH",
-                "notification": { "channel_id": message.channel, "tag": message.group },
+                "priority": if message.quiet { "NORMAL" } else { "HIGH" },
+                "notification": notification,
             },
         }
     })

@@ -546,6 +546,35 @@ class ChangeSubject extends $pb.ProtobufEnum {
   const ChangeSubject._(super.value, super.name);
 }
 
+class ChangeState extends $pb.ProtobufEnum {
+  /// Waiting for the person.
+  static const ChangeState CHANGE_STATE_UNSPECIFIED =
+      ChangeState._(0, _omitEnumNames ? '' : 'CHANGE_STATE_UNSPECIFIED');
+  static const ChangeState CHANGE_STATE_ACCEPTED =
+      ChangeState._(1, _omitEnumNames ? '' : 'CHANGE_STATE_ACCEPTED');
+  static const ChangeState CHANGE_STATE_DECLINED =
+      ChangeState._(2, _omitEnumNames ? '' : 'CHANGE_STATE_DECLINED');
+
+  /// Taken back for the sender: their access gone, or a newer programme
+  /// from them in its place.
+  static const ChangeState CHANGE_STATE_WITHDRAWN =
+      ChangeState._(3, _omitEnumNames ? '' : 'CHANGE_STATE_WITHDRAWN');
+
+  static const $core.List<ChangeState> values = <ChangeState>[
+    CHANGE_STATE_UNSPECIFIED,
+    CHANGE_STATE_ACCEPTED,
+    CHANGE_STATE_DECLINED,
+    CHANGE_STATE_WITHDRAWN,
+  ];
+
+  static final $core.List<ChangeState?> _byValue =
+      $pb.ProtobufEnum.$_initByValueList(values, 3);
+  static ChangeState? valueOf($core.int value) =>
+      value < 0 || value >= _byValue.length ? null : _byValue[value];
+
+  const ChangeState._(super.value, super.name);
+}
+
 /// How the simulated sessions go.
 class SimulatedEffort extends $pb.ProtobufEnum {
   static const SimulatedEffort SIMULATED_EFFORT_UNSPECIFIED = SimulatedEffort._(

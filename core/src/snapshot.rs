@@ -21,11 +21,11 @@ use std::sync::Arc;
 
 use prost::Message;
 
-use crate::account::{Account, ProgramVersion, Suggestion};
+use crate::account::{Account, Change, ChangeAnswer, ProgramVersion, Suggestion};
 use crate::history::WorkoutRecord;
 use crate::pb::{
-    AccountSnapshot, SnapshotOverride, SnapshotProgramVersion, SnapshotStartingWeight,
-    SnapshotSuggestion, SnapshotWorkout,
+    AccountSnapshot, SnapshotChange, SnapshotOverride, SnapshotProgramVersion,
+    SnapshotStartingWeight, SnapshotSuggestion, SnapshotWorkout,
 };
 use crate::plan::Override;
 use crate::program::{Program, ProgramRef};
@@ -77,6 +77,7 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
         overrides,
         workouts,
         suggestions,
+        changes,
         active_workout_id,
         onboarded,
         without_heart_rate,
@@ -194,6 +195,26 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
         phase_start: phase_start.as_ref().map_or(String::new(), |p| {
             serde_json::to_string(p).expect("a phase start serialises")
         }),
+        changes: changes
+            .iter()
+            .map(|c| {
+                let Change {
+                    id,
+                    at_ms,
+                    proposed,
+                    answer,
+                } = c;
+                SnapshotChange {
+                    id: id.clone(),
+                    at_ms: *at_ms,
+                    proposed: serde_json::to_string(proposed).expect("a change serialises"),
+                    answered: answer.is_some(),
+                    accepted: matches!(answer, Some((ChangeAnswer::Accepted, _))),
+                    withdrawn: matches!(answer, Some((ChangeAnswer::Withdrawn, _))),
+                    answered_at_ms: answer.map_or(0, |(_, at)| at),
+                }
+            })
+            .collect(),
     }
 }
 
@@ -283,6 +304,23 @@ pub fn decode(snapshot: AccountSnapshot) -> Result<(Account, i64), String> {
                     at_ms: s.at_ms,
                     suggested: serde_json::from_str(&s.suggested).map_err(|e| e.to_string())?,
                     answer: s.answered.then_some((s.accepted, s.answered_at_ms)),
+                })
+            })
+            .collect::<Result<_, String>>()?,
+        changes: snapshot
+            .changes
+            .into_iter()
+            .map(|c| {
+                let answer = match (c.accepted, c.withdrawn) {
+                    (true, _) => ChangeAnswer::Accepted,
+                    (false, true) => ChangeAnswer::Withdrawn,
+                    (false, false) => ChangeAnswer::Declined,
+                };
+                Ok(Change {
+                    id: c.id,
+                    at_ms: c.at_ms,
+                    proposed: serde_json::from_str(&c.proposed).map_err(|e| e.to_string())?,
+                    answer: c.answered.then_some((answer, c.answered_at_ms)),
                 })
             })
             .collect::<Result<_, String>>()?,

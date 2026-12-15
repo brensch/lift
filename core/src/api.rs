@@ -57,6 +57,12 @@ const MAX_NOTE_CHARS: usize = 300;
 /// editor can't grow the account's durable log without bound.
 const MAX_WAITING_SUGGESTIONS: usize = 50;
 
+/// How many changes one sender may have waiting on an account, and how
+/// many may wait in all, so nobody can grow the account's durable log
+/// without bound.
+const MAX_WAITING_PER_SENDER: usize = 5;
+const MAX_WAITING_CHANGES: usize = 50;
+
 /// The heaviest body weight recorded, in kg: past anyone's.
 const MAX_BODY_WEIGHT_KG: f32 = 650.0;
 
@@ -220,10 +226,17 @@ impl<'a> Call<'a> {
         &mut self,
         req: DiscardWorkoutRequest,
     ) -> Result<DiscardWorkoutResponse, CoreError> {
-        self.record(Fact::WorkoutDiscarded(WorkoutDiscarded {
-            workout_id: req.workout_id,
-        }))?;
+        self.discard_workout_by(req.workout_id, String::new())?;
         Ok(DiscardWorkoutResponse {})
+    }
+
+    /// A workout thrown away by `author` (empty: the person).
+    fn discard_workout_by(&mut self, workout_id: String, author: String) -> Result<(), CoreError> {
+        self.record(Fact::WorkoutDiscarded(WorkoutDiscarded {
+            workout_id,
+            author,
+        }))?;
+        Ok(())
     }
 
     pub fn end_workout(&mut self, req: EndWorkoutRequest) -> Result<EndWorkoutResponse, CoreError> {
@@ -589,6 +602,347 @@ impl<'a> Call<'a> {
         Ok(AnswerSuggestionResponse::default())
     }
 
+    // ── Changes others send (`ChangeProposed`) ──
+
+    /// Run `f` on a copy of the account: what it records is kept only if
+    /// it succeeds; on an error the account and the call are as they were.
+    fn all_or_none<R>(
+        &mut self,
+        f: impl FnOnce(&mut Call<'_>) -> Result<R, CoreError>,
+    ) -> Result<R, CoreError> {
+        let mut account = self.account.clone();
+        let mut trial = Call {
+            account: &mut account,
+            now_ms: self.now_ms,
+            utc_offset_seconds: self.utc_offset_seconds,
+            event_id: self.event_id.clone(),
+            events: self.events.clone(),
+        };
+        let result = f(&mut trial)?;
+        let Call {
+            events,
+            utc_offset_seconds,
+            ..
+        } = trial;
+        *self.account = account;
+        self.events = events;
+        self.utc_offset_seconds = utc_offset_seconds;
+        Ok(result)
+    }
+
+    /// Changes to a workout, each of which must record something: one
+    /// that can't apply to the workout as the ones before it left it (a
+    /// set already done, a lift not in it) is an error, and then nothing
+    /// is recorded. What an assistant's changes and an accepted change go
+    /// through; the app's own batches skip such a change instead
+    /// (`append_workout_mutations`).
+    pub fn apply_workout_changes(
+        &mut self,
+        mutations: Vec<WorkoutMutation>,
+    ) -> Result<AppendWorkoutMutationsResponse, CoreError> {
+        if mutations.is_empty() {
+            return Err(CoreError::InvalidArgument("No changes to make".into()));
+        }
+        self.all_or_none(|call| {
+            let mut response = AppendWorkoutMutationsResponse::default();
+            for (i, mutation) in mutations.into_iter().enumerate() {
+                let before = call.events.len();
+                let refused = call
+                    .append_workout_mutations(AppendWorkoutMutationsRequest {
+                        mutations: vec![mutation],
+                    })
+                    .map(|r| response = r)
+                    .err();
+                if refused.is_some() || call.events.len() == before {
+                    return Err(CoreError::FailedPrecondition(format!(
+                        "changes[{i}] can't apply to the workout as it stands{}; nothing changed",
+                        refused.map(|r| format!(" ({r})")).unwrap_or_default()
+                    )));
+                }
+            }
+            Ok(response)
+        })
+    }
+
+    /// A change someone the account lets in sends it, recorded for the
+    /// person to answer. Refused, recording nothing, when any of it doesn't
+    /// apply to the account as it is (nobody is asked about a change that
+    /// can't be made), or past the caps: `MAX_WAITING_PER_SENDER` from one
+    /// sender, `MAX_WAITING_CHANGES` in all. A programme in it replaces the
+    /// sender's programme change still waiting (that one withdrawn). Times
+    /// left out are filled in now; the programme it was made against is
+    /// the account's now. Returns the change's id.
+    pub fn propose_change(&mut self, proposed: ChangeProposed) -> Result<String, CoreError> {
+        let ChangeProposed {
+            ops,
+            note,
+            title,
+            from,
+            from_name,
+            via,
+            ..
+        } = proposed;
+        if from.trim().is_empty() {
+            return Err(CoreError::InvalidArgument(
+                "A change is from someone".into(),
+            ));
+        }
+        if ops.is_empty() || ops.len() > MAX_CHANGE_OPS {
+            return Err(CoreError::InvalidArgument(format!(
+                "A change does 1 to {MAX_CHANGE_OPS} things"
+            )));
+        }
+        let ops = ops
+            .into_iter()
+            .map(|op| self.decided(op))
+            .collect::<Result<Vec<_>, _>>()?;
+        let proposed = ChangeProposed {
+            ops,
+            note: note.chars().take(MAX_NOTE_CHARS).collect(),
+            title: title.chars().take(60).collect(),
+            from,
+            from_name: from_name.chars().take(60).collect(),
+            via: via.chars().take(60).collect(),
+            program_id: self.account.program_id().to_string(),
+        };
+        if !proposed.is_sane() {
+            return Err(CoreError::InvalidArgument(format!(
+                "A programme in a change is at most {} KB, with no error in it, and a workout's \
+                 changes 1 to {MAX_CHANGE_MUTATIONS}",
+                MAX_CHANGE_PROGRAM_BYTES / 1000
+            )));
+        }
+        // Each op as it would be made now, on a copy: nothing is kept.
+        {
+            let mut copy = self.account.clone();
+            let mut dry = Call::new(&mut copy, self.now_ms, self.event_id.clone());
+            dry.utc_offset_seconds = self.utc_offset_seconds;
+            dry.run_ops(&proposed)?;
+        }
+        self.all_or_none(|call| {
+            let sets_program = |p: &ChangeProposed| {
+                p.ops
+                    .iter()
+                    .any(|op| matches!(op, ChangeOp::SetProgram { .. }))
+            };
+            if sets_program(&proposed) {
+                let replaced: Vec<String> = call
+                    .account
+                    .changes
+                    .iter()
+                    .filter(|c| c.answer.is_none() && c.proposed.from == proposed.from)
+                    .filter(|c| sets_program(&c.proposed))
+                    .map(|c| c.id.clone())
+                    .collect();
+                for change_id in replaced {
+                    call.record(Fact::ChangeAnswered(ChangeAnswered {
+                        change_id,
+                        accepted: false,
+                        withdrawn: true,
+                    }))?;
+                }
+            }
+            let waiting = call.account.changes.iter().filter(|c| c.answer.is_none());
+            let (all, theirs) = waiting.fold((0, 0), |(all, theirs), c| {
+                (
+                    all + 1,
+                    theirs + usize::from(c.proposed.from == proposed.from),
+                )
+            });
+            if theirs >= MAX_WAITING_PER_SENDER {
+                return Err(CoreError::FailedPrecondition(format!(
+                    "{MAX_WAITING_PER_SENDER} changes from them are already waiting to be answered"
+                )));
+            }
+            if all >= MAX_WAITING_CHANGES {
+                return Err(CoreError::FailedPrecondition(format!(
+                    "{MAX_WAITING_CHANGES} changes are already waiting to be answered"
+                )));
+            }
+            call.record(Fact::ChangeProposed(proposed))
+        })
+    }
+
+    /// An op as it is stored: refused when it isn't one another person may
+    /// send; times and the phases' offset filled in.
+    fn decided(&self, op: ChangeOp) -> Result<ChangeOp, CoreError> {
+        Ok(match op {
+            ChangeOp::BodyWeight {
+                weight_kg,
+                measured_at_ms,
+            } => ChangeOp::BodyWeight {
+                weight_kg,
+                measured_at_ms: if measured_at_ms > 0 {
+                    measured_at_ms
+                } else {
+                    self.now_ms
+                },
+            },
+            ChangeOp::StartPhase {
+                phase_id,
+                deload,
+                utc_offset_seconds,
+            } => ChangeOp::StartPhase {
+                phase_id,
+                deload,
+                utc_offset_seconds: Some(utc_offset_seconds.unwrap_or(self.utc_offset_seconds)),
+            },
+            ChangeOp::Workout {
+                workout_id,
+                mutations,
+            } => {
+                for mutation in &mutations {
+                    let Some(m) = &mutation.mutation else {
+                        return Err(CoreError::InvalidArgument("An empty workout change".into()));
+                    };
+                    if !sendable(m) {
+                        return Err(CoreError::InvalidArgument(
+                            "Only they can log, undo or start sets, answer, note or end their \
+                             workout"
+                                .into(),
+                        ));
+                    }
+                    if mutation_workout(m) != workout_id {
+                        return Err(CoreError::InvalidArgument(
+                            "Each change is to the workout the op names".into(),
+                        ));
+                    }
+                }
+                ChangeOp::Workout {
+                    workout_id,
+                    mutations,
+                }
+            }
+            op => op,
+        })
+    }
+
+    /// Every op of a change, in order, through the calls the person's own
+    /// writes make; the first that can't be made is the error (anything
+    /// before it already recorded on this call: run it in `all_or_none`).
+    fn run_ops(&mut self, proposed: &ChangeProposed) -> Result<(), CoreError> {
+        let author = author_from(&proposed.from, &proposed.from_name);
+        for op in &proposed.ops {
+            match op {
+                ChangeOp::SetProgram { program, note } => {
+                    let note = if note.is_empty() {
+                        &proposed.note
+                    } else {
+                        note
+                    };
+                    let problems = self.record_program((*program.0).clone(), &author, note)?;
+                    if problems.iter().any(|p| p.error) {
+                        return Err(CoreError::FailedPrecondition(first_error(&problems)));
+                    }
+                }
+                ChangeOp::SetByHand(set) => {
+                    self.set_override(SetOverrideRequest {
+                        exercise: set.exercise.clone(),
+                        weight: set.weight,
+                        reps: set.reps,
+                        sets: set.sets,
+                    })?;
+                }
+                ChangeOp::BodyWeight {
+                    weight_kg,
+                    measured_at_ms,
+                } => {
+                    // One already held is as good as recorded.
+                    self.record_body_weight(RecordBodyWeightRequest {
+                        weight_kg: *weight_kg,
+                        measured_at_ms: *measured_at_ms,
+                        ..Default::default()
+                    })?;
+                }
+                ChangeOp::StartPhase {
+                    phase_id,
+                    deload,
+                    utc_offset_seconds,
+                } => {
+                    self.start_phase(StartPhaseRequest {
+                        phase_id: phase_id.clone(),
+                        deload: *deload,
+                        utc_offset_seconds: *utc_offset_seconds,
+                    })?;
+                }
+                ChangeOp::Discard { workout_id } => {
+                    if self.account.workout(workout_id).is_none() {
+                        return Err(CoreError::FailedPrecondition(
+                            "The workout it throws away is gone already".into(),
+                        ));
+                    }
+                    self.discard_workout_by(workout_id.clone(), author.clone())?;
+                }
+                ChangeOp::Workout {
+                    workout_id,
+                    mutations,
+                } => {
+                    if let Some(why) = lapsed(self.account, workout_id, mutations) {
+                        return Err(CoreError::FailedPrecondition(why));
+                    }
+                    self.apply_workout_changes(mutations.clone())?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Accept a waiting change (everything it does recorded, as the person
+    /// would, or none of it) or decline it. An accept that no longer
+    /// applies (a workout it changes is over, a set it changes is done, a
+    /// lift it sets by hand is gone) records nothing and says why.
+    pub fn answer_change(
+        &mut self,
+        req: AnswerChangeRequest,
+    ) -> Result<AnswerChangeResponse, CoreError> {
+        let change = self
+            .account
+            .changes
+            .iter()
+            .find(|c| c.id == req.change_id && c.answer.is_none())
+            .cloned()
+            .ok_or_else(|| CoreError::NotFound("No waiting change with that id".into()))?;
+        if !req.accept {
+            self.record(Fact::ChangeAnswered(ChangeAnswered {
+                change_id: change.id,
+                accepted: false,
+                withdrawn: false,
+            }))?;
+            return Ok(AnswerChangeResponse::default());
+        }
+        let accepted = self.all_or_none(|call| {
+            call.run_ops(&change.proposed)?;
+            call.record(Fact::ChangeAnswered(ChangeAnswered {
+                change_id: change.id.clone(),
+                accepted: true,
+                withdrawn: false,
+            }))
+        });
+        Ok(AnswerChangeResponse {
+            problem: accepted.err().map(|e| e.to_string()).unwrap_or_default(),
+        })
+    }
+
+    /// Every change from `from` still waiting, withdrawn: their access to
+    /// the account is gone. Returns how many.
+    pub fn withdraw_changes(&mut self, from: &str) -> Result<usize, CoreError> {
+        let waiting: Vec<String> = self
+            .account
+            .changes
+            .iter()
+            .filter(|c| c.answer.is_none() && c.proposed.from == from)
+            .map(|c| c.id.clone())
+            .collect();
+        for change_id in &waiting {
+            self.record(Fact::ChangeAnswered(ChangeAnswered {
+                change_id: change_id.clone(),
+                accepted: false,
+                withdrawn: true,
+            }))?;
+        }
+        Ok(waiting.len())
+    }
+
     pub fn set_program(&mut self, req: SetProgramRequest) -> Result<SetProgramResponse, CoreError> {
         let (program, mut problems) = program::validate(&req.program_json);
         if let Some(offset) = req.utc_offset_seconds {
@@ -636,34 +990,9 @@ impl<'a> Call<'a> {
         let mut program = rules.with_workouts(current.workouts.clone());
         let mut keep: BTreeSet<String> = self.account.exercises_used();
         keep.extend(current.workouts.iter().flat_map(|w| w.exercises.clone()));
-        for key in keep {
-            if program.knows(&key) {
-                continue;
-            }
-            // Done by the rules it goes back to.
-            if let Some(def) = current.exercise(&key) {
-                program.exercises.push(program::ExerciseDef {
-                    settings: Default::default(),
-                    ..def.clone()
-                });
-            }
-        }
-        // A workout's own way naming a scheme the rules don't have: laid
-        // out straight.
-        let schemes = program.schemes.clone();
-        for settings in program
-            .workouts
-            .iter_mut()
-            .flat_map(|w| w.lifts.values_mut())
-        {
-            if settings
-                .scheme
-                .as_deref()
-                .is_some_and(|n| n != program::STRAIGHT && !schemes.contains_key(n))
-            {
-                settings.scheme = None;
-            }
-        }
+        // Done by the rules it goes back to; a workout's own way naming a
+        // scheme the rules don't have, laid out straight.
+        program::keep_lifts(&mut program, &current, keep);
         let problems = self.record_program(program, AUTHOR_APP, &note)?;
         if let Some(p) = problems.into_iter().find(|p| p.error) {
             return Err(CoreError::FailedPrecondition(problem_text(&p)));
@@ -1129,6 +1458,7 @@ impl<'a> Call<'a> {
                     .as_ref()
                     .map(|w| w.id.clone())
                     .unwrap_or_default(),
+                author: String::new(),
             }))?;
         }
         for chunk in moved.chunks(import::WORKOUTS_PER_EVENT) {
@@ -2208,77 +2538,14 @@ impl<'a> View<'a> {
                 ..Default::default()
             });
         };
-        let rotation = |p: &Program| -> Vec<String> {
-            p.workouts
-                .iter()
-                .filter(|w| w.rotation)
-                .map(|w| w.name.clone())
-                .collect()
-        };
-        let lift_names = |p: &Program, keys: &[String]| -> Vec<String> {
-            keys.iter()
-                .map(|k| p.exercise(k).map_or_else(|| k.clone(), |e| e.name.clone()))
-                .collect()
-        };
-        // Workouts added, changed (lifts, groups or rotation) or removed.
-        let mut workouts = Vec::new();
-        for w in &draft.workouts {
-            match now_program.workout(&w.id) {
-                None => workouts.push(WorkoutChange {
-                    verb: ChangeVerb::Add as i32,
-                    name: w.name.clone(),
-                    exercises: lift_names(&draft, &w.exercises),
-                }),
-                Some(was) if was != w => workouts.push(WorkoutChange {
-                    verb: ChangeVerb::Change as i32,
-                    name: w.name.clone(),
-                    exercises: lift_names(&draft, &w.exercises),
-                }),
-                Some(_) => {}
-            }
-        }
-        for w in &now_program.workouts {
-            if draft.workout(&w.id).is_none() {
-                workouts.push(WorkoutChange {
-                    verb: ChangeVerb::Remove as i32,
-                    name: w.name.clone(),
-                    exercises: Vec::new(),
-                });
-            }
-        }
-        // The lifts trained, with the change and without: their rules.
-        let mut keys: Vec<String> = Vec::new();
-        for w in draft.workouts.iter().chain(&now_program.workouts) {
-            for k in &w.exercises {
-                if !keys.contains(k) {
-                    keys.push(k.clone());
-                }
-            }
-        }
-        let lifts: Vec<LiftRuleChange> = keys
-            .iter()
-            .filter(|k| draft.knows(k))
-            .filter_map(|k| {
-                let before = rule_summary(now_program, k);
-                let after = rule_summary(&draft, k);
-                (before != after).then(|| LiftRuleChange {
-                    exercise: k.clone(),
-                    name: draft
-                        .exercise(k)
-                        .map(|e| e.name.clone())
-                        .unwrap_or_default(),
-                    before: now_program.knows(k).then_some(before),
-                    after: Some(after),
-                })
-            })
-            .collect();
+        let diff = program_diff(now_program, &draft);
         Ok(ExplainSuggestionResponse {
             suggestion: Some(suggestion),
-            rotation_before: rotation(now_program),
-            rotation_after: rotation(&draft),
-            workouts,
-            lifts,
-            numbers: number_changes(now_program, &draft),
+            rotation_before: diff.rotation_before,
+            rotation_after: diff.rotation_after,
+            workouts: diff.workouts,
+            lifts: diff.lifts,
+            numbers: diff.numbers,
         })
     }
 
@@ -2327,6 +2594,204 @@ impl<'a> View<'a> {
             },
             exercises: suggested_workout(&s.suggested.edits),
         }
+    }
+
+    /// Every change sent to the account: waiting first, oldest first, then
+    /// the answered, newest first.
+    pub fn get_changes(&self) -> GetChangesResponse {
+        let changes = self.changes();
+        GetChangesResponse {
+            pending: changes
+                .iter()
+                .filter(|c| c.state == ChangeState::Unspecified as i32)
+                .count() as i32,
+            changes,
+        }
+    }
+
+    /// What the app and an assistant show of each change sent to the
+    /// account (`get_changes`' order): who, what it does in words and, for
+    /// a programme, against the programme now; and, while it waits,
+    /// whether it still applies.
+    pub fn changes(&self) -> Vec<Change> {
+        let changes = &self.account.changes;
+        let waiting = changes.iter().filter(|c| c.answer.is_none());
+        let answered = changes.iter().rev().filter(|c| c.answer.is_some());
+        waiting.chain(answered).map(|c| self.change(c)).collect()
+    }
+
+    fn change(&self, c: &crate::account::Change) -> Change {
+        use crate::account::ChangeAnswer;
+        let p = &c.proposed;
+        let (state, answered_at_ms) = match c.answer {
+            None => (ChangeState::Unspecified, 0),
+            Some((ChangeAnswer::Accepted, at)) => (ChangeState::Accepted, at),
+            Some((ChangeAnswer::Declined, at)) => (ChangeState::Declined, at),
+            Some((ChangeAnswer::Withdrawn, at)) => (ChangeState::Withdrawn, at),
+        };
+        let mut lapsed_why = None;
+        let mut problem = String::new();
+        if c.answer.is_none() {
+            lapsed_why = p.ops.iter().find_map(|op| match op {
+                ChangeOp::Workout {
+                    workout_id,
+                    mutations,
+                } => lapsed(self.account, workout_id, mutations),
+                _ => None,
+            });
+            problem = match &lapsed_why {
+                Some(why) => why.clone(),
+                None => {
+                    let mut copy = self.account.clone();
+                    let mut dry = Call::new(&mut copy, self.now_ms, c.id.clone());
+                    dry.run_ops(p)
+                        .err()
+                        .map(|e| e.to_string())
+                        .unwrap_or_default()
+                }
+            };
+        }
+        Change {
+            id: c.id.clone(),
+            at_ms: c.at_ms,
+            from: p.from.clone(),
+            from_name: p.from_name.clone(),
+            via: p.via.clone(),
+            note: p.note.clone(),
+            title: p.title.clone(),
+            state: state as i32,
+            answered_at_ms,
+            problem,
+            lapsed: lapsed_why.is_some(),
+            program_moved: p.program_id != self.account.program_id(),
+            steps: p.ops.iter().map(|op| self.change_step(op)).collect(),
+        }
+    }
+
+    /// One op as the app shows it: its facts, and a few lines in words.
+    fn change_step(&self, op: &ChangeOp) -> ChangeStep {
+        let unit = self.account.unit();
+        let weight = |lb: f32| weight_text(lb, unit);
+        let lift = |key: &str| {
+            self.program()
+                .exercise(key)
+                .map_or_else(|| key.to_string(), |e| e.name.clone())
+        };
+        let workout = |id: &str| self.account.workout(id);
+        match op {
+            ChangeOp::SetProgram { program, note } => {
+                let name = if program.name.trim().is_empty() {
+                    "a new programme".to_string()
+                } else {
+                    program.name.clone()
+                };
+                ChangeStep {
+                    kind: "set_program".into(),
+                    lines: vec![format!("Programme: {name}")],
+                    diff: Some(program_diff(self.program(), program)),
+                    note: note.clone(),
+                    ..Default::default()
+                }
+            }
+            ChangeOp::SetByHand(set) => {
+                let line = if set.reps <= 0 {
+                    format!("{}: back to the programme's weights", lift(&set.exercise))
+                } else {
+                    let sets = set.sets.map(|s| format!(", {s} sets")).unwrap_or_default();
+                    format!(
+                        "{}: {} × {}{sets} by hand",
+                        lift(&set.exercise),
+                        weight(set.weight),
+                        set.reps
+                    )
+                };
+                ChangeStep {
+                    kind: "set_by_hand".into(),
+                    lines: vec![line],
+                    exercise: set.exercise.clone(),
+                    weight_lb: set.weight,
+                    reps: set.reps,
+                    sets: set.sets.unwrap_or_default(),
+                    ..Default::default()
+                }
+            }
+            ChangeOp::BodyWeight {
+                weight_kg,
+                measured_at_ms,
+            } => ChangeStep {
+                kind: "body_weight".into(),
+                lines: vec![format!(
+                    "Body weight {}",
+                    weight(crate::weight_units::kg_to_pounds(*weight_kg))
+                )],
+                weight_kg: *weight_kg,
+                measured_at_ms: *measured_at_ms,
+                ..Default::default()
+            },
+            ChangeOp::StartPhase {
+                phase_id, deload, ..
+            } => {
+                let line = if *deload {
+                    "Deload now".to_string()
+                } else {
+                    let name = self
+                        .program()
+                        .phase(phase_id)
+                        .map_or_else(|| phase_id.clone(), |p| p.name.clone());
+                    format!("Start phase {name}")
+                };
+                ChangeStep {
+                    kind: "start_phase".into(),
+                    lines: vec![line],
+                    phase_id: phase_id.clone(),
+                    deload: *deload,
+                    ..Default::default()
+                }
+            }
+            ChangeOp::Discard { workout_id } => {
+                let record = workout(workout_id);
+                let name = record.map(|r| r.workout.name.clone()).unwrap_or_default();
+                let started = record.map_or(0, |r| r.workout.started_at_ms);
+                ChangeStep {
+                    kind: "discard".into(),
+                    lines: vec![format!(
+                        "Discard the workout {name} of {}",
+                        date_text(started, self.utc_offset())
+                    )],
+                    workout_id: workout_id.clone(),
+                    workout_name: name,
+                    workout_started_at_ms: started,
+                    ..Default::default()
+                }
+            }
+            ChangeOp::Workout {
+                workout_id,
+                mutations,
+            } => {
+                let record = workout(workout_id);
+                ChangeStep {
+                    kind: "workout".into(),
+                    lines: mutations
+                        .iter()
+                        .filter_map(|m| m.mutation.as_ref())
+                        .map(|m| mutation_line(m, record, &lift, &weight))
+                        .collect(),
+                    workout_id: workout_id.clone(),
+                    workout_name: record.map(|r| r.workout.name.clone()).unwrap_or_default(),
+                    workout_started_at_ms: record.map_or(0, |r| r.workout.started_at_ms),
+                    exercises: mutation_lifts(mutations, record),
+                    ..Default::default()
+                }
+            }
+        }
+    }
+
+    /// The offset days are counted in: the phases', else UTC.
+    fn utc_offset(&self) -> i32 {
+        self.account
+            .phase_start
+            .as_ref()
+            .map_or(0, |p| p.started.utc_offset_seconds)
     }
 
     /// The program's exercises as every screen shows them, and the plates.
@@ -2577,6 +3042,7 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "SetProgram" => set_program,
             "ResetProgram" => reset_program,
             "AnswerSuggestion" => answer_suggestion,
+            "AnswerChange" => answer_change,
             "RecordBodyWeight" => record_body_weight,
             "AddBodyMeasure" => add_body_measure,
             "EditBodyMeasure" => edit_body_measure,
@@ -2609,6 +3075,7 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "GetProgram" => get_program,
             "ListExercises" => list_exercises,
             "GetSuggestions" => get_suggestions,
+            "GetChanges" => get_changes,
             "GetBodyWeight" => get_body_weight,
             "GetBodyMeasures" => get_body_measures,
         }
@@ -2646,10 +3113,380 @@ fn first_error(problems: &[Problem]) -> String {
 /// Who a program from a suggestion is by, as the history says it: a
 /// person by name, an assistant as `mcp:<client>`.
 fn author_of(s: &ProgramSuggested) -> String {
-    if s.from.starts_with("person:") {
-        format!("person:{}", s.from_name)
+    author_from(&s.from, &s.from_name)
+}
+
+/// Whether another person may send a workout change of this kind: what
+/// shapes the workout (lifts, their order, weights and sets, groups,
+/// warmups) and corrections to done sets; logging, undoing or starting
+/// sets, answers, notes and ending it are the lifter's own.
+fn sendable(m: &workout_mutation::Mutation) -> bool {
+    use workout_mutation::Mutation as M;
+    matches!(
+        m,
+        M::AddExercises(_)
+            | M::RemoveExercise(_)
+            | M::AdjustExerciseWeight(_)
+            | M::ReorderExercises(_)
+            | M::PlanSets(_)
+            | M::GroupExercises(_)
+            | M::UngroupExercises(_)
+            | M::SkipWarmups(_)
+            | M::EditCompletedSet(_)
+    )
+}
+
+/// The workout a change to one names.
+fn mutation_workout(m: &workout_mutation::Mutation) -> &str {
+    use workout_mutation::Mutation as M;
+    match m {
+        M::CompleteSet(r) => &r.workout_id,
+        M::DeleteCompletedSet(r) => &r.workout_id,
+        M::EndWorkout(r) => &r.workout_id,
+        M::AddExercises(r) => &r.workout_id,
+        M::AdjustExerciseWeight(r) => &r.workout_id,
+        M::RemoveExercise(r) => &r.workout_id,
+        M::ReorderExercises(r) => &r.workout_id,
+        M::EditCompletedSet(r) => &r.workout_id,
+        M::StartSet(r) => &r.workout_id,
+        M::SkipWarmups(r) => &r.workout_id,
+        M::SetSession(r) => &r.workout_id,
+        M::AnswerRung(r) => &r.workout_id,
+        M::AnswerEffort(r) => &r.workout_id,
+        M::WriteNote(r) => &r.workout_id,
+        M::PlanSets(r) => &r.workout_id,
+        M::GroupExercises(r) => &r.workout_id,
+        M::UngroupExercises(r) => &r.workout_id,
+    }
+}
+
+/// Why a sent change to a workout has lapsed, or None: the workout is
+/// gone, or it isn't the one under way any more (a correction to done
+/// sets alone still applies to a finished workout).
+fn lapsed(account: &Account, workout_id: &str, mutations: &[WorkoutMutation]) -> Option<String> {
+    if account.workout(workout_id).is_none() {
+        return Some("The workout it changes is gone".into());
+    }
+    let only_corrections = mutations.iter().all(|m| {
+        matches!(
+            m.mutation,
+            Some(workout_mutation::Mutation::EditCompletedSet(_))
+        )
+    });
+    (account.active_workout_id != workout_id && !only_corrections)
+        .then(|| "The workout it changes is over".into())
+}
+
+/// A weight in pounds as the person reads it, in their unit.
+fn weight_text(lb: f32, unit: crate::weight_units::AppWeightUnit) -> String {
+    let (value, name) = match unit {
+        crate::weight_units::AppWeightUnit::Kg => (unit.from_lb(lb), "kg"),
+        crate::weight_units::AppWeightUnit::Lb => (lb, "lb"),
+    };
+    let text = format!("{:.1}", value);
+    let text = text.strip_suffix(".0").unwrap_or(&text);
+    format!("{text} {name}")
+}
+
+/// The day `at_ms` falls on, `utc_offset` seconds east of UTC, as
+/// YYYY-MM-DD.
+fn date_text(at_ms: i64, utc_offset: i32) -> String {
+    // Days since 1970-01-01 to a civil date (Howard Hinnant's algorithm).
+    let days = (at_ms + i64::from(utc_offset) * 1000).div_euclid(86_400_000);
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    format!("{year:04}-{month:02}-{day:02}")
+}
+
+/// One change to a workout in words.
+fn mutation_line(
+    m: &workout_mutation::Mutation,
+    record: Option<&WorkoutRecord>,
+    lift: &dyn Fn(&str) -> String,
+    weight: &dyn Fn(f32) -> String,
+) -> String {
+    use workout_mutation::Mutation as M;
+    let names = |keys: &[String]| keys.iter().map(|k| lift(k)).collect::<Vec<_>>().join(", ");
+    // A planned set by its lift and place among that lift's sets.
+    let set_name = |id: &str| -> String {
+        let Some(record) = record else {
+            return "a set".into();
+        };
+        let Some(set) = record.proposed_sets.iter().find(|s| s.id == id) else {
+            return "a set".into();
+        };
+        let n = record
+            .proposed_sets
+            .iter()
+            .filter(|s| s.exercise == set.exercise && !s.warmup && !s.calibration)
+            .position(|s| s.id == id);
+        match n {
+            Some(n) => format!("{} set {}", lift(&set.exercise), n + 1),
+            None => format!("{} warm-up", lift(&set.exercise)),
+        }
+    };
+    match m {
+        M::AddExercises(r) => format!("Add {}", names(&r.exercises)),
+        M::RemoveExercise(r) => format!("Remove {}", lift(&r.exercise)),
+        M::AdjustExerciseWeight(r) => {
+            // From the lift's next working set still to do, against its
+            // weight now: "Squat: 205 → 225 lb × 5 from set 3".
+            let next = record.and_then(|w| next_working_set(w, &r.exercise));
+            let mut parts = vec![match next {
+                Some((_, now)) if now > 0.0 && now != r.working_weight => {
+                    let now = weight(now);
+                    let now = now.split(' ').next().unwrap_or(&now).to_string();
+                    format!("{now} → {}", weight(r.working_weight))
+                }
+                _ => weight(r.working_weight),
+            }];
+            if r.target_reps > 0 {
+                parts[0] = format!("{} × {}", parts[0], r.target_reps);
+            }
+            if r.sets > 0 {
+                parts.push(format!("{} sets", r.sets));
+            }
+            let from = match next {
+                Some((n, _)) if n > 0 => format!("from set {}", n + 1),
+                _ => "from here".to_string(),
+            };
+            format!("{}: {} {from}", lift(&r.exercise), parts.join(", "))
+        }
+        M::ReorderExercises(r) => format!("Order: {}", names(&r.exercises)),
+        M::PlanSets(r) => r
+            .sets
+            .iter()
+            .map(|p| {
+                let mut parts = Vec::new();
+                match (p.target_weight, p.target_reps) {
+                    (Some(w), Some(reps)) => parts.push(format!("{} × {reps}", weight(w))),
+                    (Some(w), None) => parts.push(weight(w)),
+                    (None, Some(reps)) => parts.push(format!("{reps} reps")),
+                    (None, None) => {}
+                }
+                if let Some(rest) = p.rest_seconds {
+                    parts.push(format!("rest {rest} s"));
+                }
+                if p.amrap == Some(true) {
+                    parts.push("as many as you can".into());
+                }
+                if let Some(rir) = p.target_rir {
+                    parts.push(if rir < 0 {
+                        "no effort target".into()
+                    } else {
+                        format!("{rir} in the tank")
+                    });
+                }
+                if let Some(tempo) = &p.tempo {
+                    parts.push(format!("tempo {tempo}"));
+                }
+                match p.skipped {
+                    Some(true) => parts.push("skipped".into()),
+                    Some(false) => parts.push("put back".into()),
+                    None => {}
+                }
+                if p.cancelled == Some(true) {
+                    parts.push("taken out".into());
+                }
+                format!("{}: {}", set_name(&p.proposed_set_id), parts.join(", "))
+            })
+            .collect::<Vec<_>>()
+            .join("; "),
+        M::GroupExercises(r) => format!(
+            "{}: {}",
+            if r.exercises.len() > 2 {
+                "Circuit"
+            } else {
+                "Superset"
+            },
+            r.exercises
+                .iter()
+                .map(|k| lift(k))
+                .collect::<Vec<_>>()
+                .join(" + ")
+        ),
+        M::UngroupExercises(r) => format!("Ungroup {}", names(&r.exercises)),
+        M::SkipWarmups(r) if r.proposed_set_id.is_empty() => {
+            format!("Skip {}'s warm-ups", lift(&r.exercise))
+        }
+        M::SkipWarmups(r) => format!("Skip {}", set_name(&r.proposed_set_id)),
+        M::EditCompletedSet(r) => {
+            let set = record
+                .and_then(|w| w.completed_sets.iter().find(|c| c.id == r.completed_set_id))
+                .map_or_else(
+                    || "a done set".to_string(),
+                    |c| set_name(&c.proposed_set_id),
+                );
+            format!(
+                "{set} done: {} × {}",
+                weight(r.actual_weight),
+                r.actual_reps
+            )
+        }
+        // Not sent by another person (`sendable`).
+        _ => String::new(),
+    }
+}
+
+/// [exercise]'s next working set still to do in [record]: its place among
+/// the lift's working sets (from 0) and its weight now.
+fn next_working_set(record: &WorkoutRecord, exercise: &str) -> Option<(usize, f32)> {
+    let done = |id: &str| {
+        record
+            .completed_sets
+            .iter()
+            .any(|c| c.proposed_set_id == id && c.ended_at_ms != 0)
+    };
+    record
+        .proposed_sets
+        .iter()
+        .filter(|s| s.exercise == exercise && !s.warmup && !s.calibration && !s.cancelled)
+        .enumerate()
+        .find(|(_, s)| !done(&s.id))
+        .map(|(n, s)| (n, s.target_weight))
+}
+
+/// The lifts a workout change touches, by key, first seen first: the app
+/// shows the change on the first one's section.
+fn mutation_lifts(mutations: &[WorkoutMutation], record: Option<&WorkoutRecord>) -> Vec<String> {
+    use workout_mutation::Mutation as M;
+    let of_set = |id: &str| -> Option<String> {
+        record?
+            .proposed_sets
+            .iter()
+            .find(|s| s.id == id)
+            .map(|s| s.exercise.clone())
+    };
+    let of_done = |id: &str| -> Option<String> {
+        let done = record?.completed_sets.iter().find(|c| c.id == id)?;
+        of_set(&done.proposed_set_id)
+    };
+    let mut lifts: Vec<String> = Vec::new();
+    for m in mutations.iter().filter_map(|m| m.mutation.as_ref()) {
+        let keys: Vec<String> = match m {
+            M::AddExercises(r) => r.exercises.clone(),
+            M::RemoveExercise(r) => vec![r.exercise.clone()],
+            M::AdjustExerciseWeight(r) => vec![r.exercise.clone()],
+            M::PlanSets(r) => r
+                .sets
+                .iter()
+                .filter_map(|p| of_set(&p.proposed_set_id))
+                .collect(),
+            M::GroupExercises(r) => r.exercises.clone(),
+            M::UngroupExercises(r) => r.exercises.clone(),
+            M::SkipWarmups(r) if r.proposed_set_id.is_empty() => vec![r.exercise.clone()],
+            M::SkipWarmups(r) => of_set(&r.proposed_set_id).into_iter().collect(),
+            M::EditCompletedSet(r) => of_done(&r.completed_set_id).into_iter().collect(),
+            _ => Vec::new(),
+        };
+        for key in keys {
+            if !key.is_empty() && !lifts.contains(&key) {
+                lifts.push(key);
+            }
+        }
+    }
+    lifts
+}
+
+/// Who a program from a suggestion or a change is by, as the history says
+/// it: a person by name, an assistant as `mcp:<client>`.
+fn author_from(from: &str, from_name: &str) -> String {
+    if from.starts_with("person:") {
+        format!("person:{from_name}")
     } else {
-        s.from.clone()
+        from.to_string()
+    }
+}
+
+/// What a programme change does, `before` to `after`: what the week
+/// becomes, each trained lift's rule where it changes, and the other
+/// numbers it changes. A suggestion's explanation and a change's diff.
+fn program_diff(before: &Program, after: &Program) -> ProgramDiff {
+    let rotation = |p: &Program| -> Vec<String> {
+        p.workouts
+            .iter()
+            .filter(|w| w.rotation)
+            .map(|w| w.name.clone())
+            .collect()
+    };
+    let lift_names = |p: &Program, keys: &[String]| -> Vec<String> {
+        keys.iter()
+            .map(|k| p.exercise(k).map_or_else(|| k.clone(), |e| e.name.clone()))
+            .collect()
+    };
+    // Workouts added, changed (lifts, groups or rotation) or removed.
+    let mut workouts = Vec::new();
+    for w in &after.workouts {
+        match before.workout(&w.id) {
+            None => workouts.push(WorkoutChange {
+                verb: ChangeVerb::Add as i32,
+                name: w.name.clone(),
+                exercises: lift_names(after, &w.exercises),
+            }),
+            Some(was) if was != w => workouts.push(WorkoutChange {
+                verb: ChangeVerb::Change as i32,
+                name: w.name.clone(),
+                exercises: lift_names(after, &w.exercises),
+            }),
+            Some(_) => {}
+        }
+    }
+    for w in &before.workouts {
+        if after.workout(&w.id).is_none() {
+            workouts.push(WorkoutChange {
+                verb: ChangeVerb::Remove as i32,
+                name: w.name.clone(),
+                exercises: Vec::new(),
+            });
+        }
+    }
+    // The lifts trained, with the change and without: their rules.
+    let mut keys: Vec<String> = Vec::new();
+    for w in after.workouts.iter().chain(&before.workouts) {
+        for k in &w.exercises {
+            if !keys.contains(k) {
+                keys.push(k.clone());
+            }
+        }
+    }
+    let lifts: Vec<LiftRuleChange> = keys
+        .iter()
+        .filter(|k| after.knows(k))
+        .filter_map(|k| {
+            let was = rule_summary(before, k);
+            let now = rule_summary(after, k);
+            // A rest that changed only because the programme's own did is
+            // said once, among the numbers; a lift is listed for its rule,
+            // or for a rest of its own.
+            let own_rest = |p: &Program| p.exercise(k).and_then(|e| e.settings.rest_seconds);
+            let rule_moved = RuleSummary {
+                rest_seconds: now.rest_seconds,
+                ..was.clone()
+            } != now;
+            (rule_moved || own_rest(before) != own_rest(after)).then(|| LiftRuleChange {
+                exercise: k.clone(),
+                name: after
+                    .exercise(k)
+                    .map(|e| e.name.clone())
+                    .unwrap_or_default(),
+                before: before.knows(k).then_some(was),
+                after: Some(now),
+            })
+        })
+        .collect();
+    ProgramDiff {
+        rotation_before: rotation(before),
+        rotation_after: rotation(after),
+        workouts,
+        lifts,
+        numbers: number_changes(before, after),
     }
 }
 

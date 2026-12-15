@@ -104,8 +104,12 @@ RELEASE_APK_ORIGINS = android:apk-key-hash:Hwxr_adafRh6rlMbMzDNEX8x9QWOBakh_yOw6
 # backend. Without it the MCP took WEBAUTHN_RP_ORIGIN and sent the client to
 # sign in at the real dev.schlift.com.
 DEV_WEB_ORIGIN = http://localhost:5173
+# CHANGE_PROPOSALS: an assistant's change for someone else waits for their
+# yes. Off in production until every app there knows those changes; on
+# here, where the app is always this one.
 BACKEND_DEV_ENV = \
 	RUST_LOG=info \
+	CHANGE_PROPOSALS=1 \
 	PUBLIC_ORIGIN=$(DEV_WEB_ORIGIN) \
 	WEBAUTHN_RP_ID=dev.schlift.com \
 	WEBAUTHN_RP_ORIGIN=https://dev.schlift.com \

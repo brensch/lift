@@ -643,6 +643,8 @@ impl Stream {
             Change::JoinRequests => self.send_requests().await,
             Change::Membership | Change::Session => self.send_session().await,
             Change::SignedOut => self.ensure_signed_in().await.map(Ok),
+            // An assistant's stream's business, not a device's.
+            Change::AccessRemoved(_) => Ok(Ok(())),
         }
     }
 

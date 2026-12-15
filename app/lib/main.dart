@@ -726,6 +726,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
           joinInvite: (token) => _multiplayerProvider.joinViaInvite(token),
           open: (path) => unawaited(_router.push(path)),
           openSuggestion: (id) => _openSuggestion(context, id),
+          openChanges: _openChanges,
         ),
       ),
     );
@@ -746,6 +747,25 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
   }
 
   final _openingSuggestions = <String>{};
+
+  /// Home, with the changes a friend sent waiting on it: the bottom page
+  /// (Home, or the workout under way, where a change to it shows on its
+  /// lift). The change [id] can come before the account's events do, so
+  /// they're looked at again a few times while they arrive.
+  Future<void> _openChanges(String id) async {
+    while (_router.canPop()) {
+      _router.pop();
+    }
+    bool found() =>
+        id.isEmpty || _workoutProvider.changes.any((c) => c.id == id);
+    if (id.isEmpty) await _workoutProvider.refreshChanges();
+    for (var i = 0; i < 10 && !found(); i++) {
+      await _workoutProvider.refreshChanges();
+      if (!found()) {
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+      }
+    }
+  }
 
   Future<void> _findAndOpenSuggestion(BuildContext context, String id) async {
     Suggestion? found() =>

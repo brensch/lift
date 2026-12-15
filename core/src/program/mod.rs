@@ -28,12 +28,14 @@ use serde::{Deserialize, Serialize};
 use crate::pb::EquipmentKind;
 use crate::weight_units::AppWeightUnit;
 
+mod adopt;
 pub mod edit;
 pub mod formula;
 mod loading;
 mod settings;
 mod validate;
 
+pub use adopt::{adopt, keep_lifts};
 pub use settings::{Context, Defaults, Deload, Phase, Reps, Resolved, Settings};
 
 pub use validate::{
