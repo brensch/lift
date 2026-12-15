@@ -25,6 +25,7 @@ import 'package:schlift/providers/sound_provider.dart';
 import 'package:schlift/providers/workout_provider.dart';
 import 'package:schlift/services/account_sync.dart';
 import 'package:schlift/services/notification_service.dart';
+import 'package:schlift/theme/app_theme.dart' show loadFonts;
 import 'package:schlift/theme/app_icons.dart';
 import 'package:schlift/gen/workout/v1/wearable.pb.dart' show QuickAnswer;
 import 'package:schlift/widgets/workout_bar/quick_question.dart';
@@ -129,6 +130,8 @@ class Scenario {
     // PermissionsService.load() is deliberately not called, so the
     // permissions screen and its native dialogs never appear.
     await NotificationService.init();
+    // As main() does: the faces read before the first frame.
+    await loadFonts();
     await pumpApp(binding, tester);
     await quiet();
     _muteRestSound();

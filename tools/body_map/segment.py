@@ -7,9 +7,9 @@ like the head, hands, feet and shorts) across the figure until they meet,
 the drawn lines walling them where there are lines (a watershed on the
 ink). Writes:
 
-  app/assets/body/lines.png              the ink, black on clear
-  app/lib/widgets/body/body_regions.dart each muscle's outlines, and the
-                                         silhouette's under ''
+  app/lib/widgets/body/body_regions.dart the ink's outlines, each
+                                         muscle's, and the silhouette's
+                                         under ''
 
 Each figure is then made symmetric, its left half mirrored onto its
 right.
@@ -110,6 +110,8 @@ CUTS = [(979, 523, 1033, 524)]
 INK = 150
 # How far a traced outline may stray from the pixels, in pixels.
 TOLERANCE = 1.5
+# The lines are drawn as shapes, so they keep closer to the ink.
+LINE_TOLERANCE = 0.35
 
 
 def outlines(mask: np.ndarray, min_px: int) -> list[np.ndarray]:
@@ -118,6 +120,23 @@ def outlines(mask: np.ndarray, min_px: int) -> list[np.ndarray]:
     out = []
     for c in measure.find_contours(padded, 0.5):
         c = measure.approximate_polygon(c, TOLERANCE) - 1
+        if len(c) < 4:
+            continue
+        y, x = c[:, 0], c[:, 1]
+        area = 0.5 * abs(np.dot(x, np.roll(y, 1)) - np.dot(y, np.roll(x, 1)))
+        if area >= min_px:
+            out.append(c)
+    return out
+
+
+def ink_outlines(g: np.ndarray, min_px: float) -> list[np.ndarray]:
+    """The ink as shapes: the outlines where the grey crosses INK, traced
+    between pixels, the gaps inside a line's loop holes when filled
+    even-odd."""
+    padded = np.pad(g, 1, constant_values=255.0)
+    out = []
+    for c in measure.find_contours(padded, INK):
+        c = measure.approximate_polygon(c, LINE_TOLERANCE) - 1
         if len(c) < 4:
             continue
         y, x = c[:, 0], c[:, 1]
@@ -212,12 +231,9 @@ def main() -> None:
     h, w = solid.shape
     min_px = int(0.00005 * w * h)
 
-    # The ink as alpha, black on clear, at most 1400 wide.
-    alpha = np.clip((235 - g) * 255 / (235 - 60), 0, 255).astype(np.uint8)
-    lines = Image.fromarray(np.dstack([np.zeros_like(alpha)] * 3 + [alpha]), "RGBA")
-    scale = min(1.0, 1400 / w)
-    lines = lines.resize((round(w * scale), round(h * scale)), Image.LANCZOS)
-    lines.save(f"{args.repo}/app/assets/body/lines.png", optimize=True)
+    # The ink as shapes, drawn over the fills at any size and at once (a
+    # picture is decoded a frame or more late, and blurs when scaled).
+    lines = ink_outlines(g, 2.0)
 
     regions = {"": outlines(solid, min_px * 4)}
     for i, key in enumerate(keys, 1):
@@ -231,7 +247,7 @@ def main() -> None:
         "// Made by tools/body_map/segment.py from the muscle chart; run it",
         "// again rather than edit this.",
         "",
-        "/// The figures' width over their height, and the lines' picture's.",
+        "/// The figures' width over their height.",
         f"const bodyAspect = {w / h:.4f};",
         "",
         "/// Each muscle's outlines, by muscle key, and the silhouette's under",
@@ -244,6 +260,14 @@ def main() -> None:
         out += [f"    [{pts(c)}]," for c in cs]
         out.append("  ],")
     out.append("};")
+    out += [
+        "",
+        "/// The chart's lines as outlines, the same way: filled even-odd in",
+        "/// the text's colour over the muscles.",
+        "const bodyLines = <List<double>>[",
+    ]
+    out += [f"  [{pts(c)}]," for c in lines]
+    out.append("];")
     with (Path(args.repo) / "app/lib/widgets/body/body_regions.dart").open("w") as f:
         f.write("\n".join(out) + "\n")
 
@@ -257,6 +281,7 @@ def main() -> None:
         Image.fromarray(rgb).save(args.preview)
     for key, cs in regions.items():
         print(f"{key or 'body'}: {len(cs)} pieces")
+    print(f"lines: {len(lines)} pieces, {sum(len(c) for c in lines)} points")
 
 
 if __name__ == "__main__":

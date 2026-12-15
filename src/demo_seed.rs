@@ -40,6 +40,36 @@ const DAY_MS: i64 = 86_400_000;
 /// Working sets per lift in the history.
 const SETS: i32 = 3;
 
+/// The other lifts' opening weights, as a share of a main lift's (the
+/// onboarding slider only sets those): what a lifter that strong would
+/// put on the bar, or hold in each hand. A lift none of these names opens
+/// at nothing, and stays at its smallest step.
+const ACCESSORIES: [(&str, &str, f32); 23] = [
+    ("hip_thrust", "squat", 1.1),
+    ("romanian_deadlift", "deadlift", 0.7),
+    ("lunge", "squat", 0.15),
+    ("calf_raise", "squat", 0.25),
+    ("bulgarian_split_squat", "squat", 0.15),
+    ("hip_abduction", "squat", 0.8),
+    ("incline_dumbbell_press", "bench_press", 0.3),
+    ("lateral_raise", "bench_press", 0.1),
+    ("skull_crusher", "bench_press", 0.4),
+    ("cable_fly", "bench_press", 0.25),
+    ("tricep_pushdown", "bench_press", 0.4),
+    ("dumbbell_row", "barbell_row", 0.3),
+    ("rear_delt_fly", "barbell_row", 0.08),
+    ("barbell_curl", "barbell_row", 0.4),
+    ("hammer_curl", "barbell_row", 0.15),
+    ("preacher_curl", "barbell_row", 0.35),
+    ("t_bar_row", "barbell_row", 0.8),
+    ("face_pull", "barbell_row", 0.35),
+    ("shrug", "deadlift", 1.0),
+    ("overhead_tricep_extension", "overhead_press", 0.25),
+    ("arnold_press", "overhead_press", 0.25),
+    ("cable_crunch", "squat", 0.6),
+    ("russian_twist", "squat", 0.15),
+];
+
 /// The accounts a scene file describes.
 #[derive(Debug, Deserialize)]
 pub struct Scenes {
@@ -471,15 +501,23 @@ async fn seed_one(db: &ServerDb, spec: &AccountSpec, in_session: Option<&str>) -
         .cloned()
         .collect();
 
+    let builtin = Program::builtin();
+    let mut openings: BTreeMap<String, f32> =
+        starting_weights_for_strength(&builtin, spec.strength, AppWeightUnit::Lb)
+            .into_iter()
+            .collect();
+    for (lift, main, share) in ACCESSORIES {
+        let Some(&main_lb) = openings.get(main) else {
+            continue;
+        };
+        if builtin.knows(lift) {
+            let lb = builtin.snap_lb(lift, main_lb * share, AppWeightUnit::Lb);
+            openings.insert(lift.to_string(), lb);
+        }
+    }
     let mut history = History {
         username,
-        openings: starting_weights_for_strength(
-            &Program::builtin(),
-            spec.strength,
-            AppWeightUnit::Lb,
-        )
-        .into_iter()
-        .collect(),
+        openings,
         walks: HashMap::new(),
     };
     // Sessions on a Mon/Wed/Fri rhythm, most recent one two days ago so the
