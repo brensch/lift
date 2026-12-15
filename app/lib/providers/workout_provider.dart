@@ -604,18 +604,25 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     return null;
   }
 
-  /// Accept or decline [changes] in their order, all of one sender's at
-  /// once. One that doesn't apply stops it there and says why (those
-  /// before it stay answered); null when every one was.
+  /// Accept or decline [changes] together, all of one sender's at once:
+  /// all of them, or (one not applying) none, and why. Null when they
+  /// were answered.
   Future<String?> answerChanges(List<Change> changes, bool accept) async {
     String? problem;
     try {
-      for (final c in changes) {
-        final response = await _service.answerChange(c.id, accept);
-        if (response.problem.isNotEmpty) {
-          problem = response.problem;
-          break;
-        }
+      final response = await _service.answerChanges([
+        for (final c in changes) c.id,
+      ], accept);
+      if (response.problem.isNotEmpty) {
+        problem = response.problem;
+      } else {
+        // Answered: gone from what waits, even if looking again fails.
+        final ids = {for (final c in changes) c.id};
+        _changes = [
+          for (final c in _changes)
+            if (!ids.contains(c.id)) c,
+        ];
+        notifyListeners();
       }
     } catch (e) {
       AppLogger.instance.warn('Workout', 'answerChange failed', {
@@ -625,9 +632,16 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       problem = copy.suggestions.answerFailed.replaceAll('{error}', '$e');
     }
     // What was answered shows, whichever way it went: the workout and
-    // Home moved with an accepted change.
-    if (accept && _workout != null) await _reload();
-    _setHome(await _service.getHome());
+    // Home moved with an accepted change. A failure to look again leaves
+    // the answer as it was; the next look shows it.
+    try {
+      if (accept && _workout != null) await _reload();
+      _setHome(await _service.getHome());
+    } catch (e) {
+      AppLogger.instance.warn('Workout', 'reading after an answer failed', {
+        'error': '$e',
+      });
+    }
     await refreshChanges();
     return problem;
   }

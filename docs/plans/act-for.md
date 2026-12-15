@@ -294,3 +294,27 @@ changes or notes.
   state and any `problem`); `Call::apply_workout_changes` (strict).
 - Proto: `GetChanges`, `AnswerChange` (request/response) for the app;
   `Change` with its lines.
+
+## After the merge: a third panel
+
+Security, core and app/tool reviewers read the merged change (#255). No
+blockers; what they found important, fixed before release:
+
+- An accepted change is one fact: `ChangeAnswered` carries what doing it
+  records (`facts`), folded with the answer or not at all, so an accept
+  that reaches the account after a withdrawal (or another device's
+  answer) changes nothing. Changes to the workout under way stay that
+  workout's own events, after the answer.
+- One sender's changes are answered together (`change_ids`): all of
+  them, or none.
+- "Your programme changed since" compares the programme itself (a digest
+  kept with the change), so edits in the app count.
+- A discard sent for a workout lapses if it was finished since.
+- An answered change keeps no programmes, and an account keeps its 20
+  newest answered changes.
+- Server: proposals for one owner are decided and placed under that
+  owner's lock (caps hold, a revoke can't be overtaken), rate-limited per
+  sender and owner, and a revoke always closes the sender's streams. A
+  friend's live stream carries no third party's suggestions or notes;
+  every name a friend wrote comes as `{"theirs": …}`; the retired
+  `person` argument is refused; waiting answers have no `applied`.

@@ -40,6 +40,8 @@ pub struct ServerDb {
     reader: std::sync::Arc<reader::Reader>,
     write_pool: Pool<Sqlite>,
     join_requests: std::sync::Arc<session::JoinRequests>,
+    /// One lock per account others send changes to (`lock_owner`).
+    owner_locks: std::sync::Arc<session::OwnerLocks>,
     changes: std::sync::Arc<changes::Changes>,
     /// Every account's events and each account folded (`ledger`).
     ledger: std::sync::Arc<ledger::Ledger>,
@@ -108,6 +110,7 @@ impl ServerDb {
             reader,
             write_pool,
             join_requests: Default::default(),
+            owner_locks: Default::default(),
             changes,
             ledger,
         })

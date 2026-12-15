@@ -180,9 +180,13 @@ class _ChangesScreenState extends State<ChangesScreen> {
     setState(() => _busy = true);
     final answer =
         widget.onAnswer ?? context.read<WorkoutProvider>().answerChanges;
-    final problem = await answer(changes, accept);
+    String? problem;
+    try {
+      problem = await answer(changes, accept);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
     if (!mounted) return;
-    setState(() => _busy = false);
     if (problem != null) {
       showToast(msg: problem);
       return;

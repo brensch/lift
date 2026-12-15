@@ -274,6 +274,7 @@ const SnapshotChange$json = {
     {'1': 'accepted', '3': 5, '4': 1, '5': 8, '10': 'accepted'},
     {'1': 'withdrawn', '3': 6, '4': 1, '5': 8, '10': 'withdrawn'},
     {'1': 'answered_at_ms', '3': 7, '4': 1, '5': 3, '10': 'answeredAtMs'},
+    {'1': 'base', '3': 8, '4': 1, '5': 4, '10': 'base'},
   ],
 };
 
@@ -282,4 +283,5 @@ final $typed_data.Uint8List snapshotChangeDescriptor = $convert.base64Decode(
     'Cg5TbmFwc2hvdENoYW5nZRIOCgJpZBgBIAEoCVICaWQSEwoFYXRfbXMYAiABKANSBGF0TXMSGg'
     'oIcHJvcG9zZWQYAyABKAlSCHByb3Bvc2VkEhoKCGFuc3dlcmVkGAQgASgIUghhbnN3ZXJlZBIa'
     'CghhY2NlcHRlZBgFIAEoCFIIYWNjZXB0ZWQSHAoJd2l0aGRyYXduGAYgASgIUgl3aXRoZHJhd2'
-    '4SJAoOYW5zd2VyZWRfYXRfbXMYByABKANSDGFuc3dlcmVkQXRNcw==');
+    '4SJAoOYW5zd2VyZWRfYXRfbXMYByABKANSDGFuc3dlcmVkQXRNcxISCgRiYXNlGAggASgEUgRi'
+    'YXNl');

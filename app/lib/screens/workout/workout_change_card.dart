@@ -46,10 +46,13 @@ class _WorkoutChangeCardState extends State<WorkoutChangeCard> {
 
   Future<void> _answer(bool accept) async {
     setState(() => _busy = true);
-    final problem = await widget.onAnswer([widget.change], accept);
-    if (!mounted) return;
-    setState(() => _busy = false);
-    if (problem != null) showToast(msg: problem);
+    String? problem;
+    try {
+      problem = await widget.onAnswer([widget.change], accept);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+    if (problem != null && mounted) showToast(msg: problem);
   }
 
   @override

@@ -222,6 +222,7 @@ fn record_changes(account: &mut Account, at_ms: i64) -> Vec<Event> {
     call.answer_change(schlift_core::pb::AnswerChangeRequest {
         change_id: change,
         accept: false,
+        ..Default::default()
     })
     .unwrap();
     events.append(&mut call.events);

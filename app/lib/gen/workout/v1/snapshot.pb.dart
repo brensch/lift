@@ -740,6 +740,7 @@ class SnapshotChange extends $pb.GeneratedMessage {
     $core.bool? accepted,
     $core.bool? withdrawn,
     $fixnum.Int64? answeredAtMs,
+    $fixnum.Int64? base,
   }) {
     final result = create();
     if (id != null) result.id = id;
@@ -749,6 +750,7 @@ class SnapshotChange extends $pb.GeneratedMessage {
     if (accepted != null) result.accepted = accepted;
     if (withdrawn != null) result.withdrawn = withdrawn;
     if (answeredAtMs != null) result.answeredAtMs = answeredAtMs;
+    if (base != null) result.base = base;
     return result;
   }
 
@@ -772,6 +774,8 @@ class SnapshotChange extends $pb.GeneratedMessage {
     ..aOB(5, _omitFieldNames ? '' : 'accepted')
     ..aOB(6, _omitFieldNames ? '' : 'withdrawn')
     ..aInt64(7, _omitFieldNames ? '' : 'answeredAtMs')
+    ..a<$fixnum.Int64>(8, _omitFieldNames ? '' : 'base', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -856,6 +860,17 @@ class SnapshotChange extends $pb.GeneratedMessage {
   $core.bool hasAnsweredAtMs() => $_has(6);
   @$pb.TagNumber(7)
   void clearAnsweredAtMs() => $_clearField(7);
+
+  /// The programme it was sent against, as a digest: another now means the
+  /// programme changed since.
+  @$pb.TagNumber(8)
+  $fixnum.Int64 get base => $_getI64(7);
+  @$pb.TagNumber(8)
+  set base($fixnum.Int64 value) => $_setInt64(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasBase() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearBase() => $_clearField(8);
 }
 
 const $core.bool _omitFieldNames =

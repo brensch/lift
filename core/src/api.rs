@@ -717,7 +717,15 @@ impl<'a> Call<'a> {
             let mut copy = self.account.clone();
             let mut dry = Call::new(&mut copy, self.now_ms, self.event_id.clone());
             dry.utc_offset_seconds = self.utc_offset_seconds;
-            dry.run_ops(&proposed)?;
+            let change = crate::account::Change {
+                id: String::new(),
+                at_ms: self.now_ms,
+                proposed: proposed.clone(),
+                answer: None,
+                base: 0,
+            };
+            dry.run_ops(&change, false)?;
+            dry.run_ops(&change, true)?;
         }
         self.all_or_none(|call| {
             let sets_program = |p: &ChangeProposed| {
@@ -737,8 +745,8 @@ impl<'a> Call<'a> {
                 for change_id in replaced {
                     call.record(Fact::ChangeAnswered(ChangeAnswered {
                         change_id,
-                        accepted: false,
                         withdrawn: true,
+                        ..Default::default()
                     }))?;
                 }
             }
@@ -820,9 +828,15 @@ impl<'a> Call<'a> {
     /// Every op of a change, in order, through the calls the person's own
     /// writes make; the first that can't be made is the error (anything
     /// before it already recorded on this call: run it in `all_or_none`).
-    fn run_ops(&mut self, proposed: &ChangeProposed) -> Result<(), CoreError> {
+    /// A change's ops, as the person would do them: those to the workout
+    /// under way (`workout`), or the rest.
+    fn run_ops(&mut self, change: &crate::account::Change, workout: bool) -> Result<(), CoreError> {
+        let proposed = &change.proposed;
         let author = author_from(&proposed.from, &proposed.from_name);
         for op in &proposed.ops {
+            if workout != matches!(op, ChangeOp::Workout { .. }) {
+                continue;
+            }
             match op {
                 ChangeOp::SetProgram { program, note } => {
                     let note = if note.is_empty() {
@@ -866,10 +880,8 @@ impl<'a> Call<'a> {
                     })?;
                 }
                 ChangeOp::Discard { workout_id } => {
-                    if self.account.workout(workout_id).is_none() {
-                        return Err(CoreError::FailedPrecondition(
-                            "The workout it throws away is gone already".into(),
-                        ));
+                    if let Some(why) = discard_lapsed(self.account, workout_id, change.at_ms) {
+                        return Err(CoreError::FailedPrecondition(why));
                     }
                     self.discard_workout_by(workout_id.clone(), author.clone())?;
                 }
@@ -895,32 +907,72 @@ impl<'a> Call<'a> {
         &mut self,
         req: AnswerChangeRequest,
     ) -> Result<AnswerChangeResponse, CoreError> {
-        let change = self
-            .account
-            .changes
-            .iter()
-            .find(|c| c.id == req.change_id && c.answer.is_none())
-            .cloned()
-            .ok_or_else(|| CoreError::NotFound("No waiting change with that id".into()))?;
+        // One, or several together (one sender's, as the app answers
+        // them): all of them, or none.
+        let ids: Vec<String> = if req.change_ids.is_empty() {
+            vec![req.change_id.clone()]
+        } else {
+            req.change_ids.clone()
+        };
+        let mut changes = Vec::with_capacity(ids.len());
+        for id in &ids {
+            let change = self
+                .account
+                .changes
+                .iter()
+                .find(|c| &c.id == id && c.answer.is_none())
+                .cloned()
+                .ok_or_else(|| CoreError::NotFound("No waiting change with that id".into()))?;
+            changes.push(change);
+        }
         if !req.accept {
-            self.record(Fact::ChangeAnswered(ChangeAnswered {
-                change_id: change.id,
-                accepted: false,
-                withdrawn: false,
-            }))?;
+            for change in changes {
+                self.record(Fact::ChangeAnswered(ChangeAnswered {
+                    change_id: change.id,
+                    ..Default::default()
+                }))?;
+            }
             return Ok(AnswerChangeResponse::default());
         }
         let accepted = self.all_or_none(|call| {
-            call.run_ops(&change.proposed)?;
-            call.record(Fact::ChangeAnswered(ChangeAnswered {
-                change_id: change.id.clone(),
-                accepted: true,
-                withdrawn: false,
-            }))
+            for change in &changes {
+                call.accept_change(change)?;
+            }
+            Ok(())
         });
         Ok(AnswerChangeResponse {
             problem: accepted.err().map(|e| e.to_string()).unwrap_or_default(),
         })
+    }
+
+    /// One waiting change accepted: what it does to the account decided
+    /// (on a copy, as the person would do it) and recorded inside the
+    /// answer, so it lands with the answer or not at all; then its changes
+    /// to the workout under way, that workout's own events.
+    fn accept_change(&mut self, change: &crate::account::Change) -> Result<(), CoreError> {
+        let mut copy = self.account.clone();
+        let mut trial = Call {
+            account: &mut copy,
+            now_ms: self.now_ms,
+            utc_offset_seconds: self.utc_offset_seconds,
+            event_id: self.event_id.clone(),
+            events: Vec::new(),
+        };
+        trial.run_ops(change, false)?;
+        let facts: Vec<Fact> = trial.events.into_iter().map(|e| e.fact).collect();
+        if let Some(fact) = facts.iter().find(|f| !ChangeAnswered::carries(f)) {
+            return Err(CoreError::FailedPrecondition(format!(
+                "an accepted change recorded {}",
+                fact.name()
+            )));
+        }
+        self.record(Fact::ChangeAnswered(ChangeAnswered {
+            change_id: change.id.clone(),
+            accepted: true,
+            withdrawn: false,
+            facts,
+        }))?;
+        self.run_ops(change, true)
     }
 
     /// Every change from `from` still waiting, withdrawn: their access to
@@ -936,8 +988,8 @@ impl<'a> Call<'a> {
         for change_id in &waiting {
             self.record(Fact::ChangeAnswered(ChangeAnswered {
                 change_id: change_id.clone(),
-                accepted: false,
                 withdrawn: true,
+                ..Default::default()
             }))?;
         }
         Ok(waiting.len())
@@ -2637,6 +2689,9 @@ impl<'a> View<'a> {
                     workout_id,
                     mutations,
                 } => lapsed(self.account, workout_id, mutations),
+                ChangeOp::Discard { workout_id } => {
+                    discard_lapsed(self.account, workout_id, c.at_ms)
+                }
                 _ => None,
             });
             problem = match &lapsed_why {
@@ -2644,7 +2699,7 @@ impl<'a> View<'a> {
                 None => {
                     let mut copy = self.account.clone();
                     let mut dry = Call::new(&mut copy, self.now_ms, c.id.clone());
-                    dry.run_ops(p)
+                    dry.accept_change(c)
                         .err()
                         .map(|e| e.to_string())
                         .unwrap_or_default()
@@ -2663,7 +2718,12 @@ impl<'a> View<'a> {
             answered_at_ms,
             problem,
             lapsed: lapsed_why.is_some(),
-            program_moved: p.program_id != self.account.program_id(),
+            // Only while it waits, and only for a programme it sets.
+            program_moved: c.answer.is_none()
+                && p.ops
+                    .iter()
+                    .any(|op| matches!(op, ChangeOp::SetProgram { .. }))
+                && c.base != crate::account::program_digest(&self.account.program),
             steps: p.ops.iter().map(|op| self.change_step(op)).collect(),
         }
     }
@@ -3163,6 +3223,23 @@ fn mutation_workout(m: &workout_mutation::Mutation) -> &str {
 /// Why a sent change to a workout has lapsed, or None: the workout is
 /// gone, or it isn't the one under way any more (a correction to done
 /// sets alone still applies to a finished workout).
+/// Why throwing away a workout, sent at `sent_ms`, no longer applies: it
+/// is gone, under way, or was finished since (a workout sent to be thrown
+/// away while under way that they went on to finish is theirs to keep).
+fn discard_lapsed(account: &Account, workout_id: &str, sent_ms: i64) -> Option<String> {
+    let Some(workout) = account.workout(workout_id) else {
+        return Some("The workout it throws away is gone already".into());
+    };
+    let ended = workout.workout.ended_at_ms;
+    if ended == 0 {
+        Some("The workout it throws away is under way".into())
+    } else if ended > sent_ms {
+        Some("The workout it throws away was finished since".into())
+    } else {
+        None
+    }
+}
+
 fn lapsed(account: &Account, workout_id: &str, mutations: &[WorkoutMutation]) -> Option<String> {
     if account.workout(workout_id).is_none() {
         return Some("The workout it changes is gone".into());

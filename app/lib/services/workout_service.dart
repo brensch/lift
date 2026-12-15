@@ -258,11 +258,14 @@ class WorkoutServiceWrapper {
       _call('GetChanges', GetChangesRequest(), GetChangesResponse.fromBuffer);
 
   /// Accept (all of it recorded, or none) or decline a change.
-  Future<AnswerChangeResponse> answerChange(String id, bool accept) => _call(
-    'AnswerChange',
-    AnswerChangeRequest(changeId: id, accept: accept),
-    AnswerChangeResponse.fromBuffer,
-  );
+  /// [ids] answered together: all of them, or (accepting, one that
+  /// doesn't apply) none.
+  Future<AnswerChangeResponse> answerChanges(List<String> ids, bool accept) =>
+      _call(
+        'AnswerChange',
+        AnswerChangeRequest(changeIds: ids, accept: accept),
+        AnswerChangeResponse.fromBuffer,
+      );
 
   /// One earlier program, its document included.
   Future<GetProgramVersionResponse> getProgramVersion(String id) => _call(

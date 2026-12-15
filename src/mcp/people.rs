@@ -148,6 +148,36 @@ pub fn not_yet(user: &User) -> Failure {
     ))
 }
 
+/// Before anything is sent from `caller` to `user`: within how often one
+/// person may send another ([`Mcp::proposals`]), then `user`'s lock
+/// ([`ServerDb::lock_owner`]), held by the guard until what is sent is
+/// placed, and with it held, `user` still letting `caller` in. So two
+/// sends at once can't both pass the core's caps, and one decided as
+/// access goes is withdrawn with the rest or refused.
+pub async fn hold(
+    mcp: &Mcp,
+    caller: &str,
+    user: &User,
+) -> Result<tokio::sync::OwnedMutexGuard<()>, Failure> {
+    if let Err(wait) = mcp.proposals.take(&format!("{caller}>{}", user.id)) {
+        let minutes = wait.as_secs().div_ceil(60).max(1);
+        return Err(Failure::Tool(format!(
+            "not sent: your person has sent {} too much at once (at most {} in a row, then one every few minutes). Try again in {minutes} minute{}",
+            user.name,
+            super::PROPOSALS_BURST,
+            if minutes == 1 { "" } else { "s" }
+        )));
+    }
+    let held = mcp.db.lock_owner(&user.id).await;
+    if !mcp.db.can_act_for(caller, &user.id).await? {
+        return Err(Failure::Tool(format!(
+            "not sent: {} no longer lets your person act for them",
+            user.name
+        )));
+    }
+    Ok(held)
+}
+
 /// `ops`, sent to `user` from `caller`'s assistant (`client`): recorded on
 /// their account to wait for their yes, and told to their phone. Refused
 /// when any of it can't be made now, or too many of the caller's wait.
@@ -166,6 +196,7 @@ pub async fn propose(
         .await?
         .map(|u| u.name)
         .unwrap_or_default();
+    let _held = hold(mcp, caller, user).await?;
     let mut account = mcp.db.read_account(&user.id, Clone::clone).await?;
     let now = crate::time::now_ms();
     let mut call = Call::new(&mut account, now, uuid::Uuid::new_v4().to_string());
@@ -189,7 +220,6 @@ pub async fn propose(
     crate::push::changes_sent(&mcp.db, &user.id, &placed);
     tracing::info!(%caller, owner = %user.id, client, "an assistant sent a change");
     let mut out = json!({
-        "applied": false,
         "status": "waiting",
         "change_id": change_id,
         "tell_your_person": format!("Sent to {}; nothing changes until they say yes.", user.name),

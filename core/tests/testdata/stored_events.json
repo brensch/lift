@@ -6728,5 +6728,29 @@
       "change_id": "act-for-other",
       "withdrawn": true
     }
+  },
+  {
+    "seq": 50,
+    "id": "act-for-carried",
+    "at_ms": 1800001000000,
+    "ChangeAnswered": {
+      "change_id": "act-for-weights",
+      "accepted": true,
+      "facts": [
+        {
+          "OverrideSet": {
+            "exercise": "squat",
+            "weight": 225.0,
+            "reps": 5
+          }
+        },
+        {
+          "BodyWeightMeasured": {
+            "weight_kg": 80.0,
+            "measured_at_ms": 1800001000000
+          }
+        }
+      ]
+    }
   }
 ]

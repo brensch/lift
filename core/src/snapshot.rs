@@ -203,6 +203,7 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
                     at_ms,
                     proposed,
                     answer,
+                    base,
                 } = c;
                 SnapshotChange {
                     id: id.clone(),
@@ -212,6 +213,7 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
                     accepted: matches!(answer, Some((ChangeAnswer::Accepted, _))),
                     withdrawn: matches!(answer, Some((ChangeAnswer::Withdrawn, _))),
                     answered_at_ms: answer.map_or(0, |(_, at)| at),
+                    base: *base,
                 }
             })
             .collect(),
@@ -321,6 +323,7 @@ pub fn decode(snapshot: AccountSnapshot) -> Result<(Account, i64), String> {
                     at_ms: c.at_ms,
                     proposed: serde_json::from_str(&c.proposed).map_err(|e| e.to_string())?,
                     answer: c.answered.then_some((answer, c.answered_at_ms)),
+                    base: c.base,
                 })
             })
             .collect::<Result<_, String>>()?,

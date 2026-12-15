@@ -282,7 +282,8 @@ A draft (`simulate_program`, `set_program`) is one source, `draft`,
 account's current programme through `program::adopt`), with `edits` on top;
 none is the current program. Retired names (`get_earlier_program`,
 `get_program_part`, `validate_program`, `use_plan`, `suggest_change`,
-`list_people`) answer with what they became, as a tool error.
+`list_people`) answer with what they became, as a tool error, and so does
+any call given the retired argument `person` (now `user`).
 
 Every tool but `read_guide` and `send_feedback` takes `user` (required on
 writes): `"me"`, or the id or username of someone who lets the person in
@@ -292,12 +293,24 @@ Reads are the same for anyone. A write for someone else is recorded on
 their account as a `ChangeProposed` (`Call::propose_change`, from
 `person:<caller>`, via the client's name), which only their phone answers
 (`AnswerChange`); `edit_workout` sends only the kinds that shape a workout,
-and `sort_lift` is theirs. `get_profile`'s `changes` lists, for a friend,
-what the caller sent them, and for the person what waits for them; text
-another person wrote comes as `{"theirs": …}`. Taking access away
-(`SetCanSuggest` off, `RemoveFriend`) withdraws what that person sent still
-waiting (`Call::withdraw_changes`) and sends `Change::AccessRemoved`, which
-ends their assistants' streams of the account. Until env
+and `sort_lift` is theirs. The answer is `status: waiting` with the
+change's id (`applied` is only ever a count of edits made). Each send
+(`people::hold`) spends one of the sender's allowance for that owner
+(`Mcp::proposals`, 20 then one every three minutes, in memory) and, while
+deciding and placing, holds the owner's lock (`ServerDb::lock_owner`, one
+per account, held weakly) and checks `can_act_for` again under it, so two
+sends can't both pass the core's caps and one decided as access goes is
+refused or placed before the withdrawal. `get_profile`'s `changes` (and
+`suggestions`, the same for `ProgramSuggested`) lists, for a friend, what
+the caller sent them, and for the person what waits for them; text another
+person wrote comes as `{"theirs": …}`: notes, the names they gave and, in
+a friend's programme document, every name, note, description and form cue
+(keys stay plain; an edit's `{"theirs": text}` is read back as the text).
+Taking access away (`SetCanSuggest` off, `RemoveFriend`, or the sender's
+account deleted) withdraws what that person sent still waiting
+(`Call::withdraw_changes`, under the owner's lock) and sends
+`Change::AccessRemoved` even if that fails, which ends their assistants'
+streams of the account. Until env
 `CHANGE_PROPOSALS` is on (once the app release that answers changes is
 required), a programme for someone else is sent as a `ProgramSuggested`
 of edits to their current one and every other write for them is refused.
@@ -312,7 +325,8 @@ bearer token opens MCP's listening stream (a GET without that Accept is
 405, as the transport says for a stream not offered; no token, 401 as for a
 POST); `?user=` follows a friend who lets the person in (403 otherwise),
 checked again with the token and ended at once by `Change::AccessRemoved`,
-and carries none of the changes others sent them. It watches `Topic::User`, as the person's phones' Sync streams do,
+and carries none of the changes or suggestions others sent them (nor the
+author and note of a programme set or workout discarded from one). It watches `Topic::User`, as the person's phones' Sync streams do,
 and forwards what multiplayer forwards: `Change::Live` (events as a phone
 pushes them) and `Change::Account` (placed), each event id once (a stream
 remembers the hashes of the last 256 it sent). Each batch, up to 20 events,
