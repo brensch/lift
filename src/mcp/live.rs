@@ -12,6 +12,11 @@
 //! Nothing is replayed: a stream starts at what happens next, and one that
 //! fell behind is told so, once, and pointed at the tools.
 //!
+//! `?user=` follows someone who lets the person in instead (checked as a
+//! tool's `user` is, again with each token check, and ended at once by
+//! `Change::AccessRemoved`); it carries their training, never the changes
+//! anyone else sent them.
+//!
 //! What a stream costs is a broadcast receiver on the person's topic (the
 //! one their phones' Sync streams share), a task, a small channel and the
 //! hashes of the last few hundred ids it sent. It wakes only for the
@@ -174,10 +179,11 @@ pub fn wants_stream(headers: &HeaderMap) -> bool {
         .any(|v| v.contains("text/event-stream"))
 }
 
-/// Opens a stream for the person, signed in with `token` (checked already).
-pub async fn open(mcp: &Mcp, user_id: String, token: &str) -> Response {
+/// Opens a stream of `owner`'s account for the person (`user_id`),
+/// signed in with `token` (checked already, as the access to `owner` is).
+pub async fn open(mcp: &Mcp, user_id: String, owner: super::people::User, token: &str) -> Response {
     let expires_at = match mcp.db.assistant_token(token).await {
-        Ok(Some((owner, expires_at))) if owner == user_id => expires_at,
+        Ok(Some((holder, expires_at))) if holder == user_id => expires_at,
         Ok(_) => return super::unauthorized(mcp),
         Err(error) => {
             tracing::error!(%error, "opening an assistant's live stream");
@@ -193,7 +199,7 @@ pub async fn open(mcp: &Mcp, user_id: String, token: &str) -> Response {
             .into_response();
     };
     // Watching before the reply, so nothing after it is missed.
-    let changes = mcp.db.watch(Topic::User(user_id.clone()));
+    let changes = mcp.db.watch(Topic::User(owner.id.clone()));
     let (tx, rx) = mpsc::channel::<SseEvent>(8);
     let left = Duration::from_secs(
         u64::try_from(expires_at - crate::time::now_unix()).unwrap_or_default(),
@@ -202,6 +208,7 @@ pub async fn open(mcp: &Mcp, user_id: String, token: &str) -> Response {
         db: mcp.db.clone(),
         token: token.to_string(),
         user_id,
+        owner,
         until: Instant::now() + left.min(MAX_LIFE),
         sent: Recent::default(),
         tx,
@@ -225,7 +232,10 @@ pub async fn open(mcp: &Mcp, user_id: String, token: &str) -> Response {
 struct Follow {
     db: ServerDb,
     token: String,
+    /// The person the assistant is for: whose slot it holds.
     user_id: String,
+    /// Whose account it follows: the person's, or someone who lets them in.
+    owner: super::people::User,
     /// When it ends: `MAX_LIFE` after it opened, or its token's expiry.
     until: Instant,
     sent: Recent,
@@ -258,6 +268,8 @@ impl Follow {
                 change = changes.recv() => match change {
                     Ok(Change::Live(events) | Change::Account(events)) => self.send(&events).await,
                     Ok(Change::SignedOut) => self.signed_in().await,
+                    // The owner stopped letting the person in: over now.
+                    Ok(Change::AccessRemoved(editor)) => editor != self.user_id,
                     Ok(_) => true,
                     Err(broadcast::error::RecvError::Lagged(_)) => self.missed().await,
                     Err(broadcast::error::RecvError::Closed) => false,
@@ -270,22 +282,59 @@ impl Follow {
         drop(slot);
     }
 
-    /// Whether its token is still the person's and good. A failed check
-    /// leaves it open: the next one decides.
+    /// Whether its token is still the person's and good, and the owner
+    /// still lets them in. A failed check leaves it open: the next one
+    /// decides.
     async fn signed_in(&self) -> bool {
-        match self.db.assistant_token(&self.token).await {
-            Ok(Some((owner, _))) => owner == self.user_id,
+        let token = match self.db.assistant_token(&self.token).await {
+            Ok(Some((holder, _))) => holder == self.user_id,
             Ok(None) => false,
             Err(error) => {
                 tracing::warn!(%error, "checking a live stream's token");
                 true
             }
+        };
+        token
+            && self
+                .db
+                .can_act_for(&self.user_id, &self.owner.id)
+                .await
+                .unwrap_or(true)
+    }
+
+    /// Whether a friend's stream may carry `event`: a change someone else
+    /// sent them, or its answer, is theirs and that someone's.
+    async fn for_this_stream(&self, event: &Event) -> bool {
+        if self.owner.me {
+            return true;
+        }
+        let from = format!("person:{}", self.user_id);
+        match &event.fact {
+            Fact::ChangeProposed(c) => c.from == from,
+            Fact::ChangeAnswered(a) => {
+                let id = a.change_id.clone();
+                self.db
+                    .read_account(&self.owner.id, move |account| {
+                        account
+                            .changes
+                            .iter()
+                            .any(|c| c.id == id && c.proposed.from == from)
+                    })
+                    .await
+                    .unwrap_or(false)
+            }
+            _ => true,
         }
     }
 
     /// The events it hasn't sent, in notifications; whether it's still open.
     async fn send(&mut self, events: &[Event]) -> bool {
-        let new: Vec<&Event> = events.iter().filter(|e| self.sent.add(&e.id)).collect();
+        let mut new: Vec<&Event> = Vec::new();
+        for event in events {
+            if self.sent.add(&event.id) && self.for_this_stream(event).await {
+                new.push(event);
+            }
+        }
         if new.is_empty() {
             return true;
         }
@@ -316,7 +365,9 @@ impl Follow {
             .await
     }
 
-    async fn notify(&self, level: &str, data: Value) -> bool {
+    async fn notify(&self, level: &str, mut data: Value) -> bool {
+        // Whose account, as every tool's answer says.
+        data["user"] = self.owner.json();
         let message = json!({
             "jsonrpc": "2.0",
             "method": "notifications/message",

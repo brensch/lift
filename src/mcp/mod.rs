@@ -25,7 +25,7 @@
 //! assistant that follows along.
 
 use axum::body::Bytes;
-use axum::extract::{DefaultBodyLimit, State};
+use axum::extract::{DefaultBodyLimit, RawQuery, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{any, get, post};
@@ -37,6 +37,7 @@ use crate::db::{Client, ServerDb};
 
 pub mod cimd;
 pub mod live;
+pub mod people;
 mod tools;
 
 /// The only scope: read the person's training, set their program.
@@ -61,12 +62,18 @@ pub struct Mcp {
     /// on clients nobody connected drops the oldest, so a flood would push
     /// out the ones people were about to allow.
     pub registrations: std::sync::Arc<crate::rate::Limiter>,
-    /// Drafts checked by simulate_program and validate_program, by id.
+    /// Drafts checked by simulate_program, by id.
     pub drafts: std::sync::Arc<tools::Drafts>,
     /// Client ID metadata documents: fetched, checked and kept a while.
     pub cimd: std::sync::Arc<cimd::Cimd>,
     /// The live streams open (`live.rs`).
     pub live: std::sync::Arc<live::Streams>,
+    /// Whether a write for someone else is recorded as a change waiting
+    /// for them (`ChangeProposed`): env `CHANGE_PROPOSALS`, off by default,
+    /// turned on once the app release that answers changes is required.
+    /// Off, a programme change for someone else is sent as a suggestion
+    /// (`ProgramSuggested`) and every other write for them is refused.
+    pub change_proposals: bool,
 }
 
 /// Registrations from one address: a few at once, then one a minute.
@@ -102,6 +109,10 @@ impl Mcp {
             drafts: Default::default(),
             cimd: std::sync::Arc::new(cimd::Cimd::https()),
             live: Default::default(),
+            change_proposals: matches!(
+                std::env::var("CHANGE_PROPOSALS").as_deref(),
+                Ok("1" | "true" | "on" | "yes")
+            ),
         }
     }
 
@@ -504,8 +515,8 @@ async fn no_stream() -> Response {
 }
 
 /// The live stream (`live.rs`), for a GET that accepts one. Signed in as
-/// a POST is.
-async fn listen(State(mcp): State<Mcp>, headers: HeaderMap) -> Response {
+/// a POST is; `?user=` follows someone who lets the person in.
+async fn listen(State(mcp): State<Mcp>, RawQuery(query): RawQuery, headers: HeaderMap) -> Response {
     if !live::wants_stream(&headers) {
         return no_stream().await;
     }
@@ -513,7 +524,15 @@ async fn listen(State(mcp): State<Mcp>, headers: HeaderMap) -> Response {
     else {
         return unauthorized(&mcp);
     };
-    live::open(&mcp, user_id, token).await
+    let user = url::form_urlencoded::parse(query.unwrap_or_default().as_bytes())
+        .find(|(k, _)| k == "user")
+        .map(|(_, v)| Value::String(v.into_owned()));
+    let owner = match people::resolve(&mcp.db, &user_id, user.as_ref(), false).await {
+        Ok(owner) => owner,
+        Err(tools::Failure::Tool(why)) => return (StatusCode::FORBIDDEN, why).into_response(),
+        Err(_) => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    };
+    live::open(&mcp, user_id, owner, token).await
 }
 
 /// The bearer token a request carries.

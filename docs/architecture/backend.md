@@ -268,16 +268,41 @@ The tools (`mcp/tools.rs`):
 | Tool | Does |
 |---|---|
 | `read_guide` | `core/programs/GUIDE.md`: what a program is, every field; then the Live section (`tools::LIVE_GUIDE`), how to follow the stream; whole, or one `section` by heading |
-| `get_program` | The current document, who set it and why, the earlier ones |
-| `get_earlier_program` | One earlier program's document (`GetProgramVersion`) |
-| `get_profile` | Unit, the workouts and the rotation's suggestion, starting weights, overrides, this week's volume, what is recovering, and per lift its estimated max, last session and next plan |
+| `get_program` | The current document, who set it and why, the earlier ones; `id` opens an earlier one (`GetProgramVersion`), `part` one path (a lift resolved, with where each setting comes from) |
+| `get_profile` | Unit, the workouts and the rotation's suggestion, starting weights, overrides, this week's volume, what is recovering, per lift its estimated max, last session and next plan; `changes` (below) and, for the person, `people` |
 | `get_history` | The workout under way (each set with the ids live events name) and finished ones, each lift's planned and done sets (by lift, since, limit) |
-| `validate_program` | A draft's problems, each with its path; a clean one is kept as a `draft` id |
-| `simulate_program` | A draft over the recorded history and forward (`SimulateProgram`): the rotation's suggestion, a workout, or the lifts named; with no workout, the last one's lifts. `maxes` makes the scripted lifter's ramp settle where a lifter of that max would; `summary` gives each set as done and each workout's minutes (`simulate_detailed`). A clean run is kept as a `draft` id |
-| `set_program` | A `draft` id, edits or a whole document: `SetProgram` with author `mcp:<client name>` and the assistant's note, then the event placed with `push_events` and streamed to the phones |
+| `get_progress`, `list_exercises`, `list_library`, `list_unsorted_lifts` | Each lift's sessions; the exercises; the workout library and plans; an import's lifts waiting to be sorted |
+| `simulate_program` | A draft over the recorded history and forward (`SimulateProgram`): the rotation's suggestion, a workout, or the lifts named; with no workout, the last one's lifts. `maxes` makes the scripted lifter's ramp settle where a lifter of that max would; `summary` gives each set as done and each workout's minutes (`simulate_detailed`). `sessions: 0` only checks it. A clean draft is kept as a `draft` id |
+| `set_program` | The draft made the program: `SetProgram` with author `mcp:<client name>` and the assistant's note (a `plan` alone: `ApplyLibraryPlan`), placed with `push_events` and streamed to the phones |
+| `edit_workout`, `start_phase`, `discard_workout`, `set_by_hand`, `record_body_weight`, `sort_lift` | What the phone can do: the workout under way (or a finished one's done sets), a phase or deload now, a finished workout thrown away, a lift's next numbers, body weight, an import's lift sorted |
+| `send_feedback` | One line on the tools |
 
-Reads fold the account as the website's do. The only write is
-`set_program`: an assistant can't record or delete training.
+A draft (`simulate_program`, `set_program`) is one source, `draft`,
+`program`, `plan` (merged in as on the phone) or `from_user` (that
+account's current programme through `program::adopt`), with `edits` on top;
+none is the current program. Retired names (`get_earlier_program`,
+`get_program_part`, `validate_program`, `use_plan`, `suggest_change`,
+`list_people`) answer with what they became, as a tool error.
+
+Every tool but `read_guide` and `send_feedback` takes `user` (required on
+writes): `"me"`, or the id or username of someone who lets the person in
+(`program_editors`, the friend switch), checked on every call by
+`ServerDb::can_act_for` (`mcp/people.rs`). Every answer starts with `user`.
+Reads are the same for anyone. A write for someone else is recorded on
+their account as a `ChangeProposed` (`Call::propose_change`, from
+`person:<caller>`, via the client's name), which only their phone answers
+(`AnswerChange`); `edit_workout` sends only the kinds that shape a workout,
+and `sort_lift` is theirs. `get_profile`'s `changes` lists, for a friend,
+what the caller sent them, and for the person what waits for them; text
+another person wrote comes as `{"theirs": …}`. Taking access away
+(`SetCanSuggest` off, `RemoveFriend`) withdraws what that person sent still
+waiting (`Call::withdraw_changes`) and sends `Change::AccessRemoved`, which
+ends their assistants' streams of the account. Until env
+`CHANGE_PROPOSALS` is on (once the app release that answers changes is
+required), a programme for someone else is sent as a `ProgramSuggested`
+of edits to their current one and every other write for them is refused.
+Pushes: `change_sent` to the owner (one a sender in ten minutes),
+`change_used`, quiet, to the sender when the owner accepts.
 
 ### The live stream
 
@@ -285,7 +310,9 @@ An always-on assistant follows the person's training as it happens
 (`mcp/live.rs`): `GET /api/mcp` with `Accept: text/event-stream` and its
 bearer token opens MCP's listening stream (a GET without that Accept is
 405, as the transport says for a stream not offered; no token, 401 as for a
-POST). It watches `Topic::User`, as the person's phones' Sync streams do,
+POST); `?user=` follows a friend who lets the person in (403 otherwise),
+checked again with the token and ended at once by `Change::AccessRemoved`,
+and carries none of the changes others sent them. It watches `Topic::User`, as the person's phones' Sync streams do,
 and forwards what multiplayer forwards: `Change::Live` (events as a phone
 pushes them) and `Change::Account` (placed), each event id once (a stream
 remembers the hashes of the last 256 it sent). Each batch, up to 20 events,
@@ -325,9 +352,11 @@ alone, and the `/api/*` proxy's `flush_interval -1` passes each message on
 as it comes.
 
 Drafts (`tools::Drafts`) are only in memory, like everything that matters
-only while the server runs: the last few per person and account for two
-hours, each tied to a digest of the program it was made from, so one made
-before the app or another assistant changed the program is refused. A
+only while the server runs: the last few per person for two hours, each
+for one account and tied to a digest of the program it was made from, so
+one made before the app or another assistant changed the program is
+refused. `set_program` refuses a draft made for another account (a
+forgotten `user`); `simulate_program` adapts it (`program::adopt`). A
 restart loses them and the assistant sends its edits again.
 
 ## Error handling

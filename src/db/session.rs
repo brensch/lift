@@ -445,7 +445,7 @@ impl ServerDb {
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
-        Ok(())
+        self.access_removed(user, friend).await
     }
 
     /// Let `editor` suggest changes to `owner`'s program, or stop them.
@@ -466,8 +466,44 @@ impl ServerDb {
                 .bind(editor)
                 .execute(&self.write_pool)
                 .await?;
+            self.access_removed(owner, editor).await?;
         }
         Ok(())
+    }
+
+    /// `owner` no longer lets `editor` in: what `editor` sent them that
+    /// still waits is withdrawn (decided in the core, recorded in the
+    /// owner's account), and `editor`'s assistants' streams of the owner
+    /// end now.
+    async fn access_removed(&self, owner: &str, editor: &str) -> DbResult<()> {
+        let mut account = self.read_account(owner, Clone::clone).await?;
+        let mut call = schlift_core::api::Call::new(
+            &mut account,
+            crate::time::now_ms(),
+            uuid::Uuid::new_v4().to_string(),
+        );
+        let withdrawn = call
+            .withdraw_changes(&format!("person:{editor}"))
+            .map_err(|e| e.to_string())?;
+        if withdrawn > 0 {
+            let events = std::mem::take(&mut call.events);
+            self.push_events(owner, events).await?;
+        }
+        self.notify(
+            Topic::User(owner.to_string()),
+            Change::AccessRemoved(editor.to_string()),
+        );
+        Ok(())
+    }
+
+    /// Whether `me` may act for `owner`: they are the same person, or the
+    /// owner lets them in (`program_editors`). What every assistant tool
+    /// call and live stream for someone checks, each time.
+    pub async fn can_act_for(&self, me: &str, owner: &str) -> DbResult<bool> {
+        if me == owner {
+            return Ok(true);
+        }
+        self.can_suggest(owner, me).await
     }
 
     /// Whether `editor` may suggest changes to `owner`'s program.

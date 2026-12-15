@@ -597,3 +597,73 @@ async fn a_suggestion_is_told() {
     assert_eq!(payload_of(&sent[0].1)["kind"], "suggested");
     assert_eq!(payload_of(&sent[0].1)["group"], "suggestion-s-workout");
 }
+
+/// Changes sent to someone are told once a sender in ten minutes; used,
+/// the sender is told quietly (no sound).
+#[tokio::test]
+async fn changes_sent_are_told_once_a_while_and_used_ones_quietly() {
+    let w = world().await;
+    let (alice, alice_token, bob, _) = alice_and_bob(&w).await;
+    w.register(&alice_token, PushPlatform::Apns, "a1").await;
+    w.db.set_can_suggest(&bob, &alice, true).await.unwrap();
+    let google = Arc::new(Recorder::default());
+    let apple = Arc::new(Recorder::default());
+    let notifier = Notifier::default()
+        .with(Platform::Fcm, google.clone())
+        .with(Platform::Apns, apple.clone());
+    let mut proposed = Vec::new();
+    for weight_kg in [80.0, 81.0] {
+        let mut account = w.db.read_account(&bob, Clone::clone).await.unwrap();
+        let mut call = schlift_core::api::Call::new(
+            &mut account,
+            crate::time::now_ms(),
+            uuid::Uuid::new_v4().to_string(),
+        );
+        call.propose_change(schlift_core::events::ChangeProposed {
+            ops: vec![schlift_core::events::ChangeOp::BodyWeight {
+                weight_kg,
+                measured_at_ms: 0,
+            }],
+            from: format!("person:{alice}"),
+            from_name: "alice".into(),
+            via: "Claude".into(),
+            ..Default::default()
+        })
+        .unwrap();
+        let events = std::mem::take(&mut call.events);
+        let placed = w.db.push_events(&bob, events).await.unwrap();
+        tell_changes_sent(&w.db, &notifier, &bob, &placed).await;
+        proposed.extend(placed);
+    }
+    let sent = google.sent.lock().unwrap().clone();
+    assert_eq!(sent.len(), 1, "once in ten minutes");
+    assert_eq!(sent[0].1.title, "alice (via Claude) sent you changes");
+    let payload = payload_of(&sent[0].1);
+    assert_eq!(payload["kind"], "change_sent");
+    assert_eq!(payload["from_id"], alice.as_str());
+    assert_eq!(payload["change_id"], proposed[0].id.as_str());
+
+    // Bob accepts the first: alice hears it, quietly.
+    let mut account = w.db.read_account(&bob, Clone::clone).await.unwrap();
+    let mut call = schlift_core::api::Call::new(&mut account, crate::time::now_ms(), "answer");
+    call.answer_change(AnswerChangeRequest {
+        change_id: proposed[0].id.clone(),
+        accept: true,
+    })
+    .unwrap();
+    let events = std::mem::take(&mut call.events);
+    w.db.buffer_events(&bob, events.clone(), true)
+        .await
+        .unwrap();
+    tell_changes_used(&w.db, &notifier, &bob, &events).await;
+    let told = apple.sent.lock().unwrap().clone();
+    let to_alice: Vec<_> = told.iter().filter(|(token, _)| token == "a1").collect();
+    assert_eq!(to_alice.len(), 1, "{told:?}");
+    let message = &to_alice[0].1;
+    assert!(message.quiet && !message.silent);
+    assert_eq!(message.title, "bob used your changes");
+    assert_eq!(payload_of(message)["kind"], "change_used");
+    let aps = &apns::payload(message)["aps"];
+    assert!(aps.get("sound").is_none());
+    assert_eq!(aps["interruption-level"], "passive");
+}

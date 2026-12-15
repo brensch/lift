@@ -34,6 +34,9 @@ pub enum Change {
     /// revoked, or the account deleted: each of their streams checks it is
     /// still signed in.
     SignedOut,
+    /// The user stopped letting this person (by id) act for them: that
+    /// person's assistants' live streams of the user end at once.
+    AccessRemoved(String),
 }
 
 /// Changes a stream may fall behind by before it is told it missed some

@@ -75,6 +75,12 @@ impl Key {
 pub fn payload(message: &Message) -> serde_json::Value {
     let aps = if message.silent {
         serde_json::json!({ "content-available": 1 })
+    } else if message.quiet {
+        serde_json::json!({
+            "alert": { "title": message.title, "body": message.body },
+            "interruption-level": "passive",
+            "thread-id": message.group,
+        })
     } else {
         serde_json::json!({
             "alert": { "title": message.title, "body": message.body },
