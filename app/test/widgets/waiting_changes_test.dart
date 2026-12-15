@@ -195,7 +195,7 @@ void main() {
     await pump(tester, WorkoutChangeCard(change: change, onAnswer: answer));
     expect(
       find.text(
-        "Brend's Claude: Squat: 205 → 225 lb × 5 from set 3",
+        "Brend's Claude · Squat: 205 → 225 lb × 5 from set 3",
         findRichText: true,
       ),
       findsOne,

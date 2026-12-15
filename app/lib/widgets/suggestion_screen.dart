@@ -4,6 +4,7 @@
 /// pending row and the Program screen open it.
 library;
 
+import '../logic/session_state.dart' show formatRestClock;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -148,6 +149,10 @@ List<Widget> programDiffRows(
               c.ruleWas.replaceAll('{rule}', ruleText(l.before, unit))
             else
               c.ruleNewLift,
+            if (l.hasBefore() && l.before.restSeconds != l.after.restSeconds)
+              c.ruleRest
+                  .replaceAll('{before}', formatRestClock(l.before.restSeconds))
+                  .replaceAll('{after}', formatRestClock(l.after.restSeconds)),
           ].join('\n'),
         ),
     ],

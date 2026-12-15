@@ -3462,7 +3462,15 @@ fn program_diff(before: &Program, after: &Program) -> ProgramDiff {
         .filter_map(|k| {
             let was = rule_summary(before, k);
             let now = rule_summary(after, k);
-            (was != now).then(|| LiftRuleChange {
+            // A rest that changed only because the programme's own did is
+            // said once, among the numbers; a lift is listed for its rule,
+            // or for a rest of its own.
+            let own_rest = |p: &Program| p.exercise(k).and_then(|e| e.settings.rest_seconds);
+            let rule_moved = RuleSummary {
+                rest_seconds: now.rest_seconds,
+                ..was.clone()
+            } != now;
+            (rule_moved || own_rest(before) != own_rest(after)).then(|| LiftRuleChange {
                 exercise: k.clone(),
                 name: after
                     .exercise(k)

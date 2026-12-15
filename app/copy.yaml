@@ -1568,6 +1568,8 @@ suggestions:
   lifts_heading: Weight progression method
   rule_was: "Was: {rule}"
   rule_new_lift: New to you
+  # A lift's own rest, changed. {before} and {after} are m:ss. Placeholder.
+  rule_rest: "Rest {before} → {after}"
   # A progression in a sentence. {step} is the jump, in your unit.
   rule_estimated_max: Weight follows your estimated max
   rule_fixed: "{sets}×{reps} at {weight}, every time"
@@ -1621,7 +1623,7 @@ changes:
   # Mid-workout, on the lift it changes. {name}: who, e.g. "Brend's
   # Claude"; {what}: the numbers, from the core.
   sender_via: "{name}'s {via}"
-  workout_line: "{name}: {what}"
+  workout_line: "{name} · {what}"
   use_it: Use it
   not_now: "No"
 

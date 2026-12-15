@@ -5086,6 +5086,39 @@ mod suggestions {
         );
     }
 
+    /// A longer rest for the whole programme is one number, not every
+    /// lift listed again unchanged; a lift's own rest lists that lift.
+    #[test]
+    fn a_rest_for_every_lift_is_said_once() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let explain = |app: &mut App, edits: serde_json::Value| {
+            let id = suggest(app, edits, "Rest").unwrap();
+            app.view()
+                .explain_suggestion(ExplainSuggestionRequest { suggestion_id: id })
+                .unwrap()
+        };
+        let all = explain(
+            &mut app,
+            json!([{ "set": "defaults.rest_seconds", "value": 150 }]),
+        );
+        assert!(
+            all.lifts.is_empty(),
+            "no lift's rule moved: {:?}",
+            all.lifts
+        );
+        assert!(all
+            .numbers
+            .iter()
+            .any(|n| n.path == "defaults.rest_seconds"));
+        let one = explain(
+            &mut app,
+            json!([{ "set": "exercises[squat].settings.rest_seconds", "value": 240 }]),
+        );
+        let lifts: Vec<_> = one.lifts.iter().map(|l| l.exercise.as_str()).collect();
+        assert_eq!(lifts, ["squat"]);
+    }
+
     /// The whole change laid out: the lift whose rule moves (before and
     /// after as numbers), a new workout in the week, and a plain number that
     /// changes.
