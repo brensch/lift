@@ -3464,6 +3464,7 @@
           "ended_at_ms": 1789761232000,
           "id": "263e038d-9c52-4f9c-9107-3e176ec77c3c",
           "name": "StrongLifts B",
+          "planned_seconds": 2560,
           "started_at_ms": 1789757972000,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
         }
@@ -3507,6 +3508,7 @@
           "ended_at_ms": 1789501754000,
           "id": "06479fc8-7577-4412-88d2-602878a6a8de",
           "name": "StrongLifts A",
+          "planned_seconds": 2560,
           "started_at_ms": 1789498424000,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
         }
@@ -3550,6 +3552,7 @@
           "ended_at_ms": 1789329065000,
           "id": "63199480-3362-4c2e-a825-97443e3c209b",
           "name": "StrongLifts B",
+          "planned_seconds": 2560,
           "started_at_ms": 1789325805000,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
         }
@@ -3593,6 +3596,7 @@
           "ended_at_ms": 1789154118000,
           "id": "9d354323-b80b-4692-bde8-3d736337279c",
           "name": "StrongLifts A",
+          "planned_seconds": 2560,
           "started_at_ms": 1789150788000,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
         }
@@ -3636,6 +3640,7 @@
           "ended_at_ms": 1788895339000,
           "id": "5dc40474-c63b-4982-a2a4-53bf1c2a067f",
           "name": "StrongLifts B",
+          "planned_seconds": 2560,
           "started_at_ms": 1788892079000,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
         }
@@ -3679,6 +3684,7 @@
           "ended_at_ms": 1788723052000,
           "id": "e90b20b5-dc0f-47a8-a2c0-97743f344587",
           "name": "StrongLifts A",
+          "planned_seconds": 2560,
           "started_at_ms": 1788719722000,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
         }
@@ -3722,6 +3728,7 @@
           "ended_at_ms": 1788550621000,
           "id": "2f1446a5-2706-4d08-bf3e-780749893ab2",
           "name": "StrongLifts B",
+          "planned_seconds": 2560,
           "started_at_ms": 1788547361000,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
         }
@@ -3765,6 +3772,7 @@
           "ended_at_ms": 1788289881000,
           "id": "7172ac23-77a6-42a1-9114-f8ad84457e8c",
           "name": "StrongLifts A",
+          "planned_seconds": 2560,
           "started_at_ms": 1788286551000,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
         }
@@ -3808,6 +3816,7 @@
           "ended_at_ms": 1788117452000,
           "id": "6f511560-386c-4946-99bb-a0e5cfad71a9",
           "name": "StrongLifts B",
+          "planned_seconds": 2560,
           "started_at_ms": 1788114192000,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
         }
@@ -3851,6 +3860,7 @@
           "ended_at_ms": 1787946581000,
           "id": "609f5fe6-dd2d-4ab6-b83f-f4dbfb8c1cac",
           "name": "StrongLifts A",
+          "planned_seconds": 2560,
           "started_at_ms": 1787943251000,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
         }
@@ -3894,6 +3904,7 @@
           "ended_at_ms": 1787685139000,
           "id": "de5a22d9-e86f-4f6f-9c77-f2e116826e76",
           "name": "StrongLifts B",
+          "planned_seconds": 2560,
           "started_at_ms": 1787681879000,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
         }
@@ -3937,6 +3948,7 @@
           "ended_at_ms": 1787514290000,
           "id": "964b1612-53c3-4d15-af10-3681bb3409ba",
           "name": "StrongLifts A",
+          "planned_seconds": 2560,
           "started_at_ms": 1787510960000,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
         }
@@ -3980,6 +3992,7 @@
           "ended_at_ms": 1787339345000,
           "id": "339bee15-58e1-4eff-b98d-6ceb0edc66ac",
           "name": "StrongLifts B",
+          "planned_seconds": 2560,
           "started_at_ms": 1787336085000,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
         }
@@ -4023,6 +4036,7 @@
           "ended_at_ms": 1787081428000,
           "id": "9506159b-886f-4470-88f3-c1e38bd87497",
           "name": "StrongLifts A",
+          "planned_seconds": 2560,
           "started_at_ms": 1787078098000,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
         }
@@ -4066,6 +4080,7 @@
           "ended_at_ms": 1786907185000,
           "id": "e5f9eef5-9df6-410b-9fc9-5ffe150bc4b0",
           "name": "StrongLifts B",
+          "planned_seconds": 2560,
           "started_at_ms": 1786903715000,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
         }
@@ -4109,6 +4124,7 @@
           "ended_at_ms": 1786734687000,
           "id": "4ddcef88-f38f-444a-a9f6-f0320eb47f85",
           "name": "StrongLifts A",
+          "planned_seconds": 2560,
           "started_at_ms": 1786731357000,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
         }
@@ -4152,6 +4168,7 @@
           "ended_at_ms": 1786477789000,
           "id": "455bea07-655e-49b6-b7db-7fe1a829eb10",
           "name": "StrongLifts B",
+          "planned_seconds": 2560,
           "started_at_ms": 1786474529000,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
         }
@@ -4195,6 +4212,7 @@
           "ended_at_ms": 1786303123000,
           "id": "31623169-1a0e-4449-b880-af937b9e788f",
           "name": "StrongLifts A",
+          "planned_seconds": 2675,
           "started_at_ms": 1786299573000,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
         }
@@ -4238,6 +4256,7 @@
           "ended_at_ms": 1786130739000,
           "id": "9c7e6c77-66e1-4c10-a013-3d52033f9036",
           "name": "StrongLifts B",
+          "planned_seconds": 2570,
           "started_at_ms": 1786127049000,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
         }
@@ -4281,6 +4300,7 @@
           "ended_at_ms": 1785871631000,
           "id": "39c80349-923c-47ac-ade9-ec2b3a52072a",
           "name": "StrongLifts A",
+          "planned_seconds": 2570,
           "started_at_ms": 1785868081000,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
         }
@@ -4324,6 +4344,7 @@
           "ended_at_ms": 1785700772000,
           "id": "438cf203-986a-4a8e-9ad4-f97da95eb327",
           "name": "StrongLifts B",
+          "planned_seconds": 2570,
           "started_at_ms": 1785697152000,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
         }
@@ -4367,6 +4388,7 @@
           "ended_at_ms": 1785524963000,
           "id": "e0adf9d1-a8ba-47ec-b0d5-c207530cc493",
           "name": "StrongLifts A",
+          "planned_seconds": 2570,
           "started_at_ms": 1785521483000,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
         }
@@ -4410,6 +4432,7 @@
           "ended_at_ms": 1785265583000,
           "id": "35512baf-40eb-4ab1-9a98-c73fa83f87ce",
           "name": "StrongLifts B",
+          "planned_seconds": 2570,
           "started_at_ms": 1785261963000,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
         }
@@ -4453,6 +4476,7 @@
           "ended_at_ms": 1785094887000,
           "id": "9ef0e7b9-b292-401c-9abb-d9306a7ff102",
           "name": "StrongLifts A",
+          "planned_seconds": 2570,
           "started_at_ms": 1785091407000,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
         }
@@ -4496,6 +4520,7 @@
           "ended_at_ms": 1784921811000,
           "id": "c1e5effe-dda4-49aa-8c3f-4636b3fb040c",
           "name": "StrongLifts B",
+          "planned_seconds": 2570,
           "started_at_ms": 1784918401000,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
         }
@@ -4539,6 +4564,7 @@
           "ended_at_ms": 1784660291000,
           "id": "bd4131d5-93a0-4023-95a6-a88879e6a5b8",
           "name": "StrongLifts A",
+          "planned_seconds": 2570,
           "started_at_ms": 1784656811000,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
         }
@@ -4582,6 +4608,7 @@
           "ended_at_ms": 1784490518000,
           "id": "a299fb26-a5e2-4b3d-bc99-bfb3f268dbba",
           "name": "StrongLifts B",
+          "planned_seconds": 2570,
           "started_at_ms": 1784486898000,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
         }
@@ -4625,6 +4652,7 @@
           "ended_at_ms": 1784315010000,
           "id": "c6cc0c8f-5c27-457f-84ed-5d768c9f2212",
           "name": "StrongLifts A",
+          "planned_seconds": 2570,
           "started_at_ms": 1784311530000,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
         }
@@ -4668,6 +4696,7 @@
           "ended_at_ms": 1784058215000,
           "id": "03f09ff1-2834-472d-b27b-88dd6c04bc7e",
           "name": "StrongLifts B",
+          "planned_seconds": 2570,
           "started_at_ms": 1784054805000,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
         }
@@ -4711,6 +4740,7 @@
           "ended_at_ms": 1783885303000,
           "id": "d307c89e-6517-4323-a9ee-9073645ebe76",
           "name": "StrongLifts A",
+          "planned_seconds": 2570,
           "started_at_ms": 1783881823000,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
         }
@@ -4754,6 +4784,7 @@
           "ended_at_ms": 1783710064000,
           "id": "b123e4c2-90c5-487e-9aa7-037bf68fcaff",
           "name": "StrongLifts B",
+          "planned_seconds": 2570,
           "started_at_ms": 1783706654000,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
         }
@@ -4797,6 +4828,7 @@
           "ended_at_ms": 1783450760000,
           "id": "222eb3be-6330-4f3f-a5cb-90a8b5cc5f6f",
           "name": "StrongLifts A",
+          "planned_seconds": 2620,
           "started_at_ms": 1783447500000,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
         }
@@ -4840,6 +4872,7 @@
           "ended_at_ms": 1783279426000,
           "id": "f9833d5b-1e9e-4d04-868c-f09ef7c8d1f4",
           "name": "StrongLifts B",
+          "planned_seconds": 2620,
           "started_at_ms": 1783276236000,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
         }
@@ -4883,6 +4916,7 @@
           "ended_at_ms": 1783105266000,
           "id": "5573aed2-c7ca-453c-90eb-30bed49dd32c",
           "name": "StrongLifts A",
+          "planned_seconds": 2620,
           "started_at_ms": 1783102006000,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
         }
@@ -4926,6 +4960,7 @@
           "ended_at_ms": 1782848223000,
           "id": "78471082-22b4-42fa-bdbf-5ece8c180431",
           "name": "StrongLifts B",
+          "planned_seconds": 2620,
           "started_at_ms": 1782845093000,
           "template_id": "94065164-31e1-530f-9a52-3b0e777f188f"
         }
@@ -4969,6 +5004,7 @@
           "ended_at_ms": 1782673069000,
           "id": "3bf2ac64-54e6-41fa-9747-3f8fbb5a4c45",
           "name": "StrongLifts A",
+          "planned_seconds": 2620,
           "started_at_ms": 1782669709000,
           "template_id": "d2869790-4a5b-5904-871c-65d3e2d7a433"
         }

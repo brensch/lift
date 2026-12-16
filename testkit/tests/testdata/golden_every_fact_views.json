@@ -3620,6 +3620,7 @@
             "ended_at_ms": 1787855540000,
             "id": "golden-regrouped",
             "name": "Workout",
+            "planned_seconds": 2620,
             "rating": 3,
             "started_at_ms": 1787854940000
           }
@@ -3686,6 +3687,7 @@
                 "text": "Grip gave out before the back did"
               }
             ],
+            "planned_seconds": 3000,
             "started_at_ms": 1787757690000,
             "template_id": "38b4e1ae-5911-5389-bc17-edf0bf9b0226"
           }
@@ -3737,6 +3739,7 @@
             "ended_at_ms": 1787584230000,
             "id": "50e3164a-42ba-4fd8-a2be-f728df52f4bd",
             "name": "Workout",
+            "planned_seconds": 2620,
             "session_id": "session-golden",
             "started_at_ms": 1787580800000
           }
@@ -11613,6 +11616,7 @@
           "ended_at_ms": 1787584230000,
           "id": "50e3164a-42ba-4fd8-a2be-f728df52f4bd",
           "name": "Workout",
+          "planned_seconds": 2620,
           "session_id": "session-golden",
           "started_at_ms": 1787580800000
         }
@@ -18841,6 +18845,7 @@
               "text": "Grip gave out before the back did"
             }
           ],
+          "planned_seconds": 3000,
           "started_at_ms": 1787757690000,
           "template_id": "38b4e1ae-5911-5389-bc17-edf0bf9b0226"
         }
@@ -19215,6 +19220,7 @@
           "ended_at_ms": 1787855540000,
           "id": "golden-regrouped",
           "name": "Workout",
+          "planned_seconds": 2620,
           "rating": 3,
           "started_at_ms": 1787854940000
         }
