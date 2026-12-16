@@ -14,10 +14,10 @@ import '../logic/session_state.dart';
 import '../logic/user_profile.dart';
 import '../providers/auth_provider.dart';
 import '../providers/settings_provider.dart';
+import '../screens/food_screen.dart';
 import '../services/workout_service.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
-import 'food_sheet.dart';
 import 'split_bar.dart';
 
 class MenuProfile extends StatelessWidget {
@@ -84,7 +84,8 @@ class MenuProfile extends StatelessWidget {
 
 /// Your totals across every finished workout, on one line: how many, how
 /// long and the calories burned counted in a food (burgers until you pick
-/// another: tap it, when the server lets the app record that), then that
+/// another: tap it for the foods page, when the server lets the app
+/// record that), then that
 /// time split into lifting, resting and yapping. Under the banner, at the
 /// top of the menu.
 class MenuLifetime extends StatefulWidget {
@@ -169,7 +170,8 @@ class _MenuLifetimeState extends State<MenuLifetime> {
         context.watch<AuthProvider>().foodUnits &&
             totals != null &&
             settings.foods.isNotEmpty
-        ? () => showFoodSheet(context, kcal: totals.kcal)
+        // Over the menu: back is the menu, the new food on its total.
+        ? () => openFoods(context, kcal: totals.kcal)
         : null;
 
     TextStyle figure(double size) => t.mono(
@@ -316,7 +318,7 @@ class _MenuLifetimeState extends State<MenuLifetime> {
             (copy.menu.workouts, show((x) => x.workouts, (v) => '$v'), null),
             (copy.menu.time, show((x) => x.seconds, formatHoursMinutes), null),
             (
-              food == null ? '' : foodName(food.key),
+              food == null ? '' : foodLabel(food.key),
               food == null
                   ? '–'
                   : show((x) => x.kcal, (kcal) => countIn(kcal, food)),

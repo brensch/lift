@@ -49,6 +49,7 @@ import 'providers/settings_provider.dart';
 import 'providers/sound_provider.dart';
 import 'screens/workout/note_page.dart';
 import 'screens/workout/save_workout_page.dart';
+import 'screens/food_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/other_app_import_screen.dart';
 import 'screens/sort_lifts_screen.dart';
@@ -648,6 +649,12 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
             _route(
               path: '/settings/plate-colors',
               builder: (_, __) => const PlateColorsScreen(),
+            ),
+            // The food the menu's calories are counted in, from its total.
+            _route(
+              path: '/foods',
+              builder: (_, state) =>
+                  FoodScreen(loaded: loadedAs<FoodsLoaded>(state)),
             ),
             _route(
               path: '/settings/app-icon',
