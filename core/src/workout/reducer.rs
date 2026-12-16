@@ -184,6 +184,7 @@ pub fn get_workout_response_from_active(active: &WorkoutRecord, now_ms: i64) -> 
         // other workouts.
         past_notes: Vec::new(),
         records: Vec::new(),
+        left: None,
     }
 }
 

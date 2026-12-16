@@ -1300,7 +1300,8 @@ impl Costs {
         let mut warmups = Vec::new();
         let mut between = Vec::new();
         for record in workouts.iter().map(AsRef::as_ref).filter(|r| {
-            r.workout.started_at_ms >= now_ms - window && r.workout.started_at_ms <= now_ms
+            r.workout.started_at_ms >= now_ms.saturating_sub(window)
+                && r.workout.started_at_ms <= now_ms
         }) {
             let by_id: HashMap<&str, &ProposedSet> = record
                 .proposed_sets
@@ -1331,10 +1332,10 @@ impl Costs {
                     }
                 }
                 if working && c.started_at_ms > 0 {
-                    lifting.push(secs(c.ended_at_ms - c.started_at_ms));
+                    lifting.push(secs(c.ended_at_ms.saturating_sub(c.started_at_ms)));
                 }
                 if let Some((pc, pp)) = prev {
-                    let gap = c.started_at_ms - pc.ended_at_ms;
+                    let gap = c.started_at_ms.saturating_sub(pc.ended_at_ms);
                     if c.started_at_ms > 0 && gap >= 0 {
                         if pp.exercise == p.exercise && working && pp.is_working() {
                             if pp.rest_seconds > 0 {
@@ -1348,7 +1349,11 @@ impl Costs {
                 seen.insert(&p.exercise);
                 prev = Some((c, p));
             }
-            warmups.extend(spans.into_iter().map(|(_, from, to)| secs(to - from)));
+            warmups.extend(
+                spans
+                    .into_iter()
+                    .map(|(_, from, to)| secs(to.saturating_sub(from))),
+            );
         }
         // Only what was really timed counts: a set shorter than
         // `learn_min_set_seconds`, or a gap shorter than
@@ -1594,6 +1599,128 @@ pub fn lift_seconds(costs: &Costs, lift: &Lift, sets: i32, first: bool) -> f32 {
         seconds += costs.between_seconds;
     }
     seconds
+}
+
+/// What a workout under way still needs, as `lift_seconds` counts a
+/// planned lift: `seconds` the sets not done from the next one's start,
+/// `gap_seconds` the rest or move before it from the last done set's end.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Left {
+    pub seconds: f32,
+    pub gap_seconds: f32,
+    pub last_ended_at_ms: i64,
+}
+
+/// What is left of `record`, each lift with sets to do counted by
+/// `lift_seconds` from its sets not done: its main sets, the rest of its
+/// lead-in (the share of its warmups or rungs still ahead), its drops and
+/// minis, and the move to it unless it is the next or under way. A lift
+/// on a calibration ramp whose working sets aren't laid out yet counts the
+/// sets its decision planned. Fresh, it is the sum of the lifts'
+/// `estimated_seconds` under the same costs.
+pub fn workout_left(costs: &Costs, record: &WorkoutRecord) -> Left {
+    use crate::progress::{is_done, is_passed_warmup};
+    let live: Vec<&ProposedSet> = {
+        let mut live: Vec<&ProposedSet> = record
+            .proposed_sets
+            .iter()
+            .filter(|s| !s.cancelled)
+            .collect();
+        live.sort_by_key(|s| s.workout_order);
+        live
+    };
+    let all: Vec<ProposedSet> = live.iter().map(|s| (*s).clone()).collect();
+    let done = |s: &ProposedSet| is_done(&s.id, &record.completed_sets);
+    let pending = |s: &ProposedSet| {
+        !done(s) && !s.skipped && !is_passed_warmup(s, &all, &record.completed_sets)
+    };
+    let partial =
+        |s: &ProposedSet| matches!(SetRole::try_from(s.role), Ok(SetRole::Drop | SetRole::Mini));
+    let lead = |s: &ProposedSet| s.warmup || s.calibration;
+
+    // Lifts in the order their next set comes.
+    let mut order: Vec<&str> = Vec::new();
+    for s in live.iter().filter(|s| pending(s)) {
+        if !order.contains(&s.exercise.as_str()) {
+            order.push(&s.exercise);
+        }
+    }
+    let mut left = Left::default();
+    for (n, ex) in order.iter().enumerate() {
+        let sets: Vec<&ProposedSet> = live.iter().copied().filter(|s| s.exercise == *ex).collect();
+        let decision = record
+            .exercise_logs
+            .iter()
+            .rev()
+            .filter_map(|l| l.decision.as_ref())
+            .find(|d| d.exercise == *ex);
+        let mains: Vec<&ProposedSet> = sets
+            .iter()
+            .copied()
+            .filter(|s| !lead(s) && !partial(s))
+            .collect();
+        let mut main = mains.iter().filter(|s| pending(s)).count() as i32;
+        // Rungs still being climbed: the working sets come after them.
+        if mains.is_empty() {
+            main = decision.map_or(0, |d| d.sets.max(0));
+        }
+        let leads = sets.iter().filter(|s| lead(s)).count();
+        let leads_ahead = sets.iter().filter(|s| lead(s) && pending(s)).count();
+        let lead_in = if leads > 0 {
+            costs.warmup_seconds * leads_ahead as f32 / leads as f32
+        } else {
+            0.0
+        };
+        let partials: Vec<PlannedSet> = sets
+            .iter()
+            .filter(|s| partial(s) && pending(s))
+            .map(|s| PlannedSet {
+                role: s.role,
+                rest_seconds: s.rest_seconds,
+                ..Default::default()
+            })
+            .collect();
+        let rest_seconds = decision
+            .map(|d| d.rest_seconds)
+            .or_else(|| mains.iter().find(|s| pending(s)).map(|s| s.rest_seconds))
+            .unwrap_or(0);
+        let under_way = sets.iter().any(|s| done(s));
+        let lift = Lift {
+            exercise: ex.to_string(),
+            // No main set left: no rest between them either.
+            rest_seconds: if main > 0 { rest_seconds } else { 0 },
+            sets: main,
+            lead_in: false,
+            extra_seconds: extra_seconds(costs, &partials) + lead_in,
+        };
+        left.seconds += lift_seconds(costs, &lift, main, n == 0 || under_way);
+    }
+
+    // The gap before the next set: the rest after the last done one, or
+    // the move to another lift; nothing inside a lead-in, which its own
+    // cost covers.
+    let last = record
+        .completed_sets
+        .iter()
+        .filter(|c| c.ended_at_ms > 0)
+        .max_by_key(|c| c.ended_at_ms)
+        .and_then(|c| {
+            live.iter()
+                .find(|s| s.id == c.proposed_set_id)
+                .map(|s| (c, *s))
+        });
+    let next = live.iter().find(|s| pending(s));
+    if let (Some((c, last)), Some(next)) = (last, next) {
+        left.last_ended_at_ms = c.ended_at_ms;
+        left.gap_seconds = if next.exercise != last.exercise {
+            costs.between_seconds
+        } else if lead(last) {
+            0.0
+        } else {
+            last.rest_seconds as f32 * costs.rest_factor
+        };
+    }
+    left
 }
 
 // ── The account's lifts, planned ──

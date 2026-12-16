@@ -33,6 +33,13 @@ List<int> wholePercents(List<int> seconds) {
 /// comfortable gap apart, on one line however narrow; the whole at the
 /// right. The workout clock's, a
 /// workout's summary and the menu's lifetime totals.
+///
+/// With a [projection] (the Time page's workout under way) the bar is the
+/// whole workout as it now looks: its track as long as the larger of the
+/// time it will take and the time it was planned to take, the time so far
+/// filled with the parts as their shares of it, what is left after them in
+/// a light fill, and a tick through the bar where the plan ended. The
+/// [legend] under it says those numbers.
 class SplitBar extends StatelessWidget {
   /// Each part's name, seconds and colour.
   final List<(String, int, Color)> parts;
@@ -46,13 +53,89 @@ class SplitBar extends StatelessWidget {
   /// Its words and figures a size up: on the Time page, read from further.
   final bool large;
 
+  /// The time so far ([done], which the parts share), the time still to
+  /// come ([ahead]) and the time it was planned to take ([planned], 0:
+  /// none), in seconds; the bar is the parts alone if null.
+  final ({int done, int ahead, int planned})? projection;
+
+  /// The line under the bar; none if null.
+  final String? legend;
+
   const SplitBar({
     super.key,
     required this.parts,
     required this.format,
     this.total,
     this.large = false,
+    this.projection,
+    this.legend,
   });
+
+  /// The track: the parts filling [done] seconds, then [ahead] in a light
+  /// fill, then nothing to the larger of the two and [planned], whose end
+  /// is a tick through the bar.
+  Widget _track(
+    BuildContext context,
+    List<(String, int, Color)> shown,
+    ({int done, int ahead, int planned}) p,
+  ) {
+    final t = context.tokens;
+    final done = max(0, p.done);
+    final ahead = max(0, p.ahead);
+    final scale = max(1, max(done + ahead, p.planned));
+    final shares = shown.fold(0, (a, b) => a + b.$2);
+    final filled = Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (done > 0)
+          Expanded(
+            flex: done,
+            child: shares > 0
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final part in shown)
+                        Expanded(
+                          flex: max(1, part.$2),
+                          child: ColoredBox(color: part.$3),
+                        ),
+                    ],
+                  )
+                // Started, nothing done yet: the time so far, uncoloured.
+                : ColoredBox(color: t.outline),
+          ),
+        if (ahead > 0)
+          Expanded(
+            flex: ahead,
+            child: ColoredBox(color: t.surfaceHigh),
+          ),
+        if (scale - done - ahead > 0)
+          Expanded(flex: scale - done - ahead, child: const SizedBox()),
+      ],
+    );
+    if (p.planned <= 0) return filled;
+    return LayoutBuilder(
+      builder: (context, box) {
+        const tick = 3.0;
+        final at = box.maxWidth * min(1.0, p.planned / scale);
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(child: filled),
+            Positioned(
+              // Over the bar a little either side, inside the screen at
+              // its right edge.
+              left: (at - tick / 2).clamp(0.0, max(0.0, box.maxWidth - tick)),
+              top: -6,
+              bottom: -6,
+              width: tick,
+              child: ColoredBox(color: t.text),
+            ),
+          ],
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -71,6 +154,8 @@ class SplitBar extends StatelessWidget {
       ),
     );
     final workout = total;
+    final projected = projection;
+    final line = legend;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -130,17 +215,37 @@ class SplitBar extends StatelessWidget {
           height: 40,
           // Stretched: a colour with nothing in it is otherwise no height
           // at all.
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final p in shown)
-                Expanded(
-                  flex: max(1, p.$2),
-                  child: ColoredBox(color: p.$3),
+          child: projected != null
+              ? _track(context, shown, projected)
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final p in shown)
+                      Expanded(
+                        flex: max(1, p.$2),
+                        child: ColoredBox(color: p.$3),
+                      ),
+                  ],
                 ),
-            ],
-          ),
         ),
+        if (line != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              FlatSection.margin,
+              12,
+              FlatSection.margin,
+              0,
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                line,
+                maxLines: 1,
+                style: figure.copyWith(color: t.muted),
+              ),
+            ),
+          ),
       ],
     );
   }

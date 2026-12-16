@@ -408,6 +408,7 @@ const Workout$json = {
       '10': 'rating',
       '17': true
     },
+    {'1': 'planned_seconds', '3': 12, '4': 1, '5': 5, '10': 'plannedSeconds'},
   ],
   '8': [
     {'1': '_rating'},
@@ -422,7 +423,8 @@ final $typed_data.Uint8List workoutDescriptor = $convert.base64Decode(
     'p0ZW1wbGF0ZUlkEiQKDmxpZnRpbmdfc2V0X2lkGAcgASgJUgxsaWZ0aW5nU2V0SWQSMQoVbGlm'
     'dGluZ19zdGFydGVkX2F0X21zGAggASgDUhJsaWZ0aW5nU3RhcnRlZEF0TXMSHgoKbW90aXZhdG'
     'lvbhgJIAEoCVIKbW90aXZhdGlvbhItCgVub3RlcxgKIAMoCzIXLndvcmtvdXQudjEuV29ya291'
-    'dE5vdGVSBW5vdGVzEhsKBnJhdGluZxgLIAEoBUgAUgZyYXRpbmeIAQFCCQoHX3JhdGluZw==');
+    'dE5vdGVSBW5vdGVzEhsKBnJhdGluZxgLIAEoBUgAUgZyYXRpbmeIAQESJwoPcGxhbm5lZF9zZW'
+    'NvbmRzGAwgASgFUg5wbGFubmVkU2Vjb25kc0IJCgdfcmF0aW5n');
 
 @$core.Deprecated('Use workoutNoteDescriptor instead')
 const WorkoutNote$json = {
@@ -1173,6 +1175,14 @@ const GetWorkoutResponse$json = {
       '6': '.workout.v1.PersonalRecord',
       '10': 'records'
     },
+    {
+      '1': 'left',
+      '3': 19,
+      '4': 1,
+      '5': 11,
+      '6': '.workout.v1.WorkoutLeft',
+      '10': 'left'
+    },
   ],
 };
 
@@ -1192,7 +1202,24 @@ final $typed_data.Uint8List getWorkoutResponseDescriptor = $convert.base64Decode
     '5FeGVyY2lzZUluZm9SCWV4ZXJjaXNlcxIzChZlZmZvcnRfcXVlc3Rpb25fc2V0X2lkGBAgASgJ'
     'UhNlZmZvcnRRdWVzdGlvblNldElkEjMKCnBhc3Rfbm90ZXMYESADKAsyFC53b3Jrb3V0LnYxLl'
     'Bhc3ROb3RlUglwYXN0Tm90ZXMSNAoHcmVjb3JkcxgSIAMoCzIaLndvcmtvdXQudjEuUGVyc29u'
-    'YWxSZWNvcmRSB3JlY29yZHM=');
+    'YWxSZWNvcmRSB3JlY29yZHMSKwoEbGVmdBgTIAEoCzIXLndvcmtvdXQudjEuV29ya291dExlZn'
+    'RSBGxlZnQ=');
+
+@$core.Deprecated('Use workoutLeftDescriptor instead')
+const WorkoutLeft$json = {
+  '1': 'WorkoutLeft',
+  '2': [
+    {'1': 'seconds', '3': 1, '4': 1, '5': 5, '10': 'seconds'},
+    {'1': 'gap_seconds', '3': 2, '4': 1, '5': 5, '10': 'gapSeconds'},
+    {'1': 'last_ended_at_ms', '3': 3, '4': 1, '5': 3, '10': 'lastEndedAtMs'},
+  ],
+};
+
+/// Descriptor for `WorkoutLeft`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List workoutLeftDescriptor = $convert.base64Decode(
+    'CgtXb3Jrb3V0TGVmdBIYCgdzZWNvbmRzGAEgASgFUgdzZWNvbmRzEh8KC2dhcF9zZWNvbmRzGA'
+    'IgASgFUgpnYXBTZWNvbmRzEicKEGxhc3RfZW5kZWRfYXRfbXMYAyABKANSDWxhc3RFbmRlZEF0'
+    'TXM=');
 
 @$core.Deprecated('Use personalRecordDescriptor instead')
 const PersonalRecord$json = {

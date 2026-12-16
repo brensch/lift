@@ -1,1 +1,2 @@
 - Training together, you see your partner's workout from its first set again after the server restarts or their AI changes something mid-workout, instead of nothing.
+- The Time page's bar now shows the whole workout as it looks: what's left after the time so far, a mark where it was planned to end, and a line with the planned time, the time it's on course for and the time left.
