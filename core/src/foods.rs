@@ -15,21 +15,22 @@ const FOODS: &[(&str, i32)] = &[
     // An average fast-food burger: a cheeseburger is about 300, a Big Mac
     // or a Whopper 550 to 650.
     ("burger", 500),
-    ("pickle", 4),          // a dill spear
-    ("rice", 205),          // a cup, cooked
-    ("banana", 105),        // a medium one
-    ("pizza", 285),         // a slice
-    ("donut", 250),         // a glazed one
-    ("avocado", 240),       // a whole one
-    ("egg", 78),            // a large one, boiled
-    ("taco", 170),          // a crunchy beef one
-    ("gummy_bear", 9),      // one bear
-    ("tim_tam", 95),        // one biscuit
-    ("sausage_roll", 350),  // a bakery one
-    ("meat_pie", 400),      // a bakery one
-    ("coke", 140),          // a 375 ml can
-    ("beer", 150),          // a can or a pint of regular
-    ("avocado_toast", 300), // a slice
+    ("avocado", 240),        // a whole one
+    ("meat_pie", 400),       // a bakery one
+    ("rice", 205),           // a cup, cooked
+    ("whole_chicken", 2000), // a roast one, skin and all
+    ("whole_hamster", 150),  // about 100 g of hamster
+    ("regular_potato", 160), // a medium one, baked
+    ("special_potato", 300), // a loaded one: it's special
+    ("gummy", 9),            // one gummy bear
+    ("beer", 150),           // a can or a pint of regular
+    ("diet_coke", 1),        // a can: about 1, which makes for big numbers
+    ("magic", 80),           // a Melbourne magic: a double ristretto, three-quarters milk
+    ("oat_latte", 130),      // a regular one
+    ("pickle", 4),           // a dill spear
+    ("octopus", 820),        // a whole one, about 1 kg
+    ("gas_gallon", 31000),   // a US gallon of petrol: about 33.7 kWh
+    ("egg", 78),             // a large one, boiled
 ];
 
 /// Every food a total can be counted in, the default first.

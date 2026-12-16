@@ -765,38 +765,40 @@ foods:
   each: "{kcal} kcal each"
   # The button along the bottom: records the food picked and closes the page.
   save: Save
-  burger: Burgers
+  burger: Burger
   burger_emoji: "🍔"
-  pickle: Pickles
-  pickle_emoji: "🥒"
-  rice: Cups of rice
-  rice_emoji: "🍚"
-  banana: Bananas
-  banana_emoji: "🍌"
-  pizza: Slices of pizza
-  pizza_emoji: "🍕"
-  donut: Donuts
-  donut_emoji: "🍩"
-  avocado: Avocados
+  avocado: Avocado
   avocado_emoji: "🥑"
-  egg: Eggs
-  egg_emoji: "🥚"
-  taco: Tacos
-  taco_emoji: "🌮"
-  gummy_bear: Gummy bears
-  gummy_bear_emoji: "🧸"
-  tim_tam: Tim Tams
-  tim_tam_emoji: "🍫"
-  sausage_roll: Sausage rolls
-  sausage_roll_emoji: "🌭"
-  meat_pie: Meat pies
+  meat_pie: Meat pie
   meat_pie_emoji: "🥧"
-  coke: Cans of Coke
-  coke_emoji: "🥤"
-  beer: Beers
+  rice: Rice
+  rice_emoji: "🍚"
+  whole_chicken: Whole chicken
+  whole_chicken_emoji: "🍗"
+  whole_hamster: Whole hamster
+  whole_hamster_emoji: "🐹"
+  regular_potato: Regular potato
+  regular_potato_emoji: "🥔"
+  special_potato: Special potato
+  special_potato_emoji: "🍠"
+  gummy: Gummy
+  gummy_emoji: "🍬"
+  beer: Beer
   beer_emoji: "🍺"
-  avocado_toast: Avocado toasts
-  avocado_toast_emoji: "🍞"
+  diet_coke: Diet Coke
+  diet_coke_emoji: "🥤"
+  magic: Magic (coffee)
+  magic_emoji: "☕"
+  oat_latte: Oat milk latte
+  oat_latte_emoji: "🥛"
+  pickle: Pickle
+  pickle_emoji: "🥒"
+  octopus: Octopus
+  octopus_emoji: "🐙"
+  gas_gallon: Gallon of gas
+  gas_gallon_emoji: "⛽"
+  egg: Egg
+  egg_emoji: "🥚"
 
 # The Report a bug page, from the menu: a line, a few more words, and the
 # app's log of the last five minutes sent with them. Placeholders.

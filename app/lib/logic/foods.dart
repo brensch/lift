@@ -7,33 +7,34 @@ import '../gen/copy.dart';
 import '../gen/workout/v1/settings.pb.dart';
 import 'weight_units.dart';
 
-/// The food [key]'s name, plural ("Pickles"), and its emoji ("🥒").
+/// The food [key]'s name ("Pickle"), and its emoji ("🥒").
 (String, String) _copyOf(String key) {
   final f = copy.foods;
   return switch (key) {
     'burger' => (f.burger, f.burgerEmoji),
-    'pickle' => (f.pickle, f.pickleEmoji),
-    'rice' => (f.rice, f.riceEmoji),
-    'banana' => (f.banana, f.bananaEmoji),
-    'pizza' => (f.pizza, f.pizzaEmoji),
-    'donut' => (f.donut, f.donutEmoji),
     'avocado' => (f.avocado, f.avocadoEmoji),
-    'egg' => (f.egg, f.eggEmoji),
-    'taco' => (f.taco, f.tacoEmoji),
-    'gummy_bear' => (f.gummyBear, f.gummyBearEmoji),
-    'tim_tam' => (f.timTam, f.timTamEmoji),
-    'sausage_roll' => (f.sausageRoll, f.sausageRollEmoji),
     'meat_pie' => (f.meatPie, f.meatPieEmoji),
-    'coke' => (f.coke, f.cokeEmoji),
+    'rice' => (f.rice, f.riceEmoji),
+    'whole_chicken' => (f.wholeChicken, f.wholeChickenEmoji),
+    'whole_hamster' => (f.wholeHamster, f.wholeHamsterEmoji),
+    'regular_potato' => (f.regularPotato, f.regularPotatoEmoji),
+    'special_potato' => (f.specialPotato, f.specialPotatoEmoji),
+    'gummy' => (f.gummy, f.gummyEmoji),
     'beer' => (f.beer, f.beerEmoji),
-    'avocado_toast' => (f.avocadoToast, f.avocadoToastEmoji),
+    'diet_coke' => (f.dietCoke, f.dietCokeEmoji),
+    'magic' => (f.magic, f.magicEmoji),
+    'oat_latte' => (f.oatLatte, f.oatLatteEmoji),
+    'pickle' => (f.pickle, f.pickleEmoji),
+    'octopus' => (f.octopus, f.octopusEmoji),
+    'gas_gallon' => (f.gasGallon, f.gasGallonEmoji),
+    'egg' => (f.egg, f.eggEmoji),
     // Every food the core lists has a name (food_screen_test checks): this
     // is never shown.
     _ => (key, ''),
   };
 }
 
-/// The name of the food [key], plural ("Pickles").
+/// The name of the food [key] ("Pickle").
 String foodName(String key) => _copyOf(key).$1;
 
 /// The emoji of the food [key] ("🥒").

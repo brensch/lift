@@ -123,12 +123,12 @@ void main() {
     await let(tester);
 
     expect(find.text(copy.foods.title), findsOneWidget);
-    for (final (key, figure) in [('burger', '20'), ('pickle', '2.5k')]) {
+    for (final (key, figure) in [('burger', '20'), ('whole_chicken', '5')]) {
       final inRow = find.descendant(of: row(key), matching: find.text(figure));
       expect(inRow, findsOneWidget, reason: key);
     }
     expect(
-      find.descendant(of: row('pickle'), matching: find.text('🥒')),
+      find.descendant(of: row('whole_chicken'), matching: find.text('🍗')),
       findsOneWidget,
     );
     // Burgers, in use, marked; nothing to save yet.
@@ -139,11 +139,14 @@ void main() {
     expect(find.byIcon(AppIcons.check), findsOneWidget);
     expect(saveEnabled(tester), isFalse);
 
-    // A tap picks pickles on the page only.
-    await tester.tap(row('pickle'));
+    // A tap picks the chicken on the page only.
+    await tester.tap(row('whole_chicken'));
     await tester.pump();
     expect(
-      find.descendant(of: row('pickle'), matching: find.byIcon(AppIcons.check)),
+      find.descendant(
+        of: row('whole_chicken'),
+        matching: find.byIcon(AppIcons.check),
+      ),
       findsOneWidget,
     );
     expect(find.byIcon(AppIcons.check), findsOneWidget);
@@ -159,15 +162,15 @@ void main() {
     // Again, and Save.
     router.push('/foods', extra: FoodsLoaded(listed, 10000));
     await let(tester);
-    await tester.tap(row('pickle'));
+    await tester.tap(row('whole_chicken'));
     await tester.pump();
     await tester.tap(save());
     await let(tester);
     expect(find.byType(FoodScreen), findsNothing);
-    expect(h.settings.food!.key, 'pickle');
+    expect(h.settings.food!.key, 'whole_chicken');
     final fresh = SettingsProvider(h.service);
     await tester.runAsync(fresh.load);
-    expect(fresh.food!.key, 'pickle', reason: 'recorded in the account');
+    expect(fresh.food!.key, 'whole_chicken', reason: 'recorded in the account');
   });
 
   testWidgets('the menu labels the total with the food, and opens the page '
@@ -187,14 +190,14 @@ void main() {
     await let(tester);
     expect(find.byType(FoodScreen), findsOneWidget);
 
-    await tester.tap(row('pickle'));
+    await tester.tap(row('whole_chicken'));
     await tester.pump();
     await tester.tap(save());
     await let(tester);
     expect(find.byType(FoodScreen), findsNothing);
-    expect(find.text(foodName('pickle')), findsOneWidget);
+    expect(find.text(foodName('whole_chicken')), findsOneWidget);
     expect(find.text(foodName('burger')), findsNothing);
-    expect(h.settings.food!.key, 'pickle');
+    expect(h.settings.food!.key, 'whole_chicken');
   });
 }
 

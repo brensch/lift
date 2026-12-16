@@ -3122,26 +3122,26 @@ mod settings {
         assert_eq!(app.account.food().key, "burger");
         set(&mut app, unit(WeightUnit::Kg));
         set(&mut app, food("pickle"));
-        set(&mut app, food("tim_tam"));
-        assert_eq!(app.account.food().key, "tim_tam");
+        set(&mut app, food("octopus"));
+        assert_eq!(app.account.food().key, "octopus");
         let settings = app.view().get_settings().settings;
         assert_eq!(settings.len(), 2, "{settings:?}");
         assert!(settings.contains(&UserSetting {
-            setting: Some(food("tim_tam"))
+            setting: Some(food("octopus"))
         }));
         assert!(settings.contains(&UserSetting {
             setting: Some(unit(WeightUnit::Kg))
         }));
 
         let folded = Account::fold(&app.log);
-        assert_eq!(folded.food().key, "tim_tam");
+        assert_eq!(folded.food().key, "octopus");
         assert_eq!(folded.settings, app.account.settings);
         let (restored, _) = schlift_core::snapshot::restore(&schlift_core::snapshot::snapshot(
             &app.account,
             app.log.len() as i64,
         ))
         .unwrap();
-        assert_eq!(restored.food().key, "tim_tam");
+        assert_eq!(restored.food().key, "octopus");
     }
 
     /// Only a food the core has is recorded; one a newer app recorded (a
