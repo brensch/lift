@@ -163,6 +163,7 @@ class Workout extends $pb.GeneratedMessage {
     $core.String? motivation,
     $core.Iterable<WorkoutNote>? notes,
     $core.int? rating,
+    $core.int? plannedSeconds,
   }) {
     final result = create();
     if (id != null) result.id = id;
@@ -177,6 +178,7 @@ class Workout extends $pb.GeneratedMessage {
     if (motivation != null) result.motivation = motivation;
     if (notes != null) result.notes.addAll(notes);
     if (rating != null) result.rating = rating;
+    if (plannedSeconds != null) result.plannedSeconds = plannedSeconds;
     return result;
   }
 
@@ -205,6 +207,7 @@ class Workout extends $pb.GeneratedMessage {
     ..pPM<WorkoutNote>(10, _omitFieldNames ? '' : 'notes',
         subBuilder: WorkoutNote.create)
     ..aI(11, _omitFieldNames ? '' : 'rating')
+    ..aI(12, _omitFieldNames ? '' : 'plannedSeconds')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -325,6 +328,18 @@ class Workout extends $pb.GeneratedMessage {
   $core.bool hasRating() => $_has(10);
   @$pb.TagNumber(11)
   void clearRating() => $_clearField(11);
+
+  /// What it was estimated to take when it started: the estimates of the
+  /// lifts it started with, summed (ExercisePlan's estimated_seconds). 0 for
+  /// one started empty or before this was kept.
+  @$pb.TagNumber(12)
+  $core.int get plannedSeconds => $_getIZ(11);
+  @$pb.TagNumber(12)
+  set plannedSeconds($core.int value) => $_setSignedInt32(11, value);
+  @$pb.TagNumber(12)
+  $core.bool hasPlannedSeconds() => $_has(11);
+  @$pb.TagNumber(12)
+  void clearPlannedSeconds() => $_clearField(12);
 }
 
 /// A note written during a workout, against one of its sets or the whole
@@ -2834,6 +2849,7 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
     $core.String? effortQuestionSetId,
     $core.Iterable<PastNote>? pastNotes,
     $core.Iterable<PersonalRecord>? records,
+    WorkoutLeft? left,
   }) {
     final result = create();
     if (workout != null) result.workout = workout;
@@ -2851,6 +2867,7 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
       result.effortQuestionSetId = effortQuestionSetId;
     if (pastNotes != null) result.pastNotes.addAll(pastNotes);
     if (records != null) result.records.addAll(records);
+    if (left != null) result.left = left;
     return result;
   }
 
@@ -2891,6 +2908,8 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
         subBuilder: PastNote.create)
     ..pPM<PersonalRecord>(18, _omitFieldNames ? '' : 'records',
         subBuilder: PersonalRecord.create)
+    ..aOM<WorkoutLeft>(19, _omitFieldNames ? '' : 'left',
+        subBuilder: WorkoutLeft.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -3018,6 +3037,121 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
   /// the heaviest lift). None while it runs.
   @$pb.TagNumber(18)
   $pb.PbList<PersonalRecord> get records => $_getList(13);
+
+  /// What is left of it, as the planner estimates a workout, while it runs;
+  /// unset once it has ended.
+  @$pb.TagNumber(19)
+  WorkoutLeft get left => $_getN(14);
+  @$pb.TagNumber(19)
+  set left(WorkoutLeft value) => $_setField(19, value);
+  @$pb.TagNumber(19)
+  $core.bool hasLeft() => $_has(14);
+  @$pb.TagNumber(19)
+  void clearLeft() => $_clearField(19);
+  @$pb.TagNumber(19)
+  WorkoutLeft ensureLeft() => $_ensure(14);
+}
+
+/// The time a workout under way still needs, counted as the planner counts
+/// a planned one (its learned set, rest, warmup and between-lift costs).
+class WorkoutLeft extends $pb.GeneratedMessage {
+  factory WorkoutLeft({
+    $core.int? seconds,
+    $core.int? gapSeconds,
+    $fixnum.Int64? lastEndedAtMs,
+    $core.int? setSeconds,
+  }) {
+    final result = create();
+    if (seconds != null) result.seconds = seconds;
+    if (gapSeconds != null) result.gapSeconds = gapSeconds;
+    if (lastEndedAtMs != null) result.lastEndedAtMs = lastEndedAtMs;
+    if (setSeconds != null) result.setSeconds = setSeconds;
+    return result;
+  }
+
+  WorkoutLeft._();
+
+  factory WorkoutLeft.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory WorkoutLeft.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'WorkoutLeft',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aI(1, _omitFieldNames ? '' : 'seconds')
+    ..aI(2, _omitFieldNames ? '' : 'gapSeconds')
+    ..aInt64(3, _omitFieldNames ? '' : 'lastEndedAtMs')
+    ..aI(4, _omitFieldNames ? '' : 'setSeconds')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WorkoutLeft clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WorkoutLeft copyWith(void Function(WorkoutLeft) updates) =>
+      super.copyWith((message) => updates(message as WorkoutLeft))
+          as WorkoutLeft;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static WorkoutLeft create() => WorkoutLeft._();
+  @$core.override
+  WorkoutLeft createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static WorkoutLeft getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<WorkoutLeft>(create);
+  static WorkoutLeft? _defaultInstance;
+
+  /// The sets not yet done (warmups still ahead, drops and minis too), the
+  /// rests between them and the moves between lifts, from the next set's
+  /// start.
+  @$pb.TagNumber(1)
+  $core.int get seconds => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set seconds($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSeconds() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSeconds() => $_clearField(1);
+
+  /// The rest, or the move to the next lift, that comes before the next
+  /// set, counted from the last done set's end (`last_ended_at_ms`); 0
+  /// before the first set.
+  @$pb.TagNumber(2)
+  $core.int get gapSeconds => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set gapSeconds($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasGapSeconds() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearGapSeconds() => $_clearField(2);
+
+  /// When the last done set ended; 0 before the first.
+  @$pb.TagNumber(3)
+  $fixnum.Int64 get lastEndedAtMs => $_getI64(2);
+  @$pb.TagNumber(3)
+  set lastEndedAtMs($fixnum.Int64 value) => $_setInt64(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasLastEndedAtMs() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearLastEndedAtMs() => $_clearField(3);
+
+  /// One set's lifting as the estimate counts it: `seconds` holds the set
+  /// being lifted whole, so what of it has gone since its start comes off,
+  /// up to this.
+  @$pb.TagNumber(4)
+  $core.int get setSeconds => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set setSeconds($core.int value) => $_setSignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasSetSeconds() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearSetSeconds() => $_clearField(4);
 }
 
 /// A best a workout beat: what kind, on which lift ("" for the workout's

@@ -575,6 +575,11 @@ impl Account {
             started_at_ms: req.started_at_ms,
             template_id: req.template_id.clone(),
             motivation: req.motivation.clone(),
+            planned_seconds: req
+                .decisions
+                .iter()
+                .map(|d| d.estimated_seconds.max(0))
+                .fold(0, i32::saturating_add),
             ..Default::default()
         };
         let mut record = WorkoutRecord::new(workout, Vec::new(), Vec::new());

@@ -490,15 +490,22 @@ int _elapsed(WorkoutProvider wp, int nowMs) {
 }
 
 /// Every moment the workout's clocks count from: its own start, the
-/// stage's ([stageOrigins]) and the breakdown's running part. None once it
-/// has ended.
+/// stage's ([stageOrigins]), the breakdown's running part and the last
+/// set's end, which the time left counts down from. None once it has
+/// ended.
 List<int> workoutOrigins(WorkoutProvider wp) {
   final w = wp.workout;
   if (w == null || w.startedAtMs.toInt() == 0 || w.endedAtMs.toInt() > 0) {
     return const [];
   }
   final running = _breakdown(wp, Clock.nowMs()).from;
-  return [w.startedAtMs.toInt(), ...stageOrigins(wp.stateSnapshot), ?running];
+  final lastEnded = wp.left?.lastEndedAtMs.toInt() ?? 0;
+  return [
+    w.startedAtMs.toInt(),
+    ...stageOrigins(wp.stateSnapshot),
+    ?running,
+    if (lastEnded > 0) lastEnded,
+  ];
 }
 
 /// Lifting, resting and yapping so far in ms: the summary's sums between
@@ -546,7 +553,11 @@ Widget breakdownBar(
   bool large = false,
 }) {
   final t = context.tokens;
+  final c = copy.clockPage;
   final (:lifting, :resting, :yapping, from: _) = _breakdown(wp, nowMs);
+  final elapsed = _elapsed(wp, nowMs);
+  final ahead = _left(wp, nowMs);
+  final planned = wp.workout?.plannedSeconds ?? 0;
   return SplitBar(
     parts: [
       (copy.workout.lifting, secondsUp(lifting), t.lifting),
@@ -555,8 +566,43 @@ Widget breakdownBar(
     ],
     format: _clock,
     large: large,
-    total: (copy.clockPage.workout, formatElapsedClock(_elapsed(wp, nowMs))),
+    total: (c.workout, formatElapsedClock(elapsed)),
+    projection: ahead == null
+        ? null
+        : (done: elapsed, ahead: ahead, planned: planned),
+    legend: ahead == null
+        ? null
+        : [
+            if (planned > 0)
+              c.planned.replaceAll('{time}', formatElapsedClock(planned)),
+            c.projected.replaceAll(
+              '{time}',
+              formatElapsedClock(elapsed + ahead),
+            ),
+            c.left.replaceAll('{time}', formatElapsedClock(ahead)),
+          ].join(' · '),
   );
+}
+
+/// The seconds the workout under way still needs at [nowMs], as the core
+/// estimates them ([WorkoutProvider.left]): the sets left, less what has
+/// gone of the one being lifted, and what is still to run of the rest (or
+/// move to the next lift) before the next one. Null when it isn't under
+/// way.
+int? _left(WorkoutProvider wp, int nowMs) {
+  final left = wp.left;
+  final w = wp.workout;
+  if (left == null || w == null || w.endedAtMs.toInt() > 0) return null;
+  final lastEnded = left.lastEndedAtMs.toInt();
+  final snapshot = wp.stateSnapshot;
+  if (stateAt(snapshot, nowMs) == WorkoutState.WORKOUT_STATE_LIFTING) {
+    final since = secondsUp(nowMs - snapshot!.liftingStartedAtMs.toInt());
+    return max(0, left.seconds - min(since, left.setSeconds));
+  }
+  final gapMs = lastEnded == 0
+      ? 0
+      : max(0, left.gapSeconds * 1000 - (nowMs - lastEnded));
+  return left.seconds + secondsDown(gapMs);
 }
 
 /// Start or pause, and reset.

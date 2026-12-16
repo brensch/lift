@@ -824,6 +824,13 @@ clock_page:
   # The button in a timer's corner that shows just it, sideways.
   fullscreen: Fullscreen
   exit_fullscreen: Leave fullscreen
+  # The line under the Time page's bar, joined with " · ": what the
+  # workout was estimated to take when it started (the tick on the bar),
+  # the time so far and what is left together, and what is left (the
+  # light end of the bar). {time} is a clock, "58:00". Placeholders.
+  planned: "Planned {time}"
+  projected: "Now {time}"
+  left: "{time} left"
 
 # The plate sheet: what to load for a weight. Placeholders.
 plates:
