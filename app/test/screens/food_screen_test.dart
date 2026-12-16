@@ -49,7 +49,11 @@ void main() {
       routes: [
         GoRoute(
           path: '/',
-          builder: (_, _) => const Scaffold(body: MenuLifetime()),
+          builder: (context, _) => Scaffold(
+            body: MenuLifetime(
+              onPickFood: (kcal) => openFoods(context, kcal: kcal),
+            ),
+          ),
         ),
         GoRoute(
           path: '/foods',

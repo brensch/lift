@@ -14,7 +14,6 @@ import '../logic/session_state.dart';
 import '../logic/user_profile.dart';
 import '../providers/auth_provider.dart';
 import '../providers/settings_provider.dart';
-import '../screens/food_screen.dart';
 import '../services/workout_service.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
@@ -89,7 +88,11 @@ class MenuProfile extends StatelessWidget {
 /// time split into lifting, resting and yapping. Under the banner, at the
 /// top of the menu.
 class MenuLifetime extends StatefulWidget {
-  const MenuLifetime({super.key});
+  /// Opens the food the calories are counted in, given the lifetime's
+  /// calories: the menu closes and the page opens over the page under it.
+  final void Function(int kcal) onPickFood;
+
+  const MenuLifetime({super.key, required this.onPickFood});
 
   @override
   State<MenuLifetime> createState() => _MenuLifetimeState();
@@ -170,8 +173,7 @@ class _MenuLifetimeState extends State<MenuLifetime> {
         context.watch<AuthProvider>().foodUnits &&
             totals != null &&
             settings.foods.isNotEmpty
-        // Over the menu: back is the menu, the new food on its total.
-        ? () => openFoods(context, kcal: totals.kcal)
+        ? () => widget.onPickFood(totals.kcal)
         : null;
 
     TextStyle figure(double size) => t.mono(
