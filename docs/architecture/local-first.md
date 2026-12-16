@@ -307,10 +307,20 @@ The ledger (`src/db/ledger/`) keeps the accounts:
   `set_program` writes through the core's `Call` like a phone.
 - **The event files** are read only to fold an account again after a
   release changes the rules (its snapshot is by other ones), for a phone
-  folding by other rules catching up, by a rewrite, and by compaction, which merges a closed
-  hour's batch files into one and a closed day's into one
+  folding by other rules catching up, by a rewrite, for a session
+  partner's workout under way that memory no longer holds from its start
+  (one written before a restart, or in pieces), and by compaction, which
+  merges a closed hour's batch files into one and a closed day's into one
   (`src/db/ledger/compact.rs`). The layout is Hive's, so DuckDB reads it
   as it is: `read_parquet('events/**/*.parquet', hive_partitioning=true)`.
+- **Every read of the files holds a lease** (`src/db/ledger/files/lease.rs`),
+  events and heart rate alike: the index is asked which files hold what
+  it wants and those files are held, together, so the read sees one state
+  of the index (each event once) while compaction swaps files under it.
+  Compaction commits the new index, then deletes each file it replaced
+  once no lease holds it. A file is read only through its lease, so no
+  read can open a file compaction is deleting. After a crash nothing is
+  held, and the files the index no longer names are set aside at start.
 - A pushed event is checked first (`Event::plans_are_sane`): a
   `ProgramSet` must hold a program with no errors, since every device
   folds it.

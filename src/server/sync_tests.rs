@@ -767,6 +767,126 @@ mod stream {
         assert_ne!(seen.active_workout.unwrap().ended_at_ms, 0);
     }
 
+    /// Alice and Bob are mid-workout together when the server restarts,
+    /// each workout written in pieces before it (a write mid-workout, an
+    /// assistant's or memory running short, writes what is held at once)
+    /// and its last set held only by the phone. On the new server each
+    /// gets the other's workout whole, from its start, read back from the
+    /// files, then the set the phone sends again.
+    #[tokio::test]
+    async fn partners_mid_workout_get_each_other_from_the_start_after_a_restart() {
+        let dir = std::env::temp_dir().join(format!("lift-sync-test-{}", Uuid::new_v4()));
+        // Workouts held until they end, as in production.
+        let holding = crate::db::ledger::Timing {
+            batch_every: Duration::from_millis(10),
+            abandoned: Duration::from_secs(3600),
+            quiet: Duration::from_millis(30),
+            memory_budget: 1 << 30,
+        };
+        let db = ServerDb::new_with_timing(&dir, holding).await.unwrap();
+        let (alice, alice_token) = db
+            .get_or_create_user_with_auth_session("alice")
+            .await
+            .unwrap();
+        let (bob, bob_token) = db
+            .get_or_create_user_with_auth_session("bob")
+            .await
+            .unwrap();
+        db.join_session("s", &alice.id).await.unwrap();
+        db.join_session("s", &bob.id).await.unwrap();
+        // Each: started and a set, written; a set, written; a set, held.
+        let mut workouts = Vec::new();
+        for user in [&alice.id, &bob.id] {
+            let mut phone = Phone::new();
+            let (started, mut written) = phone.start_squats(now_ms());
+            let mut sets = Vec::new();
+            for set in started.proposed_sets.iter().take(3) {
+                let (_, done) = phone.write(now_ms(), |call| {
+                    call.append_workout_mutations(AppendWorkoutMutationsRequest {
+                        mutations: vec![WorkoutMutation {
+                            mutation: Some(workout_mutation::Mutation::CompleteSet(
+                                CompleteSetRequest {
+                                    workout_id: started.id.clone(),
+                                    proposed_set_id: set.id.clone(),
+                                    actual_reps: 8,
+                                    actual_weight: 0.0,
+                                    completed_at_ms: now_ms(),
+                                },
+                            )),
+                        }],
+                    })
+                    .unwrap()
+                });
+                sets.push(done);
+            }
+            assert_eq!(sets.len(), 3);
+            written.extend(sets.remove(0));
+            db.buffer_events(user, written.clone(), true).await.unwrap();
+            db.flush().await.unwrap();
+            let second = sets.remove(0);
+            db.buffer_events(user, second.clone(), true).await.unwrap();
+            db.flush().await.unwrap();
+            written.extend(second);
+            workouts.push((started.id, written, sets.remove(0)));
+        }
+        // The last sets reach the server, not the files, before it stops.
+        for ((_, _, held), user) in workouts.iter().zip([&alice.id, &bob.id]) {
+            db.buffer_events(user, held.clone(), true).await.unwrap();
+        }
+        db.stop_writing();
+        drop(db);
+
+        let db = ServerDb::new_with_timing(&dir, holding).await.unwrap();
+        let channel = serve(db.clone()).await;
+        let ids = |events: &[Event]| events.iter().map(|e| e.id.clone()).collect::<Vec<_>>();
+        let shared = |events: &[Event]| -> Vec<String> {
+            ids(&events
+                .iter()
+                .filter(|e| schlift_core::session::shared_with_partners(&e.fact))
+                .cloned()
+                .collect::<Vec<_>>())
+        };
+        let users = [
+            (&alice.id, &alice_token, &bob.id),
+            (&bob.id, &bob_token, &alice.id),
+        ];
+        let mut links = Vec::new();
+        for (n, (user, token, partner)) in users.iter().enumerate() {
+            let (workout, written, _) = &workouts[1 - n];
+            let mut link = Link::open(channel.clone(), token).await;
+            let whole = link
+                .next(|kind| match kind {
+                    sync_response::Kind::PartnerEvents(p) if &p.user_id == *partner && p.whole => {
+                        Some(unpack(&p.packed).unwrap())
+                    }
+                    _ => None,
+                })
+                .await;
+            assert!(
+                matches!(whole[0].fact, Fact::WorkoutStarted(_)),
+                "{user} gets {partner}'s workout from its start"
+            );
+            assert_eq!(ids(&whole), shared(written), "each event once, in order");
+            assert_eq!(
+                ids(&db.workout_events(partner, workout).await.unwrap()),
+                shared(written)
+            );
+            links.push(link);
+        }
+        // Each phone sends its held set again: the other sees it, on top of
+        // the rest.
+        for (n, (user, _, _)) in users.iter().enumerate() {
+            let (_, written, held) = &workouts[n];
+            links[n].push(held.clone()).await;
+            let mut seen = written.clone();
+            let status = links[1 - n]
+                .partner(user, &mut seen, |p| p.completed_sets.len() == 3)
+                .await;
+            assert_eq!(status.active_workout_id, workouts[n].0);
+            assert!(seen.iter().any(|e| e.id == held[0].id));
+        }
+    }
+
     /// A heartbeat is answered with the head, so the phone knows the link
     /// is alive.
     #[tokio::test]
