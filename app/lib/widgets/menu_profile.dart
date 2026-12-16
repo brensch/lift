@@ -320,10 +320,13 @@ class _MenuLifetimeState extends State<MenuLifetime> {
             (copy.menu.workouts, show((x) => x.workouts, (v) => '$v'), null),
             (copy.menu.time, show((x) => x.seconds, formatHoursMinutes), null),
             (
-              food == null ? '' : foodLabel(food.key),
+              food == null ? '' : foodName(food.key),
               food == null
                   ? '–'
-                  : show((x) => x.kcal, (kcal) => countIn(kcal, food)),
+                  : show(
+                      (x) => x.kcal,
+                      (kcal) => '${foodEmoji(food.key)} ${countIn(kcal, food)}',
+                    ),
               pickFood,
             ),
           ],

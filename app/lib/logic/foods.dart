@@ -39,8 +39,5 @@ String foodName(String key) => _copyOf(key).$1;
 /// The emoji of the food [key] ("🥒").
 String foodEmoji(String key) => _copyOf(key).$2;
 
-/// The food [key] as the menu labels its total: "🥒 Pickles".
-String foodLabel(String key) => '${foodEmoji(key)} ${foodName(key)}'.trim();
-
 /// [kcal] counted in [food], short: "173", "1.2k", "3M".
 String countIn(int kcal, Food food) => compactNumber(kcal / food.kcal);

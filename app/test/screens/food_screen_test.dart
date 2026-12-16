@@ -173,7 +173,7 @@ void main() {
   testWidgets('the menu labels the total with the food, and opens the page '
       'only when the server allows it', (tester) async {
     final (h, auth) = await boot(tester);
-    final burgers = find.text(foodLabel('burger'));
+    final burgers = find.text(foodName('burger'));
     expect(burgers, findsOneWidget);
 
     // Not allowed: the total is not a button.
@@ -192,8 +192,8 @@ void main() {
     await tester.tap(save());
     await let(tester);
     expect(find.byType(FoodScreen), findsNothing);
-    expect(find.text(foodLabel('pickle')), findsOneWidget);
-    expect(find.text(foodLabel('burger')), findsNothing);
+    expect(find.text(foodName('pickle')), findsOneWidget);
+    expect(find.text(foodName('burger')), findsNothing);
     expect(h.settings.food!.key, 'pickle');
   });
 }
