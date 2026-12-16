@@ -22,8 +22,10 @@
 //!   in it.
 //! - **After a restart** the server holds snapshots only; the phones send
 //!   what they hold again. The files are read only to fold an account again
-//!   after a release changes the rules (its snapshot is by other ones), and
-//!   by compaction (`compact`).
+//!   after a release changes the rules (its snapshot is by other ones), by
+//!   compaction (`compact`), and for a session partner's workout under way
+//!   that memory no longer holds from its start (`workout_events`): one
+//!   written before the restart, or written in pieces while it went on.
 //!
 //! The files are only ever added to (compaction writes new ones and drops
 //! the old once the index points at the new). Deleting an account removes
@@ -126,6 +128,11 @@ const MAX_PLANNED_SETS_HELD: usize = 5_000;
 /// every batch.
 const FAILED_RETRY: Duration = Duration::from_secs(60);
 
+/// How far back, in an account's newest event files, a workout's start is
+/// looked for: a workout reaches back three hours on show, and an
+/// account's files are compacted by the hour and the day.
+const MAX_FILES_FOR_A_WORKOUT: i64 = 64;
+
 /// One account, in memory.
 #[derive(Default)]
 struct Log {
@@ -158,12 +165,20 @@ struct Log {
 }
 
 impl Log {
-    /// The shared events of a workout, from those held unacked and shown.
-    fn workout(&self, workout_id: &str) -> Vec<Event> {
-        let mut events: Vec<Event> = self
-            .shown
-            .iter()
-            .filter(|(w, _, _)| w == workout_id)
+    /// The shared events of a workout, from those held unacked and shown;
+    /// None when what is shown of it doesn't reach back to its start (the
+    /// server started since, or it was written before its owner was in a
+    /// session), so the rest is in the files.
+    fn workout(&self, workout_id: &str) -> Option<Vec<Event>> {
+        let shown = self.shown.iter().find(|(w, _, _)| w == workout_id);
+        let started = |e: &Arc<Event>| e.id == workout_id;
+        let whole = shown.is_some_and(|(_, _, events)| events.iter().any(started))
+            || self.unacked.iter().any(started);
+        if !whole {
+            return None;
+        }
+        let mut events: Vec<Event> = shown
+            .into_iter()
             .flat_map(|(_, _, e)| e.iter().map(|e| (**e).clone()))
             .collect();
         events.extend(
@@ -172,7 +187,57 @@ impl Log {
                 .filter(|e| e.workout_id() == Some(workout_id) && shared_with_partners(&e.fact))
                 .map(|e| (**e).clone()),
         );
-        events
+        Some(events)
+    }
+
+    /// Of events just written, each workout's shared ones added to what is
+    /// shown of it (a workout under way is written in pieces: whenever
+    /// something else of the account must be written at once).
+    fn show(&mut self, written: &[Event], now: i64) {
+        for event in written {
+            let Some(workout) = event.workout_id() else {
+                continue;
+            };
+            if !shared_with_partners(&event.fact) {
+                continue;
+            }
+            let event = Arc::new(event.clone());
+            match self.shown.iter_mut().find(|(w, _, _)| w == workout) {
+                Some((_, until, events)) => {
+                    *until = now + SHOWN_FOR_MS;
+                    if !events.iter().any(|e| e.id == event.id) {
+                        events.push(event);
+                    }
+                }
+                None => self
+                    .shown
+                    .push((workout.to_string(), now + SHOWN_FOR_MS, vec![event])),
+            }
+        }
+    }
+
+    /// A workout's shared events as the files hold them (`written`, read
+    /// with this log unlocked), joined with what was shown of it (some
+    /// perhaps written since the files were read), shown from now on; then
+    /// those held unacked.
+    fn found(&mut self, workout_id: &str, written: Vec<Event>, now: i64) -> Vec<Event> {
+        let mut events: Vec<Arc<Event>> = written.into_iter().map(Arc::new).collect();
+        if let Some(at) = self.shown.iter().position(|(w, _, _)| w == workout_id) {
+            let (_, _, shown) = self.shown.remove(at);
+            for event in shown {
+                if !events.iter().any(|e| e.id == event.id) {
+                    events.push(event);
+                }
+            }
+        }
+        events.sort_by_key(|e| e.seq);
+        self.shown
+            .push((workout_id.to_string(), now + SHOWN_FOR_MS, events.clone()));
+        self.workout(workout_id).unwrap_or_else(|| {
+            // No start in the files either (the workout isn't this
+            // account's): what there is.
+            events.iter().map(|e| (**e).clone()).collect()
+        })
     }
 }
 
@@ -713,23 +778,7 @@ impl Ledger {
                     let now = now_ms();
                     held.shown.retain(|(_, until, _)| *until > now);
                     if in_session {
-                        for workout in written
-                            .iter()
-                            .filter(|e| matches!(e.fact, Fact::WorkoutStarted(_)))
-                            .map(|e| e.id.clone())
-                            .collect::<HashSet<_>>()
-                        {
-                            let shared: Vec<Arc<Event>> = written
-                                .iter()
-                                .filter(|e| {
-                                    e.workout_id() == Some(&workout)
-                                        && shared_with_partners(&e.fact)
-                                })
-                                .cloned()
-                                .map(Arc::new)
-                                .collect();
-                            held.shown.push((workout, now + SHOWN_FOR_MS, shared));
-                        }
+                        held.show(&written, now);
                     }
                     drop(held);
                     if !written.is_empty() {
@@ -1270,8 +1319,53 @@ impl Ledger {
     /// shared events, written (if on show) and held, in order.
     pub async fn workout_events(&self, user_id: &str, workout_id: &str) -> DbResult<Vec<Event>> {
         let log = self.user(user_id).await?;
-        let log = log.lock().await;
-        Ok(log.workout(workout_id))
+        if let Some(events) = log.lock().await.workout(workout_id) {
+            return Ok(events);
+        }
+        let written = self.read_workout(user_id, workout_id).await?;
+        let events = log.lock().await.found(workout_id, written, now_ms());
+        Ok(events)
+    }
+
+    /// A workout's shared events from the files, newest file first back to
+    /// the one with its start: what memory no longer holds of a workout
+    /// written before the server started, or written in pieces.
+    async fn read_workout(&self, user_id: &str, workout_id: &str) -> DbResult<Vec<Event>> {
+        let in_files: Vec<String> = sqlx::query_scalar(
+            "SELECT file FROM event_files WHERE user_id = ? ORDER BY max_seq DESC LIMIT ?",
+        )
+        .bind(user_id)
+        .bind(MAX_FILES_FOR_A_WORKOUT)
+        .fetch_all(&self.read_pool)
+        .await?;
+        let dir = self.events_dir();
+        let (user, workout) = (user_id.to_string(), workout_id.to_string());
+        let mut rows = tokio::task::spawn_blocking(move || -> DbResult<Vec<Row>> {
+            let mut rows = Vec::new();
+            for file in in_files {
+                let found: Vec<Row> = files::read_rows(&dir.join(&file), Some(&user))?
+                    .into_iter()
+                    .filter(|r| r.workout_id == workout && !r.heart_rate)
+                    .collect();
+                let started = found.iter().any(|r| r.id == workout);
+                rows.extend(found);
+                if started {
+                    break;
+                }
+            }
+            Ok(rows)
+        })
+        .await??;
+        rows.sort_by_key(|r| r.seq);
+        rows.dedup_by_key(|r| r.seq);
+        let mut events = Vec::new();
+        for row in rows {
+            let event: Event = serde_json::from_str(&row.event)?;
+            if shared_with_partners(&event.fact) {
+                events.push(event);
+            }
+        }
+        Ok(events)
     }
 
     /// A workout's heart rate, by its id, from the file the index names.
