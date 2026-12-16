@@ -160,7 +160,8 @@ class _RecoveryAlertBannerState extends State<RecoveryAlertBanner>
                       )
                     else
                       FilledButton(
-                        onPressed: () => context.push('/passkeys/add'),
+                        onPressed: () =>
+                            context.push('/passkeys/add?from=banner'),
                         child: Text(copy.newPasskeyAlert.add),
                       ),
                   ],

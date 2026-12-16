@@ -132,7 +132,11 @@ void main() {
               ),
               GoRoute(
                 path: '/passkeys/add',
-                builder: (_, __) => const Scaffold(body: Text('add one')),
+                builder: (_, state) => Scaffold(
+                  body: Text(
+                    'add one from ${state.uri.queryParameters['from']}',
+                  ),
+                ),
               ),
             ],
           ),
@@ -157,7 +161,7 @@ void main() {
       expect(find.text(copy.newPasskeyAlert.body), findsOneWidget);
       await tester.tap(find.text(copy.newPasskeyAlert.add));
       await tester.pumpAndSettle();
-      expect(find.text('add one'), findsOneWidget);
+      expect(find.text('add one from banner'), findsOneWidget);
       // Not over the page it sent them to.
       expect(find.text(copy.newPasskeyAlert.body), findsNothing);
 

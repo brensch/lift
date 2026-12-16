@@ -11,7 +11,11 @@ import '../services/auth_service.dart';
 import '../theme/theme_spec.dart';
 
 class AddPasskeyScreen extends StatefulWidget {
-  const AddPasskeyScreen({super.key});
+  /// Opened from the new passkey banner, not the passkeys page: once added,
+  /// the passkeys page takes its place, so the new one is seen in the list.
+  final bool fromBanner;
+
+  const AddPasskeyScreen({super.key, this.fromBanner = false});
 
   @override
   State<AddPasskeyScreen> createState() => _AddPasskeyScreenState();
@@ -67,7 +71,11 @@ class _AddPasskeyScreenState extends State<AddPasskeyScreen> {
       // A good passkey now: the server stops asking for a new one.
       await context.read<AuthProvider>().refreshProfile();
       if (!mounted) return;
-      context.pop(true);
+      if (widget.fromBanner) {
+        context.pushReplacement('/passkeys');
+      } else {
+        context.pop(true);
+      }
     } on PasskeyAuthCancelledException {
       return;
     } on GrpcError catch (e) {
