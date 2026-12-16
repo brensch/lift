@@ -1109,6 +1109,9 @@ async fn files_replaced_but_held_at_a_crash_are_set_aside_at_start() {
     compact::compact(&db.ledger, now_ms() + 2 * 3_600_000)
         .await
         .unwrap();
+    // The heart-rate files the merge replaced, held by nothing, are deleted
+    // in the background: once they are, only the held event files wait.
+    db.ledger.leases.settled(before.len()).await;
     assert_eq!(db.ledger.leases.waiting(), before.len());
     // The process dies: the lease is never let go.
     std::mem::forget(held);
