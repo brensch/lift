@@ -439,6 +439,21 @@ impl ServerDb {
         if count <= 1 {
             return Ok(false);
         }
+        // Stuck passkeys: remove once none is left (docs/architecture/auth.md).
+        // Nor the last passkey a sign-in can find while stuck ones remain: that
+        // would make the account stuck, and a stuck account adds a passkey
+        // with no step-up, so a stolen login could keep the account.
+        let (findable, findable_after): (i64, i64) = sqlx::query_as(
+            "SELECT COUNT(*), COUNT(*) FILTER (WHERE credential_id != ?)
+             FROM passkeys WHERE user_id = ? AND undiscoverable = 0",
+        )
+        .bind(credential_id)
+        .bind(user_id)
+        .fetch_one(&mut *tx)
+        .await?;
+        if findable > 0 && findable_after == 0 {
+            return Ok(false);
+        }
         let deleted = sqlx::query("DELETE FROM passkeys WHERE user_id = ? AND credential_id = ?")
             .bind(user_id)
             .bind(credential_id)
@@ -472,6 +487,7 @@ impl ServerDb {
         Ok(())
     }
 
+    // Stuck passkeys: remove once none is left (docs/architecture/auth.md).
     /// Whether every passkey the user has is undiscoverable (migrate's
     /// V22): then no sign-in here may find one, and they are asked to add a
     /// new one. One good passkey is enough not to ask.
@@ -495,6 +511,7 @@ impl ServerDb {
         Ok(())
     }
 
+    // Stuck passkeys: remove once none is left (docs/architecture/auth.md).
     /// Mark every passkey a user has as migrate's V22 marks those no sign-in
     /// may find.
     #[cfg(test)]

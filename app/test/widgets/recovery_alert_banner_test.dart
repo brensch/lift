@@ -114,6 +114,7 @@ void main() {
     expect(find.text(copy.recoveryAlert.body), findsNothing);
   });
 
+  // Stuck passkeys: remove once none is left (docs/architecture/auth.md).
   testWidgets(
     'someone whose passkeys may never be found is sent to add a new one',
     (tester) async {
@@ -174,6 +175,7 @@ void main() {
     },
   );
 
+  // Stuck passkeys: remove once none is left (docs/architecture/auth.md).
   testWidgets('a request to get into the account is shown first', (
     tester,
   ) async {

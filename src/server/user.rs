@@ -96,6 +96,7 @@ impl UserService for ServerUserService {
             .await
             .map_err(internal_error)?
             .ok_or_else(|| Status::not_found("User not found"))?;
+        // Stuck passkeys: remove once none is left (docs/architecture/auth.md).
         let needs_new_passkey = self
             .db
             .needs_new_passkey(&user_id)

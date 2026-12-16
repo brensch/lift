@@ -5,6 +5,7 @@
 ///
 /// It also asks someone whose every passkey a sign-in may never find to add
 /// a new one ([AuthProvider.needsNewPasskey]), the same way.
+/// Stuck passkeys: remove that once none is left (docs/architecture/auth.md).
 library;
 
 import 'dart:async';

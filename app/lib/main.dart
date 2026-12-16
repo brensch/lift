@@ -619,6 +619,8 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
             ),
             _route(
               path: '/passkeys/add',
+              // Stuck passkeys: remove `from` once none is left
+              // (docs/architecture/auth.md).
               builder: (_, state) => AddPasskeyScreen(
                 fromBanner: state.uri.queryParameters['from'] == 'banner',
               ),
