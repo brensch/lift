@@ -1861,6 +1861,10 @@ message GetUserResponse {
   // settings.proto): the server's `FOOD_UNITS`, on once every app it serves
   // reads that setting. Off, the app offers no choice.
   bool food_units = 2;
+  // Every passkey the user has was made before passkeys were asked to be
+  // discoverable, and isn't synced: a sign-in may never find it, so the
+  // app asks them to add a new one.
+  bool needs_new_passkey = 3;
 }
 
 message UpdateMyProfileRequest {

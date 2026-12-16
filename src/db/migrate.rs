@@ -16,7 +16,7 @@ use sha2::{Digest, Sha256};
 use sqlx::{Pool, Sqlite};
 
 /// The version [BASELINE] and the steps below bring a database to.
-const LATEST: i64 = 21;
+const LATEST: i64 = 22;
 
 /// The oldest version a step here starts from: 1.x's.
 const OLDEST: i64 = 20;
@@ -50,6 +50,14 @@ pub(super) async fn migrate(pool: &Pool<Sqlite>) -> DbResult<()> {
             .await?;
         tx.commit().await?;
     }
+    if version < 22 {
+        let mut tx = pool.begin().await?;
+        sqlx::raw_sql(V22).execute(&mut *tx).await?;
+        sqlx::query("PRAGMA user_version = 22")
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+    }
     Ok(())
 }
 
@@ -66,6 +74,16 @@ pub(super) fn token_hash(token: &str) -> String {
 /// settings, `schlift_core::rewrite`) by the ledger when it opens, once.
 const V21: &str = r#"
 INSERT INTO ledger_rewrites (name) VALUES ('2.0');
+"#;
+
+/// Passkeys made before they were asked to be discoverable, and not
+/// synced: Android kept such a passkey on the phone, found only by a
+/// sign-in that names it, and every sign-in here names none. Each is
+/// marked, so its account is asked to add a new one (`undiscoverable`).
+const V22: &str = r#"
+ALTER TABLE passkeys ADD COLUMN undiscoverable INTEGER NOT NULL DEFAULT 0;
+UPDATE passkeys SET undiscoverable = 1
+    WHERE json_extract(passkey_json, '$.cred.backup_eligible') = 0;
 "#;
 
 /// A new database, at [LATEST].
@@ -91,7 +109,10 @@ CREATE TABLE passkeys (
     -- webauthn-rs's Passkey, with the name the user gave it as "cred_name".
     passkey_json TEXT NOT NULL,
     created_at INTEGER NOT NULL,
-    created_ip TEXT
+    created_ip TEXT,
+    -- 1: made before passkeys were asked to be discoverable, and not
+    -- synced, so a sign-in that names no passkey may never find it (V22).
+    undiscoverable INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX passkeys_user ON passkeys(user_id);
 
@@ -346,6 +367,14 @@ mod tests {
         dir
     }
 
+    /// The schema at 21 (and 20; 21 only marked a rewrite): the baseline
+    /// without the column 22 adds.
+    fn v21_schema() -> String {
+        let column = "created_ip TEXT,\n    -- 1: made before passkeys were asked to be discoverable, and not\n    -- synced, so a sign-in that names no passkey may never find it (V22).\n    undiscoverable INTEGER NOT NULL DEFAULT 0\n";
+        assert!(super::BASELINE.contains(column));
+        super::BASELINE.replace(column, "created_ip TEXT\n")
+    }
+
     async fn version(pool: &sqlx::SqlitePool) -> i64 {
         sqlx::query_scalar("PRAGMA user_version")
             .fetch_one(pool)
@@ -406,7 +435,10 @@ mod tests {
             .await
             .unwrap();
         let old = sqlx::SqlitePool::connect("sqlite::memory:").await.unwrap();
-        sqlx::raw_sql(super::BASELINE).execute(&old).await.unwrap();
+        sqlx::raw_sql(sqlx::AssertSqlSafe(v21_schema()))
+            .execute(&old)
+            .await
+            .unwrap();
         sqlx::raw_sql("PRAGMA user_version = 20;")
             .execute(&old)
             .await
@@ -420,6 +452,69 @@ mod tests {
                 .await
                 .unwrap();
         assert_eq!(pending, ["2.0"]);
+    }
+
+    /// 22 marks the passkeys made before passkeys were asked to be
+    /// discoverable and not synced, and asks only accounts with no other
+    /// passkey for a new one.
+    #[tokio::test]
+    async fn passkeys_no_sign_in_may_find_are_marked() {
+        let dir = temp_dir();
+        let path = dir.join("server.sqlite");
+        let old = sqlx::SqlitePool::connect_with(
+            sqlx::sqlite::SqliteConnectOptions::new()
+                .filename(&path)
+                .create_if_missing(true),
+        )
+        .await
+        .unwrap();
+        sqlx::raw_sql(sqlx::AssertSqlSafe(v21_schema()))
+            .execute(&old)
+            .await
+            .unwrap();
+        sqlx::raw_sql("PRAGMA user_version = 21;")
+            .execute(&old)
+            .await
+            .unwrap();
+        let passkey = |user: &str, id: &str, synced: bool| {
+            format!(
+                "INSERT INTO passkeys (credential_id, user_id, passkey_json, created_at) VALUES \
+                 ('{id}', '{user}', '{{\"cred\":{{\"backup_eligible\":{synced}}},\"cred_name\":\"k\"}}', 0);"
+            )
+        };
+        let mut rows = String::new();
+        for user in ["stuck", "mixed", "fine", "none"] {
+            rows += &format!(
+                "INSERT INTO users (id, username, invite_token, created_at, emoji, color_hex) \
+                 VALUES ('{user}', '{user}', '{user}', 0, '', '');"
+            );
+        }
+        rows += &passkey("stuck", "a", false);
+        rows += &passkey("mixed", "b", false);
+        rows += &passkey("mixed", "c", true);
+        rows += &passkey("fine", "d", true);
+        sqlx::raw_sql(sqlx::AssertSqlSafe(rows))
+            .execute(&old)
+            .await
+            .unwrap();
+        old.close().await;
+
+        let db = ServerDb::new_in_dir(&dir).await.unwrap();
+        let marked: Vec<String> = sqlx::query_scalar(
+            "SELECT credential_id FROM passkeys WHERE undiscoverable = 1 ORDER BY credential_id",
+        )
+        .fetch_all(&db.read_pool)
+        .await
+        .unwrap();
+        assert_eq!(marked, ["a", "b"]);
+        for (user, asked) in [
+            ("stuck", true),
+            ("mixed", false),
+            ("fine", false),
+            ("none", false),
+        ] {
+            assert_eq!(db.needs_new_passkey(user).await.unwrap(), asked, "{user}");
+        }
     }
 
     #[tokio::test]

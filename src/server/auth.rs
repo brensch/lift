@@ -362,7 +362,26 @@ impl AuthService for ServerAuthService {
         &self,
         request: Request<AddPasskeyStartRequest>,
     ) -> Result<Response<AddPasskeyStartResponse>, Status> {
-        let user_id = authed_fresh_user_id(&request, &self.db).await?;
+        let user_id = match authed_fresh_user_id(&request, &self.db).await {
+            Ok(user_id) => user_id,
+            // No step-up for an account whose every passkey is one no
+            // sign-in may find (migrate's V22): it couldn't pass one, and the
+            // new passkey is how it gets one that can. The server's own
+            // records decide, and the first passkey added ends it.
+            Err(stale) => {
+                let user_id = authed_user_id(&request, &self.db).await?;
+                if !self
+                    .db
+                    .needs_new_passkey(&user_id)
+                    .await
+                    .map_err(internal_error)?
+                {
+                    return Err(stale.into());
+                }
+                tracing::warn!(%user_id, "adding a passkey with no step-up: every passkey it has is undiscoverable");
+                user_id
+            }
+        };
         info!(rpc = "AddPasskeyStart", %user_id, "request");
         let user = self
             .db
@@ -958,10 +977,23 @@ mod ceremony_tests {
         req
     }
 
+    /// Registration options as SoftPasskey can follow them: it can't keep a
+    /// discoverable passkey and refuses to make one, so it is asked for the
+    /// kind it can make. What the server asks for is
+    /// `every_passkey_made_is_asked_to_be_discoverable`'s to check.
+    fn soft(options_json: &str) -> CreationChallengeResponse {
+        let mut options: CreationChallengeResponse = serde_json::from_str(options_json).unwrap();
+        if let Some(selection) = options.public_key.authenticator_selection.as_mut() {
+            selection.require_resident_key = false;
+        }
+        options
+    }
+
     /// The device's new passkey, for these registration options.
     fn create(device: &mut Device, options_json: &str) -> String {
-        let options: CreationChallengeResponse = serde_json::from_str(options_json).unwrap();
-        let credential = device.do_registration(origin(), options).unwrap();
+        let credential = device
+            .do_registration(origin(), soft(options_json))
+            .unwrap();
         serde_json::to_string(&credential).unwrap()
     }
 
@@ -1253,7 +1285,7 @@ mod ceremony_tests {
             .await
             .unwrap()
             .into_inner();
-        let options: CreationChallengeResponse = serde_json::from_str(&start.options_json).unwrap();
+        let options = soft(&start.options_json);
         // The software passkey itself refuses when verification is
         // required and it has none, like a passkey manager that honours
         // "required"; one that ignores it sends the bit unset, which the
@@ -1515,5 +1547,93 @@ mod ceremony_tests {
             crate::db::Approval::NoSuchCode
         );
         assert!(!offered(&svc, &mut thief, "ann").await);
+    }
+
+    /// Every passkey made is asked to be discoverable: sign-in asks for any
+    /// passkey of ours without naming one, and a passkey made without being
+    /// asked to be found that way may never answer it (a bug report's
+    /// passkey, made on an Android phone, couldn't be offered even there).
+    #[tokio::test]
+    async fn every_passkey_made_is_asked_to_be_discoverable() {
+        let svc = service().await;
+        let (_, ann) = sign_up(&svc, &mut device(), "ann").await;
+        let token = ann.session_token.as_str();
+        let sign_up = svc
+            .register_start(Request::new(RegisterStartRequest {
+                username: "ben".to_string(),
+            }))
+            .await
+            .unwrap()
+            .into_inner()
+            .options_json;
+        let added = svc
+            .add_passkey_start(authed(token, AddPasskeyStartRequest {}))
+            .await
+            .unwrap()
+            .into_inner()
+            .options_json;
+        let recovered = svc
+            .recovery_start(Request::new(RecoveryStartRequest {
+                username: "ann".to_string(),
+            }))
+            .await
+            .unwrap()
+            .into_inner()
+            .options_json;
+        for (made, options_json) in [
+            ("sign-up", sign_up),
+            ("add", added),
+            ("recovery", recovered),
+        ] {
+            let options: serde_json::Value = serde_json::from_str(&options_json).unwrap();
+            let selection = &options["publicKey"]["authenticatorSelection"];
+            assert_eq!(
+                selection["residentKey"], "required",
+                "{made}: {options_json}"
+            );
+            assert_eq!(
+                selection["requireResidentKey"], true,
+                "{made}: {options_json}"
+            );
+        }
+    }
+
+    /// Adding a passkey needs a fresh sign-in, except for an account whose
+    /// every passkey no sign-in may find: it couldn't pass one. The first
+    /// passkey it adds ends that.
+    #[tokio::test]
+    async fn an_account_no_sign_in_may_find_adds_a_passkey_without_a_step_up() {
+        let svc = service().await;
+        let (_, ann) = sign_up(&svc, &mut device(), "ann").await;
+        let token = ann.session_token.as_str();
+        svc.db.age_logins(&ann.user_id, 3_600).await.unwrap();
+        let start = || svc.add_passkey_start(authed(token, AddPasskeyStartRequest {}));
+
+        let stale = start().await.unwrap_err();
+        assert_eq!(
+            stale.code(),
+            tonic::Code::FailedPrecondition,
+            "a good passkey: step up"
+        );
+
+        svc.db.mark_undiscoverable(&ann.user_id).await.unwrap();
+        let options = start().await.unwrap().into_inner().options_json;
+        svc.add_passkey_finish(authed(
+            token,
+            AddPasskeyFinishRequest {
+                credential_json: create(&mut device(), &options),
+                name: Some("New phone".to_string()),
+            },
+        ))
+        .await
+        .unwrap();
+
+        assert!(!svc.db.needs_new_passkey(&ann.user_id).await.unwrap());
+        let again = start().await.unwrap_err();
+        assert_eq!(
+            again.code(),
+            tonic::Code::FailedPrecondition,
+            "fixed: step up again"
+        );
     }
 }

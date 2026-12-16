@@ -5,8 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:schlift/gen/copy.dart';
 import 'package:schlift/gen/workout/v1/auth.pb.dart';
+import 'package:schlift/providers/auth_provider.dart';
 import 'package:schlift/screens/passkeys_screen.dart';
 import 'package:schlift/services/auth_service.dart';
+import 'package:schlift/services/grpc_client.dart';
 import 'package:schlift/theme/app_icons.dart';
 import 'package:schlift/theme/app_theme.dart';
 
@@ -39,8 +41,17 @@ class _FakeAuthService implements AuthService {
 
 PasskeyInfo _key(String id) => PasskeyInfo(credentialId: id, name: id);
 
-Widget _screen(AuthService auth) => Provider<AuthService>.value(
-  value: auth,
+Widget _screen(AuthService auth) => MultiProvider(
+  providers: [
+    Provider<AuthService>.value(value: auth),
+    // Signed out: a delete's profile refresh asks nothing.
+    ChangeNotifierProvider<AuthProvider>(
+      create: (_) => AuthProvider(
+        authService: auth,
+        grpcClient: GrpcClient(host: '127.0.0.1', port: 1),
+      ),
+    ),
+  ],
   child: MaterialApp(theme: AppTheme.theme, home: const PasskeysScreen()),
 );
 

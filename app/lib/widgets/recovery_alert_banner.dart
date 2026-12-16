@@ -2,11 +2,15 @@
 /// new passkey. Its owner, still signed in here, is told and can refuse:
 /// the one check on a request that doesn't run through the admin. Words
 /// in app/copy.yaml.
+///
+/// It also asks someone whose every passkey a sign-in may never find to add
+/// a new one ([AuthProvider.needsNewPasskey]), the same way.
 library;
 
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../gen/copy.dart';
@@ -20,7 +24,15 @@ import '../logic/clock.dart';
 class RecoveryAlertBanner extends StatefulWidget {
   final Widget child;
 
-  const RecoveryAlertBanner({super.key, required this.child});
+  /// The page under it: the new passkey banner isn't shown over the
+  /// passkey pages it sends you to.
+  final String location;
+
+  const RecoveryAlertBanner({
+    super.key,
+    required this.child,
+    this.location = '',
+  });
 
   @override
   State<RecoveryAlertBanner> createState() => _RecoveryAlertBannerState();
@@ -109,7 +121,14 @@ class _RecoveryAlertBannerState extends State<RecoveryAlertBanner>
 
   @override
   Widget build(BuildContext context) {
-    final show = _waiting.isNotEmpty;
+    final recovering = _waiting.isNotEmpty;
+    // A recovery to refuse comes first: it may be someone else's doing.
+    // Not over the passkey pages themselves: that is where it sends you.
+    final newPasskey =
+        !recovering &&
+        context.watch<AuthProvider>().needsNewPasskey &&
+        !widget.location.startsWith('/passkeys');
+    final show = recovering || newPasskey;
     final t = context.tokens;
     // The same tree either way, so the page under it keeps its state.
     return Column(
@@ -127,15 +146,24 @@ class _RecoveryAlertBannerState extends State<RecoveryAlertBanner>
                   children: [
                     Expanded(
                       child: Text(
-                        copy.recoveryAlert.body,
+                        recovering
+                            ? copy.recoveryAlert.body
+                            : copy.newPasskeyAlert.body,
                         style: TextStyle(color: t.text),
                       ),
                     ),
                     const SizedBox(width: 8),
-                    FilledButton(
-                      onPressed: _denying ? null : _deny,
-                      child: Text(copy.recoveryAlert.deny),
-                    ),
+                    if (recovering)
+                      FilledButton(
+                        onPressed: _denying ? null : _deny,
+                        child: Text(copy.recoveryAlert.deny),
+                      )
+                    else
+                      FilledButton(
+                        onPressed: () =>
+                            context.push('/passkeys/add?from=banner'),
+                        child: Text(copy.newPasskeyAlert.add),
+                      ),
                   ],
                 ),
               ),

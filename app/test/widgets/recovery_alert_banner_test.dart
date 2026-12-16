@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:schlift/gen/copy.dart';
 import 'package:schlift/gen/workout/v1/auth.pb.dart';
@@ -111,5 +112,77 @@ void main() {
 
     expect(service.asked, 0);
     expect(find.text(copy.recoveryAlert.body), findsNothing);
+  });
+
+  testWidgets(
+    'someone whose passkeys may never be found is sent to add a new one',
+    (tester) async {
+      final auth = await tester.runAsync(() => boot(signedIn));
+      auth!.needsNewPasskey = true;
+      final service = _FakeAuthService([]);
+      final router = GoRouter(
+        routes: [
+          ShellRoute(
+            builder: (_, state, child) =>
+                RecoveryAlertBanner(location: state.uri.path, child: child),
+            routes: [
+              GoRoute(
+                path: '/',
+                builder: (_, __) => const Scaffold(body: Text('the page')),
+              ),
+              GoRoute(
+                path: '/passkeys/add',
+                builder: (_, state) => Scaffold(
+                  body: Text(
+                    'add one from ${state.uri.queryParameters['from']}',
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<AuthProvider>.value(value: auth),
+            Provider<AuthService>.value(value: service),
+          ],
+          child: MaterialApp.router(
+            theme: AppTheme.theme,
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text(copy.newPasskeyAlert.body), findsOneWidget);
+      await tester.tap(find.text(copy.newPasskeyAlert.add));
+      await tester.pumpAndSettle();
+      expect(find.text('add one from banner'), findsOneWidget);
+      // Not over the page it sent them to.
+      expect(find.text(copy.newPasskeyAlert.body), findsNothing);
+
+      // A new passkey made: asked no more.
+      router.pop();
+      auth.needsNewPasskey = false;
+      await tester.pumpAndSettle();
+      expect(find.text('the page'), findsOneWidget);
+      expect(find.text(copy.newPasskeyAlert.body), findsNothing);
+    },
+  );
+
+  testWidgets('a request to get into the account is shown first', (
+    tester,
+  ) async {
+    final auth = await tester.runAsync(() => boot(signedIn));
+    auth!.needsNewPasskey = true;
+    final service = _FakeAuthService([PendingRecovery(requestId: 'r1')]);
+    await pumpBanner(tester, auth, service);
+
+    expect(find.text(copy.recoveryAlert.body), findsOneWidget);
+    expect(find.text(copy.newPasskeyAlert.body), findsNothing);
   });
 }

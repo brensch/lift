@@ -3,6 +3,7 @@ import '../widgets/common/flat.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../gen/copy.dart';
+import '../providers/auth_provider.dart';
 import '../services/auth_service.dart';
 import '../gen/workout/v1/auth.pb.dart';
 import '../logic/utils.dart';
@@ -79,6 +80,7 @@ class _PasskeysScreenState extends State<PasskeysScreen> {
     // Resolved up front: every use below sits after an await, and reading from
     // the BuildContext across an async gap risks touching a defunct element.
     final authService = context.read<AuthService>();
+    final auth = context.read<AuthProvider>();
 
     final confirmed = await _showDeleteConfirmDialog();
     if (confirmed != true) return;
@@ -90,6 +92,8 @@ class _PasskeysScreenState extends State<PasskeysScreen> {
     try {
       await authService.deletePasskey(credentialId);
       await _loadPasskeys();
+      // With the good one gone, the server may ask for a new one.
+      await auth.refreshProfile();
     } catch (e) {
       if (mounted) setState(() => _error = copy.passkeys.deleteFailed);
     } finally {

@@ -184,6 +184,30 @@ pub struct AuthState {
 }
 
 impl AuthState {
+    /// Registration options for a new passkey, asked to be discoverable.
+    ///
+    /// webauthn-rs asks for a passkey that need not be ("discouraged"), but
+    /// every sign-in here asks for any passkey of ours without naming one,
+    /// and a passkey made that way (by a manager that does as asked) can
+    /// never answer it: a bug report's account couldn't use its passkey on
+    /// the phone that made it. Only the request changes; finishing a
+    /// registration checks nothing about it, so nothing else needs to.
+    fn start_passkey_registration(
+        &self,
+        user_unique_id: uuid::Uuid,
+        name: &str,
+        exclude: Option<Vec<CredentialID>>,
+    ) -> WebauthnResult<(CreationChallengeResponse, PasskeyRegistration)> {
+        let (mut ccr, state) =
+            self.webauthn
+                .start_passkey_registration(user_unique_id, name, name, exclude)?;
+        if let Some(selection) = ccr.public_key.authenticator_selection.as_mut() {
+            selection.resident_key = Some(webauthn_rs_proto::ResidentKeyRequirement::Required);
+            selection.require_resident_key = true;
+        }
+        Ok((ccr, state))
+    }
+
     pub fn new(db: ServerDb) -> Self {
         let rp_id = std::env::var("WEBAUTHN_RP_ID").unwrap_or_else(|_| "localhost".to_string());
         let rp_origin_str = std::env::var("WEBAUTHN_RP_ORIGIN")
@@ -239,8 +263,7 @@ impl AuthState {
         let user_id = user_unique_id.to_string();
 
         let (ccr, reg_state) = self
-            .webauthn
-            .start_passkey_registration(user_unique_id, username, username, None)
+            .start_passkey_registration(user_unique_id, username, None)
             .map_err(|e| internal("starting a sign-up", e))?;
 
         let mut challenges = self.reg_challenges.lock().await;
@@ -277,7 +300,7 @@ impl AuthState {
             .map_err(|e| refused("sign-up passkey refused", e))?;
         let cred_id = credential_key(passkey.cred_id());
         self.refuse_registered(&cred_id).await?;
-        let cred_json = stored_passkey_json(&passkey, name)?;
+        let cred_json = new_passkey_json(&passkey, name)?;
 
         if let Err(error) = self
             .db
@@ -335,8 +358,7 @@ impl AuthState {
         };
 
         let (ccr, reg_state) = self
-            .webauthn
-            .start_passkey_registration(user_unique_id, username, username, exclude_cred_ids)
+            .start_passkey_registration(user_unique_id, username, exclude_cred_ids)
             .map_err(|e| internal("starting to add a passkey", e))?;
 
         let mut challenges = self.add_challenges.lock().await;
@@ -372,7 +394,7 @@ impl AuthState {
         let cred_id = credential_key(passkey.cred_id());
         self.refuse_registered(&cred_id).await?;
 
-        let cred_json = stored_passkey_json(&passkey, name)?;
+        let cred_json = new_passkey_json(&passkey, name)?;
 
         self.db
             .store_credential(&cred_id, user_id, &cred_json, created_at_ip.as_deref())
@@ -408,8 +430,7 @@ impl AuthState {
             None => (self.nobodys_id(username), username),
         };
         let (ccr, state) = self
-            .webauthn
-            .start_passkey_registration(user_unique_id, name, name, None)
+            .start_passkey_registration(user_unique_id, name, None)
             .map_err(|e| internal("starting a recovery", e))?;
 
         let request_id = uuid::Uuid::new_v4().to_string();
@@ -463,7 +484,7 @@ impl AuthState {
             .finish_passkey_registration(reg, &pending.state)
             .map_err(|e| refused("recovery passkey refused", e))?;
         let cred_id = credential_key(passkey.cred_id());
-        let cred_json = stored_passkey_json(&passkey, Some("recovery key".to_string()))?;
+        let cred_json = new_passkey_json(&passkey, Some("recovery key".to_string()))?;
         let (code, expires_at) = self
             .db
             .store_recovery(crate::db::Held {
@@ -799,6 +820,20 @@ fn admit<'a>(pending: impl Iterator<Item = &'a str>, client: &str) -> Result<(),
         return Err(Refusal::Busy);
     }
     Ok(())
+}
+
+/// A passkey just made, as stored. One that isn't synced is noted: a
+/// security key is fine, but a phone's passkey should be synced now that
+/// every passkey is asked to be discoverable (V22 in db/migrate.rs).
+fn new_passkey_json(passkey: &Passkey, name: Option<String>) -> Result<String, Refusal> {
+    let json = stored_passkey_json(passkey, name)?;
+    let synced = serde_json::from_str::<serde_json::Value>(&json)
+        .ok()
+        .and_then(|value| value["cred"]["backup_eligible"].as_bool());
+    if synced == Some(false) {
+        warn!("a new passkey isn't synced");
+    }
+    Ok(json)
 }
 
 /// A passkey as stored: the webauthn-rs `Passkey` with the name the user

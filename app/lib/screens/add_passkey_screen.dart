@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../widgets/common/flat.dart';
 import 'package:go_router/go_router.dart';
+import 'package:grpc/grpc.dart' show GrpcError, StatusCode;
 import 'package:passkeys/exceptions.dart';
 import 'package:provider/provider.dart';
 
@@ -10,7 +11,11 @@ import '../services/auth_service.dart';
 import '../theme/theme_spec.dart';
 
 class AddPasskeyScreen extends StatefulWidget {
-  const AddPasskeyScreen({super.key});
+  /// Opened from the new passkey banner, not the passkeys page: once added,
+  /// the passkeys page takes its place, so the new one is seen in the list.
+  final bool fromBanner;
+
+  const AddPasskeyScreen({super.key, this.fromBanner = false});
 
   @override
   State<AddPasskeyScreen> createState() => _AddPasskeyScreenState();
@@ -21,7 +26,9 @@ class _AddPasskeyScreenState extends State<AddPasskeyScreen> {
   bool _isSubmitting = false;
   // Step one re-proves the passkey; only then does step two (naming and adding
   // the new passkey) show. A held session alone can't enrol a new credential.
-  bool _unlocked = false;
+  // Someone whose every passkey no sign-in may find skips it: they couldn't
+  // pass it, and the server lets them add one without (AddPasskeyStart).
+  late bool _unlocked = context.read<AuthProvider>().needsNewPasskey;
   String? _error;
 
   @override
@@ -61,9 +68,23 @@ class _AddPasskeyScreenState extends State<AddPasskeyScreen> {
     try {
       await context.read<AuthService>().addPasskey(name);
       if (!mounted) return;
-      context.pop(true);
+      // A good passkey now: the server stops asking for a new one.
+      await context.read<AuthProvider>().refreshProfile();
+      if (!mounted) return;
+      if (widget.fromBanner) {
+        context.pushReplacement('/passkeys');
+      } else {
+        context.pop(true);
+      }
     } on PasskeyAuthCancelledException {
       return;
+    } on GrpcError catch (e) {
+      // The server wants a fresh sign-in after all (the account has a good
+      // passkey now): back to step one.
+      if (e.code == StatusCode.failedPrecondition && mounted) {
+        setState(() => _unlocked = false);
+      }
+      if (mounted) setState(() => _error = formatAuthError(e));
     } catch (e) {
       if (mounted) setState(() => _error = formatAuthError(e));
     } finally {
@@ -81,6 +102,13 @@ class _AddPasskeyScreenState extends State<AddPasskeyScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (context.watch<AuthProvider>().needsNewPasskey) ...[
+              Text(
+                copy.addPasskey.mistakes,
+                style: TextStyle(color: colorScheme.onSurface),
+              ),
+              const SizedBox(height: 16),
+            ],
             Text(
               _unlocked ? copy.addPasskey.body : copy.addPasskey.unlockBody,
               style: TextStyle(color: colorScheme.onSurfaceVariant),

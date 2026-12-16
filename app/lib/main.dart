@@ -451,7 +451,10 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
             state,
             ExitGuard(
               child: SessionExpiredBanner(
-                child: RecoveryAlertBanner(child: MainLayout(child: child)),
+                child: RecoveryAlertBanner(
+                  location: state.uri.path,
+                  child: MainLayout(child: child),
+                ),
               ),
             ),
           ),
@@ -616,7 +619,9 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
             ),
             _route(
               path: '/passkeys/add',
-              builder: (_, __) => const AddPasskeyScreen(),
+              builder: (_, state) => AddPasskeyScreen(
+                fromBanner: state.uri.queryParameters['from'] == 'banner',
+              ),
             ),
             _route(
               path: '/debug-notifications',
