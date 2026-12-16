@@ -3059,11 +3059,13 @@ class WorkoutLeft extends $pb.GeneratedMessage {
     $core.int? seconds,
     $core.int? gapSeconds,
     $fixnum.Int64? lastEndedAtMs,
+    $core.int? setSeconds,
   }) {
     final result = create();
     if (seconds != null) result.seconds = seconds;
     if (gapSeconds != null) result.gapSeconds = gapSeconds;
     if (lastEndedAtMs != null) result.lastEndedAtMs = lastEndedAtMs;
+    if (setSeconds != null) result.setSeconds = setSeconds;
     return result;
   }
 
@@ -3083,6 +3085,7 @@ class WorkoutLeft extends $pb.GeneratedMessage {
     ..aI(1, _omitFieldNames ? '' : 'seconds')
     ..aI(2, _omitFieldNames ? '' : 'gapSeconds')
     ..aInt64(3, _omitFieldNames ? '' : 'lastEndedAtMs')
+    ..aI(4, _omitFieldNames ? '' : 'setSeconds')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -3137,6 +3140,18 @@ class WorkoutLeft extends $pb.GeneratedMessage {
   $core.bool hasLastEndedAtMs() => $_has(2);
   @$pb.TagNumber(3)
   void clearLastEndedAtMs() => $_clearField(3);
+
+  /// One set's lifting as the estimate counts it: `seconds` holds the set
+  /// being lifted whole, so what of it has gone since its start comes off,
+  /// up to this.
+  @$pb.TagNumber(4)
+  $core.int get setSeconds => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set setSeconds($core.int value) => $_setSignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasSetSeconds() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearSetSeconds() => $_clearField(4);
 }
 
 /// A best a workout beat: what kind, on which lift ("" for the workout's

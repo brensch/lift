@@ -541,6 +541,10 @@ message WorkoutLeft {
   int32 gap_seconds = 2;
   // When the last done set ended; 0 before the first.
   int64 last_ended_at_ms = 3;
+  // One set's lifting as the estimate counts it: `seconds` holds the set
+  // being lifted whole, so what of it has gone since its start comes off,
+  // up to this.
+  int32 set_seconds = 4;
 }
 
 // A best a workout beat: what kind, on which lift ("" for the workout's

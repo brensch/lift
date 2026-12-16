@@ -1925,7 +1925,7 @@ impl<'a> View<'a> {
     }
 
     /// What is left of a workout under way, under the costs its lifts were
-    /// estimated with when it started (the program's, learned from the
+    /// estimated with when it started (the program then, learned from the
     /// workouts before it), so a fresh one's is what it was planned to take.
     fn workout_left(&self, record: &WorkoutRecord) -> WorkoutLeft {
         let id = record.workout.id.as_str();
@@ -1936,16 +1936,23 @@ impl<'a> View<'a> {
             .map(|r| &**r)
             .filter(|r| r.workout.id != id)
             .collect();
-        let costs = crate::plan::Costs::learned(
-            &self.account.program,
-            &before,
-            record.workout.started_at_ms,
-        );
+        // The program as it was at the start: a later one may cost a set
+        // or a rest differently.
+        let began = record.workout.started_at_ms;
+        let program = self
+            .account
+            .programs
+            .iter()
+            .rev()
+            .find(|v| v.at_ms <= began)
+            .map_or(&self.account.program, |v| &v.program);
+        let costs = crate::plan::Costs::learned(program, &before, began);
         let left = crate::plan::workout_left(&costs, record);
         WorkoutLeft {
             seconds: left.seconds.round() as i32,
             gap_seconds: left.gap_seconds.round() as i32,
             last_ended_at_ms: left.last_ended_at_ms,
+            set_seconds: costs.set_seconds.round() as i32,
         }
     }
 

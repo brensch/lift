@@ -585,17 +585,21 @@ Widget breakdownBar(
 }
 
 /// The seconds the workout under way still needs at [nowMs], as the core
-/// estimates them ([WorkoutProvider.left]): the sets left, and what is
-/// still to run of the rest (or move to the next lift) before the next
-/// one. Null when it isn't under way.
+/// estimates them ([WorkoutProvider.left]): the sets left, less what has
+/// gone of the one being lifted, and what is still to run of the rest (or
+/// move to the next lift) before the next one. Null when it isn't under
+/// way.
 int? _left(WorkoutProvider wp, int nowMs) {
   final left = wp.left;
   final w = wp.workout;
   if (left == null || w == null || w.endedAtMs.toInt() > 0) return null;
   final lastEnded = left.lastEndedAtMs.toInt();
-  final lifting =
-      stateAt(wp.stateSnapshot, nowMs) == WorkoutState.WORKOUT_STATE_LIFTING;
-  final gapMs = lifting || lastEnded == 0
+  final snapshot = wp.stateSnapshot;
+  if (stateAt(snapshot, nowMs) == WorkoutState.WORKOUT_STATE_LIFTING) {
+    final since = secondsUp(nowMs - snapshot!.liftingStartedAtMs.toInt());
+    return max(0, left.seconds - min(since, left.setSeconds));
+  }
+  final gapMs = lastEnded == 0
       ? 0
       : max(0, left.gapSeconds * 1000 - (nowMs - lastEnded));
   return left.seconds + secondsDown(gapMs);

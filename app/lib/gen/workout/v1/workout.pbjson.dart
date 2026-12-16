@@ -1212,6 +1212,7 @@ const WorkoutLeft$json = {
     {'1': 'seconds', '3': 1, '4': 1, '5': 5, '10': 'seconds'},
     {'1': 'gap_seconds', '3': 2, '4': 1, '5': 5, '10': 'gapSeconds'},
     {'1': 'last_ended_at_ms', '3': 3, '4': 1, '5': 3, '10': 'lastEndedAtMs'},
+    {'1': 'set_seconds', '3': 4, '4': 1, '5': 5, '10': 'setSeconds'},
   ],
 };
 
@@ -1219,7 +1220,7 @@ const WorkoutLeft$json = {
 final $typed_data.Uint8List workoutLeftDescriptor = $convert.base64Decode(
     'CgtXb3Jrb3V0TGVmdBIYCgdzZWNvbmRzGAEgASgFUgdzZWNvbmRzEh8KC2dhcF9zZWNvbmRzGA'
     'IgASgFUgpnYXBTZWNvbmRzEicKEGxhc3RfZW5kZWRfYXRfbXMYAyABKANSDWxhc3RFbmRlZEF0'
-    'TXM=');
+    'TXMSHwoLc2V0X3NlY29uZHMYBCABKAVSCnNldFNlY29uZHM=');
 
 @$core.Deprecated('Use personalRecordDescriptor instead')
 const PersonalRecord$json = {
