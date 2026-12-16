@@ -43,19 +43,19 @@ pub fn foods() -> Vec<Food> {
         .collect()
 }
 
+/// The food `key` names, with its kcal, or the default if it is none of
+/// [foods].
+pub fn food(key: &str) -> Food {
+    let &(key, kcal) = FOODS.iter().find(|&&(k, _)| k == key).unwrap_or(&FOODS[0]);
+    Food {
+        key: key.to_string(),
+        kcal,
+    }
+}
+
 /// Whether `key` is one of [foods].
 pub fn knows(key: &str) -> bool {
     FOODS.iter().any(|&(k, _)| k == key)
-}
-
-/// `key` if it is one of [foods], else the default: a choice made on a newer
-/// app, of a food this one doesn't have, counts in burgers here.
-pub fn food_or_default(key: &str) -> &str {
-    if knows(key) {
-        key
-    } else {
-        DEFAULT_FOOD
-    }
 }
 
 #[cfg(test)]
@@ -79,8 +79,8 @@ mod tests {
 
     #[test]
     fn an_unknown_key_counts_in_the_default() {
-        assert_eq!(food_or_default("pickle"), "pickle");
-        assert_eq!(food_or_default("space_icecream"), DEFAULT_FOOD);
-        assert_eq!(food_or_default(""), DEFAULT_FOOD);
+        assert_eq!(food("pickle").kcal, 4);
+        assert_eq!(food("space_icecream").key, DEFAULT_FOOD);
+        assert_eq!(food("").key, DEFAULT_FOOD);
     }
 }

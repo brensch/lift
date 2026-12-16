@@ -232,10 +232,18 @@ const ListFoodsResponse$json = {
       '6': '.workout.v1.Food',
       '10': 'foods'
     },
+    {
+      '1': 'current',
+      '3': 2,
+      '4': 1,
+      '5': 11,
+      '6': '.workout.v1.Food',
+      '10': 'current'
+    },
   ],
 };
 
 /// Descriptor for `ListFoodsResponse`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List listFoodsResponseDescriptor = $convert.base64Decode(
     'ChFMaXN0Rm9vZHNSZXNwb25zZRImCgVmb29kcxgBIAMoCzIQLndvcmtvdXQudjEuRm9vZFIFZm'
-    '9vZHM=');
+    '9vZHMSKgoHY3VycmVudBgCIAEoCzIQLndvcmtvdXQudjEuRm9vZFIHY3VycmVudA==');

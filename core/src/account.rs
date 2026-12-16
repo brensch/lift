@@ -406,12 +406,12 @@ impl Account {
     /// The food the person counts their calories in (`crate::foods`): the
     /// default until they pick one, or when they picked one this version
     /// doesn't have.
-    pub fn food(&self) -> &str {
+    pub fn food(&self) -> crate::pb::Food {
         let chosen = self.settings.iter().find_map(|s| match &s.setting {
             Some(user_setting::Setting::FoodUnit(c)) => Some(c.key.as_str()),
             _ => None,
         });
-        crate::foods::food_or_default(chosen.unwrap_or_default())
+        crate::foods::food(chosen.unwrap_or_default())
     }
 
     /// The id of the program that plans; empty for the built-in one.

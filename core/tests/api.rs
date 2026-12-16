@@ -3119,11 +3119,11 @@ mod settings {
     #[test]
     fn a_food_is_kept_by_its_key_beside_the_other_settings() {
         let mut app = App::new();
-        assert_eq!(app.account.food(), "burger");
+        assert_eq!(app.account.food().key, "burger");
         set(&mut app, unit(WeightUnit::Kg));
         set(&mut app, food("pickle"));
         set(&mut app, food("tim_tam"));
-        assert_eq!(app.account.food(), "tim_tam");
+        assert_eq!(app.account.food().key, "tim_tam");
         let settings = app.view().get_settings().settings;
         assert_eq!(settings.len(), 2, "{settings:?}");
         assert!(settings.contains(&UserSetting {
@@ -3134,14 +3134,14 @@ mod settings {
         }));
 
         let folded = Account::fold(&app.log);
-        assert_eq!(folded.food(), "tim_tam");
+        assert_eq!(folded.food().key, "tim_tam");
         assert_eq!(folded.settings, app.account.settings);
         let (restored, _) = schlift_core::snapshot::restore(&schlift_core::snapshot::snapshot(
             &app.account,
             app.log.len() as i64,
         ))
         .unwrap();
-        assert_eq!(restored.food(), "tim_tam");
+        assert_eq!(restored.food().key, "tim_tam");
     }
 
     /// Only a food the core has is recorded; one a newer app recorded (a
@@ -3166,14 +3166,25 @@ mod settings {
         let event: Event = serde_json::from_str(newer).unwrap();
         let account = Account::fold([&event]);
         assert_eq!(account.settings.len(), 1, "kept as chosen");
-        assert_eq!(account.food(), "burger");
+        assert_eq!(account.food().key, "burger");
     }
 
     /// The foods, the default first, each with its kcal: what the app
     /// lists and divides by.
     #[test]
     fn every_food_is_listed() {
-        let foods = App::new().view().list_foods().foods;
+        let mut app = App::new();
+        let listed = app.view().list_foods();
+        assert_eq!(listed.current.unwrap().key, "burger", "until one is picked");
+        set(&mut app, food("pickle"));
+        assert_eq!(
+            app.view().list_foods().current,
+            Some(Food {
+                key: "pickle".into(),
+                kcal: 4
+            })
+        );
+        let foods = listed.foods;
         assert_eq!(foods[0].key, "burger");
         assert_eq!(foods[0].kcal, 500);
         assert!(foods.len() >= 10);

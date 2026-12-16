@@ -39,10 +39,7 @@ impl ServerUserService {
     pub fn new(db: ServerDb) -> Self {
         Self {
             db,
-            food_units: matches!(
-                std::env::var("FOOD_UNITS").as_deref(),
-                Ok("1" | "true" | "on" | "yes")
-            ),
+            food_units: env_switch("FOOD_UNITS"),
         }
     }
 }

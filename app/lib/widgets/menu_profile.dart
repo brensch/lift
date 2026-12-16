@@ -162,8 +162,13 @@ class _MenuLifetimeState extends State<MenuLifetime> {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final totals = _totals;
-    final food = context.watch<SettingsProvider>().food;
-    final pickFood = context.watch<AuthProvider>().foodUnits && totals != null
+    final settings = context.watch<SettingsProvider>();
+    final food = settings.food;
+    // Only once there is something to pick from, and the server takes it.
+    final pickFood =
+        context.watch<AuthProvider>().foodUnits &&
+            totals != null &&
+            settings.foods.isNotEmpty
         ? () => showFoodSheet(context, kcal: totals.kcal)
         : null;
 
@@ -311,8 +316,10 @@ class _MenuLifetimeState extends State<MenuLifetime> {
             (copy.menu.workouts, show((x) => x.workouts, (v) => '$v'), null),
             (copy.menu.time, show((x) => x.seconds, formatHoursMinutes), null),
             (
-              foodName(food.key),
-              show((x) => x.kcal, (kcal) => countIn(kcal, food)),
+              food == null ? '' : foodName(food.key),
+              food == null
+                  ? '–'
+                  : show((x) => x.kcal, (kcal) => countIn(kcal, food)),
               pickFood,
             ),
           ],

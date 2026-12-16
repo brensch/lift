@@ -646,9 +646,11 @@ class ListFoodsRequest extends $pb.GeneratedMessage {
 class ListFoodsResponse extends $pb.GeneratedMessage {
   factory ListFoodsResponse({
     $core.Iterable<Food>? foods,
+    Food? current,
   }) {
     final result = create();
     if (foods != null) result.foods.addAll(foods);
+    if (current != null) result.current = current;
     return result;
   }
 
@@ -666,6 +668,7 @@ class ListFoodsResponse extends $pb.GeneratedMessage {
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
     ..pPM<Food>(1, _omitFieldNames ? '' : 'foods', subBuilder: Food.create)
+    ..aOM<Food>(2, _omitFieldNames ? '' : 'current', subBuilder: Food.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -690,6 +693,19 @@ class ListFoodsResponse extends $pb.GeneratedMessage {
   /// Every one, the default first.
   @$pb.TagNumber(1)
   $pb.PbList<Food> get foods => $_getList(0);
+
+  /// The one the account's totals are counted in: the one picked, else the
+  /// default (also for one picked on a newer app that this core lacks).
+  @$pb.TagNumber(2)
+  Food get current => $_getN(1);
+  @$pb.TagNumber(2)
+  set current(Food value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasCurrent() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearCurrent() => $_clearField(2);
+  @$pb.TagNumber(2)
+  Food ensureCurrent() => $_ensure(1);
 }
 
 const $core.bool _omitFieldNames =

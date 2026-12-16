@@ -67,6 +67,9 @@ message ListFoodsRequest {}
 message ListFoodsResponse {
   // Every one, the default first.
   repeated Food foods = 1;
+  // The one the account's totals are counted in: the one picked, else the
+  // default (also for one picked on a newer app that this core lacks).
+  Food current = 2;
 }
 
 // ─── Service ──────────────────────────────────────────────────────────────────

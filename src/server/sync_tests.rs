@@ -212,7 +212,10 @@ mod stream {
         let addr = listener.local_addr().unwrap();
         tokio::spawn(
             tonic::transport::Server::builder()
-                .add_service(SyncServiceServer::new(ServerSyncService { db: db.clone() }))
+                .add_service(SyncServiceServer::new(ServerSyncService {
+                    db: db.clone(),
+                    food_units: true,
+                }))
                 .add_service(MultiplayerServiceServer::new(ServerMultiplayerService {
                     db,
                 }))

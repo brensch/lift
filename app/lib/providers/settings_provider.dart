@@ -38,10 +38,10 @@ class SettingsProvider extends ChangeNotifier {
   Map<double, Color> _plateColors = defaultPlateColors();
   WeightUnit _weightUnit = WeightUnit.WEIGHT_UNIT_LB;
 
-  /// What a lifetime's calories can be counted in, the default first, as
-  /// the core lists them; and the one picked, by key.
+  /// What a lifetime's calories can be counted in, the default first, and
+  /// the one they are counted in, as the core says.
   List<Food> _foods = const [];
-  String _foodKey = '';
+  Food? _food;
 
   SettingsProvider(this._account);
 
@@ -49,13 +49,9 @@ class SettingsProvider extends ChangeNotifier {
   WeightUnit get weightUnit => _weightUnit;
   List<Food> get foods => _foods;
 
-  /// The food totals are counted in: the one picked, else the default
-  /// (also for one a newer app picked that this one doesn't have). Burgers
-  /// of 500 kcal before the settings are read.
-  Food get food =>
-      _foods.where((f) => f.key == _foodKey).firstOrNull ??
-      _foods.firstOrNull ??
-      Food(key: 'burger', kcal: 500);
+  /// The food totals are counted in (the core's `Account::food`); null
+  /// until the foods are read.
+  Food? get food => _food;
 
   Color plateColor(double weight) {
     return _plateColors[weight] ?? Colors.purple;
@@ -73,46 +69,50 @@ class SettingsProvider extends ChangeNotifier {
       plate: chosen[plate] ?? fallback,
   };
 
-  /// Reads the settings from the account. If that fails, what is shown
-  /// stays as it was.
+  /// Reads the settings from the account, and the foods. If either fails,
+  /// what it shows stays as it was.
   Future<void> load() async {
+    await _loadFoods();
     final List<UserSetting> settings;
-    final List<Food> foods;
     try {
       settings = await _account.getSettings();
-      foods = await _account.listFoods();
     } catch (e) {
       AppLogger.instance.warn('Settings', 'load failed', {
         'error': e.toString(),
       });
+      notifyListeners(); // the foods, if they came
       return;
     }
     var unit = WeightUnit.WEIGHT_UNIT_LB;
     var chosen = <double, Color>{};
-    var food = '';
     for (final setting in settings) {
-      switch (setting.whichSetting()) {
-        case UserSetting_Setting.plateColors:
-          chosen = _parsePlateColors(setting.plateColors);
-        case UserSetting_Setting.weightUnit:
-          unit = setting.weightUnit.unit;
-        case UserSetting_Setting.foodUnit:
-          food = setting.foodUnit.key;
-        case UserSetting_Setting.notSet:
-          break;
+      if (setting.whichSetting() == UserSetting_Setting.plateColors) {
+        chosen = _parsePlateColors(setting.plateColors);
+      } else if (setting.whichSetting() == UserSetting_Setting.weightUnit) {
+        unit = setting.weightUnit.unit;
       }
     }
-    _foods = foods;
-    _foodKey = food;
     _weightUnit = unit;
     _chosenColors = chosen;
     _plateColors = _colorsFor(unit, chosen);
     notifyListeners();
   }
 
+  Future<void> _loadFoods() async {
+    try {
+      final listed = await _account.listFoods();
+      _foods = listed.foods;
+      _food = listed.hasCurrent() ? listed.current : null;
+    } catch (e) {
+      AppLogger.instance.warn('Settings', 'foods load failed', {
+        'error': e.toString(),
+      });
+    }
+  }
+
   void clear() {
     _weightUnit = WeightUnit.WEIGHT_UNIT_LB;
-    _foodKey = '';
+    _food = null;
     _chosenColors = {};
     _plateColors = defaultPlateColors(_weightUnit);
     notifyListeners();
@@ -142,19 +142,23 @@ class SettingsProvider extends ChangeNotifier {
     }
   }
 
-  /// Counts totals in the food [key] from now on (one of [foods]).
-  Future<void> chooseFood(String key) async {
-    if (food.key == key) return;
-    _foodKey = key;
+  /// Counts totals in [picked] (one of [foods]) from now on: shown at
+  /// once, and back to the one before if the core doesn't record it.
+  Future<void> chooseFood(Food picked) async {
+    final before = _food;
+    if (before?.key == picked.key) return;
+    _food = picked;
     notifyListeners();
     try {
       await _account.updateSetting(
-        UserSetting(foodUnit: FoodUnitConfig(key: key)),
+        UserSetting(foodUnit: FoodUnitConfig(key: picked.key)),
       );
     } catch (e) {
       AppLogger.instance.warn('Settings', 'food update failed', {
         'error': e.toString(),
       });
+      _food = before;
+      notifyListeners();
     }
   }
 

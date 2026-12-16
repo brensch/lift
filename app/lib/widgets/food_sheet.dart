@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../gen/copy.dart';
+import '../gen/workout/v1/settings.pb.dart';
 import '../logic/foods.dart';
 import '../providers/settings_provider.dart';
 import '../theme/app_icons.dart';
@@ -17,7 +18,7 @@ import 'common/flat.dart';
 /// Opens [FoodSheet] for a total of [kcal]; the food tapped is recorded.
 Future<void> showFoodSheet(BuildContext context, {required int kcal}) async {
   final settings = context.read<SettingsProvider>();
-  final picked = await showModalBottomSheet<String>(
+  final picked = await showModalBottomSheet<Food>(
     context: context,
     routeSettings: const RouteSettings(name: 'sheet/food'),
     useRootNavigator: true,
@@ -40,7 +41,7 @@ class FoodSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final settings = context.watch<SettingsProvider>();
-    final current = settings.food.key;
+    final current = settings.food?.key;
     return SafeArea(
       child: SheetScroll(
         top: SheetTop(title: copy.foods.title),
@@ -53,7 +54,7 @@ class FoodSheet extends StatelessWidget {
                 label: foodName(food.key),
                 subtitle: copy.foods.each.replaceAll('{kcal}', '${food.kcal}'),
                 chevron: false,
-                onTap: () => Navigator.pop(context, food.key),
+                onTap: () => Navigator.pop(context, food),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [

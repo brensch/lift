@@ -3728,6 +3728,27 @@ public final class Settings {
      * <code>repeated .workout.v1.Food foods = 1 [json_name = "foods"];</code>
      */
     int getFoodsCount();
+
+    /**
+     * <pre>
+     * The one the account's totals are counted in: the one picked, else the
+     * default (also for one picked on a newer app that this core lacks).
+     * </pre>
+     *
+     * <code>.workout.v1.Food current = 2 [json_name = "current"];</code>
+     * @return Whether the current field is set.
+     */
+    boolean hasCurrent();
+    /**
+     * <pre>
+     * The one the account's totals are counted in: the one picked, else the
+     * default (also for one picked on a newer app that this core lacks).
+     * </pre>
+     *
+     * <code>.workout.v1.Food current = 2 [json_name = "current"];</code>
+     * @return The current.
+     */
+    workout.v1.Settings.Food getCurrent();
   }
   /**
    * Protobuf type {@code workout.v1.ListFoodsResponse}
@@ -3876,6 +3897,77 @@ public final class Settings {
     private void removeFoods(int index) {
       ensureFoodsIsMutable();
       foods_.remove(index);
+    }
+
+    public static final int CURRENT_FIELD_NUMBER = 2;
+    private workout.v1.Settings.Food current_;
+    /**
+     * <pre>
+     * The one the account's totals are counted in: the one picked, else the
+     * default (also for one picked on a newer app that this core lacks).
+     * </pre>
+     *
+     * <code>.workout.v1.Food current = 2 [json_name = "current"];</code>
+     */
+    @java.lang.Override
+    public boolean hasCurrent() {
+      return current_ != null;
+    }
+    /**
+     * <pre>
+     * The one the account's totals are counted in: the one picked, else the
+     * default (also for one picked on a newer app that this core lacks).
+     * </pre>
+     *
+     * <code>.workout.v1.Food current = 2 [json_name = "current"];</code>
+     */
+    @java.lang.Override
+    public workout.v1.Settings.Food getCurrent() {
+      return current_ == null ? workout.v1.Settings.Food.getDefaultInstance() : current_;
+    }
+    /**
+     * <pre>
+     * The one the account's totals are counted in: the one picked, else the
+     * default (also for one picked on a newer app that this core lacks).
+     * </pre>
+     *
+     * <code>.workout.v1.Food current = 2 [json_name = "current"];</code>
+     */
+    private void setCurrent(workout.v1.Settings.Food value) {
+      value.getClass();
+  current_ = value;
+      
+      }
+    /**
+     * <pre>
+     * The one the account's totals are counted in: the one picked, else the
+     * default (also for one picked on a newer app that this core lacks).
+     * </pre>
+     *
+     * <code>.workout.v1.Food current = 2 [json_name = "current"];</code>
+     */
+    @java.lang.SuppressWarnings({"ReferenceEquality"})
+    private void mergeCurrent(workout.v1.Settings.Food value) {
+      value.getClass();
+  if (current_ != null &&
+          current_ != workout.v1.Settings.Food.getDefaultInstance()) {
+        current_ =
+          workout.v1.Settings.Food.newBuilder(current_).mergeFrom(value).buildPartial();
+      } else {
+        current_ = value;
+      }
+      
+    }
+    /**
+     * <pre>
+     * The one the account's totals are counted in: the one picked, else the
+     * default (also for one picked on a newer app that this core lacks).
+     * </pre>
+     *
+     * <code>.workout.v1.Food current = 2 [json_name = "current"];</code>
+     */
+    private void clearCurrent() {  current_ = null;
+      
     }
 
     public static workout.v1.Settings.ListFoodsResponse parseFrom(
@@ -4123,6 +4215,83 @@ public final class Settings {
         return this;
       }
 
+      /**
+       * <pre>
+       * The one the account's totals are counted in: the one picked, else the
+       * default (also for one picked on a newer app that this core lacks).
+       * </pre>
+       *
+       * <code>.workout.v1.Food current = 2 [json_name = "current"];</code>
+       */
+      @java.lang.Override
+      public boolean hasCurrent() {
+        return instance.hasCurrent();
+      }
+      /**
+       * <pre>
+       * The one the account's totals are counted in: the one picked, else the
+       * default (also for one picked on a newer app that this core lacks).
+       * </pre>
+       *
+       * <code>.workout.v1.Food current = 2 [json_name = "current"];</code>
+       */
+      @java.lang.Override
+      public workout.v1.Settings.Food getCurrent() {
+        return instance.getCurrent();
+      }
+      /**
+       * <pre>
+       * The one the account's totals are counted in: the one picked, else the
+       * default (also for one picked on a newer app that this core lacks).
+       * </pre>
+       *
+       * <code>.workout.v1.Food current = 2 [json_name = "current"];</code>
+       */
+      public Builder setCurrent(workout.v1.Settings.Food value) {
+        copyOnWrite();
+        instance.setCurrent(value);
+        return this;
+        }
+      /**
+       * <pre>
+       * The one the account's totals are counted in: the one picked, else the
+       * default (also for one picked on a newer app that this core lacks).
+       * </pre>
+       *
+       * <code>.workout.v1.Food current = 2 [json_name = "current"];</code>
+       */
+      public Builder setCurrent(
+          workout.v1.Settings.Food.Builder builderForValue) {
+        copyOnWrite();
+        instance.setCurrent(builderForValue.build());
+        return this;
+      }
+      /**
+       * <pre>
+       * The one the account's totals are counted in: the one picked, else the
+       * default (also for one picked on a newer app that this core lacks).
+       * </pre>
+       *
+       * <code>.workout.v1.Food current = 2 [json_name = "current"];</code>
+       */
+      public Builder mergeCurrent(workout.v1.Settings.Food value) {
+        copyOnWrite();
+        instance.mergeCurrent(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * The one the account's totals are counted in: the one picked, else the
+       * default (also for one picked on a newer app that this core lacks).
+       * </pre>
+       *
+       * <code>.workout.v1.Food current = 2 [json_name = "current"];</code>
+       */
+      public Builder clearCurrent() {  copyOnWrite();
+        instance.clearCurrent();
+        return this;
+      }
+
       // @@protoc_insertion_point(builder_scope:workout.v1.ListFoodsResponse)
     }
     @java.lang.Override
@@ -4141,9 +4310,11 @@ public final class Settings {
             java.lang.Object[] objects = new java.lang.Object[] {
               "foods_",
               workout.v1.Settings.Food.class,
+              "current_",
             };
             java.lang.String info =
-                "\u0000\u0001\u0000\u0000\u0001\u0001\u0001\u0000\u0001\u0000\u0001\u001b";
+                "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0001\u0000\u0001\u001b\u0002\t" +
+                "";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through

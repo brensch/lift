@@ -10,6 +10,7 @@ import 'weight_units.dart';
 String foodName(String key) {
   final f = copy.foods;
   return switch (key) {
+    'burger' => f.burger,
     'pickle' => f.pickle,
     'rice' => f.rice,
     'banana' => f.banana,
@@ -25,10 +26,11 @@ String foodName(String key) {
     'coke' => f.coke,
     'beer' => f.beer,
     'avocado_toast' => f.avocadoToast,
-    _ => f.burger,
+    // Every food the core lists has a name (food_sheet_test checks): this
+    // is never shown.
+    _ => key,
   };
 }
 
 /// [kcal] counted in [food], short: "173", "1.2k", "3M".
-String countIn(int kcal, Food food) =>
-    compactNumber(food.kcal > 0 ? kcal / food.kcal : 0);
+String countIn(int kcal, Food food) => compactNumber(kcal / food.kcal);

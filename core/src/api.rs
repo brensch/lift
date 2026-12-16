@@ -2469,10 +2469,12 @@ impl<'a> View<'a> {
         }
     }
 
-    /// The foods a total can be counted in, the default first.
+    /// The foods a total can be counted in, the default first, and the one
+    /// this account's are counted in.
     pub fn list_foods(&self) -> ListFoodsResponse {
         ListFoodsResponse {
             foods: crate::foods::foods(),
+            current: Some(self.account.food()),
         }
     }
 
