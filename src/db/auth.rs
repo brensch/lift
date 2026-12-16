@@ -484,6 +484,28 @@ impl ServerDb {
         Ok(all_bad == Some(1))
     }
 
+    /// Push a user's logins `seconds` into the past: step-up tests.
+    #[cfg(test)]
+    pub async fn age_logins(&self, user_id: &str, seconds: i64) -> DbResult<()> {
+        sqlx::query("UPDATE logins SET created_at = created_at - ? WHERE user_id = ?")
+            .bind(seconds)
+            .bind(user_id)
+            .execute(&self.write_pool)
+            .await?;
+        Ok(())
+    }
+
+    /// Mark every passkey a user has as migrate's V22 marks those no sign-in
+    /// may find.
+    #[cfg(test)]
+    pub async fn mark_undiscoverable(&self, user_id: &str) -> DbResult<()> {
+        sqlx::query("UPDATE passkeys SET undiscoverable = 1 WHERE user_id = ?")
+            .bind(user_id)
+            .execute(&self.write_pool)
+            .await?;
+        Ok(())
+    }
+
     pub async fn get_credentials_for_user(&self, user_id: &str) -> DbResult<Vec<String>> {
         let rows = sqlx::query_scalar("SELECT passkey_json FROM passkeys WHERE user_id = ?")
             .bind(user_id)

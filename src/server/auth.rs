@@ -362,7 +362,26 @@ impl AuthService for ServerAuthService {
         &self,
         request: Request<AddPasskeyStartRequest>,
     ) -> Result<Response<AddPasskeyStartResponse>, Status> {
-        let user_id = authed_fresh_user_id(&request, &self.db).await?;
+        let user_id = match authed_fresh_user_id(&request, &self.db).await {
+            Ok(user_id) => user_id,
+            // No step-up for an account whose every passkey is one no
+            // sign-in may find (migrate's V22): it couldn't pass one, and the
+            // new passkey is how it gets one that can. The server's own
+            // records decide, and the first passkey added ends it.
+            Err(stale) => {
+                let user_id = authed_user_id(&request, &self.db).await?;
+                if !self
+                    .db
+                    .needs_new_passkey(&user_id)
+                    .await
+                    .map_err(internal_error)?
+                {
+                    return Err(stale.into());
+                }
+                tracing::warn!(%user_id, "adding a passkey with no step-up: every passkey it has is undiscoverable");
+                user_id
+            }
+        };
         info!(rpc = "AddPasskeyStart", %user_id, "request");
         let user = self
             .db
@@ -1577,5 +1596,44 @@ mod ceremony_tests {
                 "{made}: {options_json}"
             );
         }
+    }
+
+    /// Adding a passkey needs a fresh sign-in, except for an account whose
+    /// every passkey no sign-in may find: it couldn't pass one. The first
+    /// passkey it adds ends that.
+    #[tokio::test]
+    async fn an_account_no_sign_in_may_find_adds_a_passkey_without_a_step_up() {
+        let svc = service().await;
+        let (_, ann) = sign_up(&svc, &mut device(), "ann").await;
+        let token = ann.session_token.as_str();
+        svc.db.age_logins(&ann.user_id, 3_600).await.unwrap();
+        let start = || svc.add_passkey_start(authed(token, AddPasskeyStartRequest {}));
+
+        let stale = start().await.unwrap_err();
+        assert_eq!(
+            stale.code(),
+            tonic::Code::FailedPrecondition,
+            "a good passkey: step up"
+        );
+
+        svc.db.mark_undiscoverable(&ann.user_id).await.unwrap();
+        let options = start().await.unwrap().into_inner().options_json;
+        svc.add_passkey_finish(authed(
+            token,
+            AddPasskeyFinishRequest {
+                credential_json: create(&mut device(), &options),
+                name: Some("New phone".to_string()),
+            },
+        ))
+        .await
+        .unwrap();
+
+        assert!(!svc.db.needs_new_passkey(&ann.user_id).await.unwrap());
+        let again = start().await.unwrap_err();
+        assert_eq!(
+            again.code(),
+            tonic::Code::FailedPrecondition,
+            "fixed: step up again"
+        );
     }
 }
