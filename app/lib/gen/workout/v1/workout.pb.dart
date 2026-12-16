@@ -14817,10 +14817,12 @@ class GetUserResponse extends $pb.GeneratedMessage {
   factory GetUserResponse({
     User? user,
     $core.bool? foodUnits,
+    $core.bool? needsNewPasskey,
   }) {
     final result = create();
     if (user != null) result.user = user;
     if (foodUnits != null) result.foodUnits = foodUnits;
+    if (needsNewPasskey != null) result.needsNewPasskey = needsNewPasskey;
     return result;
   }
 
@@ -14839,6 +14841,7 @@ class GetUserResponse extends $pb.GeneratedMessage {
       createEmptyInstance: create)
     ..aOM<User>(1, _omitFieldNames ? '' : 'user', subBuilder: User.create)
     ..aOB(2, _omitFieldNames ? '' : 'foodUnits')
+    ..aOB(3, _omitFieldNames ? '' : 'needsNewPasskey')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -14882,6 +14885,18 @@ class GetUserResponse extends $pb.GeneratedMessage {
   $core.bool hasFoodUnits() => $_has(1);
   @$pb.TagNumber(2)
   void clearFoodUnits() => $_clearField(2);
+
+  /// Every passkey the user has was made before passkeys were asked to be
+  /// discoverable, and isn't synced: a sign-in may never find it, so the
+  /// app asks them to add a new one.
+  @$pb.TagNumber(3)
+  $core.bool get needsNewPasskey => $_getBF(2);
+  @$pb.TagNumber(3)
+  set needsNewPasskey($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasNeedsNewPasskey() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearNeedsNewPasskey() => $_clearField(3);
 }
 
 class UpdateMyProfileRequest extends $pb.GeneratedMessage {

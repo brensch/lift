@@ -451,7 +451,10 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
             state,
             ExitGuard(
               child: SessionExpiredBanner(
-                child: RecoveryAlertBanner(child: MainLayout(child: child)),
+                child: RecoveryAlertBanner(
+                  location: state.uri.path,
+                  child: MainLayout(child: child),
+                ),
               ),
             ),
           ),

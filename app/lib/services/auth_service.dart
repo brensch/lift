@@ -110,12 +110,18 @@ class AuthService {
     );
   }
 
-  Future<AuthResponse> passkeyLogin() async {
-    AppLogger.instance.info('Auth', 'passkeyLogin', {'phase': 'start'});
+  /// Signs in with a passkey. With no [username] any passkey of ours may
+  /// answer (it must be discoverable); with one, the server names that
+  /// account's passkeys, so one that isn't discoverable answers too.
+  Future<AuthResponse> passkeyLogin({String? username}) async {
+    AppLogger.instance.info('Auth', 'passkeyLogin', {
+      'phase': 'start',
+      'named': username != null,
+    });
     try {
-      // Step 1: Get authentication challenge from server (discoverable, no username)
+      // Step 1: Get authentication challenge from server
       final startResponse = await grpcClient.authService
-          .loginStart(LoginStartRequest())
+          .loginStart(LoginStartRequest(username: username))
           .timeout(
             _passkeyOpTimeout,
             onTimeout: () => throw Exception(

@@ -96,9 +96,15 @@ impl UserService for ServerUserService {
             .await
             .map_err(internal_error)?
             .ok_or_else(|| Status::not_found("User not found"))?;
+        let needs_new_passkey = self
+            .db
+            .needs_new_passkey(&user_id)
+            .await
+            .map_err(internal_error)?;
         Ok(Response::new(GetUserResponse {
             user: Some(user),
             food_units: self.food_units,
+            needs_new_passkey,
         }))
     }
 

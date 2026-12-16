@@ -4533,13 +4533,15 @@ const GetUserResponse$json = {
       '10': 'user'
     },
     {'1': 'food_units', '3': 2, '4': 1, '5': 8, '10': 'foodUnits'},
+    {'1': 'needs_new_passkey', '3': 3, '4': 1, '5': 8, '10': 'needsNewPasskey'},
   ],
 };
 
 /// Descriptor for `GetUserResponse`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List getUserResponseDescriptor = $convert.base64Decode(
     'Cg9HZXRVc2VyUmVzcG9uc2USJAoEdXNlchgBIAEoCzIQLndvcmtvdXQudjEuVXNlclIEdXNlch'
-    'IdCgpmb29kX3VuaXRzGAIgASgIUglmb29kVW5pdHM=');
+    'IdCgpmb29kX3VuaXRzGAIgASgIUglmb29kVW5pdHMSKgoRbmVlZHNfbmV3X3Bhc3NrZXkYAyAB'
+    'KAhSD25lZWRzTmV3UGFzc2tleQ==');
 
 @$core.Deprecated('Use updateMyProfileRequestDescriptor instead')
 const UpdateMyProfileRequest$json = {

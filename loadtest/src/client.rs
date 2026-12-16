@@ -198,8 +198,14 @@ impl Client {
             )
             .await?
             .into_inner();
-        let options: CreationChallengeResponse =
+        let mut options: CreationChallengeResponse =
             serde_json::from_str(&start.options_json).map_err(|e| e.to_string())?;
+        // The server asks for a discoverable passkey, which SoftPasskey can't
+        // keep and refuses to make; the kind it can make signs in by name,
+        // as this client does.
+        if let Some(selection) = options.public_key.authenticator_selection.as_mut() {
+            selection.require_resident_key = false;
+        }
         let origin = Url::parse(ORIGIN).expect("origin");
         let credential = metrics.time_sync("passkey.create", || {
             self.passkey

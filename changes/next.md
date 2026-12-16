@@ -2,3 +2,4 @@
 - Tap the calories total in the menu to count them in something other than burgers: pickles, Tim Tams, beers and more.
 - The Time page's bar now shows the whole workout as it looks: what's left after the time so far, a mark where it was planned to end, and a line with the planned time, the time it's on course for and the time left.
 - The app no longer drops its connection now and then while the server tidies its stored history in the background.
+- New passkeys made on Android can always be found when you sign in, and if yours was one that couldn't be, the app asks you to add a new one.

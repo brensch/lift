@@ -68,6 +68,9 @@ class AuthProvider extends ChangeNotifier {
 
   /// The server lets this app record the food totals are counted in.
   bool _foodUnits = false;
+
+  /// Every passkey the person has may never be found by a sign-in.
+  bool _needsNewPasskey = false;
   bool _isLoading = false;
   bool _sessionLoaded = false;
   Future<void>? _initialProfileLoad;
@@ -101,6 +104,18 @@ class AuthProvider extends ChangeNotifier {
   @visibleForTesting
   set foodUnits(bool allowed) {
     _foodUnits = allowed;
+    notifyListeners();
+  }
+
+  /// Every passkey the person has was made before passkeys were asked to
+  /// be discoverable and isn't synced, so a sign-in may never find it: the
+  /// server says, and the app asks them to add a new one.
+  bool get needsNewPasskey => _needsNewPasskey;
+
+  /// As the server's answer would, for a test with no server.
+  @visibleForTesting
+  set needsNewPasskey(bool needs) {
+    _needsNewPasskey = needs;
     notifyListeners();
   }
 
@@ -206,7 +221,10 @@ class AuthProvider extends ChangeNotifier {
   /// so the caller can abort the action if the person cancels or it fails.
   Future<void> reauthenticate() async {
     final expected = _userId;
-    final response = await _authService.passkeyLogin();
+    // Names this account's passkeys: one made before passkeys were asked to
+    // be discoverable can't answer a sign-in that names none, and adding a
+    // discoverable one is how its owner replaces it.
+    final response = await _authService.passkeyLogin(username: _username);
     // The step-up must be the SAME account. A passkey for a different account
     // (mis-picked, or offered by a password manager) must not quietly switch
     // who is signed in and act on the wrong account.
@@ -232,6 +250,7 @@ class AuthProvider extends ChangeNotifier {
     _bodyWeightSetAtMs = 0;
     _createdAtMs = 0;
     _foodUnits = false;
+    _needsNewPasskey = false;
     _grpcClient.setToken(null);
 
     final prefs = await SharedPreferences.getInstance();
@@ -284,6 +303,7 @@ class AuthProvider extends ChangeNotifier {
       if (!answer.hasUser()) return;
       final user = answer.user;
       _foodUnits = answer.foodUnits;
+      _needsNewPasskey = answer.needsNewPasskey;
       _profileEmoji = normalizedProfileEmoji(user.profileEmoji);
       _profileColorHex = normalizedProfileColorHex(user.profileColorHex);
       _bodyWeightKg = user.bodyWeightKg.toDouble();

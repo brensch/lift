@@ -61,6 +61,9 @@ class _AddPasskeyScreenState extends State<AddPasskeyScreen> {
     try {
       await context.read<AuthService>().addPasskey(name);
       if (!mounted) return;
+      // A good passkey now: the server stops asking for a new one.
+      await context.read<AuthProvider>().refreshProfile();
+      if (!mounted) return;
       context.pop(true);
     } on PasskeyAuthCancelledException {
       return;
@@ -81,6 +84,13 @@ class _AddPasskeyScreenState extends State<AddPasskeyScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (context.watch<AuthProvider>().needsNewPasskey) ...[
+              Text(
+                copy.addPasskey.mistakes,
+                style: TextStyle(color: colorScheme.onSurface),
+              ),
+              const SizedBox(height: 16),
+            ],
             Text(
               _unlocked ? copy.addPasskey.body : copy.addPasskey.unlockBody,
               style: TextStyle(color: colorScheme.onSurfaceVariant),

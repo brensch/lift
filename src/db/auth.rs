@@ -472,6 +472,18 @@ impl ServerDb {
         Ok(())
     }
 
+    /// Whether every passkey the user has is undiscoverable (migrate's
+    /// V22): then no sign-in here may find one, and they are asked to add a
+    /// new one. One good passkey is enough not to ask.
+    pub async fn needs_new_passkey(&self, user_id: &str) -> DbResult<bool> {
+        let all_bad: Option<i64> =
+            sqlx::query_scalar("SELECT MIN(undiscoverable) FROM passkeys WHERE user_id = ?")
+                .bind(user_id)
+                .fetch_one(&self.read_pool)
+                .await?;
+        Ok(all_bad == Some(1))
+    }
+
     pub async fn get_credentials_for_user(&self, user_id: &str) -> DbResult<Vec<String>> {
         let rows = sqlx::query_scalar("SELECT passkey_json FROM passkeys WHERE user_id = ?")
             .bind(user_id)
