@@ -802,7 +802,7 @@ foods:
   tim_tam: Tim Tam
   tim_tam_emoji: "🍫"
   mint_slice: Mint Slice
-  mint_slice_emoji: "🌿"
+  mint_slice_emoji: "🟤"
 
 # The Report a bug page, from the menu: a line, a few more words, and the
 # app's log of the last five minutes sent with them. Placeholders.
