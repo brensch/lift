@@ -52,7 +52,10 @@ async fn world() -> World {
     let db = ServerDb::new_in_dir(&dir).await.unwrap();
     World {
         multiplayer: ServerMultiplayerService { db: db.clone() },
-        users: ServerUserService { db: db.clone() },
+        users: ServerUserService {
+            db: db.clone(),
+            food_units: false,
+        },
         db,
     }
 }

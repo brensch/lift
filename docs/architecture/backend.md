@@ -74,7 +74,7 @@ graph TD
 | `server/settings.rs` | `SettingsService.GetSettings`, the same way |
 | `server/multiplayer.rs` | Sessions, invites, join requests, training partners |
 | `server/support.rs` | `authed_user_id` / `authed_admin_id`, `read_api`, error mapping, the app-version gate (with `MIN_APP_VERSION` set, a call from an older app, or a native one with no `x-app-version`, gets `app_update_required`; the website, over grpc-web, sends none and passes) |
-| `server/user.rs` | `GetUser`, `UpdateMyProfile` |
+| `server/user.rs` | `GetUser` (with `food_units`, env `FOOD_UNITS`: see below), `UpdateMyProfile` |
 | `server/auth.rs` | Passkey RPC surface (delegates to `auth.rs`) |
 | `server/analytics.rs` | Page views, admin stats |
 | `server/assistant.rs` | `AssistantService`: the website's `/connect` consent (`DescribeConnect`, `AnswerConnect`) and the app's connected assistants (`ListAssistants`, `RevokeAssistant`) |
@@ -316,6 +316,14 @@ required), a programme for someone else is sent as a `ProgramSuggested`
 of edits to their current one and every other write for them is refused.
 Pushes: `change_sent` to the owner (one a sender in ten minutes),
 `change_used`, quiet, to the sender when the owner accepts.
+
+Env `FOOD_UNITS` is the same kind of switch for a phone's own write: the
+food the menu's calories are counted in (`FoodUnitConfig`, a
+`SettingUpdated`). An app from before it can't read that event, and its
+sync stops there, so until it is on `GetUser` tells the app it may not
+pick one (`food_units`) and a push holding one is refused (`check_push`).
+On in `make dev` and CI e2e; turn it on in production once
+`MIN_APP_VERSION` requires the release that knows the setting.
 
 ### The live stream
 

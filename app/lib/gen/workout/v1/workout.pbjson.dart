@@ -4532,13 +4532,14 @@ const GetUserResponse$json = {
       '6': '.workout.v1.User',
       '10': 'user'
     },
+    {'1': 'food_units', '3': 2, '4': 1, '5': 8, '10': 'foodUnits'},
   ],
 };
 
 /// Descriptor for `GetUserResponse`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List getUserResponseDescriptor = $convert.base64Decode(
-    'Cg9HZXRVc2VyUmVzcG9uc2USJAoEdXNlchgBIAEoCzIQLndvcmtvdXQudjEuVXNlclIEdXNlcg'
-    '==');
+    'Cg9HZXRVc2VyUmVzcG9uc2USJAoEdXNlchgBIAEoCzIQLndvcmtvdXQudjEuVXNlclIEdXNlch'
+    'IdCgpmb29kX3VuaXRzGAIgASgIUglmb29kVW5pdHM=');
 
 @$core.Deprecated('Use updateMyProfileRequestDescriptor instead')
 const UpdateMyProfileRequest$json = {

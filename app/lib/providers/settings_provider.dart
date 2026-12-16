@@ -38,10 +38,20 @@ class SettingsProvider extends ChangeNotifier {
   Map<double, Color> _plateColors = defaultPlateColors();
   WeightUnit _weightUnit = WeightUnit.WEIGHT_UNIT_LB;
 
+  /// What a lifetime's calories can be counted in, the default first, and
+  /// the one they are counted in, as the core says.
+  List<Food> _foods = const [];
+  Food? _food;
+
   SettingsProvider(this._account);
 
   Map<double, Color> get plateColors => _plateColors;
   WeightUnit get weightUnit => _weightUnit;
+  List<Food> get foods => _foods;
+
+  /// The food totals are counted in (the core's `Account::food`); null
+  /// until the foods are read.
+  Food? get food => _food;
 
   Color plateColor(double weight) {
     return _plateColors[weight] ?? Colors.purple;
@@ -59,9 +69,10 @@ class SettingsProvider extends ChangeNotifier {
       plate: chosen[plate] ?? fallback,
   };
 
-  /// Reads the settings from the account. If that fails, what is shown
-  /// stays as it was.
+  /// Reads the settings from the account, and the foods. If either fails,
+  /// what it shows stays as it was.
   Future<void> load() async {
+    await _loadFoods();
     final List<UserSetting> settings;
     try {
       settings = await _account.getSettings();
@@ -69,6 +80,7 @@ class SettingsProvider extends ChangeNotifier {
       AppLogger.instance.warn('Settings', 'load failed', {
         'error': e.toString(),
       });
+      notifyListeners(); // the foods, if they came
       return;
     }
     var unit = WeightUnit.WEIGHT_UNIT_LB;
@@ -86,8 +98,21 @@ class SettingsProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _loadFoods() async {
+    try {
+      final listed = await _account.listFoods();
+      _foods = listed.foods;
+      _food = listed.hasCurrent() ? listed.current : null;
+    } catch (e) {
+      AppLogger.instance.warn('Settings', 'foods load failed', {
+        'error': e.toString(),
+      });
+    }
+  }
+
   void clear() {
     _weightUnit = WeightUnit.WEIGHT_UNIT_LB;
+    _food = null;
     _chosenColors = {};
     _plateColors = defaultPlateColors(_weightUnit);
     notifyListeners();
@@ -114,6 +139,26 @@ class SettingsProvider extends ChangeNotifier {
       AppLogger.instance.warn('Settings', 'weight unit update failed', {
         'error': e.toString(),
       });
+    }
+  }
+
+  /// Counts totals in [picked] (one of [foods]) from now on: shown at
+  /// once, and back to the one before if the core doesn't record it.
+  Future<void> chooseFood(Food picked) async {
+    final before = _food;
+    if (before?.key == picked.key) return;
+    _food = picked;
+    notifyListeners();
+    try {
+      await _account.updateSetting(
+        UserSetting(foodUnit: FoodUnitConfig(key: picked.key)),
+      );
+    } catch (e) {
+      AppLogger.instance.warn('Settings', 'food update failed', {
+        'error': e.toString(),
+      });
+      _food = before;
+      notifyListeners();
     }
   }
 

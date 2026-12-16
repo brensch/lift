@@ -740,8 +740,8 @@ menu:
   workouts: Workouts
   time: Time
   # Every workout's estimated calories added up (the Calorie maths page's
-  # formula), counted in burgers of 500 kcal. Placeholder.
-  burgers: Burgers
+  # formula) are counted in a food, burgers until you pick another: its
+  # label is the food's name in `foods`.
   # The app's version, above Settings; tap for the build info. Placeholder.
   version: "v{version} · {hash}"
   # The programme: every rule that plans your workouts. Placeholder.
@@ -751,6 +751,58 @@ menu:
   report_bug: Report a bug
   # The tooltip of the multiplayer button (home and the workout's top row).
   multiplayer: Multiplayer
+
+# The foods a lifetime's calories can be counted in: tap the total in the
+# menu for a page of them, each with what your total would be in it; pick
+# one and Save. A food's name here is the total's label, after its emoji
+# ("🥒 Pickles" over "1.2k"), so it is plural. The keys are the core's
+# (core/src/foods.rs, where each one's kcal is): a food added there needs a
+# name and an emoji here. Placeholders, all of them.
+foods:
+  # The page's title.
+  title: Count your calories in
+  # Under each food's name: the calories in one.
+  each: "{kcal} kcal each"
+  # The button along the bottom: records the food picked and closes the page.
+  save: Save
+  burger: Burger
+  burger_emoji: "🍔"
+  avocado: Avocado
+  avocado_emoji: "🥑"
+  meat_pie: Meat pie
+  meat_pie_emoji: "🥧"
+  rice: Rice
+  rice_emoji: "🍚"
+  whole_chicken: Chicken
+  whole_chicken_emoji: "🐔"
+  whole_hamster: Hamster
+  whole_hamster_emoji: "🐹"
+  regular_potato: Regular potato
+  regular_potato_emoji: "🥔"
+  special_potato: Special potato
+  special_potato_emoji: "🥔"
+  gummy: Gummy
+  gummy_emoji: "🍬"
+  beer: Beer
+  beer_emoji: "🍺"
+  diet_coke: Diet Coke
+  diet_coke_emoji: "🥤"
+  magic: Soy magic
+  magic_emoji: "☕"
+  oat_latte: Oat milk latte
+  oat_latte_emoji: "🥛"
+  pickle: Pickle
+  pickle_emoji: "🥒"
+  octopus: Octopus
+  octopus_emoji: "🐙"
+  gas_gallon: Gallon of gas
+  gas_gallon_emoji: "⛽"
+  egg: Egg
+  egg_emoji: "🥚"
+  tim_tam: Tim Tam
+  tim_tam_emoji: "🍫"
+  mint_slice: Mint Slice
+  mint_slice_emoji: "🟤"
 
 # The Report a bug page, from the menu: a line, a few more words, and the
 # app's log of the last five minutes sent with them. Placeholders.

@@ -27,6 +27,21 @@ fn tail(text: &str, max: usize) -> &str {
 #[derive(Clone)]
 pub struct ServerUserService {
     pub db: ServerDb,
+    /// Whether the app may record the food its totals are counted in
+    /// (`FoodUnitConfig`): env `FOOD_UNITS`, off by default. An app from
+    /// before that setting can't read the event that holds it (its sync
+    /// stops there), so it is turned on once `MIN_APP_VERSION` requires
+    /// the app that knows it.
+    pub food_units: bool,
+}
+
+impl ServerUserService {
+    pub fn new(db: ServerDb) -> Self {
+        Self {
+            db,
+            food_units: env_switch("FOOD_UNITS"),
+        }
+    }
 }
 
 #[tonic::async_trait]
@@ -81,7 +96,10 @@ impl UserService for ServerUserService {
             .await
             .map_err(internal_error)?
             .ok_or_else(|| Status::not_found("User not found"))?;
-        Ok(Response::new(GetUserResponse { user: Some(user) }))
+        Ok(Response::new(GetUserResponse {
+            user: Some(user),
+            food_units: self.food_units,
+        }))
     }
 
     async fn update_my_profile(
@@ -187,5 +205,29 @@ mod tests {
         // Never cut inside a character.
         assert_eq!(tail("aé", 1), "");
         assert_eq!(tail("aéb", 3), "éb");
+    }
+
+    /// The app hears whether it may record a food (`FOOD_UNITS`).
+    #[tokio::test]
+    async fn the_user_says_whether_the_app_may_record_a_food() {
+        let dir = std::env::temp_dir().join(format!("lift-user-test-{}", uuid::Uuid::new_v4()));
+        let db = ServerDb::new_in_dir(&dir).await.unwrap();
+        let (_, token) = db
+            .get_or_create_user_with_auth_session("kim")
+            .await
+            .unwrap();
+        for food_units in [false, true] {
+            let mut request = Request::new(GetUserRequest {});
+            request
+                .metadata_mut()
+                .insert("x-session-token", token.parse().unwrap());
+            let service = ServerUserService {
+                db: db.clone(),
+                food_units,
+            };
+            let answer = service.get_user(request).await.unwrap().into_inner();
+            assert_eq!(answer.food_units, food_units);
+            assert!(answer.user.is_some());
+        }
     }
 }

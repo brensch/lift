@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file workout/v1/settings.proto.
  */
 export const file_workout_v1_settings: GenFile = /*@__PURE__*/
-  fileDesc("Chl3b3Jrb3V0L3YxL3NldHRpbmdzLnByb3RvEgp3b3Jrb3V0LnYxIi8KClBsYXRlQ29sb3ISDgoGd2VpZ2h0GAEgASgCEhEKCWhleF9jb2xvchgCIAEoCSI7ChFQbGF0ZUNvbG9yc0NvbmZpZxImCgZwbGF0ZXMYASADKAsyFi53b3Jrb3V0LnYxLlBsYXRlQ29sb3IiOAoQV2VpZ2h0VW5pdENvbmZpZxIkCgR1bml0GAEgASgOMhYud29ya291dC52MS5XZWlnaHRVbml0IoQBCgtVc2VyU2V0dGluZxI1CgxwbGF0ZV9jb2xvcnMYCiABKAsyHS53b3Jrb3V0LnYxLlBsYXRlQ29sb3JzQ29uZmlnSAASMwoLd2VpZ2h0X3VuaXQYDCABKAsyHC53b3Jrb3V0LnYxLldlaWdodFVuaXRDb25maWdIAEIJCgdzZXR0aW5nIkAKFFVwZGF0ZVNldHRpbmdSZXF1ZXN0EigKB3NldHRpbmcYASABKAsyFy53b3Jrb3V0LnYxLlVzZXJTZXR0aW5nIhcKFVVwZGF0ZVNldHRpbmdSZXNwb25zZSIUChJHZXRTZXR0aW5nc1JlcXVlc3QiQAoTR2V0U2V0dGluZ3NSZXNwb25zZRIpCghzZXR0aW5ncxgBIAMoCzIXLndvcmtvdXQudjEuVXNlclNldHRpbmcqUQoKV2VpZ2h0VW5pdBIbChdXRUlHSFRfVU5JVF9VTlNQRUNJRklFRBAAEhIKDldFSUdIVF9VTklUX0xCEAESEgoOV0VJR0hUX1VOSVRfS0cQAjJhCg9TZXR0aW5nc1NlcnZpY2USTgoLR2V0U2V0dGluZ3MSHi53b3Jrb3V0LnYxLkdldFNldHRpbmdzUmVxdWVzdBofLndvcmtvdXQudjEuR2V0U2V0dGluZ3NSZXNwb25zZWIGcHJvdG8z");
+  fileDesc("Chl3b3Jrb3V0L3YxL3NldHRpbmdzLnByb3RvEgp3b3Jrb3V0LnYxIi8KClBsYXRlQ29sb3ISDgoGd2VpZ2h0GAEgASgCEhEKCWhleF9jb2xvchgCIAEoCSI7ChFQbGF0ZUNvbG9yc0NvbmZpZxImCgZwbGF0ZXMYASADKAsyFi53b3Jrb3V0LnYxLlBsYXRlQ29sb3IiOAoQV2VpZ2h0VW5pdENvbmZpZxIkCgR1bml0GAEgASgOMhYud29ya291dC52MS5XZWlnaHRVbml0Ih0KDkZvb2RVbml0Q29uZmlnEgsKA2tleRgBIAEoCSIhCgRGb29kEgsKA2tleRgBIAEoCRIMCgRrY2FsGAIgASgFIrUBCgtVc2VyU2V0dGluZxI1CgxwbGF0ZV9jb2xvcnMYCiABKAsyHS53b3Jrb3V0LnYxLlBsYXRlQ29sb3JzQ29uZmlnSAASMwoLd2VpZ2h0X3VuaXQYDCABKAsyHC53b3Jrb3V0LnYxLldlaWdodFVuaXRDb25maWdIABIvCglmb29kX3VuaXQYDSABKAsyGi53b3Jrb3V0LnYxLkZvb2RVbml0Q29uZmlnSABCCQoHc2V0dGluZyJAChRVcGRhdGVTZXR0aW5nUmVxdWVzdBIoCgdzZXR0aW5nGAEgASgLMhcud29ya291dC52MS5Vc2VyU2V0dGluZyIXChVVcGRhdGVTZXR0aW5nUmVzcG9uc2UiFAoSR2V0U2V0dGluZ3NSZXF1ZXN0IkAKE0dldFNldHRpbmdzUmVzcG9uc2USKQoIc2V0dGluZ3MYASADKAsyFy53b3Jrb3V0LnYxLlVzZXJTZXR0aW5nIhIKEExpc3RGb29kc1JlcXVlc3QiVwoRTGlzdEZvb2RzUmVzcG9uc2USHwoFZm9vZHMYASADKAsyEC53b3Jrb3V0LnYxLkZvb2QSIQoHY3VycmVudBgCIAEoCzIQLndvcmtvdXQudjEuRm9vZCpRCgpXZWlnaHRVbml0EhsKF1dFSUdIVF9VTklUX1VOU1BFQ0lGSUVEEAASEgoOV0VJR0hUX1VOSVRfTEIQARISCg5XRUlHSFRfVU5JVF9LRxACMmEKD1NldHRpbmdzU2VydmljZRJOCgtHZXRTZXR0aW5ncxIeLndvcmtvdXQudjEuR2V0U2V0dGluZ3NSZXF1ZXN0Gh8ud29ya291dC52MS5HZXRTZXR0aW5nc1Jlc3BvbnNlYgZwcm90bzM");
 
 /**
  * @generated from message workout.v1.PlateColor
@@ -71,6 +71,51 @@ export const WeightUnitConfigSchema: GenMessage<WeightUnitConfig> = /*@__PURE__*
   messageDesc(file_workout_v1_settings, 2);
 
 /**
+ * The food a lifetime's calories are counted in (the menu's burgers), by its
+ * key in the core's list (`schlift_core::foods`): a name, not a number, so
+ * the list can change. A key the core doesn't know reads as the default.
+ *
+ * @generated from message workout.v1.FoodUnitConfig
+ */
+export type FoodUnitConfig = Message<"workout.v1.FoodUnitConfig"> & {
+  /**
+   * @generated from field: string key = 1;
+   */
+  key: string;
+};
+
+/**
+ * Describes the message workout.v1.FoodUnitConfig.
+ * Use `create(FoodUnitConfigSchema)` to create a new message.
+ */
+export const FoodUnitConfigSchema: GenMessage<FoodUnitConfig> = /*@__PURE__*/
+  messageDesc(file_workout_v1_settings, 3);
+
+/**
+ * A food a total can be counted in: its key and the kcal in one.
+ *
+ * @generated from message workout.v1.Food
+ */
+export type Food = Message<"workout.v1.Food"> & {
+  /**
+   * @generated from field: string key = 1;
+   */
+  key: string;
+
+  /**
+   * @generated from field: int32 kcal = 2;
+   */
+  kcal: number;
+};
+
+/**
+ * Describes the message workout.v1.Food.
+ * Use `create(FoodSchema)` to create a new message.
+ */
+export const FoodSchema: GenMessage<Food> = /*@__PURE__*/
+  messageDesc(file_workout_v1_settings, 4);
+
+/**
  * @generated from message workout.v1.UserSetting
  */
 export type UserSetting = Message<"workout.v1.UserSetting"> & {
@@ -89,6 +134,15 @@ export type UserSetting = Message<"workout.v1.UserSetting"> & {
      */
     value: WeightUnitConfig;
     case: "weightUnit";
+  } | {
+    /**
+     * Written only once every app the server serves reads it: an app
+     * without it can't read the event (the server's `FOOD_UNITS`).
+     *
+     * @generated from field: workout.v1.FoodUnitConfig food_unit = 13;
+     */
+    value: FoodUnitConfig;
+    case: "foodUnit";
   } | { case: undefined; value?: undefined };
 };
 
@@ -97,7 +151,7 @@ export type UserSetting = Message<"workout.v1.UserSetting"> & {
  * Use `create(UserSettingSchema)` to create a new message.
  */
 export const UserSettingSchema: GenMessage<UserSetting> = /*@__PURE__*/
-  messageDesc(file_workout_v1_settings, 3);
+  messageDesc(file_workout_v1_settings, 5);
 
 /**
  * @generated from message workout.v1.UpdateSettingRequest
@@ -114,7 +168,7 @@ export type UpdateSettingRequest = Message<"workout.v1.UpdateSettingRequest"> & 
  * Use `create(UpdateSettingRequestSchema)` to create a new message.
  */
 export const UpdateSettingRequestSchema: GenMessage<UpdateSettingRequest> = /*@__PURE__*/
-  messageDesc(file_workout_v1_settings, 4);
+  messageDesc(file_workout_v1_settings, 6);
 
 /**
  * @generated from message workout.v1.UpdateSettingResponse
@@ -127,7 +181,7 @@ export type UpdateSettingResponse = Message<"workout.v1.UpdateSettingResponse"> 
  * Use `create(UpdateSettingResponseSchema)` to create a new message.
  */
 export const UpdateSettingResponseSchema: GenMessage<UpdateSettingResponse> = /*@__PURE__*/
-  messageDesc(file_workout_v1_settings, 5);
+  messageDesc(file_workout_v1_settings, 7);
 
 /**
  * @generated from message workout.v1.GetSettingsRequest
@@ -140,7 +194,7 @@ export type GetSettingsRequest = Message<"workout.v1.GetSettingsRequest"> & {
  * Use `create(GetSettingsRequestSchema)` to create a new message.
  */
 export const GetSettingsRequestSchema: GenMessage<GetSettingsRequest> = /*@__PURE__*/
-  messageDesc(file_workout_v1_settings, 6);
+  messageDesc(file_workout_v1_settings, 8);
 
 /**
  * @generated from message workout.v1.GetSettingsResponse
@@ -157,7 +211,49 @@ export type GetSettingsResponse = Message<"workout.v1.GetSettingsResponse"> & {
  * Use `create(GetSettingsResponseSchema)` to create a new message.
  */
 export const GetSettingsResponseSchema: GenMessage<GetSettingsResponse> = /*@__PURE__*/
-  messageDesc(file_workout_v1_settings, 7);
+  messageDesc(file_workout_v1_settings, 9);
+
+/**
+ * The foods a total can be counted in (the core's `ListFoods`).
+ *
+ * @generated from message workout.v1.ListFoodsRequest
+ */
+export type ListFoodsRequest = Message<"workout.v1.ListFoodsRequest"> & {
+};
+
+/**
+ * Describes the message workout.v1.ListFoodsRequest.
+ * Use `create(ListFoodsRequestSchema)` to create a new message.
+ */
+export const ListFoodsRequestSchema: GenMessage<ListFoodsRequest> = /*@__PURE__*/
+  messageDesc(file_workout_v1_settings, 10);
+
+/**
+ * @generated from message workout.v1.ListFoodsResponse
+ */
+export type ListFoodsResponse = Message<"workout.v1.ListFoodsResponse"> & {
+  /**
+   * Every one, the default first.
+   *
+   * @generated from field: repeated workout.v1.Food foods = 1;
+   */
+  foods: Food[];
+
+  /**
+   * The one the account's totals are counted in: the one picked, else the
+   * default (also for one picked on a newer app that this core lacks).
+   *
+   * @generated from field: workout.v1.Food current = 2;
+   */
+  current?: Food | undefined;
+};
+
+/**
+ * Describes the message workout.v1.ListFoodsResponse.
+ * Use `create(ListFoodsResponseSchema)` to create a new message.
+ */
+export const ListFoodsResponseSchema: GenMessage<ListFoodsResponse> = /*@__PURE__*/
+  messageDesc(file_workout_v1_settings, 11);
 
 /**
  * @generated from enum workout.v1.WeightUnit

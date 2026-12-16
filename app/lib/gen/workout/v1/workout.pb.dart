@@ -14816,9 +14816,11 @@ class GetUserRequest extends $pb.GeneratedMessage {
 class GetUserResponse extends $pb.GeneratedMessage {
   factory GetUserResponse({
     User? user,
+    $core.bool? foodUnits,
   }) {
     final result = create();
     if (user != null) result.user = user;
+    if (foodUnits != null) result.foodUnits = foodUnits;
     return result;
   }
 
@@ -14836,6 +14838,7 @@ class GetUserResponse extends $pb.GeneratedMessage {
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
     ..aOM<User>(1, _omitFieldNames ? '' : 'user', subBuilder: User.create)
+    ..aOB(2, _omitFieldNames ? '' : 'foodUnits')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -14867,6 +14870,18 @@ class GetUserResponse extends $pb.GeneratedMessage {
   void clearUser() => $_clearField(1);
   @$pb.TagNumber(1)
   User ensureUser() => $_ensure(0);
+
+  /// The app may record the food its totals are counted in (FoodUnitConfig,
+  /// settings.proto): the server's `FOOD_UNITS`, on once every app it serves
+  /// reads that setting. Off, the app offers no choice.
+  @$pb.TagNumber(2)
+  $core.bool get foodUnits => $_getBF(1);
+  @$pb.TagNumber(2)
+  set foodUnits($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasFoodUnits() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearFoodUnits() => $_clearField(2);
 }
 
 class UpdateMyProfileRequest extends $pb.GeneratedMessage {

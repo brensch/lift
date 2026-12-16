@@ -1857,6 +1857,10 @@ message GetUserRequest {}
 
 message GetUserResponse {
   User user = 1;
+  // The app may record the food its totals are counted in (FoodUnitConfig,
+  // settings.proto): the server's `FOOD_UNITS`, on once every app it serves
+  // reads that setting. Off, the app offers no choice.
+  bool food_units = 2;
 }
 
 message UpdateMyProfileRequest {

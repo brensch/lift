@@ -212,7 +212,10 @@ mod stream {
         let addr = listener.local_addr().unwrap();
         tokio::spawn(
             tonic::transport::Server::builder()
-                .add_service(SyncServiceServer::new(ServerSyncService { db: db.clone() }))
+                .add_service(SyncServiceServer::new(ServerSyncService {
+                    db: db.clone(),
+                    food_units: true,
+                }))
                 .add_service(MultiplayerServiceServer::new(ServerMultiplayerService {
                     db,
                 }))
@@ -1073,18 +1076,21 @@ mod stream {
         let mut link = Link::open(channel, &kim_token).await;
         link.session(|s| s.members.len() == 1).await;
 
-        ServerUserService { db: db.clone() }
-            .update_my_profile(authed(
-                &jo_token,
-                UpdateMyProfileRequest {
-                    profile_emoji: "X".to_string(),
-                    profile_color_hex: String::new(),
-                    body_weight_kg: 82.5,
-                    body_weight_measured_at_ms: 0,
-                },
-            ))
-            .await
-            .unwrap();
+        ServerUserService {
+            db: db.clone(),
+            food_units: false,
+        }
+        .update_my_profile(authed(
+            &jo_token,
+            UpdateMyProfileRequest {
+                profile_emoji: "X".to_string(),
+                profile_color_hex: String::new(),
+                body_weight_kg: 82.5,
+                body_weight_measured_at_ms: 0,
+            },
+        ))
+        .await
+        .unwrap();
 
         let session = link
             .session(|s| {

@@ -117,9 +117,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         tonic::service::Routes::new(WorkoutServiceServer::new(ServerWorkoutService {
             db: server_db.clone(),
         }))
-        .add_service(UserServiceServer::new(ServerUserService {
-            db: server_db.clone(),
-        }))
+        .add_service(UserServiceServer::new(ServerUserService::new(
+            server_db.clone(),
+        )))
         .add_service(MultiplayerServiceServer::new(ServerMultiplayerService {
             db: server_db.clone(),
         }))
@@ -128,12 +128,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
             auth_state: auth_state.clone(),
         }))
         .add_service(
-            SyncServiceServer::new(ServerSyncService {
-                db: server_db.clone(),
-            })
-            // A push may unpack to schlift_core::sync's limit; packed, it is
-            // smaller still. (Phones push in pieces well under this.)
-            .max_decoding_message_size(16 << 20),
+            SyncServiceServer::new(ServerSyncService::new(server_db.clone()))
+                // A push may unpack to schlift_core::sync's limit; packed, it is
+                // smaller still. (Phones push in pieces well under this.)
+                .max_decoding_message_size(16 << 20),
         )
         .add_service(SettingsServiceServer::new(ServerSettingsService {
             db: server_db.clone(),

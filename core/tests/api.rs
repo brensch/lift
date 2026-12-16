@@ -3109,6 +3109,88 @@ mod settings {
         }));
     }
 
+    fn food(key: &str) -> user_setting::Setting {
+        user_setting::Setting::FoodUnit(FoodUnitConfig { key: key.into() })
+    }
+
+    /// The food totals are counted in starts as burgers; a pick replaces
+    /// the last pick and nothing else, and folds the same from the log and
+    /// through a snapshot.
+    #[test]
+    fn a_food_is_kept_by_its_key_beside_the_other_settings() {
+        let mut app = App::new();
+        assert_eq!(app.account.food().key, "burger");
+        set(&mut app, unit(WeightUnit::Kg));
+        set(&mut app, food("pickle"));
+        set(&mut app, food("octopus"));
+        assert_eq!(app.account.food().key, "octopus");
+        let settings = app.view().get_settings().settings;
+        assert_eq!(settings.len(), 2, "{settings:?}");
+        assert!(settings.contains(&UserSetting {
+            setting: Some(food("octopus"))
+        }));
+        assert!(settings.contains(&UserSetting {
+            setting: Some(unit(WeightUnit::Kg))
+        }));
+
+        let folded = Account::fold(&app.log);
+        assert_eq!(folded.food().key, "octopus");
+        assert_eq!(folded.settings, app.account.settings);
+        let (restored, _) = schlift_core::snapshot::restore(&schlift_core::snapshot::snapshot(
+            &app.account,
+            app.log.len() as i64,
+        ))
+        .unwrap();
+        assert_eq!(restored.food().key, "octopus");
+    }
+
+    /// Only a food the core has is recorded; one a newer app recorded (a
+    /// food this version doesn't have) still folds, and counts in burgers.
+    #[test]
+    fn an_unknown_food_is_refused_but_folds_as_the_default() {
+        let mut app = App::new();
+        for key in ["", "space_icecream"] {
+            let refused = app
+                .call()
+                .update_setting(UpdateSettingRequest {
+                    setting: Some(UserSetting {
+                        setting: Some(food(key)),
+                    }),
+                })
+                .unwrap_err();
+            assert!(matches!(refused, CoreError::InvalidArgument(_)), "{key}");
+        }
+        assert!(app.log.is_empty());
+
+        let newer = r#"{"seq":1,"id":"e1","at_ms":1,"SettingUpdated":{"setting":{"setting":{"FoodUnit":{"key":"space_icecream"}}}}}"#;
+        let event: Event = serde_json::from_str(newer).unwrap();
+        let account = Account::fold([&event]);
+        assert_eq!(account.settings.len(), 1, "kept as chosen");
+        assert_eq!(account.food().key, "burger");
+    }
+
+    /// The foods, the default first, each with its kcal: what the app
+    /// lists and divides by.
+    #[test]
+    fn every_food_is_listed() {
+        let mut app = App::new();
+        let listed = app.view().list_foods();
+        assert_eq!(listed.current.unwrap().key, "burger", "until one is picked");
+        set(&mut app, food("pickle"));
+        assert_eq!(
+            app.view().list_foods().current,
+            Some(Food {
+                key: "pickle".into(),
+                kcal: 4
+            })
+        );
+        let foods = listed.foods;
+        assert_eq!(foods[0].key, "burger");
+        assert_eq!(foods[0].kcal, 500);
+        assert!(foods.len() >= 10);
+        assert!(foods.iter().any(|f| f.key == "pickle" && f.kcal == 4));
+    }
+
     /// A setting with nothing in it is refused and records nothing.
     #[test]
     fn an_empty_setting_is_refused() {

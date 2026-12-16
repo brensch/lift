@@ -17,6 +17,7 @@ import 'menu_button.dart';
 import 'workout_bar/workout_bottom_bar.dart';
 import '../theme/theme_spec.dart';
 import '../theme/app_icons.dart';
+import '../screens/food_screen.dart';
 import '../screens/history_screen.dart';
 import '../screens/program_screen.dart';
 import '../screens/body_screen.dart';
@@ -70,7 +71,12 @@ class MainLayout extends StatelessWidget {
                         MenuProfile(
                           onEditProfile: () => open('/settings/profile-marker'),
                         ),
-                        const MenuLifetime(),
+                        MenuLifetime(
+                          onPickFood: (kcal) {
+                            Navigator.pop(context);
+                            openFoods(context, kcal: kcal);
+                          },
+                        ),
                         // The pages, as rows like every other list in the app (the
                         // Settings page's): an icon, the name, a line under each.
                         FlatRow(

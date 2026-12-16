@@ -23,6 +23,14 @@ impl From<ServerError> for Status {
     }
 }
 
+/// Whether the server's env switch `name` is on ("1", "true", "on", "yes").
+pub(super) fn env_switch(name: &str) -> bool {
+    matches!(
+        std::env::var(name).as_deref(),
+        Ok("1" | "true" | "on" | "yes")
+    )
+}
+
 pub(super) fn internal_error(error: impl std::fmt::Display) -> ServerError {
     Status::internal(error.to_string()).into()
 }

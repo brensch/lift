@@ -8,13 +8,16 @@ class UserServiceWrapper {
 
   UserServiceWrapper(this._client);
 
+  /// The signed-in user, and what the server lets the app do.
+  Future<GetUserResponse> getMe() => retryReadAfterReconnect(
+    operation: 'GetUser',
+    resetChannel: _client.resetChannel,
+    rpc: () => _client.userService.getUser(GetUserRequest()),
+  );
+
   /// The signed-in user.
   Future<User?> getUser() async {
-    final response = await retryReadAfterReconnect(
-      operation: 'GetUser',
-      resetChannel: _client.resetChannel,
-      rpc: () => _client.userService.getUser(GetUserRequest()),
-    );
+    final response = await getMe();
     return response.hasUser() ? response.user : null;
   }
 

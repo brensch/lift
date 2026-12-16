@@ -1692,6 +1692,14 @@ impl<'a> Call<'a> {
         let setting = req
             .setting
             .ok_or_else(|| CoreError::InvalidArgument("setting is required".into()))?;
+        if let Some(user_setting::Setting::FoodUnit(food)) = &setting.setting {
+            if !crate::foods::knows(&food.key) {
+                return Err(CoreError::InvalidArgument(format!(
+                    "no food {:?} to count in",
+                    food.key
+                )));
+            }
+        }
         self.record(Fact::SettingUpdated(SettingUpdated { setting }))?;
         Ok(UpdateSettingResponse {})
     }
@@ -2496,6 +2504,15 @@ impl<'a> View<'a> {
         }
     }
 
+    /// The foods a total can be counted in, the default first, and the one
+    /// this account's are counted in.
+    pub fn list_foods(&self) -> ListFoodsResponse {
+        ListFoodsResponse {
+            foods: crate::foods::foods(),
+            current: Some(self.account.food()),
+        }
+    }
+
     // ── The program ──
 
     /// The program that plans, in brief.
@@ -3167,6 +3184,7 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "GetExerciseProgress" => get_exercise_progress,
             "ListTemplateLibrary" => list_template_library,
             "GetSettings" => get_settings,
+            "ListFoods" => list_foods,
             "GetProgram" => get_program,
             "ListExercises" => list_exercises,
             "GetSuggestions" => get_suggestions,
