@@ -10,7 +10,10 @@
 //!
 //! A file is written whole to a temporary name, synced and renamed into
 //! place, so one is either all there or not; once written it never changes
-//! (compaction writes new files and the old go). Rows are sorted by account.
+//! (compaction writes new files and the old go once no reader holds them).
+//! Rows are sorted by account. A file is read only through a lease
+//! (`lease`): the readers here take a [`Leased`] file, and only a lease
+//! makes one.
 //!
 //! Events: `user_id`, `seq`, `id`, `at_ms`, `kind` (the fact), `workout_id`,
 //! `heart_rate` (a workout's heart rate, which a fold without it skips
@@ -32,6 +35,10 @@ use parquet::basic::{Compression, ZstdLevel};
 use parquet::data_type::AsBytes;
 use parquet::file::properties::WriterProperties;
 use parquet::file::statistics::Statistics;
+
+pub mod lease;
+
+pub use lease::{Kind, Lease, Leased, Leases};
 
 /// Rows per row group: a few accounts' worth, so reading one account
 /// skips most of a file.
@@ -287,9 +294,9 @@ fn reader_for(
 }
 
 /// The rows of the file (one account's, with `user_id`), in its order.
-pub fn read_rows(path: &Path, user_id: Option<&str>) -> io::Result<Vec<Row>> {
+pub fn read_rows(file: &Leased, user_id: Option<&str>) -> io::Result<Vec<Row>> {
     let mut out = Vec::new();
-    for batch in reader_for(path, user_id)? {
+    for batch in reader_for(&file.path, user_id)? {
         let batch = batch.map_err(other)?;
         let users = strings(&batch, "user_id")?;
         let seqs = ints(&batch, "seq")?;
@@ -320,9 +327,9 @@ pub fn read_rows(path: &Path, user_id: Option<&str>) -> io::Result<Vec<Row>> {
 
 /// Every event in a file from before 1.0, as stored: (account, seq, the
 /// event's JSON). Only for the move to 1.0 (`Ledger::rewrite`).
-pub fn read_stored(path: &Path) -> io::Result<Vec<(String, i64, String)>> {
+pub fn read_stored(file: &Leased) -> io::Result<Vec<(String, i64, String)>> {
     let mut out = Vec::new();
-    for batch in reader_for(path, None)? {
+    for batch in reader_for(&file.path, None)? {
         let batch = batch.map_err(other)?;
         let users = strings(&batch, "user_id")?;
         let seqs = ints(&batch, "seq")?;
@@ -340,8 +347,8 @@ pub fn read_stored(path: &Path) -> io::Result<Vec<(String, i64, String)>> {
 
 /// The heart rate of one workout in the file, if it holds it: the last
 /// row, should a file from before [latest_beats] hold it twice.
-pub fn read_beats(path: &Path, user_id: &str, workout_id: &str) -> io::Result<Option<Beats>> {
-    Ok(read_all_beats(path, Some(user_id))?
+pub fn read_beats(file: &Leased, user_id: &str, workout_id: &str) -> io::Result<Option<Beats>> {
+    Ok(read_all_beats(file, Some(user_id))?
         .into_iter()
         .rfind(|b| b.workout_id == workout_id))
 }
@@ -358,9 +365,9 @@ pub fn latest_beats(mut beats: Vec<Beats>) -> Vec<Beats> {
 }
 
 /// Every workout's heart rate in the file (one account's, with `user_id`).
-pub fn read_all_beats(path: &Path, user_id: Option<&str>) -> io::Result<Vec<Beats>> {
+pub fn read_all_beats(file: &Leased, user_id: Option<&str>) -> io::Result<Vec<Beats>> {
     let mut out = Vec::new();
-    for batch in reader_for(path, user_id)? {
+    for batch in reader_for(&file.path, user_id)? {
         let batch = batch.map_err(other)?;
         let users = strings(&batch, "user_id")?;
         let workouts = strings(&batch, "workout_id")?;
@@ -399,8 +406,9 @@ pub fn read_all_beats(path: &Path, user_id: Option<&str>) -> io::Result<Vec<Beat
 }
 
 /// How many rows the file holds, from its footer.
-pub fn row_count(path: &Path) -> io::Result<i64> {
-    let builder = ParquetRecordBatchReaderBuilder::try_new(File::open(path)?).map_err(other)?;
+pub fn row_count(file: &Leased) -> io::Result<i64> {
+    let builder =
+        ParquetRecordBatchReaderBuilder::try_new(File::open(&file.path)?).map_err(other)?;
     Ok(builder.metadata().file_metadata().num_rows())
 }
 
@@ -595,9 +603,9 @@ pub struct RowCursor {
 }
 
 impl RowCursor {
-    pub fn open(path: &Path) -> io::Result<Self> {
+    pub fn open(file: &Leased) -> io::Result<Self> {
         Ok(Self {
-            reader: reader_for(path, None)?,
+            reader: reader_for(&file.path, None)?,
             batch: Vec::new(),
             at: 0,
         })
@@ -708,8 +716,12 @@ mod tests {
             bpm: vec![100, 120, 118],
         }];
         write_beats(&path, &beats, 3).unwrap();
-        assert_eq!(read_beats(&path, "u", "w").unwrap(), Some(beats[0].clone()));
-        assert_eq!(read_beats(&path, "u", "x").unwrap(), None);
+        let file = Leased {
+            name: "date=2026-11-24/hour=06/b.parquet".into(),
+            path,
+        };
+        assert_eq!(read_beats(&file, "u", "w").unwrap(), Some(beats[0].clone()));
+        assert_eq!(read_beats(&file, "u", "x").unwrap(), None);
         assert_eq!(list(&dir).unwrap(), ["date=2026-11-24/hour=06/b.parquet"]);
         let _ = std::fs::remove_dir_all(dir);
     }

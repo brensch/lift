@@ -6,14 +6,16 @@
 //! there by row group, and DuckDB has a few files a day to read, not
 //! thousands.
 //!
-//! A merge never edits: it streams the inputs (each sorted by account) into
-//! a new file, sorted the same, at a higher zstd level (it's off the hot
-//! path), syncs it, checks it holds as many rows as they did, then points
-//! the index at it in one transaction; the inputs are deleted a minute
-//! later, once anything reading them has finished. A crash anywhere leaves
-//! either the inputs indexed or the output: a stray temporary file is
-//! removed at start, an output the index doesn't name is a merge to do
-//! again (and is removed when it is). One merge at a time, at low priority.
+//! A merge never edits: it holds its inputs under a lease (`files::lease`),
+//! streams them (each sorted by account) into a new file, sorted the same,
+//! at a higher zstd level (it's off the hot path), syncs it, checks it
+//! holds as many rows as they did, then points the index at it in one
+//! transaction (`Leases::replace`). The inputs are deleted once no read
+//! holds them: at once, or when the last lease on them drops. A crash
+//! anywhere leaves either the inputs indexed or the output: a stray
+//! temporary file is removed at start, and a file the index doesn't name
+//! (an output whose merge didn't commit, or inputs whose did) is set aside
+//! (`Ledger::reconcile`). One merge at a time, at low priority.
 
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BinaryHeap, HashSet};
@@ -21,7 +23,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use super::files::{self, Beats, EventsWriter, Row, RowCursor};
+use super::files::{self, Beats, EventsWriter, Kind, Lease, Row, RowCursor};
 use super::Ledger;
 use crate::db::DbResult;
 
@@ -33,9 +35,6 @@ const EVERY: Duration = Duration::from_secs(300);
 /// rewrites over many passes (the account is already unreadable the moment it
 /// is deleted) so a deletion can never become one big burst of disk I/O.
 const MAX_PURGE_PER_PASS: i64 = 16;
-
-/// How long merged inputs stay after the index stops naming them.
-const GRACE: Duration = Duration::from_secs(60);
 
 /// zstd's level for merged files: written once, read for years.
 const LEVEL: i32 = 9;
@@ -149,21 +148,22 @@ fn rewrite_output(file: &str, stamp: i64) -> Option<PathBuf> {
 /// One pass: every closed hour and day merged, then deleted accounts' rows
 /// erased from the files that still hold them.
 pub async fn compact(ledger: &Ledger, now_ms: i64) -> DbResult<()> {
-    let events_dir = ledger.events_dir();
-    let listing = {
-        let dir = events_dir.clone();
-        tokio::task::spawn_blocking(move || files::list(&dir)).await??
-    };
+    // Files replaced and waiting for their readers aren't listed: they are
+    // merged already.
+    let listing = ledger.leases.list(Kind::Events).await?;
     for (output, inputs) in plan(&listing, now_ms) {
-        merge_events(ledger, &output, &inputs).await?;
+        let inputs = ledger.leases.lease_current(Kind::Events, &inputs).await?;
+        // Planned as more than one: a merge still only if it is.
+        if inputs.files().len() > 1 {
+            merge_events(ledger, &output, inputs).await?;
+        }
     }
-    let beats_dir = ledger.beats_dir();
-    let listing = {
-        let dir = beats_dir.clone();
-        tokio::task::spawn_blocking(move || files::list(&dir)).await??
-    };
+    let listing = ledger.leases.list(Kind::Beats).await?;
     for (output, inputs) in plan(&listing, now_ms) {
-        merge_beats(ledger, &output, &inputs).await?;
+        let inputs = ledger.leases.lease_current(Kind::Beats, &inputs).await?;
+        if inputs.files().len() > 1 {
+            merge_beats(ledger, &output, inputs).await?;
+        }
     }
     purge(ledger, now_ms).await?;
     Ok(())
@@ -174,10 +174,7 @@ pub async fn compact(ledger: &Ledger, now_ms: i64) -> DbResult<()> {
 /// revisit. Merging a file (above) clears its `purge_files` row; the rest are
 /// the files only a deletion marked, rewritten one at a time here.
 async fn purge(ledger: &Ledger, now_ms: i64) -> DbResult<()> {
-    for (kind, dir) in [
-        ("events", ledger.events_dir()),
-        ("beats", ledger.beats_dir()),
-    ] {
+    for (kind, of) in [("events", Kind::Events), ("beats", Kind::Beats)] {
         let files: Vec<String> = sqlx::query_scalar(
             "SELECT DISTINCT file FROM purge_files WHERE kind = ? ORDER BY file LIMIT ?",
         )
@@ -186,7 +183,11 @@ async fn purge(ledger: &Ledger, now_ms: i64) -> DbResult<()> {
         .fetch_all(&ledger.read_pool)
         .await?;
         for (i, file) in files.iter().enumerate() {
-            if !dir.join(file).exists() {
+            let input = ledger
+                .leases
+                .lease_current(of, std::slice::from_ref(file))
+                .await?;
+            if input.is_empty() {
                 // Already merged away: the rows are gone with the file.
                 sqlx::query("DELETE FROM purge_files WHERE file = ? AND kind = ?")
                     .bind(file)
@@ -198,11 +199,9 @@ async fn purge(ledger: &Ledger, now_ms: i64) -> DbResult<()> {
             let Some(output) = rewrite_output(file, now_ms + i as i64) else {
                 continue;
             };
-            let inputs = [file.clone()];
-            if kind == "events" {
-                merge_events(ledger, &output, &inputs).await?;
-            } else {
-                merge_beats(ledger, &output, &inputs).await?;
+            match of {
+                Kind::Events => merge_events(ledger, &output, input).await?,
+                Kind::Beats => merge_beats(ledger, &output, input).await?,
             }
         }
     }
@@ -242,13 +241,14 @@ impl Ord for Next {
 /// the same; the rows written, and what each account has in it.
 fn merge_rows(
     dir: &Path,
-    inputs: &[String],
+    inputs: &Lease,
     output: &Path,
     purged: &HashSet<String>,
 ) -> std::io::Result<(i64, Vec<files::Span>, i64, i64)> {
     let mut cursors: Vec<RowCursor> = inputs
+        .files()
         .iter()
-        .map(|f| RowCursor::open(&dir.join(f)))
+        .map(RowCursor::open)
         .collect::<Result<_, _>>()?;
     let mut heap = BinaryHeap::new();
     for (i, cursor) in cursors.iter_mut().enumerate() {
@@ -294,21 +294,31 @@ fn merge_rows(
     Ok((writer.finish()?, spans, dropped, deduped))
 }
 
-async fn merge_events(ledger: &Ledger, output: &Path, inputs: &[String]) -> DbResult<()> {
+/// The names of the files a lease holds.
+fn names(lease: &Lease) -> Vec<String> {
+    lease.files().iter().map(|f| f.name().to_string()).collect()
+}
+
+async fn merge_events(ledger: &Ledger, output: &Path, inputs: Lease) -> DbResult<()> {
+    if inputs.is_empty() {
+        return Ok(());
+    }
     let dir = ledger.events_dir();
     let purged = purged(ledger).await?;
-    let (counted, written, spans, dropped, deduped) = {
-        let (dir, inputs, output) = (dir.clone(), inputs.to_vec(), output.to_path_buf());
+    let (inputs, counted, written, spans, dropped, deduped) = {
+        let (dir, output) = (dir.clone(), output.to_path_buf());
         tokio::task::spawn_blocking(move || -> DbResult<_> {
             let counted: i64 = inputs
+                .files()
                 .iter()
-                .map(|f| files::row_count(&dir.join(f)))
+                .map(files::row_count)
                 .sum::<std::io::Result<i64>>()?;
             let (written, spans, dropped, deduped) = merge_rows(&dir, &inputs, &output, &purged)?;
-            Ok((counted, written, spans, dropped, deduped))
+            Ok((inputs, counted, written, spans, dropped, deduped))
         })
         .await??
     };
+    let names = names(&inputs);
     // Every input row is accounted for: kept, dropped (purged), or a duplicate
     // of one already taken (a re-merge).
     if written + dropped + deduped != counted {
@@ -326,11 +336,7 @@ async fn merge_events(ledger: &Ledger, output: &Path, inputs: &[String]) -> DbRe
         let _ = std::fs::remove_file(dir.join(output));
     }
     let output = output.to_string_lossy().into_owned();
-    let mut tx = ledger.write_pool.begin().await?;
-    sqlx::query("DELETE FROM event_files WHERE file IN (SELECT value FROM json_each(?))")
-        .bind(serde_json::to_string(inputs)?)
-        .execute(&mut *tx)
-        .await?;
+    let replaced = serde_json::to_string(&names)?;
     let rows: Vec<(&str, &str, i64, i64, i64)> = spans
         .iter()
         .map(|s| {
@@ -343,38 +349,53 @@ async fn merge_events(ledger: &Ledger, output: &Path, inputs: &[String]) -> DbRe
             )
         })
         .collect();
-    sqlx::query(
-        "INSERT OR IGNORE INTO event_files (file, user_id, min_seq, max_seq, events)
-         SELECT value ->> 0, value ->> 1, value ->> 2, value ->> 3, value ->> 4
-         FROM json_each(?) WHERE EXISTS (SELECT 1 FROM users WHERE id = value ->> 1)",
-    )
-    .bind(serde_json::to_string(&rows)?)
-    .execute(&mut *tx)
-    .await?;
-    sqlx::query(
-        "DELETE FROM purge_files WHERE kind = 'events'
-             AND file IN (SELECT value FROM json_each(?))",
-    )
-    .bind(serde_json::to_string(inputs)?)
-    .execute(&mut *tx)
-    .await?;
-    tx.commit().await?;
-    tracing::info!(file = %output, inputs = inputs.len(), rows = written, dropped, "events compacted");
-    delete_later(dir, inputs.to_vec());
+    let rows = serde_json::to_string(&rows)?;
+    let commit = async {
+        let mut tx = ledger.write_pool.begin().await?;
+        sqlx::query("DELETE FROM event_files WHERE file IN (SELECT value FROM json_each(?))")
+            .bind(&replaced)
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query(
+            "INSERT OR IGNORE INTO event_files (file, user_id, min_seq, max_seq, events)
+             SELECT value ->> 0, value ->> 1, value ->> 2, value ->> 3, value ->> 4
+             FROM json_each(?) WHERE EXISTS (SELECT 1 FROM users WHERE id = value ->> 1)",
+        )
+        .bind(&rows)
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query(
+            "DELETE FROM purge_files WHERE kind = 'events'
+                 AND file IN (SELECT value FROM json_each(?))",
+        )
+        .bind(&replaced)
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(())
+    };
+    ledger.leases.replace(Kind::Events, commit, &names).await?;
+    tracing::info!(file = %output, inputs = names.len(), rows = written, dropped, "events compacted");
+    // Ours let go last: the inputs are deleted (on the blocking pool) now,
+    // unless a read still holds them.
+    drop(inputs);
     Ok(())
 }
 
-async fn merge_beats(ledger: &Ledger, output: &Path, inputs: &[String]) -> DbResult<()> {
+async fn merge_beats(ledger: &Ledger, output: &Path, inputs: Lease) -> DbResult<()> {
+    if inputs.is_empty() {
+        return Ok(());
+    }
     let dir = ledger.beats_dir();
     let purged = purged(ledger).await?;
-    let written = {
-        let (dir, inputs, output) = (dir.clone(), inputs.to_vec(), output.to_path_buf());
-        tokio::task::spawn_blocking(move || -> DbResult<usize> {
+    let (inputs, written) = {
+        let (dir, output) = (dir.clone(), output.to_path_buf());
+        tokio::task::spawn_blocking(move || -> DbResult<_> {
             // A day's heart rate is one row a workout: small enough to sort
             // whole.
             let mut beats: Vec<Beats> = Vec::new();
-            for input in &inputs {
-                beats.extend(files::read_all_beats(&dir.join(input), None)?);
+            for input in inputs.files() {
+                beats.extend(files::read_all_beats(input, None)?);
             }
             // A deleted account's heart rate leaves the files here.
             beats.retain(|b| !purged.contains(&b.user_id));
@@ -387,40 +408,36 @@ async fn merge_beats(ledger: &Ledger, output: &Path, inputs: &[String]) -> DbRes
             } else {
                 files::write_beats(&dir.join(&output), &beats, LEVEL)?;
             }
-            Ok(written)
+            Ok((inputs, written))
         })
         .await??
     };
+    let names = names(&inputs);
+    let replaced = serde_json::to_string(&names)?;
     let output = output.to_string_lossy().into_owned();
-    let mut tx = ledger.write_pool.begin().await?;
-    sqlx::query(
-        "UPDATE heart_rate_files SET file = ? WHERE file IN (SELECT value FROM json_each(?))",
-    )
-    .bind(&output)
-    .bind(serde_json::to_string(inputs)?)
-    .execute(&mut *tx)
-    .await?;
-    sqlx::query(
-        "DELETE FROM purge_files WHERE kind = 'beats'
-             AND file IN (SELECT value FROM json_each(?))",
-    )
-    .bind(serde_json::to_string(inputs)?)
-    .execute(&mut *tx)
-    .await?;
-    tx.commit().await?;
-    tracing::info!(file = %output, inputs = inputs.len(), workouts = written, "heart rate compacted");
-    delete_later(dir, inputs.to_vec());
+    let commit = async {
+        let mut tx = ledger.write_pool.begin().await?;
+        sqlx::query(
+            "UPDATE heart_rate_files SET file = ? WHERE file IN (SELECT value FROM json_each(?))",
+        )
+        .bind(&output)
+        .bind(&replaced)
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query(
+            "DELETE FROM purge_files WHERE kind = 'beats'
+                 AND file IN (SELECT value FROM json_each(?))",
+        )
+        .bind(&replaced)
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+        Ok(())
+    };
+    ledger.leases.replace(Kind::Beats, commit, &names).await?;
+    tracing::info!(file = %output, inputs = names.len(), workouts = written, "heart rate compacted");
+    drop(inputs);
     Ok(())
-}
-
-/// Merged inputs go once anything reading them has had time to finish.
-fn delete_later(dir: PathBuf, inputs: Vec<String>) {
-    tokio::spawn(async move {
-        tokio::time::sleep(if cfg!(test) { Duration::ZERO } else { GRACE }).await;
-        for input in inputs {
-            let _ = std::fs::remove_file(dir.join(input));
-        }
-    });
 }
 
 #[cfg(test)]
