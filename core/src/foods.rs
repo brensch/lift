@@ -31,6 +31,8 @@ const FOODS: &[(&str, i32)] = &[
     ("octopus", 820),        // a whole one, about 1 kg
     ("gas_gallon", 31000),   // a US gallon of petrol: about 33.7 kWh
     ("egg", 78),             // a large one, boiled
+    ("tim_tam", 95),         // one biscuit
+    ("mint_slice", 70),      // one biscuit
 ];
 
 /// Every food a total can be counted in, the default first.

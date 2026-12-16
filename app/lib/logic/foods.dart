@@ -28,6 +28,8 @@ import 'weight_units.dart';
     'octopus' => (f.octopus, f.octopusEmoji),
     'gas_gallon' => (f.gasGallon, f.gasGallonEmoji),
     'egg' => (f.egg, f.eggEmoji),
+    'tim_tam' => (f.timTam, f.timTamEmoji),
+    'mint_slice' => (f.mintSlice, f.mintSliceEmoji),
     // Every food the core lists has a name (food_screen_test checks): this
     // is never shown.
     _ => (key, ''),
