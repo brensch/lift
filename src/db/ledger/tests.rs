@@ -816,3 +816,39 @@ async fn a_push_planning_more_sets_than_any_workout_holds_is_refused() {
     let refused = db.buffer_events("u", events, true).await.unwrap_err();
     assert!(refused.downcast_ref::<Refused>().is_some(), "{refused}");
 }
+
+/// What a session partner is sent of a workout under way: from its start,
+/// though the server started since part of it was written, and though it
+/// was written in pieces (an assistant's write to the account in the
+/// middle of it writes what is held at once).
+#[tokio::test]
+async fn a_workout_under_way_reaches_partners_from_its_start_after_a_restart() {
+    let dir = dir();
+    let db = open(&dir, holding()).await;
+    let mut phone = Phone::new();
+    let events = phone.workout(now_ms() - 600_000, 3, false);
+    let workout_id = events[0].id.clone();
+    let shared: Vec<Event> = events
+        .iter()
+        .filter(|e| e.workout_id() == Some(workout_id.as_str()) && shared_with_partners(&e.fact))
+        .cloned()
+        .collect();
+    let (start, rest) = events.split_at(2);
+    let (middle, last) = rest.split_at(rest.len() - 1);
+    db.buffer_events("u", start.to_vec(), true).await.unwrap();
+    db.flush().await.unwrap();
+    db.buffer_events("u", middle.to_vec(), true).await.unwrap();
+    db.flush().await.unwrap();
+    db.ledger.stop_writing();
+    drop(db);
+    let db = open(&dir, holding()).await;
+    db.buffer_events("u", last.to_vec(), true).await.unwrap();
+    let ids = |events: &[Event]| events.iter().map(|e| e.id.clone()).collect::<Vec<_>>();
+    let sent = db.workout_events("u", &workout_id).await.unwrap();
+    assert_eq!(ids(&sent), ids(&shared), "from its start, each once");
+    // Read from the files once, then shown from memory.
+    std::fs::rename(dir.join("events"), dir.join("events-away")).unwrap();
+    std::fs::create_dir_all(dir.join("events")).unwrap();
+    let again = db.workout_events("u", &workout_id).await.unwrap();
+    assert_eq!(ids(&again), ids(&shared));
+}
