@@ -128,7 +128,7 @@ void main() {
       expect(inRow, findsOneWidget, reason: key);
     }
     expect(
-      find.descendant(of: row('whole_chicken'), matching: find.text('🍗')),
+      find.descendant(of: row('whole_chicken'), matching: find.text('🐔')),
       findsOneWidget,
     );
     // Burgers, in use, marked; nothing to save yet.

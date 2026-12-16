@@ -773,9 +773,9 @@ foods:
   meat_pie_emoji: "🥧"
   rice: Rice
   rice_emoji: "🍚"
-  whole_chicken: Whole chicken
-  whole_chicken_emoji: "🍗"
-  whole_hamster: Whole hamster
+  whole_chicken: Chicken
+  whole_chicken_emoji: "🐔"
+  whole_hamster: Hamster
   whole_hamster_emoji: "🐹"
   regular_potato: Regular potato
   regular_potato_emoji: "🥔"
@@ -787,7 +787,7 @@ foods:
   beer_emoji: "🍺"
   diet_coke: Diet Coke
   diet_coke_emoji: "🥤"
-  magic: Magic (coffee)
+  magic: Soy magic
   magic_emoji: "☕"
   oat_latte: Oat milk latte
   oat_latte_emoji: "🥛"
