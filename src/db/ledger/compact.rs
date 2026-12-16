@@ -152,13 +152,18 @@ pub async fn compact(ledger: &Ledger, now_ms: i64) -> DbResult<()> {
     // merged already.
     let listing = ledger.leases.list(Kind::Events).await?;
     for (output, inputs) in plan(&listing, now_ms) {
-        let inputs = ledger.leases.lease_current(Kind::Events, &inputs).await;
-        merge_events(ledger, &output, inputs).await?;
+        let inputs = ledger.leases.lease_current(Kind::Events, &inputs).await?;
+        // Planned as more than one: a merge still only if it is.
+        if inputs.files().len() > 1 {
+            merge_events(ledger, &output, inputs).await?;
+        }
     }
     let listing = ledger.leases.list(Kind::Beats).await?;
     for (output, inputs) in plan(&listing, now_ms) {
-        let inputs = ledger.leases.lease_current(Kind::Beats, &inputs).await;
-        merge_beats(ledger, &output, inputs).await?;
+        let inputs = ledger.leases.lease_current(Kind::Beats, &inputs).await?;
+        if inputs.files().len() > 1 {
+            merge_beats(ledger, &output, inputs).await?;
+        }
     }
     purge(ledger, now_ms).await?;
     Ok(())
@@ -181,7 +186,7 @@ async fn purge(ledger: &Ledger, now_ms: i64) -> DbResult<()> {
             let input = ledger
                 .leases
                 .lease_current(of, std::slice::from_ref(file))
-                .await;
+                .await?;
             if input.is_empty() {
                 // Already merged away: the rows are gone with the file.
                 sqlx::query("DELETE FROM purge_files WHERE file = ? AND kind = ?")
@@ -371,7 +376,8 @@ async fn merge_events(ledger: &Ledger, output: &Path, inputs: Lease) -> DbResult
     };
     ledger.leases.replace(Kind::Events, commit, &names).await?;
     tracing::info!(file = %output, inputs = names.len(), rows = written, dropped, "events compacted");
-    // Ours dropped last: the inputs go now, unless a read still holds them.
+    // Ours let go last: the inputs are deleted (on the blocking pool) now,
+    // unless a read still holds them.
     drop(inputs);
     Ok(())
 }

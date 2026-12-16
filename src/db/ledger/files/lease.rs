@@ -20,7 +20,8 @@
 //!   only while its lease lives.
 //!
 //! The lock is held for an index query or a few map updates, never for a
-//! file's read. After a crash nothing is held: the files replaced but not
+//! file's read or deletion: a file is deleted on the blocking pool, and
+//! stays retired (unlisted, never leased) until it is gone. After a crash nothing is held: the files replaced but not
 //! yet deleted are named by no index, and are set aside at start
 //! (`Ledger::reconcile`).
 
@@ -56,7 +57,17 @@ pub struct Leases {
     /// files a swap replaced takes it alone.
     swap: tokio::sync::RwLock<()>,
     held: Arc<Mutex<Held>>,
+    /// A test's pause in the next lease, between its query and its hold.
+    #[cfg(test)]
+    pause: Mutex<Option<Pause>>,
 }
+
+/// Where a paused lease says it stopped, and what it waits on.
+#[cfg(test)]
+type Pause = (
+    tokio::sync::oneshot::Sender<()>,
+    tokio::sync::oneshot::Receiver<()>,
+);
 
 #[derive(Default)]
 struct Held {
@@ -101,32 +112,81 @@ fn lock(held: &Mutex<Held>) -> MutexGuard<'_, Held> {
     held.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Delete a file nothing holds or names any more. Done under `Held`'s
-/// lock, so compaction's listing never takes it for one still to merge.
-fn delete(path: &Path) {
-    if let Err(error) = std::fs::remove_file(path) {
-        if error.kind() != std::io::ErrorKind::NotFound {
-            tracing::warn!(path = %path.display(), %error, "deleting a replaced file");
+/// A file as `Held` counts it.
+type Key = (Kind, String);
+
+/// Let go of `files`: those whose last lease this was and that were
+/// replaced, to delete (`delete`). They stay retired until deleted.
+fn release(held: &Mutex<Held>, kind: Kind, files: &[Leased]) -> Vec<(Key, PathBuf)> {
+    let mut held = lock(held);
+    let mut gone = Vec::new();
+    for file in files {
+        let key = (kind, file.name.clone());
+        let Some(count) = held.count.get_mut(&key) else {
+            continue;
+        };
+        *count -= 1;
+        if *count == 0 {
+            held.count.remove(&key);
+            if held.retired.contains(&key) {
+                gone.push((key, file.path.clone()));
+            }
         }
+    }
+    gone
+}
+
+/// Delete replaced files nothing holds, then forget them. Each stays
+/// retired until it is gone, so neither compaction's listing
+/// (`Leases::list`) nor `Leases::lease_current` takes one meanwhile, and
+/// the index no longer names it. Blocking: off the async threads.
+fn delete(held: &Mutex<Held>, gone: Vec<(Key, PathBuf)>) {
+    for (_, path) in &gone {
+        if let Err(error) = std::fs::remove_file(path) {
+            if error.kind() != std::io::ErrorKind::NotFound {
+                tracing::warn!(path = %path.display(), %error, "deleting a replaced file");
+            }
+        }
+    }
+    let mut held = lock(held);
+    for (key, _) in gone {
+        held.retired.remove(&key);
+    }
+}
+
+/// `delete`, on the blocking pool when there is a runtime.
+fn delete_soon(held: &Arc<Mutex<Held>>, gone: Vec<(Key, PathBuf)>) {
+    if gone.is_empty() {
+        return;
+    }
+    let held = held.clone();
+    match tokio::runtime::Handle::try_current() {
+        Ok(runtime) => {
+            runtime.spawn_blocking(move || delete(&held, gone));
+        }
+        Err(_) => delete(&held, gone),
     }
 }
 
 impl Drop for Lease {
     fn drop(&mut self) {
-        let mut held = lock(&self.held);
-        for file in &self.files {
-            let key = (self.kind, file.name.clone());
-            let Some(count) = held.count.get_mut(&key) else {
-                continue;
-            };
-            *count -= 1;
-            if *count == 0 {
-                held.count.remove(&key);
-                if held.retired.remove(&key) {
-                    delete(&file.path);
-                }
-            }
-        }
+        let gone = release(&self.held, self.kind, &self.files);
+        delete_soon(&self.held, gone);
+    }
+}
+
+impl Lease {
+    /// Only the files `keep` says, in order; the rest let go.
+    fn keep(mut self, keep: &[bool]) -> Self {
+        let (kept, dropped): (Vec<_>, Vec<_>) = std::mem::take(&mut self.files)
+            .into_iter()
+            .zip(keep)
+            .partition(|(_, keep)| **keep);
+        let dropped: Vec<Leased> = dropped.into_iter().map(|(f, _)| f).collect();
+        let gone = release(&self.held, self.kind, &dropped);
+        delete_soon(&self.held, gone);
+        self.files = kept.into_iter().map(|(f, _)| f).collect();
+        self
     }
 }
 
@@ -137,6 +197,8 @@ impl Leases {
             root: root.to_path_buf(),
             swap: tokio::sync::RwLock::new(()),
             held: Arc::default(),
+            #[cfg(test)]
+            pause: Mutex::default(),
         }
     }
 
@@ -157,28 +219,38 @@ impl Leases {
     ) -> DbResult<(Lease, T)> {
         let _swap = self.swap.read().await;
         let found = query.await?;
+        #[cfg(test)]
+        self.paused().await;
         let named = names(&found);
         Ok((self.hold(kind, named), found))
     }
 
     /// Of `names` (from the folder's listing), those there and not
     /// replaced, held: compaction's inputs.
-    pub async fn lease_current(&self, kind: Kind, names: &[String]) -> Lease {
-        let _swap = self.swap.read().await;
-        let current: Vec<String> = {
-            let held = lock(&self.held);
-            names
-                .iter()
-                .filter(|n| !held.retired.contains(&(kind, (*n).clone())))
-                .filter(|n| self.dir(kind).join(n).exists())
-                .cloned()
-                .collect()
+    pub async fn lease_current(&self, kind: Kind, names: &[String]) -> DbResult<Lease> {
+        let lease = {
+            let _swap = self.swap.read().await;
+            let current: Vec<String> = {
+                let held = lock(&self.held);
+                names
+                    .iter()
+                    .filter(|n| !held.retired.contains(&(kind, (*n).clone())))
+                    .cloned()
+                    .collect()
+            };
+            self.hold(kind, current)
         };
-        self.hold(kind, current)
+        // Held, so none goes now; one deleted since it was listed is let go.
+        let (lease, there) = tokio::task::spawn_blocking(move || {
+            let there: Vec<bool> = lease.files.iter().map(|f| f.path.exists()).collect();
+            (lease, there)
+        })
+        .await?;
+        Ok(lease.keep(&there))
     }
 
     /// Every file in the folder, as `files::list` has them, but those
-    /// replaced and waiting for their readers.
+    /// replaced and waiting for their readers (or being deleted).
     pub async fn list(&self, kind: Kind) -> DbResult<Vec<String>> {
         let dir = self.dir(kind);
         let listed = tokio::task::spawn_blocking(move || super::list(&dir)).await??;
@@ -199,15 +271,22 @@ impl Leases {
         replaced: &[String],
     ) -> DbResult<()> {
         commit.await?;
-        let _swap = self.swap.write().await;
-        let mut held = lock(&self.held);
-        for name in replaced {
-            let key = (kind, name.clone());
-            if held.count.contains_key(&key) {
-                held.retired.insert(key);
-            } else {
-                delete(&self.dir(kind).join(name));
+        let gone = {
+            let _swap = self.swap.write().await;
+            let mut held = lock(&self.held);
+            let mut gone = Vec::new();
+            for name in replaced {
+                let key = (kind, name.clone());
+                held.retired.insert(key.clone());
+                if !held.count.contains_key(&key) {
+                    gone.push((key, self.dir(kind).join(name)));
+                }
             }
+            gone
+        };
+        if !gone.is_empty() {
+            let held = self.held.clone();
+            tokio::task::spawn_blocking(move || delete(&held, gone)).await?;
         }
         Ok(())
     }
@@ -237,12 +316,50 @@ impl Leases {
     #[cfg(test)]
     pub async fn every(&self, kind: Kind) -> Lease {
         let names = self.list(kind).await.unwrap();
-        self.lease_current(kind, &names).await
+        self.lease_current(kind, &names).await.unwrap()
     }
 
-    /// Files replaced and still held: their deletion waits.
+    /// Files replaced and not yet deleted: held, or being deleted.
     #[cfg(test)]
     pub fn waiting(&self) -> usize {
         lock(&self.held).retired.len()
+    }
+
+    /// Until every replaced file nothing holds is deleted, within a few
+    /// seconds: deleting is on the blocking pool.
+    #[cfg(test)]
+    pub async fn settled(&self, still_held: usize) {
+        for _ in 0..500 {
+            if self.waiting() <= still_held {
+                return;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+        panic!("{} replaced files still waiting", self.waiting());
+    }
+
+    /// The next `lease` stops between its index query and holding what
+    /// it named: says so on the first, and goes on when the second is
+    /// sent (or dropped).
+    #[cfg(test)]
+    pub fn pause_next_lease(
+        &self,
+    ) -> (
+        tokio::sync::oneshot::Receiver<()>,
+        tokio::sync::oneshot::Sender<()>,
+    ) {
+        let (reached, at) = tokio::sync::oneshot::channel();
+        let (go, resume) = tokio::sync::oneshot::channel();
+        *self.pause.lock().unwrap_or_else(|e| e.into_inner()) = Some((reached, resume));
+        (at, go)
+    }
+
+    #[cfg(test)]
+    async fn paused(&self) {
+        let pause = self.pause.lock().unwrap_or_else(|e| e.into_inner()).take();
+        if let Some((reached, resume)) = pause {
+            let _ = reached.send(());
+            let _ = resume.await;
+        }
     }
 }

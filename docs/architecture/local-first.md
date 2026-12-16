@@ -321,6 +321,11 @@ The ledger (`src/db/ledger/`) keeps the accounts:
   once no lease holds it. A file is read only through its lease, so no
   read can open a file compaction is deleting. After a crash nothing is
   held, and the files the index no longer names are set aside at start.
+  DuckDB reading `events/**/*.parquet` straight off the disk is outside
+  the leases: it may see an input compaction replaced beside the merged
+  file that holds its events again (until the input is deleted), and the
+  files set aside under `orphaned/`. Ask the index (`event_files`) which
+  files to read, or skip `orphaned/` and dedupe on `(user_id, seq)`.
 - A pushed event is checked first (`Event::plans_are_sane`): a
   `ProgramSet` must hold a program with no errors, since every device
   folds it.

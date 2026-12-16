@@ -977,7 +977,7 @@ async fn reads_while_compacting_see_each_event_once() {
         reader.await.unwrap();
     }
     // Every replaced file is gone once the reads are done.
-    assert_eq!(db.ledger.leases.waiting(), 0);
+    db.ledger.leases.settled(0).await;
     let indexed: HashSet<String> = sqlx::query_scalar("SELECT DISTINCT file FROM event_files")
         .fetch_all(&db.read_pool)
         .await
@@ -1065,11 +1065,12 @@ async fn a_replaced_file_waits_for_the_read_that_holds_it() {
             .collect(),
     );
     drop(events);
+    db.ledger.leases.settled(2).await;
     assert!(event_paths.iter().all(|p| !p.exists()), "gone once let go");
     assert!(beat_paths.iter().all(|p| p.exists()), "still held");
     drop(beats);
+    db.ledger.leases.settled(0).await;
     assert!(beat_paths.iter().all(|p| !p.exists()));
-    assert_eq!(db.ledger.leases.waiting(), 0);
     assert_eq!(
         ids_of(&db.events_after("u", 0, i64::MAX).await.unwrap()),
         ids_of(&all)
@@ -1124,4 +1125,40 @@ async fn files_replaced_but_held_at_a_crash_are_set_aside_at_start() {
         ids_of(&db.events_after("u", 0, i64::MAX).await.unwrap()),
         ids_of(&all)
     );
+}
+
+/// A read stopped between its index query and holding what it named
+/// (the names are of files a merge is replacing): the merge's swap waits
+/// for it, so the read holds its files before they are retired, and reads
+/// each event once.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_read_between_its_query_and_its_hold_keeps_its_files() {
+    let dir = dir();
+    let db = open(&dir, holding()).await;
+    let mut phone = Phone::new();
+    let base = now_ms() - 10 * 3_600_000;
+    let mut all = Vec::new();
+    for n in 0..3 {
+        one_written(&db, &mut phone, base + n * 1_000_000, &mut all).await;
+    }
+    let (reached, go) = db.ledger.leases.pause_next_lease();
+    let reading = {
+        let db = db.clone();
+        tokio::spawn(async move { db.events_after("u", 0, i64::MAX).await })
+    };
+    reached.await.unwrap();
+    // The read named the batch files; the merge commits, then its swap
+    // waits for the read to hold them.
+    let compacting = {
+        let db = db.clone();
+        tokio::spawn(async move { compact::compact(&db.ledger, now_ms() + 2 * 3_600_000).await })
+    };
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert!(!compacting.is_finished(), "the swap waits for the read");
+    go.send(()).unwrap();
+    let read = reading.await.unwrap().unwrap();
+    assert_eq!(ids_of(&read), ids_of(&all));
+    compacting.await.unwrap().unwrap();
+    db.ledger.leases.settled(0).await;
+    assert_eq!(files::list(&db.ledger.events_dir()).unwrap().len(), 1);
 }

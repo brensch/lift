@@ -1427,7 +1427,8 @@ impl Ledger {
         let wanted = serde_json::to_string(workout_ids)?;
         let query = sqlx::query_as::<_, (String, String)>(
             "SELECT workout_id, file FROM heart_rate_files
-             WHERE user_id = ? AND workout_id IN (SELECT value FROM json_each(?))",
+             WHERE user_id = ? AND workout_id IN (SELECT value FROM json_each(?))
+             ORDER BY file, workout_id",
         )
         .bind(user_id)
         .bind(&wanted)

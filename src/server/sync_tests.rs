@@ -885,6 +885,8 @@ mod stream {
             assert_eq!(status.active_workout_id, workouts[n].0);
             assert!(seen.iter().any(|e| e.id == held[0].id));
         }
+        drop((links, channel, db));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// A heartbeat is answered with the head, so the phone knows the link
