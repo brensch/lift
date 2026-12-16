@@ -822,8 +822,6 @@ fn admit<'a>(pending: impl Iterator<Item = &'a str>, client: &str) -> Result<(),
     Ok(())
 }
 
-/// A passkey as stored: the webauthn-rs `Passkey` with the name the user
-/// gave it, if any, beside it under "cred_name".
 /// A passkey just made, as stored. One that isn't synced is noted: a
 /// security key is fine, but a phone's passkey should be synced now that
 /// every passkey is asked to be discoverable (V22 in db/migrate.rs).
@@ -838,6 +836,8 @@ fn new_passkey_json(passkey: &Passkey, name: Option<String>) -> Result<String, R
     Ok(json)
 }
 
+/// A passkey as stored: the webauthn-rs `Passkey` with the name the user
+/// gave it, if any, beside it under "cred_name".
 fn stored_passkey_json(passkey: &Passkey, name: Option<String>) -> Result<String, Refusal> {
     let mut value =
         serde_json::to_value(passkey).map_err(|e| internal("serialising a passkey", e))?;

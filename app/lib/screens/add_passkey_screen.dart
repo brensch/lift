@@ -3,8 +3,10 @@ import '../widgets/common/flat.dart';
 import 'package:go_router/go_router.dart';
 import 'package:passkeys/exceptions.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../gen/copy.dart';
+import '../logic/website.dart';
 import '../providers/auth_provider.dart' show AuthProvider, formatAuthError;
 import '../services/auth_service.dart';
 import '../theme/theme_spec.dart';
@@ -22,6 +24,9 @@ class _AddPasskeyScreenState extends State<AddPasskeyScreen> {
   // Step one re-proves the passkey; only then does step two (naming and adding
   // the new passkey) show. A held session alone can't enrol a new credential.
   bool _unlocked = false;
+  // The step-one check failed: someone asked for a new passkey because
+  // their old one may never be found is offered the website's instead.
+  bool _unlockFailed = false;
   String? _error;
 
   @override
@@ -40,9 +45,16 @@ class _AddPasskeyScreenState extends State<AddPasskeyScreen> {
       if (!mounted) return;
       setState(() => _unlocked = true);
     } on PasskeyAuthCancelledException {
+      // Android's answer when it finds no passkey at all, too.
+      if (mounted) setState(() => _unlockFailed = true);
       return;
     } catch (e) {
-      if (mounted) setState(() => _error = formatAuthError(e));
+      if (mounted) {
+        setState(() {
+          _error = formatAuthError(e);
+          _unlockFailed = true;
+        });
+      }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -123,6 +135,22 @@ class _AddPasskeyScreenState extends State<AddPasskeyScreen> {
                     fontSize: context.tokens.size.body,
                   ),
                 ),
+              ),
+            ],
+            if (_unlockFailed &&
+                !_unlocked &&
+                context.watch<AuthProvider>().needsNewPasskey) ...[
+              const SizedBox(height: 12),
+              Text(
+                copy.addPasskey.stuck,
+                style: TextStyle(color: colorScheme.onSurface),
+              ),
+              TextButton(
+                onPressed: () => launchUrl(
+                  websiteUri('/recover'),
+                  mode: LaunchMode.externalApplication,
+                ),
+                child: Text(copy.addPasskey.stuckButton),
               ),
             ],
             const SizedBox(height: 16),

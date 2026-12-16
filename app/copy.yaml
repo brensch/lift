@@ -1464,6 +1464,10 @@ add_passkey:
   name_required: Name is required.
   submit: Add passkey
   adding: Adding...
+  # For someone the banner sent here whose old passkey couldn't unlock this
+  # page either: the website makes them a new one. Placeholders.
+  stuck: Your old passkey couldn't do it either. Make a new one on the website instead.
+  stuck_button: Make a new passkey
   # Above the rest, for someone the new passkey banner sent here.
   mistakes: Your device is special and our passkey instructions were too vague, leading to it not saving your passkey properly to your account. That's fixed now, add a new passkey below and we can pretend this never happened.
 
