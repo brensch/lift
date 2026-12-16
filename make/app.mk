@@ -25,7 +25,7 @@ dev:
 	@bash -c '\
 		$(PICK_PHONE) \
 		trap "STOP=1" INT; \
-		cleanup() { kill $$(jobs -p) 2>/dev/null; $(STOP_DEV_BACKEND); }; \
+		cleanup() { kill $$(jobs -p) 2>/dev/null; $(STOP_DEV_BACKEND); $(ADB) -s "$$SERIAL" reverse --remove tcp:50051 >/dev/null 2>&1 || true; }; \
 		trap cleanup EXIT; \
 		$(MAKE) run-backend > "$(DEV_BACKEND_LOG)" 2>&1 & \
 		$(MAKE) run-frontend > "$(DEV_WEB_LOG)" 2>&1 & \
@@ -37,6 +37,9 @@ dev:
 			$(MAKE) run-android PHONE_SERIAL="$$SERIAL" || break; \
 		done; \
 	'
+# On the way out the phone's localhost:50051 is unmapped too: left mapped, the
+# debug app, still running, reaches whatever backend takes the port next (an
+# e2e one, whose data doesn't know its login) and signs itself out.
 # Killing make does not reach the cargo watch and server under it, nor vite.
 STOP_DEV_BACKEND = pkill -f "[c]argo-watch watch $(firstword $(BACKEND_WATCH))"; $(STOP_LOCAL_BACKENDS); \
 	pkill -f "[w]eb/node_modules/.bin/vite" || true
