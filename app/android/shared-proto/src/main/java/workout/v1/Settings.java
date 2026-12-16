@@ -1165,6 +1165,672 @@ public final class Settings {
     }
   }
 
+  public interface FoodUnitConfigOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.FoodUnitConfig)
+      com.google.protobuf.MessageLiteOrBuilder {
+
+    /**
+     * <code>string key = 1 [json_name = "key"];</code>
+     * @return The key.
+     */
+    java.lang.String getKey();
+    /**
+     * <code>string key = 1 [json_name = "key"];</code>
+     * @return The bytes for key.
+     */
+    com.google.protobuf.ByteString
+        getKeyBytes();
+  }
+  /**
+   * <pre>
+   * The food a lifetime's calories are counted in (the menu's burgers), by its
+   * key in the core's list (`schlift_core::foods`): a name, not a number, so
+   * the list can change. A key the core doesn't know reads as the default.
+   * </pre>
+   *
+   * Protobuf type {@code workout.v1.FoodUnitConfig}
+   */
+  public  static final class FoodUnitConfig extends
+      com.google.protobuf.GeneratedMessageLite<
+          FoodUnitConfig, FoodUnitConfig.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.FoodUnitConfig)
+      FoodUnitConfigOrBuilder {
+    private FoodUnitConfig() {
+      key_ = "";
+    }
+    public static final int KEY_FIELD_NUMBER = 1;
+    private java.lang.String key_;
+    /**
+     * <code>string key = 1 [json_name = "key"];</code>
+     * @return The key.
+     */
+    @java.lang.Override
+    public java.lang.String getKey() {
+      return key_;
+    }
+    /**
+     * <code>string key = 1 [json_name = "key"];</code>
+     * @return The bytes for key.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getKeyBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(key_);
+    }
+    /**
+     * <code>string key = 1 [json_name = "key"];</code>
+     * @param value The key to set.
+     */
+    private void setKey(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      key_ = value;
+    }
+    /**
+     * <code>string key = 1 [json_name = "key"];</code>
+     */
+    private void clearKey() {
+      
+      key_ = getDefaultInstance().getKey();
+    }
+    /**
+     * <code>string key = 1 [json_name = "key"];</code>
+     * @param value The bytes for key to set.
+     */
+    private void setKeyBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      key_ = value.toStringUtf8();
+      
+    }
+
+    public static workout.v1.Settings.FoodUnitConfig parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.Settings.FoodUnitConfig parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.Settings.FoodUnitConfig parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.Settings.FoodUnitConfig parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.Settings.FoodUnitConfig parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.Settings.FoodUnitConfig parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.Settings.FoodUnitConfig parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.Settings.FoodUnitConfig parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.Settings.FoodUnitConfig parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.Settings.FoodUnitConfig parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.Settings.FoodUnitConfig parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.Settings.FoodUnitConfig parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.Settings.FoodUnitConfig prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * <pre>
+     * The food a lifetime's calories are counted in (the menu's burgers), by its
+     * key in the core's list (`schlift_core::foods`): a name, not a number, so
+     * the list can change. A key the core doesn't know reads as the default.
+     * </pre>
+     *
+     * Protobuf type {@code workout.v1.FoodUnitConfig}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.Settings.FoodUnitConfig, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.FoodUnitConfig)
+        workout.v1.Settings.FoodUnitConfigOrBuilder {
+      // Construct using workout.v1.Settings.FoodUnitConfig.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      /**
+       * <code>string key = 1 [json_name = "key"];</code>
+       * @return The key.
+       */
+      @java.lang.Override
+      public java.lang.String getKey() {
+        return instance.getKey();
+      }
+      /**
+       * <code>string key = 1 [json_name = "key"];</code>
+       * @return The bytes for key.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getKeyBytes() {
+        return instance.getKeyBytes();
+      }
+      /**
+       * <code>string key = 1 [json_name = "key"];</code>
+       * @param value The key to set.
+       * @return This builder for chaining.
+       */
+      public Builder setKey(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setKey(value);
+        return this;
+      }
+      /**
+       * <code>string key = 1 [json_name = "key"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearKey() {
+        copyOnWrite();
+        instance.clearKey();
+        return this;
+      }
+      /**
+       * <code>string key = 1 [json_name = "key"];</code>
+       * @param value The bytes for key to set.
+       * @return This builder for chaining.
+       */
+      public Builder setKeyBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setKeyBytes(value);
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.FoodUnitConfig)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.Settings.FoodUnitConfig();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = new java.lang.Object[] {
+              "key_",
+            };
+            java.lang.String info =
+                "\u0000\u0001\u0000\u0000\u0001\u0001\u0001\u0000\u0000\u0000\u0001\u0208";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.Settings.FoodUnitConfig> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.Settings.FoodUnitConfig.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.Settings.FoodUnitConfig>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.FoodUnitConfig)
+    private static final workout.v1.Settings.FoodUnitConfig DEFAULT_INSTANCE;
+    static {
+      FoodUnitConfig defaultInstance = new FoodUnitConfig();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        FoodUnitConfig.class, defaultInstance);
+    }
+
+    public static workout.v1.Settings.FoodUnitConfig getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<FoodUnitConfig> PARSER;
+
+    public static com.google.protobuf.Parser<FoodUnitConfig> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
+  public interface FoodOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.Food)
+      com.google.protobuf.MessageLiteOrBuilder {
+
+    /**
+     * <code>string key = 1 [json_name = "key"];</code>
+     * @return The key.
+     */
+    java.lang.String getKey();
+    /**
+     * <code>string key = 1 [json_name = "key"];</code>
+     * @return The bytes for key.
+     */
+    com.google.protobuf.ByteString
+        getKeyBytes();
+
+    /**
+     * <code>int32 kcal = 2 [json_name = "kcal"];</code>
+     * @return The kcal.
+     */
+    int getKcal();
+  }
+  /**
+   * <pre>
+   * A food a total can be counted in: its key and the kcal in one.
+   * </pre>
+   *
+   * Protobuf type {@code workout.v1.Food}
+   */
+  public  static final class Food extends
+      com.google.protobuf.GeneratedMessageLite<
+          Food, Food.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.Food)
+      FoodOrBuilder {
+    private Food() {
+      key_ = "";
+    }
+    public static final int KEY_FIELD_NUMBER = 1;
+    private java.lang.String key_;
+    /**
+     * <code>string key = 1 [json_name = "key"];</code>
+     * @return The key.
+     */
+    @java.lang.Override
+    public java.lang.String getKey() {
+      return key_;
+    }
+    /**
+     * <code>string key = 1 [json_name = "key"];</code>
+     * @return The bytes for key.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getKeyBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(key_);
+    }
+    /**
+     * <code>string key = 1 [json_name = "key"];</code>
+     * @param value The key to set.
+     */
+    private void setKey(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      key_ = value;
+    }
+    /**
+     * <code>string key = 1 [json_name = "key"];</code>
+     */
+    private void clearKey() {
+      
+      key_ = getDefaultInstance().getKey();
+    }
+    /**
+     * <code>string key = 1 [json_name = "key"];</code>
+     * @param value The bytes for key to set.
+     */
+    private void setKeyBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      key_ = value.toStringUtf8();
+      
+    }
+
+    public static final int KCAL_FIELD_NUMBER = 2;
+    private int kcal_;
+    /**
+     * <code>int32 kcal = 2 [json_name = "kcal"];</code>
+     * @return The kcal.
+     */
+    @java.lang.Override
+    public int getKcal() {
+      return kcal_;
+    }
+    /**
+     * <code>int32 kcal = 2 [json_name = "kcal"];</code>
+     * @param value The kcal to set.
+     */
+    private void setKcal(int value) {
+      
+      kcal_ = value;
+    }
+    /**
+     * <code>int32 kcal = 2 [json_name = "kcal"];</code>
+     */
+    private void clearKcal() {
+      
+      kcal_ = 0;
+    }
+
+    public static workout.v1.Settings.Food parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.Settings.Food parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.Settings.Food parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.Settings.Food parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.Settings.Food parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.Settings.Food parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.Settings.Food parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.Settings.Food parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.Settings.Food parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.Settings.Food parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.Settings.Food parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.Settings.Food parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.Settings.Food prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * <pre>
+     * A food a total can be counted in: its key and the kcal in one.
+     * </pre>
+     *
+     * Protobuf type {@code workout.v1.Food}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.Settings.Food, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.Food)
+        workout.v1.Settings.FoodOrBuilder {
+      // Construct using workout.v1.Settings.Food.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      /**
+       * <code>string key = 1 [json_name = "key"];</code>
+       * @return The key.
+       */
+      @java.lang.Override
+      public java.lang.String getKey() {
+        return instance.getKey();
+      }
+      /**
+       * <code>string key = 1 [json_name = "key"];</code>
+       * @return The bytes for key.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getKeyBytes() {
+        return instance.getKeyBytes();
+      }
+      /**
+       * <code>string key = 1 [json_name = "key"];</code>
+       * @param value The key to set.
+       * @return This builder for chaining.
+       */
+      public Builder setKey(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setKey(value);
+        return this;
+      }
+      /**
+       * <code>string key = 1 [json_name = "key"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearKey() {
+        copyOnWrite();
+        instance.clearKey();
+        return this;
+      }
+      /**
+       * <code>string key = 1 [json_name = "key"];</code>
+       * @param value The bytes for key to set.
+       * @return This builder for chaining.
+       */
+      public Builder setKeyBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setKeyBytes(value);
+        return this;
+      }
+
+      /**
+       * <code>int32 kcal = 2 [json_name = "kcal"];</code>
+       * @return The kcal.
+       */
+      @java.lang.Override
+      public int getKcal() {
+        return instance.getKcal();
+      }
+      /**
+       * <code>int32 kcal = 2 [json_name = "kcal"];</code>
+       * @param value The kcal to set.
+       * @return This builder for chaining.
+       */
+      public Builder setKcal(int value) {
+        copyOnWrite();
+        instance.setKcal(value);
+        return this;
+      }
+      /**
+       * <code>int32 kcal = 2 [json_name = "kcal"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearKcal() {
+        copyOnWrite();
+        instance.clearKcal();
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.Food)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.Settings.Food();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = new java.lang.Object[] {
+              "key_",
+              "kcal_",
+            };
+            java.lang.String info =
+                "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0000\u0000\u0001\u0208\u0002\u0004" +
+                "";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.Settings.Food> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.Settings.Food.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.Settings.Food>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.Food)
+    private static final workout.v1.Settings.Food DEFAULT_INSTANCE;
+    static {
+      Food defaultInstance = new Food();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        Food.class, defaultInstance);
+    }
+
+    public static workout.v1.Settings.Food getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<Food> PARSER;
+
+    public static com.google.protobuf.Parser<Food> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
   public interface UserSettingOrBuilder extends
       // @@protoc_insertion_point(interface_extends:workout.v1.UserSetting)
       com.google.protobuf.MessageLiteOrBuilder {
@@ -1191,6 +1857,27 @@ public final class Settings {
      */
     workout.v1.Settings.WeightUnitConfig getWeightUnit();
 
+    /**
+     * <pre>
+     * Written only once every app the server serves reads it: an app
+     * without it can't read the event (the server's `FOOD_UNITS`).
+     * </pre>
+     *
+     * <code>.workout.v1.FoodUnitConfig food_unit = 13 [json_name = "foodUnit"];</code>
+     * @return Whether the foodUnit field is set.
+     */
+    boolean hasFoodUnit();
+    /**
+     * <pre>
+     * Written only once every app the server serves reads it: an app
+     * without it can't read the event (the server's `FOOD_UNITS`).
+     * </pre>
+     *
+     * <code>.workout.v1.FoodUnitConfig food_unit = 13 [json_name = "foodUnit"];</code>
+     * @return The foodUnit.
+     */
+    workout.v1.Settings.FoodUnitConfig getFoodUnit();
+
     public workout.v1.Settings.UserSetting.SettingCase getSettingCase();
   }
   /**
@@ -1208,6 +1895,7 @@ public final class Settings {
     public enum SettingCase {
       PLATE_COLORS(10),
       WEIGHT_UNIT(12),
+      FOOD_UNIT(13),
       SETTING_NOT_SET(0);
       private final int value;
       private SettingCase(int value) {
@@ -1225,6 +1913,7 @@ public final class Settings {
         switch (value) {
           case 10: return PLATE_COLORS;
           case 12: return WEIGHT_UNIT;
+          case 13: return FOOD_UNIT;
           case 0: return SETTING_NOT_SET;
           default: return null;
         }
@@ -1341,6 +2030,81 @@ public final class Settings {
      */
     private void clearWeightUnit() {
       if (settingCase_ == 12) {
+        settingCase_ = 0;
+        setting_ = null;
+      }
+    }
+
+    public static final int FOOD_UNIT_FIELD_NUMBER = 13;
+    /**
+     * <pre>
+     * Written only once every app the server serves reads it: an app
+     * without it can't read the event (the server's `FOOD_UNITS`).
+     * </pre>
+     *
+     * <code>.workout.v1.FoodUnitConfig food_unit = 13 [json_name = "foodUnit"];</code>
+     */
+    @java.lang.Override
+    public boolean hasFoodUnit() {
+      return settingCase_ == 13;
+    }
+    /**
+     * <pre>
+     * Written only once every app the server serves reads it: an app
+     * without it can't read the event (the server's `FOOD_UNITS`).
+     * </pre>
+     *
+     * <code>.workout.v1.FoodUnitConfig food_unit = 13 [json_name = "foodUnit"];</code>
+     */
+    @java.lang.Override
+    public workout.v1.Settings.FoodUnitConfig getFoodUnit() {
+      if (settingCase_ == 13) {
+         return (workout.v1.Settings.FoodUnitConfig) setting_;
+      }
+      return workout.v1.Settings.FoodUnitConfig.getDefaultInstance();
+    }
+    /**
+     * <pre>
+     * Written only once every app the server serves reads it: an app
+     * without it can't read the event (the server's `FOOD_UNITS`).
+     * </pre>
+     *
+     * <code>.workout.v1.FoodUnitConfig food_unit = 13 [json_name = "foodUnit"];</code>
+     */
+    private void setFoodUnit(workout.v1.Settings.FoodUnitConfig value) {
+      value.getClass();
+  setting_ = value;
+      settingCase_ = 13;
+    }
+    /**
+     * <pre>
+     * Written only once every app the server serves reads it: an app
+     * without it can't read the event (the server's `FOOD_UNITS`).
+     * </pre>
+     *
+     * <code>.workout.v1.FoodUnitConfig food_unit = 13 [json_name = "foodUnit"];</code>
+     */
+    private void mergeFoodUnit(workout.v1.Settings.FoodUnitConfig value) {
+      value.getClass();
+  if (settingCase_ == 13 &&
+          setting_ != workout.v1.Settings.FoodUnitConfig.getDefaultInstance()) {
+        setting_ = workout.v1.Settings.FoodUnitConfig.newBuilder((workout.v1.Settings.FoodUnitConfig) setting_)
+            .mergeFrom(value).buildPartial();
+      } else {
+        setting_ = value;
+      }
+      settingCase_ = 13;
+    }
+    /**
+     * <pre>
+     * Written only once every app the server serves reads it: an app
+     * without it can't read the event (the server's `FOOD_UNITS`).
+     * </pre>
+     *
+     * <code>.workout.v1.FoodUnitConfig food_unit = 13 [json_name = "foodUnit"];</code>
+     */
+    private void clearFoodUnit() {
+      if (settingCase_ == 13) {
         settingCase_ = 0;
         setting_ = null;
       }
@@ -1549,6 +2313,84 @@ public final class Settings {
         return this;
       }
 
+      /**
+       * <pre>
+       * Written only once every app the server serves reads it: an app
+       * without it can't read the event (the server's `FOOD_UNITS`).
+       * </pre>
+       *
+       * <code>.workout.v1.FoodUnitConfig food_unit = 13 [json_name = "foodUnit"];</code>
+       */
+      @java.lang.Override
+      public boolean hasFoodUnit() {
+        return instance.hasFoodUnit();
+      }
+      /**
+       * <pre>
+       * Written only once every app the server serves reads it: an app
+       * without it can't read the event (the server's `FOOD_UNITS`).
+       * </pre>
+       *
+       * <code>.workout.v1.FoodUnitConfig food_unit = 13 [json_name = "foodUnit"];</code>
+       */
+      @java.lang.Override
+      public workout.v1.Settings.FoodUnitConfig getFoodUnit() {
+        return instance.getFoodUnit();
+      }
+      /**
+       * <pre>
+       * Written only once every app the server serves reads it: an app
+       * without it can't read the event (the server's `FOOD_UNITS`).
+       * </pre>
+       *
+       * <code>.workout.v1.FoodUnitConfig food_unit = 13 [json_name = "foodUnit"];</code>
+       */
+      public Builder setFoodUnit(workout.v1.Settings.FoodUnitConfig value) {
+        copyOnWrite();
+        instance.setFoodUnit(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * Written only once every app the server serves reads it: an app
+       * without it can't read the event (the server's `FOOD_UNITS`).
+       * </pre>
+       *
+       * <code>.workout.v1.FoodUnitConfig food_unit = 13 [json_name = "foodUnit"];</code>
+       */
+      public Builder setFoodUnit(
+          workout.v1.Settings.FoodUnitConfig.Builder builderForValue) {
+        copyOnWrite();
+        instance.setFoodUnit(builderForValue.build());
+        return this;
+      }
+      /**
+       * <pre>
+       * Written only once every app the server serves reads it: an app
+       * without it can't read the event (the server's `FOOD_UNITS`).
+       * </pre>
+       *
+       * <code>.workout.v1.FoodUnitConfig food_unit = 13 [json_name = "foodUnit"];</code>
+       */
+      public Builder mergeFoodUnit(workout.v1.Settings.FoodUnitConfig value) {
+        copyOnWrite();
+        instance.mergeFoodUnit(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * Written only once every app the server serves reads it: an app
+       * without it can't read the event (the server's `FOOD_UNITS`).
+       * </pre>
+       *
+       * <code>.workout.v1.FoodUnitConfig food_unit = 13 [json_name = "foodUnit"];</code>
+       */
+      public Builder clearFoodUnit() {
+        copyOnWrite();
+        instance.clearFoodUnit();
+        return this;
+      }
+
       // @@protoc_insertion_point(builder_scope:workout.v1.UserSetting)
     }
     @java.lang.Override
@@ -1569,9 +2411,10 @@ public final class Settings {
               "settingCase_",
               workout.v1.Settings.PlateColorsConfig.class,
               workout.v1.Settings.WeightUnitConfig.class,
+              workout.v1.Settings.FoodUnitConfig.class,
             };
             java.lang.String info =
-                "\u0000\u0002\u0001\u0000\n\f\u0002\u0000\u0000\u0000\n<\u0000\f<\u0000";
+                "\u0000\u0003\u0001\u0000\n\r\u0003\u0000\u0000\u0000\n<\u0000\f<\u0000\r<\u0000";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through
@@ -2664,6 +3507,693 @@ public final class Settings {
     private static volatile com.google.protobuf.Parser<GetSettingsResponse> PARSER;
 
     public static com.google.protobuf.Parser<GetSettingsResponse> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
+  public interface ListFoodsRequestOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.ListFoodsRequest)
+      com.google.protobuf.MessageLiteOrBuilder {
+  }
+  /**
+   * <pre>
+   * The foods a total can be counted in (the core's `ListFoods`).
+   * </pre>
+   *
+   * Protobuf type {@code workout.v1.ListFoodsRequest}
+   */
+  public  static final class ListFoodsRequest extends
+      com.google.protobuf.GeneratedMessageLite<
+          ListFoodsRequest, ListFoodsRequest.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.ListFoodsRequest)
+      ListFoodsRequestOrBuilder {
+    private ListFoodsRequest() {
+    }
+    public static workout.v1.Settings.ListFoodsRequest parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.Settings.ListFoodsRequest parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.Settings.ListFoodsRequest parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.Settings.ListFoodsRequest parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.Settings.ListFoodsRequest parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.Settings.ListFoodsRequest parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.Settings.ListFoodsRequest parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.Settings.ListFoodsRequest parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.Settings.ListFoodsRequest parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.Settings.ListFoodsRequest parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.Settings.ListFoodsRequest parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.Settings.ListFoodsRequest parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.Settings.ListFoodsRequest prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * <pre>
+     * The foods a total can be counted in (the core's `ListFoods`).
+     * </pre>
+     *
+     * Protobuf type {@code workout.v1.ListFoodsRequest}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.Settings.ListFoodsRequest, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.ListFoodsRequest)
+        workout.v1.Settings.ListFoodsRequestOrBuilder {
+      // Construct using workout.v1.Settings.ListFoodsRequest.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.ListFoodsRequest)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.Settings.ListFoodsRequest();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = null;java.lang.String info =
+                "\u0000\u0000";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.Settings.ListFoodsRequest> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.Settings.ListFoodsRequest.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.Settings.ListFoodsRequest>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.ListFoodsRequest)
+    private static final workout.v1.Settings.ListFoodsRequest DEFAULT_INSTANCE;
+    static {
+      ListFoodsRequest defaultInstance = new ListFoodsRequest();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        ListFoodsRequest.class, defaultInstance);
+    }
+
+    public static workout.v1.Settings.ListFoodsRequest getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<ListFoodsRequest> PARSER;
+
+    public static com.google.protobuf.Parser<ListFoodsRequest> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
+  public interface ListFoodsResponseOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.ListFoodsResponse)
+      com.google.protobuf.MessageLiteOrBuilder {
+
+    /**
+     * <pre>
+     * Every one, the default first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.Food foods = 1 [json_name = "foods"];</code>
+     */
+    java.util.List<workout.v1.Settings.Food> 
+        getFoodsList();
+    /**
+     * <pre>
+     * Every one, the default first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.Food foods = 1 [json_name = "foods"];</code>
+     */
+    workout.v1.Settings.Food getFoods(int index);
+    /**
+     * <pre>
+     * Every one, the default first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.Food foods = 1 [json_name = "foods"];</code>
+     */
+    int getFoodsCount();
+  }
+  /**
+   * Protobuf type {@code workout.v1.ListFoodsResponse}
+   */
+  public  static final class ListFoodsResponse extends
+      com.google.protobuf.GeneratedMessageLite<
+          ListFoodsResponse, ListFoodsResponse.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.ListFoodsResponse)
+      ListFoodsResponseOrBuilder {
+    private ListFoodsResponse() {
+      foods_ = emptyProtobufList();
+    }
+    public static final int FOODS_FIELD_NUMBER = 1;
+    private com.google.protobuf.Internal.ProtobufList<workout.v1.Settings.Food> foods_;
+    /**
+     * <pre>
+     * Every one, the default first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.Food foods = 1 [json_name = "foods"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<workout.v1.Settings.Food> getFoodsList() {
+      return foods_;
+    }
+    /**
+     * <pre>
+     * Every one, the default first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.Food foods = 1 [json_name = "foods"];</code>
+     */
+    public java.util.List<? extends workout.v1.Settings.FoodOrBuilder> 
+        getFoodsOrBuilderList() {
+      return foods_;
+    }
+    /**
+     * <pre>
+     * Every one, the default first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.Food foods = 1 [json_name = "foods"];</code>
+     */
+    @java.lang.Override
+    public int getFoodsCount() {
+      return foods_.size();
+    }
+    /**
+     * <pre>
+     * Every one, the default first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.Food foods = 1 [json_name = "foods"];</code>
+     */
+    @java.lang.Override
+    public workout.v1.Settings.Food getFoods(int index) {
+      return foods_.get(index);
+    }
+    /**
+     * <pre>
+     * Every one, the default first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.Food foods = 1 [json_name = "foods"];</code>
+     */
+    public workout.v1.Settings.FoodOrBuilder getFoodsOrBuilder(
+        int index) {
+      return foods_.get(index);
+    }
+    private void ensureFoodsIsMutable() {
+      com.google.protobuf.Internal.ProtobufList<workout.v1.Settings.Food> tmp = foods_;
+      if (!tmp.isModifiable()) {
+        foods_ =
+            com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+       }
+    }
+
+    /**
+     * <pre>
+     * Every one, the default first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.Food foods = 1 [json_name = "foods"];</code>
+     */
+    private void setFoods(
+        int index, workout.v1.Settings.Food value) {
+      value.getClass();
+  ensureFoodsIsMutable();
+      foods_.set(index, value);
+    }
+    /**
+     * <pre>
+     * Every one, the default first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.Food foods = 1 [json_name = "foods"];</code>
+     */
+    private void addFoods(workout.v1.Settings.Food value) {
+      value.getClass();
+  ensureFoodsIsMutable();
+      foods_.add(value);
+    }
+    /**
+     * <pre>
+     * Every one, the default first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.Food foods = 1 [json_name = "foods"];</code>
+     */
+    private void addFoods(
+        int index, workout.v1.Settings.Food value) {
+      value.getClass();
+  ensureFoodsIsMutable();
+      foods_.add(index, value);
+    }
+    /**
+     * <pre>
+     * Every one, the default first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.Food foods = 1 [json_name = "foods"];</code>
+     */
+    private void addAllFoods(
+        java.lang.Iterable<? extends workout.v1.Settings.Food> values) {
+      ensureFoodsIsMutable();
+      com.google.protobuf.AbstractMessageLite.addAll(
+          values, foods_);
+    }
+    /**
+     * <pre>
+     * Every one, the default first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.Food foods = 1 [json_name = "foods"];</code>
+     */
+    private void clearFoods() {
+      foods_ = emptyProtobufList();
+    }
+    /**
+     * <pre>
+     * Every one, the default first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.Food foods = 1 [json_name = "foods"];</code>
+     */
+    private void removeFoods(int index) {
+      ensureFoodsIsMutable();
+      foods_.remove(index);
+    }
+
+    public static workout.v1.Settings.ListFoodsResponse parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.Settings.ListFoodsResponse parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.Settings.ListFoodsResponse parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.Settings.ListFoodsResponse parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.Settings.ListFoodsResponse parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.Settings.ListFoodsResponse parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.Settings.ListFoodsResponse parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.Settings.ListFoodsResponse parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.Settings.ListFoodsResponse parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.Settings.ListFoodsResponse parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.Settings.ListFoodsResponse parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.Settings.ListFoodsResponse parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.Settings.ListFoodsResponse prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * Protobuf type {@code workout.v1.ListFoodsResponse}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.Settings.ListFoodsResponse, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.ListFoodsResponse)
+        workout.v1.Settings.ListFoodsResponseOrBuilder {
+      // Construct using workout.v1.Settings.ListFoodsResponse.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      /**
+       * <pre>
+       * Every one, the default first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.Food foods = 1 [json_name = "foods"];</code>
+       */
+      @java.lang.Override
+      public java.util.List<workout.v1.Settings.Food> getFoodsList() {
+        return java.util.Collections.unmodifiableList(
+            instance.getFoodsList());
+      }
+      /**
+       * <pre>
+       * Every one, the default first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.Food foods = 1 [json_name = "foods"];</code>
+       */
+      @java.lang.Override
+      public int getFoodsCount() {
+        return instance.getFoodsCount();
+      }/**
+       * <pre>
+       * Every one, the default first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.Food foods = 1 [json_name = "foods"];</code>
+       */
+      @java.lang.Override
+      public workout.v1.Settings.Food getFoods(int index) {
+        return instance.getFoods(index);
+      }
+      /**
+       * <pre>
+       * Every one, the default first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.Food foods = 1 [json_name = "foods"];</code>
+       */
+      public Builder setFoods(
+          int index, workout.v1.Settings.Food value) {
+        copyOnWrite();
+        instance.setFoods(index, value);
+        return this;
+      }
+      /**
+       * <pre>
+       * Every one, the default first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.Food foods = 1 [json_name = "foods"];</code>
+       */
+      public Builder setFoods(
+          int index, workout.v1.Settings.Food.Builder builderForValue) {
+        copyOnWrite();
+        instance.setFoods(index,
+            builderForValue.build());
+        return this;
+      }
+      /**
+       * <pre>
+       * Every one, the default first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.Food foods = 1 [json_name = "foods"];</code>
+       */
+      public Builder addFoods(workout.v1.Settings.Food value) {
+        copyOnWrite();
+        instance.addFoods(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * Every one, the default first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.Food foods = 1 [json_name = "foods"];</code>
+       */
+      public Builder addFoods(
+          int index, workout.v1.Settings.Food value) {
+        copyOnWrite();
+        instance.addFoods(index, value);
+        return this;
+      }
+      /**
+       * <pre>
+       * Every one, the default first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.Food foods = 1 [json_name = "foods"];</code>
+       */
+      public Builder addFoods(
+          workout.v1.Settings.Food.Builder builderForValue) {
+        copyOnWrite();
+        instance.addFoods(builderForValue.build());
+        return this;
+      }
+      /**
+       * <pre>
+       * Every one, the default first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.Food foods = 1 [json_name = "foods"];</code>
+       */
+      public Builder addFoods(
+          int index, workout.v1.Settings.Food.Builder builderForValue) {
+        copyOnWrite();
+        instance.addFoods(index,
+            builderForValue.build());
+        return this;
+      }
+      /**
+       * <pre>
+       * Every one, the default first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.Food foods = 1 [json_name = "foods"];</code>
+       */
+      public Builder addAllFoods(
+          java.lang.Iterable<? extends workout.v1.Settings.Food> values) {
+        copyOnWrite();
+        instance.addAllFoods(values);
+        return this;
+      }
+      /**
+       * <pre>
+       * Every one, the default first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.Food foods = 1 [json_name = "foods"];</code>
+       */
+      public Builder clearFoods() {
+        copyOnWrite();
+        instance.clearFoods();
+        return this;
+      }
+      /**
+       * <pre>
+       * Every one, the default first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.Food foods = 1 [json_name = "foods"];</code>
+       */
+      public Builder removeFoods(int index) {
+        copyOnWrite();
+        instance.removeFoods(index);
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.ListFoodsResponse)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.Settings.ListFoodsResponse();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = new java.lang.Object[] {
+              "foods_",
+              workout.v1.Settings.Food.class,
+            };
+            java.lang.String info =
+                "\u0000\u0001\u0000\u0000\u0001\u0001\u0001\u0000\u0001\u0000\u0001\u001b";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.Settings.ListFoodsResponse> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.Settings.ListFoodsResponse.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.Settings.ListFoodsResponse>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.ListFoodsResponse)
+    private static final workout.v1.Settings.ListFoodsResponse DEFAULT_INSTANCE;
+    static {
+      ListFoodsResponse defaultInstance = new ListFoodsResponse();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        ListFoodsResponse.class, defaultInstance);
+    }
+
+    public static workout.v1.Settings.ListFoodsResponse getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<ListFoodsResponse> PARSER;
+
+    public static com.google.protobuf.Parser<ListFoodsResponse> parser() {
       return DEFAULT_INSTANCE.getParserForType();
     }
   }

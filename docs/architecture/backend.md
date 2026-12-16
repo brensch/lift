@@ -74,7 +74,7 @@ graph TD
 | `server/settings.rs` | `SettingsService.GetSettings`, the same way |
 | `server/multiplayer.rs` | Sessions, invites, join requests, training partners |
 | `server/support.rs` | `authed_user_id` / `authed_admin_id`, `read_api`, error mapping, the app-version gate (with `MIN_APP_VERSION` set, a call from an older app, or a native one with no `x-app-version`, gets `app_update_required`; the website, over grpc-web, sends none and passes) |
-| `server/user.rs` | `GetUser`, `UpdateMyProfile` |
+| `server/user.rs` | `GetUser` (with `food_units`: whether the app may record the food its totals are counted in, env `FOOD_UNITS`, off in production until `MIN_APP_VERSION` requires the app that reads that setting, since an older one can't read the event and stops syncing there), `UpdateMyProfile` |
 | `server/auth.rs` | Passkey RPC surface (delegates to `auth.rs`) |
 | `server/analytics.rs` | Page views, admin stats |
 | `server/assistant.rs` | `AssistantService`: the website's `/connect` consent (`DescribeConnect`, `AnswerConnect`) and the app's connected assistants (`ListAssistants`, `RevokeAssistant`) |

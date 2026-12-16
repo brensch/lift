@@ -403,6 +403,17 @@ impl Account {
             .unwrap_or(AppWeightUnit::Lb)
     }
 
+    /// The food the person counts their calories in (`crate::foods`): the
+    /// default until they pick one, or when they picked one this version
+    /// doesn't have.
+    pub fn food(&self) -> &str {
+        let chosen = self.settings.iter().find_map(|s| match &s.setting {
+            Some(user_setting::Setting::FoodUnit(c)) => Some(c.key.as_str()),
+            _ => None,
+        });
+        crate::foods::food_or_default(chosen.unwrap_or_default())
+    }
+
     /// The id of the program that plans; empty for the built-in one.
     pub fn program_id(&self) -> &str {
         self.programs.last().map_or("", |v| v.id.as_str())
@@ -811,12 +822,14 @@ impl Account {
 enum SettingKind {
     PlateColors,
     WeightUnit,
+    FoodUnit,
 }
 
 fn setting_kind(setting: &UserSetting) -> Option<SettingKind> {
     match setting.setting {
         Some(user_setting::Setting::PlateColors(_)) => Some(SettingKind::PlateColors),
         Some(user_setting::Setting::WeightUnit(_)) => Some(SettingKind::WeightUnit),
+        Some(user_setting::Setting::FoodUnit(_)) => Some(SettingKind::FoodUnit),
         None => None,
     }
 }

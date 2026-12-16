@@ -38,10 +38,24 @@ class SettingsProvider extends ChangeNotifier {
   Map<double, Color> _plateColors = defaultPlateColors();
   WeightUnit _weightUnit = WeightUnit.WEIGHT_UNIT_LB;
 
+  /// What a lifetime's calories can be counted in, the default first, as
+  /// the core lists them; and the one picked, by key.
+  List<Food> _foods = const [];
+  String _foodKey = '';
+
   SettingsProvider(this._account);
 
   Map<double, Color> get plateColors => _plateColors;
   WeightUnit get weightUnit => _weightUnit;
+  List<Food> get foods => _foods;
+
+  /// The food totals are counted in: the one picked, else the default
+  /// (also for one a newer app picked that this one doesn't have). Burgers
+  /// of 500 kcal before the settings are read.
+  Food get food =>
+      _foods.where((f) => f.key == _foodKey).firstOrNull ??
+      _foods.firstOrNull ??
+      Food(key: 'burger', kcal: 500);
 
   Color plateColor(double weight) {
     return _plateColors[weight] ?? Colors.purple;
@@ -63,8 +77,10 @@ class SettingsProvider extends ChangeNotifier {
   /// stays as it was.
   Future<void> load() async {
     final List<UserSetting> settings;
+    final List<Food> foods;
     try {
       settings = await _account.getSettings();
+      foods = await _account.listFoods();
     } catch (e) {
       AppLogger.instance.warn('Settings', 'load failed', {
         'error': e.toString(),
@@ -73,13 +89,21 @@ class SettingsProvider extends ChangeNotifier {
     }
     var unit = WeightUnit.WEIGHT_UNIT_LB;
     var chosen = <double, Color>{};
+    var food = '';
     for (final setting in settings) {
-      if (setting.whichSetting() == UserSetting_Setting.plateColors) {
-        chosen = _parsePlateColors(setting.plateColors);
-      } else if (setting.whichSetting() == UserSetting_Setting.weightUnit) {
-        unit = setting.weightUnit.unit;
+      switch (setting.whichSetting()) {
+        case UserSetting_Setting.plateColors:
+          chosen = _parsePlateColors(setting.plateColors);
+        case UserSetting_Setting.weightUnit:
+          unit = setting.weightUnit.unit;
+        case UserSetting_Setting.foodUnit:
+          food = setting.foodUnit.key;
+        case UserSetting_Setting.notSet:
+          break;
       }
     }
+    _foods = foods;
+    _foodKey = food;
     _weightUnit = unit;
     _chosenColors = chosen;
     _plateColors = _colorsFor(unit, chosen);
@@ -88,6 +112,7 @@ class SettingsProvider extends ChangeNotifier {
 
   void clear() {
     _weightUnit = WeightUnit.WEIGHT_UNIT_LB;
+    _foodKey = '';
     _chosenColors = {};
     _plateColors = defaultPlateColors(_weightUnit);
     notifyListeners();
@@ -112,6 +137,22 @@ class SettingsProvider extends ChangeNotifier {
       );
     } catch (e) {
       AppLogger.instance.warn('Settings', 'weight unit update failed', {
+        'error': e.toString(),
+      });
+    }
+  }
+
+  /// Counts totals in the food [key] from now on (one of [foods]).
+  Future<void> chooseFood(String key) async {
+    if (food.key == key) return;
+    _foodKey = key;
+    notifyListeners();
+    try {
+      await _account.updateSetting(
+        UserSetting(foodUnit: FoodUnitConfig(key: key)),
+      );
+    } catch (e) {
+      AppLogger.instance.warn('Settings', 'food update failed', {
         'error': e.toString(),
       });
     }

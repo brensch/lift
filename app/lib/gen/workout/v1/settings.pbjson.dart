@@ -84,6 +84,31 @@ final $typed_data.Uint8List weightUnitConfigDescriptor = $convert.base64Decode(
     'ChBXZWlnaHRVbml0Q29uZmlnEioKBHVuaXQYASABKA4yFi53b3Jrb3V0LnYxLldlaWdodFVuaX'
     'RSBHVuaXQ=');
 
+@$core.Deprecated('Use foodUnitConfigDescriptor instead')
+const FoodUnitConfig$json = {
+  '1': 'FoodUnitConfig',
+  '2': [
+    {'1': 'key', '3': 1, '4': 1, '5': 9, '10': 'key'},
+  ],
+};
+
+/// Descriptor for `FoodUnitConfig`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List foodUnitConfigDescriptor =
+    $convert.base64Decode('Cg5Gb29kVW5pdENvbmZpZxIQCgNrZXkYASABKAlSA2tleQ==');
+
+@$core.Deprecated('Use foodDescriptor instead')
+const Food$json = {
+  '1': 'Food',
+  '2': [
+    {'1': 'key', '3': 1, '4': 1, '5': 9, '10': 'key'},
+    {'1': 'kcal', '3': 2, '4': 1, '5': 5, '10': 'kcal'},
+  ],
+};
+
+/// Descriptor for `Food`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List foodDescriptor = $convert.base64Decode(
+    'CgRGb29kEhAKA2tleRgBIAEoCVIDa2V5EhIKBGtjYWwYAiABKAVSBGtjYWw=');
+
 @$core.Deprecated('Use userSettingDescriptor instead')
 const UserSetting$json = {
   '1': 'UserSetting',
@@ -106,6 +131,15 @@ const UserSetting$json = {
       '9': 0,
       '10': 'weightUnit'
     },
+    {
+      '1': 'food_unit',
+      '3': 13,
+      '4': 1,
+      '5': 11,
+      '6': '.workout.v1.FoodUnitConfig',
+      '9': 0,
+      '10': 'foodUnit'
+    },
   ],
   '8': [
     {'1': 'setting'},
@@ -116,7 +150,8 @@ const UserSetting$json = {
 final $typed_data.Uint8List userSettingDescriptor = $convert.base64Decode(
     'CgtVc2VyU2V0dGluZxJCCgxwbGF0ZV9jb2xvcnMYCiABKAsyHS53b3Jrb3V0LnYxLlBsYXRlQ2'
     '9sb3JzQ29uZmlnSABSC3BsYXRlQ29sb3JzEj8KC3dlaWdodF91bml0GAwgASgLMhwud29ya291'
-    'dC52MS5XZWlnaHRVbml0Q29uZmlnSABSCndlaWdodFVuaXRCCQoHc2V0dGluZw==');
+    'dC52MS5XZWlnaHRVbml0Q29uZmlnSABSCndlaWdodFVuaXQSOQoJZm9vZF91bml0GA0gASgLMh'
+    'oud29ya291dC52MS5Gb29kVW5pdENvbmZpZ0gAUghmb29kVW5pdEIJCgdzZXR0aW5n');
 
 @$core.Deprecated('Use updateSettingRequestDescriptor instead')
 const UpdateSettingRequest$json = {
@@ -175,3 +210,32 @@ const GetSettingsResponse$json = {
 final $typed_data.Uint8List getSettingsResponseDescriptor = $convert.base64Decode(
     'ChNHZXRTZXR0aW5nc1Jlc3BvbnNlEjMKCHNldHRpbmdzGAEgAygLMhcud29ya291dC52MS5Vc2'
     'VyU2V0dGluZ1IIc2V0dGluZ3M=');
+
+@$core.Deprecated('Use listFoodsRequestDescriptor instead')
+const ListFoodsRequest$json = {
+  '1': 'ListFoodsRequest',
+};
+
+/// Descriptor for `ListFoodsRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List listFoodsRequestDescriptor =
+    $convert.base64Decode('ChBMaXN0Rm9vZHNSZXF1ZXN0');
+
+@$core.Deprecated('Use listFoodsResponseDescriptor instead')
+const ListFoodsResponse$json = {
+  '1': 'ListFoodsResponse',
+  '2': [
+    {
+      '1': 'foods',
+      '3': 1,
+      '4': 3,
+      '5': 11,
+      '6': '.workout.v1.Food',
+      '10': 'foods'
+    },
+  ],
+};
+
+/// Descriptor for `ListFoodsResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List listFoodsResponseDescriptor = $convert.base64Decode(
+    'ChFMaXN0Rm9vZHNSZXNwb25zZRImCgVmb29kcxgBIAMoCzIQLndvcmtvdXQudjEuRm9vZFIFZm'
+    '9vZHM=');

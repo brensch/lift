@@ -117,9 +117,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         tonic::service::Routes::new(WorkoutServiceServer::new(ServerWorkoutService {
             db: server_db.clone(),
         }))
-        .add_service(UserServiceServer::new(ServerUserService {
-            db: server_db.clone(),
-        }))
+        .add_service(UserServiceServer::new(ServerUserService::new(
+            server_db.clone(),
+        )))
         .add_service(MultiplayerServiceServer::new(ServerMultiplayerService {
             db: server_db.clone(),
         }))

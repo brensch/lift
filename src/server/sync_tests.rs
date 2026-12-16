@@ -951,18 +951,21 @@ mod stream {
         let mut link = Link::open(channel, &kim_token).await;
         link.session(|s| s.members.len() == 1).await;
 
-        ServerUserService { db: db.clone() }
-            .update_my_profile(authed(
-                &jo_token,
-                UpdateMyProfileRequest {
-                    profile_emoji: "X".to_string(),
-                    profile_color_hex: String::new(),
-                    body_weight_kg: 82.5,
-                    body_weight_measured_at_ms: 0,
-                },
-            ))
-            .await
-            .unwrap();
+        ServerUserService {
+            db: db.clone(),
+            food_units: false,
+        }
+        .update_my_profile(authed(
+            &jo_token,
+            UpdateMyProfileRequest {
+                profile_emoji: "X".to_string(),
+                profile_color_hex: String::new(),
+                body_weight_kg: 82.5,
+                body_weight_measured_at_ms: 0,
+            },
+        ))
+        .await
+        .unwrap();
 
         let session = link
             .session(|s| {

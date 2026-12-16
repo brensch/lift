@@ -740,8 +740,8 @@ menu:
   workouts: Workouts
   time: Time
   # Every workout's estimated calories added up (the Calorie maths page's
-  # formula), counted in burgers of 500 kcal. Placeholder.
-  burgers: Burgers
+  # formula) are counted in a food, burgers until you pick another: its
+  # label is the food's name in `foods`.
   # The app's version, above Settings; tap for the build info. Placeholder.
   version: "v{version} · {hash}"
   # The programme: every rule that plans your workouts. Placeholder.
@@ -751,6 +751,33 @@ menu:
   report_bug: Report a bug
   # The tooltip of the multiplayer button (home and the workout's top row).
   multiplayer: Multiplayer
+
+# The foods a lifetime's calories can be counted in: tap the total in the
+# menu for a sheet of them, each with what your total would be in it. A
+# food's name here is the total's label ("1.2k" under "Pickles"), so it is
+# plural. The keys are the core's (core/src/foods.rs, where each one's kcal
+# is): a food added there needs a name here. Placeholders, all of them.
+foods:
+  # The sheet's title.
+  title: Count your calories in
+  # Under each food's name: the calories in one.
+  each: "{kcal} kcal each"
+  burger: Burgers
+  pickle: Pickles
+  rice: Cups of rice
+  banana: Bananas
+  pizza: Slices of pizza
+  donut: Donuts
+  avocado: Avocados
+  egg: Eggs
+  taco: Tacos
+  gummy_bear: Gummy bears
+  tim_tam: Tim Tams
+  sausage_roll: Sausage rolls
+  meat_pie: Meat pies
+  coke: Cans of Coke
+  beer: Beers
+  avocado_toast: Avocado toasts
 
 # The Report a bug page, from the menu: a line, a few more words, and the
 # app's log of the last five minutes sent with them. Placeholders.

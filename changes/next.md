@@ -1,1 +1,2 @@
 - Training together, you see your partner's workout from its first set again after the server restarts or their AI changes something mid-workout, instead of nothing.
+- Tap the calories total in the menu to count them in something other than burgers: pickles, Tim Tams, beers and more.

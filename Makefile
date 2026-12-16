@@ -107,9 +107,13 @@ DEV_WEB_ORIGIN = http://localhost:5173
 # CHANGE_PROPOSALS: an assistant's change for someone else waits for their
 # yes. Off in production until every app there knows those changes; on
 # here, where the app is always this one.
+# FOOD_UNITS: the app may record the food its totals are counted in. Off in
+# production until MIN_APP_VERSION requires the app that reads that setting
+# (an older one stops syncing at it); on here.
 BACKEND_DEV_ENV = \
 	RUST_LOG=info \
 	CHANGE_PROPOSALS=1 \
+	FOOD_UNITS=1 \
 	PUBLIC_ORIGIN=$(DEV_WEB_ORIGIN) \
 	WEBAUTHN_RP_ID=dev.schlift.com \
 	WEBAUTHN_RP_ORIGIN=https://dev.schlift.com \

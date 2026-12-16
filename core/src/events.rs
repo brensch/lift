@@ -1203,6 +1203,27 @@ mod tests {
         );
     }
 
+    /// A new kind of setting is not a new kind of fact: a `SettingUpdated`
+    /// holding a setting this version doesn't know doesn't read, and the
+    /// batch it comes in doesn't unpack, so an app without it stops
+    /// syncing there. (v26.51.1, before `FoodUnit`, refuses one so: "unknown
+    /// variant `FoodUnit`, expected `PlateColors` or `WeightUnit`".) Such a
+    /// setting is written only once the app that knows it is required
+    /// (`FOOD_UNITS` on the server, for the food).
+    #[test]
+    fn a_setting_from_a_newer_app_does_not_read() {
+        let newer = r#"{"seq":2,"id":"e2","at_ms":5,"SettingUpdated":{"setting":{"setting":{"SomethingNew":{"key":"x"}}}}}"#;
+        let refused = serde_json::from_str::<Event>(newer).unwrap_err();
+        assert!(refused.to_string().contains("unknown variant"), "{refused}");
+        let known = r#"{"seq":1,"id":"e1","at_ms":4,"SettingUpdated":{"setting":{"setting":{"WeightUnit":{"unit":2}}}}}"#;
+        let batch = zstd::encode_all(format!("[{known},{newer}]").as_bytes(), 3).unwrap();
+        assert!(crate::sync::unpack(&batch).is_err());
+        // The food reads here.
+        let food = r#"{"seq":2,"id":"e2","at_ms":5,"SettingUpdated":{"setting":{"setting":{"FoodUnit":{"key":"pickle"}}}}}"#;
+        let event: Event = serde_json::from_str(food).unwrap();
+        assert_eq!(serde_json::to_string(&event).unwrap(), food);
+    }
+
     #[test]
     fn heart_rate_keeps_every_reading_in_order() {
         let point = |sampled_at_ms, bpm| WorkoutHeartRatePoint { sampled_at_ms, bpm };

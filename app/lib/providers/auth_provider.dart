@@ -65,6 +65,9 @@ class AuthProvider extends ChangeNotifier {
 
   /// When the account was made, unix ms (0: not known yet).
   int _createdAtMs = 0;
+
+  /// The server lets this app record the food totals are counted in.
+  bool _foodUnits = false;
   bool _isLoading = false;
   bool _sessionLoaded = false;
   Future<void>? _initialProfileLoad;
@@ -88,6 +91,18 @@ class AuthProvider extends ChangeNotifier {
   double get bodyWeightKg => _bodyWeightKg;
   int get bodyWeightSetAtMs => _bodyWeightSetAtMs;
   int get createdAtMs => _createdAtMs;
+
+  /// Whether the person may pick the food their totals are counted in: the
+  /// server says (`FOOD_UNITS`), once every app it serves can read that
+  /// setting. Until then the menu counts in what it always has.
+  bool get foodUnits => _foodUnits;
+
+  /// As the server's answer would, for a test with no server.
+  @visibleForTesting
+  set foodUnits(bool allowed) {
+    _foodUnits = allowed;
+    notifyListeners();
+  }
 
   /// Done once the profile first came from the server (or there was none
   /// to fetch).
@@ -216,6 +231,7 @@ class AuthProvider extends ChangeNotifier {
     _bodyWeightKg = 0;
     _bodyWeightSetAtMs = 0;
     _createdAtMs = 0;
+    _foodUnits = false;
     _grpcClient.setToken(null);
 
     final prefs = await SharedPreferences.getInstance();
@@ -264,8 +280,10 @@ class AuthProvider extends ChangeNotifier {
       return;
     }
     try {
-      final user = await UserServiceWrapper(_grpcClient).getUser();
-      if (user == null) return;
+      final answer = await UserServiceWrapper(_grpcClient).getMe();
+      if (!answer.hasUser()) return;
+      final user = answer.user;
+      _foodUnits = answer.foodUnits;
       _profileEmoji = normalizedProfileEmoji(user.profileEmoji);
       _profileColorHex = normalizedProfileColorHex(user.profileColorHex);
       _bodyWeightKg = user.bodyWeightKg.toDouble();

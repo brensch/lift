@@ -22,12 +22,30 @@ message WeightUnitConfig {
   WeightUnit unit = 1;
 }
 
+// ─── Food ─────────────────────────────────────────────────────────────────────
+
+// The food a lifetime's calories are counted in (the menu's burgers), by its
+// key in the core's list (`schlift_core::foods`): a name, not a number, so
+// the list can change. A key the core doesn't know reads as the default.
+message FoodUnitConfig {
+  string key = 1;
+}
+
+// A food a total can be counted in: its key and the kcal in one.
+message Food {
+  string key = 1;
+  int32 kcal = 2;
+}
+
 // ─── User settings ────────────────────────────────────────────────────────────
 
 message UserSetting {
   oneof setting {
     PlateColorsConfig plate_colors = 10;
     WeightUnitConfig weight_unit = 12;
+    // Written only once every app the server serves reads it: an app
+    // without it can't read the event (the server's `FOOD_UNITS`).
+    FoodUnitConfig food_unit = 13;
   }
 }
 
@@ -41,6 +59,14 @@ message GetSettingsRequest {}
 
 message GetSettingsResponse {
   repeated UserSetting settings = 1;
+}
+
+// The foods a total can be counted in (the core's `ListFoods`).
+message ListFoodsRequest {}
+
+message ListFoodsResponse {
+  // Every one, the default first.
+  repeated Food foods = 1;
 }
 
 // ─── Service ──────────────────────────────────────────────────────────────────

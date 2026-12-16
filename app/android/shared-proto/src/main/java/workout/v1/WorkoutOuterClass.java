@@ -2100,6 +2100,131 @@ public final class WorkoutOuterClass {
   }
 
   /**
+   * Protobuf enum {@code workout.v1.ChangeState}
+   */
+  public enum ChangeState
+      implements com.google.protobuf.Internal.EnumLite {
+    /**
+     * <pre>
+     * Waiting for the person.
+     * </pre>
+     *
+     * <code>CHANGE_STATE_UNSPECIFIED = 0;</code>
+     */
+    CHANGE_STATE_UNSPECIFIED(0),
+    /**
+     * <code>CHANGE_STATE_ACCEPTED = 1;</code>
+     */
+    CHANGE_STATE_ACCEPTED(1),
+    /**
+     * <code>CHANGE_STATE_DECLINED = 2;</code>
+     */
+    CHANGE_STATE_DECLINED(2),
+    /**
+     * <pre>
+     * Taken back for the sender: their access gone, or a newer programme
+     * from them in its place.
+     * </pre>
+     *
+     * <code>CHANGE_STATE_WITHDRAWN = 3;</code>
+     */
+    CHANGE_STATE_WITHDRAWN(3),
+    UNRECOGNIZED(-1),
+    ;
+
+    /**
+     * <pre>
+     * Waiting for the person.
+     * </pre>
+     *
+     * <code>CHANGE_STATE_UNSPECIFIED = 0;</code>
+     */
+    public static final int CHANGE_STATE_UNSPECIFIED_VALUE = 0;
+    /**
+     * <code>CHANGE_STATE_ACCEPTED = 1;</code>
+     */
+    public static final int CHANGE_STATE_ACCEPTED_VALUE = 1;
+    /**
+     * <code>CHANGE_STATE_DECLINED = 2;</code>
+     */
+    public static final int CHANGE_STATE_DECLINED_VALUE = 2;
+    /**
+     * <pre>
+     * Taken back for the sender: their access gone, or a newer programme
+     * from them in its place.
+     * </pre>
+     *
+     * <code>CHANGE_STATE_WITHDRAWN = 3;</code>
+     */
+    public static final int CHANGE_STATE_WITHDRAWN_VALUE = 3;
+
+
+    @java.lang.Override
+    public final int getNumber() {
+      if (this == UNRECOGNIZED) {
+        throw new java.lang.IllegalArgumentException(
+            "Can't get the number of an unknown enum value.");
+      }
+      return value;
+    }
+
+    /**
+     * @param value The number of the enum to look for.
+     * @return The enum associated with the given number.
+     * @deprecated Use {@link #forNumber(int)} instead.
+     */
+    @java.lang.Deprecated
+    public static ChangeState valueOf(int value) {
+      return forNumber(value);
+    }
+
+    public static ChangeState forNumber(int value) {
+      switch (value) {
+        case 0: return CHANGE_STATE_UNSPECIFIED;
+        case 1: return CHANGE_STATE_ACCEPTED;
+        case 2: return CHANGE_STATE_DECLINED;
+        case 3: return CHANGE_STATE_WITHDRAWN;
+        default: return null;
+      }
+    }
+
+    public static com.google.protobuf.Internal.EnumLiteMap<ChangeState>
+        internalGetValueMap() {
+      return internalValueMap;
+    }
+    private static final com.google.protobuf.Internal.EnumLiteMap<
+        ChangeState> internalValueMap =
+          new com.google.protobuf.Internal.EnumLiteMap<ChangeState>() {
+            @java.lang.Override
+            public ChangeState findValueByNumber(int number) {
+              return ChangeState.forNumber(number);
+            }
+          };
+
+    public static com.google.protobuf.Internal.EnumVerifier 
+        internalGetVerifier() {
+      return ChangeStateVerifier.INSTANCE;
+    }
+
+    private static final class ChangeStateVerifier implements 
+         com.google.protobuf.Internal.EnumVerifier { 
+            static final com.google.protobuf.Internal.EnumVerifier           INSTANCE = new ChangeStateVerifier();
+            @java.lang.Override
+            public boolean isInRange(int number) {
+              return ChangeState.forNumber(number) != null;
+            }
+          };
+
+    private final int value;
+
+    private ChangeState(int value) {
+      this.value = value;
+    }
+
+    // @@protoc_insertion_point(enum_scope:workout.v1.ChangeState)
+  }
+
+  /**
    * <pre>
    * How the simulated sessions go.
    * </pre>
@@ -93814,6 +93939,7302 @@ public final class WorkoutOuterClass {
     }
   }
 
+  public interface ProgramDiffOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.ProgramDiff)
+      com.google.protobuf.MessageLiteOrBuilder {
+
+    /**
+     * <pre>
+     * The rotation's workouts by name, now and with the change.
+     * </pre>
+     *
+     * <code>repeated string rotation_before = 1 [json_name = "rotationBefore"];</code>
+     * @return A list containing the rotationBefore.
+     */
+    java.util.List<java.lang.String>
+        getRotationBeforeList();
+    /**
+     * <pre>
+     * The rotation's workouts by name, now and with the change.
+     * </pre>
+     *
+     * <code>repeated string rotation_before = 1 [json_name = "rotationBefore"];</code>
+     * @return The count of rotationBefore.
+     */
+    int getRotationBeforeCount();
+    /**
+     * <pre>
+     * The rotation's workouts by name, now and with the change.
+     * </pre>
+     *
+     * <code>repeated string rotation_before = 1 [json_name = "rotationBefore"];</code>
+     * @param index The index of the element to return.
+     * @return The rotationBefore at the given index.
+     */
+    java.lang.String getRotationBefore(int index);
+    /**
+     * <pre>
+     * The rotation's workouts by name, now and with the change.
+     * </pre>
+     *
+     * <code>repeated string rotation_before = 1 [json_name = "rotationBefore"];</code>
+     * @param index The index of the element to return.
+     * @return The rotationBefore at the given index.
+     */
+    com.google.protobuf.ByteString
+        getRotationBeforeBytes(int index);
+
+    /**
+     * <code>repeated string rotation_after = 2 [json_name = "rotationAfter"];</code>
+     * @return A list containing the rotationAfter.
+     */
+    java.util.List<java.lang.String>
+        getRotationAfterList();
+    /**
+     * <code>repeated string rotation_after = 2 [json_name = "rotationAfter"];</code>
+     * @return The count of rotationAfter.
+     */
+    int getRotationAfterCount();
+    /**
+     * <code>repeated string rotation_after = 2 [json_name = "rotationAfter"];</code>
+     * @param index The index of the element to return.
+     * @return The rotationAfter at the given index.
+     */
+    java.lang.String getRotationAfter(int index);
+    /**
+     * <code>repeated string rotation_after = 2 [json_name = "rotationAfter"];</code>
+     * @param index The index of the element to return.
+     * @return The rotationAfter at the given index.
+     */
+    com.google.protobuf.ByteString
+        getRotationAfterBytes(int index);
+
+    /**
+     * <code>repeated .workout.v1.WorkoutChange workouts = 3 [json_name = "workouts"];</code>
+     */
+    java.util.List<workout.v1.WorkoutOuterClass.WorkoutChange> 
+        getWorkoutsList();
+    /**
+     * <code>repeated .workout.v1.WorkoutChange workouts = 3 [json_name = "workouts"];</code>
+     */
+    workout.v1.WorkoutOuterClass.WorkoutChange getWorkouts(int index);
+    /**
+     * <code>repeated .workout.v1.WorkoutChange workouts = 3 [json_name = "workouts"];</code>
+     */
+    int getWorkoutsCount();
+
+    /**
+     * <code>repeated .workout.v1.LiftRuleChange lifts = 4 [json_name = "lifts"];</code>
+     */
+    java.util.List<workout.v1.WorkoutOuterClass.LiftRuleChange> 
+        getLiftsList();
+    /**
+     * <code>repeated .workout.v1.LiftRuleChange lifts = 4 [json_name = "lifts"];</code>
+     */
+    workout.v1.WorkoutOuterClass.LiftRuleChange getLifts(int index);
+    /**
+     * <code>repeated .workout.v1.LiftRuleChange lifts = 4 [json_name = "lifts"];</code>
+     */
+    int getLiftsCount();
+
+    /**
+     * <code>repeated .workout.v1.NumberChange numbers = 5 [json_name = "numbers"];</code>
+     */
+    java.util.List<workout.v1.WorkoutOuterClass.NumberChange> 
+        getNumbersList();
+    /**
+     * <code>repeated .workout.v1.NumberChange numbers = 5 [json_name = "numbers"];</code>
+     */
+    workout.v1.WorkoutOuterClass.NumberChange getNumbers(int index);
+    /**
+     * <code>repeated .workout.v1.NumberChange numbers = 5 [json_name = "numbers"];</code>
+     */
+    int getNumbersCount();
+  }
+  /**
+   * <pre>
+   * What a programme change does: what the week becomes, how each lift's
+   * rule changes, and the other numbers it changes (as a suggestion's
+   * explanation lays it out).
+   * </pre>
+   *
+   * Protobuf type {@code workout.v1.ProgramDiff}
+   */
+  public  static final class ProgramDiff extends
+      com.google.protobuf.GeneratedMessageLite<
+          ProgramDiff, ProgramDiff.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.ProgramDiff)
+      ProgramDiffOrBuilder {
+    private ProgramDiff() {
+      rotationBefore_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
+      rotationAfter_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
+      workouts_ = emptyProtobufList();
+      lifts_ = emptyProtobufList();
+      numbers_ = emptyProtobufList();
+    }
+    public static final int ROTATION_BEFORE_FIELD_NUMBER = 1;
+    private com.google.protobuf.Internal.ProtobufList<java.lang.String> rotationBefore_;
+    /**
+     * <pre>
+     * The rotation's workouts by name, now and with the change.
+     * </pre>
+     *
+     * <code>repeated string rotation_before = 1 [json_name = "rotationBefore"];</code>
+     * @return A list containing the rotationBefore.
+     */
+    @java.lang.Override
+    public java.util.List<java.lang.String> getRotationBeforeList() {
+      return rotationBefore_;
+    }
+    /**
+     * <pre>
+     * The rotation's workouts by name, now and with the change.
+     * </pre>
+     *
+     * <code>repeated string rotation_before = 1 [json_name = "rotationBefore"];</code>
+     * @return The count of rotationBefore.
+     */
+    @java.lang.Override
+    public int getRotationBeforeCount() {
+      return rotationBefore_.size();
+    }
+    /**
+     * <pre>
+     * The rotation's workouts by name, now and with the change.
+     * </pre>
+     *
+     * <code>repeated string rotation_before = 1 [json_name = "rotationBefore"];</code>
+     * @param index The index of the element to return.
+     * @return The rotationBefore at the given index.
+     */
+    @java.lang.Override
+    public java.lang.String getRotationBefore(int index) {
+      return rotationBefore_.get(index);
+    }
+    /**
+     * <pre>
+     * The rotation's workouts by name, now and with the change.
+     * </pre>
+     *
+     * <code>repeated string rotation_before = 1 [json_name = "rotationBefore"];</code>
+     * @param index The index of the value to return.
+     * @return The bytes of the rotationBefore at the given index.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getRotationBeforeBytes(int index) {
+      return com.google.protobuf.ByteString.copyFromUtf8(
+          rotationBefore_.get(index));
+    }
+    private void ensureRotationBeforeIsMutable() {
+      com.google.protobuf.Internal.ProtobufList<java.lang.String> tmp =
+          rotationBefore_;  if (!tmp.isModifiable()) {
+        rotationBefore_ =
+            com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+       }
+    }
+    /**
+     * <pre>
+     * The rotation's workouts by name, now and with the change.
+     * </pre>
+     *
+     * <code>repeated string rotation_before = 1 [json_name = "rotationBefore"];</code>
+     * @param index The index to set the value at.
+     * @param value The rotationBefore to set.
+     */
+    private void setRotationBefore(
+        int index, java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  ensureRotationBeforeIsMutable();
+      rotationBefore_.set(index, value);
+    }
+    /**
+     * <pre>
+     * The rotation's workouts by name, now and with the change.
+     * </pre>
+     *
+     * <code>repeated string rotation_before = 1 [json_name = "rotationBefore"];</code>
+     * @param value The rotationBefore to add.
+     */
+    private void addRotationBefore(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  ensureRotationBeforeIsMutable();
+      rotationBefore_.add(value);
+    }
+    /**
+     * <pre>
+     * The rotation's workouts by name, now and with the change.
+     * </pre>
+     *
+     * <code>repeated string rotation_before = 1 [json_name = "rotationBefore"];</code>
+     * @param values The rotationBefore to add.
+     */
+    private void addAllRotationBefore(
+        java.lang.Iterable<java.lang.String> values) {
+      ensureRotationBeforeIsMutable();
+      com.google.protobuf.AbstractMessageLite.addAll(
+          values, rotationBefore_);
+    }
+    /**
+     * <pre>
+     * The rotation's workouts by name, now and with the change.
+     * </pre>
+     *
+     * <code>repeated string rotation_before = 1 [json_name = "rotationBefore"];</code>
+     */
+    private void clearRotationBefore() {
+      rotationBefore_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
+    }
+    /**
+     * <pre>
+     * The rotation's workouts by name, now and with the change.
+     * </pre>
+     *
+     * <code>repeated string rotation_before = 1 [json_name = "rotationBefore"];</code>
+     * @param value The bytes of the rotationBefore to add.
+     */
+    private void addRotationBeforeBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      ensureRotationBeforeIsMutable();
+      rotationBefore_.add(value.toStringUtf8());
+    }
+
+    public static final int ROTATION_AFTER_FIELD_NUMBER = 2;
+    private com.google.protobuf.Internal.ProtobufList<java.lang.String> rotationAfter_;
+    /**
+     * <code>repeated string rotation_after = 2 [json_name = "rotationAfter"];</code>
+     * @return A list containing the rotationAfter.
+     */
+    @java.lang.Override
+    public java.util.List<java.lang.String> getRotationAfterList() {
+      return rotationAfter_;
+    }
+    /**
+     * <code>repeated string rotation_after = 2 [json_name = "rotationAfter"];</code>
+     * @return The count of rotationAfter.
+     */
+    @java.lang.Override
+    public int getRotationAfterCount() {
+      return rotationAfter_.size();
+    }
+    /**
+     * <code>repeated string rotation_after = 2 [json_name = "rotationAfter"];</code>
+     * @param index The index of the element to return.
+     * @return The rotationAfter at the given index.
+     */
+    @java.lang.Override
+    public java.lang.String getRotationAfter(int index) {
+      return rotationAfter_.get(index);
+    }
+    /**
+     * <code>repeated string rotation_after = 2 [json_name = "rotationAfter"];</code>
+     * @param index The index of the value to return.
+     * @return The bytes of the rotationAfter at the given index.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getRotationAfterBytes(int index) {
+      return com.google.protobuf.ByteString.copyFromUtf8(
+          rotationAfter_.get(index));
+    }
+    private void ensureRotationAfterIsMutable() {
+      com.google.protobuf.Internal.ProtobufList<java.lang.String> tmp =
+          rotationAfter_;  if (!tmp.isModifiable()) {
+        rotationAfter_ =
+            com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+       }
+    }
+    /**
+     * <code>repeated string rotation_after = 2 [json_name = "rotationAfter"];</code>
+     * @param index The index to set the value at.
+     * @param value The rotationAfter to set.
+     */
+    private void setRotationAfter(
+        int index, java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  ensureRotationAfterIsMutable();
+      rotationAfter_.set(index, value);
+    }
+    /**
+     * <code>repeated string rotation_after = 2 [json_name = "rotationAfter"];</code>
+     * @param value The rotationAfter to add.
+     */
+    private void addRotationAfter(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  ensureRotationAfterIsMutable();
+      rotationAfter_.add(value);
+    }
+    /**
+     * <code>repeated string rotation_after = 2 [json_name = "rotationAfter"];</code>
+     * @param values The rotationAfter to add.
+     */
+    private void addAllRotationAfter(
+        java.lang.Iterable<java.lang.String> values) {
+      ensureRotationAfterIsMutable();
+      com.google.protobuf.AbstractMessageLite.addAll(
+          values, rotationAfter_);
+    }
+    /**
+     * <code>repeated string rotation_after = 2 [json_name = "rotationAfter"];</code>
+     */
+    private void clearRotationAfter() {
+      rotationAfter_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
+    }
+    /**
+     * <code>repeated string rotation_after = 2 [json_name = "rotationAfter"];</code>
+     * @param value The bytes of the rotationAfter to add.
+     */
+    private void addRotationAfterBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      ensureRotationAfterIsMutable();
+      rotationAfter_.add(value.toStringUtf8());
+    }
+
+    public static final int WORKOUTS_FIELD_NUMBER = 3;
+    private com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.WorkoutChange> workouts_;
+    /**
+     * <code>repeated .workout.v1.WorkoutChange workouts = 3 [json_name = "workouts"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<workout.v1.WorkoutOuterClass.WorkoutChange> getWorkoutsList() {
+      return workouts_;
+    }
+    /**
+     * <code>repeated .workout.v1.WorkoutChange workouts = 3 [json_name = "workouts"];</code>
+     */
+    public java.util.List<? extends workout.v1.WorkoutOuterClass.WorkoutChangeOrBuilder> 
+        getWorkoutsOrBuilderList() {
+      return workouts_;
+    }
+    /**
+     * <code>repeated .workout.v1.WorkoutChange workouts = 3 [json_name = "workouts"];</code>
+     */
+    @java.lang.Override
+    public int getWorkoutsCount() {
+      return workouts_.size();
+    }
+    /**
+     * <code>repeated .workout.v1.WorkoutChange workouts = 3 [json_name = "workouts"];</code>
+     */
+    @java.lang.Override
+    public workout.v1.WorkoutOuterClass.WorkoutChange getWorkouts(int index) {
+      return workouts_.get(index);
+    }
+    /**
+     * <code>repeated .workout.v1.WorkoutChange workouts = 3 [json_name = "workouts"];</code>
+     */
+    public workout.v1.WorkoutOuterClass.WorkoutChangeOrBuilder getWorkoutsOrBuilder(
+        int index) {
+      return workouts_.get(index);
+    }
+    private void ensureWorkoutsIsMutable() {
+      com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.WorkoutChange> tmp = workouts_;
+      if (!tmp.isModifiable()) {
+        workouts_ =
+            com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+       }
+    }
+
+    /**
+     * <code>repeated .workout.v1.WorkoutChange workouts = 3 [json_name = "workouts"];</code>
+     */
+    private void setWorkouts(
+        int index, workout.v1.WorkoutOuterClass.WorkoutChange value) {
+      value.getClass();
+  ensureWorkoutsIsMutable();
+      workouts_.set(index, value);
+    }
+    /**
+     * <code>repeated .workout.v1.WorkoutChange workouts = 3 [json_name = "workouts"];</code>
+     */
+    private void addWorkouts(workout.v1.WorkoutOuterClass.WorkoutChange value) {
+      value.getClass();
+  ensureWorkoutsIsMutable();
+      workouts_.add(value);
+    }
+    /**
+     * <code>repeated .workout.v1.WorkoutChange workouts = 3 [json_name = "workouts"];</code>
+     */
+    private void addWorkouts(
+        int index, workout.v1.WorkoutOuterClass.WorkoutChange value) {
+      value.getClass();
+  ensureWorkoutsIsMutable();
+      workouts_.add(index, value);
+    }
+    /**
+     * <code>repeated .workout.v1.WorkoutChange workouts = 3 [json_name = "workouts"];</code>
+     */
+    private void addAllWorkouts(
+        java.lang.Iterable<? extends workout.v1.WorkoutOuterClass.WorkoutChange> values) {
+      ensureWorkoutsIsMutable();
+      com.google.protobuf.AbstractMessageLite.addAll(
+          values, workouts_);
+    }
+    /**
+     * <code>repeated .workout.v1.WorkoutChange workouts = 3 [json_name = "workouts"];</code>
+     */
+    private void clearWorkouts() {
+      workouts_ = emptyProtobufList();
+    }
+    /**
+     * <code>repeated .workout.v1.WorkoutChange workouts = 3 [json_name = "workouts"];</code>
+     */
+    private void removeWorkouts(int index) {
+      ensureWorkoutsIsMutable();
+      workouts_.remove(index);
+    }
+
+    public static final int LIFTS_FIELD_NUMBER = 4;
+    private com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.LiftRuleChange> lifts_;
+    /**
+     * <code>repeated .workout.v1.LiftRuleChange lifts = 4 [json_name = "lifts"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<workout.v1.WorkoutOuterClass.LiftRuleChange> getLiftsList() {
+      return lifts_;
+    }
+    /**
+     * <code>repeated .workout.v1.LiftRuleChange lifts = 4 [json_name = "lifts"];</code>
+     */
+    public java.util.List<? extends workout.v1.WorkoutOuterClass.LiftRuleChangeOrBuilder> 
+        getLiftsOrBuilderList() {
+      return lifts_;
+    }
+    /**
+     * <code>repeated .workout.v1.LiftRuleChange lifts = 4 [json_name = "lifts"];</code>
+     */
+    @java.lang.Override
+    public int getLiftsCount() {
+      return lifts_.size();
+    }
+    /**
+     * <code>repeated .workout.v1.LiftRuleChange lifts = 4 [json_name = "lifts"];</code>
+     */
+    @java.lang.Override
+    public workout.v1.WorkoutOuterClass.LiftRuleChange getLifts(int index) {
+      return lifts_.get(index);
+    }
+    /**
+     * <code>repeated .workout.v1.LiftRuleChange lifts = 4 [json_name = "lifts"];</code>
+     */
+    public workout.v1.WorkoutOuterClass.LiftRuleChangeOrBuilder getLiftsOrBuilder(
+        int index) {
+      return lifts_.get(index);
+    }
+    private void ensureLiftsIsMutable() {
+      com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.LiftRuleChange> tmp = lifts_;
+      if (!tmp.isModifiable()) {
+        lifts_ =
+            com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+       }
+    }
+
+    /**
+     * <code>repeated .workout.v1.LiftRuleChange lifts = 4 [json_name = "lifts"];</code>
+     */
+    private void setLifts(
+        int index, workout.v1.WorkoutOuterClass.LiftRuleChange value) {
+      value.getClass();
+  ensureLiftsIsMutable();
+      lifts_.set(index, value);
+    }
+    /**
+     * <code>repeated .workout.v1.LiftRuleChange lifts = 4 [json_name = "lifts"];</code>
+     */
+    private void addLifts(workout.v1.WorkoutOuterClass.LiftRuleChange value) {
+      value.getClass();
+  ensureLiftsIsMutable();
+      lifts_.add(value);
+    }
+    /**
+     * <code>repeated .workout.v1.LiftRuleChange lifts = 4 [json_name = "lifts"];</code>
+     */
+    private void addLifts(
+        int index, workout.v1.WorkoutOuterClass.LiftRuleChange value) {
+      value.getClass();
+  ensureLiftsIsMutable();
+      lifts_.add(index, value);
+    }
+    /**
+     * <code>repeated .workout.v1.LiftRuleChange lifts = 4 [json_name = "lifts"];</code>
+     */
+    private void addAllLifts(
+        java.lang.Iterable<? extends workout.v1.WorkoutOuterClass.LiftRuleChange> values) {
+      ensureLiftsIsMutable();
+      com.google.protobuf.AbstractMessageLite.addAll(
+          values, lifts_);
+    }
+    /**
+     * <code>repeated .workout.v1.LiftRuleChange lifts = 4 [json_name = "lifts"];</code>
+     */
+    private void clearLifts() {
+      lifts_ = emptyProtobufList();
+    }
+    /**
+     * <code>repeated .workout.v1.LiftRuleChange lifts = 4 [json_name = "lifts"];</code>
+     */
+    private void removeLifts(int index) {
+      ensureLiftsIsMutable();
+      lifts_.remove(index);
+    }
+
+    public static final int NUMBERS_FIELD_NUMBER = 5;
+    private com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.NumberChange> numbers_;
+    /**
+     * <code>repeated .workout.v1.NumberChange numbers = 5 [json_name = "numbers"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<workout.v1.WorkoutOuterClass.NumberChange> getNumbersList() {
+      return numbers_;
+    }
+    /**
+     * <code>repeated .workout.v1.NumberChange numbers = 5 [json_name = "numbers"];</code>
+     */
+    public java.util.List<? extends workout.v1.WorkoutOuterClass.NumberChangeOrBuilder> 
+        getNumbersOrBuilderList() {
+      return numbers_;
+    }
+    /**
+     * <code>repeated .workout.v1.NumberChange numbers = 5 [json_name = "numbers"];</code>
+     */
+    @java.lang.Override
+    public int getNumbersCount() {
+      return numbers_.size();
+    }
+    /**
+     * <code>repeated .workout.v1.NumberChange numbers = 5 [json_name = "numbers"];</code>
+     */
+    @java.lang.Override
+    public workout.v1.WorkoutOuterClass.NumberChange getNumbers(int index) {
+      return numbers_.get(index);
+    }
+    /**
+     * <code>repeated .workout.v1.NumberChange numbers = 5 [json_name = "numbers"];</code>
+     */
+    public workout.v1.WorkoutOuterClass.NumberChangeOrBuilder getNumbersOrBuilder(
+        int index) {
+      return numbers_.get(index);
+    }
+    private void ensureNumbersIsMutable() {
+      com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.NumberChange> tmp = numbers_;
+      if (!tmp.isModifiable()) {
+        numbers_ =
+            com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+       }
+    }
+
+    /**
+     * <code>repeated .workout.v1.NumberChange numbers = 5 [json_name = "numbers"];</code>
+     */
+    private void setNumbers(
+        int index, workout.v1.WorkoutOuterClass.NumberChange value) {
+      value.getClass();
+  ensureNumbersIsMutable();
+      numbers_.set(index, value);
+    }
+    /**
+     * <code>repeated .workout.v1.NumberChange numbers = 5 [json_name = "numbers"];</code>
+     */
+    private void addNumbers(workout.v1.WorkoutOuterClass.NumberChange value) {
+      value.getClass();
+  ensureNumbersIsMutable();
+      numbers_.add(value);
+    }
+    /**
+     * <code>repeated .workout.v1.NumberChange numbers = 5 [json_name = "numbers"];</code>
+     */
+    private void addNumbers(
+        int index, workout.v1.WorkoutOuterClass.NumberChange value) {
+      value.getClass();
+  ensureNumbersIsMutable();
+      numbers_.add(index, value);
+    }
+    /**
+     * <code>repeated .workout.v1.NumberChange numbers = 5 [json_name = "numbers"];</code>
+     */
+    private void addAllNumbers(
+        java.lang.Iterable<? extends workout.v1.WorkoutOuterClass.NumberChange> values) {
+      ensureNumbersIsMutable();
+      com.google.protobuf.AbstractMessageLite.addAll(
+          values, numbers_);
+    }
+    /**
+     * <code>repeated .workout.v1.NumberChange numbers = 5 [json_name = "numbers"];</code>
+     */
+    private void clearNumbers() {
+      numbers_ = emptyProtobufList();
+    }
+    /**
+     * <code>repeated .workout.v1.NumberChange numbers = 5 [json_name = "numbers"];</code>
+     */
+    private void removeNumbers(int index) {
+      ensureNumbersIsMutable();
+      numbers_.remove(index);
+    }
+
+    public static workout.v1.WorkoutOuterClass.ProgramDiff parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.ProgramDiff parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ProgramDiff parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.ProgramDiff parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ProgramDiff parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.ProgramDiff parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ProgramDiff parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.ProgramDiff parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ProgramDiff parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.ProgramDiff parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ProgramDiff parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.ProgramDiff parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.WorkoutOuterClass.ProgramDiff prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * <pre>
+     * What a programme change does: what the week becomes, how each lift's
+     * rule changes, and the other numbers it changes (as a suggestion's
+     * explanation lays it out).
+     * </pre>
+     *
+     * Protobuf type {@code workout.v1.ProgramDiff}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.WorkoutOuterClass.ProgramDiff, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.ProgramDiff)
+        workout.v1.WorkoutOuterClass.ProgramDiffOrBuilder {
+      // Construct using workout.v1.WorkoutOuterClass.ProgramDiff.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      /**
+       * <pre>
+       * The rotation's workouts by name, now and with the change.
+       * </pre>
+       *
+       * <code>repeated string rotation_before = 1 [json_name = "rotationBefore"];</code>
+       * @return A list containing the rotationBefore.
+       */
+      @java.lang.Override
+      public java.util.List<java.lang.String>
+          getRotationBeforeList() {
+        return java.util.Collections.unmodifiableList(
+            instance.getRotationBeforeList());
+      }
+      /**
+       * <pre>
+       * The rotation's workouts by name, now and with the change.
+       * </pre>
+       *
+       * <code>repeated string rotation_before = 1 [json_name = "rotationBefore"];</code>
+       * @return The count of rotationBefore.
+       */
+      @java.lang.Override
+      public int getRotationBeforeCount() {
+        return instance.getRotationBeforeCount();
+      }
+      /**
+       * <pre>
+       * The rotation's workouts by name, now and with the change.
+       * </pre>
+       *
+       * <code>repeated string rotation_before = 1 [json_name = "rotationBefore"];</code>
+       * @param index The index of the element to return.
+       * @return The rotationBefore at the given index.
+       */
+      @java.lang.Override
+      public java.lang.String getRotationBefore(int index) {
+        return instance.getRotationBefore(index);
+      }
+      /**
+       * <pre>
+       * The rotation's workouts by name, now and with the change.
+       * </pre>
+       *
+       * <code>repeated string rotation_before = 1 [json_name = "rotationBefore"];</code>
+       * @param index The index of the value to return.
+       * @return The bytes of the rotationBefore at the given index.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getRotationBeforeBytes(int index) {
+        return instance.getRotationBeforeBytes(index);
+      }
+      /**
+       * <pre>
+       * The rotation's workouts by name, now and with the change.
+       * </pre>
+       *
+       * <code>repeated string rotation_before = 1 [json_name = "rotationBefore"];</code>
+       * @param index The index to set the value at.
+       * @param value The rotationBefore to set.
+       * @return This builder for chaining.
+       */
+      public Builder setRotationBefore(
+          int index, java.lang.String value) {
+        copyOnWrite();
+        instance.setRotationBefore(index, value);
+        return this;
+      }
+      /**
+       * <pre>
+       * The rotation's workouts by name, now and with the change.
+       * </pre>
+       *
+       * <code>repeated string rotation_before = 1 [json_name = "rotationBefore"];</code>
+       * @param value The rotationBefore to add.
+       * @return This builder for chaining.
+       */
+      public Builder addRotationBefore(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.addRotationBefore(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * The rotation's workouts by name, now and with the change.
+       * </pre>
+       *
+       * <code>repeated string rotation_before = 1 [json_name = "rotationBefore"];</code>
+       * @param values The rotationBefore to add.
+       * @return This builder for chaining.
+       */
+      public Builder addAllRotationBefore(
+          java.lang.Iterable<java.lang.String> values) {
+        copyOnWrite();
+        instance.addAllRotationBefore(values);
+        return this;
+      }
+      /**
+       * <pre>
+       * The rotation's workouts by name, now and with the change.
+       * </pre>
+       *
+       * <code>repeated string rotation_before = 1 [json_name = "rotationBefore"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearRotationBefore() {
+        copyOnWrite();
+        instance.clearRotationBefore();
+        return this;
+      }
+      /**
+       * <pre>
+       * The rotation's workouts by name, now and with the change.
+       * </pre>
+       *
+       * <code>repeated string rotation_before = 1 [json_name = "rotationBefore"];</code>
+       * @param value The bytes of the rotationBefore to add.
+       * @return This builder for chaining.
+       */
+      public Builder addRotationBeforeBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.addRotationBeforeBytes(value);
+        return this;
+      }
+
+      /**
+       * <code>repeated string rotation_after = 2 [json_name = "rotationAfter"];</code>
+       * @return A list containing the rotationAfter.
+       */
+      @java.lang.Override
+      public java.util.List<java.lang.String>
+          getRotationAfterList() {
+        return java.util.Collections.unmodifiableList(
+            instance.getRotationAfterList());
+      }
+      /**
+       * <code>repeated string rotation_after = 2 [json_name = "rotationAfter"];</code>
+       * @return The count of rotationAfter.
+       */
+      @java.lang.Override
+      public int getRotationAfterCount() {
+        return instance.getRotationAfterCount();
+      }
+      /**
+       * <code>repeated string rotation_after = 2 [json_name = "rotationAfter"];</code>
+       * @param index The index of the element to return.
+       * @return The rotationAfter at the given index.
+       */
+      @java.lang.Override
+      public java.lang.String getRotationAfter(int index) {
+        return instance.getRotationAfter(index);
+      }
+      /**
+       * <code>repeated string rotation_after = 2 [json_name = "rotationAfter"];</code>
+       * @param index The index of the value to return.
+       * @return The bytes of the rotationAfter at the given index.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getRotationAfterBytes(int index) {
+        return instance.getRotationAfterBytes(index);
+      }
+      /**
+       * <code>repeated string rotation_after = 2 [json_name = "rotationAfter"];</code>
+       * @param index The index to set the value at.
+       * @param value The rotationAfter to set.
+       * @return This builder for chaining.
+       */
+      public Builder setRotationAfter(
+          int index, java.lang.String value) {
+        copyOnWrite();
+        instance.setRotationAfter(index, value);
+        return this;
+      }
+      /**
+       * <code>repeated string rotation_after = 2 [json_name = "rotationAfter"];</code>
+       * @param value The rotationAfter to add.
+       * @return This builder for chaining.
+       */
+      public Builder addRotationAfter(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.addRotationAfter(value);
+        return this;
+      }
+      /**
+       * <code>repeated string rotation_after = 2 [json_name = "rotationAfter"];</code>
+       * @param values The rotationAfter to add.
+       * @return This builder for chaining.
+       */
+      public Builder addAllRotationAfter(
+          java.lang.Iterable<java.lang.String> values) {
+        copyOnWrite();
+        instance.addAllRotationAfter(values);
+        return this;
+      }
+      /**
+       * <code>repeated string rotation_after = 2 [json_name = "rotationAfter"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearRotationAfter() {
+        copyOnWrite();
+        instance.clearRotationAfter();
+        return this;
+      }
+      /**
+       * <code>repeated string rotation_after = 2 [json_name = "rotationAfter"];</code>
+       * @param value The bytes of the rotationAfter to add.
+       * @return This builder for chaining.
+       */
+      public Builder addRotationAfterBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.addRotationAfterBytes(value);
+        return this;
+      }
+
+      /**
+       * <code>repeated .workout.v1.WorkoutChange workouts = 3 [json_name = "workouts"];</code>
+       */
+      @java.lang.Override
+      public java.util.List<workout.v1.WorkoutOuterClass.WorkoutChange> getWorkoutsList() {
+        return java.util.Collections.unmodifiableList(
+            instance.getWorkoutsList());
+      }
+      /**
+       * <code>repeated .workout.v1.WorkoutChange workouts = 3 [json_name = "workouts"];</code>
+       */
+      @java.lang.Override
+      public int getWorkoutsCount() {
+        return instance.getWorkoutsCount();
+      }/**
+       * <code>repeated .workout.v1.WorkoutChange workouts = 3 [json_name = "workouts"];</code>
+       */
+      @java.lang.Override
+      public workout.v1.WorkoutOuterClass.WorkoutChange getWorkouts(int index) {
+        return instance.getWorkouts(index);
+      }
+      /**
+       * <code>repeated .workout.v1.WorkoutChange workouts = 3 [json_name = "workouts"];</code>
+       */
+      public Builder setWorkouts(
+          int index, workout.v1.WorkoutOuterClass.WorkoutChange value) {
+        copyOnWrite();
+        instance.setWorkouts(index, value);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.WorkoutChange workouts = 3 [json_name = "workouts"];</code>
+       */
+      public Builder setWorkouts(
+          int index, workout.v1.WorkoutOuterClass.WorkoutChange.Builder builderForValue) {
+        copyOnWrite();
+        instance.setWorkouts(index,
+            builderForValue.build());
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.WorkoutChange workouts = 3 [json_name = "workouts"];</code>
+       */
+      public Builder addWorkouts(workout.v1.WorkoutOuterClass.WorkoutChange value) {
+        copyOnWrite();
+        instance.addWorkouts(value);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.WorkoutChange workouts = 3 [json_name = "workouts"];</code>
+       */
+      public Builder addWorkouts(
+          int index, workout.v1.WorkoutOuterClass.WorkoutChange value) {
+        copyOnWrite();
+        instance.addWorkouts(index, value);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.WorkoutChange workouts = 3 [json_name = "workouts"];</code>
+       */
+      public Builder addWorkouts(
+          workout.v1.WorkoutOuterClass.WorkoutChange.Builder builderForValue) {
+        copyOnWrite();
+        instance.addWorkouts(builderForValue.build());
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.WorkoutChange workouts = 3 [json_name = "workouts"];</code>
+       */
+      public Builder addWorkouts(
+          int index, workout.v1.WorkoutOuterClass.WorkoutChange.Builder builderForValue) {
+        copyOnWrite();
+        instance.addWorkouts(index,
+            builderForValue.build());
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.WorkoutChange workouts = 3 [json_name = "workouts"];</code>
+       */
+      public Builder addAllWorkouts(
+          java.lang.Iterable<? extends workout.v1.WorkoutOuterClass.WorkoutChange> values) {
+        copyOnWrite();
+        instance.addAllWorkouts(values);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.WorkoutChange workouts = 3 [json_name = "workouts"];</code>
+       */
+      public Builder clearWorkouts() {
+        copyOnWrite();
+        instance.clearWorkouts();
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.WorkoutChange workouts = 3 [json_name = "workouts"];</code>
+       */
+      public Builder removeWorkouts(int index) {
+        copyOnWrite();
+        instance.removeWorkouts(index);
+        return this;
+      }
+
+      /**
+       * <code>repeated .workout.v1.LiftRuleChange lifts = 4 [json_name = "lifts"];</code>
+       */
+      @java.lang.Override
+      public java.util.List<workout.v1.WorkoutOuterClass.LiftRuleChange> getLiftsList() {
+        return java.util.Collections.unmodifiableList(
+            instance.getLiftsList());
+      }
+      /**
+       * <code>repeated .workout.v1.LiftRuleChange lifts = 4 [json_name = "lifts"];</code>
+       */
+      @java.lang.Override
+      public int getLiftsCount() {
+        return instance.getLiftsCount();
+      }/**
+       * <code>repeated .workout.v1.LiftRuleChange lifts = 4 [json_name = "lifts"];</code>
+       */
+      @java.lang.Override
+      public workout.v1.WorkoutOuterClass.LiftRuleChange getLifts(int index) {
+        return instance.getLifts(index);
+      }
+      /**
+       * <code>repeated .workout.v1.LiftRuleChange lifts = 4 [json_name = "lifts"];</code>
+       */
+      public Builder setLifts(
+          int index, workout.v1.WorkoutOuterClass.LiftRuleChange value) {
+        copyOnWrite();
+        instance.setLifts(index, value);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.LiftRuleChange lifts = 4 [json_name = "lifts"];</code>
+       */
+      public Builder setLifts(
+          int index, workout.v1.WorkoutOuterClass.LiftRuleChange.Builder builderForValue) {
+        copyOnWrite();
+        instance.setLifts(index,
+            builderForValue.build());
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.LiftRuleChange lifts = 4 [json_name = "lifts"];</code>
+       */
+      public Builder addLifts(workout.v1.WorkoutOuterClass.LiftRuleChange value) {
+        copyOnWrite();
+        instance.addLifts(value);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.LiftRuleChange lifts = 4 [json_name = "lifts"];</code>
+       */
+      public Builder addLifts(
+          int index, workout.v1.WorkoutOuterClass.LiftRuleChange value) {
+        copyOnWrite();
+        instance.addLifts(index, value);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.LiftRuleChange lifts = 4 [json_name = "lifts"];</code>
+       */
+      public Builder addLifts(
+          workout.v1.WorkoutOuterClass.LiftRuleChange.Builder builderForValue) {
+        copyOnWrite();
+        instance.addLifts(builderForValue.build());
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.LiftRuleChange lifts = 4 [json_name = "lifts"];</code>
+       */
+      public Builder addLifts(
+          int index, workout.v1.WorkoutOuterClass.LiftRuleChange.Builder builderForValue) {
+        copyOnWrite();
+        instance.addLifts(index,
+            builderForValue.build());
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.LiftRuleChange lifts = 4 [json_name = "lifts"];</code>
+       */
+      public Builder addAllLifts(
+          java.lang.Iterable<? extends workout.v1.WorkoutOuterClass.LiftRuleChange> values) {
+        copyOnWrite();
+        instance.addAllLifts(values);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.LiftRuleChange lifts = 4 [json_name = "lifts"];</code>
+       */
+      public Builder clearLifts() {
+        copyOnWrite();
+        instance.clearLifts();
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.LiftRuleChange lifts = 4 [json_name = "lifts"];</code>
+       */
+      public Builder removeLifts(int index) {
+        copyOnWrite();
+        instance.removeLifts(index);
+        return this;
+      }
+
+      /**
+       * <code>repeated .workout.v1.NumberChange numbers = 5 [json_name = "numbers"];</code>
+       */
+      @java.lang.Override
+      public java.util.List<workout.v1.WorkoutOuterClass.NumberChange> getNumbersList() {
+        return java.util.Collections.unmodifiableList(
+            instance.getNumbersList());
+      }
+      /**
+       * <code>repeated .workout.v1.NumberChange numbers = 5 [json_name = "numbers"];</code>
+       */
+      @java.lang.Override
+      public int getNumbersCount() {
+        return instance.getNumbersCount();
+      }/**
+       * <code>repeated .workout.v1.NumberChange numbers = 5 [json_name = "numbers"];</code>
+       */
+      @java.lang.Override
+      public workout.v1.WorkoutOuterClass.NumberChange getNumbers(int index) {
+        return instance.getNumbers(index);
+      }
+      /**
+       * <code>repeated .workout.v1.NumberChange numbers = 5 [json_name = "numbers"];</code>
+       */
+      public Builder setNumbers(
+          int index, workout.v1.WorkoutOuterClass.NumberChange value) {
+        copyOnWrite();
+        instance.setNumbers(index, value);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.NumberChange numbers = 5 [json_name = "numbers"];</code>
+       */
+      public Builder setNumbers(
+          int index, workout.v1.WorkoutOuterClass.NumberChange.Builder builderForValue) {
+        copyOnWrite();
+        instance.setNumbers(index,
+            builderForValue.build());
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.NumberChange numbers = 5 [json_name = "numbers"];</code>
+       */
+      public Builder addNumbers(workout.v1.WorkoutOuterClass.NumberChange value) {
+        copyOnWrite();
+        instance.addNumbers(value);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.NumberChange numbers = 5 [json_name = "numbers"];</code>
+       */
+      public Builder addNumbers(
+          int index, workout.v1.WorkoutOuterClass.NumberChange value) {
+        copyOnWrite();
+        instance.addNumbers(index, value);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.NumberChange numbers = 5 [json_name = "numbers"];</code>
+       */
+      public Builder addNumbers(
+          workout.v1.WorkoutOuterClass.NumberChange.Builder builderForValue) {
+        copyOnWrite();
+        instance.addNumbers(builderForValue.build());
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.NumberChange numbers = 5 [json_name = "numbers"];</code>
+       */
+      public Builder addNumbers(
+          int index, workout.v1.WorkoutOuterClass.NumberChange.Builder builderForValue) {
+        copyOnWrite();
+        instance.addNumbers(index,
+            builderForValue.build());
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.NumberChange numbers = 5 [json_name = "numbers"];</code>
+       */
+      public Builder addAllNumbers(
+          java.lang.Iterable<? extends workout.v1.WorkoutOuterClass.NumberChange> values) {
+        copyOnWrite();
+        instance.addAllNumbers(values);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.NumberChange numbers = 5 [json_name = "numbers"];</code>
+       */
+      public Builder clearNumbers() {
+        copyOnWrite();
+        instance.clearNumbers();
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.NumberChange numbers = 5 [json_name = "numbers"];</code>
+       */
+      public Builder removeNumbers(int index) {
+        copyOnWrite();
+        instance.removeNumbers(index);
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.ProgramDiff)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.WorkoutOuterClass.ProgramDiff();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = new java.lang.Object[] {
+              "rotationBefore_",
+              "rotationAfter_",
+              "workouts_",
+              workout.v1.WorkoutOuterClass.WorkoutChange.class,
+              "lifts_",
+              workout.v1.WorkoutOuterClass.LiftRuleChange.class,
+              "numbers_",
+              workout.v1.WorkoutOuterClass.NumberChange.class,
+            };
+            java.lang.String info =
+                "\u0000\u0005\u0000\u0000\u0001\u0005\u0005\u0000\u0005\u0000\u0001\u021a\u0002\u021a" +
+                "\u0003\u001b\u0004\u001b\u0005\u001b";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.WorkoutOuterClass.ProgramDiff> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.WorkoutOuterClass.ProgramDiff.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.WorkoutOuterClass.ProgramDiff>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.ProgramDiff)
+    private static final workout.v1.WorkoutOuterClass.ProgramDiff DEFAULT_INSTANCE;
+    static {
+      ProgramDiff defaultInstance = new ProgramDiff();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        ProgramDiff.class, defaultInstance);
+    }
+
+    public static workout.v1.WorkoutOuterClass.ProgramDiff getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<ProgramDiff> PARSER;
+
+    public static com.google.protobuf.Parser<ProgramDiff> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
+  public interface ChangeStepOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.ChangeStep)
+      com.google.protobuf.MessageLiteOrBuilder {
+
+    /**
+     * <pre>
+     * set_program, set_by_hand, body_weight, start_phase, discard or workout.
+     * </pre>
+     *
+     * <code>string kind = 1 [json_name = "kind"];</code>
+     * @return The kind.
+     */
+    java.lang.String getKind();
+    /**
+     * <pre>
+     * set_program, set_by_hand, body_weight, start_phase, discard or workout.
+     * </pre>
+     *
+     * <code>string kind = 1 [json_name = "kind"];</code>
+     * @return The bytes for kind.
+     */
+    com.google.protobuf.ByteString
+        getKindBytes();
+
+    /**
+     * <pre>
+     * What it does, in short lines (English, from the core): "Squat: 225 lb
+     * × 5 by hand".
+     * </pre>
+     *
+     * <code>repeated string lines = 2 [json_name = "lines"];</code>
+     * @return A list containing the lines.
+     */
+    java.util.List<java.lang.String>
+        getLinesList();
+    /**
+     * <pre>
+     * What it does, in short lines (English, from the core): "Squat: 225 lb
+     * × 5 by hand".
+     * </pre>
+     *
+     * <code>repeated string lines = 2 [json_name = "lines"];</code>
+     * @return The count of lines.
+     */
+    int getLinesCount();
+    /**
+     * <pre>
+     * What it does, in short lines (English, from the core): "Squat: 225 lb
+     * × 5 by hand".
+     * </pre>
+     *
+     * <code>repeated string lines = 2 [json_name = "lines"];</code>
+     * @param index The index of the element to return.
+     * @return The lines at the given index.
+     */
+    java.lang.String getLines(int index);
+    /**
+     * <pre>
+     * What it does, in short lines (English, from the core): "Squat: 225 lb
+     * × 5 by hand".
+     * </pre>
+     *
+     * <code>repeated string lines = 2 [json_name = "lines"];</code>
+     * @param index The index of the element to return.
+     * @return The lines at the given index.
+     */
+    com.google.protobuf.ByteString
+        getLinesBytes(int index);
+
+    /**
+     * <pre>
+     * A set_program: what it changes, against the programme as it is now.
+     * </pre>
+     *
+     * <code>.workout.v1.ProgramDiff diff = 3 [json_name = "diff"];</code>
+     * @return Whether the diff field is set.
+     */
+    boolean hasDiff();
+    /**
+     * <pre>
+     * A set_program: what it changes, against the programme as it is now.
+     * </pre>
+     *
+     * <code>.workout.v1.ProgramDiff diff = 3 [json_name = "diff"];</code>
+     * @return The diff.
+     */
+    workout.v1.WorkoutOuterClass.ProgramDiff getDiff();
+
+    /**
+     * <pre>
+     * A set_program: the sender's note on it.
+     * </pre>
+     *
+     * <code>string note = 4 [json_name = "note"];</code>
+     * @return The note.
+     */
+    java.lang.String getNote();
+    /**
+     * <pre>
+     * A set_program: the sender's note on it.
+     * </pre>
+     *
+     * <code>string note = 4 [json_name = "note"];</code>
+     * @return The bytes for note.
+     */
+    com.google.protobuf.ByteString
+        getNoteBytes();
+
+    /**
+     * <pre>
+     * A discard or workout: the workout, its name and when it started.
+     * </pre>
+     *
+     * <code>string workout_id = 5 [json_name = "workoutId"];</code>
+     * @return The workoutId.
+     */
+    java.lang.String getWorkoutId();
+    /**
+     * <pre>
+     * A discard or workout: the workout, its name and when it started.
+     * </pre>
+     *
+     * <code>string workout_id = 5 [json_name = "workoutId"];</code>
+     * @return The bytes for workoutId.
+     */
+    com.google.protobuf.ByteString
+        getWorkoutIdBytes();
+
+    /**
+     * <code>string workout_name = 6 [json_name = "workoutName"];</code>
+     * @return The workoutName.
+     */
+    java.lang.String getWorkoutName();
+    /**
+     * <code>string workout_name = 6 [json_name = "workoutName"];</code>
+     * @return The bytes for workoutName.
+     */
+    com.google.protobuf.ByteString
+        getWorkoutNameBytes();
+
+    /**
+     * <pre>
+     * unix ms
+     * </pre>
+     *
+     * <code>int64 workout_started_at_ms = 7 [json_name = "workoutStartedAtMs"];</code>
+     * @return The workoutStartedAtMs.
+     */
+    long getWorkoutStartedAtMs();
+
+    /**
+     * <pre>
+     * A set_by_hand: the lift (key) and the numbers (lb).
+     * </pre>
+     *
+     * <code>string exercise = 8 [json_name = "exercise"];</code>
+     * @return The exercise.
+     */
+    java.lang.String getExercise();
+    /**
+     * <pre>
+     * A set_by_hand: the lift (key) and the numbers (lb).
+     * </pre>
+     *
+     * <code>string exercise = 8 [json_name = "exercise"];</code>
+     * @return The bytes for exercise.
+     */
+    com.google.protobuf.ByteString
+        getExerciseBytes();
+
+    /**
+     * <code>float weight_lb = 9 [json_name = "weightLb"];</code>
+     * @return The weightLb.
+     */
+    float getWeightLb();
+
+    /**
+     * <code>int32 reps = 10 [json_name = "reps"];</code>
+     * @return The reps.
+     */
+    int getReps();
+
+    /**
+     * <code>int32 sets = 11 [json_name = "sets"];</code>
+     * @return The sets.
+     */
+    int getSets();
+
+    /**
+     * <pre>
+     * A body_weight.
+     * </pre>
+     *
+     * <code>float weight_kg = 12 [json_name = "weightKg"];</code>
+     * @return The weightKg.
+     */
+    float getWeightKg();
+
+    /**
+     * <pre>
+     * unix ms
+     * </pre>
+     *
+     * <code>int64 measured_at_ms = 13 [json_name = "measuredAtMs"];</code>
+     * @return The measuredAtMs.
+     */
+    long getMeasuredAtMs();
+
+    /**
+     * <pre>
+     * A start_phase: the phase (empty with deload), or a deload now.
+     * </pre>
+     *
+     * <code>string phase_id = 14 [json_name = "phaseId"];</code>
+     * @return The phaseId.
+     */
+    java.lang.String getPhaseId();
+    /**
+     * <pre>
+     * A start_phase: the phase (empty with deload), or a deload now.
+     * </pre>
+     *
+     * <code>string phase_id = 14 [json_name = "phaseId"];</code>
+     * @return The bytes for phaseId.
+     */
+    com.google.protobuf.ByteString
+        getPhaseIdBytes();
+
+    /**
+     * <code>bool deload = 15 [json_name = "deload"];</code>
+     * @return The deload.
+     */
+    boolean getDeload();
+
+    /**
+     * <pre>
+     * A workout: the lifts it changes (keys), in order; the app shows it on
+     * the first one's section.
+     * </pre>
+     *
+     * <code>repeated string exercises = 16 [json_name = "exercises"];</code>
+     * @return A list containing the exercises.
+     */
+    java.util.List<java.lang.String>
+        getExercisesList();
+    /**
+     * <pre>
+     * A workout: the lifts it changes (keys), in order; the app shows it on
+     * the first one's section.
+     * </pre>
+     *
+     * <code>repeated string exercises = 16 [json_name = "exercises"];</code>
+     * @return The count of exercises.
+     */
+    int getExercisesCount();
+    /**
+     * <pre>
+     * A workout: the lifts it changes (keys), in order; the app shows it on
+     * the first one's section.
+     * </pre>
+     *
+     * <code>repeated string exercises = 16 [json_name = "exercises"];</code>
+     * @param index The index of the element to return.
+     * @return The exercises at the given index.
+     */
+    java.lang.String getExercises(int index);
+    /**
+     * <pre>
+     * A workout: the lifts it changes (keys), in order; the app shows it on
+     * the first one's section.
+     * </pre>
+     *
+     * <code>repeated string exercises = 16 [json_name = "exercises"];</code>
+     * @param index The index of the element to return.
+     * @return The exercises at the given index.
+     */
+    com.google.protobuf.ByteString
+        getExercisesBytes(int index);
+  }
+  /**
+   * <pre>
+   * One thing a change does.
+   * </pre>
+   *
+   * Protobuf type {@code workout.v1.ChangeStep}
+   */
+  public  static final class ChangeStep extends
+      com.google.protobuf.GeneratedMessageLite<
+          ChangeStep, ChangeStep.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.ChangeStep)
+      ChangeStepOrBuilder {
+    private ChangeStep() {
+      kind_ = "";
+      lines_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
+      note_ = "";
+      workoutId_ = "";
+      workoutName_ = "";
+      exercise_ = "";
+      phaseId_ = "";
+      exercises_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
+    }
+    public static final int KIND_FIELD_NUMBER = 1;
+    private java.lang.String kind_;
+    /**
+     * <pre>
+     * set_program, set_by_hand, body_weight, start_phase, discard or workout.
+     * </pre>
+     *
+     * <code>string kind = 1 [json_name = "kind"];</code>
+     * @return The kind.
+     */
+    @java.lang.Override
+    public java.lang.String getKind() {
+      return kind_;
+    }
+    /**
+     * <pre>
+     * set_program, set_by_hand, body_weight, start_phase, discard or workout.
+     * </pre>
+     *
+     * <code>string kind = 1 [json_name = "kind"];</code>
+     * @return The bytes for kind.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getKindBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(kind_);
+    }
+    /**
+     * <pre>
+     * set_program, set_by_hand, body_weight, start_phase, discard or workout.
+     * </pre>
+     *
+     * <code>string kind = 1 [json_name = "kind"];</code>
+     * @param value The kind to set.
+     */
+    private void setKind(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      kind_ = value;
+    }
+    /**
+     * <pre>
+     * set_program, set_by_hand, body_weight, start_phase, discard or workout.
+     * </pre>
+     *
+     * <code>string kind = 1 [json_name = "kind"];</code>
+     */
+    private void clearKind() {
+      
+      kind_ = getDefaultInstance().getKind();
+    }
+    /**
+     * <pre>
+     * set_program, set_by_hand, body_weight, start_phase, discard or workout.
+     * </pre>
+     *
+     * <code>string kind = 1 [json_name = "kind"];</code>
+     * @param value The bytes for kind to set.
+     */
+    private void setKindBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      kind_ = value.toStringUtf8();
+      
+    }
+
+    public static final int LINES_FIELD_NUMBER = 2;
+    private com.google.protobuf.Internal.ProtobufList<java.lang.String> lines_;
+    /**
+     * <pre>
+     * What it does, in short lines (English, from the core): "Squat: 225 lb
+     * × 5 by hand".
+     * </pre>
+     *
+     * <code>repeated string lines = 2 [json_name = "lines"];</code>
+     * @return A list containing the lines.
+     */
+    @java.lang.Override
+    public java.util.List<java.lang.String> getLinesList() {
+      return lines_;
+    }
+    /**
+     * <pre>
+     * What it does, in short lines (English, from the core): "Squat: 225 lb
+     * × 5 by hand".
+     * </pre>
+     *
+     * <code>repeated string lines = 2 [json_name = "lines"];</code>
+     * @return The count of lines.
+     */
+    @java.lang.Override
+    public int getLinesCount() {
+      return lines_.size();
+    }
+    /**
+     * <pre>
+     * What it does, in short lines (English, from the core): "Squat: 225 lb
+     * × 5 by hand".
+     * </pre>
+     *
+     * <code>repeated string lines = 2 [json_name = "lines"];</code>
+     * @param index The index of the element to return.
+     * @return The lines at the given index.
+     */
+    @java.lang.Override
+    public java.lang.String getLines(int index) {
+      return lines_.get(index);
+    }
+    /**
+     * <pre>
+     * What it does, in short lines (English, from the core): "Squat: 225 lb
+     * × 5 by hand".
+     * </pre>
+     *
+     * <code>repeated string lines = 2 [json_name = "lines"];</code>
+     * @param index The index of the value to return.
+     * @return The bytes of the lines at the given index.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getLinesBytes(int index) {
+      return com.google.protobuf.ByteString.copyFromUtf8(
+          lines_.get(index));
+    }
+    private void ensureLinesIsMutable() {
+      com.google.protobuf.Internal.ProtobufList<java.lang.String> tmp =
+          lines_;  if (!tmp.isModifiable()) {
+        lines_ =
+            com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+       }
+    }
+    /**
+     * <pre>
+     * What it does, in short lines (English, from the core): "Squat: 225 lb
+     * × 5 by hand".
+     * </pre>
+     *
+     * <code>repeated string lines = 2 [json_name = "lines"];</code>
+     * @param index The index to set the value at.
+     * @param value The lines to set.
+     */
+    private void setLines(
+        int index, java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  ensureLinesIsMutable();
+      lines_.set(index, value);
+    }
+    /**
+     * <pre>
+     * What it does, in short lines (English, from the core): "Squat: 225 lb
+     * × 5 by hand".
+     * </pre>
+     *
+     * <code>repeated string lines = 2 [json_name = "lines"];</code>
+     * @param value The lines to add.
+     */
+    private void addLines(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  ensureLinesIsMutable();
+      lines_.add(value);
+    }
+    /**
+     * <pre>
+     * What it does, in short lines (English, from the core): "Squat: 225 lb
+     * × 5 by hand".
+     * </pre>
+     *
+     * <code>repeated string lines = 2 [json_name = "lines"];</code>
+     * @param values The lines to add.
+     */
+    private void addAllLines(
+        java.lang.Iterable<java.lang.String> values) {
+      ensureLinesIsMutable();
+      com.google.protobuf.AbstractMessageLite.addAll(
+          values, lines_);
+    }
+    /**
+     * <pre>
+     * What it does, in short lines (English, from the core): "Squat: 225 lb
+     * × 5 by hand".
+     * </pre>
+     *
+     * <code>repeated string lines = 2 [json_name = "lines"];</code>
+     */
+    private void clearLines() {
+      lines_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
+    }
+    /**
+     * <pre>
+     * What it does, in short lines (English, from the core): "Squat: 225 lb
+     * × 5 by hand".
+     * </pre>
+     *
+     * <code>repeated string lines = 2 [json_name = "lines"];</code>
+     * @param value The bytes of the lines to add.
+     */
+    private void addLinesBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      ensureLinesIsMutable();
+      lines_.add(value.toStringUtf8());
+    }
+
+    public static final int DIFF_FIELD_NUMBER = 3;
+    private workout.v1.WorkoutOuterClass.ProgramDiff diff_;
+    /**
+     * <pre>
+     * A set_program: what it changes, against the programme as it is now.
+     * </pre>
+     *
+     * <code>.workout.v1.ProgramDiff diff = 3 [json_name = "diff"];</code>
+     */
+    @java.lang.Override
+    public boolean hasDiff() {
+      return diff_ != null;
+    }
+    /**
+     * <pre>
+     * A set_program: what it changes, against the programme as it is now.
+     * </pre>
+     *
+     * <code>.workout.v1.ProgramDiff diff = 3 [json_name = "diff"];</code>
+     */
+    @java.lang.Override
+    public workout.v1.WorkoutOuterClass.ProgramDiff getDiff() {
+      return diff_ == null ? workout.v1.WorkoutOuterClass.ProgramDiff.getDefaultInstance() : diff_;
+    }
+    /**
+     * <pre>
+     * A set_program: what it changes, against the programme as it is now.
+     * </pre>
+     *
+     * <code>.workout.v1.ProgramDiff diff = 3 [json_name = "diff"];</code>
+     */
+    private void setDiff(workout.v1.WorkoutOuterClass.ProgramDiff value) {
+      value.getClass();
+  diff_ = value;
+      
+      }
+    /**
+     * <pre>
+     * A set_program: what it changes, against the programme as it is now.
+     * </pre>
+     *
+     * <code>.workout.v1.ProgramDiff diff = 3 [json_name = "diff"];</code>
+     */
+    @java.lang.SuppressWarnings({"ReferenceEquality"})
+    private void mergeDiff(workout.v1.WorkoutOuterClass.ProgramDiff value) {
+      value.getClass();
+  if (diff_ != null &&
+          diff_ != workout.v1.WorkoutOuterClass.ProgramDiff.getDefaultInstance()) {
+        diff_ =
+          workout.v1.WorkoutOuterClass.ProgramDiff.newBuilder(diff_).mergeFrom(value).buildPartial();
+      } else {
+        diff_ = value;
+      }
+      
+    }
+    /**
+     * <pre>
+     * A set_program: what it changes, against the programme as it is now.
+     * </pre>
+     *
+     * <code>.workout.v1.ProgramDiff diff = 3 [json_name = "diff"];</code>
+     */
+    private void clearDiff() {  diff_ = null;
+      
+    }
+
+    public static final int NOTE_FIELD_NUMBER = 4;
+    private java.lang.String note_;
+    /**
+     * <pre>
+     * A set_program: the sender's note on it.
+     * </pre>
+     *
+     * <code>string note = 4 [json_name = "note"];</code>
+     * @return The note.
+     */
+    @java.lang.Override
+    public java.lang.String getNote() {
+      return note_;
+    }
+    /**
+     * <pre>
+     * A set_program: the sender's note on it.
+     * </pre>
+     *
+     * <code>string note = 4 [json_name = "note"];</code>
+     * @return The bytes for note.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getNoteBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(note_);
+    }
+    /**
+     * <pre>
+     * A set_program: the sender's note on it.
+     * </pre>
+     *
+     * <code>string note = 4 [json_name = "note"];</code>
+     * @param value The note to set.
+     */
+    private void setNote(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      note_ = value;
+    }
+    /**
+     * <pre>
+     * A set_program: the sender's note on it.
+     * </pre>
+     *
+     * <code>string note = 4 [json_name = "note"];</code>
+     */
+    private void clearNote() {
+      
+      note_ = getDefaultInstance().getNote();
+    }
+    /**
+     * <pre>
+     * A set_program: the sender's note on it.
+     * </pre>
+     *
+     * <code>string note = 4 [json_name = "note"];</code>
+     * @param value The bytes for note to set.
+     */
+    private void setNoteBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      note_ = value.toStringUtf8();
+      
+    }
+
+    public static final int WORKOUT_ID_FIELD_NUMBER = 5;
+    private java.lang.String workoutId_;
+    /**
+     * <pre>
+     * A discard or workout: the workout, its name and when it started.
+     * </pre>
+     *
+     * <code>string workout_id = 5 [json_name = "workoutId"];</code>
+     * @return The workoutId.
+     */
+    @java.lang.Override
+    public java.lang.String getWorkoutId() {
+      return workoutId_;
+    }
+    /**
+     * <pre>
+     * A discard or workout: the workout, its name and when it started.
+     * </pre>
+     *
+     * <code>string workout_id = 5 [json_name = "workoutId"];</code>
+     * @return The bytes for workoutId.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getWorkoutIdBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(workoutId_);
+    }
+    /**
+     * <pre>
+     * A discard or workout: the workout, its name and when it started.
+     * </pre>
+     *
+     * <code>string workout_id = 5 [json_name = "workoutId"];</code>
+     * @param value The workoutId to set.
+     */
+    private void setWorkoutId(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      workoutId_ = value;
+    }
+    /**
+     * <pre>
+     * A discard or workout: the workout, its name and when it started.
+     * </pre>
+     *
+     * <code>string workout_id = 5 [json_name = "workoutId"];</code>
+     */
+    private void clearWorkoutId() {
+      
+      workoutId_ = getDefaultInstance().getWorkoutId();
+    }
+    /**
+     * <pre>
+     * A discard or workout: the workout, its name and when it started.
+     * </pre>
+     *
+     * <code>string workout_id = 5 [json_name = "workoutId"];</code>
+     * @param value The bytes for workoutId to set.
+     */
+    private void setWorkoutIdBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      workoutId_ = value.toStringUtf8();
+      
+    }
+
+    public static final int WORKOUT_NAME_FIELD_NUMBER = 6;
+    private java.lang.String workoutName_;
+    /**
+     * <code>string workout_name = 6 [json_name = "workoutName"];</code>
+     * @return The workoutName.
+     */
+    @java.lang.Override
+    public java.lang.String getWorkoutName() {
+      return workoutName_;
+    }
+    /**
+     * <code>string workout_name = 6 [json_name = "workoutName"];</code>
+     * @return The bytes for workoutName.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getWorkoutNameBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(workoutName_);
+    }
+    /**
+     * <code>string workout_name = 6 [json_name = "workoutName"];</code>
+     * @param value The workoutName to set.
+     */
+    private void setWorkoutName(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      workoutName_ = value;
+    }
+    /**
+     * <code>string workout_name = 6 [json_name = "workoutName"];</code>
+     */
+    private void clearWorkoutName() {
+      
+      workoutName_ = getDefaultInstance().getWorkoutName();
+    }
+    /**
+     * <code>string workout_name = 6 [json_name = "workoutName"];</code>
+     * @param value The bytes for workoutName to set.
+     */
+    private void setWorkoutNameBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      workoutName_ = value.toStringUtf8();
+      
+    }
+
+    public static final int WORKOUT_STARTED_AT_MS_FIELD_NUMBER = 7;
+    private long workoutStartedAtMs_;
+    /**
+     * <pre>
+     * unix ms
+     * </pre>
+     *
+     * <code>int64 workout_started_at_ms = 7 [json_name = "workoutStartedAtMs"];</code>
+     * @return The workoutStartedAtMs.
+     */
+    @java.lang.Override
+    public long getWorkoutStartedAtMs() {
+      return workoutStartedAtMs_;
+    }
+    /**
+     * <pre>
+     * unix ms
+     * </pre>
+     *
+     * <code>int64 workout_started_at_ms = 7 [json_name = "workoutStartedAtMs"];</code>
+     * @param value The workoutStartedAtMs to set.
+     */
+    private void setWorkoutStartedAtMs(long value) {
+      
+      workoutStartedAtMs_ = value;
+    }
+    /**
+     * <pre>
+     * unix ms
+     * </pre>
+     *
+     * <code>int64 workout_started_at_ms = 7 [json_name = "workoutStartedAtMs"];</code>
+     */
+    private void clearWorkoutStartedAtMs() {
+      
+      workoutStartedAtMs_ = 0L;
+    }
+
+    public static final int EXERCISE_FIELD_NUMBER = 8;
+    private java.lang.String exercise_;
+    /**
+     * <pre>
+     * A set_by_hand: the lift (key) and the numbers (lb).
+     * </pre>
+     *
+     * <code>string exercise = 8 [json_name = "exercise"];</code>
+     * @return The exercise.
+     */
+    @java.lang.Override
+    public java.lang.String getExercise() {
+      return exercise_;
+    }
+    /**
+     * <pre>
+     * A set_by_hand: the lift (key) and the numbers (lb).
+     * </pre>
+     *
+     * <code>string exercise = 8 [json_name = "exercise"];</code>
+     * @return The bytes for exercise.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getExerciseBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(exercise_);
+    }
+    /**
+     * <pre>
+     * A set_by_hand: the lift (key) and the numbers (lb).
+     * </pre>
+     *
+     * <code>string exercise = 8 [json_name = "exercise"];</code>
+     * @param value The exercise to set.
+     */
+    private void setExercise(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      exercise_ = value;
+    }
+    /**
+     * <pre>
+     * A set_by_hand: the lift (key) and the numbers (lb).
+     * </pre>
+     *
+     * <code>string exercise = 8 [json_name = "exercise"];</code>
+     */
+    private void clearExercise() {
+      
+      exercise_ = getDefaultInstance().getExercise();
+    }
+    /**
+     * <pre>
+     * A set_by_hand: the lift (key) and the numbers (lb).
+     * </pre>
+     *
+     * <code>string exercise = 8 [json_name = "exercise"];</code>
+     * @param value The bytes for exercise to set.
+     */
+    private void setExerciseBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      exercise_ = value.toStringUtf8();
+      
+    }
+
+    public static final int WEIGHT_LB_FIELD_NUMBER = 9;
+    private float weightLb_;
+    /**
+     * <code>float weight_lb = 9 [json_name = "weightLb"];</code>
+     * @return The weightLb.
+     */
+    @java.lang.Override
+    public float getWeightLb() {
+      return weightLb_;
+    }
+    /**
+     * <code>float weight_lb = 9 [json_name = "weightLb"];</code>
+     * @param value The weightLb to set.
+     */
+    private void setWeightLb(float value) {
+      
+      weightLb_ = value;
+    }
+    /**
+     * <code>float weight_lb = 9 [json_name = "weightLb"];</code>
+     */
+    private void clearWeightLb() {
+      
+      weightLb_ = 0F;
+    }
+
+    public static final int REPS_FIELD_NUMBER = 10;
+    private int reps_;
+    /**
+     * <code>int32 reps = 10 [json_name = "reps"];</code>
+     * @return The reps.
+     */
+    @java.lang.Override
+    public int getReps() {
+      return reps_;
+    }
+    /**
+     * <code>int32 reps = 10 [json_name = "reps"];</code>
+     * @param value The reps to set.
+     */
+    private void setReps(int value) {
+      
+      reps_ = value;
+    }
+    /**
+     * <code>int32 reps = 10 [json_name = "reps"];</code>
+     */
+    private void clearReps() {
+      
+      reps_ = 0;
+    }
+
+    public static final int SETS_FIELD_NUMBER = 11;
+    private int sets_;
+    /**
+     * <code>int32 sets = 11 [json_name = "sets"];</code>
+     * @return The sets.
+     */
+    @java.lang.Override
+    public int getSets() {
+      return sets_;
+    }
+    /**
+     * <code>int32 sets = 11 [json_name = "sets"];</code>
+     * @param value The sets to set.
+     */
+    private void setSets(int value) {
+      
+      sets_ = value;
+    }
+    /**
+     * <code>int32 sets = 11 [json_name = "sets"];</code>
+     */
+    private void clearSets() {
+      
+      sets_ = 0;
+    }
+
+    public static final int WEIGHT_KG_FIELD_NUMBER = 12;
+    private float weightKg_;
+    /**
+     * <pre>
+     * A body_weight.
+     * </pre>
+     *
+     * <code>float weight_kg = 12 [json_name = "weightKg"];</code>
+     * @return The weightKg.
+     */
+    @java.lang.Override
+    public float getWeightKg() {
+      return weightKg_;
+    }
+    /**
+     * <pre>
+     * A body_weight.
+     * </pre>
+     *
+     * <code>float weight_kg = 12 [json_name = "weightKg"];</code>
+     * @param value The weightKg to set.
+     */
+    private void setWeightKg(float value) {
+      
+      weightKg_ = value;
+    }
+    /**
+     * <pre>
+     * A body_weight.
+     * </pre>
+     *
+     * <code>float weight_kg = 12 [json_name = "weightKg"];</code>
+     */
+    private void clearWeightKg() {
+      
+      weightKg_ = 0F;
+    }
+
+    public static final int MEASURED_AT_MS_FIELD_NUMBER = 13;
+    private long measuredAtMs_;
+    /**
+     * <pre>
+     * unix ms
+     * </pre>
+     *
+     * <code>int64 measured_at_ms = 13 [json_name = "measuredAtMs"];</code>
+     * @return The measuredAtMs.
+     */
+    @java.lang.Override
+    public long getMeasuredAtMs() {
+      return measuredAtMs_;
+    }
+    /**
+     * <pre>
+     * unix ms
+     * </pre>
+     *
+     * <code>int64 measured_at_ms = 13 [json_name = "measuredAtMs"];</code>
+     * @param value The measuredAtMs to set.
+     */
+    private void setMeasuredAtMs(long value) {
+      
+      measuredAtMs_ = value;
+    }
+    /**
+     * <pre>
+     * unix ms
+     * </pre>
+     *
+     * <code>int64 measured_at_ms = 13 [json_name = "measuredAtMs"];</code>
+     */
+    private void clearMeasuredAtMs() {
+      
+      measuredAtMs_ = 0L;
+    }
+
+    public static final int PHASE_ID_FIELD_NUMBER = 14;
+    private java.lang.String phaseId_;
+    /**
+     * <pre>
+     * A start_phase: the phase (empty with deload), or a deload now.
+     * </pre>
+     *
+     * <code>string phase_id = 14 [json_name = "phaseId"];</code>
+     * @return The phaseId.
+     */
+    @java.lang.Override
+    public java.lang.String getPhaseId() {
+      return phaseId_;
+    }
+    /**
+     * <pre>
+     * A start_phase: the phase (empty with deload), or a deload now.
+     * </pre>
+     *
+     * <code>string phase_id = 14 [json_name = "phaseId"];</code>
+     * @return The bytes for phaseId.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getPhaseIdBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(phaseId_);
+    }
+    /**
+     * <pre>
+     * A start_phase: the phase (empty with deload), or a deload now.
+     * </pre>
+     *
+     * <code>string phase_id = 14 [json_name = "phaseId"];</code>
+     * @param value The phaseId to set.
+     */
+    private void setPhaseId(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      phaseId_ = value;
+    }
+    /**
+     * <pre>
+     * A start_phase: the phase (empty with deload), or a deload now.
+     * </pre>
+     *
+     * <code>string phase_id = 14 [json_name = "phaseId"];</code>
+     */
+    private void clearPhaseId() {
+      
+      phaseId_ = getDefaultInstance().getPhaseId();
+    }
+    /**
+     * <pre>
+     * A start_phase: the phase (empty with deload), or a deload now.
+     * </pre>
+     *
+     * <code>string phase_id = 14 [json_name = "phaseId"];</code>
+     * @param value The bytes for phaseId to set.
+     */
+    private void setPhaseIdBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      phaseId_ = value.toStringUtf8();
+      
+    }
+
+    public static final int DELOAD_FIELD_NUMBER = 15;
+    private boolean deload_;
+    /**
+     * <code>bool deload = 15 [json_name = "deload"];</code>
+     * @return The deload.
+     */
+    @java.lang.Override
+    public boolean getDeload() {
+      return deload_;
+    }
+    /**
+     * <code>bool deload = 15 [json_name = "deload"];</code>
+     * @param value The deload to set.
+     */
+    private void setDeload(boolean value) {
+      
+      deload_ = value;
+    }
+    /**
+     * <code>bool deload = 15 [json_name = "deload"];</code>
+     */
+    private void clearDeload() {
+      
+      deload_ = false;
+    }
+
+    public static final int EXERCISES_FIELD_NUMBER = 16;
+    private com.google.protobuf.Internal.ProtobufList<java.lang.String> exercises_;
+    /**
+     * <pre>
+     * A workout: the lifts it changes (keys), in order; the app shows it on
+     * the first one's section.
+     * </pre>
+     *
+     * <code>repeated string exercises = 16 [json_name = "exercises"];</code>
+     * @return A list containing the exercises.
+     */
+    @java.lang.Override
+    public java.util.List<java.lang.String> getExercisesList() {
+      return exercises_;
+    }
+    /**
+     * <pre>
+     * A workout: the lifts it changes (keys), in order; the app shows it on
+     * the first one's section.
+     * </pre>
+     *
+     * <code>repeated string exercises = 16 [json_name = "exercises"];</code>
+     * @return The count of exercises.
+     */
+    @java.lang.Override
+    public int getExercisesCount() {
+      return exercises_.size();
+    }
+    /**
+     * <pre>
+     * A workout: the lifts it changes (keys), in order; the app shows it on
+     * the first one's section.
+     * </pre>
+     *
+     * <code>repeated string exercises = 16 [json_name = "exercises"];</code>
+     * @param index The index of the element to return.
+     * @return The exercises at the given index.
+     */
+    @java.lang.Override
+    public java.lang.String getExercises(int index) {
+      return exercises_.get(index);
+    }
+    /**
+     * <pre>
+     * A workout: the lifts it changes (keys), in order; the app shows it on
+     * the first one's section.
+     * </pre>
+     *
+     * <code>repeated string exercises = 16 [json_name = "exercises"];</code>
+     * @param index The index of the value to return.
+     * @return The bytes of the exercises at the given index.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getExercisesBytes(int index) {
+      return com.google.protobuf.ByteString.copyFromUtf8(
+          exercises_.get(index));
+    }
+    private void ensureExercisesIsMutable() {
+      com.google.protobuf.Internal.ProtobufList<java.lang.String> tmp =
+          exercises_;  if (!tmp.isModifiable()) {
+        exercises_ =
+            com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+       }
+    }
+    /**
+     * <pre>
+     * A workout: the lifts it changes (keys), in order; the app shows it on
+     * the first one's section.
+     * </pre>
+     *
+     * <code>repeated string exercises = 16 [json_name = "exercises"];</code>
+     * @param index The index to set the value at.
+     * @param value The exercises to set.
+     */
+    private void setExercises(
+        int index, java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  ensureExercisesIsMutable();
+      exercises_.set(index, value);
+    }
+    /**
+     * <pre>
+     * A workout: the lifts it changes (keys), in order; the app shows it on
+     * the first one's section.
+     * </pre>
+     *
+     * <code>repeated string exercises = 16 [json_name = "exercises"];</code>
+     * @param value The exercises to add.
+     */
+    private void addExercises(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  ensureExercisesIsMutable();
+      exercises_.add(value);
+    }
+    /**
+     * <pre>
+     * A workout: the lifts it changes (keys), in order; the app shows it on
+     * the first one's section.
+     * </pre>
+     *
+     * <code>repeated string exercises = 16 [json_name = "exercises"];</code>
+     * @param values The exercises to add.
+     */
+    private void addAllExercises(
+        java.lang.Iterable<java.lang.String> values) {
+      ensureExercisesIsMutable();
+      com.google.protobuf.AbstractMessageLite.addAll(
+          values, exercises_);
+    }
+    /**
+     * <pre>
+     * A workout: the lifts it changes (keys), in order; the app shows it on
+     * the first one's section.
+     * </pre>
+     *
+     * <code>repeated string exercises = 16 [json_name = "exercises"];</code>
+     */
+    private void clearExercises() {
+      exercises_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
+    }
+    /**
+     * <pre>
+     * A workout: the lifts it changes (keys), in order; the app shows it on
+     * the first one's section.
+     * </pre>
+     *
+     * <code>repeated string exercises = 16 [json_name = "exercises"];</code>
+     * @param value The bytes of the exercises to add.
+     */
+    private void addExercisesBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      ensureExercisesIsMutable();
+      exercises_.add(value.toStringUtf8());
+    }
+
+    public static workout.v1.WorkoutOuterClass.ChangeStep parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.ChangeStep parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ChangeStep parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.ChangeStep parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ChangeStep parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.ChangeStep parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ChangeStep parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.ChangeStep parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ChangeStep parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.ChangeStep parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.ChangeStep parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.ChangeStep parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.WorkoutOuterClass.ChangeStep prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * <pre>
+     * One thing a change does.
+     * </pre>
+     *
+     * Protobuf type {@code workout.v1.ChangeStep}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.WorkoutOuterClass.ChangeStep, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.ChangeStep)
+        workout.v1.WorkoutOuterClass.ChangeStepOrBuilder {
+      // Construct using workout.v1.WorkoutOuterClass.ChangeStep.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      /**
+       * <pre>
+       * set_program, set_by_hand, body_weight, start_phase, discard or workout.
+       * </pre>
+       *
+       * <code>string kind = 1 [json_name = "kind"];</code>
+       * @return The kind.
+       */
+      @java.lang.Override
+      public java.lang.String getKind() {
+        return instance.getKind();
+      }
+      /**
+       * <pre>
+       * set_program, set_by_hand, body_weight, start_phase, discard or workout.
+       * </pre>
+       *
+       * <code>string kind = 1 [json_name = "kind"];</code>
+       * @return The bytes for kind.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getKindBytes() {
+        return instance.getKindBytes();
+      }
+      /**
+       * <pre>
+       * set_program, set_by_hand, body_weight, start_phase, discard or workout.
+       * </pre>
+       *
+       * <code>string kind = 1 [json_name = "kind"];</code>
+       * @param value The kind to set.
+       * @return This builder for chaining.
+       */
+      public Builder setKind(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setKind(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * set_program, set_by_hand, body_weight, start_phase, discard or workout.
+       * </pre>
+       *
+       * <code>string kind = 1 [json_name = "kind"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearKind() {
+        copyOnWrite();
+        instance.clearKind();
+        return this;
+      }
+      /**
+       * <pre>
+       * set_program, set_by_hand, body_weight, start_phase, discard or workout.
+       * </pre>
+       *
+       * <code>string kind = 1 [json_name = "kind"];</code>
+       * @param value The bytes for kind to set.
+       * @return This builder for chaining.
+       */
+      public Builder setKindBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setKindBytes(value);
+        return this;
+      }
+
+      /**
+       * <pre>
+       * What it does, in short lines (English, from the core): "Squat: 225 lb
+       * × 5 by hand".
+       * </pre>
+       *
+       * <code>repeated string lines = 2 [json_name = "lines"];</code>
+       * @return A list containing the lines.
+       */
+      @java.lang.Override
+      public java.util.List<java.lang.String>
+          getLinesList() {
+        return java.util.Collections.unmodifiableList(
+            instance.getLinesList());
+      }
+      /**
+       * <pre>
+       * What it does, in short lines (English, from the core): "Squat: 225 lb
+       * × 5 by hand".
+       * </pre>
+       *
+       * <code>repeated string lines = 2 [json_name = "lines"];</code>
+       * @return The count of lines.
+       */
+      @java.lang.Override
+      public int getLinesCount() {
+        return instance.getLinesCount();
+      }
+      /**
+       * <pre>
+       * What it does, in short lines (English, from the core): "Squat: 225 lb
+       * × 5 by hand".
+       * </pre>
+       *
+       * <code>repeated string lines = 2 [json_name = "lines"];</code>
+       * @param index The index of the element to return.
+       * @return The lines at the given index.
+       */
+      @java.lang.Override
+      public java.lang.String getLines(int index) {
+        return instance.getLines(index);
+      }
+      /**
+       * <pre>
+       * What it does, in short lines (English, from the core): "Squat: 225 lb
+       * × 5 by hand".
+       * </pre>
+       *
+       * <code>repeated string lines = 2 [json_name = "lines"];</code>
+       * @param index The index of the value to return.
+       * @return The bytes of the lines at the given index.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getLinesBytes(int index) {
+        return instance.getLinesBytes(index);
+      }
+      /**
+       * <pre>
+       * What it does, in short lines (English, from the core): "Squat: 225 lb
+       * × 5 by hand".
+       * </pre>
+       *
+       * <code>repeated string lines = 2 [json_name = "lines"];</code>
+       * @param index The index to set the value at.
+       * @param value The lines to set.
+       * @return This builder for chaining.
+       */
+      public Builder setLines(
+          int index, java.lang.String value) {
+        copyOnWrite();
+        instance.setLines(index, value);
+        return this;
+      }
+      /**
+       * <pre>
+       * What it does, in short lines (English, from the core): "Squat: 225 lb
+       * × 5 by hand".
+       * </pre>
+       *
+       * <code>repeated string lines = 2 [json_name = "lines"];</code>
+       * @param value The lines to add.
+       * @return This builder for chaining.
+       */
+      public Builder addLines(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.addLines(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * What it does, in short lines (English, from the core): "Squat: 225 lb
+       * × 5 by hand".
+       * </pre>
+       *
+       * <code>repeated string lines = 2 [json_name = "lines"];</code>
+       * @param values The lines to add.
+       * @return This builder for chaining.
+       */
+      public Builder addAllLines(
+          java.lang.Iterable<java.lang.String> values) {
+        copyOnWrite();
+        instance.addAllLines(values);
+        return this;
+      }
+      /**
+       * <pre>
+       * What it does, in short lines (English, from the core): "Squat: 225 lb
+       * × 5 by hand".
+       * </pre>
+       *
+       * <code>repeated string lines = 2 [json_name = "lines"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearLines() {
+        copyOnWrite();
+        instance.clearLines();
+        return this;
+      }
+      /**
+       * <pre>
+       * What it does, in short lines (English, from the core): "Squat: 225 lb
+       * × 5 by hand".
+       * </pre>
+       *
+       * <code>repeated string lines = 2 [json_name = "lines"];</code>
+       * @param value The bytes of the lines to add.
+       * @return This builder for chaining.
+       */
+      public Builder addLinesBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.addLinesBytes(value);
+        return this;
+      }
+
+      /**
+       * <pre>
+       * A set_program: what it changes, against the programme as it is now.
+       * </pre>
+       *
+       * <code>.workout.v1.ProgramDiff diff = 3 [json_name = "diff"];</code>
+       */
+      @java.lang.Override
+      public boolean hasDiff() {
+        return instance.hasDiff();
+      }
+      /**
+       * <pre>
+       * A set_program: what it changes, against the programme as it is now.
+       * </pre>
+       *
+       * <code>.workout.v1.ProgramDiff diff = 3 [json_name = "diff"];</code>
+       */
+      @java.lang.Override
+      public workout.v1.WorkoutOuterClass.ProgramDiff getDiff() {
+        return instance.getDiff();
+      }
+      /**
+       * <pre>
+       * A set_program: what it changes, against the programme as it is now.
+       * </pre>
+       *
+       * <code>.workout.v1.ProgramDiff diff = 3 [json_name = "diff"];</code>
+       */
+      public Builder setDiff(workout.v1.WorkoutOuterClass.ProgramDiff value) {
+        copyOnWrite();
+        instance.setDiff(value);
+        return this;
+        }
+      /**
+       * <pre>
+       * A set_program: what it changes, against the programme as it is now.
+       * </pre>
+       *
+       * <code>.workout.v1.ProgramDiff diff = 3 [json_name = "diff"];</code>
+       */
+      public Builder setDiff(
+          workout.v1.WorkoutOuterClass.ProgramDiff.Builder builderForValue) {
+        copyOnWrite();
+        instance.setDiff(builderForValue.build());
+        return this;
+      }
+      /**
+       * <pre>
+       * A set_program: what it changes, against the programme as it is now.
+       * </pre>
+       *
+       * <code>.workout.v1.ProgramDiff diff = 3 [json_name = "diff"];</code>
+       */
+      public Builder mergeDiff(workout.v1.WorkoutOuterClass.ProgramDiff value) {
+        copyOnWrite();
+        instance.mergeDiff(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * A set_program: what it changes, against the programme as it is now.
+       * </pre>
+       *
+       * <code>.workout.v1.ProgramDiff diff = 3 [json_name = "diff"];</code>
+       */
+      public Builder clearDiff() {  copyOnWrite();
+        instance.clearDiff();
+        return this;
+      }
+
+      /**
+       * <pre>
+       * A set_program: the sender's note on it.
+       * </pre>
+       *
+       * <code>string note = 4 [json_name = "note"];</code>
+       * @return The note.
+       */
+      @java.lang.Override
+      public java.lang.String getNote() {
+        return instance.getNote();
+      }
+      /**
+       * <pre>
+       * A set_program: the sender's note on it.
+       * </pre>
+       *
+       * <code>string note = 4 [json_name = "note"];</code>
+       * @return The bytes for note.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getNoteBytes() {
+        return instance.getNoteBytes();
+      }
+      /**
+       * <pre>
+       * A set_program: the sender's note on it.
+       * </pre>
+       *
+       * <code>string note = 4 [json_name = "note"];</code>
+       * @param value The note to set.
+       * @return This builder for chaining.
+       */
+      public Builder setNote(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setNote(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * A set_program: the sender's note on it.
+       * </pre>
+       *
+       * <code>string note = 4 [json_name = "note"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearNote() {
+        copyOnWrite();
+        instance.clearNote();
+        return this;
+      }
+      /**
+       * <pre>
+       * A set_program: the sender's note on it.
+       * </pre>
+       *
+       * <code>string note = 4 [json_name = "note"];</code>
+       * @param value The bytes for note to set.
+       * @return This builder for chaining.
+       */
+      public Builder setNoteBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setNoteBytes(value);
+        return this;
+      }
+
+      /**
+       * <pre>
+       * A discard or workout: the workout, its name and when it started.
+       * </pre>
+       *
+       * <code>string workout_id = 5 [json_name = "workoutId"];</code>
+       * @return The workoutId.
+       */
+      @java.lang.Override
+      public java.lang.String getWorkoutId() {
+        return instance.getWorkoutId();
+      }
+      /**
+       * <pre>
+       * A discard or workout: the workout, its name and when it started.
+       * </pre>
+       *
+       * <code>string workout_id = 5 [json_name = "workoutId"];</code>
+       * @return The bytes for workoutId.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getWorkoutIdBytes() {
+        return instance.getWorkoutIdBytes();
+      }
+      /**
+       * <pre>
+       * A discard or workout: the workout, its name and when it started.
+       * </pre>
+       *
+       * <code>string workout_id = 5 [json_name = "workoutId"];</code>
+       * @param value The workoutId to set.
+       * @return This builder for chaining.
+       */
+      public Builder setWorkoutId(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setWorkoutId(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * A discard or workout: the workout, its name and when it started.
+       * </pre>
+       *
+       * <code>string workout_id = 5 [json_name = "workoutId"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearWorkoutId() {
+        copyOnWrite();
+        instance.clearWorkoutId();
+        return this;
+      }
+      /**
+       * <pre>
+       * A discard or workout: the workout, its name and when it started.
+       * </pre>
+       *
+       * <code>string workout_id = 5 [json_name = "workoutId"];</code>
+       * @param value The bytes for workoutId to set.
+       * @return This builder for chaining.
+       */
+      public Builder setWorkoutIdBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setWorkoutIdBytes(value);
+        return this;
+      }
+
+      /**
+       * <code>string workout_name = 6 [json_name = "workoutName"];</code>
+       * @return The workoutName.
+       */
+      @java.lang.Override
+      public java.lang.String getWorkoutName() {
+        return instance.getWorkoutName();
+      }
+      /**
+       * <code>string workout_name = 6 [json_name = "workoutName"];</code>
+       * @return The bytes for workoutName.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getWorkoutNameBytes() {
+        return instance.getWorkoutNameBytes();
+      }
+      /**
+       * <code>string workout_name = 6 [json_name = "workoutName"];</code>
+       * @param value The workoutName to set.
+       * @return This builder for chaining.
+       */
+      public Builder setWorkoutName(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setWorkoutName(value);
+        return this;
+      }
+      /**
+       * <code>string workout_name = 6 [json_name = "workoutName"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearWorkoutName() {
+        copyOnWrite();
+        instance.clearWorkoutName();
+        return this;
+      }
+      /**
+       * <code>string workout_name = 6 [json_name = "workoutName"];</code>
+       * @param value The bytes for workoutName to set.
+       * @return This builder for chaining.
+       */
+      public Builder setWorkoutNameBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setWorkoutNameBytes(value);
+        return this;
+      }
+
+      /**
+       * <pre>
+       * unix ms
+       * </pre>
+       *
+       * <code>int64 workout_started_at_ms = 7 [json_name = "workoutStartedAtMs"];</code>
+       * @return The workoutStartedAtMs.
+       */
+      @java.lang.Override
+      public long getWorkoutStartedAtMs() {
+        return instance.getWorkoutStartedAtMs();
+      }
+      /**
+       * <pre>
+       * unix ms
+       * </pre>
+       *
+       * <code>int64 workout_started_at_ms = 7 [json_name = "workoutStartedAtMs"];</code>
+       * @param value The workoutStartedAtMs to set.
+       * @return This builder for chaining.
+       */
+      public Builder setWorkoutStartedAtMs(long value) {
+        copyOnWrite();
+        instance.setWorkoutStartedAtMs(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * unix ms
+       * </pre>
+       *
+       * <code>int64 workout_started_at_ms = 7 [json_name = "workoutStartedAtMs"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearWorkoutStartedAtMs() {
+        copyOnWrite();
+        instance.clearWorkoutStartedAtMs();
+        return this;
+      }
+
+      /**
+       * <pre>
+       * A set_by_hand: the lift (key) and the numbers (lb).
+       * </pre>
+       *
+       * <code>string exercise = 8 [json_name = "exercise"];</code>
+       * @return The exercise.
+       */
+      @java.lang.Override
+      public java.lang.String getExercise() {
+        return instance.getExercise();
+      }
+      /**
+       * <pre>
+       * A set_by_hand: the lift (key) and the numbers (lb).
+       * </pre>
+       *
+       * <code>string exercise = 8 [json_name = "exercise"];</code>
+       * @return The bytes for exercise.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getExerciseBytes() {
+        return instance.getExerciseBytes();
+      }
+      /**
+       * <pre>
+       * A set_by_hand: the lift (key) and the numbers (lb).
+       * </pre>
+       *
+       * <code>string exercise = 8 [json_name = "exercise"];</code>
+       * @param value The exercise to set.
+       * @return This builder for chaining.
+       */
+      public Builder setExercise(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setExercise(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * A set_by_hand: the lift (key) and the numbers (lb).
+       * </pre>
+       *
+       * <code>string exercise = 8 [json_name = "exercise"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearExercise() {
+        copyOnWrite();
+        instance.clearExercise();
+        return this;
+      }
+      /**
+       * <pre>
+       * A set_by_hand: the lift (key) and the numbers (lb).
+       * </pre>
+       *
+       * <code>string exercise = 8 [json_name = "exercise"];</code>
+       * @param value The bytes for exercise to set.
+       * @return This builder for chaining.
+       */
+      public Builder setExerciseBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setExerciseBytes(value);
+        return this;
+      }
+
+      /**
+       * <code>float weight_lb = 9 [json_name = "weightLb"];</code>
+       * @return The weightLb.
+       */
+      @java.lang.Override
+      public float getWeightLb() {
+        return instance.getWeightLb();
+      }
+      /**
+       * <code>float weight_lb = 9 [json_name = "weightLb"];</code>
+       * @param value The weightLb to set.
+       * @return This builder for chaining.
+       */
+      public Builder setWeightLb(float value) {
+        copyOnWrite();
+        instance.setWeightLb(value);
+        return this;
+      }
+      /**
+       * <code>float weight_lb = 9 [json_name = "weightLb"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearWeightLb() {
+        copyOnWrite();
+        instance.clearWeightLb();
+        return this;
+      }
+
+      /**
+       * <code>int32 reps = 10 [json_name = "reps"];</code>
+       * @return The reps.
+       */
+      @java.lang.Override
+      public int getReps() {
+        return instance.getReps();
+      }
+      /**
+       * <code>int32 reps = 10 [json_name = "reps"];</code>
+       * @param value The reps to set.
+       * @return This builder for chaining.
+       */
+      public Builder setReps(int value) {
+        copyOnWrite();
+        instance.setReps(value);
+        return this;
+      }
+      /**
+       * <code>int32 reps = 10 [json_name = "reps"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearReps() {
+        copyOnWrite();
+        instance.clearReps();
+        return this;
+      }
+
+      /**
+       * <code>int32 sets = 11 [json_name = "sets"];</code>
+       * @return The sets.
+       */
+      @java.lang.Override
+      public int getSets() {
+        return instance.getSets();
+      }
+      /**
+       * <code>int32 sets = 11 [json_name = "sets"];</code>
+       * @param value The sets to set.
+       * @return This builder for chaining.
+       */
+      public Builder setSets(int value) {
+        copyOnWrite();
+        instance.setSets(value);
+        return this;
+      }
+      /**
+       * <code>int32 sets = 11 [json_name = "sets"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearSets() {
+        copyOnWrite();
+        instance.clearSets();
+        return this;
+      }
+
+      /**
+       * <pre>
+       * A body_weight.
+       * </pre>
+       *
+       * <code>float weight_kg = 12 [json_name = "weightKg"];</code>
+       * @return The weightKg.
+       */
+      @java.lang.Override
+      public float getWeightKg() {
+        return instance.getWeightKg();
+      }
+      /**
+       * <pre>
+       * A body_weight.
+       * </pre>
+       *
+       * <code>float weight_kg = 12 [json_name = "weightKg"];</code>
+       * @param value The weightKg to set.
+       * @return This builder for chaining.
+       */
+      public Builder setWeightKg(float value) {
+        copyOnWrite();
+        instance.setWeightKg(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * A body_weight.
+       * </pre>
+       *
+       * <code>float weight_kg = 12 [json_name = "weightKg"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearWeightKg() {
+        copyOnWrite();
+        instance.clearWeightKg();
+        return this;
+      }
+
+      /**
+       * <pre>
+       * unix ms
+       * </pre>
+       *
+       * <code>int64 measured_at_ms = 13 [json_name = "measuredAtMs"];</code>
+       * @return The measuredAtMs.
+       */
+      @java.lang.Override
+      public long getMeasuredAtMs() {
+        return instance.getMeasuredAtMs();
+      }
+      /**
+       * <pre>
+       * unix ms
+       * </pre>
+       *
+       * <code>int64 measured_at_ms = 13 [json_name = "measuredAtMs"];</code>
+       * @param value The measuredAtMs to set.
+       * @return This builder for chaining.
+       */
+      public Builder setMeasuredAtMs(long value) {
+        copyOnWrite();
+        instance.setMeasuredAtMs(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * unix ms
+       * </pre>
+       *
+       * <code>int64 measured_at_ms = 13 [json_name = "measuredAtMs"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearMeasuredAtMs() {
+        copyOnWrite();
+        instance.clearMeasuredAtMs();
+        return this;
+      }
+
+      /**
+       * <pre>
+       * A start_phase: the phase (empty with deload), or a deload now.
+       * </pre>
+       *
+       * <code>string phase_id = 14 [json_name = "phaseId"];</code>
+       * @return The phaseId.
+       */
+      @java.lang.Override
+      public java.lang.String getPhaseId() {
+        return instance.getPhaseId();
+      }
+      /**
+       * <pre>
+       * A start_phase: the phase (empty with deload), or a deload now.
+       * </pre>
+       *
+       * <code>string phase_id = 14 [json_name = "phaseId"];</code>
+       * @return The bytes for phaseId.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getPhaseIdBytes() {
+        return instance.getPhaseIdBytes();
+      }
+      /**
+       * <pre>
+       * A start_phase: the phase (empty with deload), or a deload now.
+       * </pre>
+       *
+       * <code>string phase_id = 14 [json_name = "phaseId"];</code>
+       * @param value The phaseId to set.
+       * @return This builder for chaining.
+       */
+      public Builder setPhaseId(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setPhaseId(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * A start_phase: the phase (empty with deload), or a deload now.
+       * </pre>
+       *
+       * <code>string phase_id = 14 [json_name = "phaseId"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearPhaseId() {
+        copyOnWrite();
+        instance.clearPhaseId();
+        return this;
+      }
+      /**
+       * <pre>
+       * A start_phase: the phase (empty with deload), or a deload now.
+       * </pre>
+       *
+       * <code>string phase_id = 14 [json_name = "phaseId"];</code>
+       * @param value The bytes for phaseId to set.
+       * @return This builder for chaining.
+       */
+      public Builder setPhaseIdBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setPhaseIdBytes(value);
+        return this;
+      }
+
+      /**
+       * <code>bool deload = 15 [json_name = "deload"];</code>
+       * @return The deload.
+       */
+      @java.lang.Override
+      public boolean getDeload() {
+        return instance.getDeload();
+      }
+      /**
+       * <code>bool deload = 15 [json_name = "deload"];</code>
+       * @param value The deload to set.
+       * @return This builder for chaining.
+       */
+      public Builder setDeload(boolean value) {
+        copyOnWrite();
+        instance.setDeload(value);
+        return this;
+      }
+      /**
+       * <code>bool deload = 15 [json_name = "deload"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearDeload() {
+        copyOnWrite();
+        instance.clearDeload();
+        return this;
+      }
+
+      /**
+       * <pre>
+       * A workout: the lifts it changes (keys), in order; the app shows it on
+       * the first one's section.
+       * </pre>
+       *
+       * <code>repeated string exercises = 16 [json_name = "exercises"];</code>
+       * @return A list containing the exercises.
+       */
+      @java.lang.Override
+      public java.util.List<java.lang.String>
+          getExercisesList() {
+        return java.util.Collections.unmodifiableList(
+            instance.getExercisesList());
+      }
+      /**
+       * <pre>
+       * A workout: the lifts it changes (keys), in order; the app shows it on
+       * the first one's section.
+       * </pre>
+       *
+       * <code>repeated string exercises = 16 [json_name = "exercises"];</code>
+       * @return The count of exercises.
+       */
+      @java.lang.Override
+      public int getExercisesCount() {
+        return instance.getExercisesCount();
+      }
+      /**
+       * <pre>
+       * A workout: the lifts it changes (keys), in order; the app shows it on
+       * the first one's section.
+       * </pre>
+       *
+       * <code>repeated string exercises = 16 [json_name = "exercises"];</code>
+       * @param index The index of the element to return.
+       * @return The exercises at the given index.
+       */
+      @java.lang.Override
+      public java.lang.String getExercises(int index) {
+        return instance.getExercises(index);
+      }
+      /**
+       * <pre>
+       * A workout: the lifts it changes (keys), in order; the app shows it on
+       * the first one's section.
+       * </pre>
+       *
+       * <code>repeated string exercises = 16 [json_name = "exercises"];</code>
+       * @param index The index of the value to return.
+       * @return The bytes of the exercises at the given index.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getExercisesBytes(int index) {
+        return instance.getExercisesBytes(index);
+      }
+      /**
+       * <pre>
+       * A workout: the lifts it changes (keys), in order; the app shows it on
+       * the first one's section.
+       * </pre>
+       *
+       * <code>repeated string exercises = 16 [json_name = "exercises"];</code>
+       * @param index The index to set the value at.
+       * @param value The exercises to set.
+       * @return This builder for chaining.
+       */
+      public Builder setExercises(
+          int index, java.lang.String value) {
+        copyOnWrite();
+        instance.setExercises(index, value);
+        return this;
+      }
+      /**
+       * <pre>
+       * A workout: the lifts it changes (keys), in order; the app shows it on
+       * the first one's section.
+       * </pre>
+       *
+       * <code>repeated string exercises = 16 [json_name = "exercises"];</code>
+       * @param value The exercises to add.
+       * @return This builder for chaining.
+       */
+      public Builder addExercises(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.addExercises(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * A workout: the lifts it changes (keys), in order; the app shows it on
+       * the first one's section.
+       * </pre>
+       *
+       * <code>repeated string exercises = 16 [json_name = "exercises"];</code>
+       * @param values The exercises to add.
+       * @return This builder for chaining.
+       */
+      public Builder addAllExercises(
+          java.lang.Iterable<java.lang.String> values) {
+        copyOnWrite();
+        instance.addAllExercises(values);
+        return this;
+      }
+      /**
+       * <pre>
+       * A workout: the lifts it changes (keys), in order; the app shows it on
+       * the first one's section.
+       * </pre>
+       *
+       * <code>repeated string exercises = 16 [json_name = "exercises"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearExercises() {
+        copyOnWrite();
+        instance.clearExercises();
+        return this;
+      }
+      /**
+       * <pre>
+       * A workout: the lifts it changes (keys), in order; the app shows it on
+       * the first one's section.
+       * </pre>
+       *
+       * <code>repeated string exercises = 16 [json_name = "exercises"];</code>
+       * @param value The bytes of the exercises to add.
+       * @return This builder for chaining.
+       */
+      public Builder addExercisesBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.addExercisesBytes(value);
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.ChangeStep)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.WorkoutOuterClass.ChangeStep();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = new java.lang.Object[] {
+              "kind_",
+              "lines_",
+              "diff_",
+              "note_",
+              "workoutId_",
+              "workoutName_",
+              "workoutStartedAtMs_",
+              "exercise_",
+              "weightLb_",
+              "reps_",
+              "sets_",
+              "weightKg_",
+              "measuredAtMs_",
+              "phaseId_",
+              "deload_",
+              "exercises_",
+            };
+            java.lang.String info =
+                "\u0000\u0010\u0000\u0000\u0001\u0010\u0010\u0000\u0002\u0000\u0001\u0208\u0002\u021a" +
+                "\u0003\t\u0004\u0208\u0005\u0208\u0006\u0208\u0007\u0002\b\u0208\t\u0001\n\u0004" +
+                "\u000b\u0004\f\u0001\r\u0002\u000e\u0208\u000f\u0007\u0010\u021a";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.WorkoutOuterClass.ChangeStep> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.WorkoutOuterClass.ChangeStep.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.WorkoutOuterClass.ChangeStep>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.ChangeStep)
+    private static final workout.v1.WorkoutOuterClass.ChangeStep DEFAULT_INSTANCE;
+    static {
+      ChangeStep defaultInstance = new ChangeStep();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        ChangeStep.class, defaultInstance);
+    }
+
+    public static workout.v1.WorkoutOuterClass.ChangeStep getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<ChangeStep> PARSER;
+
+    public static com.google.protobuf.Parser<ChangeStep> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
+  public interface ChangeOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.Change)
+      com.google.protobuf.MessageLiteOrBuilder {
+
+    /**
+     * <code>string id = 1 [json_name = "id"];</code>
+     * @return The id.
+     */
+    java.lang.String getId();
+    /**
+     * <code>string id = 1 [json_name = "id"];</code>
+     * @return The bytes for id.
+     */
+    com.google.protobuf.ByteString
+        getIdBytes();
+
+    /**
+     * <pre>
+     * unix ms
+     * </pre>
+     *
+     * <code>int64 at_ms = 2 [json_name = "atMs"];</code>
+     * @return The atMs.
+     */
+    long getAtMs();
+
+    /**
+     * <pre>
+     * `person:&lt;user id&gt;`, and what to call them.
+     * </pre>
+     *
+     * <code>string from = 3 [json_name = "from"];</code>
+     * @return The from.
+     */
+    java.lang.String getFrom();
+    /**
+     * <pre>
+     * `person:&lt;user id&gt;`, and what to call them.
+     * </pre>
+     *
+     * <code>string from = 3 [json_name = "from"];</code>
+     * @return The bytes for from.
+     */
+    com.google.protobuf.ByteString
+        getFromBytes();
+
+    /**
+     * <code>string from_name = 4 [json_name = "fromName"];</code>
+     * @return The fromName.
+     */
+    java.lang.String getFromName();
+    /**
+     * <code>string from_name = 4 [json_name = "fromName"];</code>
+     * @return The bytes for fromName.
+     */
+    com.google.protobuf.ByteString
+        getFromNameBytes();
+
+    /**
+     * <pre>
+     * The assistant that made it, as it calls itself; empty: the person.
+     * </pre>
+     *
+     * <code>string via = 5 [json_name = "via"];</code>
+     * @return The via.
+     */
+    java.lang.String getVia();
+    /**
+     * <pre>
+     * The assistant that made it, as it calls itself; empty: the person.
+     * </pre>
+     *
+     * <code>string via = 5 [json_name = "via"];</code>
+     * @return The bytes for via.
+     */
+    com.google.protobuf.ByteString
+        getViaBytes();
+
+    /**
+     * <code>string note = 6 [json_name = "note"];</code>
+     * @return The note.
+     */
+    java.lang.String getNote();
+    /**
+     * <code>string note = 6 [json_name = "note"];</code>
+     * @return The bytes for note.
+     */
+    com.google.protobuf.ByteString
+        getNoteBytes();
+
+    /**
+     * <code>string title = 7 [json_name = "title"];</code>
+     * @return The title.
+     */
+    java.lang.String getTitle();
+    /**
+     * <code>string title = 7 [json_name = "title"];</code>
+     * @return The bytes for title.
+     */
+    com.google.protobuf.ByteString
+        getTitleBytes();
+
+    /**
+     * <code>.workout.v1.ChangeState state = 8 [json_name = "state"];</code>
+     * @return The enum numeric value on the wire for state.
+     */
+    int getStateValue();
+    /**
+     * <code>.workout.v1.ChangeState state = 8 [json_name = "state"];</code>
+     * @return The state.
+     */
+    workout.v1.WorkoutOuterClass.ChangeState getState();
+
+    /**
+     * <pre>
+     * unix ms
+     * </pre>
+     *
+     * <code>int64 answered_at_ms = 9 [json_name = "answeredAtMs"];</code>
+     * @return The answeredAtMs.
+     */
+    long getAnsweredAtMs();
+
+    /**
+     * <pre>
+     * Waiting, but it no longer applies to the account as it is now: why.
+     * Only declining is offered then.
+     * </pre>
+     *
+     * <code>string problem = 10 [json_name = "problem"];</code>
+     * @return The problem.
+     */
+    java.lang.String getProblem();
+    /**
+     * <pre>
+     * Waiting, but it no longer applies to the account as it is now: why.
+     * Only declining is offered then.
+     * </pre>
+     *
+     * <code>string problem = 10 [json_name = "problem"];</code>
+     * @return The bytes for problem.
+     */
+    com.google.protobuf.ByteString
+        getProblemBytes();
+
+    /**
+     * <pre>
+     * Of those: a change to a workout that is over.
+     * </pre>
+     *
+     * <code>bool lapsed = 11 [json_name = "lapsed"];</code>
+     * @return The lapsed.
+     */
+    boolean getLapsed();
+
+    /**
+     * <pre>
+     * The programme has changed since it was made.
+     * </pre>
+     *
+     * <code>bool program_moved = 12 [json_name = "programMoved"];</code>
+     * @return The programMoved.
+     */
+    boolean getProgramMoved();
+
+    /**
+     * <code>repeated .workout.v1.ChangeStep steps = 13 [json_name = "steps"];</code>
+     */
+    java.util.List<workout.v1.WorkoutOuterClass.ChangeStep> 
+        getStepsList();
+    /**
+     * <code>repeated .workout.v1.ChangeStep steps = 13 [json_name = "steps"];</code>
+     */
+    workout.v1.WorkoutOuterClass.ChangeStep getSteps(int index);
+    /**
+     * <code>repeated .workout.v1.ChangeStep steps = 13 [json_name = "steps"];</code>
+     */
+    int getStepsCount();
+  }
+  /**
+   * Protobuf type {@code workout.v1.Change}
+   */
+  public  static final class Change extends
+      com.google.protobuf.GeneratedMessageLite<
+          Change, Change.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.Change)
+      ChangeOrBuilder {
+    private Change() {
+      id_ = "";
+      from_ = "";
+      fromName_ = "";
+      via_ = "";
+      note_ = "";
+      title_ = "";
+      problem_ = "";
+      steps_ = emptyProtobufList();
+    }
+    public static final int ID_FIELD_NUMBER = 1;
+    private java.lang.String id_;
+    /**
+     * <code>string id = 1 [json_name = "id"];</code>
+     * @return The id.
+     */
+    @java.lang.Override
+    public java.lang.String getId() {
+      return id_;
+    }
+    /**
+     * <code>string id = 1 [json_name = "id"];</code>
+     * @return The bytes for id.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getIdBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(id_);
+    }
+    /**
+     * <code>string id = 1 [json_name = "id"];</code>
+     * @param value The id to set.
+     */
+    private void setId(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      id_ = value;
+    }
+    /**
+     * <code>string id = 1 [json_name = "id"];</code>
+     */
+    private void clearId() {
+      
+      id_ = getDefaultInstance().getId();
+    }
+    /**
+     * <code>string id = 1 [json_name = "id"];</code>
+     * @param value The bytes for id to set.
+     */
+    private void setIdBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      id_ = value.toStringUtf8();
+      
+    }
+
+    public static final int AT_MS_FIELD_NUMBER = 2;
+    private long atMs_;
+    /**
+     * <pre>
+     * unix ms
+     * </pre>
+     *
+     * <code>int64 at_ms = 2 [json_name = "atMs"];</code>
+     * @return The atMs.
+     */
+    @java.lang.Override
+    public long getAtMs() {
+      return atMs_;
+    }
+    /**
+     * <pre>
+     * unix ms
+     * </pre>
+     *
+     * <code>int64 at_ms = 2 [json_name = "atMs"];</code>
+     * @param value The atMs to set.
+     */
+    private void setAtMs(long value) {
+      
+      atMs_ = value;
+    }
+    /**
+     * <pre>
+     * unix ms
+     * </pre>
+     *
+     * <code>int64 at_ms = 2 [json_name = "atMs"];</code>
+     */
+    private void clearAtMs() {
+      
+      atMs_ = 0L;
+    }
+
+    public static final int FROM_FIELD_NUMBER = 3;
+    private java.lang.String from_;
+    /**
+     * <pre>
+     * `person:&lt;user id&gt;`, and what to call them.
+     * </pre>
+     *
+     * <code>string from = 3 [json_name = "from"];</code>
+     * @return The from.
+     */
+    @java.lang.Override
+    public java.lang.String getFrom() {
+      return from_;
+    }
+    /**
+     * <pre>
+     * `person:&lt;user id&gt;`, and what to call them.
+     * </pre>
+     *
+     * <code>string from = 3 [json_name = "from"];</code>
+     * @return The bytes for from.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getFromBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(from_);
+    }
+    /**
+     * <pre>
+     * `person:&lt;user id&gt;`, and what to call them.
+     * </pre>
+     *
+     * <code>string from = 3 [json_name = "from"];</code>
+     * @param value The from to set.
+     */
+    private void setFrom(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      from_ = value;
+    }
+    /**
+     * <pre>
+     * `person:&lt;user id&gt;`, and what to call them.
+     * </pre>
+     *
+     * <code>string from = 3 [json_name = "from"];</code>
+     */
+    private void clearFrom() {
+      
+      from_ = getDefaultInstance().getFrom();
+    }
+    /**
+     * <pre>
+     * `person:&lt;user id&gt;`, and what to call them.
+     * </pre>
+     *
+     * <code>string from = 3 [json_name = "from"];</code>
+     * @param value The bytes for from to set.
+     */
+    private void setFromBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      from_ = value.toStringUtf8();
+      
+    }
+
+    public static final int FROM_NAME_FIELD_NUMBER = 4;
+    private java.lang.String fromName_;
+    /**
+     * <code>string from_name = 4 [json_name = "fromName"];</code>
+     * @return The fromName.
+     */
+    @java.lang.Override
+    public java.lang.String getFromName() {
+      return fromName_;
+    }
+    /**
+     * <code>string from_name = 4 [json_name = "fromName"];</code>
+     * @return The bytes for fromName.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getFromNameBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(fromName_);
+    }
+    /**
+     * <code>string from_name = 4 [json_name = "fromName"];</code>
+     * @param value The fromName to set.
+     */
+    private void setFromName(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      fromName_ = value;
+    }
+    /**
+     * <code>string from_name = 4 [json_name = "fromName"];</code>
+     */
+    private void clearFromName() {
+      
+      fromName_ = getDefaultInstance().getFromName();
+    }
+    /**
+     * <code>string from_name = 4 [json_name = "fromName"];</code>
+     * @param value The bytes for fromName to set.
+     */
+    private void setFromNameBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      fromName_ = value.toStringUtf8();
+      
+    }
+
+    public static final int VIA_FIELD_NUMBER = 5;
+    private java.lang.String via_;
+    /**
+     * <pre>
+     * The assistant that made it, as it calls itself; empty: the person.
+     * </pre>
+     *
+     * <code>string via = 5 [json_name = "via"];</code>
+     * @return The via.
+     */
+    @java.lang.Override
+    public java.lang.String getVia() {
+      return via_;
+    }
+    /**
+     * <pre>
+     * The assistant that made it, as it calls itself; empty: the person.
+     * </pre>
+     *
+     * <code>string via = 5 [json_name = "via"];</code>
+     * @return The bytes for via.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getViaBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(via_);
+    }
+    /**
+     * <pre>
+     * The assistant that made it, as it calls itself; empty: the person.
+     * </pre>
+     *
+     * <code>string via = 5 [json_name = "via"];</code>
+     * @param value The via to set.
+     */
+    private void setVia(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      via_ = value;
+    }
+    /**
+     * <pre>
+     * The assistant that made it, as it calls itself; empty: the person.
+     * </pre>
+     *
+     * <code>string via = 5 [json_name = "via"];</code>
+     */
+    private void clearVia() {
+      
+      via_ = getDefaultInstance().getVia();
+    }
+    /**
+     * <pre>
+     * The assistant that made it, as it calls itself; empty: the person.
+     * </pre>
+     *
+     * <code>string via = 5 [json_name = "via"];</code>
+     * @param value The bytes for via to set.
+     */
+    private void setViaBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      via_ = value.toStringUtf8();
+      
+    }
+
+    public static final int NOTE_FIELD_NUMBER = 6;
+    private java.lang.String note_;
+    /**
+     * <code>string note = 6 [json_name = "note"];</code>
+     * @return The note.
+     */
+    @java.lang.Override
+    public java.lang.String getNote() {
+      return note_;
+    }
+    /**
+     * <code>string note = 6 [json_name = "note"];</code>
+     * @return The bytes for note.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getNoteBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(note_);
+    }
+    /**
+     * <code>string note = 6 [json_name = "note"];</code>
+     * @param value The note to set.
+     */
+    private void setNote(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      note_ = value;
+    }
+    /**
+     * <code>string note = 6 [json_name = "note"];</code>
+     */
+    private void clearNote() {
+      
+      note_ = getDefaultInstance().getNote();
+    }
+    /**
+     * <code>string note = 6 [json_name = "note"];</code>
+     * @param value The bytes for note to set.
+     */
+    private void setNoteBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      note_ = value.toStringUtf8();
+      
+    }
+
+    public static final int TITLE_FIELD_NUMBER = 7;
+    private java.lang.String title_;
+    /**
+     * <code>string title = 7 [json_name = "title"];</code>
+     * @return The title.
+     */
+    @java.lang.Override
+    public java.lang.String getTitle() {
+      return title_;
+    }
+    /**
+     * <code>string title = 7 [json_name = "title"];</code>
+     * @return The bytes for title.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getTitleBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(title_);
+    }
+    /**
+     * <code>string title = 7 [json_name = "title"];</code>
+     * @param value The title to set.
+     */
+    private void setTitle(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      title_ = value;
+    }
+    /**
+     * <code>string title = 7 [json_name = "title"];</code>
+     */
+    private void clearTitle() {
+      
+      title_ = getDefaultInstance().getTitle();
+    }
+    /**
+     * <code>string title = 7 [json_name = "title"];</code>
+     * @param value The bytes for title to set.
+     */
+    private void setTitleBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      title_ = value.toStringUtf8();
+      
+    }
+
+    public static final int STATE_FIELD_NUMBER = 8;
+    private int state_;
+    /**
+     * <code>.workout.v1.ChangeState state = 8 [json_name = "state"];</code>
+     * @return The enum numeric value on the wire for state.
+     */
+    @java.lang.Override
+    public int getStateValue() {
+      return state_;
+    }
+    /**
+     * <code>.workout.v1.ChangeState state = 8 [json_name = "state"];</code>
+     * @return The state.
+     */
+    @java.lang.Override
+    public workout.v1.WorkoutOuterClass.ChangeState getState() {
+      workout.v1.WorkoutOuterClass.ChangeState result = workout.v1.WorkoutOuterClass.ChangeState.forNumber(state_);
+      return result == null ? workout.v1.WorkoutOuterClass.ChangeState.UNRECOGNIZED : result;
+    }
+    /**
+     * <code>.workout.v1.ChangeState state = 8 [json_name = "state"];</code>
+     * @param value The enum numeric value on the wire for state to set.
+     */
+    private void setStateValue(int value) {
+        state_ = value;
+    }
+    /**
+     * <code>.workout.v1.ChangeState state = 8 [json_name = "state"];</code>
+     * @param value The state to set.
+     */
+    private void setState(workout.v1.WorkoutOuterClass.ChangeState value) {
+      state_ = value.getNumber();
+      
+    }
+    /**
+     * <code>.workout.v1.ChangeState state = 8 [json_name = "state"];</code>
+     */
+    private void clearState() {
+      
+      state_ = 0;
+    }
+
+    public static final int ANSWERED_AT_MS_FIELD_NUMBER = 9;
+    private long answeredAtMs_;
+    /**
+     * <pre>
+     * unix ms
+     * </pre>
+     *
+     * <code>int64 answered_at_ms = 9 [json_name = "answeredAtMs"];</code>
+     * @return The answeredAtMs.
+     */
+    @java.lang.Override
+    public long getAnsweredAtMs() {
+      return answeredAtMs_;
+    }
+    /**
+     * <pre>
+     * unix ms
+     * </pre>
+     *
+     * <code>int64 answered_at_ms = 9 [json_name = "answeredAtMs"];</code>
+     * @param value The answeredAtMs to set.
+     */
+    private void setAnsweredAtMs(long value) {
+      
+      answeredAtMs_ = value;
+    }
+    /**
+     * <pre>
+     * unix ms
+     * </pre>
+     *
+     * <code>int64 answered_at_ms = 9 [json_name = "answeredAtMs"];</code>
+     */
+    private void clearAnsweredAtMs() {
+      
+      answeredAtMs_ = 0L;
+    }
+
+    public static final int PROBLEM_FIELD_NUMBER = 10;
+    private java.lang.String problem_;
+    /**
+     * <pre>
+     * Waiting, but it no longer applies to the account as it is now: why.
+     * Only declining is offered then.
+     * </pre>
+     *
+     * <code>string problem = 10 [json_name = "problem"];</code>
+     * @return The problem.
+     */
+    @java.lang.Override
+    public java.lang.String getProblem() {
+      return problem_;
+    }
+    /**
+     * <pre>
+     * Waiting, but it no longer applies to the account as it is now: why.
+     * Only declining is offered then.
+     * </pre>
+     *
+     * <code>string problem = 10 [json_name = "problem"];</code>
+     * @return The bytes for problem.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getProblemBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(problem_);
+    }
+    /**
+     * <pre>
+     * Waiting, but it no longer applies to the account as it is now: why.
+     * Only declining is offered then.
+     * </pre>
+     *
+     * <code>string problem = 10 [json_name = "problem"];</code>
+     * @param value The problem to set.
+     */
+    private void setProblem(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      problem_ = value;
+    }
+    /**
+     * <pre>
+     * Waiting, but it no longer applies to the account as it is now: why.
+     * Only declining is offered then.
+     * </pre>
+     *
+     * <code>string problem = 10 [json_name = "problem"];</code>
+     */
+    private void clearProblem() {
+      
+      problem_ = getDefaultInstance().getProblem();
+    }
+    /**
+     * <pre>
+     * Waiting, but it no longer applies to the account as it is now: why.
+     * Only declining is offered then.
+     * </pre>
+     *
+     * <code>string problem = 10 [json_name = "problem"];</code>
+     * @param value The bytes for problem to set.
+     */
+    private void setProblemBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      problem_ = value.toStringUtf8();
+      
+    }
+
+    public static final int LAPSED_FIELD_NUMBER = 11;
+    private boolean lapsed_;
+    /**
+     * <pre>
+     * Of those: a change to a workout that is over.
+     * </pre>
+     *
+     * <code>bool lapsed = 11 [json_name = "lapsed"];</code>
+     * @return The lapsed.
+     */
+    @java.lang.Override
+    public boolean getLapsed() {
+      return lapsed_;
+    }
+    /**
+     * <pre>
+     * Of those: a change to a workout that is over.
+     * </pre>
+     *
+     * <code>bool lapsed = 11 [json_name = "lapsed"];</code>
+     * @param value The lapsed to set.
+     */
+    private void setLapsed(boolean value) {
+      
+      lapsed_ = value;
+    }
+    /**
+     * <pre>
+     * Of those: a change to a workout that is over.
+     * </pre>
+     *
+     * <code>bool lapsed = 11 [json_name = "lapsed"];</code>
+     */
+    private void clearLapsed() {
+      
+      lapsed_ = false;
+    }
+
+    public static final int PROGRAM_MOVED_FIELD_NUMBER = 12;
+    private boolean programMoved_;
+    /**
+     * <pre>
+     * The programme has changed since it was made.
+     * </pre>
+     *
+     * <code>bool program_moved = 12 [json_name = "programMoved"];</code>
+     * @return The programMoved.
+     */
+    @java.lang.Override
+    public boolean getProgramMoved() {
+      return programMoved_;
+    }
+    /**
+     * <pre>
+     * The programme has changed since it was made.
+     * </pre>
+     *
+     * <code>bool program_moved = 12 [json_name = "programMoved"];</code>
+     * @param value The programMoved to set.
+     */
+    private void setProgramMoved(boolean value) {
+      
+      programMoved_ = value;
+    }
+    /**
+     * <pre>
+     * The programme has changed since it was made.
+     * </pre>
+     *
+     * <code>bool program_moved = 12 [json_name = "programMoved"];</code>
+     */
+    private void clearProgramMoved() {
+      
+      programMoved_ = false;
+    }
+
+    public static final int STEPS_FIELD_NUMBER = 13;
+    private com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.ChangeStep> steps_;
+    /**
+     * <code>repeated .workout.v1.ChangeStep steps = 13 [json_name = "steps"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<workout.v1.WorkoutOuterClass.ChangeStep> getStepsList() {
+      return steps_;
+    }
+    /**
+     * <code>repeated .workout.v1.ChangeStep steps = 13 [json_name = "steps"];</code>
+     */
+    public java.util.List<? extends workout.v1.WorkoutOuterClass.ChangeStepOrBuilder> 
+        getStepsOrBuilderList() {
+      return steps_;
+    }
+    /**
+     * <code>repeated .workout.v1.ChangeStep steps = 13 [json_name = "steps"];</code>
+     */
+    @java.lang.Override
+    public int getStepsCount() {
+      return steps_.size();
+    }
+    /**
+     * <code>repeated .workout.v1.ChangeStep steps = 13 [json_name = "steps"];</code>
+     */
+    @java.lang.Override
+    public workout.v1.WorkoutOuterClass.ChangeStep getSteps(int index) {
+      return steps_.get(index);
+    }
+    /**
+     * <code>repeated .workout.v1.ChangeStep steps = 13 [json_name = "steps"];</code>
+     */
+    public workout.v1.WorkoutOuterClass.ChangeStepOrBuilder getStepsOrBuilder(
+        int index) {
+      return steps_.get(index);
+    }
+    private void ensureStepsIsMutable() {
+      com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.ChangeStep> tmp = steps_;
+      if (!tmp.isModifiable()) {
+        steps_ =
+            com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+       }
+    }
+
+    /**
+     * <code>repeated .workout.v1.ChangeStep steps = 13 [json_name = "steps"];</code>
+     */
+    private void setSteps(
+        int index, workout.v1.WorkoutOuterClass.ChangeStep value) {
+      value.getClass();
+  ensureStepsIsMutable();
+      steps_.set(index, value);
+    }
+    /**
+     * <code>repeated .workout.v1.ChangeStep steps = 13 [json_name = "steps"];</code>
+     */
+    private void addSteps(workout.v1.WorkoutOuterClass.ChangeStep value) {
+      value.getClass();
+  ensureStepsIsMutable();
+      steps_.add(value);
+    }
+    /**
+     * <code>repeated .workout.v1.ChangeStep steps = 13 [json_name = "steps"];</code>
+     */
+    private void addSteps(
+        int index, workout.v1.WorkoutOuterClass.ChangeStep value) {
+      value.getClass();
+  ensureStepsIsMutable();
+      steps_.add(index, value);
+    }
+    /**
+     * <code>repeated .workout.v1.ChangeStep steps = 13 [json_name = "steps"];</code>
+     */
+    private void addAllSteps(
+        java.lang.Iterable<? extends workout.v1.WorkoutOuterClass.ChangeStep> values) {
+      ensureStepsIsMutable();
+      com.google.protobuf.AbstractMessageLite.addAll(
+          values, steps_);
+    }
+    /**
+     * <code>repeated .workout.v1.ChangeStep steps = 13 [json_name = "steps"];</code>
+     */
+    private void clearSteps() {
+      steps_ = emptyProtobufList();
+    }
+    /**
+     * <code>repeated .workout.v1.ChangeStep steps = 13 [json_name = "steps"];</code>
+     */
+    private void removeSteps(int index) {
+      ensureStepsIsMutable();
+      steps_.remove(index);
+    }
+
+    public static workout.v1.WorkoutOuterClass.Change parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.Change parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.Change parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.Change parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.Change parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.Change parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.Change parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.Change parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.Change parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.Change parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.Change parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.Change parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.WorkoutOuterClass.Change prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * Protobuf type {@code workout.v1.Change}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.WorkoutOuterClass.Change, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.Change)
+        workout.v1.WorkoutOuterClass.ChangeOrBuilder {
+      // Construct using workout.v1.WorkoutOuterClass.Change.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      /**
+       * <code>string id = 1 [json_name = "id"];</code>
+       * @return The id.
+       */
+      @java.lang.Override
+      public java.lang.String getId() {
+        return instance.getId();
+      }
+      /**
+       * <code>string id = 1 [json_name = "id"];</code>
+       * @return The bytes for id.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getIdBytes() {
+        return instance.getIdBytes();
+      }
+      /**
+       * <code>string id = 1 [json_name = "id"];</code>
+       * @param value The id to set.
+       * @return This builder for chaining.
+       */
+      public Builder setId(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setId(value);
+        return this;
+      }
+      /**
+       * <code>string id = 1 [json_name = "id"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearId() {
+        copyOnWrite();
+        instance.clearId();
+        return this;
+      }
+      /**
+       * <code>string id = 1 [json_name = "id"];</code>
+       * @param value The bytes for id to set.
+       * @return This builder for chaining.
+       */
+      public Builder setIdBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setIdBytes(value);
+        return this;
+      }
+
+      /**
+       * <pre>
+       * unix ms
+       * </pre>
+       *
+       * <code>int64 at_ms = 2 [json_name = "atMs"];</code>
+       * @return The atMs.
+       */
+      @java.lang.Override
+      public long getAtMs() {
+        return instance.getAtMs();
+      }
+      /**
+       * <pre>
+       * unix ms
+       * </pre>
+       *
+       * <code>int64 at_ms = 2 [json_name = "atMs"];</code>
+       * @param value The atMs to set.
+       * @return This builder for chaining.
+       */
+      public Builder setAtMs(long value) {
+        copyOnWrite();
+        instance.setAtMs(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * unix ms
+       * </pre>
+       *
+       * <code>int64 at_ms = 2 [json_name = "atMs"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearAtMs() {
+        copyOnWrite();
+        instance.clearAtMs();
+        return this;
+      }
+
+      /**
+       * <pre>
+       * `person:&lt;user id&gt;`, and what to call them.
+       * </pre>
+       *
+       * <code>string from = 3 [json_name = "from"];</code>
+       * @return The from.
+       */
+      @java.lang.Override
+      public java.lang.String getFrom() {
+        return instance.getFrom();
+      }
+      /**
+       * <pre>
+       * `person:&lt;user id&gt;`, and what to call them.
+       * </pre>
+       *
+       * <code>string from = 3 [json_name = "from"];</code>
+       * @return The bytes for from.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getFromBytes() {
+        return instance.getFromBytes();
+      }
+      /**
+       * <pre>
+       * `person:&lt;user id&gt;`, and what to call them.
+       * </pre>
+       *
+       * <code>string from = 3 [json_name = "from"];</code>
+       * @param value The from to set.
+       * @return This builder for chaining.
+       */
+      public Builder setFrom(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setFrom(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * `person:&lt;user id&gt;`, and what to call them.
+       * </pre>
+       *
+       * <code>string from = 3 [json_name = "from"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearFrom() {
+        copyOnWrite();
+        instance.clearFrom();
+        return this;
+      }
+      /**
+       * <pre>
+       * `person:&lt;user id&gt;`, and what to call them.
+       * </pre>
+       *
+       * <code>string from = 3 [json_name = "from"];</code>
+       * @param value The bytes for from to set.
+       * @return This builder for chaining.
+       */
+      public Builder setFromBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setFromBytes(value);
+        return this;
+      }
+
+      /**
+       * <code>string from_name = 4 [json_name = "fromName"];</code>
+       * @return The fromName.
+       */
+      @java.lang.Override
+      public java.lang.String getFromName() {
+        return instance.getFromName();
+      }
+      /**
+       * <code>string from_name = 4 [json_name = "fromName"];</code>
+       * @return The bytes for fromName.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getFromNameBytes() {
+        return instance.getFromNameBytes();
+      }
+      /**
+       * <code>string from_name = 4 [json_name = "fromName"];</code>
+       * @param value The fromName to set.
+       * @return This builder for chaining.
+       */
+      public Builder setFromName(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setFromName(value);
+        return this;
+      }
+      /**
+       * <code>string from_name = 4 [json_name = "fromName"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearFromName() {
+        copyOnWrite();
+        instance.clearFromName();
+        return this;
+      }
+      /**
+       * <code>string from_name = 4 [json_name = "fromName"];</code>
+       * @param value The bytes for fromName to set.
+       * @return This builder for chaining.
+       */
+      public Builder setFromNameBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setFromNameBytes(value);
+        return this;
+      }
+
+      /**
+       * <pre>
+       * The assistant that made it, as it calls itself; empty: the person.
+       * </pre>
+       *
+       * <code>string via = 5 [json_name = "via"];</code>
+       * @return The via.
+       */
+      @java.lang.Override
+      public java.lang.String getVia() {
+        return instance.getVia();
+      }
+      /**
+       * <pre>
+       * The assistant that made it, as it calls itself; empty: the person.
+       * </pre>
+       *
+       * <code>string via = 5 [json_name = "via"];</code>
+       * @return The bytes for via.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getViaBytes() {
+        return instance.getViaBytes();
+      }
+      /**
+       * <pre>
+       * The assistant that made it, as it calls itself; empty: the person.
+       * </pre>
+       *
+       * <code>string via = 5 [json_name = "via"];</code>
+       * @param value The via to set.
+       * @return This builder for chaining.
+       */
+      public Builder setVia(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setVia(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * The assistant that made it, as it calls itself; empty: the person.
+       * </pre>
+       *
+       * <code>string via = 5 [json_name = "via"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearVia() {
+        copyOnWrite();
+        instance.clearVia();
+        return this;
+      }
+      /**
+       * <pre>
+       * The assistant that made it, as it calls itself; empty: the person.
+       * </pre>
+       *
+       * <code>string via = 5 [json_name = "via"];</code>
+       * @param value The bytes for via to set.
+       * @return This builder for chaining.
+       */
+      public Builder setViaBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setViaBytes(value);
+        return this;
+      }
+
+      /**
+       * <code>string note = 6 [json_name = "note"];</code>
+       * @return The note.
+       */
+      @java.lang.Override
+      public java.lang.String getNote() {
+        return instance.getNote();
+      }
+      /**
+       * <code>string note = 6 [json_name = "note"];</code>
+       * @return The bytes for note.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getNoteBytes() {
+        return instance.getNoteBytes();
+      }
+      /**
+       * <code>string note = 6 [json_name = "note"];</code>
+       * @param value The note to set.
+       * @return This builder for chaining.
+       */
+      public Builder setNote(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setNote(value);
+        return this;
+      }
+      /**
+       * <code>string note = 6 [json_name = "note"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearNote() {
+        copyOnWrite();
+        instance.clearNote();
+        return this;
+      }
+      /**
+       * <code>string note = 6 [json_name = "note"];</code>
+       * @param value The bytes for note to set.
+       * @return This builder for chaining.
+       */
+      public Builder setNoteBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setNoteBytes(value);
+        return this;
+      }
+
+      /**
+       * <code>string title = 7 [json_name = "title"];</code>
+       * @return The title.
+       */
+      @java.lang.Override
+      public java.lang.String getTitle() {
+        return instance.getTitle();
+      }
+      /**
+       * <code>string title = 7 [json_name = "title"];</code>
+       * @return The bytes for title.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getTitleBytes() {
+        return instance.getTitleBytes();
+      }
+      /**
+       * <code>string title = 7 [json_name = "title"];</code>
+       * @param value The title to set.
+       * @return This builder for chaining.
+       */
+      public Builder setTitle(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setTitle(value);
+        return this;
+      }
+      /**
+       * <code>string title = 7 [json_name = "title"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearTitle() {
+        copyOnWrite();
+        instance.clearTitle();
+        return this;
+      }
+      /**
+       * <code>string title = 7 [json_name = "title"];</code>
+       * @param value The bytes for title to set.
+       * @return This builder for chaining.
+       */
+      public Builder setTitleBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setTitleBytes(value);
+        return this;
+      }
+
+      /**
+       * <code>.workout.v1.ChangeState state = 8 [json_name = "state"];</code>
+       * @return The enum numeric value on the wire for state.
+       */
+      @java.lang.Override
+      public int getStateValue() {
+        return instance.getStateValue();
+      }
+      /**
+       * <code>.workout.v1.ChangeState state = 8 [json_name = "state"];</code>
+       * @param value The state to set.
+       * @return This builder for chaining.
+       */
+      public Builder setStateValue(int value) {
+        copyOnWrite();
+        instance.setStateValue(value);
+        return this;
+      }
+      /**
+       * <code>.workout.v1.ChangeState state = 8 [json_name = "state"];</code>
+       * @return The state.
+       */
+      @java.lang.Override
+      public workout.v1.WorkoutOuterClass.ChangeState getState() {
+        return instance.getState();
+      }
+      /**
+       * <code>.workout.v1.ChangeState state = 8 [json_name = "state"];</code>
+       * @param value The enum numeric value on the wire for state to set.
+       * @return This builder for chaining.
+       */
+      public Builder setState(workout.v1.WorkoutOuterClass.ChangeState value) {
+        copyOnWrite();
+        instance.setState(value);
+        return this;
+      }
+      /**
+       * <code>.workout.v1.ChangeState state = 8 [json_name = "state"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearState() {
+        copyOnWrite();
+        instance.clearState();
+        return this;
+      }
+
+      /**
+       * <pre>
+       * unix ms
+       * </pre>
+       *
+       * <code>int64 answered_at_ms = 9 [json_name = "answeredAtMs"];</code>
+       * @return The answeredAtMs.
+       */
+      @java.lang.Override
+      public long getAnsweredAtMs() {
+        return instance.getAnsweredAtMs();
+      }
+      /**
+       * <pre>
+       * unix ms
+       * </pre>
+       *
+       * <code>int64 answered_at_ms = 9 [json_name = "answeredAtMs"];</code>
+       * @param value The answeredAtMs to set.
+       * @return This builder for chaining.
+       */
+      public Builder setAnsweredAtMs(long value) {
+        copyOnWrite();
+        instance.setAnsweredAtMs(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * unix ms
+       * </pre>
+       *
+       * <code>int64 answered_at_ms = 9 [json_name = "answeredAtMs"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearAnsweredAtMs() {
+        copyOnWrite();
+        instance.clearAnsweredAtMs();
+        return this;
+      }
+
+      /**
+       * <pre>
+       * Waiting, but it no longer applies to the account as it is now: why.
+       * Only declining is offered then.
+       * </pre>
+       *
+       * <code>string problem = 10 [json_name = "problem"];</code>
+       * @return The problem.
+       */
+      @java.lang.Override
+      public java.lang.String getProblem() {
+        return instance.getProblem();
+      }
+      /**
+       * <pre>
+       * Waiting, but it no longer applies to the account as it is now: why.
+       * Only declining is offered then.
+       * </pre>
+       *
+       * <code>string problem = 10 [json_name = "problem"];</code>
+       * @return The bytes for problem.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getProblemBytes() {
+        return instance.getProblemBytes();
+      }
+      /**
+       * <pre>
+       * Waiting, but it no longer applies to the account as it is now: why.
+       * Only declining is offered then.
+       * </pre>
+       *
+       * <code>string problem = 10 [json_name = "problem"];</code>
+       * @param value The problem to set.
+       * @return This builder for chaining.
+       */
+      public Builder setProblem(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setProblem(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * Waiting, but it no longer applies to the account as it is now: why.
+       * Only declining is offered then.
+       * </pre>
+       *
+       * <code>string problem = 10 [json_name = "problem"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearProblem() {
+        copyOnWrite();
+        instance.clearProblem();
+        return this;
+      }
+      /**
+       * <pre>
+       * Waiting, but it no longer applies to the account as it is now: why.
+       * Only declining is offered then.
+       * </pre>
+       *
+       * <code>string problem = 10 [json_name = "problem"];</code>
+       * @param value The bytes for problem to set.
+       * @return This builder for chaining.
+       */
+      public Builder setProblemBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setProblemBytes(value);
+        return this;
+      }
+
+      /**
+       * <pre>
+       * Of those: a change to a workout that is over.
+       * </pre>
+       *
+       * <code>bool lapsed = 11 [json_name = "lapsed"];</code>
+       * @return The lapsed.
+       */
+      @java.lang.Override
+      public boolean getLapsed() {
+        return instance.getLapsed();
+      }
+      /**
+       * <pre>
+       * Of those: a change to a workout that is over.
+       * </pre>
+       *
+       * <code>bool lapsed = 11 [json_name = "lapsed"];</code>
+       * @param value The lapsed to set.
+       * @return This builder for chaining.
+       */
+      public Builder setLapsed(boolean value) {
+        copyOnWrite();
+        instance.setLapsed(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * Of those: a change to a workout that is over.
+       * </pre>
+       *
+       * <code>bool lapsed = 11 [json_name = "lapsed"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearLapsed() {
+        copyOnWrite();
+        instance.clearLapsed();
+        return this;
+      }
+
+      /**
+       * <pre>
+       * The programme has changed since it was made.
+       * </pre>
+       *
+       * <code>bool program_moved = 12 [json_name = "programMoved"];</code>
+       * @return The programMoved.
+       */
+      @java.lang.Override
+      public boolean getProgramMoved() {
+        return instance.getProgramMoved();
+      }
+      /**
+       * <pre>
+       * The programme has changed since it was made.
+       * </pre>
+       *
+       * <code>bool program_moved = 12 [json_name = "programMoved"];</code>
+       * @param value The programMoved to set.
+       * @return This builder for chaining.
+       */
+      public Builder setProgramMoved(boolean value) {
+        copyOnWrite();
+        instance.setProgramMoved(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * The programme has changed since it was made.
+       * </pre>
+       *
+       * <code>bool program_moved = 12 [json_name = "programMoved"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearProgramMoved() {
+        copyOnWrite();
+        instance.clearProgramMoved();
+        return this;
+      }
+
+      /**
+       * <code>repeated .workout.v1.ChangeStep steps = 13 [json_name = "steps"];</code>
+       */
+      @java.lang.Override
+      public java.util.List<workout.v1.WorkoutOuterClass.ChangeStep> getStepsList() {
+        return java.util.Collections.unmodifiableList(
+            instance.getStepsList());
+      }
+      /**
+       * <code>repeated .workout.v1.ChangeStep steps = 13 [json_name = "steps"];</code>
+       */
+      @java.lang.Override
+      public int getStepsCount() {
+        return instance.getStepsCount();
+      }/**
+       * <code>repeated .workout.v1.ChangeStep steps = 13 [json_name = "steps"];</code>
+       */
+      @java.lang.Override
+      public workout.v1.WorkoutOuterClass.ChangeStep getSteps(int index) {
+        return instance.getSteps(index);
+      }
+      /**
+       * <code>repeated .workout.v1.ChangeStep steps = 13 [json_name = "steps"];</code>
+       */
+      public Builder setSteps(
+          int index, workout.v1.WorkoutOuterClass.ChangeStep value) {
+        copyOnWrite();
+        instance.setSteps(index, value);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.ChangeStep steps = 13 [json_name = "steps"];</code>
+       */
+      public Builder setSteps(
+          int index, workout.v1.WorkoutOuterClass.ChangeStep.Builder builderForValue) {
+        copyOnWrite();
+        instance.setSteps(index,
+            builderForValue.build());
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.ChangeStep steps = 13 [json_name = "steps"];</code>
+       */
+      public Builder addSteps(workout.v1.WorkoutOuterClass.ChangeStep value) {
+        copyOnWrite();
+        instance.addSteps(value);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.ChangeStep steps = 13 [json_name = "steps"];</code>
+       */
+      public Builder addSteps(
+          int index, workout.v1.WorkoutOuterClass.ChangeStep value) {
+        copyOnWrite();
+        instance.addSteps(index, value);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.ChangeStep steps = 13 [json_name = "steps"];</code>
+       */
+      public Builder addSteps(
+          workout.v1.WorkoutOuterClass.ChangeStep.Builder builderForValue) {
+        copyOnWrite();
+        instance.addSteps(builderForValue.build());
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.ChangeStep steps = 13 [json_name = "steps"];</code>
+       */
+      public Builder addSteps(
+          int index, workout.v1.WorkoutOuterClass.ChangeStep.Builder builderForValue) {
+        copyOnWrite();
+        instance.addSteps(index,
+            builderForValue.build());
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.ChangeStep steps = 13 [json_name = "steps"];</code>
+       */
+      public Builder addAllSteps(
+          java.lang.Iterable<? extends workout.v1.WorkoutOuterClass.ChangeStep> values) {
+        copyOnWrite();
+        instance.addAllSteps(values);
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.ChangeStep steps = 13 [json_name = "steps"];</code>
+       */
+      public Builder clearSteps() {
+        copyOnWrite();
+        instance.clearSteps();
+        return this;
+      }
+      /**
+       * <code>repeated .workout.v1.ChangeStep steps = 13 [json_name = "steps"];</code>
+       */
+      public Builder removeSteps(int index) {
+        copyOnWrite();
+        instance.removeSteps(index);
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.Change)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.WorkoutOuterClass.Change();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = new java.lang.Object[] {
+              "id_",
+              "atMs_",
+              "from_",
+              "fromName_",
+              "via_",
+              "note_",
+              "title_",
+              "state_",
+              "answeredAtMs_",
+              "problem_",
+              "lapsed_",
+              "programMoved_",
+              "steps_",
+              workout.v1.WorkoutOuterClass.ChangeStep.class,
+            };
+            java.lang.String info =
+                "\u0000\r\u0000\u0000\u0001\r\r\u0000\u0001\u0000\u0001\u0208\u0002\u0002\u0003\u0208" +
+                "\u0004\u0208\u0005\u0208\u0006\u0208\u0007\u0208\b\f\t\u0002\n\u0208\u000b\u0007" +
+                "\f\u0007\r\u001b";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.WorkoutOuterClass.Change> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.WorkoutOuterClass.Change.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.WorkoutOuterClass.Change>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.Change)
+    private static final workout.v1.WorkoutOuterClass.Change DEFAULT_INSTANCE;
+    static {
+      Change defaultInstance = new Change();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        Change.class, defaultInstance);
+    }
+
+    public static workout.v1.WorkoutOuterClass.Change getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<Change> PARSER;
+
+    public static com.google.protobuf.Parser<Change> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
+  public interface GetChangesRequestOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.GetChangesRequest)
+      com.google.protobuf.MessageLiteOrBuilder {
+  }
+  /**
+   * Protobuf type {@code workout.v1.GetChangesRequest}
+   */
+  public  static final class GetChangesRequest extends
+      com.google.protobuf.GeneratedMessageLite<
+          GetChangesRequest, GetChangesRequest.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.GetChangesRequest)
+      GetChangesRequestOrBuilder {
+    private GetChangesRequest() {
+    }
+    public static workout.v1.WorkoutOuterClass.GetChangesRequest parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.GetChangesRequest parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.GetChangesRequest parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.GetChangesRequest parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.GetChangesRequest parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.GetChangesRequest parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.GetChangesRequest parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.GetChangesRequest parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.GetChangesRequest parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.GetChangesRequest parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.GetChangesRequest parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.GetChangesRequest parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.WorkoutOuterClass.GetChangesRequest prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * Protobuf type {@code workout.v1.GetChangesRequest}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.WorkoutOuterClass.GetChangesRequest, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.GetChangesRequest)
+        workout.v1.WorkoutOuterClass.GetChangesRequestOrBuilder {
+      // Construct using workout.v1.WorkoutOuterClass.GetChangesRequest.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.GetChangesRequest)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.WorkoutOuterClass.GetChangesRequest();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = null;java.lang.String info =
+                "\u0000\u0000";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.WorkoutOuterClass.GetChangesRequest> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.WorkoutOuterClass.GetChangesRequest.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.WorkoutOuterClass.GetChangesRequest>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.GetChangesRequest)
+    private static final workout.v1.WorkoutOuterClass.GetChangesRequest DEFAULT_INSTANCE;
+    static {
+      GetChangesRequest defaultInstance = new GetChangesRequest();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        GetChangesRequest.class, defaultInstance);
+    }
+
+    public static workout.v1.WorkoutOuterClass.GetChangesRequest getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<GetChangesRequest> PARSER;
+
+    public static com.google.protobuf.Parser<GetChangesRequest> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
+  public interface GetChangesResponseOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.GetChangesResponse)
+      com.google.protobuf.MessageLiteOrBuilder {
+
+    /**
+     * <pre>
+     * Waiting first (oldest first), then the answered, newest first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.Change changes = 1 [json_name = "changes"];</code>
+     */
+    java.util.List<workout.v1.WorkoutOuterClass.Change> 
+        getChangesList();
+    /**
+     * <pre>
+     * Waiting first (oldest first), then the answered, newest first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.Change changes = 1 [json_name = "changes"];</code>
+     */
+    workout.v1.WorkoutOuterClass.Change getChanges(int index);
+    /**
+     * <pre>
+     * Waiting first (oldest first), then the answered, newest first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.Change changes = 1 [json_name = "changes"];</code>
+     */
+    int getChangesCount();
+
+    /**
+     * <code>int32 pending = 2 [json_name = "pending"];</code>
+     * @return The pending.
+     */
+    int getPending();
+  }
+  /**
+   * Protobuf type {@code workout.v1.GetChangesResponse}
+   */
+  public  static final class GetChangesResponse extends
+      com.google.protobuf.GeneratedMessageLite<
+          GetChangesResponse, GetChangesResponse.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.GetChangesResponse)
+      GetChangesResponseOrBuilder {
+    private GetChangesResponse() {
+      changes_ = emptyProtobufList();
+    }
+    public static final int CHANGES_FIELD_NUMBER = 1;
+    private com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.Change> changes_;
+    /**
+     * <pre>
+     * Waiting first (oldest first), then the answered, newest first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.Change changes = 1 [json_name = "changes"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<workout.v1.WorkoutOuterClass.Change> getChangesList() {
+      return changes_;
+    }
+    /**
+     * <pre>
+     * Waiting first (oldest first), then the answered, newest first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.Change changes = 1 [json_name = "changes"];</code>
+     */
+    public java.util.List<? extends workout.v1.WorkoutOuterClass.ChangeOrBuilder> 
+        getChangesOrBuilderList() {
+      return changes_;
+    }
+    /**
+     * <pre>
+     * Waiting first (oldest first), then the answered, newest first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.Change changes = 1 [json_name = "changes"];</code>
+     */
+    @java.lang.Override
+    public int getChangesCount() {
+      return changes_.size();
+    }
+    /**
+     * <pre>
+     * Waiting first (oldest first), then the answered, newest first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.Change changes = 1 [json_name = "changes"];</code>
+     */
+    @java.lang.Override
+    public workout.v1.WorkoutOuterClass.Change getChanges(int index) {
+      return changes_.get(index);
+    }
+    /**
+     * <pre>
+     * Waiting first (oldest first), then the answered, newest first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.Change changes = 1 [json_name = "changes"];</code>
+     */
+    public workout.v1.WorkoutOuterClass.ChangeOrBuilder getChangesOrBuilder(
+        int index) {
+      return changes_.get(index);
+    }
+    private void ensureChangesIsMutable() {
+      com.google.protobuf.Internal.ProtobufList<workout.v1.WorkoutOuterClass.Change> tmp = changes_;
+      if (!tmp.isModifiable()) {
+        changes_ =
+            com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+       }
+    }
+
+    /**
+     * <pre>
+     * Waiting first (oldest first), then the answered, newest first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.Change changes = 1 [json_name = "changes"];</code>
+     */
+    private void setChanges(
+        int index, workout.v1.WorkoutOuterClass.Change value) {
+      value.getClass();
+  ensureChangesIsMutable();
+      changes_.set(index, value);
+    }
+    /**
+     * <pre>
+     * Waiting first (oldest first), then the answered, newest first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.Change changes = 1 [json_name = "changes"];</code>
+     */
+    private void addChanges(workout.v1.WorkoutOuterClass.Change value) {
+      value.getClass();
+  ensureChangesIsMutable();
+      changes_.add(value);
+    }
+    /**
+     * <pre>
+     * Waiting first (oldest first), then the answered, newest first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.Change changes = 1 [json_name = "changes"];</code>
+     */
+    private void addChanges(
+        int index, workout.v1.WorkoutOuterClass.Change value) {
+      value.getClass();
+  ensureChangesIsMutable();
+      changes_.add(index, value);
+    }
+    /**
+     * <pre>
+     * Waiting first (oldest first), then the answered, newest first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.Change changes = 1 [json_name = "changes"];</code>
+     */
+    private void addAllChanges(
+        java.lang.Iterable<? extends workout.v1.WorkoutOuterClass.Change> values) {
+      ensureChangesIsMutable();
+      com.google.protobuf.AbstractMessageLite.addAll(
+          values, changes_);
+    }
+    /**
+     * <pre>
+     * Waiting first (oldest first), then the answered, newest first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.Change changes = 1 [json_name = "changes"];</code>
+     */
+    private void clearChanges() {
+      changes_ = emptyProtobufList();
+    }
+    /**
+     * <pre>
+     * Waiting first (oldest first), then the answered, newest first.
+     * </pre>
+     *
+     * <code>repeated .workout.v1.Change changes = 1 [json_name = "changes"];</code>
+     */
+    private void removeChanges(int index) {
+      ensureChangesIsMutable();
+      changes_.remove(index);
+    }
+
+    public static final int PENDING_FIELD_NUMBER = 2;
+    private int pending_;
+    /**
+     * <code>int32 pending = 2 [json_name = "pending"];</code>
+     * @return The pending.
+     */
+    @java.lang.Override
+    public int getPending() {
+      return pending_;
+    }
+    /**
+     * <code>int32 pending = 2 [json_name = "pending"];</code>
+     * @param value The pending to set.
+     */
+    private void setPending(int value) {
+      
+      pending_ = value;
+    }
+    /**
+     * <code>int32 pending = 2 [json_name = "pending"];</code>
+     */
+    private void clearPending() {
+      
+      pending_ = 0;
+    }
+
+    public static workout.v1.WorkoutOuterClass.GetChangesResponse parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.GetChangesResponse parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.GetChangesResponse parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.GetChangesResponse parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.GetChangesResponse parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.GetChangesResponse parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.GetChangesResponse parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.GetChangesResponse parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.GetChangesResponse parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.GetChangesResponse parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.GetChangesResponse parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.GetChangesResponse parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.WorkoutOuterClass.GetChangesResponse prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * Protobuf type {@code workout.v1.GetChangesResponse}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.WorkoutOuterClass.GetChangesResponse, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.GetChangesResponse)
+        workout.v1.WorkoutOuterClass.GetChangesResponseOrBuilder {
+      // Construct using workout.v1.WorkoutOuterClass.GetChangesResponse.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      /**
+       * <pre>
+       * Waiting first (oldest first), then the answered, newest first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.Change changes = 1 [json_name = "changes"];</code>
+       */
+      @java.lang.Override
+      public java.util.List<workout.v1.WorkoutOuterClass.Change> getChangesList() {
+        return java.util.Collections.unmodifiableList(
+            instance.getChangesList());
+      }
+      /**
+       * <pre>
+       * Waiting first (oldest first), then the answered, newest first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.Change changes = 1 [json_name = "changes"];</code>
+       */
+      @java.lang.Override
+      public int getChangesCount() {
+        return instance.getChangesCount();
+      }/**
+       * <pre>
+       * Waiting first (oldest first), then the answered, newest first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.Change changes = 1 [json_name = "changes"];</code>
+       */
+      @java.lang.Override
+      public workout.v1.WorkoutOuterClass.Change getChanges(int index) {
+        return instance.getChanges(index);
+      }
+      /**
+       * <pre>
+       * Waiting first (oldest first), then the answered, newest first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.Change changes = 1 [json_name = "changes"];</code>
+       */
+      public Builder setChanges(
+          int index, workout.v1.WorkoutOuterClass.Change value) {
+        copyOnWrite();
+        instance.setChanges(index, value);
+        return this;
+      }
+      /**
+       * <pre>
+       * Waiting first (oldest first), then the answered, newest first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.Change changes = 1 [json_name = "changes"];</code>
+       */
+      public Builder setChanges(
+          int index, workout.v1.WorkoutOuterClass.Change.Builder builderForValue) {
+        copyOnWrite();
+        instance.setChanges(index,
+            builderForValue.build());
+        return this;
+      }
+      /**
+       * <pre>
+       * Waiting first (oldest first), then the answered, newest first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.Change changes = 1 [json_name = "changes"];</code>
+       */
+      public Builder addChanges(workout.v1.WorkoutOuterClass.Change value) {
+        copyOnWrite();
+        instance.addChanges(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * Waiting first (oldest first), then the answered, newest first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.Change changes = 1 [json_name = "changes"];</code>
+       */
+      public Builder addChanges(
+          int index, workout.v1.WorkoutOuterClass.Change value) {
+        copyOnWrite();
+        instance.addChanges(index, value);
+        return this;
+      }
+      /**
+       * <pre>
+       * Waiting first (oldest first), then the answered, newest first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.Change changes = 1 [json_name = "changes"];</code>
+       */
+      public Builder addChanges(
+          workout.v1.WorkoutOuterClass.Change.Builder builderForValue) {
+        copyOnWrite();
+        instance.addChanges(builderForValue.build());
+        return this;
+      }
+      /**
+       * <pre>
+       * Waiting first (oldest first), then the answered, newest first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.Change changes = 1 [json_name = "changes"];</code>
+       */
+      public Builder addChanges(
+          int index, workout.v1.WorkoutOuterClass.Change.Builder builderForValue) {
+        copyOnWrite();
+        instance.addChanges(index,
+            builderForValue.build());
+        return this;
+      }
+      /**
+       * <pre>
+       * Waiting first (oldest first), then the answered, newest first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.Change changes = 1 [json_name = "changes"];</code>
+       */
+      public Builder addAllChanges(
+          java.lang.Iterable<? extends workout.v1.WorkoutOuterClass.Change> values) {
+        copyOnWrite();
+        instance.addAllChanges(values);
+        return this;
+      }
+      /**
+       * <pre>
+       * Waiting first (oldest first), then the answered, newest first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.Change changes = 1 [json_name = "changes"];</code>
+       */
+      public Builder clearChanges() {
+        copyOnWrite();
+        instance.clearChanges();
+        return this;
+      }
+      /**
+       * <pre>
+       * Waiting first (oldest first), then the answered, newest first.
+       * </pre>
+       *
+       * <code>repeated .workout.v1.Change changes = 1 [json_name = "changes"];</code>
+       */
+      public Builder removeChanges(int index) {
+        copyOnWrite();
+        instance.removeChanges(index);
+        return this;
+      }
+
+      /**
+       * <code>int32 pending = 2 [json_name = "pending"];</code>
+       * @return The pending.
+       */
+      @java.lang.Override
+      public int getPending() {
+        return instance.getPending();
+      }
+      /**
+       * <code>int32 pending = 2 [json_name = "pending"];</code>
+       * @param value The pending to set.
+       * @return This builder for chaining.
+       */
+      public Builder setPending(int value) {
+        copyOnWrite();
+        instance.setPending(value);
+        return this;
+      }
+      /**
+       * <code>int32 pending = 2 [json_name = "pending"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearPending() {
+        copyOnWrite();
+        instance.clearPending();
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.GetChangesResponse)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.WorkoutOuterClass.GetChangesResponse();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = new java.lang.Object[] {
+              "changes_",
+              workout.v1.WorkoutOuterClass.Change.class,
+              "pending_",
+            };
+            java.lang.String info =
+                "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0001\u0000\u0001\u001b\u0002\u0004" +
+                "";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.WorkoutOuterClass.GetChangesResponse> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.WorkoutOuterClass.GetChangesResponse.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.WorkoutOuterClass.GetChangesResponse>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.GetChangesResponse)
+    private static final workout.v1.WorkoutOuterClass.GetChangesResponse DEFAULT_INSTANCE;
+    static {
+      GetChangesResponse defaultInstance = new GetChangesResponse();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        GetChangesResponse.class, defaultInstance);
+    }
+
+    public static workout.v1.WorkoutOuterClass.GetChangesResponse getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<GetChangesResponse> PARSER;
+
+    public static com.google.protobuf.Parser<GetChangesResponse> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
+  public interface AnswerChangeRequestOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.AnswerChangeRequest)
+      com.google.protobuf.MessageLiteOrBuilder {
+
+    /**
+     * <code>string change_id = 1 [json_name = "changeId"];</code>
+     * @return The changeId.
+     */
+    java.lang.String getChangeId();
+    /**
+     * <code>string change_id = 1 [json_name = "changeId"];</code>
+     * @return The bytes for changeId.
+     */
+    com.google.protobuf.ByteString
+        getChangeIdBytes();
+
+    /**
+     * <code>bool accept = 2 [json_name = "accept"];</code>
+     * @return The accept.
+     */
+    boolean getAccept();
+
+    /**
+     * <pre>
+     * Several answered together, instead of change_id: all of them, or
+     * (accepting, one that doesn't apply) none.
+     * </pre>
+     *
+     * <code>repeated string change_ids = 3 [json_name = "changeIds"];</code>
+     * @return A list containing the changeIds.
+     */
+    java.util.List<java.lang.String>
+        getChangeIdsList();
+    /**
+     * <pre>
+     * Several answered together, instead of change_id: all of them, or
+     * (accepting, one that doesn't apply) none.
+     * </pre>
+     *
+     * <code>repeated string change_ids = 3 [json_name = "changeIds"];</code>
+     * @return The count of changeIds.
+     */
+    int getChangeIdsCount();
+    /**
+     * <pre>
+     * Several answered together, instead of change_id: all of them, or
+     * (accepting, one that doesn't apply) none.
+     * </pre>
+     *
+     * <code>repeated string change_ids = 3 [json_name = "changeIds"];</code>
+     * @param index The index of the element to return.
+     * @return The changeIds at the given index.
+     */
+    java.lang.String getChangeIds(int index);
+    /**
+     * <pre>
+     * Several answered together, instead of change_id: all of them, or
+     * (accepting, one that doesn't apply) none.
+     * </pre>
+     *
+     * <code>repeated string change_ids = 3 [json_name = "changeIds"];</code>
+     * @param index The index of the element to return.
+     * @return The changeIds at the given index.
+     */
+    com.google.protobuf.ByteString
+        getChangeIdsBytes(int index);
+  }
+  /**
+   * <pre>
+   * Accept (all of it recorded, as if the person had done it, or none) or
+   * decline.
+   * </pre>
+   *
+   * Protobuf type {@code workout.v1.AnswerChangeRequest}
+   */
+  public  static final class AnswerChangeRequest extends
+      com.google.protobuf.GeneratedMessageLite<
+          AnswerChangeRequest, AnswerChangeRequest.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.AnswerChangeRequest)
+      AnswerChangeRequestOrBuilder {
+    private AnswerChangeRequest() {
+      changeId_ = "";
+      changeIds_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
+    }
+    public static final int CHANGE_ID_FIELD_NUMBER = 1;
+    private java.lang.String changeId_;
+    /**
+     * <code>string change_id = 1 [json_name = "changeId"];</code>
+     * @return The changeId.
+     */
+    @java.lang.Override
+    public java.lang.String getChangeId() {
+      return changeId_;
+    }
+    /**
+     * <code>string change_id = 1 [json_name = "changeId"];</code>
+     * @return The bytes for changeId.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getChangeIdBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(changeId_);
+    }
+    /**
+     * <code>string change_id = 1 [json_name = "changeId"];</code>
+     * @param value The changeId to set.
+     */
+    private void setChangeId(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      changeId_ = value;
+    }
+    /**
+     * <code>string change_id = 1 [json_name = "changeId"];</code>
+     */
+    private void clearChangeId() {
+      
+      changeId_ = getDefaultInstance().getChangeId();
+    }
+    /**
+     * <code>string change_id = 1 [json_name = "changeId"];</code>
+     * @param value The bytes for changeId to set.
+     */
+    private void setChangeIdBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      changeId_ = value.toStringUtf8();
+      
+    }
+
+    public static final int ACCEPT_FIELD_NUMBER = 2;
+    private boolean accept_;
+    /**
+     * <code>bool accept = 2 [json_name = "accept"];</code>
+     * @return The accept.
+     */
+    @java.lang.Override
+    public boolean getAccept() {
+      return accept_;
+    }
+    /**
+     * <code>bool accept = 2 [json_name = "accept"];</code>
+     * @param value The accept to set.
+     */
+    private void setAccept(boolean value) {
+      
+      accept_ = value;
+    }
+    /**
+     * <code>bool accept = 2 [json_name = "accept"];</code>
+     */
+    private void clearAccept() {
+      
+      accept_ = false;
+    }
+
+    public static final int CHANGE_IDS_FIELD_NUMBER = 3;
+    private com.google.protobuf.Internal.ProtobufList<java.lang.String> changeIds_;
+    /**
+     * <pre>
+     * Several answered together, instead of change_id: all of them, or
+     * (accepting, one that doesn't apply) none.
+     * </pre>
+     *
+     * <code>repeated string change_ids = 3 [json_name = "changeIds"];</code>
+     * @return A list containing the changeIds.
+     */
+    @java.lang.Override
+    public java.util.List<java.lang.String> getChangeIdsList() {
+      return changeIds_;
+    }
+    /**
+     * <pre>
+     * Several answered together, instead of change_id: all of them, or
+     * (accepting, one that doesn't apply) none.
+     * </pre>
+     *
+     * <code>repeated string change_ids = 3 [json_name = "changeIds"];</code>
+     * @return The count of changeIds.
+     */
+    @java.lang.Override
+    public int getChangeIdsCount() {
+      return changeIds_.size();
+    }
+    /**
+     * <pre>
+     * Several answered together, instead of change_id: all of them, or
+     * (accepting, one that doesn't apply) none.
+     * </pre>
+     *
+     * <code>repeated string change_ids = 3 [json_name = "changeIds"];</code>
+     * @param index The index of the element to return.
+     * @return The changeIds at the given index.
+     */
+    @java.lang.Override
+    public java.lang.String getChangeIds(int index) {
+      return changeIds_.get(index);
+    }
+    /**
+     * <pre>
+     * Several answered together, instead of change_id: all of them, or
+     * (accepting, one that doesn't apply) none.
+     * </pre>
+     *
+     * <code>repeated string change_ids = 3 [json_name = "changeIds"];</code>
+     * @param index The index of the value to return.
+     * @return The bytes of the changeIds at the given index.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getChangeIdsBytes(int index) {
+      return com.google.protobuf.ByteString.copyFromUtf8(
+          changeIds_.get(index));
+    }
+    private void ensureChangeIdsIsMutable() {
+      com.google.protobuf.Internal.ProtobufList<java.lang.String> tmp =
+          changeIds_;  if (!tmp.isModifiable()) {
+        changeIds_ =
+            com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+       }
+    }
+    /**
+     * <pre>
+     * Several answered together, instead of change_id: all of them, or
+     * (accepting, one that doesn't apply) none.
+     * </pre>
+     *
+     * <code>repeated string change_ids = 3 [json_name = "changeIds"];</code>
+     * @param index The index to set the value at.
+     * @param value The changeIds to set.
+     */
+    private void setChangeIds(
+        int index, java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  ensureChangeIdsIsMutable();
+      changeIds_.set(index, value);
+    }
+    /**
+     * <pre>
+     * Several answered together, instead of change_id: all of them, or
+     * (accepting, one that doesn't apply) none.
+     * </pre>
+     *
+     * <code>repeated string change_ids = 3 [json_name = "changeIds"];</code>
+     * @param value The changeIds to add.
+     */
+    private void addChangeIds(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  ensureChangeIdsIsMutable();
+      changeIds_.add(value);
+    }
+    /**
+     * <pre>
+     * Several answered together, instead of change_id: all of them, or
+     * (accepting, one that doesn't apply) none.
+     * </pre>
+     *
+     * <code>repeated string change_ids = 3 [json_name = "changeIds"];</code>
+     * @param values The changeIds to add.
+     */
+    private void addAllChangeIds(
+        java.lang.Iterable<java.lang.String> values) {
+      ensureChangeIdsIsMutable();
+      com.google.protobuf.AbstractMessageLite.addAll(
+          values, changeIds_);
+    }
+    /**
+     * <pre>
+     * Several answered together, instead of change_id: all of them, or
+     * (accepting, one that doesn't apply) none.
+     * </pre>
+     *
+     * <code>repeated string change_ids = 3 [json_name = "changeIds"];</code>
+     */
+    private void clearChangeIds() {
+      changeIds_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
+    }
+    /**
+     * <pre>
+     * Several answered together, instead of change_id: all of them, or
+     * (accepting, one that doesn't apply) none.
+     * </pre>
+     *
+     * <code>repeated string change_ids = 3 [json_name = "changeIds"];</code>
+     * @param value The bytes of the changeIds to add.
+     */
+    private void addChangeIdsBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      ensureChangeIdsIsMutable();
+      changeIds_.add(value.toStringUtf8());
+    }
+
+    public static workout.v1.WorkoutOuterClass.AnswerChangeRequest parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.AnswerChangeRequest parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.AnswerChangeRequest parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.AnswerChangeRequest parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.AnswerChangeRequest parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.AnswerChangeRequest parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.AnswerChangeRequest parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.AnswerChangeRequest parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.AnswerChangeRequest parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.AnswerChangeRequest parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.AnswerChangeRequest parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.AnswerChangeRequest parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.WorkoutOuterClass.AnswerChangeRequest prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * <pre>
+     * Accept (all of it recorded, as if the person had done it, or none) or
+     * decline.
+     * </pre>
+     *
+     * Protobuf type {@code workout.v1.AnswerChangeRequest}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.WorkoutOuterClass.AnswerChangeRequest, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.AnswerChangeRequest)
+        workout.v1.WorkoutOuterClass.AnswerChangeRequestOrBuilder {
+      // Construct using workout.v1.WorkoutOuterClass.AnswerChangeRequest.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      /**
+       * <code>string change_id = 1 [json_name = "changeId"];</code>
+       * @return The changeId.
+       */
+      @java.lang.Override
+      public java.lang.String getChangeId() {
+        return instance.getChangeId();
+      }
+      /**
+       * <code>string change_id = 1 [json_name = "changeId"];</code>
+       * @return The bytes for changeId.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getChangeIdBytes() {
+        return instance.getChangeIdBytes();
+      }
+      /**
+       * <code>string change_id = 1 [json_name = "changeId"];</code>
+       * @param value The changeId to set.
+       * @return This builder for chaining.
+       */
+      public Builder setChangeId(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setChangeId(value);
+        return this;
+      }
+      /**
+       * <code>string change_id = 1 [json_name = "changeId"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearChangeId() {
+        copyOnWrite();
+        instance.clearChangeId();
+        return this;
+      }
+      /**
+       * <code>string change_id = 1 [json_name = "changeId"];</code>
+       * @param value The bytes for changeId to set.
+       * @return This builder for chaining.
+       */
+      public Builder setChangeIdBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setChangeIdBytes(value);
+        return this;
+      }
+
+      /**
+       * <code>bool accept = 2 [json_name = "accept"];</code>
+       * @return The accept.
+       */
+      @java.lang.Override
+      public boolean getAccept() {
+        return instance.getAccept();
+      }
+      /**
+       * <code>bool accept = 2 [json_name = "accept"];</code>
+       * @param value The accept to set.
+       * @return This builder for chaining.
+       */
+      public Builder setAccept(boolean value) {
+        copyOnWrite();
+        instance.setAccept(value);
+        return this;
+      }
+      /**
+       * <code>bool accept = 2 [json_name = "accept"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearAccept() {
+        copyOnWrite();
+        instance.clearAccept();
+        return this;
+      }
+
+      /**
+       * <pre>
+       * Several answered together, instead of change_id: all of them, or
+       * (accepting, one that doesn't apply) none.
+       * </pre>
+       *
+       * <code>repeated string change_ids = 3 [json_name = "changeIds"];</code>
+       * @return A list containing the changeIds.
+       */
+      @java.lang.Override
+      public java.util.List<java.lang.String>
+          getChangeIdsList() {
+        return java.util.Collections.unmodifiableList(
+            instance.getChangeIdsList());
+      }
+      /**
+       * <pre>
+       * Several answered together, instead of change_id: all of them, or
+       * (accepting, one that doesn't apply) none.
+       * </pre>
+       *
+       * <code>repeated string change_ids = 3 [json_name = "changeIds"];</code>
+       * @return The count of changeIds.
+       */
+      @java.lang.Override
+      public int getChangeIdsCount() {
+        return instance.getChangeIdsCount();
+      }
+      /**
+       * <pre>
+       * Several answered together, instead of change_id: all of them, or
+       * (accepting, one that doesn't apply) none.
+       * </pre>
+       *
+       * <code>repeated string change_ids = 3 [json_name = "changeIds"];</code>
+       * @param index The index of the element to return.
+       * @return The changeIds at the given index.
+       */
+      @java.lang.Override
+      public java.lang.String getChangeIds(int index) {
+        return instance.getChangeIds(index);
+      }
+      /**
+       * <pre>
+       * Several answered together, instead of change_id: all of them, or
+       * (accepting, one that doesn't apply) none.
+       * </pre>
+       *
+       * <code>repeated string change_ids = 3 [json_name = "changeIds"];</code>
+       * @param index The index of the value to return.
+       * @return The bytes of the changeIds at the given index.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getChangeIdsBytes(int index) {
+        return instance.getChangeIdsBytes(index);
+      }
+      /**
+       * <pre>
+       * Several answered together, instead of change_id: all of them, or
+       * (accepting, one that doesn't apply) none.
+       * </pre>
+       *
+       * <code>repeated string change_ids = 3 [json_name = "changeIds"];</code>
+       * @param index The index to set the value at.
+       * @param value The changeIds to set.
+       * @return This builder for chaining.
+       */
+      public Builder setChangeIds(
+          int index, java.lang.String value) {
+        copyOnWrite();
+        instance.setChangeIds(index, value);
+        return this;
+      }
+      /**
+       * <pre>
+       * Several answered together, instead of change_id: all of them, or
+       * (accepting, one that doesn't apply) none.
+       * </pre>
+       *
+       * <code>repeated string change_ids = 3 [json_name = "changeIds"];</code>
+       * @param value The changeIds to add.
+       * @return This builder for chaining.
+       */
+      public Builder addChangeIds(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.addChangeIds(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * Several answered together, instead of change_id: all of them, or
+       * (accepting, one that doesn't apply) none.
+       * </pre>
+       *
+       * <code>repeated string change_ids = 3 [json_name = "changeIds"];</code>
+       * @param values The changeIds to add.
+       * @return This builder for chaining.
+       */
+      public Builder addAllChangeIds(
+          java.lang.Iterable<java.lang.String> values) {
+        copyOnWrite();
+        instance.addAllChangeIds(values);
+        return this;
+      }
+      /**
+       * <pre>
+       * Several answered together, instead of change_id: all of them, or
+       * (accepting, one that doesn't apply) none.
+       * </pre>
+       *
+       * <code>repeated string change_ids = 3 [json_name = "changeIds"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearChangeIds() {
+        copyOnWrite();
+        instance.clearChangeIds();
+        return this;
+      }
+      /**
+       * <pre>
+       * Several answered together, instead of change_id: all of them, or
+       * (accepting, one that doesn't apply) none.
+       * </pre>
+       *
+       * <code>repeated string change_ids = 3 [json_name = "changeIds"];</code>
+       * @param value The bytes of the changeIds to add.
+       * @return This builder for chaining.
+       */
+      public Builder addChangeIdsBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.addChangeIdsBytes(value);
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.AnswerChangeRequest)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.WorkoutOuterClass.AnswerChangeRequest();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = new java.lang.Object[] {
+              "changeId_",
+              "accept_",
+              "changeIds_",
+            };
+            java.lang.String info =
+                "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0001\u0000\u0001\u0208\u0002\u0007" +
+                "\u0003\u021a";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.WorkoutOuterClass.AnswerChangeRequest> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.WorkoutOuterClass.AnswerChangeRequest.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.WorkoutOuterClass.AnswerChangeRequest>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.AnswerChangeRequest)
+    private static final workout.v1.WorkoutOuterClass.AnswerChangeRequest DEFAULT_INSTANCE;
+    static {
+      AnswerChangeRequest defaultInstance = new AnswerChangeRequest();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        AnswerChangeRequest.class, defaultInstance);
+    }
+
+    public static workout.v1.WorkoutOuterClass.AnswerChangeRequest getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<AnswerChangeRequest> PARSER;
+
+    public static com.google.protobuf.Parser<AnswerChangeRequest> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
+  public interface AnswerChangeResponseOrBuilder extends
+      // @@protoc_insertion_point(interface_extends:workout.v1.AnswerChangeResponse)
+      com.google.protobuf.MessageLiteOrBuilder {
+
+    /**
+     * <pre>
+     * Accepting it didn't apply: why, and nothing was recorded.
+     * </pre>
+     *
+     * <code>string problem = 1 [json_name = "problem"];</code>
+     * @return The problem.
+     */
+    java.lang.String getProblem();
+    /**
+     * <pre>
+     * Accepting it didn't apply: why, and nothing was recorded.
+     * </pre>
+     *
+     * <code>string problem = 1 [json_name = "problem"];</code>
+     * @return The bytes for problem.
+     */
+    com.google.protobuf.ByteString
+        getProblemBytes();
+  }
+  /**
+   * Protobuf type {@code workout.v1.AnswerChangeResponse}
+   */
+  public  static final class AnswerChangeResponse extends
+      com.google.protobuf.GeneratedMessageLite<
+          AnswerChangeResponse, AnswerChangeResponse.Builder> implements
+      // @@protoc_insertion_point(message_implements:workout.v1.AnswerChangeResponse)
+      AnswerChangeResponseOrBuilder {
+    private AnswerChangeResponse() {
+      problem_ = "";
+    }
+    public static final int PROBLEM_FIELD_NUMBER = 1;
+    private java.lang.String problem_;
+    /**
+     * <pre>
+     * Accepting it didn't apply: why, and nothing was recorded.
+     * </pre>
+     *
+     * <code>string problem = 1 [json_name = "problem"];</code>
+     * @return The problem.
+     */
+    @java.lang.Override
+    public java.lang.String getProblem() {
+      return problem_;
+    }
+    /**
+     * <pre>
+     * Accepting it didn't apply: why, and nothing was recorded.
+     * </pre>
+     *
+     * <code>string problem = 1 [json_name = "problem"];</code>
+     * @return The bytes for problem.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getProblemBytes() {
+      return com.google.protobuf.ByteString.copyFromUtf8(problem_);
+    }
+    /**
+     * <pre>
+     * Accepting it didn't apply: why, and nothing was recorded.
+     * </pre>
+     *
+     * <code>string problem = 1 [json_name = "problem"];</code>
+     * @param value The problem to set.
+     */
+    private void setProblem(
+        java.lang.String value) {
+      java.lang.Class<?> valueClass = value.getClass();
+  
+      problem_ = value;
+    }
+    /**
+     * <pre>
+     * Accepting it didn't apply: why, and nothing was recorded.
+     * </pre>
+     *
+     * <code>string problem = 1 [json_name = "problem"];</code>
+     */
+    private void clearProblem() {
+      
+      problem_ = getDefaultInstance().getProblem();
+    }
+    /**
+     * <pre>
+     * Accepting it didn't apply: why, and nothing was recorded.
+     * </pre>
+     *
+     * <code>string problem = 1 [json_name = "problem"];</code>
+     * @param value The bytes for problem to set.
+     */
+    private void setProblemBytes(
+        com.google.protobuf.ByteString value) {
+      checkByteStringIsUtf8(value);
+      problem_ = value.toStringUtf8();
+      
+    }
+
+    public static workout.v1.WorkoutOuterClass.AnswerChangeResponse parseFrom(
+        java.nio.ByteBuffer data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.AnswerChangeResponse parseFrom(
+        java.nio.ByteBuffer data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.AnswerChangeResponse parseFrom(
+        com.google.protobuf.ByteString data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.AnswerChangeResponse parseFrom(
+        com.google.protobuf.ByteString data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.AnswerChangeResponse parseFrom(byte[] data)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data);
+    }
+    public static workout.v1.WorkoutOuterClass.AnswerChangeResponse parseFrom(
+        byte[] data,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws com.google.protobuf.InvalidProtocolBufferException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, data, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.AnswerChangeResponse parseFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.AnswerChangeResponse parseFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.AnswerChangeResponse parseDelimitedFrom(java.io.InputStream input)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.AnswerChangeResponse parseDelimitedFrom(
+        java.io.InputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+    public static workout.v1.WorkoutOuterClass.AnswerChangeResponse parseFrom(
+        com.google.protobuf.CodedInputStream input)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input);
+    }
+    public static workout.v1.WorkoutOuterClass.AnswerChangeResponse parseFrom(
+        com.google.protobuf.CodedInputStream input,
+        com.google.protobuf.ExtensionRegistryLite extensionRegistry)
+        throws java.io.IOException {
+      return com.google.protobuf.GeneratedMessageLite.parseFrom(
+          DEFAULT_INSTANCE, input, extensionRegistry);
+    }
+
+    public static Builder newBuilder() {
+      return (Builder) DEFAULT_INSTANCE.createBuilder();
+    }
+    public static Builder newBuilder(workout.v1.WorkoutOuterClass.AnswerChangeResponse prototype) {
+      return (Builder) DEFAULT_INSTANCE.createBuilder(prototype);
+    }
+
+    /**
+     * Protobuf type {@code workout.v1.AnswerChangeResponse}
+     */
+    public static final class Builder extends
+        com.google.protobuf.GeneratedMessageLite.Builder<
+          workout.v1.WorkoutOuterClass.AnswerChangeResponse, Builder> implements
+        // @@protoc_insertion_point(builder_implements:workout.v1.AnswerChangeResponse)
+        workout.v1.WorkoutOuterClass.AnswerChangeResponseOrBuilder {
+      // Construct using workout.v1.WorkoutOuterClass.AnswerChangeResponse.newBuilder()
+      private Builder() {
+        super(DEFAULT_INSTANCE);
+      }
+
+
+      /**
+       * <pre>
+       * Accepting it didn't apply: why, and nothing was recorded.
+       * </pre>
+       *
+       * <code>string problem = 1 [json_name = "problem"];</code>
+       * @return The problem.
+       */
+      @java.lang.Override
+      public java.lang.String getProblem() {
+        return instance.getProblem();
+      }
+      /**
+       * <pre>
+       * Accepting it didn't apply: why, and nothing was recorded.
+       * </pre>
+       *
+       * <code>string problem = 1 [json_name = "problem"];</code>
+       * @return The bytes for problem.
+       */
+      @java.lang.Override
+      public com.google.protobuf.ByteString
+          getProblemBytes() {
+        return instance.getProblemBytes();
+      }
+      /**
+       * <pre>
+       * Accepting it didn't apply: why, and nothing was recorded.
+       * </pre>
+       *
+       * <code>string problem = 1 [json_name = "problem"];</code>
+       * @param value The problem to set.
+       * @return This builder for chaining.
+       */
+      public Builder setProblem(
+          java.lang.String value) {
+        copyOnWrite();
+        instance.setProblem(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * Accepting it didn't apply: why, and nothing was recorded.
+       * </pre>
+       *
+       * <code>string problem = 1 [json_name = "problem"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearProblem() {
+        copyOnWrite();
+        instance.clearProblem();
+        return this;
+      }
+      /**
+       * <pre>
+       * Accepting it didn't apply: why, and nothing was recorded.
+       * </pre>
+       *
+       * <code>string problem = 1 [json_name = "problem"];</code>
+       * @param value The bytes for problem to set.
+       * @return This builder for chaining.
+       */
+      public Builder setProblemBytes(
+          com.google.protobuf.ByteString value) {
+        copyOnWrite();
+        instance.setProblemBytes(value);
+        return this;
+      }
+
+      // @@protoc_insertion_point(builder_scope:workout.v1.AnswerChangeResponse)
+    }
+    @java.lang.Override
+    @java.lang.SuppressWarnings({"unchecked", "fallthrough"})
+    protected final java.lang.Object dynamicMethod(
+        com.google.protobuf.GeneratedMessageLite.MethodToInvoke method,
+        java.lang.Object arg0, java.lang.Object arg1) {
+      switch (method) {
+        case NEW_MUTABLE_INSTANCE: {
+          return new workout.v1.WorkoutOuterClass.AnswerChangeResponse();
+        }
+        case NEW_BUILDER: {
+          return new Builder();
+        }
+        case BUILD_MESSAGE_INFO: {
+            java.lang.Object[] objects = new java.lang.Object[] {
+              "problem_",
+            };
+            java.lang.String info =
+                "\u0000\u0001\u0000\u0000\u0001\u0001\u0001\u0000\u0000\u0000\u0001\u0208";
+            return newMessageInfo(DEFAULT_INSTANCE, info, objects);
+        }
+        // fall through
+        case GET_DEFAULT_INSTANCE: {
+          return DEFAULT_INSTANCE;
+        }
+        case GET_PARSER: {
+          com.google.protobuf.Parser<workout.v1.WorkoutOuterClass.AnswerChangeResponse> parser = PARSER;
+          if (parser == null) {
+            synchronized (workout.v1.WorkoutOuterClass.AnswerChangeResponse.class) {
+              parser = PARSER;
+              if (parser == null) {
+                parser =
+                    new DefaultInstanceBasedParser<workout.v1.WorkoutOuterClass.AnswerChangeResponse>(
+                        DEFAULT_INSTANCE);
+                PARSER = parser;
+              }
+            }
+          }
+          return parser;
+      }
+      case GET_MEMOIZED_IS_INITIALIZED: {
+        return (byte) 1;
+      }
+      case SET_MEMOIZED_IS_INITIALIZED: {
+        return null;
+      }
+      }
+      throw new UnsupportedOperationException();
+    }
+
+
+    // @@protoc_insertion_point(class_scope:workout.v1.AnswerChangeResponse)
+    private static final workout.v1.WorkoutOuterClass.AnswerChangeResponse DEFAULT_INSTANCE;
+    static {
+      AnswerChangeResponse defaultInstance = new AnswerChangeResponse();
+      // New instances are implicitly immutable so no need to make
+      // immutable.
+      DEFAULT_INSTANCE = defaultInstance;
+      com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
+        AnswerChangeResponse.class, defaultInstance);
+    }
+
+    public static workout.v1.WorkoutOuterClass.AnswerChangeResponse getDefaultInstance() {
+      return DEFAULT_INSTANCE;
+    }
+
+    private static volatile com.google.protobuf.Parser<AnswerChangeResponse> PARSER;
+
+    public static com.google.protobuf.Parser<AnswerChangeResponse> parser() {
+      return DEFAULT_INSTANCE.getParserForType();
+    }
+  }
+
   public interface GetProgramVersionRequestOrBuilder extends
       // @@protoc_insertion_point(interface_extends:workout.v1.GetProgramVersionRequest)
       com.google.protobuf.MessageLiteOrBuilder {
@@ -106152,6 +113573,18 @@ public final class WorkoutOuterClass {
      * @return The user.
      */
     workout.v1.WorkoutOuterClass.User getUser();
+
+    /**
+     * <pre>
+     * The app may record the food its totals are counted in (FoodUnitConfig,
+     * settings.proto): the server's `FOOD_UNITS`, on once every app it serves
+     * reads that setting. Off, the app offers no choice.
+     * </pre>
+     *
+     * <code>bool food_units = 2 [json_name = "foodUnits"];</code>
+     * @return The foodUnits.
+     */
+    boolean getFoodUnits();
   }
   /**
    * Protobuf type {@code workout.v1.GetUserResponse}
@@ -106207,6 +113640,50 @@ public final class WorkoutOuterClass {
      */
     private void clearUser() {  user_ = null;
       
+    }
+
+    public static final int FOOD_UNITS_FIELD_NUMBER = 2;
+    private boolean foodUnits_;
+    /**
+     * <pre>
+     * The app may record the food its totals are counted in (FoodUnitConfig,
+     * settings.proto): the server's `FOOD_UNITS`, on once every app it serves
+     * reads that setting. Off, the app offers no choice.
+     * </pre>
+     *
+     * <code>bool food_units = 2 [json_name = "foodUnits"];</code>
+     * @return The foodUnits.
+     */
+    @java.lang.Override
+    public boolean getFoodUnits() {
+      return foodUnits_;
+    }
+    /**
+     * <pre>
+     * The app may record the food its totals are counted in (FoodUnitConfig,
+     * settings.proto): the server's `FOOD_UNITS`, on once every app it serves
+     * reads that setting. Off, the app offers no choice.
+     * </pre>
+     *
+     * <code>bool food_units = 2 [json_name = "foodUnits"];</code>
+     * @param value The foodUnits to set.
+     */
+    private void setFoodUnits(boolean value) {
+      
+      foodUnits_ = value;
+    }
+    /**
+     * <pre>
+     * The app may record the food its totals are counted in (FoodUnitConfig,
+     * settings.proto): the server's `FOOD_UNITS`, on once every app it serves
+     * reads that setting. Off, the app offers no choice.
+     * </pre>
+     *
+     * <code>bool food_units = 2 [json_name = "foodUnits"];</code>
+     */
+    private void clearFoodUnits() {
+      
+      foodUnits_ = false;
     }
 
     public static workout.v1.WorkoutOuterClass.GetUserResponse parseFrom(
@@ -106351,6 +113828,52 @@ public final class WorkoutOuterClass {
         return this;
       }
 
+      /**
+       * <pre>
+       * The app may record the food its totals are counted in (FoodUnitConfig,
+       * settings.proto): the server's `FOOD_UNITS`, on once every app it serves
+       * reads that setting. Off, the app offers no choice.
+       * </pre>
+       *
+       * <code>bool food_units = 2 [json_name = "foodUnits"];</code>
+       * @return The foodUnits.
+       */
+      @java.lang.Override
+      public boolean getFoodUnits() {
+        return instance.getFoodUnits();
+      }
+      /**
+       * <pre>
+       * The app may record the food its totals are counted in (FoodUnitConfig,
+       * settings.proto): the server's `FOOD_UNITS`, on once every app it serves
+       * reads that setting. Off, the app offers no choice.
+       * </pre>
+       *
+       * <code>bool food_units = 2 [json_name = "foodUnits"];</code>
+       * @param value The foodUnits to set.
+       * @return This builder for chaining.
+       */
+      public Builder setFoodUnits(boolean value) {
+        copyOnWrite();
+        instance.setFoodUnits(value);
+        return this;
+      }
+      /**
+       * <pre>
+       * The app may record the food its totals are counted in (FoodUnitConfig,
+       * settings.proto): the server's `FOOD_UNITS`, on once every app it serves
+       * reads that setting. Off, the app offers no choice.
+       * </pre>
+       *
+       * <code>bool food_units = 2 [json_name = "foodUnits"];</code>
+       * @return This builder for chaining.
+       */
+      public Builder clearFoodUnits() {
+        copyOnWrite();
+        instance.clearFoodUnits();
+        return this;
+      }
+
       // @@protoc_insertion_point(builder_scope:workout.v1.GetUserResponse)
     }
     @java.lang.Override
@@ -106368,9 +113891,11 @@ public final class WorkoutOuterClass {
         case BUILD_MESSAGE_INFO: {
             java.lang.Object[] objects = new java.lang.Object[] {
               "user_",
+              "foodUnits_",
             };
             java.lang.String info =
-                "\u0000\u0001\u0000\u0000\u0001\u0001\u0001\u0000\u0000\u0000\u0001\t";
+                "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0000\u0000\u0001\t\u0002\u0007" +
+                "";
             return newMessageInfo(DEFAULT_INSTANCE, info, objects);
         }
         // fall through

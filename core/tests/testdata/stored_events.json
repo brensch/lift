@@ -6752,5 +6752,19 @@
         }
       ]
     }
+  },
+  {
+    "seq": 51,
+    "id": "food-unit",
+    "at_ms": 1800001100000,
+    "SettingUpdated": {
+      "setting": {
+        "setting": {
+          "FoodUnit": {
+            "key": "pickle"
+          }
+        }
+      }
+    }
   }
 ]

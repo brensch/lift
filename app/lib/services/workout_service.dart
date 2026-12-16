@@ -546,6 +546,13 @@ class WorkoutServiceWrapper {
     GetSettingsResponse.fromBuffer,
   )).settings;
 
+  /// The foods a total can be counted in, the default first.
+  Future<List<Food>> listFoods() async => (await _call(
+    'ListFoods',
+    ListFoodsRequest(),
+    ListFoodsResponse.fromBuffer,
+  )).foods;
+
   Future<void> updateSetting(UserSetting setting) => _call(
     'UpdateSetting',
     UpdateSettingRequest(setting: setting),

@@ -9,13 +9,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../gen/copy.dart';
-import '../logic/weight_units.dart';
+import '../logic/foods.dart';
 import '../logic/session_state.dart';
 import '../logic/user_profile.dart';
 import '../providers/auth_provider.dart';
+import '../providers/settings_provider.dart';
 import '../services/workout_service.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
+import 'food_sheet.dart';
 import 'split_bar.dart';
 
 class MenuProfile extends StatelessWidget {
@@ -81,8 +83,10 @@ class MenuProfile extends StatelessWidget {
 }
 
 /// Your totals across every finished workout, on one line: how many, how
-/// long and the calories burned in burgers, then that time split into lifting, resting and
-/// yapping. Under the banner, at the top of the menu.
+/// long and the calories burned counted in a food (burgers until you pick
+/// another: tap it, when the server lets the app record that), then that
+/// time split into lifting, resting and yapping. Under the banner, at the
+/// top of the menu.
 class MenuLifetime extends StatefulWidget {
   const MenuLifetime({super.key});
 
@@ -158,6 +162,10 @@ class _MenuLifetimeState extends State<MenuLifetime> {
   Widget build(BuildContext context) {
     final t = context.tokens;
     final totals = _totals;
+    final food = context.watch<SettingsProvider>().food;
+    final pickFood = context.watch<AuthProvider>().foodUnits && totals != null
+        ? () => showFoodSheet(context, kcal: totals.kcal)
+        : null;
 
     TextStyle figure(double size) => t.mono(
       TextStyle(
@@ -178,6 +186,7 @@ class _MenuLifetimeState extends State<MenuLifetime> {
       double? size,
       double? width,
       bool last = false,
+      VoidCallback? onTap,
     }) {
       final box = Container(
         padding: const EdgeInsets.fromLTRB(16, 12, 8, 14),
@@ -204,16 +213,22 @@ class _MenuLifetimeState extends State<MenuLifetime> {
           ],
         ),
       );
+      final tappable = onTap == null
+          ? box
+          : InkWell(key: ValueKey('cell-$label'), onTap: onTap, child: box);
       return width == null
-          ? Expanded(child: box)
-          : SizedBox(width: width, child: box);
+          ? Expanded(child: tappable)
+          : SizedBox(width: width, child: tappable);
     }
 
     // Rows of big figures, every one at one size: the largest at which
     // each row's fit across it together. A row is split between its
     // figures as wide as each is, so a hairline between two sits wherever
     // that puts it.
-    Widget shared(List<List<(String, String)>> rows) => LayoutBuilder(
+    // A cell's label, its figure, and what a tap on it does.
+    Widget shared(
+      List<List<(String, String, VoidCallback?)>> rows,
+    ) => LayoutBuilder(
       builder: (context, constraints) {
         const pad = 24.0; // a cell's padding, left and right
         final scaler = MediaQuery.textScalerOf(context);
@@ -227,7 +242,7 @@ class _MenuLifetimeState extends State<MenuLifetime> {
         final base = t.size.headline;
         // As the label is drawn: the page's text style, with the label's on it.
         final label = DefaultTextStyle.of(context).style.merge(t.label());
-        double room(List<(String, String)> cells) =>
+        double room(List<(String, String, VoidCallback?)> cells) =>
             constraints.maxWidth - pad * cells.length - (cells.length - 1);
         // A cell is as wide as its figure or its label, whichever is
         // wider, and labels don't shrink: the figures' size is the largest
@@ -246,7 +261,7 @@ class _MenuLifetimeState extends State<MenuLifetime> {
           size -= 0.5;
         }
 
-        Widget line(List<(String, String)> cells) {
+        Widget line(List<(String, String, VoidCallback?)> cells) {
           final needs = [
             for (final c in cells)
               math.max(measure(c.$2, figure(size)), measure(c.$1, label)),
@@ -270,6 +285,7 @@ class _MenuLifetimeState extends State<MenuLifetime> {
                           ? null
                           : needs[i] + pad + 1 + spare * needs[i] / need,
                       last: i == cells.length - 1,
+                      onTap: cells[i].$3,
                     ),
                 ],
               ),
@@ -292,9 +308,13 @@ class _MenuLifetimeState extends State<MenuLifetime> {
       children: [
         shared([
           [
-            (copy.menu.workouts, show((x) => x.workouts, (v) => '$v')),
-            (copy.menu.time, show((x) => x.seconds, formatHoursMinutes)),
-            (copy.menu.burgers, show((x) => x.kcal, _burgers)),
+            (copy.menu.workouts, show((x) => x.workouts, (v) => '$v'), null),
+            (copy.menu.time, show((x) => x.seconds, formatHoursMinutes), null),
+            (
+              foodName(food.key),
+              show((x) => x.kcal, (kcal) => countIn(kcal, food)),
+              pickFood,
+            ),
           ],
         ]),
         SplitBar(
@@ -310,10 +330,3 @@ class _MenuLifetimeState extends State<MenuLifetime> {
     );
   }
 }
-
-/// The calories in an average fast-food burger: a cheeseburger is about
-/// 300, a Big Mac or a Whopper 550 to 650. What a lifetime is counted in.
-const kcalPerBurger = 500;
-
-/// A lifetime's calories in burgers, short: "173", "1.2k", "3M".
-String _burgers(int kcal) => compactNumber(kcal / kcalPerBurger);

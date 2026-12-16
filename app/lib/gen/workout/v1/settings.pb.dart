@@ -189,16 +189,141 @@ class WeightUnitConfig extends $pb.GeneratedMessage {
   void clearUnit() => $_clearField(1);
 }
 
-enum UserSetting_Setting { plateColors, weightUnit, notSet }
+/// The food a lifetime's calories are counted in (the menu's burgers), by its
+/// key in the core's list (`schlift_core::foods`): a name, not a number, so
+/// the list can change. A key the core doesn't know reads as the default.
+class FoodUnitConfig extends $pb.GeneratedMessage {
+  factory FoodUnitConfig({
+    $core.String? key,
+  }) {
+    final result = create();
+    if (key != null) result.key = key;
+    return result;
+  }
+
+  FoodUnitConfig._();
+
+  factory FoodUnitConfig.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory FoodUnitConfig.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'FoodUnitConfig',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'key')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  FoodUnitConfig clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  FoodUnitConfig copyWith(void Function(FoodUnitConfig) updates) =>
+      super.copyWith((message) => updates(message as FoodUnitConfig))
+          as FoodUnitConfig;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static FoodUnitConfig create() => FoodUnitConfig._();
+  @$core.override
+  FoodUnitConfig createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static FoodUnitConfig getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<FoodUnitConfig>(create);
+  static FoodUnitConfig? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get key => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set key($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasKey() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearKey() => $_clearField(1);
+}
+
+/// A food a total can be counted in: its key and the kcal in one.
+class Food extends $pb.GeneratedMessage {
+  factory Food({
+    $core.String? key,
+    $core.int? kcal,
+  }) {
+    final result = create();
+    if (key != null) result.key = key;
+    if (kcal != null) result.kcal = kcal;
+    return result;
+  }
+
+  Food._();
+
+  factory Food.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory Food.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'Food',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'key')
+    ..aI(2, _omitFieldNames ? '' : 'kcal')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Food clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Food copyWith(void Function(Food) updates) =>
+      super.copyWith((message) => updates(message as Food)) as Food;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static Food create() => Food._();
+  @$core.override
+  Food createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static Food getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<Food>(create);
+  static Food? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get key => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set key($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasKey() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearKey() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get kcal => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set kcal($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasKcal() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearKcal() => $_clearField(2);
+}
+
+enum UserSetting_Setting { plateColors, weightUnit, foodUnit, notSet }
 
 class UserSetting extends $pb.GeneratedMessage {
   factory UserSetting({
     PlateColorsConfig? plateColors,
     WeightUnitConfig? weightUnit,
+    FoodUnitConfig? foodUnit,
   }) {
     final result = create();
     if (plateColors != null) result.plateColors = plateColors;
     if (weightUnit != null) result.weightUnit = weightUnit;
+    if (foodUnit != null) result.foodUnit = foodUnit;
     return result;
   }
 
@@ -215,17 +340,20 @@ class UserSetting extends $pb.GeneratedMessage {
       _UserSetting_SettingByTag = {
     10: UserSetting_Setting.plateColors,
     12: UserSetting_Setting.weightUnit,
+    13: UserSetting_Setting.foodUnit,
     0: UserSetting_Setting.notSet
   };
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'UserSetting',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
-    ..oo(0, [10, 12])
+    ..oo(0, [10, 12, 13])
     ..aOM<PlateColorsConfig>(10, _omitFieldNames ? '' : 'plateColors',
         subBuilder: PlateColorsConfig.create)
     ..aOM<WeightUnitConfig>(12, _omitFieldNames ? '' : 'weightUnit',
         subBuilder: WeightUnitConfig.create)
+    ..aOM<FoodUnitConfig>(13, _omitFieldNames ? '' : 'foodUnit',
+        subBuilder: FoodUnitConfig.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -249,10 +377,12 @@ class UserSetting extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(10)
   @$pb.TagNumber(12)
+  @$pb.TagNumber(13)
   UserSetting_Setting whichSetting() =>
       _UserSetting_SettingByTag[$_whichOneof(0)]!;
   @$pb.TagNumber(10)
   @$pb.TagNumber(12)
+  @$pb.TagNumber(13)
   void clearSetting() => $_clearField($_whichOneof(0));
 
   @$pb.TagNumber(10)
@@ -276,6 +406,19 @@ class UserSetting extends $pb.GeneratedMessage {
   void clearWeightUnit() => $_clearField(12);
   @$pb.TagNumber(12)
   WeightUnitConfig ensureWeightUnit() => $_ensure(1);
+
+  /// Written only once every app the server serves reads it: an app
+  /// without it can't read the event (the server's `FOOD_UNITS`).
+  @$pb.TagNumber(13)
+  FoodUnitConfig get foodUnit => $_getN(2);
+  @$pb.TagNumber(13)
+  set foodUnit(FoodUnitConfig value) => $_setField(13, value);
+  @$pb.TagNumber(13)
+  $core.bool hasFoodUnit() => $_has(2);
+  @$pb.TagNumber(13)
+  void clearFoodUnit() => $_clearField(13);
+  @$pb.TagNumber(13)
+  FoodUnitConfig ensureFoodUnit() => $_ensure(2);
 }
 
 class UpdateSettingRequest extends $pb.GeneratedMessage {
@@ -459,6 +602,94 @@ class GetSettingsResponse extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(1)
   $pb.PbList<UserSetting> get settings => $_getList(0);
+}
+
+/// The foods a total can be counted in (the core's `ListFoods`).
+class ListFoodsRequest extends $pb.GeneratedMessage {
+  factory ListFoodsRequest() => create();
+
+  ListFoodsRequest._();
+
+  factory ListFoodsRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ListFoodsRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListFoodsRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListFoodsRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListFoodsRequest copyWith(void Function(ListFoodsRequest) updates) =>
+      super.copyWith((message) => updates(message as ListFoodsRequest))
+          as ListFoodsRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ListFoodsRequest create() => ListFoodsRequest._();
+  @$core.override
+  ListFoodsRequest createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ListFoodsRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ListFoodsRequest>(create);
+  static ListFoodsRequest? _defaultInstance;
+}
+
+class ListFoodsResponse extends $pb.GeneratedMessage {
+  factory ListFoodsResponse({
+    $core.Iterable<Food>? foods,
+  }) {
+    final result = create();
+    if (foods != null) result.foods.addAll(foods);
+    return result;
+  }
+
+  ListFoodsResponse._();
+
+  factory ListFoodsResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory ListFoodsResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ListFoodsResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..pPM<Food>(1, _omitFieldNames ? '' : 'foods', subBuilder: Food.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListFoodsResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ListFoodsResponse copyWith(void Function(ListFoodsResponse) updates) =>
+      super.copyWith((message) => updates(message as ListFoodsResponse))
+          as ListFoodsResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static ListFoodsResponse create() => ListFoodsResponse._();
+  @$core.override
+  ListFoodsResponse createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static ListFoodsResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ListFoodsResponse>(create);
+  static ListFoodsResponse? _defaultInstance;
+
+  /// Every one, the default first.
+  @$pb.TagNumber(1)
+  $pb.PbList<Food> get foods => $_getList(0);
 }
 
 const $core.bool _omitFieldNames =
