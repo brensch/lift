@@ -19,9 +19,9 @@ const FOODS: &[(&str, i32)] = &[
     ("meat_pie", 400),       // a bakery one
     ("rice", 205),           // a cup, cooked
     ("whole_chicken", 2000), // a roast one, skin and all
-    ("whole_hamster", 150),  // about 100 g of hamster
+    ("whole_hamster", 400),  // a plump one, about 180 g, fur and all
     ("regular_potato", 160), // a medium one, baked
-    ("special_potato", 300), // a loaded one: it's special
+    ("special_potato", 160), // a regular potato, but special
     ("gummy", 9),            // one gummy bear
     ("beer", 150),           // a can or a pint of regular
     ("diet_coke", 1),        // a can: about 1, which makes for big numbers
