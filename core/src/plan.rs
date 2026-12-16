@@ -1300,7 +1300,8 @@ impl Costs {
         let mut warmups = Vec::new();
         let mut between = Vec::new();
         for record in workouts.iter().map(AsRef::as_ref).filter(|r| {
-            r.workout.started_at_ms >= now_ms - window && r.workout.started_at_ms <= now_ms
+            r.workout.started_at_ms >= now_ms.saturating_sub(window)
+                && r.workout.started_at_ms <= now_ms
         }) {
             let by_id: HashMap<&str, &ProposedSet> = record
                 .proposed_sets
@@ -1331,10 +1332,10 @@ impl Costs {
                     }
                 }
                 if working && c.started_at_ms > 0 {
-                    lifting.push(secs(c.ended_at_ms - c.started_at_ms));
+                    lifting.push(secs(c.ended_at_ms.saturating_sub(c.started_at_ms)));
                 }
                 if let Some((pc, pp)) = prev {
-                    let gap = c.started_at_ms - pc.ended_at_ms;
+                    let gap = c.started_at_ms.saturating_sub(pc.ended_at_ms);
                     if c.started_at_ms > 0 && gap >= 0 {
                         if pp.exercise == p.exercise && working && pp.is_working() {
                             if pp.rest_seconds > 0 {
@@ -1348,7 +1349,11 @@ impl Costs {
                 seen.insert(&p.exercise);
                 prev = Some((c, p));
             }
-            warmups.extend(spans.into_iter().map(|(_, from, to)| secs(to - from)));
+            warmups.extend(
+                spans
+                    .into_iter()
+                    .map(|(_, from, to)| secs(to.saturating_sub(from))),
+            );
         }
         // Only what was really timed counts: a set shorter than
         // `learn_min_set_seconds`, or a gap shorter than
@@ -1432,18 +1437,30 @@ fn scheme_extra_seconds(costs: &Costs, scheme: &Scheme) -> f32 {
         .sum()
 }
 
-/// The same for a decision already laid out.
+/// One set of `role` against a whole set: a mini is half of one.
+fn set_share(role: i32) -> f32 {
+    if role == SetRole::Mini as i32 {
+        0.5
+    } else {
+        1.0
+    }
+}
+
+/// The same for a decision already laid out. The rest after its last set
+/// isn't the lift's (`lift_seconds` never counts it).
 fn extra_seconds(costs: &Costs, planned: &[PlannedSet]) -> f32 {
+    let last = planned.len().saturating_sub(1);
     planned
         .iter()
-        .filter(|p| matches!(SetRole::try_from(p.role), Ok(SetRole::Drop | SetRole::Mini)))
-        .map(|p| {
-            let set = if p.role == SetRole::Mini as i32 {
-                0.5
+        .enumerate()
+        .filter(|(_, p)| matches!(SetRole::try_from(p.role), Ok(SetRole::Drop | SetRole::Mini)))
+        .map(|(k, p)| {
+            let rest = if k == last {
+                0.0
             } else {
-                1.0
+                p.rest_seconds as f32
             };
-            costs.set_seconds * set + p.rest_seconds as f32
+            costs.set_seconds * set_share(p.role) + rest
         })
         .sum()
 }
@@ -1594,6 +1611,145 @@ pub fn lift_seconds(costs: &Costs, lift: &Lift, sets: i32, first: bool) -> f32 {
         seconds += costs.between_seconds;
     }
     seconds
+}
+
+/// What a workout under way still needs, as `lift_seconds` counts a
+/// planned lift: `seconds` the sets not done from the next one's start,
+/// `gap_seconds` the rest or move before it from the last done set's end.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Left {
+    pub seconds: f32,
+    pub gap_seconds: f32,
+    pub last_ended_at_ms: i64,
+}
+
+/// What is left of `record`, each lift with sets to do counted by
+/// `lift_seconds` from its sets not done: each set as `set_share` costs
+/// it, the rest each one's row asks for after it (what a rest edit or a
+/// group made it) but the lift's last, which `lift_seconds` never counts,
+/// the rest of its lead-in (the share of its warmups or rungs still
+/// ahead), and the move to it unless it is the next, under way, or in a
+/// group with a lift before it (the group's round rests are those moves).
+/// A lift on a calibration ramp whose working sets aren't laid out yet
+/// counts the sets and rest its decision planned. Fresh, a lift of
+/// straight sets or a scheme is its `estimated_seconds` under the same
+/// costs.
+pub fn workout_left(costs: &Costs, record: &WorkoutRecord) -> Left {
+    use crate::progress::{is_done, is_passed_warmup};
+    let live: Vec<&ProposedSet> = {
+        let mut live: Vec<&ProposedSet> = record
+            .proposed_sets
+            .iter()
+            .filter(|s| !s.cancelled)
+            .collect();
+        live.sort_by_key(|s| s.workout_order);
+        live
+    };
+    let all: Vec<ProposedSet> = live.iter().map(|s| (*s).clone()).collect();
+    let done = |s: &ProposedSet| is_done(&s.id, &record.completed_sets);
+    let pending = |s: &ProposedSet| {
+        !done(s) && !s.skipped && !is_passed_warmup(s, &all, &record.completed_sets)
+    };
+    let lead = |s: &ProposedSet| s.warmup || s.calibration;
+    let rest = |seconds: i32| seconds.max(0) as f32 * costs.rest_factor;
+
+    // Lifts in the order their next set comes.
+    let mut order: Vec<&str> = Vec::new();
+    for s in live.iter().filter(|s| pending(s)) {
+        if !order.contains(&s.exercise.as_str()) {
+            order.push(&s.exercise);
+        }
+    }
+    let mut groups_met: Vec<&str> = Vec::new();
+    let mut left = Left::default();
+    for (n, ex) in order.iter().enumerate() {
+        let sets: Vec<&ProposedSet> = live.iter().copied().filter(|s| s.exercise == *ex).collect();
+        let ahead: Vec<&ProposedSet> = sets
+            .iter()
+            .copied()
+            .filter(|s| !lead(s) && pending(s))
+            .collect();
+        let leads = sets.iter().filter(|s| lead(s)).count();
+        let leads_ahead = sets.iter().filter(|s| lead(s) && pending(s)).count();
+        let lead_in = if leads > 0 {
+            costs.warmup_seconds * leads_ahead as f32 / leads as f32
+        } else {
+            0.0
+        };
+        // Every set but the lift's last, its rest after it.
+        let mut extra: f32 = ahead
+            .iter()
+            .map(|s| set_share(s.role) * costs.set_seconds)
+            .sum();
+        if let Some((_, before_last)) = ahead.split_last() {
+            extra += before_last
+                .iter()
+                .map(|s| rest(s.rest_seconds))
+                .sum::<f32>();
+        }
+        // Rungs still being climbed: the working sets come after them, as
+        // the decision planned them.
+        if !sets.iter().any(|s| !lead(s)) {
+            if let Some(d) = record
+                .exercise_logs
+                .iter()
+                .rev()
+                .filter_map(|l| l.decision.as_ref())
+                .find(|d| d.exercise == *ex)
+            {
+                let main = d.sets.max(0) as f32;
+                extra += main * costs.set_seconds + (main - 1.0).max(0.0) * rest(d.rest_seconds);
+            }
+        }
+        let group = sets
+            .iter()
+            .map(|s| s.group.as_str())
+            .find(|g| !g.is_empty());
+        let grouped = group.is_some_and(|g| groups_met.contains(&g));
+        if let Some(g) = group {
+            groups_met.push(g);
+        }
+        let under_way = sets.iter().any(|s| done(s));
+        let lift = Lift {
+            exercise: ex.to_string(),
+            rest_seconds: 0,
+            sets: 0,
+            lead_in: false,
+            extra_seconds: extra + lead_in,
+        };
+        left.seconds += lift_seconds(costs, &lift, 0, n == 0 || under_way || grouped);
+    }
+
+    // The gap before the next set: the rest after the last done one (a
+    // group's round rest to the next lift of the round too), or the move to
+    // another lift; nothing inside a lead-in, which its own cost covers.
+    let last = record
+        .completed_sets
+        .iter()
+        .filter(|c| c.ended_at_ms > 0)
+        .max_by_key(|c| c.ended_at_ms)
+        .and_then(|c| {
+            live.iter()
+                .find(|s| s.id == c.proposed_set_id)
+                .map(|s| (c, *s))
+        });
+    let next = live.iter().find(|s| pending(s));
+    if let (Some((c, last)), Some(next)) = (last, next) {
+        left.last_ended_at_ms = c.ended_at_ms;
+        let same_group = !last.group.is_empty() && last.group == next.group;
+        left.gap_seconds = if next.exercise == last.exercise {
+            if lead(last) {
+                0.0
+            } else {
+                rest(last.rest_seconds)
+            }
+        } else if same_group {
+            rest(last.rest_seconds)
+        } else {
+            costs.between_seconds
+        };
+    }
+    left
 }
 
 // ── The account's lifts, planned ──

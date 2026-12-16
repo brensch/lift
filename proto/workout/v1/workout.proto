@@ -48,6 +48,10 @@ message Workout {
   // How it went, as they said when they saved it: 0 (cooked) to 4 (nice);
   // unset when they didn't say.
   optional int32 rating = 11;
+  // What it was estimated to take when it started: the estimates of the
+  // lifts it started with, summed (ExercisePlan's estimated_seconds). 0 for
+  // one started empty or before this was kept.
+  int32 planned_seconds = 12;
 }
 
 // A note written during a workout, against one of its sets or the whole
@@ -519,6 +523,28 @@ message GetWorkoutResponse {
   // workout that began before it; the biggest news first (by kind, then
   // the heaviest lift). None while it runs.
   repeated PersonalRecord records = 18;
+  // What is left of it, as the planner estimates a workout, while it runs;
+  // unset once it has ended.
+  WorkoutLeft left = 19;
+}
+
+// The time a workout under way still needs, counted as the planner counts
+// a planned one (its learned set, rest, warmup and between-lift costs).
+message WorkoutLeft {
+  // The sets not yet done (warmups still ahead, drops and minis too), the
+  // rests between them and the moves between lifts, from the next set's
+  // start.
+  int32 seconds = 1;
+  // The rest, or the move to the next lift, that comes before the next
+  // set, counted from the last done set's end (`last_ended_at_ms`); 0
+  // before the first set.
+  int32 gap_seconds = 2;
+  // When the last done set ended; 0 before the first.
+  int64 last_ended_at_ms = 3;
+  // One set's lifting as the estimate counts it: `seconds` holds the set
+  // being lifted whole, so what of it has gone since its start comes off,
+  // up to this.
+  int32 set_seconds = 4;
 }
 
 // A best a workout beat: what kind, on which lift ("" for the workout's

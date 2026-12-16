@@ -74,6 +74,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   Set<String> _firstTimeSets = {};
   List<ExerciseLog> _logs = [];
   WorkoutSummary? _summary;
+  WorkoutLeft? _left;
   List<PastNote> _pastNotes = const [];
 
   String _rungQuestion = '';
@@ -221,6 +222,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _firstTimeSets = response.firstTimeSetIds.toSet();
     _logs = List.of(response.exerciseLogs);
     _summary = response.hasSummary() ? response.summary : null;
+    _left = response.hasLeft() ? response.left : null;
     _pastNotes = List.of(response.pastNotes);
     _rungQuestion = response.rungQuestionSetId;
     _effortQuestion = response.effortQuestionSetId;
@@ -704,6 +706,10 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// sets per exercise, and its time.
   WorkoutSummary? get summary => _summary;
 
+  /// The core's estimate of what is left of the workout under way (the
+  /// planner's model, from the sets not done); null once it has ended.
+  WorkoutLeft? get left => _left;
+
   /// Notes from earlier workouts about [exercise]'s sets, newest first.
   List<PastNote> pastNotesFor(String exercise) =>
       _pastNotes.where((n) => n.exercise == exercise).toList();
@@ -935,6 +941,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _firstTimeSets = {};
     _logs = [];
     _summary = null;
+    _left = null;
     _pastNotes = const [];
     _rungQuestion = '';
     _effortQuestion = '';

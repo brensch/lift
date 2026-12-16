@@ -1900,6 +1900,9 @@ impl<'a> View<'a> {
         // Cancelled rows mark a lift stopped early for the plan; the app
         // never shows them.
         response.proposed_sets.retain(|s| !s.cancelled);
+        if record.workout.ended_at_ms == 0 {
+            response.left = Some(self.workout_left(record));
+        }
         if let Some(summary) = response.summary.as_mut() {
             summary.kcal = crate::progress::workout_kcal(
                 record.workout.ended_at_ms,
@@ -1927,6 +1930,38 @@ impl<'a> View<'a> {
             response.records = self.records(record, &maxes);
         }
         Ok(response)
+    }
+
+    /// What is left of a workout under way, under the costs its lifts were
+    /// estimated with when it started (the program then, learned from the
+    /// workouts before it), so a fresh one's is what it was planned to take.
+    fn workout_left(&self, record: &WorkoutRecord) -> WorkoutLeft {
+        let id = record.workout.id.as_str();
+        let before: Vec<&WorkoutRecord> = self
+            .account
+            .workouts
+            .iter()
+            .map(|r| &**r)
+            .filter(|r| r.workout.id != id)
+            .collect();
+        // The program as it was at the start: a later one may cost a set
+        // or a rest differently.
+        let began = record.workout.started_at_ms;
+        let program = self
+            .account
+            .programs
+            .iter()
+            .rev()
+            .find(|v| v.at_ms <= began)
+            .map_or(&self.account.program, |v| &v.program);
+        let costs = crate::plan::Costs::learned(program, &before, began);
+        let left = crate::plan::workout_left(&costs, record);
+        WorkoutLeft {
+            seconds: left.seconds.round() as i32,
+            gap_seconds: left.gap_seconds.round() as i32,
+            last_ended_at_ms: left.last_ended_at_ms,
+            set_seconds: costs.set_seconds.round() as i32,
+        }
     }
 
     /// The records [record] set, each against every finished workout that
