@@ -21,16 +21,25 @@
 //!   events in memory, answers, and drops it: the set done a moment ago is
 //!   in it.
 //! - **After a restart** the server holds snapshots only; the phones send
-//!   what they hold again. The files are read only to fold an account again
-//!   after a release changes the rules (its snapshot is by other ones), by
-//!   compaction (`compact`), and for a session partner's workout under way
-//!   that memory no longer holds from its start (`workout_events`): one
-//!   written before the restart, or written in pieces while it went on.
+//!   what they hold again.
+//! - **The event files are read** only to fold an account again after a
+//!   release changes the rules (its snapshot is by other ones), for an app
+//!   folding by other rules catching up (`events_after`), for an import
+//!   resent whole, by compaction (`compact`), and for a session partner's
+//!   workout under way that memory no longer holds from its start
+//!   (`workout_events`): one written before the restart, or written in
+//!   pieces while it went on. Heart-rate files are read for a workout's
+//!   heart rate, which a phone asks for.
+//! - **Every read of a file is under a lease** (`files::lease`): the index
+//!   query and the files it names are one state of the index, and none of
+//!   them is deleted while the read holds them, whatever compaction does
+//!   meanwhile.
 //!
-//! The files are only ever added to (compaction writes new ones and drops
-//! the old once the index points at the new). Deleting an account removes
-//! its index rows and snapshot; its events stay in the files under an id
-//! nothing points to.
+//! A file never changes once written. Compaction writes new ones, points
+//! the index at them, and deletes the old once no lease holds them.
+//! Deleting an account removes its index rows and snapshot at once; its
+//! rows leave the shared files when compaction next rewrites them
+//! (`purge_files`).
 
 pub mod compact;
 pub mod files;
@@ -52,7 +61,7 @@ use tokio::sync::{oneshot, Notify};
 use super::changes::Changes;
 use super::{Change, DbResult, Topic};
 use crate::time::{now_ms, now_unix};
-use files::{Beats, Row};
+use files::{Beats, Kind, Leases, Row};
 
 /// The ledger's timings and memory, from the environment.
 #[derive(Clone, Copy, Debug)]
@@ -242,7 +251,9 @@ impl Log {
 }
 
 pub struct Ledger {
-    dir: PathBuf,
+    /// The files, read only under a lease (`files::lease`): compaction
+    /// deletes the files it replaced once no read holds them.
+    leases: Leases,
     read_pool: Pool<Sqlite>,
     /// Where an account is, read as it loads (`Ledger::load`).
     reader: Arc<super::reader::Reader>,
@@ -360,16 +371,16 @@ impl Ledger {
         changes: Arc<Changes>,
         timing: Timing,
     ) -> DbResult<Arc<Self>> {
-        let dir = data_dir.to_path_buf();
-        std::fs::create_dir_all(dir.join("events"))?;
-        std::fs::create_dir_all(dir.join("heart_rate"))?;
+        let leases = Leases::new(data_dir);
+        std::fs::create_dir_all(leases.dir(Kind::Events))?;
+        std::fs::create_dir_all(leases.dir(Kind::Beats))?;
         let snapshot_pool = sqlx::sqlite::SqlitePoolOptions::new()
             .max_connections(SNAPSHOT_READERS as u32)
             .min_connections(0)
             .idle_timeout(Duration::from_secs(60))
             .connect_lazy_with((*read_pool.connect_options()).clone().read_only(true));
         let ledger = Arc::new(Self {
-            dir,
+            leases,
             snapshot_pool,
             read_pool,
             reader,
@@ -389,12 +400,14 @@ impl Ledger {
         Ok(ledger)
     }
 
+    /// Where events files are written and listed; read through a lease.
     fn events_dir(&self) -> PathBuf {
-        self.dir.join("events")
+        self.leases.dir(Kind::Events)
     }
 
+    /// Where heart-rate files are written and listed; read through a lease.
     fn beats_dir(&self) -> PathBuf {
-        self.dir.join("heart_rate")
+        self.leases.dir(Kind::Beats)
     }
 
     /// Write what is due every `batch_every`, or when woken, for as long as
@@ -1164,20 +1177,22 @@ impl Ledger {
     /// rate only with `heart_rate`. Only a refold after a rule change, the
     /// old apps' catch-up, and tests read these.
     async fn read_user(&self, user_id: &str, after: i64, heart_rate: bool) -> DbResult<Vec<Row>> {
-        let in_files: Vec<String> = sqlx::query_scalar(
+        let query = sqlx::query_scalar(
             "SELECT file FROM event_files WHERE user_id = ? AND max_seq > ? ORDER BY min_seq",
         )
         .bind(user_id)
         .bind(after)
-        .fetch_all(&self.read_pool)
-        .await?;
-        let dir = self.events_dir();
+        .fetch_all(&self.read_pool);
+        let (lease, _) = self
+            .leases
+            .lease(Kind::Events, async { Ok(query.await?) }, Clone::clone)
+            .await?;
         let user = user_id.to_string();
         tokio::task::spawn_blocking(move || -> DbResult<Vec<Row>> {
             let mut rows = Vec::new();
-            for file in in_files {
+            for file in lease.files() {
                 rows.extend(
-                    files::read_rows(&dir.join(&file), Some(&user))?
+                    files::read_rows(file, Some(&user))?
                         .into_iter()
                         .filter(|r| r.seq > after && (heart_rate || !r.heart_rate)),
                 );
@@ -1331,19 +1346,21 @@ impl Ledger {
     /// the one with its start: what memory no longer holds of a workout
     /// written before the server started, or written in pieces.
     async fn read_workout(&self, user_id: &str, workout_id: &str) -> DbResult<Vec<Event>> {
-        let in_files: Vec<String> = sqlx::query_scalar(
+        let query = sqlx::query_scalar(
             "SELECT file FROM event_files WHERE user_id = ? ORDER BY max_seq DESC LIMIT ?",
         )
         .bind(user_id)
         .bind(MAX_FILES_FOR_A_WORKOUT)
-        .fetch_all(&self.read_pool)
-        .await?;
-        let dir = self.events_dir();
+        .fetch_all(&self.read_pool);
+        let (lease, _) = self
+            .leases
+            .lease(Kind::Events, async { Ok(query.await?) }, Clone::clone)
+            .await?;
         let (user, workout) = (user_id.to_string(), workout_id.to_string());
         let mut rows = tokio::task::spawn_blocking(move || -> DbResult<Vec<Row>> {
             let mut rows = Vec::new();
-            for file in in_files {
-                let found: Vec<Row> = files::read_rows(&dir.join(&file), Some(&user))?
+            for file in lease.files() {
+                let found: Vec<Row> = files::read_rows(file, Some(&user))?
                     .into_iter()
                     .filter(|r| r.workout_id == workout && !r.heart_rate)
                     .collect();
@@ -1370,21 +1387,27 @@ impl Ledger {
 
     /// A workout's heart rate, by its id, from the file the index names.
     pub async fn heart_rate(&self, user_id: &str, workout_id: &str) -> DbResult<Option<Beats>> {
-        let file: Option<String> = sqlx::query_scalar(
+        let query = sqlx::query_scalar(
             "SELECT file FROM heart_rate_files WHERE user_id = ? AND workout_id = ?",
         )
         .bind(user_id)
         .bind(workout_id)
-        .fetch_optional(&self.read_pool)
-        .await?;
-        let Some(file) = file else { return Ok(None) };
-        let path = self.beats_dir().join(file);
+        .fetch_optional(&self.read_pool);
+        let (lease, _) = self
+            .leases
+            .lease(
+                Kind::Beats,
+                async { Ok(query.await?) },
+                |file: &Option<String>| file.iter().cloned().collect(),
+            )
+            .await?;
         let (user, workout) = (user_id.to_string(), workout_id.to_string());
         let _reading = BEATS_READS.acquire().await?;
-        Ok(
-            tokio::task::spawn_blocking(move || files::read_beats(&path, &user, &workout))
-                .await??,
-        )
+        Ok(tokio::task::spawn_blocking(move || match lease.files() {
+            [file] => files::read_beats(file, &user, &workout),
+            _ => Ok(None),
+        })
+        .await??)
     }
 
     /// The account's workouts with heart rate written, from the index
@@ -1401,26 +1424,37 @@ impl Ledger {
     /// The heart rate of those of `workout_ids` written, each file read
     /// once for all of the account's in it.
     pub async fn heart_rates(&self, user_id: &str, workout_ids: &[String]) -> DbResult<Vec<Beats>> {
-        let found: Vec<(String, String)> = sqlx::query_as(
+        let wanted = serde_json::to_string(workout_ids)?;
+        let query = sqlx::query_as::<_, (String, String)>(
             "SELECT workout_id, file FROM heart_rate_files
-             WHERE user_id = ? AND workout_id IN (SELECT value FROM json_each(?))",
+             WHERE user_id = ? AND workout_id IN (SELECT value FROM json_each(?))
+             ORDER BY file, workout_id",
         )
         .bind(user_id)
-        .bind(serde_json::to_string(workout_ids)?)
-        .fetch_all(&self.read_pool)
-        .await?;
-        let mut by_file: std::collections::BTreeMap<String, HashSet<String>> = Default::default();
+        .bind(&wanted)
+        .fetch_all(&self.read_pool);
+        let (lease, found) = self
+            .leases
+            .lease(
+                Kind::Beats,
+                async { Ok(query.await?) },
+                |found: &Vec<(String, String)>| found.iter().map(|(_, f)| f.clone()).collect(),
+            )
+            .await?;
+        let mut by_file: HashMap<String, HashSet<String>> = HashMap::new();
         for (workout, file) in found {
             by_file.entry(file).or_default().insert(workout);
         }
+        let lease = Arc::new(lease);
         let mut out = Vec::new();
-        for (file, wanted) in by_file {
-            let path = self.beats_dir().join(file);
-            let user = user_id.to_string();
+        for at in 0..lease.files().len() {
+            let (lease, user) = (lease.clone(), user_id.to_string());
+            let wanted = by_file.remove(lease.files()[at].name()).unwrap_or_default();
             let _reading = BEATS_READS.acquire().await?;
-            let beats =
-                tokio::task::spawn_blocking(move || files::read_all_beats(&path, Some(&user)))
-                    .await??;
+            let beats = tokio::task::spawn_blocking(move || {
+                files::read_all_beats(&lease.files()[at], Some(&user))
+            })
+            .await??;
             out.extend(beats.into_iter().filter(|b| wanted.contains(&b.workout_id)));
         }
         Ok(out)
@@ -1489,10 +1523,20 @@ impl Ledger {
         let Some(name) = pending else {
             return Ok(());
         };
-        let spans: Vec<(String, String, i64, i64)> =
-            sqlx::query_as("SELECT file, user_id, min_seq, max_seq FROM event_files")
-                .fetch_all(&self.read_pool)
-                .await?;
+        let query = sqlx::query_as::<_, (String, String, i64, i64)>(
+            "SELECT file, user_id, min_seq, max_seq FROM event_files",
+        )
+        .fetch_all(&self.read_pool);
+        let (lease, spans) = self
+            .leases
+            .lease(
+                Kind::Events,
+                async { Ok(query.await?) },
+                |spans: &Vec<(String, String, i64, i64)>| {
+                    spans.iter().map(|(f, _, _, _)| f.clone()).collect()
+                },
+            )
+            .await?;
         let dir = self.events_dir();
         // Each move's files in a folder of its own: an earlier move's may
         // still be the ones the index names. A crashed try of this one is
@@ -1509,8 +1553,9 @@ impl Ledger {
                 }
                 let mut stored: HashMap<String, std::collections::BTreeMap<i64, String>> =
                     HashMap::new();
-                for (file, named) in &by_file {
-                    for (user, seq, json) in files::read_stored(&dir.join(file))? {
+                for file in lease.files() {
+                    let named = &by_file[file.name()];
+                    for (user, seq, json) in files::read_stored(file)? {
                         if named
                             .iter()
                             .any(|(u, min, max)| *u == user && (*min..=*max).contains(&seq))

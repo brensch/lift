@@ -143,6 +143,13 @@ impl ServerDb {
         self.ledger.flush().await
     }
 
+    /// Nothing more is written, as if the process died (tests of a
+    /// restart).
+    #[cfg(test)]
+    pub fn stop_writing(&self) {
+        self.ledger.stop_writing();
+    }
+
     /// What a stopping server writes: what is due, then the WAL into the
     /// database.
     pub async fn shut_down(&self) -> DbResult<()> {

@@ -1,1 +1,2 @@
 - Training together, you see your partner's workout from its first set again after the server restarts or their AI changes something mid-workout, instead of nothing.
+- The app no longer drops its connection now and then while the server tidies its stored history in the background.
