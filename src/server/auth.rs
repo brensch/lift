@@ -364,6 +364,7 @@ impl AuthService for ServerAuthService {
     ) -> Result<Response<AddPasskeyStartResponse>, Status> {
         let user_id = match authed_fresh_user_id(&request, &self.db).await {
             Ok(user_id) => user_id,
+            // Stuck passkeys: remove once none is left (docs/architecture/auth.md).
             // No step-up for an account whose every passkey is one no
             // sign-in may find (migrate's V22): it couldn't pass one, and the
             // new passkey is how it gets one that can. The server's own
@@ -1598,6 +1599,7 @@ mod ceremony_tests {
         }
     }
 
+    // Stuck passkeys: remove once none is left (docs/architecture/auth.md).
     /// Adding a passkey needs a fresh sign-in, except for an account whose
     /// every passkey no sign-in may find: it couldn't pass one. The first
     /// passkey it adds ends that.
@@ -1635,5 +1637,65 @@ mod ceremony_tests {
             tonic::Code::FailedPrecondition,
             "fixed: step up again"
         );
+    }
+
+    // Stuck passkeys: remove once none is left (docs/architecture/auth.md).
+    /// A stolen login can't make an account stuck to skip the step-up: the
+    /// last passkey a sign-in can find isn't deleted while stuck ones remain.
+    #[tokio::test]
+    async fn the_last_findable_passkey_is_kept_beside_stuck_ones() {
+        let svc = service().await;
+        let (_, ann) = sign_up(&svc, &mut device(), "ann").await;
+        let token = ann.session_token.as_str();
+        svc.db.mark_undiscoverable(&ann.user_id).await.unwrap();
+        let options = svc
+            .add_passkey_start(authed(token, AddPasskeyStartRequest {}))
+            .await
+            .unwrap()
+            .into_inner()
+            .options_json;
+        svc.add_passkey_finish(authed(
+            token,
+            AddPasskeyFinishRequest {
+                credential_json: create(&mut device(), &options),
+                name: Some("Good".to_string()),
+            },
+        ))
+        .await
+        .unwrap();
+        let named = |name: &'static str, keep: bool| {
+            let svc = &svc;
+            async move {
+                passkeys(svc, token)
+                    .await
+                    .into_iter()
+                    .find(|p| (p.name.as_deref() == Some(name)) == keep)
+                    .unwrap()
+                    .credential_id
+            }
+        };
+        let good = named("Good", true).await;
+        let refused = svc
+            .delete_passkey(authed(
+                token,
+                DeletePasskeyRequest {
+                    credential_id: good,
+                },
+            ))
+            .await
+            .unwrap_err();
+        assert_eq!(refused.code(), tonic::Code::FailedPrecondition);
+        assert!(!svc.db.needs_new_passkey(&ann.user_id).await.unwrap());
+
+        // The stuck one goes freely.
+        let stuck = named("Good", false).await;
+        svc.delete_passkey(authed(
+            token,
+            DeletePasskeyRequest {
+                credential_id: stuck,
+            },
+        ))
+        .await
+        .unwrap();
     }
 }

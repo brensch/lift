@@ -70,6 +70,7 @@ class AuthProvider extends ChangeNotifier {
   bool _foodUnits = false;
 
   /// Every passkey the person has may never be found by a sign-in.
+  // Stuck passkeys: remove once none is left (docs/architecture/auth.md).
   bool _needsNewPasskey = false;
   bool _isLoading = false;
   bool _sessionLoaded = false;

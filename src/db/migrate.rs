@@ -507,6 +507,7 @@ mod tests {
         .await
         .unwrap();
         assert_eq!(marked, ["a", "b"]);
+        // Stuck passkeys: remove once none is left (docs/architecture/auth.md).
         for (user, asked) in [
             ("stuck", true),
             ("mixed", false),

@@ -6060,6 +6060,8 @@ export type GetUserResponse = Message<"workout.v1.GetUserResponse"> & {
   foodUnits: boolean;
 
   /**
+   * Stuck passkeys: remove once none is left (docs/architecture/auth.md);
+   * reserve 3.
    * Every passkey the user has was made before passkeys were asked to be
    * discoverable, and isn't synced: a sign-in may never find it, so the
    * app asks them to add a new one.

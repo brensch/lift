@@ -250,6 +250,46 @@ from their JSON.
 
 The passkeys screen says so when an account has only one.
 
+## Stuck passkeys (temporary)
+
+Every passkey is asked to be discoverable (`residentKey: "required"`;
+`AuthState::start_passkey_registration` overrides webauthn-rs's
+"discouraged"), because every sign-in here names no passkey. Before
+2026-12-16 it wasn't, and Android made some passkeys phone-bound and
+non-discoverable (BE=0): no sign-in could find them. Migration 22 marked
+those 5 (`passkeys.undiscoverable`). An account whose every passkey is
+marked (4 then) is "stuck": the app shows a banner, Add Passkey explains,
+and the server lets it add a passkey without a step-up, since it couldn't
+pass one. Adding one ends it. So that a stolen login can't make an
+account stuck to get that, `delete_credential` keeps the last passkey a
+sign-in can find while stuck ones remain.
+
+**This is all to go once no account is stuck.** Check on prod:
+
+```sql
+SELECT count(*) FROM (SELECT user_id FROM passkeys
+  GROUP BY user_id HAVING MIN(undiscoverable) = 1);
+```
+
+At 0, remove everything marked `Stuck passkeys` in the code (`git grep -n
+"Stuck passkeys"`):
+
+- server: the step-up skip in `add_passkey_start` (src/server/auth.rs) and
+  its test; the stuck check in `delete_credential` (src/db/auth.rs) and its
+  test; `needs_new_passkey` in `GetUser` (src/server/user.rs) and in
+  src/db/auth.rs with its test helpers; the migration test's assertions on it
+- proto: `GetUserResponse.needs_new_passkey`; `reserved 3;` in its place
+- app: `AuthProvider.needsNewPasskey`; the banner's second case
+  (recovery_alert_banner.dart); `fromBanner`, the explanation and the skipped
+  unlock in add_passkey_screen.dart and its test; the route's `from` in
+  main.dart; `new_passkey_alert` and `add_passkey.mistakes` in copy.yaml
+- the `undiscoverable` column itself can stay (a later migration may drop it;
+  never edit migration 22)
+- this section
+
+Keep the rest: discoverable registration, the step-up naming the account's
+passkeys, and the log of a new unsynced passkey.
+
 ## Assistants
 
 An assistant connecting over MCP (`src/mcp/`, see

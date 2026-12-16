@@ -322,6 +322,7 @@ recovery_alert:
   body: Someone made a new passkey for your account and asked Brendan to approve it. If that wasn't you, stop it.
   deny: Not me
 
+# Stuck passkeys: remove once none is left (docs/architecture/auth.md).
 # The banner for someone whose every passkey was made before passkeys were
 # asked to be discoverable: a sign-in may never find it. Opens Add Passkey.
 new_passkey_alert:
@@ -1465,6 +1466,7 @@ add_passkey:
   submit: Add passkey
   adding: Adding...
   # Above the rest, for someone the new passkey banner sent here.
+  # Stuck passkeys: remove once none is left (docs/architecture/auth.md).
   mistakes: Your device is special and our passkey instructions were too vague, leading to it not saving your passkey properly to your account. That's fixed now, add a new passkey below and we can pretend this never happened.
 
 # Settings → Plate colours: the page, and the colours a plate can be.

@@ -37,6 +37,7 @@ void main() {
     expect(find.text(copy.addPasskey.mistakes), findsNothing);
   });
 
+  // Stuck passkeys: remove once none is left (docs/architecture/auth.md).
   testWidgets(
     'someone whose passkeys no sign-in may find names the new one at once',
     (tester) async {

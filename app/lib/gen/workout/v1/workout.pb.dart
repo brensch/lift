@@ -14886,6 +14886,8 @@ class GetUserResponse extends $pb.GeneratedMessage {
   @$pb.TagNumber(2)
   void clearFoodUnits() => $_clearField(2);
 
+  /// Stuck passkeys: remove once none is left (docs/architecture/auth.md);
+  /// reserve 3.
   /// Every passkey the user has was made before passkeys were asked to be
   /// discoverable, and isn't synced: a sign-in may never find it, so the
   /// app asks them to add a new one.
