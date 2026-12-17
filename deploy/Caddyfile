@@ -37,6 +37,40 @@
     respond 200
 }
 
+# The website's files, imported below as `import website <directory>`.
+# `precompressed` sends the .br or .gz the build put beside a file
+# (web/vite.config.ts); one without is compressed by `encode` as it goes out.
+(website) {
+    root * {args[0]}
+
+    # Named after their content, so a name never means anything else: kept
+    # for a year. One that isn't there is a 404, with no caching said: it is
+    # a tab from before a deploy asking for the old build's code, and the
+    # page's HTML in its place would be taken for that code.
+    @asset {
+        path /assets/*
+        not path */
+    }
+    handle @asset {
+        @present file
+        header @present Cache-Control "public, max-age=31536000, immutable"
+        file_server {
+            precompressed br gzip
+        }
+    }
+
+    # Everything else, with the SPA fallback. A browser keeps it but asks
+    # each time whether it changed (a 304 if not), so a deploy is seen at
+    # once.
+    handle {
+        header Cache-Control "no-cache"
+        try_files {path} /index.html
+        file_server {
+            precompressed br gzip
+        }
+    }
+}
+
 # TLS 1.3 only. Its key exchange is Caddy's default, X25519MLKEM768
 # (post-quantum) first, as on the apps' listener (src/tls.rs).
 (tls13) {
@@ -89,9 +123,7 @@ schlift.com {
 
     # Everything else → static site with SPA fallback
     handle {
-        root * /opt/schlift/web
-        try_files {path} /index.html
-        file_server
+        import website /opt/schlift/web
     }
 
     header {
@@ -154,9 +186,7 @@ dev.schlift.com {
     # (deploy/puller/release.sh), so its pages talk to an API that has
     # their RPCs.
     handle {
-        root * /opt/schlift-dev/web
-        try_files {path} /index.html
-        file_server
+        import website /opt/schlift-dev/web
     }
 
     header {
