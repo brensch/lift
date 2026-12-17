@@ -21,11 +21,17 @@ finish() {
 }
 trap finish EXIT
 
-# The ledger's files never change once written, but compaction swaps them
-# for others. Those there before and after the database is copied, together,
+# The ledger's files, and the old telemetry's (telemetry/, rows no longer in
+# the database). The first never change once written, but compaction swaps
+# them for others. Those there before and after the database is copied, together,
 # hold every file the copied index names.
 link_files() {
-	(cd "$DATA" && find events heart_rate -name '*.parquet' -not -path '*/orphaned/*' -print0 2>/dev/null) |
+	local trees=() tree
+	for tree in events heart_rate telemetry; do
+		[ ! -d "$DATA/$tree" ] || trees+=("$tree")
+	done
+	[ "${#trees[@]}" -gt 0 ] || return 0
+	(cd "$DATA" && find "${trees[@]}" -name '*.parquet' -not -path '*/orphaned/*' -print0 2>/dev/null) |
 		while IFS= read -r -d '' file; do
 			[ -e "$WORK/files/$file" ] && continue
 			mkdir -p "$WORK/files/$(dirname "$file")"
@@ -49,18 +55,26 @@ sqlite3 "$WORK/server.sqlite" "SELECT DISTINCT 'events/'||file FROM event_files 
 encrypt() { # from, to
 	mkdir -p "$(dirname "$2")"
 	age -R "$RECIPIENT" -o "$2.tmp" "$1"
+	touch -r "$1" "$2.tmp"
 	mv "$2.tmp" "$2"
 }
 mkdir -p "$OUTBOX/files"
-# A ledger file is encrypted once and stays as it is, so the backup machine
-# fetches it once.
+# A file is encrypted once and stays as it is, so the backup machine fetches
+# it once: until it is newer than its copy, a telemetry archive that a
+# deleted account was taken out of.
 (cd "$WORK/files" && find . -type f -printf '%P\0') | while IFS= read -r -d '' file; do
-	[ -e "$OUTBOX/files/$file.age" ] || encrypt "$WORK/files/$file" "$OUTBOX/files/$file.age"
+	[ -e "$OUTBOX/files/$file.age" ] && [ ! "$WORK/files/$file" -nt "$OUTBOX/files/$file.age" ] && continue
+	encrypt "$WORK/files/$file" "$OUTBOX/files/$file.age"
 done
 # Ones the ledger no longer has go from here too; the nights already
-# fetched keep theirs.
+# fetched keep theirs. Not a telemetry archive: nothing removes one, so one
+# that is gone was lost, and the copy here stays.
 (cd "$OUTBOX/files" && find . -type f -printf '%P\0') | while IFS= read -r -d '' file; do
-	[ -e "$WORK/files/${file%.age}" ] || rm "$OUTBOX/files/$file"
+	[ -e "$WORK/files/${file%.age}" ] && continue
+	case "$file" in
+	telemetry/*) say "🔴 Backup: production has lost $file. Its backup is kept." ;;
+	*) rm "$OUTBOX/files/$file" ;;
+	esac
 done
 find "$OUTBOX/files" -mindepth 1 -type d -empty -delete
 

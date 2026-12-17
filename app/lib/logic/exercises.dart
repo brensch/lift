@@ -52,10 +52,6 @@ class CatalogExercise {
   /// Good form in a few short cues: its info sheet ([showLiftInfo]).
   final String form;
   final Measure measure;
-  final bool perSide;
-
-  /// One of the built-in program's: it can be changed, not removed.
-  final bool builtin;
 
   /// Made by an import and not yet sorted out: one of the other lifts
   /// after all, or a lift of its own (the Sort lifts page).
@@ -70,8 +66,6 @@ class CatalogExercise {
     this.description = '',
     this.form = '',
     this.measure = Measure.MEASURE_UNSPECIFIED,
-    this.perSide = false,
-    this.builtin = false,
     this.unsorted = false,
   });
 
@@ -84,8 +78,6 @@ class CatalogExercise {
     description: proto.description,
     form: proto.form,
     measure: proto.measure,
-    perSide: proto.perSide,
-    builtin: proto.builtin,
     unsorted: proto.unsorted,
   );
 
@@ -108,18 +100,12 @@ class CatalogExercise {
 class MuscleCatalog {
   MuscleCatalog._();
 
-  static final List<pb.MuscleInfo> _all = [];
   static final Map<String, pb.MuscleInfo> _byKey = {};
 
-  static List<pb.MuscleInfo> get all => List.unmodifiable(_all);
-
   static void set(Iterable<pb.MuscleInfo> muscles) {
-    _all
-      ..clear()
-      ..addAll(muscles);
     _byKey
       ..clear()
-      ..addEntries(_all.map((m) => MapEntry(m.key, m)));
+      ..addEntries(muscles.map((m) => MapEntry(m.key, m)));
   }
 
   static pb.MuscleInfo? of(String key) => _byKey[key];

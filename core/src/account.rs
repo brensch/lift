@@ -419,19 +419,6 @@ impl Account {
         self.programs.last().map_or("", |v| v.id.as_str())
     }
 
-    /// The program set by event `id`; None for "" (the built-in one) or
-    /// one this account never had.
-    pub fn program_by_id(&self, id: &str) -> Option<&ProgramRef> {
-        if id.is_empty() {
-            return None;
-        }
-        self.programs
-            .iter()
-            .rev()
-            .find(|v| v.id == id)
-            .map(|v| &v.program)
-    }
-
     pub fn workout(&self, id: &str) -> Option<&WorkoutRecord> {
         self.workouts
             .iter()

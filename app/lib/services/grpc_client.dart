@@ -66,6 +66,32 @@ class AuthInterceptor extends ClientInterceptor {
   }
 }
 
+/// Gives every unary call that doesn't name its own a deadline, so a server
+/// that is slow or out of reach ends in an error the page can say, never a
+/// wait with no end. Streams (Sync) have none: they watch themselves.
+class DeadlineInterceptor extends ClientInterceptor {
+  /// Past a slow mobile connection's handshake and a round trip or two.
+  static const standard = Duration(seconds: 15);
+
+  final Duration deadline;
+
+  DeadlineInterceptor([this.deadline = standard]);
+
+  @override
+  ResponseFuture<R> interceptUnary<Q, R>(
+    ClientMethod<Q, R> method,
+    Q request,
+    CallOptions options,
+    ClientUnaryInvoker<Q, R> invoker,
+  ) => invoker(
+    method,
+    request,
+    options.timeout != null
+        ? options
+        : options.mergedWith(CallOptions(timeout: deadline)),
+  );
+}
+
 String formatGrpcError(Object error) {
   if (error is GrpcError) {
     return '${error.codeName}: ${error.message}';
@@ -165,6 +191,7 @@ class GrpcClient {
   final String host;
   final int port;
   late final AuthInterceptor authInterceptor;
+  final DeadlineInterceptor _deadline;
   late final LoggingInterceptor _loggingInterceptor;
   late ClientChannel channel;
   late SyncServiceClient syncService;
@@ -175,7 +202,11 @@ class GrpcClient {
   late AnalyticsServiceClient analyticsService;
   late AssistantServiceClient assistantService;
 
-  GrpcClient({required this.host, required this.port}) {
+  GrpcClient({
+    required this.host,
+    required this.port,
+    Duration deadline = DeadlineInterceptor.standard,
+  }) : _deadline = DeadlineInterceptor(deadline) {
     authInterceptor = AuthInterceptor();
     _loggingInterceptor = LoggingInterceptor();
     _buildChannel();
@@ -183,6 +214,7 @@ class GrpcClient {
 
   List<ClientInterceptor> get _interceptors => [
     authInterceptor,
+    _deadline,
     _loggingInterceptor,
   ];
 

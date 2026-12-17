@@ -33,13 +33,6 @@ class FlatSection extends StatelessWidget {
   final String? label;
   final Widget child;
 
-  /// A pencil on the [label]'s band, to change what the section shows.
-  final VoidCallback? onEdit;
-
-  /// An arrow on the [label]'s band, and the band to tap: a page of its
-  /// own that says more.
-  final VoidCallback? onOpen;
-
   /// The child runs edge to edge, from right under the [label]'s band to
   /// the divider (a chart, a grid whose vertical lines must meet both),
   /// instead of sitting in the margins.
@@ -50,8 +43,6 @@ class FlatSection extends StatelessWidget {
     this.label,
     required this.child,
     this.flush = false,
-    this.onEdit,
-    this.onOpen,
   });
 
   static const double margin = 16;
@@ -66,8 +57,7 @@ class FlatSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (label != null)
-            FlatHeading(label!, onEdit: onEdit, onOpen: onOpen),
+          if (label != null) FlatHeading(label!),
           Padding(
             padding: flush
                 ? EdgeInsets.zero
@@ -301,19 +291,12 @@ class FlatRow extends StatelessWidget {
 class FlatHeading extends StatelessWidget {
   final String text;
 
-  /// A pencil at the band's right, to change what's under it.
-  final VoidCallback? onEdit;
-
-  /// An arrow at the band's right, and the whole band to tap: a page of
-  /// its own.
-  final VoidCallback? onOpen;
-
-  const FlatHeading(this.text, {super.key, this.onEdit, this.onOpen});
+  const FlatHeading(this.text, {super.key});
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final band = Stack(
+    return Stack(
       clipBehavior: Clip.none,
       children: [
         Container(
@@ -323,36 +306,7 @@ class FlatHeading extends StatelessWidget {
             color: t.headingBand,
             border: Border(bottom: BorderSide(color: t.hairline)),
           ),
-          child: onEdit == null && onOpen == null
-              ? SectionLabel(text)
-              : Row(
-                  children: [
-                    Expanded(child: SectionLabel(text)),
-                    // The whole band's height to tap, not just the icon.
-                    if (onEdit != null)
-                      GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: onEdit,
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: 24),
-                          child: Icon(
-                            AppIcons.edit,
-                            size: t.size.title,
-                            color: t.muted,
-                          ),
-                        ),
-                      ),
-                    if (onOpen != null)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 24),
-                        child: Icon(
-                          AppIcons.goTo,
-                          size: t.size.title,
-                          color: t.muted,
-                        ),
-                      ),
-                  ],
-                ),
+          child: SectionLabel(text),
         ),
         // The top line a pixel up, over the hairline that ends the row
         // above, so the two read as one line rather than a doubled one.
@@ -365,13 +319,6 @@ class FlatHeading extends StatelessWidget {
         ),
       ],
     );
-    return onOpen == null
-        ? band
-        : GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onOpen,
-            child: band,
-          );
   }
 }
 
@@ -442,13 +389,10 @@ class PageTitle extends StatelessWidget {
 }
 
 /// Figures in a full-width grid, [columns] to a row: each a label (in its
-/// colour, or muted) over its value, and under that its note if it has one,
-/// the cells split by hairlines that meet the lines above and below.
+/// colour, or muted) over its value, the cells split by hairlines that meet the lines above and below.
 class FlatMetricGrid extends StatelessWidget {
   final List<(String, String, Color?)> metrics;
 
-  /// A line under each metric's value, by position; null for none.
-  final List<String?>? notes;
   final int columns;
 
   /// Lines along the grid's top and bottom; off where a heading band's
@@ -459,7 +403,6 @@ class FlatMetricGrid extends StatelessWidget {
   const FlatMetricGrid({
     super.key,
     required this.metrics,
-    this.notes,
     this.columns = 3,
     this.topLine = false,
     this.bottomLine = false,
@@ -468,11 +411,7 @@ class FlatMetricGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    Widget cell(
-      (String, String, Color?) m,
-      String? note, {
-      required bool last,
-    }) => Expanded(
+    Widget cell((String, String, Color?) m, {required bool last}) => Expanded(
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 10, 12, 12),
         decoration: BoxDecoration(
@@ -500,11 +439,6 @@ class FlatMetricGrid extends StatelessWidget {
                 ),
               ),
             ),
-            if (note != null)
-              Text(
-                note,
-                style: TextStyle(fontSize: t.size.small, color: t.muted),
-              ),
           ],
         ),
       ),
@@ -531,7 +465,7 @@ class FlatMetricGrid extends StatelessWidget {
               children: [
                 for (var j = i; j < i + columns; j++)
                   j < end
-                      ? cell(metrics[j], notes?[j], last: j == i + columns - 1)
+                      ? cell(metrics[j], last: j == i + columns - 1)
                       : const Expanded(child: SizedBox()),
               ],
             ),

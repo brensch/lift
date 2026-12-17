@@ -248,6 +248,28 @@ const STRONGLIFTS_A: [&str; 3] = ["squat", "barbell_row", "bench_press"];
 mod home_and_onboarding {
     use super::*;
 
+    /// Setup is over once finished, or once anything is trained or
+    /// imported, however long ago; workouts an assistant saved don't end it.
+    #[test]
+    fn setup_is_done_by_finishing_it_or_by_training() {
+        let mut app = App::new();
+        assert!(!home(&mut app).setup_done);
+        app.call()
+            .add_library_templates(AddLibraryTemplatesRequest {
+                library_ids: vec!["stronglifts_a".into()],
+                ..Default::default()
+            })
+            .unwrap();
+        let saved = home(&mut app);
+        assert!(saved.onboarded && !saved.setup_done);
+        assert!(onboard(&mut app, WeightUnit::Lb).setup_done);
+
+        let mut imported = App::new();
+        let long_ago = NOW - 400 * DAY;
+        import_session(&mut imported, "squat", 200.0, 5, &[5, 5, 5], long_ago);
+        assert!(home(&mut imported).setup_done);
+    }
+
     /// A brand-new user gets a complete home: a plan for every exercise,
     /// ten volume rows, ten recovery rows, and
     /// onboarded = false so the app can route to setup.

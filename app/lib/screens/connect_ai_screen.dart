@@ -151,9 +151,19 @@ class _ConnectAiScreenState extends State<ConnectAiScreen> {
           FlatHeading(a.assistantsHeading),
           _note(a.assistantsBody),
           if (_error != null) _note(_error!, error: true),
-          if (grants == null && _offline)
-            _note(a.assistantsOffline)
-          else if (grants == null)
+          if (grants == null && _offline) ...[
+            _note(a.assistantsOffline),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () {
+                  setState(() => _offline = false);
+                  _list();
+                },
+                child: Text(copy.startup.retry),
+              ),
+            ),
+          ] else if (grants == null)
             const Padding(
               padding: EdgeInsets.all(16),
               child: Center(child: CircularProgressIndicator()),

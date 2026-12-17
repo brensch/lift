@@ -30,10 +30,10 @@ tutorial:
 # The template library: templates/library.yaml, offered during setup and
 # from the Manage chip on the home screen.
 library:
-  # The Manage page's first row: a blank workout of your own. Placeholder.
+  # The Manage page's first row: a blank workout of your own.
   new_workout: New workout
   # A row on the Manage page, and the title of the page it opens: the library's
-  # plans and workouts. Placeholder.
+  # plans and workouts.
   add_workout: Add workout
   sheet_title: Your workouts
   # The groups, on Home's chips and in the sheet: the rotation (what the
@@ -43,22 +43,20 @@ library:
   # Under each heading in the Manage sheet.
   rotation_description: Current workouts that the app will cycle through according to your programme
   reserves_description: In case you want to sneak a cheeky butt sesh, keep it here ready to choose.
-  # Home, when nothing is in the rotation. Placeholder.
+  # Home, when nothing is in the rotation.
   rotation_empty_home: Nothing in the rotation. The pencil puts some in.
   # An empty section in the sheet, where a workout can be dropped.
-  # Placeholder.
   drop_here: Drag a workout here
-  # The sheet's library rows: + adds it to the rotation. Placeholder.
+  # The sheet's library rows: + adds it to the rotation.
   add_to_plan: Add to the rotation
   # A row on the Manage page and the title of its page: ready-made
   # rotations. Using one makes its workouts the rotation and moves the rest
-  # to the saved workouts. Placeholders.
+  # to the saved workouts.
   plans_heading: Ready-made plans
   # A ready-made plan whose workouts are the rotation already.
   plan_current: Current
-  # The button beside each ready-made plan: makes it the rotation. Placeholder.
+  # The button beside each ready-made plan: makes it the rotation.
   use_plan: Use
-  remove: Remove
   delete: Delete
   # The Manage sheet's delete prompt.
   cancel: Cancel
@@ -67,14 +65,11 @@ library:
 
 # The rotation: the workouts the suggestion picks from. The rest are
 # saved workouts, on Home behind the Other chip and never suggested. {…} are
-# substituted by the code. All placeholder copy.
+# substituted by the code.
 rotation:
   # The template editor's switch, and the line under it.
   switch_label: In the rotation
   switch_hint: The suggestion picks from these. Off, it's a saved workout.
-  # Home card menu.
-  add: Move to rotation
-  remove: Move to saved workouts
   # Home, under the suggested workout's name: the (at most two) muscles
   # most behind. {muscles} is "chest 2/10" or "chest 2/10 and back 0/10".
   rested_one: "{muscles} this week, rested"
@@ -89,19 +84,18 @@ rotation:
   # whose first lift is back soonest.
   first_lift: "Every workout starts on something sore. First back: {muscle}, in {hours}h."
   # When the program picks in its own order or by the day (its `next`).
-  # Placeholders.
   in_order: Next in your programme's order
   scheduled_today: On your programme for today
   scheduled_tomorrow: On your programme for tomorrow. Today's a rest day.
   scheduled_in: "On your programme in {days} days. Rest up."
   # The rotation check, at the top of the sheet: this line, the bars of
   # one lap of the rotation's sets per muscle, then any warnings.
-  # Its heading. Placeholder.
+  # Its heading.
   coverage: Rotation coverage
   overlap: "{a} and {b} share {shared} of {of} lifts."
   # Under a reserve's or a library workout's lifts, when it trains muscles
   # the rotation trains none of. {muscles} is "calves" or "calves and
-  # core". Placeholder.
+  # core".
   adds: "Trains {muscles}, which you don't have."
 
 # Sign-in screen.
@@ -144,7 +138,7 @@ login:
   first_passkey_name: signup key
   # The phone never answered the sign-in prompt.
   timed_out: Sign in timed out. Be quicker, most likely something is cooked and you may have to use 'Lost your passkey'
-  # Placeholder copy. Opens an exported account file with no server needed.
+  # Opens an exported account file with no server needed.
   # Debug builds only.
   dev_login_heading: Dev name login
   dev_username: Username
@@ -158,7 +152,7 @@ permissions:
   title: Studies show that people who give this app the permissions it needs get 23% more huge
   button: Grant permissions
   # Settings' Permissions section: each permission, whether it's on, and a
-  # tap to turn it on (the phone's prompt, or its settings page). Placeholders.
+  # tap to turn it on (the phone's prompt, or its settings page).
   heading: Permissions
   notifications: Notifications
   notifications_sub: Your workout on the lock screen, and when rest is up
@@ -171,7 +165,7 @@ permissions:
   "on": "On"
   "off": Off, tap to turn on
   # Above the workout while notifications are off: why the lock screen
-  # shows nothing. Placeholders.
+  # shows nothing.
   workout_notice: Notifications are off, so your workout can't show on the lock screen or tell you when rest is up.
   workout_notice_fix: Turn on
   workout_notice_dismiss: Not now
@@ -305,11 +299,10 @@ lost_passkey:
   body: This is so sad. Please double check if you saved the passkey in a random place. It could be in google chrome, the apple passwords app, your password manager - every app seems to include a password manager these days. If you looked really hard and still can't find it click below.
   # Above the button.
   note: Please note that by clicking below you admit you did not read the advice about making sure to not lose my passkey.
-  # Opens the website's /recover in the browser. Placeholder.
+  # Opens the website's /recover in the browser.
   recover_button: Make a new passkey
 
 # What a sign-in or a new passkey that failed says, where the app knows why.
-# Placeholders.
 passkey_errors:
   # The passkey chosen belongs to an account or passkey that was deleted,
   # or to a sign-up that never finished.
@@ -336,7 +329,7 @@ passkey_errors:
   # Anything else.
   failed: That passkey didn't work. Try again.
 
-# Anything else that went wrong. Placeholders.
+# Anything else that went wrong.
 errors:
   # The server can't be reached, or took too long.
   offline: Can't reach Schlift. Check your connection and try again.
@@ -367,7 +360,7 @@ errors:
   file_old: That file is from an older app.
   file_damaged: That file is damaged.
 
-# Settings > Logs. Placeholders.
+# Settings > Logs.
 logs:
   title: Logs
   copy: Copy
@@ -390,7 +383,7 @@ logs:
   clear_body: Every entry on this phone goes, warnings and errors too.
   empty: Nothing logged here
 
-# Settings > Build info. Placeholders.
+# Settings > Build info.
 build_info:
   title: Build info
   app: App
@@ -406,12 +399,12 @@ build_info:
   copy: Copy to clipboard
   copied: Copied to clipboard
 
-# Under a workout's heart rate: minutes spent in each zone. Placeholder.
+# Under a workout's heart rate: minutes spent in each zone.
 heart_zones:
   title: Time in zone
 
 # Over the app when someone has asked, at schlift.com/recover, to get into
-# this account with a new passkey: the owner can refuse it. Placeholders.
+# this account with a new passkey: the owner can refuse it.
 recovery_alert:
   body: Someone made a new passkey for your account and asked Brendan to approve it. If that wasn't you, stop it.
   deny: Not me
@@ -440,7 +433,6 @@ workout:
   end_workout: End workout
   # Throwing a workout away: the quiet link at the foot of a finished one's
   # summary (a live one's is on the save page), and the prompt it asks.
-  # Placeholders.
   discard_workout: Discard workout
   discard_title: Discard this workout?
   discard_body: It's gone from your history and your plans, as if it never happened. This can't be undone.
@@ -449,11 +441,11 @@ workout:
   set_line: Set {n} of {m}
   warmup_line: Warmup {n} of {m}
   # In your own status box, where there is little room: {count} is
-  # "2 of 3". Placeholder.
+  # "2 of 3".
   warm_short: "Warm {count}"
   warmup_label: Warmup
   working_label: Working
-  # Set types (docs/plans/set-types.md). Placeholders: the owner writes these.
+  # Set types (docs/plans/set-types.md).
   drop_label: Drop
   mini_label: Mini
   top_line: Top set
@@ -478,7 +470,7 @@ workout:
   # The watch's status while that first set waits: the answer is on the phone.
   watch_first_time_status: Open phone!
   # Asked in the banner (and on the watch) after a ramp set done in full,
-  # or a lift's last set with an effort target. Placeholders.
+  # or a lift's last set with an effort target.
   # Under the lift, while a missed set has changed what comes next (the
   # program's on_miss).
   after_miss_lighter: "Lighter after a miss: {weight}"
@@ -495,7 +487,7 @@ workout:
   # their emoji.
   watch_next: Next
   # The dimmed (always-on) watch face counts rest in whole minutes, since it
-  # only redraws about once a minute. Placeholders.
+  # only redraws about once a minute.
   watch_min_left: "{n} min"
   watch_under_a_min: "<1 min"
   watch_min_over: "+{n} min"
@@ -511,11 +503,36 @@ workout:
     all_done: That's everything. End the workout when you're ready.
     answer: Tap Easy or Hard to load the next set.
 
+# What the watch apps (Wear OS and Apple Watch) say for themselves. The rest
+# of their words come from the phone: the watch_* lines above. `make copy`
+# writes these into both, not into the phone app.
+watch:
+  # The whole screen, with no workout running.
+  open_phone: Open Schlift on your phone
+  # The whole screen, when the phone's app or the watch's is too old for the
+  # other.
+  update_phone: Update Schlift on your phone
+  update_watch: Update Schlift on this watch
+  # Every set done: over the workout's time, sets and volume.
+  all_done: All done
+  done_sets: "{n} sets"
+  # The rest are Wear OS's only. A tap that couldn't reach the phone.
+  phone_not_connected: Phone not connected
+  # The notification while a workout runs: its title, and its line when the
+  # phone hasn't sent one.
+  workout_in_progress: Workout in progress
+  tracking: Tracking workout and heart rate
+  # That notification's name and description in the watch's settings.
+  channel: Workout tracking
+  channel_description: Ongoing workout tracking on Wear OS
+  # The X on the plates screen, read aloud by the screen reader.
+  close_plates: Close
+
 # The plan: what each lift is given when a workout starts, and why. Home's
 # workout card, the template editor, the live workout when a lift comes up,
-# and the summary. {…} are substituted by the code. All placeholder copy.
+# and the summary. {…} are substituted by the code.
 plan:
-  # A schemed lift's drops after its runs ("1×5 @ 200 lb, +2 drops"). Placeholder.
+  # A schemed lift's drops after its runs ("1×5 @ 200 lb, +2 drops").
   drops: "+{n} drops"
   # In place of the workout's length when a lift in it is new.
   calibration: "Calibration session due to new exercise. Go in and try your darndest."
@@ -536,7 +553,7 @@ plan:
     first_time: "First time. The ramp finds your max."
     first_time_bodyweight: "First time. Bottom of the range."
     # The lift's weight and reps were typed in with the pencil on {date},
-    # so the plan uses them as they are. Placeholder.
+    # so the plan uses them as they are.
     user_set: "You set this on {date}."
     # A lift on a progression the program sets out (linear, double, a
     # cycle, a formula), and the program's own note on it. Empty notes
@@ -553,7 +570,7 @@ plan:
   # number of reps.
   versus:
     # The change against last time, short, under the plan: "+5 lb",
-    # "+1 rep", "same". {sign} is + or −. Placeholders.
+    # "+1 rep", "same". {sign} is + or −.
     delta_rep: "{sign}{n} rep"
     delta_reps: "{sign}{n} reps"
     delta_same: same
@@ -571,17 +588,6 @@ plan:
     rushed: "You missed a set you didn't rest for"
     sets: "{sets} sets today, {last} last time"
     time_off: "{days} days off"
-  # Changes to a weight during a workout.
-  changes:
-    user_adjust: "You changed it: {before} → {after}"
-    calibration_step: "Ramp: {before} → {after}"
-    # A ramp set under three reps was too heavy: the next one is lighter.
-    calibration_step_down: "Too heavy: ramp down to {after}"
-    calibration_settled: "Ramp done: {after}"
-    correction: "Fixed a set: {before} → {after}"
-    # A set missed: the program lightens what's left; put back, it isn't.
-    miss: "Lighter after a miss: {after}"
-    miss_back: "Back to {after}"
   # The sheet in the template editor: the user's own numbers for a lift.
   override:
     body: Your weight and reps. I carry on from here.
@@ -594,13 +600,9 @@ plan:
     remove: Let the plan decide
     # On a row with an override.
     custom: yours
-  # The completed workout screen, per lift.
-  summary:
-    planned: "Planned: {plan}"
 
 # One lift in depth: a lift tapped on Progress. Records over the span
 # picked, each with when it happened, and every session by month.
-# Placeholders.
 exercise:
   records: Records
   peak_max: Peak max
@@ -627,7 +629,7 @@ exercise:
   estimated_max: estimated 1 rep max
   heaviest_last_time: latest
   # The scanline's readout (hold or tap the chart): each line's value
-  # that session, named. Placeholders.
+  # that session, named.
   legend_max: 1RM trend
   legend_heaviest: Heaviest set
   # A bodyweight lift's lower line.
@@ -642,7 +644,7 @@ exercise:
   session_line: "{sets} sets · {volume}"
 
 # Settings → Your data: taking a copy of the account (an export) and
-# bringing one back (an import). Placeholders.
+# bringing one back (an import).
 # Import/Export, from the menu.
 your_data:
   title: Import/Export
@@ -679,7 +681,7 @@ your_data:
 
 # Sort lifts: an import's exercises that none of the lifts was, each made a
 # lift of its own and held until the person (or their AI) says what it is.
-# Shown after an import, and from Import/Export. Placeholders.
+# Shown after an import, and from Import/Export.
 sort_lifts:
   title: Sort lifts
   # {n} lifts waiting.
@@ -702,9 +704,8 @@ sort_lifts:
   failed: "Couldn't sort it: {error}"
 
 # Ending a workout: the sheet the End workout buttons slide up first.
-# Placeholders.
 # The page "End workout" opens: how it went, a last note, then save it
-# or throw it away (back goes back to it). Placeholders.
+# or throw it away (back goes back to it).
 save_workout:
   title: Save workout
   rating_title: How was it?
@@ -725,7 +726,7 @@ save_workout:
   discard: Discard
 
 # The exercise picker: the full-height sheet for adding lifts to a workout
-# or a template. Placeholders.
+# or a template.
 exercise_picker:
   search_hint: Search exercises…
   # The first filter chip: every body part.
@@ -738,7 +739,7 @@ exercise_picker:
   discard_confirm: Discard
   discard_cancel: Keep editing
 
-# The live heart-rate chart on the workout screen. Placeholders.
+# The live heart-rate chart on the workout screen.
 heart_rate:
   title: Heart rate
   bpm: BPM
@@ -749,11 +750,11 @@ heart_rate:
   # The resting heart rate. {bpm} is substituted.
   resting: "zzz {bpm}"
   # The button under the chart: lit while the chart follows now; a tap
-  # brings it back there after panning. Placeholder.
+  # brings it back there after panning.
   latest: Latest
 
 # The banner at the top of the app when someone asks to train with you.
-# {name} is substituted. Placeholders.
+# {name} is substituted.
 join_request:
   icon: 🏋️
   wants: "{name} wants to train with you"
@@ -765,7 +766,7 @@ join_request:
   # was taken back).
   expired: Request expired, they may not like you any more.
 
-# A notification from the server, tapped. Placeholders.
+# A notification from the server, tapped.
 push:
   # It was about something that's over now (a request to train that ran
   # out).
@@ -774,7 +775,7 @@ push:
   ok: OK
 
 # The multiplayer sheet: scan a friend's code, show yours, and ask people
-# you've trained with. {…} are substituted. Placeholders.
+# you've trained with. {…} are substituted.
 multiplayer:
   title: Multiplayer
   scan: Scan
@@ -785,9 +786,9 @@ multiplayer:
   share_text: "Join my workout on Schlift: {url}"
   in_session: In current werkout
   # When you and the person you scan (or who answers your ask) are both
-  # already in groups. Placeholder.
+  # already in groups.
   two_groups: Two groups can't be joined together. Leave your group if you want to join.
-  # Under the people in your session. Placeholders.
+  # Under the people in your session.
   leave: Leave werkout
   leave_title: Leave the werkout?
   leave_body: You keep your workout and carry on solo. The others carry on without you.
@@ -796,11 +797,10 @@ multiplayer:
   friends: Gym bros
   friends_empty: No gym bros yet. Do a session with someone (scan their code or open their link) and they’ll show up here to re-invite in one tap.
   # The card at the top of the page: your code, Scan, Share link.
-  # Placeholders.
   together_title: Train together
   together_body: They scan this, or you scan theirs.
   ask: Ask
-  # In place of Ask, while a request to them is still waiting. Placeholder.
+  # In place of Ask, while a request to them is still waiting.
   pending: Pending
   recently: recently
   today: today
@@ -808,9 +808,9 @@ multiplayer:
   days_ago: "{n} days ago"
   weeks_ago: "{n}w ago"
   months_ago: "{n}mo ago"
-  # Your own code, shown big when its small copy is tapped. Placeholder.
+  # Your own code, shown big when its small copy is tapped.
   your_code: Your code
-  # A friend's panel, opened by tapping their row. Placeholders.
+  # A friend's panel, opened by tapping their row.
   friend_sessions: Sessions together
   friend_last: Last trained
   friend_ask: Ask to train
@@ -821,31 +821,29 @@ multiplayer:
   remove_confirm: Remove
   remove_cancel: Keep
   # Android's name for the notifications of friends, in its settings.
-  # Placeholders.
   push_channel: Friends
   push_channel_body: When a friend you follow starts a workout
 
-# The side menu. Placeholders.
+# The side menu.
 menu:
   lifts: Lifts
   body: Measure
   history: History
   logout: Logout
   # The prompt before logging out; its confirm button is `logout`.
-  # Placeholders.
   logout_title: Log out?
   logout_body: This is permanent until you log back in again
   logout_cancel: Cancel
   settings: Settings
-  # Your totals at the top of the menu: their labels. Placeholders.
+  # Your totals at the top of the menu: their labels.
   workouts: Workouts
   time: Time
   # Every workout's estimated calories added up (the Calorie maths page's
   # formula) are counted in a food, burgers until you pick another: its
   # label is the food's name in `foods`.
-  # The app's version, above Settings; tap for the build info. Placeholder.
+  # The app's version, above Settings; tap for the build info.
   version: "v{version} · {hash}"
-  # The programme: every rule that plans your workouts. Placeholder.
+  # The programme: every rule that plans your workouts.
   programme: Programme
   connect_ai: Connect AI
   import_export: Import/Export
@@ -858,7 +856,7 @@ menu:
 # one and Save. A food's name here is the total's label, after its emoji
 # ("🥒 Pickles" over "1.2k"), so it is plural. The keys are the core's
 # (core/src/foods.rs, where each one's kcal is): a food added there needs a
-# name and an emoji here. Placeholders, all of them.
+# name and an emoji here.
 foods:
   # The page's title.
   title: Count your calories in
@@ -906,7 +904,7 @@ foods:
   mint_slice_emoji: "🟤"
 
 # The Report a bug page, from the menu: a line, a few more words, and the
-# app's log of the last five minutes sent with them. Placeholders.
+# app's log of the last five minutes sent with them.
 report_bug:
   title: Report a bug
   what_label: What went wrong
@@ -918,7 +916,6 @@ report_bug:
   failed: "Couldn't send it: {error}"
 
 # The log of done sets on the workout screen. {…} are substituted.
-# Placeholders.
 set_log:
   heading: "Completed sets · {n}"
   empty_title: No sets yet
@@ -930,7 +927,7 @@ set_log:
 
 # Notes written during a workout, each about one of its sets or the whole
 # workout: written from the Note box over the status bar, from a set's row
-# in the log, or when ending it. Placeholders.
+# in the log, or when ending it.
 workout_notes:
   # The button at the end of the row in hand that opens the note page.
   button: Note
@@ -947,7 +944,7 @@ workout_notes:
   cancel: Cancel
   # Beside a note in the log that was left unsubmitted.
   draft_tag: Draft
-  # Swiping a note away in the log. Placeholders.
+  # Swiping a note away in the log.
   delete_title: Delete this note?
   # A note's top line in the log when it's about the whole workout (one
   # about a set names the lift and which set).
@@ -957,7 +954,7 @@ workout_notes:
   all_notes: All notes on this lift
 
 # The page the clock opens: the stage in big numbers, where the time went,
-# and timers of your own. Placeholders.
+# and timers of your own.
 clock_page:
   title: Time
   workout: Workout
@@ -980,28 +977,22 @@ clock_page:
   # The line under the Time page's bar, joined with " · ": what the
   # workout was estimated to take when it started (the tick on the bar),
   # the time so far and what is left together, and what is left (the
-  # light end of the bar). {time} is a clock, "58:00". Placeholders.
+  # light end of the bar). {time} is a clock, "58:00".
   planned: "Planned {time}"
   projected: "Now {time}"
   left: "{time} left"
 
-# The plate sheet: what to load for a weight. Placeholders.
+# The plate sheet: what to load for a weight.
 plates:
-  plates: Plates
-  total: Total
-  # Under Plates when nothing goes on the bar.
-  none: None
-  # In place of the bar for a weight under it.
-  dumbbells: Dumbbells
   # Under Plates: the plates listed are for each side.
   each_side: each side
 
 # The sheet for changing a lift's weight and reps mid-workout. {…} are
-# substituted. Placeholders.
+# substituted.
 adjust_weight:
   # During a warmup the sheet has two parts: the warmup in hand (it can't
   # be changed here, it follows the working weight), then the working sets
-  # this sheet does change. Placeholders.
+  # this sheet does change.
   warmup_now: This warmup
   working: Working sets
   reps: Reps
@@ -1014,11 +1005,11 @@ adjust_weight:
   remove_confirm: Remove
   remove_cancel: Cancel
   # The rest after each of this lift's sets still to do, and a switch to
-  # give every lift in the workout that rest. Placeholders.
+  # give every lift in the workout that rest.
   rest: Rest
   rest_every_lift: Every lift
   # Make this lift a superset with others in the workout, or take it out
-  # of the one it's in. The picker's title names this lift. Placeholders.
+  # of the one it's in. The picker's title names this lift.
   superset: Superset with…
   superset_leave: Take out of superset
   superset_pick_title: "Superset {exercise} with"
@@ -1026,7 +1017,7 @@ adjust_weight:
 
 # One set's sheet, from a long press on its circle mid-workout: its weight,
 # reps and the rest after it, as many as you can, and skipping or removing
-# it; a done set's record, the rest after it, and undoing it. Placeholders.
+# it; a done set's record, the rest after it, and undoing it.
 set_edit:
   warmup: Warmup
   working: Set
@@ -1043,7 +1034,7 @@ set_edit:
   close: Done
 
 # The rest running now, from a tap on the band while resting: shorter,
-# longer, or over now. Placeholders.
+# longer, or over now.
 rest_now:
   title: Rest
   end: End rest
@@ -1052,14 +1043,14 @@ rest_now:
 # Beside the weight in the weight picker for a dumbbell lift, whose number
 # is one dumbbell's. For a pair: that it is each dumbbell's, and the two
 # together ({total}, with its unit). For a lift done with one dumbbell
-# (a goblet squat, a one-arm row): that it is one dumbbell. Placeholders.
+# (a goblet squat, a one-arm row): that it is one dumbbell.
 weight_picker:
   each_dumbbell: each dumbbell
   dumbbell_total: "{total} total"
   one_dumbbell: one dumbbell
 
 # After a workout that started from no template: save it as one. {…} are
-# substituted. Placeholders.
+# substituted.
 template_update:
   new_title: Save as a template?
   new_body: "Keep this session one tap away next time:"
@@ -1070,11 +1061,10 @@ template_update:
   save_failed: "Could not save: {error}"
 
 # A partner's workout, opened from their box in the bottom bar.
-# Placeholders.
 participant:
   no_workout: No workout yet.
 # After a workout is written to the phone's health store. {store} is the
-# store's name, below. Placeholders, as the app had them.
+# store's name, below.
 health:
   store_android: Health Connect
   store_ios: Apple Health
@@ -1082,7 +1072,7 @@ health:
   upload_failed: "Failed to sync workout to {store}"
 
 # The notification when a timer added on the Time page runs out, whether
-# the app is open or not. Placeholders.
+# the app is open or not.
 timer_notification:
   # The notification channel, as Android's settings list it.
   channel: Timers
@@ -1090,7 +1080,7 @@ timer_notification:
   title: Timer went off mate
   body: Time's up.
 
-# The notification when a rest runs out. Placeholders, as the app had them.
+# The notification when a rest runs out.
 rest_notification:
   # The notification channel, as Android's settings list it.
   channel: Rest Timer
@@ -1101,28 +1091,27 @@ rest_notification:
   next_up_warmup: "Next up: Warmup {exercise}, {set}"
   all_done: All sets complete!
 
-# Joining a group from an invite code or link. Placeholders, as the app had
-# them.
+# Joining a group from an invite code or link.
 invite:
   invalid: Invalid invite code
 
 # When the server stops accepting this phone's sign-in; the account stays
-# usable on the phone. Placeholder, as the app had it.
+# usable on the phone.
 session_expired: "Your login expired mate. Plz sign in again to continue syncing to someone else's computer (the cloud)."
 
 # Over the whole app when the server no longer accepts this version: the
-# button opens the app's store page. Placeholders.
+# button opens the app's store page.
 update_required:
   title: Update needed
   body: New app version lovingly crafted for you is ready. Download it to continue.
   button: Update
 
-# The error dialog. Placeholders, as the app had them.
+# The error dialog.
 error_dialog:
   title: "Error"
   ok: "OK"
 
-# The template editor page. Placeholders.
+# The template editor page.
 template_editor:
   new_title: New workout
   edit_title: Edit workout
@@ -1135,12 +1124,12 @@ template_editor:
   save: Save
   # Also the override sheet's failure. {error} is the reason.
   save_failed: "Could not save: {error}"
-  # Saving under another workout's name. Placeholder.
+  # Saving under another workout's name.
   name_taken: "There's a workout called {name} already"
-  # The copy button at the top: saves a copy of the workout. Placeholders.
+  # The copy button at the top: saves a copy of the workout.
   copy: Copy this workout
 
-# History: past workouts by month. Placeholders.
+# History: past workouts by month.
 history:
   title: History
   empty: No completed workouts yet
@@ -1161,7 +1150,7 @@ history:
   last_week: Last week
 
 # Lifts: a table of every lift, sorted and filtered. {…} are substituted
-# by the code. Placeholders.
+# by the code.
 lifts:
   title: Lifts
   workouts: workouts
@@ -1174,7 +1163,7 @@ lifts:
   best: Best
   empty: No workout history yet
   empty_body: Finish a workout and your lifts show up here.
-  # The lifts table. Placeholders. Its filters: the search line, the
+  # The lifts table. Its filters: the search line, the
   # body parts' "all", the trend filters (gaining over the span, or not),
   # how many rows show of how many, and the button that clears them.
   search_hint: Search lifts
@@ -1192,7 +1181,7 @@ lifts:
 
 
 # How long ago, in a table's Last column, in at most three characters: {n}
-# is a count of hours, days, weeks, months or years. Placeholders.
+# is a count of hours, days, weeks, months or years.
 ago:
   hours: "{n}h"
   days: "{n}d"
@@ -1202,7 +1191,7 @@ ago:
 
 # The Body page, from the menu: the body weight and whatever else the
 # person measures, each with its latest, its change over the span and its
-# chart. Placeholders.
+# chart.
 body:
   title: Measure
   # The button at the top: opens the Record page.
@@ -1234,7 +1223,7 @@ body:
   save: Save
 
 # The Record page: a field for the weight and one for each measure, all
-# saved together at the tap. Placeholders.
+# saved together at the tap.
 body_record:
   title: Record
   save: Save
@@ -1251,13 +1240,12 @@ body_record:
   failed: "Couldn't save that: {error}"
 
 # Home: the chips and the workout cards. {…} are substituted by the code.
-# Placeholders.
 home:
   # Both cards' button. (workout.start is the set circle's and the watch's.)
   start: Start
   # The freestyle workout: its chip, and its card.
   empty_chip: Blank workout
-  # The last chip in the rotation: opens the saved workouts. Placeholder.
+  # The last chip in the rotation: opens the saved workouts.
   other_chip: More
   empty_title: "Don't tell me what to do"
   empty_body: I'll add exercises as I go.
@@ -1268,7 +1256,7 @@ home:
   no_templates_body: A template is just a list of exercises. The app handles the sets, reps and weight.
   create_one: Create one
 
-# The live workout page on the phone: its tabs and panels. Placeholders.
+# The live workout page on the phone: its tabs and panels.
 workout_page:
   # The two pages the workout's first row opens (the clock box, the heart
   # box): their titles.
@@ -1278,7 +1266,6 @@ workout_page:
   no_heart_rate: No heart rate yet
   no_heart_rate_body: Get the watch app and you can see how hard you are pumping your heart while schlifting.
   # The Heart page's button that asks the watch to open its app.
-  # Placeholder.
   open_watch: Open the watch app
   # The same button beside the reading, where there is little room.
   open_watch_short: Open on watch
@@ -1287,7 +1274,7 @@ workout_page:
   weight_and_reps: Weight and reps
 
 # The first screen after sign-in: the back button's exit prompt, and the
-# account failing to open. Placeholders.
+# account failing to open.
 startup:
   exit_title: Exit app?
   exit_body: I'll miss you
@@ -1296,9 +1283,9 @@ startup:
   failed: Could not finish startup
   retry: Retry
 
-# A finished workout's summary. Placeholders.
+# A finished workout's summary.
 # Sharing a finished workout: the page of cards it opens (the Share button
-# on a finished workout), and the words on the cards. Placeholders.
+# on a finished workout), and the words on the cards.
 share:
   button: Share
   title: Share
@@ -1323,7 +1310,7 @@ share:
   ring: Ring
   yap: Yapping
   stamp: Stamp
-  # The sticker that is only the workout's motivational quote. Placeholder.
+  # The sticker that is only the workout's motivational quote.
   quote: Quote
   # The yapping sticker, under how much of it was yapping.
   yap_line: of {name} was yapping
@@ -1343,7 +1330,6 @@ share:
   record_was: (was {was})
   # Over a card whose workout set records.
   wow: Wow!
-  bodyweight: Bodyweight
   # A sticker's colours.
   ink_light: White
   ink_dark: Black
@@ -1404,9 +1390,8 @@ summary:
   load_failed: Failed to load workout summary.
   retry: Retry
   duration: Duration
-  volume: Volume
   # The calories it burned, estimated (Settings → How it works → Calorie
-  # maths). Placeholder.
+  # maths).
   kcal: "{kcal} kcal"
   # Under the summary's heart rate line.
   heart_figures: "avg {avg} · max {max} · min {min}"
@@ -1419,7 +1404,6 @@ summary:
   # The button under a just-finished workout's summary: on to home.
 
 # Settings, and the sheets it opens. {…} are substituted by the code.
-# Placeholders.
 settings:
   title: Settings
   you_heading: You
@@ -1454,7 +1438,7 @@ settings:
   sync_offline_waiting: "Offline, {n} changes waiting"
   passkeys: Passkeys
   passkeys_sub: Manage your login credentials
-  # Under Account: opens Import/Export. Placeholder.
+  # Under Account: opens Import/Export.
   import_export_sub: Your training in and out, as a file or from another app
   personalise_heading: Personalise
   sound: Pick sound
@@ -1468,8 +1452,7 @@ settings:
   build_info_sub: Version, device, and watch details
 
 # Settings → Program: the document that plans every workout, set in the
-# app or by an assistant over MCP, and the assistants connected. All
-# placeholders.
+# app or by an assistant over MCP, and the assistants connected.
 program:
   title: Programme
   # {author}: who set it ("the app", or the assistant's name).
@@ -1506,7 +1489,7 @@ program:
   load_failed: Couldn't open it.
 
 # Settings → Profile Marker: the emoji and colour that mark you in group
-# workouts. Placeholders.
+# workouts.
 profile_marker:
   title: Profile Marker
   heading: Which emoji do you identify as
@@ -1515,13 +1498,13 @@ profile_marker:
   refresh: These ones suck
   save: Save
   save_failed: Couldn't save your marker. Try again.
-  # Leaving the page with a pick not saved. The two buttons are placeholders.
+  # Leaving the page with a pick not saved.
   unsaved_title: Unsaved changes
   unsaved_body: You put so much work into making changes, are you sure you want to discard them?
   unsaved_discard: Discard
   unsaved_keep: Keep editing
 
-# Settings → Passkeys: the list, and deleting one. Placeholders.
+# Settings → Passkeys: the list, and deleting one.
 passkeys:
   title: Passkeys
   heading: Your passkeys
@@ -1537,18 +1520,17 @@ passkeys:
   transport_nfc: NFC
   transport_ble: Bluetooth
   transport_hybrid: Phone/Tablet
-  # Under the list when there is only one. Placeholder.
+  # Under the list when there is only one.
   only_one: You have one passkey. Add a second in a different password manager, so losing one doesn't lock you out.
   load_failed: Failed to load passkeys
   delete_failed: Failed to delete passkey
   delete_title: Delete Passkey
-  # The last sentence (other devices signed out) is a placeholder.
   delete_warning: Make sure you have one of the remaining passkeys before deleting anything. If you don't have a valid passkey you cannot recover your account. Your other devices will need to sign in again.
   delete_body: Are you sure? This cannot be undone.
   delete_cancel: Cancel
   delete_confirm: Delete
 
-# Passkeys → Add passkey. Placeholders.
+# Passkeys → Add passkey.
 add_passkey:
   title: Add Passkey
   unlock_body: Reauthenticate so I know it's really you (security rizz).
@@ -1564,7 +1546,6 @@ add_passkey:
   mistakes: Your device is special and our passkey instructions were too vague, leading to it not saving your passkey properly to your account. That's fixed now, add a new passkey below and we can pretend this never happened.
 
 # Settings → Plate colours: the page, and the colours a plate can be.
-# Placeholders.
 plate_colours:
   title: Plate colours
   red: Red
@@ -1595,7 +1576,6 @@ learn:
 
 # Settings → How it works → Calorie maths: how a workout's burn is worked out. {…} are
 # substituted by the code; the formula's symbols stay in the code.
-# Placeholders.
 maths:
   title: Calorie maths
   estimation_label: Calorie estimation
@@ -1655,7 +1635,6 @@ motivation:
 # sight (Android's notification and status-bar chip, the iPhone's lock
 # screen and Dynamic Island). {stage} is Ready / Lifting / Resting /
 # Yapping, {set} like "135 lb × 5", {position} like "Set 2 of 5".
-# Placeholders.
 workout_status:
   # Android's name for the notification channel, in its settings.
   channel: Workout status
@@ -1691,14 +1670,13 @@ app_icon:
   pride_name: Pride
   pride: for Kenneth
   # The button under the list; and what it says when the one picked is
-  # already the phone's icon. Placeholders.
+  # already the phone's icon.
   use: Use this icon
   in_use: This is your icon
 
 # A lift's log: every session of it and every note on it, newest first. The
 # row on its page that opens it, the page's title ({lift} is its name), the
 # pills that show sessions or notes, and what it says with nothing to show.
-# Placeholders.
 exercise_log:
   row: Log
   title: "{lift} log"
@@ -1707,13 +1685,12 @@ exercise_log:
   empty: Nothing here yet.
 
 # A lift's info sheet: its guide and how to do it well (the (i) on a lift
-# in a workout and on its page). Placeholders.
+# in a workout and on its page).
 lift_info:
   open: How to do it
   none: No form notes for this lift yet. Add some by editing it.
 
-# Changes others suggest (docs/plans/set-types.md). Placeholders: the owner
-# writes these.
+# Changes others suggest (docs/plans/set-types.md).
 suggestions:
   # Home's row and the Program screen's section: a change waiting on you.
   heading: Pending suggestion
@@ -1732,13 +1709,13 @@ suggestions:
   lifts_heading: Weight progression method
   rule_was: "Was: {rule}"
   rule_new_lift: New to you
-  # A lift's own rest, changed. {before} and {after} are m:ss. Placeholder.
+  # A lift's own rest, changed. {before} and {after} are m:ss.
   rule_rest: "Rest {before} → {after}"
   # A progression in a sentence. {step} is the jump, in your unit.
   rule_estimated_max: Weight follows your estimated max
   rule_fixed: "{sets}×{reps} at {weight}, every time"
   rule_linear: "{reps} reps a set; hit them all and it adds {step}"
-  # Placeholder. A share of the estimated max: "1×20 at 50% of your max".
+  # A share of the estimated max: "1×20 at 50% of your max".
   rule_percent_of_max: "{sets}×{reps} at {percent} of your max"
   rule_double: "{low}–{high} reps; {high} on every set adds {step}"
   rule_cycle: "Works through {n} steps, then starts over"
@@ -1749,25 +1726,23 @@ suggestions:
   also_heading: Also
   number_line: "{before} → {after}"
   no_longer_fits: "This doesn't fit your programme any more: {problem}"
-  # Accepting or declining went wrong: {error} is what. Placeholder.
+  # Accepting or declining went wrong: {error} is what.
   answer_failed: "Couldn't answer that: {error}"
   accepted: Using it
   declined: Declined
   # Multiplayer → a friend.
-  # Placeholder.
   can_suggest: Can send me changes
-  # Placeholder.
   can_suggest_body: They and their AI can see your training (body weight included) and send you changes to your programme, weights and today's workout. Nothing changes until you say yes.
   suggest_workout: Suggest a workout
 
 # Changes a friend (or their AI) sent, waiting for a yes: one card per
 # sender on Home and the Program screen, and a slim card on the lift a
-# change to the workout under way changes. Placeholders.
+# change to the workout under way changes.
 changes:
   program_heading: Waiting changes
   # Who sent them. {name}: the person; {via}: the AI they used.
   from_via: "{name} (via {via})"
-  # After a row's first change, when there are more. Placeholder.
+  # After a row's first change, when there are more.
   more_line: " + {n} more"
   # A change with no title of its own.
   untitled: a change
@@ -1793,7 +1768,7 @@ changes:
 
 # Connecting an AI over MCP: the menu's page (the steps are setup's, under
 # onboarding.bot), and the line at the top of the screens that edit the
-# program by hand. Placeholders.
+# program by hand.
 connect_ai:
   title: Connect AI
   peasant: Dawg, don't do this by hand like a peasant. Just let AI do it.
@@ -1813,7 +1788,6 @@ connect_ai:
 # Editing the program by hand, as much as an assistant can: each lift's
 # progression, reps and rest, and set layout; the workouts' supersets;
 # how Home picks, the schedule, each muscle's weekly target and recovery.
-# Placeholders.
 rules:
   program_row: Configuration
   program_row_sub: What every lift does, usually and in each phase; the rules and muscles
@@ -1823,8 +1797,6 @@ rules:
   failed: "Couldn't save: {error}"
   problem: "{path}: {message}"
   # The progression page: the lifts in your workouts.
-  lifts_title: Lift settings
-  lifts_heading: Your lifts
   lifts_empty: No lifts in your workouts yet.
   # One lift.
   lift_override: Your own weight
@@ -1836,7 +1808,6 @@ rules:
   kind_linear_sub: Same reps every time; hit them all and it goes up
   kind_double: Double progression
   kind_double_sub: Reps climb to the top of the range, then the weight goes up and reps reset
-  # Placeholders.
   kind_percent_of_max: Share of your max
   kind_percent_of_max_sub: A set share of your estimated max; it only moves the max when you beat it
   kind_cycle: Cycle
@@ -1869,7 +1840,7 @@ rules:
   line_scheme: Layout
   scheme_own: This lift's own layout
   scheme_edit: Edit the steps
-  # The settings page, at any level. Placeholders.
+  # The settings page, at any level.
   settings_defaults_title: Programme default
   short_linear: "Linear +{step}"
   short_double: "Double +{step}"
@@ -1907,7 +1878,6 @@ rules:
   none: None
   # Scheme step editor.
   steps_title: Set layout
-  role: Kind of set
   role_working: Working
   role_top: Top set
   role_backoff: Back-off
@@ -1953,9 +1923,9 @@ rules:
   next_schedule: By day of the week
   next_schedule_sub: The workout set for today
   # The least time from starting one workout to the next being due (when
-  # Home says it's due, and the reminder). Placeholder.
+  # Home says it's due, and the reminder).
   rest_hours: Rest between workouts
-  # {hours} like 48. Placeholder.
+  # {hours} like 48.
   rest_hours_value: "{hours}h"
   schedule_heading: Your week
   schedule_rest: Rest
@@ -1976,7 +1946,7 @@ rules:
     - Sunday
 
 # Settings → Program → Phases: stretches of training that run in order and
-# repeat. Placeholders.
+# repeat.
 phases:
   now: Now
   row: Phases
@@ -2011,14 +1981,13 @@ phases:
 
 
 
-# Back from an editor with changes not saved. Placeholders.
+# Back from an editor with changes not saved.
 unsaved:
   title: Leave without saving?
   body: Your changes here will be lost.
   stay: Keep editing
   leave: Leave
 # Programme → Workouts: the programme compiled, each workout as it will run.
-# Placeholders.
 workouts:
   row: Workouts
   row_sub: Each workout as it runs now, and where every number comes from
@@ -2036,7 +2005,6 @@ workouts:
   prose_cold: no warmups
 # Settings → Program → Muscles: which muscles the programme counts, each
 # one's weekly target and recovery, and muscles of your own.
-# Placeholders.
 muscles:
   row: Muscles
   row_sub: Which muscles count, their weekly targets and recovery
@@ -2073,7 +2041,6 @@ muscles:
 
 # A lift of your own, or changing one: its name, how it's loaded and
 # counted, its class, and what each set counts for each muscle.
-# Placeholders.
 exercise_editor:
   new_title: New exercise
   edit_title: Edit exercise
@@ -2082,7 +2049,7 @@ exercise_editor:
   name: Name
   short_name: Short name
   description: How to do it (optional)
-  # Its form cues: what its info sheet says. Placeholder.
+  # Its form cues: what its info sheet says.
   form: Good form (optional)
   equipment: Equipment
   equipment_names:
@@ -2099,7 +2066,7 @@ exercise_editor:
   per_side: The number is per side
   # Shown for a dumbbell lift: on, it is done with one dumbbell, not a pair.
   one_dumbbell: Done with one dumbbell
-  # A new lift's sets, reps and rest, from a lift it's done like. Placeholders.
+  # A new lift's sets, reps and rest, from a lift it's done like.
   like_heading: Done like
   like_lift: "Like {lift}"
   muscles_heading: What one set counts
@@ -2111,7 +2078,6 @@ exercise_editor:
 
 # Bringing in a Strong, Hevy or StrongLifts export: what it holds, then each of its
 # exercises matched to one of yours or made one of your own.
-# Placeholders.
 app_import:
   title: Import history
   reading: Reading the file…
@@ -2122,10 +2088,10 @@ app_import:
   unit_heading: Its weights are in
   unit_lb: Pounds
   unit_kg: Kilograms
-  # The unit the file says its weights are in. Placeholder.
+  # The unit the file says its weights are in.
   unit_stated: "{unit} (the file says)"
   # Under each unit: the file's heaviest set were it in that unit, in the
-  # app's unit, so the wrong one looks wrong. Placeholder.
+  # app's unit, so the wrong one looks wrong.
   unit_heaviest: "Heaviest set: {exercise} {weight} × {reps}"
   exercises_heading: Its exercises
   exercises_hint: Each one as one of your lifts, a new lift of your own, or left out.
@@ -2147,11 +2113,11 @@ app_import:
 
 
 # Home's next workout: when it's due, and the reminder at that time. {…}
-# are filled in by the code. All placeholder copy.
+# are filled in by the code.
 next:
-  # The page the arrow on Next workout opens. Placeholders.
+  # The page the arrow on Next workout opens.
   schedule_title: Schedule
-  # The next workout's page, opened from Home's line for it. Placeholders.
+  # The next workout's page, opened from Home's line for it.
   why:
     when_heading: When
     due_by_volume: Due once the muscles its first lift trains have recovered, and no sooner than your rest between workouts.
@@ -2162,21 +2128,19 @@ next:
     recovering_heading: Recovering
     sets_of_target: "{sets}/{target} sets"
     hours_left: "{hours}h left"
-    # A progression's kind, after its name. Placeholders.
+    # A progression's kind, after its name.
     kinds:
       estimated_max: estimated max
       linear: linear
       double: double progression
       fixed: fixed
       cycle: cycle
-      # Placeholder.
       percent_of_max: share of max
       formula: formula
-  # One lift's page, from the lift on Home's workout. Placeholders.
+  # One lift's page, from the lift on Home's workout.
   lift:
     history: History
   # Schedule's calendar: the workouts done and those coming, by the day.
-  # Placeholders.
   previous_month: Previous month
   next_month: Next month
   months:
@@ -2196,7 +2160,7 @@ next:
   done: Done
   planned: Planned
   nothing_on_day: Nothing this day
-  # The body page. Placeholders.
+  # The body page.
   body_title: Got Sore?
   body_load: Last 7 day load
   edit_muscles: Edit muscles
@@ -2208,7 +2172,7 @@ next:
   # When it's due: a day, never a time (past a week, a date: "Dec 15").
   due_now: Due now
   tomorrow: Tomorrow
-  # Nothing in the rotation to suggest. Placeholder.
+  # Nothing in the rotation to suggest.
   nothing: Nothing in your rotation yet
   days_short:
     - Mon

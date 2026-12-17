@@ -7,6 +7,5 @@ src/gen
 src/generated
 public/generated
 
-# Lockfiles
+# Lockfile
 bun.lock
-package-lock.json

@@ -188,7 +188,6 @@ class _MenuLifetimeState extends State<MenuLifetime> {
     Widget cell(
       String label,
       String value, {
-      Color? color,
       double? size,
       double? width,
       bool last = false,
@@ -204,7 +203,7 @@ class _MenuLifetimeState extends State<MenuLifetime> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, maxLines: 1, style: t.label(color: color)),
+            Text(label, maxLines: 1, style: t.label()),
             const SizedBox(height: 4),
             FittedBox(
               fit: BoxFit.scaleDown,

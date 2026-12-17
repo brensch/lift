@@ -23,10 +23,11 @@ A strength-training app for phone and watch, with live group sessions.
 - **Web** (`web/`, React): landing page, the routines library, sign-in and a
   read-only training dashboard, admin stats, privacy, account deletion.
 
-Run: `make dev` (local backend + app with hot reload). Check: `make fmt`,
-`make lint-check`, `cargo test --workspace`, `make test-app`.
-Release: push to `main` deploys the backend; a `v*` tag builds to the store
-testing tracks; a `prod-v*` tag promotes to production.
+Set up: `make setup`. Run: `make dev` (local backend + app with hot reload).
+Check: `make fmt`, `make lint-check`, `make test`.
+Release: `make land PR=<n>` merges a pull request and signs it, which deploys
+the backend; a `v*` tag builds to the store testing tracks; a `prod-v*` tag
+promotes to production.
 
 More: [`docs/architecture/`](docs/architecture/) (how it works),
 [`docs/makefile.md`](docs/makefile.md) (every target),

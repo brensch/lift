@@ -15,7 +15,7 @@ export const RANGES: { key: RangeKey; label: string; days: number | null }[] = [
   { key: "all", label: "All", days: null },
 ];
 
-export function rangeStart(key: RangeKey, nowS: number, sinceS: number): number {
+function rangeStart(key: RangeKey, nowS: number, sinceS: number): number {
   const r = RANGES.find((x) => x.key === key)!;
   return r.days === null ? Math.min(sinceS, nowS) : nowS - r.days * DAY_S;
 }

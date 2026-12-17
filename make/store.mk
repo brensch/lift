@@ -8,7 +8,7 @@ STORE_BACKEND_PID ?= .tmp/store-backend/backend.pid
 STORE_RAW_DIR ?= store/screenshots/raw
 STORE_VENV ?= .tmp/store-venv
 
-.PHONY: store-capture store-shoot store-backend-start store-backend-stop store-frame store-check web-preview status-bars cut-release
+.PHONY: store-capture store-shoot store-backend-start store-backend-stop store-frame store-check web-preview web-assets status-bars cut-release
 
 STORE_SCENES ?= store/scenes.yaml
 
@@ -76,6 +76,13 @@ status-bars:
 web-preview:
 	@[ -x "$(STORE_VENV)/bin/python" ] || { python3 -m venv "$(STORE_VENV)" && "$(STORE_VENV)/bin/pip" install --quiet playwright pyyaml && "$(STORE_VENV)/bin/python" -m playwright install chromium; }
 	"$(STORE_VENV)/bin/python" scripts/capture_web_preview.py
+
+# web-assets: the website's small pictures and fonts (scripts/web_assets.py),
+# to commit. After retaking a store capture or the dashboard's picture.
+web-assets:
+	@[ -x "$(STORE_VENV)/bin/python" ] || python3 -m venv "$(STORE_VENV)"
+	@"$(STORE_VENV)/bin/python" -c "import brotli, fontTools, PIL, yaml" 2>/dev/null || "$(STORE_VENV)/bin/pip" install --quiet brotli fonttools pillow pyyaml
+	"$(STORE_VENV)/bin/python" scripts/web_assets.py
 
 # store-check: the listing-text, release-notes and change log checks CI runs.
 store-check:

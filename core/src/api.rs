@@ -2444,6 +2444,7 @@ impl<'a> View<'a> {
             onboarded: self.account.onboarded
                 || !program.workouts.is_empty()
                 || !self.account.workouts.is_empty(),
+            setup_done: self.account.onboarded || !self.account.workouts.is_empty(),
             plans,
             template_plans,
             active_workout_id: self.account.active_workout_id.clone(),
@@ -3174,7 +3175,6 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "GetProgramVersion" => get_program_version,
             "ValidateProgram" => validate_program,
             "PreviewImport" => preview_import,
-            "SimulateProgram" => simulate_program,
             "ExplainSuggestion" => explain_suggestion,
             "ListExerciseNotes" => list_exercise_notes,
         }

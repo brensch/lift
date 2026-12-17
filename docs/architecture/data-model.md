@@ -359,6 +359,7 @@ erDiagram
 | `session_members` | Every `(session, user)` that joined. The current session is the row with `left_at_ms = 0`, at most one per user (a partial unique index). See [multiplayer.md](multiplayer.md) |
 | `page_views` | One row per screen visit, keyed `(user_id, app_session_id, seq)` so a retried upload is ignored. See [analytics.md](analytics.md) |
 | `assistant_clients`, `assistant_codes`, `assistant_grants`, `assistant_tokens` | Assistants connected over MCP (`src/db/assistants.rs`): the OAuth clients that registered (or, keyed by its URL, one that connected by its client ID metadata document, as that document last said), the one-use codes a consent issued (bound to the PKCE challenge, 10 minutes), the grants a person made, and each grant's access (1 hour) and refresh (60 days, replaced on each use) tokens. Codes and tokens are stored as their SHA-256. See [backend.md](backend.md#mcp-assistants) |
+| `bug_reports` | What someone sent from Report a bug, with the app's log. Like `page_views` and `auth_attempts`, its old months move to files: see [analytics.md](analytics.md#the-archive) |
 | `auth_attempts` | One row per passkey ceremony the server started (`kind`: `register` / `login` / `recovery`); `outcome` is `started` / `ok` / `rejected` / `client_error`. No username, no `user_id` |
 
 Not stored, only in memory:
@@ -376,5 +377,6 @@ CASCADE`. Deleting an account (`delete_user_account_and_data`,
 registration row in `auth_attempts` (keyed by the user id it created); the
 cascade takes the events, passkeys, logins, recovery requests, session
 memberships, page views, and assistant codes and grants (a grant's
-tokens go with it). A test discovers every table with a `user_id` column and fails if one
+tokens go with it). What the ledger's files and the telemetry archives hold
+of it is taken out of them after (`purge_files`). A test discovers every table with a `user_id` column and fails if one
 does not cascade.

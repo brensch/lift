@@ -1,0 +1,189 @@
+{
+  "store/screenshots/raw/store_solo.png": {
+    "sha256": "59bcdd76e53fd4349fefbaf79d3381923270d147231cac1f3f9dd5af05484ecd",
+    "files": [
+      {
+        "file": "store_solo-500.webp",
+        "width": 500
+      },
+      {
+        "file": "store_solo-750.webp",
+        "width": 750
+      }
+    ]
+  },
+  "store/screenshots/raw/store_home.png": {
+    "sha256": "85394e77995fed85186c4cf386affc93be98b22d8488931efb7c696d2096e029",
+    "files": [
+      {
+        "file": "store_home-500.webp",
+        "width": 500
+      },
+      {
+        "file": "store_home-750.webp",
+        "width": 750
+      }
+    ]
+  },
+  "store/screenshots/raw/store_progress.png": {
+    "sha256": "8f59f25c67ce40bb1ee7c3e9575b1fb0ec0f22c3d6d0a0ee7ab43093b08d34d7",
+    "files": [
+      {
+        "file": "store_progress-500.webp",
+        "width": 500
+      },
+      {
+        "file": "store_progress-750.webp",
+        "width": 750
+      }
+    ]
+  },
+  "store/screenshots/raw/store_workouts.png": {
+    "sha256": "8c9d39b68f3f722799f5ed2be6f8210b3a3ce75ab624a1d54d21943121fe32fc",
+    "files": [
+      {
+        "file": "store_workouts-500.webp",
+        "width": 500
+      },
+      {
+        "file": "store_workouts-750.webp",
+        "width": 750
+      }
+    ]
+  },
+  "store/screenshots/raw/wear_01_active_set.png": {
+    "sha256": "14cff09b5afe0c8c0312b747c48c9cdfc33cefc0205ccdbae08c0b0ba253b3b7",
+    "files": [
+      {
+        "file": "wear_01_active_set-454.webp",
+        "width": 454
+      }
+    ]
+  },
+  "store/screenshots/raw/apple_watch_01_active_set.png": {
+    "sha256": "61c6c135df628aeeec214ed54a5732eb99579e82f5411957a36869ab923dba75",
+    "files": [
+      {
+        "file": "apple_watch_01_active_set-396.webp",
+        "width": 396
+      }
+    ]
+  },
+  "store/screenshots/features/1_rep_max.png": {
+    "sha256": "2660a4c1e584d75e0de3c45324c3c100fd7449966102d39ebd628d28aed0a359",
+    "files": [
+      {
+        "file": "1_rep_max-480.webp",
+        "width": 480
+      },
+      {
+        "file": "1_rep_max-960.webp",
+        "width": 960
+      }
+    ]
+  },
+  "store/screenshots/features/group_workouts.png": {
+    "sha256": "57eddcd6a98460ce3b5aee804c94832cb67072bef4ac8fee1a1599d30e1efccc",
+    "files": [
+      {
+        "file": "group_workouts-480.webp",
+        "width": 480
+      },
+      {
+        "file": "group_workouts-960.webp",
+        "width": 960
+      }
+    ]
+  },
+  "store/screenshots/features/heart_rate.png": {
+    "sha256": "ba95d66fad90579a6e96b70e479f36fb4a6d7b2608497dc3579e56a5dc6fb526",
+    "files": [
+      {
+        "file": "heart_rate-480.webp",
+        "width": 480
+      },
+      {
+        "file": "heart_rate-960.webp",
+        "width": 960
+      }
+    ]
+  },
+  "store/screenshots/features/import.png": {
+    "sha256": "09e002871d819e6fa30612dba680d7c1f632b83974ff50e8c08a752d9758c3c4",
+    "files": [
+      {
+        "file": "import-480.webp",
+        "width": 480
+      },
+      {
+        "file": "import-960.webp",
+        "width": 960
+      }
+    ]
+  },
+  "store/screenshots/features/live_status.png": {
+    "sha256": "066f4fcb92e2a0154bbeee4ecb6f38537cee89ed1eb614c11496aa1eec268ac6",
+    "files": [
+      {
+        "file": "live_status-480.webp",
+        "width": 480
+      },
+      {
+        "file": "live_status-960.webp",
+        "width": 960
+      }
+    ]
+  },
+  "store/screenshots/features/motivation.png": {
+    "sha256": "a0b7e391c766e64531ea157ec004e2255e787a061696259678396489a0a14576",
+    "files": [
+      {
+        "file": "motivation-480.webp",
+        "width": 480
+      },
+      {
+        "file": "motivation-960.webp",
+        "width": 960
+      }
+    ]
+  },
+  "store/screenshots/features/plate_calculator.png": {
+    "sha256": "8e855b0abaafd7277c53fc083c022d7fb6d206cb7ad2651430ba68da6fd6bf5c",
+    "files": [
+      {
+        "file": "plate_calculator-480.webp",
+        "width": 480
+      },
+      {
+        "file": "plate_calculator-960.webp",
+        "width": 960
+      }
+    ]
+  },
+  "store/screenshots/features/timers.png": {
+    "sha256": "f8b731fce8a08de2fc7141c000e7fb199b96e8146384e69bd811b887990db4ea",
+    "files": [
+      {
+        "file": "timers-480.webp",
+        "width": 480
+      },
+      {
+        "file": "timers-960.webp",
+        "width": 960
+      }
+    ]
+  },
+  "web/public/dashboard-preview.png": {
+    "sha256": "fcc538d48cf9a65c76df676bea2c063db924934ee839e5f94ffb4ea9dd43af4d",
+    "files": [
+      {
+        "file": "dashboard-preview-560.webp",
+        "width": 560
+      },
+      {
+        "file": "dashboard-preview-1100.webp",
+        "width": 1100
+      }
+    ]
+  }
+}

@@ -207,7 +207,6 @@ class _Lift {
   String get name => exerciseName(plan.decision.exercise);
   String get load => planLine(plan.decision, unit);
   bool get warm => plan.decision.warmups;
-  List<_Field> get fields => [sets, reps, rest, warmups, progression, scheme];
 
   /// Where a setting comes from ([levelName]).
   String source(SettingsLevel level) => levelName(doc, level);

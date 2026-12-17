@@ -80,17 +80,10 @@ pub fn loadable_step(plates: &[f32]) -> f32 {
     plates.last().copied().unwrap_or(2.5) * 2.0
 }
 
-/// Greedy heaviest-first plates for ONE side to reach `weight` on `bar`, plus
-/// any remainder that can't be plated. Pure; `weight`, `bar`, `plates` share a
-/// unit. Mirrors `calcPlatesPerSide` in Dart.
-pub fn plates_per_side(weight: f32, bar: f32, plates: &[f32]) -> (Vec<f32>, f32) {
-    let mut out = Vec::new();
-    let remainder = load_side(weight, bar, plates, |p| out.push(p));
-    (out, remainder)
-}
-
-/// Walks `plates_per_side`'s plates, handing each to `plate`, and returns the
-/// remainder. A load so heavy that taking a plate off leaves it unchanged
+/// The plates for one side to reach `weight` on `bar`, heaviest first, each
+/// handed to `plate`, and what is left that can't be plated. `weight`, `bar`
+/// and `plates` share a unit. Mirrors `calcPlatesPerSide` in Dart. A load so
+/// heavy that taking a plate off leaves it unchanged
 /// (past about 2^30 in f32, or infinite) is never plated: it is all
 /// remainder, so it is not loadable, where the loop would never end.
 fn load_side(weight: f32, bar: f32, plates: &[f32], mut plate: impl FnMut(f32)) -> f32 {
@@ -243,8 +236,9 @@ mod plate_math_tests {
         for unit in UNITS {
             let (bar, pl) = (bar_weight(unit), &plates(unit)[..]);
             for &w in &loadable_sweep(unit) {
-                let (used, rem) = plates_per_side(w, bar, pl);
-                let loaded = bar + used.iter().sum::<f32>() * 2.0;
+                let mut side = 0.0;
+                let rem = load_side(w, bar, pl, |p| side += p);
+                let loaded = bar + side * 2.0;
                 assert!(
                     (loaded + rem * 2.0 - w).abs() < 1e-3,
                     "unit={unit:?} w={w} loaded={loaded} rem={rem}"

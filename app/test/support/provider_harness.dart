@@ -58,9 +58,13 @@ class ProviderHarness {
 
   /// A finished session yesterday of each lift in [lifts]: three sets at
   /// its (weight lb, reps), every rep made — so a start plans from that
-  /// history: no calibration ramp, no time off.
-  Future<void> seedHistory(Map<String, (double, int)> lifts) async {
-    final start = DateTime.now().millisecondsSinceEpoch - 86400000;
+  /// history: no calibration ramp, no time off. [daysAgo] puts it further
+  /// back.
+  Future<void> seedHistory(
+    Map<String, (double, int)> lifts, {
+    int daysAgo = 1,
+  }) async {
+    final start = DateTime.now().millisecondsSinceEpoch - daysAgo * 86400000;
     const id = 'seed';
     final proposed = <ProposedSet>[];
     final completed = <CompletedSet>[];

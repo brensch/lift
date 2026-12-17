@@ -43,24 +43,6 @@ const _months = [
   'Dec',
 ];
 
-const _monthNames = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
-/// "Oct": a month, short.
-String shortMonth(DateTime d) => _months[d.month - 1];
-
 /// Whole calendar days from [a]'s date to [b]'s, ignoring the time of day.
 /// Counted on UTC dates, so a daylight-saving change (a 23- or 25-hour
 /// day) never makes it one short.
@@ -81,9 +63,6 @@ String dayDate(DateTime d) =>
 String numericDate(DateTime d) =>
     '${d.year}/${d.month.toString().padLeft(2, '0')}/'
     '${d.day.toString().padLeft(2, '0')}';
-
-/// "October 2026": a month heading.
-String monthYear(DateTime d) => '${_monthNames[d.month - 1]} ${d.year}';
 
 /// A chart's date label: "Oct 3", or "Oct '25" on an axis spanning a year.
 String axisDate(DateTime d, {required bool withYear}) => withYear

@@ -1,4 +1,5 @@
 use super::*;
+use crate::db::ledger::LONG_AGO_MS;
 use crate::db::{Change, Topic};
 use schlift_core::events::{Event, Fact};
 use schlift_core::session::shared_with_partners;
@@ -160,6 +161,7 @@ impl SyncService for ServerSyncService {
                 caught_up: Default::default(),
                 by_events: false,
                 pushed: false,
+                untold: Default::default(),
             };
             if let Err(error) = stream.run(inbound, changes).await {
                 let _ = stream.tx.send(Box::new(Err(error.into()))).await;
@@ -228,7 +230,16 @@ struct Stream {
     /// pushes from here needs no check against what was written while it
     /// was away.
     pushed: bool,
+    /// The ids the device pushed on this stream that it hasn't been told
+    /// are placed. The account sent whole covers those written meanwhile,
+    /// and passes over their own message: it names them, or the device would
+    /// keep them waiting and send them again once no one remembers them.
+    untold: std::collections::HashSet<String>,
 }
+
+/// The most events a stream has waiting that are surely among the latest ids
+/// a snapshot keeps (2,000) once written; past it every id is looked at.
+const UNTOLD_IN_LATEST: usize = 1_000;
 
 /// The phone hung up.
 struct Closed;
@@ -319,7 +330,9 @@ impl Stream {
                 };
                 self.send(sync_response::Kind::Events(message)).await
             } else {
-                self.send_account(&open.pending_ids).await?
+                // One that opens from nothing with events waiting may have
+                // brought them in from an export, of any age.
+                self.send_account(&open.pending_ids, self.sent == 0).await?
             };
             if sent.is_err() {
                 return Ok(());
@@ -366,7 +379,8 @@ impl Stream {
                 Woke::Up(Ok(None) | Err(_)) => return Ok(()),
                 Woke::Mine(Ok(change)) => self.changed(&change).await?,
                 // Missed some: send everything again.
-                Woke::Mine(Err(_)) if !self.by_events => match self.send_account(&[]).await? {
+                Woke::Mine(Err(_)) if !self.by_events => match self.send_account(&[], false).await?
+                {
                     Ok(()) => match self.send_session().await? {
                         Ok(()) => self.send_requests().await?,
                         closed => closed,
@@ -408,18 +422,31 @@ impl Stream {
     }
 
     /// The account whole, as written, and which of the device's `pending`
-    /// events it holds already; events placed after it follow.
-    async fn send_account(&mut self, pending: &[String]) -> ServerResult<Result<(), Closed>> {
+    /// events, and of those it pushed on this stream, it holds already
+    /// (`any`: however long ago they were written); events placed after it
+    /// follow.
+    async fn send_account(
+        &mut self,
+        pending: &[String],
+        any: bool,
+    ) -> ServerResult<Result<(), Closed>> {
         let (snapshot, seq, last_id) = self
             .db
             .snapshot_now(&self.user_id)
             .await
             .map_err(internal_error)?;
+        let mut asked = pending.to_vec();
+        let named: std::collections::HashSet<&String> = pending.iter().collect();
+        asked.extend(self.untold.iter().filter(|id| !named.contains(id)).cloned());
+        let any = any || self.untold.len() > UNTOLD_IN_LATEST;
         let placed_ids = self
             .db
-            .written_among(&self.user_id, pending)
+            .written_among(&self.user_id, &asked, any)
             .await
             .map_err(internal_error)?;
+        for id in &placed_ids {
+            self.untold.remove(id);
+        }
         self.sent = seq;
         let message = AccountState {
             snapshot,
@@ -493,23 +520,32 @@ impl Stream {
                 // the device was away (it lost the ack): told, it lets them
                 // go (the account whole, naming them).
                 let first = !std::mem::replace(&mut self.pushed, true);
+                // So may any push of events from long ago: an export brought
+                // in on a device that is current, or open already.
+                let long_ago = now_ms() - LONG_AGO_MS;
+                let old = events.iter().any(|e| e.at_ms < long_ago);
                 let ids: Vec<String> = events.iter().map(|e| e.id.clone()).collect();
-                if first && !self.by_events {
+                if (first || old) && !self.by_events {
                     let written = self
                         .db
-                        .written_among(&self.user_id, &ids)
+                        .written_among(&self.user_id, &ids, old)
                         .await
                         .map_err(internal_error)?;
                     if !written.is_empty() {
                         events.retain(|e| !written.contains(&e.id));
-                        if let Err(closed) = self.send_account(&written).await? {
+                        if let Err(closed) = self.send_account(&written, old).await? {
                             return Ok(Err(closed));
                         }
                     }
                 }
+                // An app catching up by events hears each one: it is sent
+                // no account whole.
+                if !self.by_events {
+                    self.untold.extend(events.iter().map(|e| e.id.clone()));
+                }
                 // Held: partners have them now, this device once written.
                 self.db
-                    .buffer_events(&self.user_id, events, first && self.by_events)
+                    .buffer_events(&self.user_id, events, (first || old) && self.by_events)
                     .await
                     .map_err(|e| match e.downcast_ref::<crate::db::ledger::Refused>() {
                         Some(refused) => Status::invalid_argument(refused.0).into(),
@@ -587,13 +623,16 @@ impl Stream {
             if self.by_events {
                 return self.send_events(false).await;
             }
-            return self.send_account(&[]).await;
+            return self.send_account(&[], false).await;
         }
         let message = schlift::workout::v1::Events {
             packed: pack(events),
             head: last.seq,
         };
         self.sent = last.seq;
+        for event in events {
+            self.untold.remove(&event.id);
+        }
         Ok(self.send(sync_response::Kind::Events(message)).await)
     }
 
@@ -825,5 +864,94 @@ mod tests {
         assert!(check_push(&[started(101, 3, 135.0)]).is_err());
         assert!(check_push(&[started(1, 10_000, 135.0)]).is_err());
         assert!(check_push(&[started(1, 3, 2.1e9)]).is_err());
+    }
+}
+
+#[cfg(test)]
+mod stream_tests {
+    use super::*;
+    use schlift_core::events::{Fact, WorkoutDiscarded};
+
+    fn events(prefix: &str, count: usize, at_ms: i64) -> Vec<Event> {
+        (0..count)
+            .map(|n| Event {
+                seq: 0,
+                id: format!("{prefix}{n}"),
+                at_ms,
+                fact: Fact::WorkoutDiscarded(WorkoutDiscarded {
+                    workout_id: "w".into(),
+                    ..Default::default()
+                }),
+            })
+            .collect()
+    }
+
+    /// The account sent whole partway through a stream (here, because an old
+    /// export came up) covers a push written just before, whose own message
+    /// is then passed over: the account names those events as placed.
+    #[tokio::test]
+    async fn the_account_sent_whole_names_what_was_pushed_before_it() {
+        for count in [2, 3_000] {
+            let dir =
+                std::env::temp_dir().join(format!("lift-stream-test-{}", uuid::Uuid::new_v4()));
+            let db = ServerDb::new_in_dir(&dir).await.unwrap();
+            db.create_user_with_id("u1", "u1").await.unwrap();
+            let old = events("old", 5, 1_000);
+            db.push_events("u1", old.clone()).await.unwrap();
+            let (tx, mut rx) = mpsc::channel(16);
+            let mut stream = Stream {
+                db: db.clone(),
+                user_id: "u1".into(),
+                token: String::new(),
+                tx,
+                session: None,
+                partners: HashMap::new(),
+                workouts: HashMap::new(),
+                sent: 5,
+                last_session: None,
+                last_requests: None,
+                checked: Instant::now(),
+                valid_until: i64::MAX,
+                caught_up: Default::default(),
+                by_events: false,
+                pushed: true,
+                untold: Default::default(),
+            };
+            let push = |events: &[Event]| SyncRequest {
+                kind: Some(sync_request::Kind::Events(pack(events))),
+            };
+            let mut changes = db.watch(Topic::User("u1".into()));
+            let recent = events("new", count, now_ms());
+            assert!(matches!(stream.receive(push(&recent)).await, Ok(Ok(()))));
+            db.flush().await.unwrap();
+            // Written, and the stream not yet woken for it.
+            assert!(matches!(stream.receive(push(&old)).await, Ok(Ok(()))));
+            let mut told = std::collections::HashSet::new();
+            while let Ok(change) = changes.try_recv() {
+                assert!(matches!(stream.changed(&change).await, Ok(Ok(()))));
+            }
+            while let Ok(sent) = rx.try_recv() {
+                match sent.unwrap().kind {
+                    Some(sync_response::Kind::Account(a)) => told.extend(a.placed_ids),
+                    Some(sync_response::Kind::Events(e)) if !e.packed.is_empty() => {
+                        told.extend(
+                            schlift_core::sync::unpack(&e.packed)
+                                .unwrap()
+                                .into_iter()
+                                .map(|e| e.id),
+                        );
+                    }
+                    _ => {}
+                }
+            }
+            for event in recent.iter().chain(&old) {
+                assert!(
+                    told.contains(&event.id),
+                    "{} of {count}: never told",
+                    event.id
+                );
+            }
+            assert!(stream.untold.is_empty());
+        }
     }
 }

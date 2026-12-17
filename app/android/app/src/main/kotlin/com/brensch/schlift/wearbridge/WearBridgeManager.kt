@@ -16,7 +16,6 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
-import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
 object WearBridgeManager {
@@ -26,14 +25,12 @@ object WearBridgeManager {
     const val PHONE_TO_WEAR_SENSOR_BATCH_ACK_PATH = "/schlift/phone/sensor_batch_ack"
     const val WEAR_TO_PHONE_INTENT_PATH = "/schlift/wear/intent"
     const val WEAR_TO_PHONE_SENSOR_BATCH_PATH = "/schlift/wear/sensor_batch"
-    const val WEAR_TO_PHONE_UI_HEARTBEAT_PATH = "/schlift/wear/ui_heartbeat"
     const val WEAR_TO_PHONE_CLOCK_SYNC_PATH = "/schlift/wear/clock_sync"
     const val WEAR_TO_PHONE_SNAPSHOT_REQUEST_PATH = "/schlift/wear/snapshot_request"
     const val WEAR_APP_CAPABILITY = "lift_wear_companion"
 
     /** The watch's node id in messages the debug relay brings. */
     const val RELAY_NODE_ID = "debug-relay"
-    private const val WATCH_UI_HEARTBEAT_TTL_MS = 8_000L
 
     // The backlog held for a Dart listener is bounded: a watch (or anything
     // posing as one) that floods messages while nothing is listening can't
@@ -50,7 +47,6 @@ object WearBridgeManager {
     // By batch id: the watch re-sends every unacked batch on each flush, so
     // this holds one copy of each. Touched only under sinkLock.
     private val pendingSensorPayloads = LinkedHashMap<String, ByteArray>()
-    private val lastWatchUiHeartbeatAtMs = AtomicLong(0L)
     private val pendingClockSyncs = ConcurrentHashMap<String, CompletableDeferred<Long>>()
     private val lastSnapshotBytes = AtomicReference<ByteArray?>(null)
 
@@ -181,22 +177,12 @@ object WearBridgeManager {
         return capability.nodes.isNotEmpty()
     }
 
-    fun isWatchAppOpenOnWatch(): Boolean {
-        val lastSeen = lastWatchUiHeartbeatAtMs.get()
-        if (lastSeen <= 0L) return false
-        return (System.currentTimeMillis() - lastSeen) <= WATCH_UI_HEARTBEAT_TTL_MS
-    }
-
     fun onWearMessageReceived(
         context: Context,
         sourceNodeId: String,
         path: String,
         bytes: ByteArray,
     ) {
-        if (path == WEAR_TO_PHONE_UI_HEARTBEAT_PATH) {
-            lastWatchUiHeartbeatAtMs.set(System.currentTimeMillis())
-            return
-        }
         if (path == WEAR_TO_PHONE_SNAPSHOT_REQUEST_PATH) {
             val snapshotBytes = lastSnapshotBytes.get() ?: return
             scope.launch {

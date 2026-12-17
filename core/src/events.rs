@@ -749,14 +749,6 @@ impl HeartRateRecorded {
         unpack_readings(&self.packed)
     }
 
-    pub fn len(&self) -> usize {
-        self.readings().map_or(0, |(_, bpm)| bpm.len())
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.len() == 0
-    }
-
     /// The readings, at their times; None if they don't read.
     pub fn samples(&self) -> Option<Vec<WorkoutHeartRatePoint>> {
         let (gaps_ms, bpm) = self.readings()?;

@@ -1,16 +1,14 @@
 FLUTTER = $(HOME)/flutter-sdk/bin/flutter
 DART = $(HOME)/flutter-sdk/bin/dart
-# The SDK install-deps clones. Keep equal to FLUTTER_VERSION in
-# .github/workflows/tests.yml (dart format's output depends on it).
-FLUTTER_VERSION = 3.44.8
+BUN = $(CURDIR)/.tools/bin/bun
+# The version CI uses: dart format's output depends on it.
+FLUTTER_VERSION = $(shell sed -n 's/^  FLUTTER_VERSION: "\(.*\)"/\1/p' .github/workflows/tests.yml)
 
 ANDROID_SDK ?= $(HOME)/android-sdk
 ANDROID_PLATFORM ?= android-34
 ANDROID_PHONE_AVD ?= lift_api34
-ANDROID_PHONE_PLAY_AVD ?= lift_api34_play
 ANDROID_WEAR_AVD ?= lift_wear_api34
 ANDROID_PHONE_IMAGE ?= system-images;$(ANDROID_PLATFORM);google_apis;x86_64
-ANDROID_PHONE_PLAY_IMAGE ?= system-images;$(ANDROID_PLATFORM);google_apis_playstore;x86_64
 ANDROID_WEAR_IMAGE ?= system-images;$(ANDROID_PLATFORM);android-wear;x86_64
 ANDROID_PHONE_DEVICE ?= pixel_6
 ANDROID_WEAR_DEVICE ?= wearos_large_round
@@ -113,6 +111,7 @@ BACKEND_DEV_ENV = \
 	ANDROID_CERT_SHA256=$(DEBUG_CERT_SHA256)
 
 # Targets are grouped by concern under make/. Variables above are shared.
+include make/setup.mk
 include make/backend.mk
 include make/app.mk
 include make/android-emulator.mk

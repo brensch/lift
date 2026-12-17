@@ -7,11 +7,6 @@ extension WatchBridgeManager {
     func handleIncomingMessage(_ message: [String: Any]) {
         guard let path = message["path"] as? String else { return }
 
-        if path == WatchBridgeManager.wearToPhoneUiHeartbeatPath {
-            lastWatchUiHeartbeatAtMs = Int64(Date().timeIntervalSince1970 * 1000)
-            return
-        }
-
         if path == WatchBridgeManager.wearToPhoneClockSyncPath {
             handleClockSyncReply(message)
             return

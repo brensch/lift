@@ -38,6 +38,7 @@
 		4BFA56509017551A55367603 /* workout.pb.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BA101BC039C30FFF53AA926 /* workout.pb.swift */; };
 		51D85966814D19E3AC30CB7B /* WatchSensorBatchOutbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = B08EBB33CC5BDA24AB12D6DB /* WatchSensorBatchOutbox.swift */; };
 		5B1A2A7DA08653D35A11BEA6 /* PhoneConnector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9240986A58A7473DBCC0828C /* PhoneConnector.swift */; };
+		79DF3148FA4BB1069D286417 /* WatchCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D8169F5CF1DD5CB2B66FAFB /* WatchCopy.swift */; };
 		F0DE9D8C7390869308E2DB16 /* PhoneConnector+RestAlerts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BBAC73CD8E3D91F57078005 /* PhoneConnector+RestAlerts.swift */; };
 		3897E08613EFB2354FC6ED77 /* PhoneConnector+HeartRate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4BBB2E9A14BAE5FEED1C4BD /* PhoneConnector+HeartRate.swift */; };
 		F947BE4719B29D55082D0277 /* PhoneConnector+Messaging.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5DD405D62D8CBA0092D3DF9 /* PhoneConnector+Messaging.swift */; };
@@ -167,6 +168,7 @@
 		7199BA0A3419051F7E68B01E /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		8675EB0B800687D68D206C6C /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		9240986A58A7473DBCC0828C /* PhoneConnector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneConnector.swift; sourceTree = "<group>"; };
+		7D8169F5CF1DD5CB2B66FAFB /* WatchCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WatchCopy.swift"; sourceTree = "<group>"; };
 		0BBAC73CD8E3D91F57078005 /* PhoneConnector+RestAlerts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PhoneConnector+RestAlerts.swift"; sourceTree = "<group>"; };
 		A4BBB2E9A14BAE5FEED1C4BD /* PhoneConnector+HeartRate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PhoneConnector+HeartRate.swift"; sourceTree = "<group>"; };
 		E5DD405D62D8CBA0092D3DF9 /* PhoneConnector+Messaging.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PhoneConnector+Messaging.swift"; sourceTree = "<group>"; };
@@ -332,6 +334,7 @@
 				77510EE945E6D867C33AE450 /* ContentView+WorkoutComplete.swift */,
 				47F1093A6F7BEB38C8AB024D /* ContentView+Formatting.swift */,
 				9240986A58A7473DBCC0828C /* PhoneConnector.swift */,
+				7D8169F5CF1DD5CB2B66FAFB /* WatchCopy.swift */,
 				0BBAC73CD8E3D91F57078005 /* PhoneConnector+RestAlerts.swift */,
 				A4BBB2E9A14BAE5FEED1C4BD /* PhoneConnector+HeartRate.swift */,
 				E5DD405D62D8CBA0092D3DF9 /* PhoneConnector+Messaging.swift */,
@@ -660,6 +663,7 @@
 				DA229A0FB72699B9D2F9B881 /* ContentView+WorkoutComplete.swift in Sources */,
 				7E5DF5A550B9A239C0CBA718 /* ContentView+Formatting.swift in Sources */,
 				5B1A2A7DA08653D35A11BEA6 /* PhoneConnector.swift in Sources */,
+				79DF3148FA4BB1069D286417 /* WatchCopy.swift in Sources */,
 				F0DE9D8C7390869308E2DB16 /* PhoneConnector+RestAlerts.swift in Sources */,
 				3897E08613EFB2354FC6ED77 /* PhoneConnector+HeartRate.swift in Sources */,
 				F947BE4719B29D55082D0277 /* PhoneConnector+Messaging.swift in Sources */,

@@ -20,13 +20,13 @@ struct WorkoutDoneScreen: View {
             let faceHeight = geo.size.height
             HStack(spacing: 0) {
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text("All done")
+                    Text(WatchCopy.allDone)
                         .font(textFontName(size: faceHeight * 0.06, weight: .bold))
                         .foregroundColor(WatchPalette.readyInk)
                     Text(summary.durationText)
                         .font(monoFontName(size: faceHeight * 0.13))
                         .foregroundColor(WatchPalette.text)
-                    Text("\(summary.completedWorkingSets) sets")
+                    Text(WatchCopy.doneSets.replacingOccurrences(of: "{n}", with: "\(summary.completedWorkingSets)"))
                         .font(monoFontName(size: faceHeight * 0.068))
                         .foregroundColor(WatchPalette.muted)
                     Text(volumeText(summary))

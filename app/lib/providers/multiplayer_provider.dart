@@ -46,6 +46,17 @@ class MultiplayerProvider extends ChangeNotifier {
   bool get isInSession => sessionId != null;
   String? get myInviteToken => _myInviteToken;
 
+  /// The last try for the invite token failed: it's asked for again later,
+  /// or now ([retryInviteToken]).
+  bool get inviteTokenFailed => _inviteTokenFailed;
+  bool _inviteTokenFailed = false;
+
+  Future<void> retryInviteToken() async {
+    _inviteTokenFailed = false;
+    notifyListeners();
+    await _ensureInviteToken();
+  }
+
   List<TrainingPartner> _trainingPartners = [];
   List<TrainingPartner> get trainingPartners => _trainingPartners;
 
@@ -335,6 +346,7 @@ class MultiplayerProvider extends ChangeNotifier {
       final token = await _service.getMyInviteToken();
       _myInviteToken = token;
       _inviteTokenFailures = 0;
+      _inviteTokenFailed = false;
       if (!_disposed) notifyListeners();
       return token;
     } catch (e) {
@@ -347,6 +359,8 @@ class MultiplayerProvider extends ChangeNotifier {
             : 'getMyInviteToken failed',
         {'error': e.toString()},
       );
+      _inviteTokenFailed = true;
+      if (!_disposed) notifyListeners();
       if (retry) _scheduleInviteTokenRetry();
       return null;
     }
@@ -412,6 +426,7 @@ class MultiplayerProvider extends ChangeNotifier {
     _syncEnabled = false;
     _clearSession();
     _myInviteToken = null;
+    _inviteTokenFailed = false;
     // The next account on this phone sees nothing of this one's.
     _trainingPartners = [];
     _incomingRequests = [];

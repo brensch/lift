@@ -12,10 +12,6 @@ import 'common/flat.dart';
 import 'lift_guide.dart';
 import '../theme/app_icons.dart';
 
-/// Per-body-part accent colour, used for both the filter chips and the row tags.
-Color bodyPartColor(BuildContext context, BodyPart part) =>
-    context.tokens.bodyParts[part.index];
-
 /// Opens the full-height exercise picker as a staged selection: the user
 /// picks freely, nothing applies until SAVE (the big button at the
 /// bottom), and dismissing it (swipe, tap outside, back) with changes asks

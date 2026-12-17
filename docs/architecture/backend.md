@@ -82,6 +82,7 @@ graph TD
 | `mcp/tools.rs` | The assistant's tools, through the core's `View` and `Call` |
 | `db/accounts.rs` | Accounts through the ledger: holding pushes, writes no phone holds, reads folded on request |
 | `db/ledger/` | The ledger: events held until written, batch files, snapshots, compaction |
+| `db/archive.rs` | Old telemetry moved from SQLite to Parquet files, kept for good ([analytics.md](analytics.md#the-archive)) |
 | `db/changes.rs` | Changes told to the streams they concern, by user or session |
 | `db/session.rs` | `session_members`, invite tokens, join requests (in memory) |
 | `db/assistants.rs` | `assistant_clients`, `assistant_codes`, `assistant_grants`, `assistant_tokens` |
@@ -432,6 +433,9 @@ and message before unwinding.
   gated on its feature, the per-client cap on ceremonies, and auth-attempt
   tracking.
 - `src/server/analytics.rs` — page views and the admin stats.
+- `src/db/archive/tests.rs` — old telemetry moves to files with nothing lost
+  or doubled, also when cut short; the stats page reads the same after; a
+  deleted account leaves the files.
 - `src/db/auth.rs` — logins are stored hashed; a sign-up is the account and
   its passkey or nothing; every table with a `user_id` cascades from
   `users`, and deleting an account leaves nothing of it.

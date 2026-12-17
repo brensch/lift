@@ -111,12 +111,6 @@ android {
             }
         }
     }
-
-    sourceSets {
-        getByName("main") {
-            java.srcDir("../shared-proto/src/main/java")
-        }
-    }
 }
 
 dependencies {
@@ -134,7 +128,7 @@ dependencies {
     implementation("androidx.health.connect:connect-client:1.2.0-alpha06")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
-    implementation("com.google.protobuf:protobuf-javalite:4.30.2")
+    implementation(project(":shared-proto"))
     // Notifications the server sends, through Google's push service: the
     // messaging library alone, set up in code (push/Push.kt). No
     // google-services plugin, no Analytics.

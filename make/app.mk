@@ -1,8 +1,8 @@
 # Flutter app: phone targets, linux desktop, icons, deps.
 # Split from the top-level Makefile; variables live there.
 
-.PHONY: dev test-app run-web-dev run-frontend run-app run-android run-android-prod run-android-clean \
-	hot-reload hot-reload-on-save hot-restart run-linux stop-app install-deps check-android-java \
+.PHONY: dev run-web-dev run-frontend run-app run-android run-android-prod run-android-clean \
+	hot-reload hot-reload-on-save hot-restart run-linux stop-app \
 	icons copy sounds brand deploy-android deploy-android-dev
 
 # The fast loop. The backend under cargo watch (rebuilds and restarts when
@@ -44,13 +44,6 @@ dev:
 STOP_DEV_BACKEND = pkill -f "[c]argo-watch watch $(firstword $(BACKEND_WATCH))"; $(STOP_LOCAL_BACKENDS); \
 	pkill -f "[w]eb/node_modules/.bin/vite" || true
 
-# The Dart tests, against the real core: the host build of app/native first.
-# The `dst` ones need a zone with daylight saving, so run on their own in one.
-test-app:
-	cargo build -p schlift_native
-	cd app && $(FLUTTER) test --exclude-tags dst
-	cd app && TZ=America/Los_Angeles $(FLUTTER) test --tags dst
-
 # Backend + web dashboard dev server. `run-frontend` is the web half.
 run-web-dev:
 	@echo "Starting backend and frontend... Press Ctrl+C to stop."
@@ -58,8 +51,8 @@ run-web-dev:
 
 # --strictPort: the MCP's address is this port (DEV_WEB_ORIGIN), so vite must
 # fail rather than move to the next free one.
-run-frontend:
-	cd web && npm run dev -- --strictPort --port 5173
+run-frontend: web-deps
+	cd web && $(BUN) run dev --strictPort --port 5173
 
 run-app:
 	@$(MAKE) stop-app || true
@@ -178,60 +171,6 @@ stop-app:
 TMP_RUN_DIR = .tmp/run-app
 LINUX_SOFTWARE_RENDER ?= 1
 
-install-deps:
-	@echo "=== Installing Linux build dependencies ==="
-	sudo apt-get update
-	sudo apt-get install -y cmake ninja-build clang lld libgtk-3-dev pkg-config protobuf-compiler curl git unzip openjdk-21-jdk
-	@echo "=== Installing Flutter SDK ==="
-	@if [ ! -d "$(HOME)/flutter-sdk" ]; then \
-		git clone --depth 1 --branch $(FLUTTER_VERSION) https://github.com/flutter/flutter.git $(HOME)/flutter-sdk; \
-	else \
-		echo "Flutter SDK already installed at $(HOME)/flutter-sdk"; \
-	fi
-	@echo "=== Flutter doctor ==="
-	$(FLUTTER) doctor
-	@echo "=== Installing Dart protoc plugin ==="
-	$(DART) pub global activate protoc_plugin
-	@echo "=== Installing Flutter app dependencies ==="
-	cd app && $(FLUTTER) pub get
-	@echo "=== Installing web dependencies ==="
-	cd web && npm install
-	@echo "=== Checking Android Java toolchain ==="
-	$(MAKE) check-android-java
-	@echo "=== Done ==="
-	@echo ""
-	@echo "Optional: add Flutter to your PATH permanently:"
-	@echo '  echo '\''export PATH="$(HOME)/flutter-sdk/bin:$$PATH"'\'' >> ~/.bashrc'
-
-check-android-java:
-	@bash -ec '\
-		if ! command -v java >/dev/null 2>&1; then \
-			echo "java not found"; \
-			exit 1; \
-		fi; \
-		if ! command -v javac >/dev/null 2>&1; then \
-			echo "javac not found (install a full JDK, not just a JRE)"; \
-			exit 1; \
-		fi; \
-		JAVA_REAL=$$(readlink -f "$$(command -v java)"); \
-		JAVAC_REAL=$$(readlink -f "$$(command -v javac)"); \
-		JAVA_HOME_REAL="$$(dirname "$$(dirname "$$JAVA_REAL")")"; \
-		JAVAC_HOME_REAL="$$(dirname "$$(dirname "$$JAVAC_REAL")")"; \
-		echo "java  -> $$JAVA_REAL"; \
-		echo "javac -> $$JAVAC_REAL"; \
-		echo "JAVA_HOME (from javac) -> $$JAVAC_HOME_REAL"; \
-		if [ "$$JAVA_HOME_REAL" != "$$JAVAC_HOME_REAL" ]; then \
-			echo "Warning: java and javac come from different installs."; \
-			echo "Android make targets will use JAVA_HOME=$$JAVAC_HOME_REAL"; \
-		fi; \
-		"$$JAVAC_HOME_REAL/bin/javac" -version; \
-		VERSION=$$("$$JAVAC_HOME_REAL/bin/javac" -version 2>&1 | sed -E "s/^javac ([0-9]+).*/\1/"); \
-		if [ "$$VERSION" -lt 21 ] 2>/dev/null; then \
-			echo "The Android build needs JDK 21 or newer (its Java and Kotlin target 21); this is $$VERSION. Install openjdk-21-jdk."; \
-			exit 1; \
-		fi; \
-	'
-
 # icons: put the rendered icon master (marketing/icon.png, see `make brand`)
 # on every platform. ICON_SOURCE=<1024 png> uses another master.
 icons:
@@ -239,8 +178,9 @@ icons:
 	python3 scripts/replace_app_icons.py $(if $(ICON_SOURCE),--source $(ICON_SOURCE))
 	@echo "Done."
 
-# copy: regenerate app/lib/gen/copy.dart from app/copy.yaml (all in-app copy
-# that has been moved to the YAML so far). CI checks it is up to date.
+# copy: regenerate the apps' words from app/copy.yaml: copy.dart for the
+# phone, WearCopy.kt and WatchCopy.swift for the watches. CI checks they
+# are up to date.
 copy:
 	python3 scripts/gen_copy.py
 

@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
@@ -23,8 +23,43 @@ function listingHtml() {
   };
 }
 
+// The fonts the top of the landing page is set in, asked for with the page
+// rather than once the stylesheet and the script have run.
+const FIRST_FONTS = ["SpaceMono-Bold-wordmark", "DMSans-Regular", "DMSans-SemiBold", "DMSans-Bold"];
+
+function preloadFonts(): Plugin {
+  return {
+    name: "preload-fonts",
+    transformIndexHtml: {
+      order: "post",
+      handler(_html, { bundle }) {
+        const files = Object.keys(bundle ?? {});
+        return FIRST_FONTS.flatMap((font) => {
+          // <font>-<hash>.woff2; the hash is 8 long, so never <font>-ext-….
+          const file = files.find((f) => new RegExp(`/${font}-[\\w-]{8}\\.woff2$`).test(f));
+          if (!file) return [];
+          return {
+            tag: "link",
+            attrs: {
+              rel: "preload",
+              as: "font",
+              type: "font/woff2",
+              href: `/${file}`,
+              crossorigin: "",
+            },
+            injectTo: "head" as const,
+          };
+        });
+      },
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), listingHtml()],
+  plugins: [react(), tailwindcss(), listingHtml(), preloadFonts()],
+  // Every asset its own file: the site's CSP (deploy/Caddyfile) allows no
+  // font inside the stylesheet, and a picture there is fetched by everyone.
+  build: { assetsInlineLimit: 0 },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

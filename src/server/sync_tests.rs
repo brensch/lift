@@ -1407,6 +1407,124 @@ mod stream {
             assert_eq!(state.last_id, events.last().unwrap().id);
         }
 
+        /// A device opening current (it holds the head), by these rules.
+        async fn open_current(
+            db: &ServerDb,
+            channel: Channel,
+            token: &str,
+            pending: &[Event],
+        ) -> Link {
+            let (head, last_id) = db.last_written("u1").await.unwrap();
+            let open = SyncOpen {
+                after_seq: head,
+                fold: schlift_core::FOLD.to_string(),
+                pending_ids: pending.iter().map(|e| e.id.clone()).collect(),
+                last_id,
+            };
+            let mut link = Link::open_with(channel, token, open).await;
+            assert_eq!(link.head().await, head);
+            link
+        }
+
+        /// The server told to take `events` again by a device that is
+        /// current: none is placed twice, and the device hears which it may
+        /// let go.
+        async fn resent_once(db: &ServerDb, link: &mut Link, events: &[Event], all: &[Event]) {
+            link.push(events.to_vec()).await;
+            let state = link
+                .next(|kind| match kind {
+                    sync_response::Kind::Account(a) => Some(a),
+                    _ => None,
+                })
+                .await;
+            let mut told = state.placed_ids.clone();
+            let mut sent: Vec<String> = events.iter().map(|e| e.id.clone()).collect();
+            told.sort();
+            sent.sort();
+            assert_eq!(told, sent, "every one is known");
+            db.flush().await.unwrap();
+            let stored = db.events_after("u1", 0, i64::MAX).await.unwrap();
+            assert_eq!(
+                stored.iter().map(|e| &e.id).collect::<Vec<_>>(),
+                all.iter().map(|e| &e.id).collect::<Vec<_>>(),
+                "each event once"
+            );
+        }
+
+        /// An old export imported on a phone that is current: its events,
+        /// long written, go up again on an open stream, and after one.
+        #[tokio::test]
+        async fn an_old_export_sent_up_by_a_current_device_is_placed_once() {
+            let db = db().await;
+            let token = db.create_auth_session("u1").await.unwrap();
+            let (_, events) = history(30);
+            db.push_events("u1", events.clone()).await.unwrap();
+            let channel = serve(db.clone()).await;
+            let export = &events[..20];
+            let mut link = open_current(&db, channel.clone(), &token, export).await;
+            resent_once(&db, &mut link, export, &events).await;
+            // Again on the same stream: not its first push.
+            resent_once(&db, &mut link, export, &events).await;
+        }
+
+        /// An export from further back than the ids kept with the snapshot,
+        /// sent up in pieces smaller than them.
+        #[tokio::test]
+        async fn an_export_from_long_ago_is_placed_once() {
+            let db = db().await;
+            let token = db.create_auth_session("u1").await.unwrap();
+            let (_, events) = history(1_100);
+            db.push_events("u1", events.clone()).await.unwrap();
+            let channel = serve(db.clone()).await;
+            let mut link = open_current(&db, channel.clone(), &token, &[]).await;
+            resent_once(&db, &mut link, &events[..20], &events).await;
+            // A phone that imported opens from nothing, naming what waits.
+            let open = SyncOpen {
+                after_seq: 0,
+                fold: schlift_core::FOLD.to_string(),
+                pending_ids: events[..20].iter().map(|e| e.id.clone()).collect(),
+                last_id: events.last().unwrap().id.clone(),
+            };
+            let mut link = Link::open_with(channel, &token, open).await;
+            let state = link
+                .next(|kind| match kind {
+                    sync_response::Kind::Account(a) => Some(a),
+                    _ => None,
+                })
+                .await;
+            assert_eq!(state.placed_ids.len(), 20);
+        }
+
+        /// A phone whose link drops as its events are written: the new
+        /// stream opens before the write, and its push lands after.
+        #[tokio::test]
+        async fn events_written_between_an_open_and_its_push_are_placed_once() {
+            let db = db().await;
+            let token = db.create_auth_session("u1").await.unwrap();
+            let (_, mut events) = history(3);
+            db.push_events("u1", events[..4].to_vec()).await.unwrap();
+            let now = now_ms();
+            for event in &mut events {
+                event.at_ms = now;
+            }
+            let channel = serve(db.clone()).await;
+            let waiting = &events[4..];
+            let link = open_current(&db, channel, &token, waiting).await;
+            db.buffer_events("u1", waiting.to_vec(), false)
+                .await
+                .unwrap();
+            db.flush().await.unwrap();
+            link.push(waiting.to_vec()).await;
+            tokio::time::sleep(Duration::from_millis(300)).await;
+            db.flush().await.unwrap();
+            let stored = db.events_after("u1", 0, i64::MAX).await.unwrap();
+            assert_eq!(
+                stored.iter().map(|e| &e.id).collect::<Vec<_>>(),
+                events.iter().map(|e| &e.id).collect::<Vec<_>>(),
+                "each event once"
+            );
+        }
+
         /// A new phone signing in to an account it doesn't hold gets the
         /// account whole, then the head as events, nothing in them: what
         /// tells it it has caught up and may send what it records.

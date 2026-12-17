@@ -308,7 +308,8 @@ CREATE TABLE account_snapshots (
     state BLOB NOT NULL
 );
 
--- Deleted accounts whose rows the files still hold, and the files to scrub.
+-- Deleted accounts whose rows the files still hold, and the files to scrub
+-- (kind 'telemetry': every telemetry archive, file '').
 CREATE TABLE purged_accounts (
     user_id TEXT PRIMARY KEY
 ) WITHOUT ROWID;

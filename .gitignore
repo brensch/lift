@@ -46,5 +46,5 @@ store/screenshots/out/
 web/src/generated/
 web/public/generated/
 
-# Pinned formatters and linters (scripts/install_lint_tools.sh)
+# Pinned tools (scripts/install_tools.sh)
 .tools/

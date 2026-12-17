@@ -6299,6 +6299,7 @@ class GetHomeResponse extends $pb.GeneratedMessage {
     $core.Iterable<$fixnum.Int64>? recentStartedAtMs,
     $core.Iterable<UpcomingWorkout>? upcoming,
     PhaseStatus? phase,
+    $core.bool? setupDone,
   }) {
     final result = create();
     if (templates != null) result.templates.addAll(templates);
@@ -6320,6 +6321,7 @@ class GetHomeResponse extends $pb.GeneratedMessage {
       result.recentStartedAtMs.addAll(recentStartedAtMs);
     if (upcoming != null) result.upcoming.addAll(upcoming);
     if (phase != null) result.phase = phase;
+    if (setupDone != null) result.setupDone = setupDone;
     return result;
   }
 
@@ -6363,6 +6365,7 @@ class GetHomeResponse extends $pb.GeneratedMessage {
         subBuilder: UpcomingWorkout.create)
     ..aOM<PhaseStatus>(21, _omitFieldNames ? '' : 'phase',
         subBuilder: PhaseStatus.create)
+    ..aOB(22, _omitFieldNames ? '' : 'setupDone')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -6509,6 +6512,18 @@ class GetHomeResponse extends $pb.GeneratedMessage {
   void clearPhase() => $_clearField(21);
   @$pb.TagNumber(21)
   PhaseStatus ensurePhase() => $_ensure(15);
+
+  /// Setup was finished, on any phone, or something was trained (or
+  /// imported): never send them through setup again. `onboarded` alone can
+  /// mean an assistant saved workouts while they were still in it.
+  @$pb.TagNumber(22)
+  $core.bool get setupDone => $_getBF(16);
+  @$pb.TagNumber(22)
+  set setupDone($core.bool value) => $_setBool(16, value);
+  @$pb.TagNumber(22)
+  $core.bool hasSetupDone() => $_has(16);
+  @$pb.TagNumber(22)
+  void clearSetupDone() => $_clearField(22);
 }
 
 /// The phase running and where in it.

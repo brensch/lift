@@ -74,7 +74,7 @@ graph LR
   stream. Its `session` and `joinRequests` are what the stream brought down.
 
 The bindings are generated: after changing `app/native/src/api/`, run
-`flutter_rust_bridge_codegen generate` in `app/` (it writes
+`make bridge` (it writes
 `app/lib/gen/native/` and `app/native/src/frb_generated.rs`). cargokit
 (`app/rust_builder`) builds `app/native` into the app for each platform.
 
@@ -146,6 +146,13 @@ graph LR
     ch -->|"gRPC"| server["Backend"]
 ```
 
+Every unary call has a deadline (`DeadlineInterceptor`, 15 s unless the
+call names its own), so a server that doesn't answer ends in words and a
+way to try again, never a spinner with no end. Signing in doesn't wait for
+the profile. An account with nothing on this phone yet needs the server's
+first answer: with none for 10 s, `AccountSync.outOfReach` puts the startup
+error and its Retry on Home's page, and it is still dialled behind it.
+
 Short reads (`retryReadAfterReconnect`) reset the channel and retry **once**
 on a deadline or unavailable error; other errors propagate untouched
 (`app/test/grpc_recovery_test.dart`). The Sync stream does its own
@@ -209,14 +216,21 @@ reads the current path to decide how back behaves; only signing in or out
 replaces the stack (`context.go`). The workout's status box is the shell's
 bottom bar, so it stays under every pushed page.
 
-`OnboardingScreen` is five steps (marker, unit, the chick-to-gorilla
-strength slider, optional bodyweight for calories, templates) ending in
+`OnboardingScreen` is six steps (marker, unit, the chick-to-gorilla
+strength slider, optional bodyweight for calories, a bot to write the
+program, templates) ending in
 `CompleteOnboarding`. The app sends the slider's strength and the chosen
 library ids; the core records the starting weights it picks on the event,
 with copies of the chosen library workouts, which join the program when it
 has none yet. A lift never done calibrates from its starting weight. An
 account counts as onboarded once it has onboarded, or has any templates
-or workouts (`GetHomeResponse.onboarded`).
+or workouts (`GetHomeResponse.onboarded`). Until setup ends its page and
+answers are a draft in device storage (`services/onboarding_draft.dart`),
+kept at each page and as the app is covered or left: closed part way, the
+app opens on the same page, also when a bot's workouts arrived meanwhile.
+Once setup was finished on any phone, or anything trained or imported
+(`GetHomeResponse.setup_done`), a draft is dropped, and a setup page still
+open closes.
 
 ### Pages open whole
 
@@ -461,6 +475,11 @@ file fails CI (`gen_copy.py --check` in the tests workflow). What belongs in
 it is anything that could have a voice, down to a button's one word; facts
 (months, body parts, units) stay in the code. `scripts/check_app_text.py`
 catches the clear cases.
+
+The watch apps' own words are its `watch` section, which `make copy` writes
+into both instead of the phone's: `WearCopy` (`WearCopy.kt`) and `WatchCopy`
+(`WatchCopy.swift`). Most of what a watch shows comes from the phone already
+worded.
 
 No error reaches the screen in the server's, the core's or the platform's
 words: each goes through `sayError` (`logic/say_error.dart`), which answers

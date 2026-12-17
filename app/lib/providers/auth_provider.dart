@@ -156,7 +156,7 @@ class AuthProvider extends ChangeNotifier {
       await _saveSession(response);
     } catch (e) {
       if (e is! PasskeyAuthCancelledException) {
-        _error = formatAuthError(e);
+        _error = _say(e);
       }
     } finally {
       _isLoading = false;
@@ -174,7 +174,7 @@ class AuthProvider extends ChangeNotifier {
       final response = await _authService.testLogin(username);
       await _saveSession(response);
     } catch (e) {
-      _error = formatAuthError(e);
+      _error = _say(e);
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -194,12 +194,19 @@ class AuthProvider extends ChangeNotifier {
       // Cancellation is user-initiated (or the OS dismissed the sheet) — clear
       // silently so the button just becomes tappable again without an error.
       if (e is! PasskeyAuthCancelledException) {
-        _error = formatAuthError(e);
+        _error = _say(e);
       }
     } finally {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  /// What to say of a failed sign-in or sign-up. One that got no answer may
+  /// be a connection that died without a word: the next try gets a new one.
+  String _say(Object error) {
+    if (isTransientReadConnectionError(error)) _grpcClient.resetChannel();
+    return formatAuthError(error);
   }
 
   /// Re-prove the passkey to mint a fresh session, as a step-up right before a
@@ -272,19 +279,23 @@ class AuthProvider extends ChangeNotifier {
     await prefs.setString(_sessionTokenKey, response.sessionToken);
     await prefs.setString(_userIdKey, response.userId);
     await prefs.setString(_usernameKey, response.username);
-    await refreshProfile(notify: false);
+    // Signed in: the profile (emoji, colour) announces itself when it
+    // lands, rather than holding the sign-in button on another round trip.
+    _initialProfileLoad = refreshProfile();
   }
 
   bool _profileRefreshRetryScheduled = false;
   int _profileRefreshFailures = 0;
 
-  Future<void> refreshProfile({bool notify = true}) async {
+  Future<void> refreshProfile() async {
     final userId = _userId;
     if (userId == null || userId.isEmpty || _sessionToken == null) {
       return;
     }
     try {
       final answer = await UserServiceWrapper(_grpcClient).getMe();
+      // Signed out, or someone else signed in, while it was asked.
+      if (_userId != userId) return;
       if (!answer.hasUser()) return;
       final user = answer.user;
       _needsNewPasskey = answer.needsNewPasskey;
@@ -295,9 +306,7 @@ class AuthProvider extends ChangeNotifier {
       // The server keeps the account's birth in seconds.
       _createdAtMs = user.createdAt.toInt() * 1000;
       _profileRefreshFailures = 0;
-      if (notify) {
-        notifyListeners();
-      }
+      notifyListeners();
     } catch (e) {
       AppLogger.instance.warn('Auth', 'refreshProfile failed, will retry', {
         'error': e.toString(),

@@ -255,6 +255,14 @@ impl ServerDb {
         .bind(user_id)
         .execute(&mut *tx)
         .await?;
+        // And every telemetry archive, which has no index of who is in it
+        // (`archive::Archive::scrub`).
+        sqlx::query(
+            "INSERT OR IGNORE INTO purge_files (file, kind, user_id) VALUES ('', 'telemetry', ?)",
+        )
+        .bind(user_id)
+        .execute(&mut *tx)
+        .await?;
         sqlx::query("DELETE FROM users WHERE id = ?")
             .bind(user_id)
             .execute(&mut *tx)
@@ -757,7 +765,7 @@ mod tests {
             .await
             .unwrap();
             // `purged_accounts` and `purge_files` hold the id of a DELETED
-            // account so the ledger can keep scrubbing its rows; their user_id
+            // account so its rows can still be scrubbed from the files; their user_id
             // must outlive the user, so they deliberately have no cascade.
             if has && table != "purged_accounts" && table != "purge_files" {
                 out.push(table);

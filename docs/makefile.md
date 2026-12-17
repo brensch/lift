@@ -5,8 +5,8 @@ Every `make` target, what it does, and which ones to reach for. The top-level
 
 **Build on this machine.** Anything destined for a phone or an emulator is built
 locally and installed with `adb` — a local release build takes about 80 seconds.
-CI is for what only CI can do: PR checks, the production backend deploy on merge
-to `main`, the dev backend deploy, and store uploads
+CI is for what only CI can do: PR checks, building the backend for the servers,
+and store uploads
 ([`releasing.md`](releasing.md)). Do not push a tag and wait for a workflow just
 to get an APK.
 
@@ -15,19 +15,27 @@ Variables worth knowing (all overridable, `make VAR=value target`):
 | Variable | Default | |
 |---|---|---|
 | `FLUTTER`, `DART` | `~/flutter-sdk/bin/…` | Not on `PATH` |
+| `BUN` | `.tools/bin/bun` | The pinned Bun that `web/` runs on; `make web-deps` installs it and the packages |
 | `ANDROID_SDK` | `~/android-sdk` | |
 | `ADB` | `$(ANDROID_SDK)/platform-tools/adb` | Not on `PATH`. A phone on wireless debugging shows up as `192.168.x.x:port` |
 | `PHONE_SERIAL`, `WEAR_SERIAL` | auto-detected | Pick the phone or watch when several are attached. Otherwise the first non-watch / watch device on adb |
 | `ANDROID_SERIAL` | `emulator-5554` | The emulator the android-emulator-*/agent targets drive |
 | `DEV_SERVER_HOST` | `dev.schlift.com` | Backend the dev app is compiled against |
 
-Release builds of the app default to `schlift.com:443`; debug builds default to
+Release builds of the app default to `schlift.com:8443`; debug builds default to
 `localhost:50051`. Override either with `--dart-define=SERVER_HOST=… SERVER_PORT=…`.
 
-## The servers
+## Setting up, testing, landing
 
-`make servers-check` shows how the servers differ from `deploy/servers`;
-`make servers` makes them match. See [`deploy/README.md`](../deploy/README.md).
+| Target | |
+|---|---|
+| `make setup` | A new Ubuntu machine or a new worktree: system packages, the Flutter SDK at CI's version, every dependency, the lint tools. Says what it can't install (Rust, the Android SDK). |
+| `make test` | Every test: `test-rust`, `test-app` (builds the core the Dart tests load; a bare `flutter test` fails without it) and `test-web`. |
+| `make fmt`, `make lint-check` | Format everything; then exactly what CI enforces. `LANGS="dart web"` limits either. [`linting.md`](linting.md) |
+| `make land PR=<n>` | Merge the green pull request checked out here and sign it, which lets it deploy. `make sign-deploy` signs what was merged another way. |
+| `make servers-check`, `make servers` | How the servers differ from `deploy/servers`; make them match. |
+
+Landing and the servers: [`deploy/README.md`](../deploy/README.md).
 
 ## The fast loop
 
@@ -77,7 +85,7 @@ including the Rust core the app links (`core/`, `app/native`) — pubspec and
 | `make deploy-android-dev` | **The one to use on a real phone.** Release build of the side-by-side dev app (`com.brensch.schlift.dev`, "Schlift Dev") pointed at `dev.schlift.com`, installed over whatever dev build is there. Same package and release key as the CI dev build, so it upgrades in place and keeps the login. Picks a build number one above the installed one, so adb never refuses it as a downgrade. Never uninstalls anything. |
 | *(both release targets)* | Build only the connected device's ABI (`--target-platform`), not all three. |
 | `make run-android` | `flutter run` (debug, attached, hot reload) on the phone, with `adb reverse tcp:50051` so it talks to the **local** backend (`make run-backend`). The phone half of `make dev`. `FLUTTER_RUN_ARGS` adds flags. |
-| `make run-android-prod` | Same, but compiled against `schlift.com:443`. |
+| `make run-android-prod` | Same, but compiled against `schlift.com:8443`. |
 | `make run-android-clean` | `gradlew clean` + `flutter clean` first. |
 | `make deploy-android` | Release APK of the **production package** `com.brensch.schlift`, for emulators and phones without the Play install. Play re-signs its installs, so on a phone with the real app the install fails with a signature mismatch; the target stops there and never uninstalls. |
 | `make run-linux`, `make run-app`, `make stop-app` | Desktop build / run / stop. |
@@ -86,10 +94,8 @@ including the Rust core the app links (`core/`, `app/native`) — pubspec and
 keystore it names. Both are gitignored, so **a fresh git worktree does not have
 them** — copy them from the main checkout, and delete them again afterwards.
 
-The dev app only shows new backend behaviour if the dev backend has it. Deploy a
-branch there with `gh workflow run dev-backend-deploy.yml --ref <branch>` (see
-[`dev-channel.md`](dev-channel.md)); the backend is the one half of the dev
-channel that does come from CI, because it runs on the server.
+The dev app only shows new backend behaviour if the dev backend has it:
+[`dev-channel.md`](dev-channel.md#routine) says how to deploy a branch there.
 
 ## Backend
 
@@ -123,43 +129,22 @@ The binary is also the admin CLI: `schlift admin add|remove|list <username>`
 
 | Target | |
 |---|---|
-| `make proto-dart` / `proto-android` / `proto-web` / `proto-swift` / `proto-all` | Regenerate protobuf code. `proto-android` and `proto-swift` generate only `wearable.proto` and its imports, all the watches use. `proto-swift` needs `protoc-gen-swift`; CI does it on macOS. |
-| `make copy` | `app/copy.yaml` → `app/lib/gen/copy.dart` |
-| *(no target)* Rust ↔ Dart bridge | After changing `app/native/src/api/`: `flutter_rust_bridge_codegen generate` in `app/`. Writes `app/lib/gen/native/` and `app/native/src/frb_generated.rs` (config: `app/flutter_rust_bridge.yaml`). |
-| `make sounds`, `make icons`, `make brand` | Sound manifest, launcher icons, brand renders |
+| `make proto-dart`, `make proto-web` | `proto/` → `app/lib/gen`, `web/src/gen`. Rust and Android generate theirs on every build; `proto-swift` runs on macOS, in CI before an iOS build. |
+| `make bridge` | `app/native/src/api/` → the Rust ↔ Dart bridge: `app/lib/gen/native`, `app/native/src/frb_generated.rs` |
+| `make copy`, `make sounds` | `app/copy.yaml` → `copy.dart`, and its `watch` section → `WearCopy.kt` (Wear OS) and `WatchCopy.swift` (Apple Watch); `app/assets/sounds` → Android and iOS |
+| `make icons`, `make brand` | Launcher icons, brand renders |
 
-Generated code is committed, except Swift, which CI generates before each
-iOS build. Generated code is the only code exempt from formatting and
-linting.
-
-## Formatting and linting
-
-| Target | |
-|---|---|
-| `make fmt` | Format every language in place. |
-| `make lint-check` | **Run before pushing.** Format check + lint for every language — exactly what CI enforces. |
-| `make fmt-check`, `make lint` | The two halves of `lint-check`. |
-| `make lint-tools` | Install the pinned ruff, shellcheck, shfmt, ktlint, swiftformat and swiftlint into `.tools/bin`. The targets above run it for you. |
-
-All of them take `LANGS="dart rust web python shell kotlin swift proto"` to
-limit the run. Full reference, tool versions and the no-suppressions rule:
-[`linting.md`](linting.md).
+All but the last row are committed and checked in CI
+(`scripts/check_generated.sh`): one left stale fails the pull request.
 
 ## Emulator
 
-`android-sdk-check`, `android-phone-avd-create`, `android-phone-play-avd-create`,
-`android-phone-play-emulator-start`, `android-emulator-start`,
+`android-sdk-check`, `android-phone-avd-create`,
+`android-emulator-start`,
 `android-emulator-stop`, `android-emulator-wait`, `android-emulator-unlock`,
 `android-emulator-reverse`, `android-screenshot`, `android-tap`, `android-text`,
 `android-run-emulator`, `android-agent-start`, `android-agent-stop`. Walkthrough
 in [`android_dev.md`](android_dev.md).
-
-## Tests
-
-| Target | |
-|---|---|
-| `make test-app` | The Dart tests against the real core: `cargo build -p schlift_native` (the host build they load from `target/debug/`), then `flutter test` (the `dst`-tagged tests separately, under `TZ=America/Los_Angeles`, since they need a zone with daylight saving). A bare `flutter test` fails to load the library without that build. |
-| `cargo test --workspace --all-targets` | The core, the server and `app/native`. No target. |
 
 ## End-to-end tests and store assets
 
@@ -178,7 +163,7 @@ uploading to the stores is tag-driven CI — [`releasing.md`](releasing.md).
 
 `run-wear`, `run-wear-logs`, `run-wear-debug`, `build-wear-release`,
 `deploy-wear` (never uninstalls, like `deploy-android`), `android-wear-avd-create`, `android-wear-emulator-start`,
-`android-wear-run-emulator`, `android-wear-pairing-notes`; the Wear rig
+`android-wear-run-emulator`; the Wear rig
 (a phone and a watch emulator with the debug apps talking, heart rate and
 Health Connect checks: `wear-rig-start`, `wear-rig-login`,
 `wear-rig-workout`, `wear-rig-hr`, `wear-rig-health-check` (`KILL=1` for
@@ -187,7 +172,3 @@ the killed-mid-save check), `wear-rig-kill-check`, `wear-rig-screenshot`,
 [`android_dev.md`](android_dev.md)); and on macOS
 `watch-setup`, `watch-build`, `watch-build-release`,
 `watch-sim`, `watch-sim-list`.
-
-## Setup
-
-`install-deps`, `check-android-java`.

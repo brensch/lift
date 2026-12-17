@@ -49,11 +49,6 @@ class BodyProvider extends ChangeNotifier {
       ? _readings.last.weightKg.toDouble()
       : _auth.bodyWeightKg;
 
-  /// When [kg] was measured or set, unix ms (0: not known).
-  int get measuredAtMs => _readings.isNotEmpty
-      ? _readings.last.measuredAtMs.toInt()
-      : _auth.bodyWeightSetAtMs;
-
   /// Read the account's readings again.
   Future<void> load() async {
     try {
