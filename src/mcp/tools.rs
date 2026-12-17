@@ -17,10 +17,10 @@ use schlift_core::history::done_set_ids;
 use schlift_core::pb::{
     workout_mutation, AddExercisesRequest, AdjustExerciseWeightRequest, AnswerEffortRequest,
     AnswerRungRequest, AppendWorkoutMutationsRequest, ApplyLibraryPlanRequest, ChangeState,
-    CompleteSetRequest, DeleteCompletedSetRequest, EditCompletedSetRequest, EndWorkoutRequest,
-    ExerciseDecision, GetProgramVersionRequest, GroupExercisesRequest, PlanReasonKind,
-    PlanSetsRequest, RemoveExerciseRequest, ReorderExercisesRequest, RepsLeft, SetPlan,
-    SimulateProgramRequest, SimulatedEffort, SkipWarmupsRequest, StartSetRequest,
+    ChangeStep, ChangeVerb, CompleteSetRequest, DeleteCompletedSetRequest, EditCompletedSetRequest,
+    EndWorkoutRequest, ExerciseDecision, GetProgramVersionRequest, GroupExercisesRequest,
+    PlanReasonKind, PlanSetsRequest, RemoveExerciseRequest, ReorderExercisesRequest, RepsLeft,
+    SetPlan, SimulateProgramRequest, SimulatedEffort, SkipWarmupsRequest, StartSetRequest,
     UngroupExercisesRequest, ValidateProgramRequest, WorkoutMutation, WriteWorkoutNoteRequest,
 };
 use schlift_core::plan::Planner;
@@ -1889,6 +1889,34 @@ async fn edit_workout(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<V
     make(ctx, user, op).await
 }
 
+/// What a step of a change does, in lines: the core's, then what its
+/// programme changes.
+fn does(step: &ChangeStep) -> Vec<String> {
+    let mut lines = step.lines.clone();
+    let Some(diff) = &step.diff else {
+        return lines;
+    };
+    lines.extend(diff.workouts.iter().map(|w| {
+        let verb = match ChangeVerb::try_from(w.verb) {
+            Ok(ChangeVerb::Add) => "Added",
+            Ok(ChangeVerb::Remove) => "Removed",
+            _ => "Changed",
+        };
+        format!("{}: {verb}", w.name)
+    }));
+    lines.extend(
+        diff.lifts
+            .iter()
+            .map(|l| format!("{}: Sets, rest or progression changed", l.name)),
+    );
+    lines.extend(
+        diff.numbers
+            .iter()
+            .map(|n| format!("{}: {} → {}", n.path, n.before, n.after)),
+    );
+    lines
+}
+
 /// The changes sent to an account: for the person, those waiting for them,
 /// from anyone, and what became of their own assistants'; for a friend,
 /// only those the caller sent (`sent_by`), never anyone else's.
@@ -1912,7 +1940,7 @@ fn changes(account: &Account, now: i64, me: bool, sent_by: &str) -> Value {
                 "state": state,
                 // What the core says it does, from the account's own data
                 // and the sender's (a programme's names).
-                "does": c.steps.iter().flat_map(|s| s.lines.iter()).map(|l| theirs(l, other)).collect::<Vec<_>>(),
+                "does": c.steps.iter().flat_map(does).map(|l| theirs(&l, other)).collect::<Vec<_>>(),
                 // Written by whoever sent it.
                 "title": theirs(&c.title, other),
                 "note": theirs(&c.note, other),

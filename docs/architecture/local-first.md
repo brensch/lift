@@ -252,7 +252,7 @@ order of an account's events; the phone records without waiting for it.
   workout ends, with the next batch (every 2 s); a workout abandoned is
   written after 30 min without an event, and a write outside a workout
   once quiet for 90 s. Then its devices hear the events placed: that is
-  the ack. A write no phone holds (an assistant's, a friend's suggestion)
+  the ack. A write no phone holds (a change sent, an assistant's note)
   is written at once.
 - **Down:** placed events, from whichever device, in the server's order;
   the head, answering a heartbeat; the account whole when the phone fell

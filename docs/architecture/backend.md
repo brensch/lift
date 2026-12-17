@@ -274,7 +274,7 @@ The tools (`mcp/tools.rs`):
 | `get_history` | The workout under way (each set with the ids live events name) and finished ones, each lift's planned and done sets (by lift, since, limit) |
 | `get_progress`, `list_exercises`, `list_library`, `list_unsorted_lifts` | Each lift's sessions; the exercises; the workout library and plans; an import's lifts waiting to be sorted |
 | `simulate_program` | A draft over the recorded history and forward (`SimulateProgram`): the rotation's suggestion, a workout, or the lifts named; with no workout, the last one's lifts. `maxes` makes the scripted lifter's ramp settle where a lifter of that max would; `summary` gives each set as done and each workout's minutes (`simulate_detailed`). `sessions: 0` only checks it. A clean draft is kept as a `draft` id |
-| `set_program` | The draft made the program: `SetProgram` with author `mcp:<client name>` and the assistant's note (a `plan` alone: `ApplyLibraryPlan`), placed with `push_events` and streamed to the phones |
+| `set_program` | The draft sent to be the program, with the assistant's note: it waits for the person's yes (below) |
 | `edit_workout`, `start_phase`, `discard_workout`, `set_by_hand`, `record_body_weight`, `sort_lift` | What the phone can do: the workout under way (or a finished one's done sets), a phase or deload now, a finished workout thrown away, a lift's next numbers, body weight, an import's lift sorted |
 | `send_feedback` | One line on the tools |
 
@@ -298,20 +298,36 @@ Every tool but `read_guide` and `send_feedback` takes `user` (required on
 writes): `"me"`, or the id or username of someone who lets the person in
 (`program_editors`, the friend switch), checked on every call by
 `ServerDb::can_act_for` (`mcp/people.rs`). Every answer starts with `user`.
-Reads are the same for anyone. A write for someone else is recorded on
-their account as a `ChangeProposed` (`Call::propose_change`, from
-`person:<caller>`, via the client's name), which only their phone answers
-(`AnswerChange`); `edit_workout` sends only the kinds that shape a workout,
-and `sort_lift` is theirs. The answer is `status: waiting` with the
-change's id (`applied` is only ever a count of edits made). Each send
-(`people::hold`) spends one of the sender's allowance for that owner
-(`Mcp::proposals`, 20 then one every three minutes, in memory) and, while
+Reads are the same for anyone. A write is never made: whoever's account it
+is for, the caller's own included, it is recorded there as a
+`ChangeProposed` (`Call::propose_change`, from `person:<caller>`, via the
+client's name), which only their phone answers (`AnswerChange`, Accept or
+Deny). One path and one list of changes for everyone; a workout's note alone
+is refused for a friend, as it's kept as the person's own words with no
+author. A friend's *Suggest a workout* in the app (`SuggestWorkout`) is the
+same change with no `via`. Until `ASSISTANTS_ASK` is on (see
+[deploy/README.md](../../deploy/README.md#assistants-ask-first)), the
+person's own assistant's writes are made at once and a friend's keep to the
+kinds app 26.51.2 can show; `mcp/at_once.rs` is all of that, and goes with
+the switch.
+
+The answer is `status: waiting` with the change's id (`applied` is only ever
+a count of edits made), and says when accepting would leave the next workouts
+as they are (the phase running sets them). A `set_program` holds its edits,
+made on the programme as it is when accepted; a person's assistant has one
+such change waiting at most, and the next builds on it and takes its place,
+so two in a row never undo each other. A change to a workout applies to what
+it named or not at all (`moment_passed`). Each send
+(`people::hold`) spends one of a friend's allowance for that owner
+(`Mcp::proposals`, 20 then one every three minutes, in memory; the person's
+own has only the limits above) and, while
 deciding and placing, holds the owner's lock (`ServerDb::lock_owner`, one
 per account, held weakly) and checks `can_act_for` again under it, so two
-sends can't both pass the core's caps and one decided as access goes is
-refused or placed before the withdrawal. `get_profile`'s `changes` (and
-`suggestions`, the same for `ProgramSuggested`) lists, for a friend, what
-the caller sent them, and for the person what waits for them; text another
+sends can't both pass the core's cap (20 waiting a sender) and one decided as
+access goes is refused or placed before the withdrawal. `get_profile`'s
+`changes` lists, for a friend, what
+the caller sent them, and for the person what waits for them and what became
+of their own assistants'; text another
 person wrote comes as `{"theirs": …}`: notes, the names they gave and, in
 a friend's programme document, every name, note, description and form cue
 (keys stay plain; an edit's `{"theirs": text}` is read back as the text).
@@ -320,8 +336,9 @@ account deleted) withdraws what that person sent still waiting
 (`Call::withdraw_changes`, under the owner's lock) and sends
 `Change::AccessRemoved` even if that fails, which ends their assistants'
 streams of the account.
-Pushes: `change_sent` to the owner (one a sender in ten minutes),
-`change_used`, quiet, to the sender when the owner accepts.
+Pushes: `change_sent` to the owner, their own assistant's too (one a sender
+in ten minutes or until they answer; never shown while the app is open), and
+`change_used`, quiet, to a friend when the owner accepts.
 
 ### The live stream
 
@@ -331,7 +348,7 @@ bearer token opens MCP's listening stream (a GET without that Accept is
 405, as the transport says for a stream not offered; no token, 401 as for a
 POST); `?user=` follows a friend who lets the person in (403 otherwise),
 checked again with the token and ended at once by `Change::AccessRemoved`,
-and carries none of the changes or suggestions others sent them (nor the
+and carries none of the changes others sent them (nor the
 author and note of a programme set or workout discarded from one). It watches `Topic::User`, as the person's phones' Sync streams do,
 and forwards what multiplayer forwards: `Change::Live` (events as a phone
 pushes them) and `Change::Account` (placed), each event id once (a stream

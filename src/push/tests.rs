@@ -599,10 +599,7 @@ async fn changes_sent_are_told_once_a_while_and_used_ones_quietly() {
     }
     let sent = google.sent.lock().unwrap().clone();
     assert_eq!(sent.len(), 1, "once in ten minutes");
-    assert_eq!(
-        sent[0].1.title,
-        "alice's assistant (Claude) sent you changes"
-    );
+    assert_eq!(sent[0].1.title, "alice's Claude sent you changes");
     let payload = payload_of(&sent[0].1);
     assert_eq!(payload["kind"], "change_sent");
     assert_eq!(payload["show_in_app"], false);
@@ -673,10 +670,7 @@ async fn your_own_assistants_change_is_told_as_yours() {
         tell_changes_sent(&w.db, &notifier, &bob, &placed).await;
         let sent = google.sent.lock().unwrap().clone();
         assert_eq!(sent.len(), expected, "told at once after an answer");
-        assert_eq!(
-            sent.last().unwrap().1.title,
-            "Your assistant (Claude) sent you changes"
-        );
+        assert_eq!(sent.last().unwrap().1.title, "Your Claude sent you changes");
         let mut call = schlift_core::api::Call::new(
             &mut account,
             crate::time::now_ms(),

@@ -584,7 +584,8 @@ impl<'a> Call<'a> {
     /// A sender has one programme change waiting at most: one more takes
     /// the place of the first, which is withdrawn. `replacing` is that one,
     /// as the sender knew of it (empty: none). Refused when another waits:
-    /// it was made without it, and would silently undo it.
+    /// it was made without it, and would silently undo it. Theirs to a
+    /// workout that's over are withdrawn as well.
     pub fn propose_change(
         &mut self,
         proposed: ChangeProposed,
@@ -666,6 +667,23 @@ impl<'a> Call<'a> {
                         ..Default::default()
                     }))?;
                 }
+            }
+            // What they sent for a workout that's over goes: it can't be
+            // made any more, and a new one says where they're up to.
+            let over: Vec<String> = call
+                .account
+                .changes
+                .iter()
+                .filter(|c| c.answer.is_none() && c.proposed.from == proposed.from)
+                .filter(|c| workout_over(call.account, c))
+                .map(|c| c.id.clone())
+                .collect();
+            for change_id in over {
+                call.record(Fact::ChangeAnswered(ChangeAnswered {
+                    change_id,
+                    withdrawn: true,
+                    ..Default::default()
+                }))?;
             }
             let theirs = call
                 .account
@@ -2731,18 +2749,26 @@ impl<'a> View<'a> {
                 note,
             } => {
                 let after = program_sent(self.program(), program, edits);
-                let name = if program.name.trim().is_empty() {
-                    "a new programme".to_string()
+                let after = after.as_ref().unwrap_or(program);
+                let diff = program_diff(self.program(), after);
+                // Its name, when that moves; and that something moves, when
+                // it's none of what the diff says (a note, a form cue).
+                let named = after.name.trim();
+                let lines = if !named.is_empty() && named != self.program().name {
+                    vec![format!("Programme: {named}")]
+                } else if diff.rotation_before == diff.rotation_after
+                    && diff.workouts.is_empty()
+                    && diff.lifts.is_empty()
+                    && diff.numbers.is_empty()
+                {
+                    vec!["Programme: Other details changed".into()]
                 } else {
-                    program.name.clone()
+                    Vec::new()
                 };
                 ChangeStep {
                     kind: "set_program".into(),
-                    lines: vec![format!("Programme: {name}")],
-                    diff: Some(program_diff(
-                        self.program(),
-                        after.as_ref().unwrap_or(program),
-                    )),
+                    lines,
+                    diff: Some(diff),
                     note: note.clone(),
                     ..Default::default()
                 }
@@ -2753,7 +2779,7 @@ impl<'a> View<'a> {
                 } else {
                     let sets = set.sets.map(|s| format!(", {s} sets")).unwrap_or_default();
                     format!(
-                        "{}: {} × {}{sets} by hand",
+                        "{}: {} × {}{sets} next",
                         lift(&set.exercise),
                         weight(set.weight),
                         set.reps
@@ -2811,10 +2837,7 @@ impl<'a> View<'a> {
                     lines: vec![if self.account.active_workout_id == *workout_id {
                         "This workout: Deleted".into()
                     } else {
-                        format!(
-                            "{name}, {}: Deleted",
-                            date_text(started, self.utc_offset())
-                        )
+                        format!("{name}, {}: Deleted", date_text(started, self.utc_offset()))
                     }],
                     workout_id: workout_id.clone(),
                     workout_name: name,
@@ -3273,6 +3296,20 @@ fn lapsed(account: &Account, workout_id: &str, mutations: &[WorkoutMutation]) ->
     });
     (account.active_workout_id != workout_id && !only_corrections)
         .then(|| "The workout it changes is over".into())
+}
+
+/// Whether [change] is to a workout it can't be made to any more.
+fn workout_over(account: &Account, change: &crate::account::Change) -> bool {
+    change.proposed.ops.iter().any(|op| match op {
+        ChangeOp::Workout {
+            workout_id,
+            mutations,
+        } => lapsed(account, workout_id, mutations).is_some(),
+        ChangeOp::Discard { workout_id } => {
+            discard_lapsed(account, workout_id, change.at_ms).is_some()
+        }
+        _ => false,
+    })
 }
 
 /// Why one change to a workout under way has nothing left to change, or

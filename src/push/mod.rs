@@ -528,7 +528,7 @@ pub async fn tell_changes_sent(
 }
 
 /// Who sent a change, to the person it is for (`own`: their own
-/// assistant did): "Your assistant (Claude)", "Sam's assistant (Claude)"
+/// assistant did): "Your Claude", "Sam's Claude"
 /// or, sent in the app, "Sam".
 fn sender(c: &schlift_core::events::ChangeProposed, own: bool) -> String {
     if c.via.is_empty() {
@@ -541,7 +541,7 @@ fn sender(c: &schlift_core::events::ChangeProposed, own: bool) -> String {
     } else {
         format!("{}'s", c.from_name)
     };
-    format!("{whose} assistant ({})", c.via)
+    format!("{whose} {}", c.via)
 }
 
 /// `owner_id`'s events, as taken: the notification of each change they

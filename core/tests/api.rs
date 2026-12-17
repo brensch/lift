@@ -6130,6 +6130,16 @@ mod changes {
         assert_eq!(app.log.len(), logged);
         answer(&mut app, &id, false);
         assert_eq!(app.view().get_changes().pending, 0);
+        // Their next one takes it away.
+        from(&mut app, "Sam", vec![by_hand("squat", 100.0, 5)]).unwrap();
+        let waiting: Vec<_> = app
+            .view()
+            .changes()
+            .into_iter()
+            .filter(|c| c.state == ChangeState::Unspecified as i32)
+            .collect();
+        assert_eq!(waiting.len(), 1);
+        assert_ne!(waiting[0].id, id);
     }
 
     #[test]
@@ -6242,7 +6252,7 @@ mod changes {
             ),
             ("Sam", "Claude", false)
         );
-        assert_eq!(shown.steps[0].lines, ["Squat: 225 lb × 5 by hand"]);
+        assert_eq!(shown.steps[0].lines, ["Squat: 225 lb × 5 next"]);
         assert_eq!(shown.steps[1].lines, ["Body weight: 176.4 lb"]);
         assert_eq!(shown.steps[1].measured_at_ms, NOW, "filled in when sent");
         let diff = shown.steps[2].diff.as_ref().unwrap();
