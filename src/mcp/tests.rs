@@ -48,6 +48,19 @@ async fn mcp_serving(documents: Value) -> Mcp {
             super::PROPOSALS_BURST,
             std::time::Duration::from_secs(180),
         )),
+        calls: std::sync::Arc::new(crate::rate::Limiter::new(
+            super::CALLS_BURST,
+            std::time::Duration::from_secs(3600),
+        )),
+        simulations: std::sync::Arc::new(crate::rate::Limiter::new(
+            super::SIMULATIONS_BURST,
+            std::time::Duration::from_secs(3600),
+        )),
+        connects: std::sync::Arc::new(crate::rate::Limiter::new(
+            super::CONNECTS_BURST,
+            std::time::Duration::from_secs(3600),
+        )),
+        simulating: std::sync::Arc::new(tokio::sync::Semaphore::new(2)),
         cimd: std::sync::Arc::new(cimd::Cimd::new(std::sync::Arc::new(Documents(
             std::sync::Mutex::new(documents),
         )))),
@@ -1333,6 +1346,66 @@ async fn exercises_filter_by_several_kinds_of_equipment() {
         .iter()
         .all(|e| e["equipment"] == "barbell" || e["equipment"] == "dumbbell"));
     assert!(all.iter().all(|e| e.get("tempo").is_none()), "{found}");
+}
+
+/// A run longer than anyone plans is refused before it is worked out, and
+/// says what fits; one at the most allowed is run.
+#[tokio::test]
+async fn a_simulation_is_only_so_long() {
+    let mcp = mcp().await;
+    let keys: Vec<String> = schlift_core::program::Program::builtin()
+        .exercises
+        .iter()
+        .map(|e| e.key.clone())
+        .collect();
+    let run = |lifts: usize, sessions: i32| {
+        let arguments = json!({ "exercises": keys[..lifts], "sessions": sessions, "history": 0, "summary": true });
+        let mcp = mcp.clone();
+        async move { tool(&mcp, "simulate_program", arguments).await }
+    };
+    let many = run(41, 1).await.unwrap_err();
+    assert!(many.contains("at most 40 lifts"), "{many}");
+    let long = run(30, 60).await.unwrap_err();
+    assert!(long.contains("at most 40 sessions"), "{long}");
+    assert!(run(6, 10).await.is_ok());
+    // A whole workout's lifts count as ones named do.
+    let workout =
+        json!([{ "set": "workouts[all]", "value": { "name": "All", "exercises": keys[..50] } }]);
+    let whole = tool(
+        &mcp,
+        "simulate_program",
+        json!({ "edits": workout, "sessions": 1 }),
+    )
+    .await
+    .unwrap_err();
+    assert!(whole.contains("at most 40 lifts"), "{whole}");
+}
+
+/// One person's assistants are told to wait once they simulate, or call,
+/// far more than one at work would; another person's are not.
+#[tokio::test]
+async fn an_assistant_in_a_loop_is_told_to_wait() {
+    let mcp = mcp().await;
+    mcp.db.create_user_with_id("u2", "Bo").await.unwrap();
+    let one = json!({ "exercises": ["squat"], "sessions": 1 });
+    for _ in 0..super::SIMULATIONS_BURST {
+        tool(&mcp, "simulate_program", one.clone()).await.unwrap();
+    }
+    let told = tool(&mcp, "simulate_program", one.clone())
+        .await
+        .unwrap_err();
+    assert!(told.contains("Too many simulations") && told.contains("wait"));
+    assert!(tool_as(&mcp, "u2", "simulate_program", one).await.is_ok());
+    // Checking a draft costs little, and reading still answers.
+    assert!(tool(&mcp, "get_profile", json!({})).await.is_ok());
+    let mut refused = None;
+    for _ in 0..super::CALLS_BURST {
+        if let Err(told) = tool(&mcp, "read_guide", json!({})).await {
+            refused = Some(told);
+            break;
+        }
+    }
+    assert!(refused.unwrap().contains("Too many calls"));
 }
 
 /// A run comes back with a draft: set_program takes it instead of the

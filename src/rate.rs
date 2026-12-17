@@ -31,6 +31,11 @@ impl Limiter {
         self.take(client).is_ok()
     }
 
+    /// Spend up to `want` of `client`'s allowance: how many it had.
+    pub fn up_to(&self, client: &str, want: usize) -> usize {
+        (0..want).take_while(|_| self.allow(client)).count()
+    }
+
     /// Spend one of `client`'s allowance; with none left, how long until
     /// there is one.
     pub fn take(&self, client: &str) -> Result<(), Duration> {
@@ -79,6 +84,14 @@ mod tests {
         assert!(limiter.allow("b"), "others have their own");
         let wait = limiter.take("a").unwrap_err();
         assert!(wait > Duration::from_secs(3590) && wait <= Duration::from_secs(3600));
+    }
+
+    #[test]
+    fn several_at_once_take_what_is_left() {
+        let limiter = Limiter::new(5, Duration::from_secs(3600));
+        assert_eq!(limiter.up_to("a", 3), 3);
+        assert_eq!(limiter.up_to("a", 3), 2);
+        assert_eq!(limiter.up_to("a", 3), 0);
     }
 
     #[test]

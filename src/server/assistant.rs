@@ -22,7 +22,13 @@ impl AssistantService for ServerAssistantService {
         request: Request<DescribeConnectRequest>,
     ) -> Result<Response<DescribeConnectResponse>, Status> {
         // Shown before signing in: nothing in it is the person's.
+        let from = super::auth::client_key(&request);
         let connect = request.into_inner().request.unwrap_or_default();
+        if crate::mcp::cimd::is_url(&connect.client_id) && !self.mcp.connects.allow(&from) {
+            return Err(Status::resource_exhausted(
+                "too many connection requests; try again in a minute",
+            ));
+        }
         let client = check_connect(&self.mcp, &connect)
             .await
             .map_err(Status::invalid_argument)?;

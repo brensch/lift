@@ -993,6 +993,12 @@ pub async fn call(
             "person is renamed: use user (\"me\", or a friend's id or username)".into(),
         ));
     }
+    mcp.calls.take(caller).map_err(|wait| {
+        Failure::Tool(format!(
+            "Too many calls in a short time: wait {} seconds, then carry on",
+            wait.as_secs() + 1
+        ))
+    })?;
     let ctx = Ctx {
         mcp,
         caller,
@@ -1502,6 +1508,37 @@ async fn send(ctx: &Ctx<'_>, user: &User, op: ChangeOp) -> Result<Value, Failure
     .await
 }
 
+/// The most lifts in a simulated workout, and the most of them over a run
+/// (sixty sessions of twenty): what a run costs grows faster than either.
+const MAX_SIMULATED_LIFTS: usize = 40;
+const MAX_LIFT_SESSIONS: usize = 1_200;
+
+/// The lifts in the longest workout a run could pick.
+fn most_lifts(account: &Account, request: &SimulateProgramRequest) -> usize {
+    let parsed = Program::parse(&request.program_json).ok();
+    let program = parsed.as_ref().unwrap_or(&account.program);
+    if !request.exercises.is_empty() {
+        let known: std::collections::HashSet<&String> = request
+            .exercises
+            .iter()
+            .filter(|key| program.knows(key))
+            .collect();
+        return known.len();
+    }
+    if let Some(workout) = program.workout(&request.template_id) {
+        return workout.exercises.len();
+    }
+    let planned = program.workouts.iter().map(|w| w.exercises.len()).max();
+    // With no workout to pick, it runs the lifts of the last one done.
+    planned.unwrap_or_else(|| {
+        let mut lifts = std::collections::HashSet::new();
+        if let Some(last) = account.workouts.last() {
+            lifts.extend(last.proposed_sets.iter().map(|s| &s.exercise));
+        }
+        lifts.len()
+    })
+}
+
 /// simulate_program: the draft run (or, with `sessions: 0`, only checked)
 /// against `user`'s account, and kept for the caller.
 async fn simulate(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<Value, Failure> {
@@ -1514,7 +1551,7 @@ async fn simulate(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<Value
         Some(other) => return Err(Failure::Tool(format!("no effort {other:?}"))),
     };
     let maxes = maxes(arguments)?;
-    let account = ctx.mcp.db.read_account(&user.id, Clone::clone).await?;
+    let account = std::sync::Arc::new(ctx.mcp.db.read_account(&user.id, Clone::clone).await?);
     let drafted = source(ctx, user, &account, arguments, false).await?;
     let keep = |doc: &str| {
         ctx.mcp.drafts.keep(
@@ -1560,9 +1597,35 @@ async fn simulate(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<Value
             history: int(arguments, "history", 6, 0, 60),
             exercises: strings(arguments, "exercises").unwrap_or_default(),
         };
+        let lifts = most_lifts(&account, &request);
+        if lifts > MAX_SIMULATED_LIFTS {
+            return Err(Failure::Tool(format!(
+                "a run takes workouts of at most {MAX_SIMULATED_LIFTS} lifts; this has one of {lifts}. Name fewer with exercises"
+            )));
+        }
+        let most = MAX_LIFT_SESSIONS / lifts.max(1);
+        if usize::try_from(request.sessions).unwrap_or(0) > most {
+            return Err(Failure::Tool(format!(
+                "that run is too long: with {lifts} lifts in a workout, ask for at most {most} sessions"
+            )));
+        }
+        ctx.mcp.simulations.take(ctx.caller).map_err(|wait| {
+            Failure::Tool(format!(
+                "Too many simulations in a short time: wait {} seconds, then carry on",
+                wait.as_secs() + 1
+            ))
+        })?;
         let maxes_given: Vec<String> = maxes.keys().cloned().collect();
-        let (run, details) =
-            schlift_core::simulate::simulate_detailed(&account, now, &request, &maxes);
+        // Seconds of work at its longest: off the threads that answer
+        // everyone, a couple at a time.
+        let turn = ctx.mcp.simulating.clone().acquire_owned().await;
+        let simulated_account = account.clone();
+        let (run, details) = tokio::task::spawn_blocking(move || {
+            let (account, _turn) = (simulated_account, turn);
+            schlift_core::simulate::simulate_detailed(&account, now, &request, &maxes)
+        })
+        .await
+        .map_err(|e| Failure::Server(format!("a simulation: {e}")))?;
         if run.problems.iter().any(|p| p.error) {
             return Err(Failure::Tool(
                 serde_json::to_string_pretty(&json!({

@@ -27,6 +27,8 @@ pub use session::ASK_INTERVAL_MS;
 pub use session::{AskRefused, JOIN_REQUEST_TTL_MS};
 
 pub use analytics::MAX_STATS_WINDOW_DAYS;
+#[cfg(test)]
+use assistants::EVICT_CLIENTS;
 pub use assistants::{Client, Consent, MAX_FEEDBACK_CHARS};
 pub use recovery::{shown_code, Approval, Held, Recovery, RECOVERY_TTL_SECONDS};
 pub use training::AccountRow;

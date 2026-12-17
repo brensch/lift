@@ -66,6 +66,15 @@ pub struct Mcp {
     /// suggestions), by sender and owner: the core caps what waits, this
     /// how often, so a loop can't fill their list as fast as they clear it.
     pub proposals: std::sync::Arc<crate::rate::Limiter>,
+    /// How often each person's assistants may call the tools, and (much
+    /// dearer) run a simulation; and how often each address may ask about
+    /// a client that is read from its URL, before anyone has signed in.
+    pub calls: std::sync::Arc<crate::rate::Limiter>,
+    pub simulations: std::sync::Arc<crate::rate::Limiter>,
+    pub connects: std::sync::Arc<crate::rate::Limiter>,
+    /// Simulations running at once, everyone's: the rest wait their turn,
+    /// so the phones' syncing keeps the other cores.
+    pub simulating: std::sync::Arc<tokio::sync::Semaphore>,
     /// Drafts checked by simulate_program, by id.
     pub drafts: std::sync::Arc<tools::Drafts>,
     /// Client ID metadata documents: fetched, checked and kept a while.
@@ -81,6 +90,17 @@ const REGISTRATION_REFILL: std::time::Duration = std::time::Duration::from_secs(
 /// (twenty an hour).
 pub const PROPOSALS_BURST: u32 = 20;
 const PROPOSAL_REFILL: std::time::Duration = std::time::Duration::from_secs(180);
+/// Tool calls for one person: a burst no assistant at work comes near,
+/// then two a second.
+const CALLS_BURST: u32 = 300;
+const CALL_REFILL: std::time::Duration = std::time::Duration::from_millis(500);
+/// Simulations for one person: a burst, then one every few seconds.
+pub const SIMULATIONS_BURST: u32 = 30;
+const SIMULATION_REFILL: std::time::Duration = std::time::Duration::from_secs(5);
+const SIMULATING_AT_ONCE: usize = 2;
+/// Connection pages one address may open, for a client read from its URL.
+pub const CONNECTS_BURST: u32 = 60;
+const CONNECT_REFILL: std::time::Duration = std::time::Duration::from_secs(5);
 /// The redirect URIs a client registers, together.
 const MAX_REDIRECT_BYTES: usize = 2048;
 
@@ -112,6 +132,16 @@ impl Mcp {
                 PROPOSALS_BURST,
                 PROPOSAL_REFILL,
             )),
+            calls: std::sync::Arc::new(crate::rate::Limiter::new(CALLS_BURST, CALL_REFILL)),
+            simulations: std::sync::Arc::new(crate::rate::Limiter::new(
+                SIMULATIONS_BURST,
+                SIMULATION_REFILL,
+            )),
+            connects: std::sync::Arc::new(crate::rate::Limiter::new(
+                CONNECTS_BURST,
+                CONNECT_REFILL,
+            )),
+            simulating: std::sync::Arc::new(tokio::sync::Semaphore::new(SIMULATING_AT_ONCE)),
             drafts: Default::default(),
             cimd: std::sync::Arc::new(cimd::Cimd::https()),
             live: Default::default(),
@@ -433,7 +463,12 @@ async fn client(mcp: &Mcp, client_id: &str) -> Result<Client, String> {
     }
     if cimd::is_url(client_id) {
         let client = mcp.cimd.resolve(client_id).await?;
-        mcp.db.save_url_assistant(&client).await.map_err(failed)?;
+        // Written only when it says something new: most asks are answered
+        // from the cache.
+        let saved = mcp.db.assistant_client(client_id).await.map_err(failed)?;
+        if saved.as_ref() != Some(&client) {
+            mcp.db.save_url_assistant(&client).await.map_err(failed)?;
+        }
         return Ok(client);
     }
     mcp.db
@@ -522,10 +557,11 @@ async fn listen(State(mcp): State<Mcp>, RawQuery(query): RawQuery, headers: Head
     if !live::wants_stream(&headers) {
         return no_stream().await;
     }
-    let (Some(token), Some((user_id, _))) = (bearer_token(&headers), bearer(&mcp, &headers).await)
-    else {
-        return unauthorized(&mcp);
+    let (user_id, _) = match bearer(&mcp, &headers).await {
+        Ok(who) => who,
+        Err(answer) => return *answer,
     };
+    let token = bearer_token(&headers).unwrap_or_default();
     let user = url::form_urlencoded::parse(query.unwrap_or_default().as_bytes())
         .find(|(k, _)| k == "user")
         .map(|(_, v)| Value::String(v.into_owned()));
@@ -547,13 +583,28 @@ fn bearer_token(headers: &HeaderMap) -> Option<&str> {
 }
 
 /// Who a request comes from: the person and the assistant's name, from
-/// its bearer token; None when it has none that works.
-async fn bearer(mcp: &Mcp, headers: &HeaderMap) -> Option<(String, String)> {
-    mcp.db
-        .assistant_access(bearer_token(headers)?)
-        .await
-        .ok()
-        .flatten()
+/// its bearer token; else the answer to send. A token that doesn't work is
+/// a 401, which signs the assistant out; one that couldn't be looked up is
+/// the server's fault, and to be tried again.
+async fn bearer(mcp: &Mcp, headers: &HeaderMap) -> Result<(String, String), Box<Response>> {
+    let Some(token) = bearer_token(headers) else {
+        return Err(Box::new(unauthorized(mcp)));
+    };
+    match mcp.db.assistant_access(token).await {
+        Ok(Some(who)) => Ok(who),
+        Ok(None) => Err(Box::new(unauthorized(mcp))),
+        Err(error) => {
+            tracing::error!(%error, "looking up an assistant's token");
+            Err(Box::new(
+                (
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    [(header::RETRY_AFTER, "5")],
+                    "The server is busy; try again.",
+                )
+                    .into_response(),
+            ))
+        }
+    }
 }
 
 /// 401, with where to sign in.
@@ -579,8 +630,9 @@ fn rpc_error(id: &Value, code: i64, message: &str) -> Value {
 }
 
 async fn endpoint(State(mcp): State<Mcp>, headers: HeaderMap, body: Bytes) -> Response {
-    let Some((user_id, client_name)) = bearer(&mcp, &headers).await else {
-        return unauthorized(&mcp);
+    let (user_id, client_name) = match bearer(&mcp, &headers).await {
+        Ok(who) => who,
+        Err(answer) => return *answer,
     };
     let Ok(message) = serde_json::from_slice::<Value>(&body) else {
         return Json(rpc_error(&Value::Null, -32700, "not JSON")).into_response();

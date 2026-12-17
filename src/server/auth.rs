@@ -134,7 +134,7 @@ fn client_ip<T>(request: &Request<T>) -> Option<String> {
 
 /// Who is counted as one client for the limit on ceremonies in flight: the
 /// address, or for IPv6 its /64, which one host can move freely within.
-fn client_key<T>(request: &Request<T>) -> String {
+pub(super) fn client_key<T>(request: &Request<T>) -> String {
     crate::rate::client_key(&client_ip(request).unwrap_or_default())
 }
 
