@@ -194,7 +194,10 @@ extension PhoneConnector {
             guard let data = message["data"] as? Data else { return }
             let arrivedMs = PhoneClock.watchMs()
             guard let snapshot = try? Workout_V1_WearWorkoutSnapshot(serializedBytes: data) else { return }
-            clock.observe(emittedAtMs: snapshot.emittedAtMs, arrivedMs: arrivedMs)
+            clock.observe(
+                emittedAtMs: snapshot.sentAtMs > 0 ? snapshot.sentAtMs : snapshot.emittedAtMs,
+                arrivedMs: arrivedMs
+            )
             DispatchQueue.main.async {
                 self.handleSnapshot(snapshot)
             }

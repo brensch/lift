@@ -231,7 +231,9 @@ offset is the largest `emitted_at_ms − arrival` (the arrival on the watch's
 clock) over the last ten minutes: the least-delayed snapshot, so delivery
 lag never runs the clock behind. Phone now = watch clock + offset. With no
 snapshot yet the watch's own clock stands in. The window lets a watch
-clock that is set or drifts be followed.
+clock that is set or drifts be followed. What counts is when the copy was
+sent (`sent_at_ms`): a watch that asks is sent the last snapshot again, and its
+`emitted_at_ms` is when that was made.
 
 `getWatchClockSync()` (the phone's debug and build-info screens) is a
 separate diagnostic: the watch's clock reading with the send and receive

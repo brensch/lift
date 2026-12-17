@@ -20,3 +20,4 @@
 - When someone, or your assistant, suggests a change mid-workout, it now waits in the bar at the bottom, a row for each lift, with Accept and Deny in easy reach.
 - On your watch, a tap shows straight away: start a set and it's lifting, finish one and your rest is counting. You feel a tick for each tap too.
 - Fixed: a late tap on your watch could take a rep off a set you'd just finished on your phone.
+- Fixed: the first tap after opening the watch app could be logged a few seconds early.

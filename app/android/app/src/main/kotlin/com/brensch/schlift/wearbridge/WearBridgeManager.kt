@@ -88,7 +88,7 @@ object WearBridgeManager {
     ) {
         lastSnapshotBytes.set(bytes)
         relay?.let {
-            it(PHONE_TO_WEAR_SNAPSHOT_PATH, bytes)
+            it(PHONE_TO_WEAR_SNAPSHOT_PATH, sentNow(bytes))
             return
         }
         scope.launch {
@@ -97,11 +97,23 @@ object WearBridgeManager {
             val nodes = runCatching { nodeClient.connectedNodes.await() }.getOrDefault(emptyList())
             Log.d("SchliftWearBridge", "Publishing snapshot to ${nodes.size} node(s)")
             for (node in nodes) {
-                runCatching { messageClient.sendMessage(node.id, PHONE_TO_WEAR_SNAPSHOT_PATH, bytes).await() }
+                runCatching { messageClient.sendMessage(node.id, PHONE_TO_WEAR_SNAPSHOT_PATH, sentNow(bytes)).await() }
                     .onFailure { Log.e("SchliftWearBridge", "Failed snapshot send to node=${node.id}", it) }
             }
         }
     }
+
+    /**
+     * The snapshot as it leaves now: the watch reads this phone's clock from
+     * it, and one held since before would put that clock behind.
+     */
+    private fun sentNow(snapshot: ByteArray): ByteArray =
+        workout.v1.Wearable.WearWorkoutSnapshot
+            .parseFrom(snapshot)
+            .toBuilder()
+            .setSentAtMs(System.currentTimeMillis())
+            .build()
+            .toByteArray()
 
     /**
      * Forget the held snapshot and any queued payloads. Called on sign-out so
@@ -187,7 +199,7 @@ object WearBridgeManager {
             val snapshotBytes = lastSnapshotBytes.get() ?: return
             scope.launch {
                 runCatching {
-                    sendTo(context, sourceNodeId, PHONE_TO_WEAR_SNAPSHOT_PATH, snapshotBytes)
+                    sendTo(context, sourceNodeId, PHONE_TO_WEAR_SNAPSHOT_PATH, sentNow(snapshotBytes))
                 }.onFailure { Log.e("SchliftWearBridge", "Failed snapshot reply to node=$sourceNodeId", it) }
             }
             return

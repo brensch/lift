@@ -59,7 +59,7 @@ class WearableSnapshotBuilder {
     final proposedSets = workoutProvider.proposedSets;
     final completedSets = workoutProvider.completedSets;
     final unit = workoutProvider.weightUnit;
-    final w = SectionWorkout.mine(workoutProvider);
+    final w = SectionWorkout.mine(workoutProvider, pastHold: true);
 
     final elapsedSeconds = _elapsedMs(workout, nowMs) ~/ 1000;
 

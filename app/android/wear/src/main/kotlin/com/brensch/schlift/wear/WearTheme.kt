@@ -9,23 +9,40 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.LastBaseline
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.wear.compose.material.LocalTextStyle
 import androidx.wear.compose.material.Text
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 internal val WearBodyFontFamily =
@@ -90,9 +107,8 @@ internal fun roundInset(
 internal fun Dp.asSp(): TextUnit = with(LocalDensity.current) { this@asSp.toSp() }
 
 /**
- * Shrinks until it fits on one line. The size is worked out again only when
- * the text's length changes, so a ticking clock keeps its size and never
- * blanks for a frame while it measures.
+ * On one line, as big as [size] or as fits. Measured and fitted in the one
+ * layout, so it never blanks or steps through sizes on the screen.
  */
 @Composable
 internal fun FitText(
@@ -104,27 +120,44 @@ internal fun FitText(
     family: FontFamily = WearMonoFontFamily,
     align: TextAlign = TextAlign.End,
 ) {
-    var current by remember(text.length, size) { mutableStateOf(size) }
-    var ready by remember(text.length, size) { mutableStateOf(false) }
-    Text(
-        text = text,
-        modifier = modifier.drawWithContent { if (ready) drawContent() },
-        color = color,
-        fontSize = current,
-        fontWeight = weight,
-        fontFamily = family,
-        textAlign = align,
-        maxLines = 1,
-        softWrap = false,
-        overflow = TextOverflow.Clip,
-        onTextLayout = { layout ->
-            if (layout.hasVisualOverflow && current.value > 7f) {
-                current = (current.value * 0.9f).sp
-            } else {
-                ready = true
-            }
-        },
-    )
+    val measurer = rememberTextMeasurer()
+    val style = LocalTextStyle.current.merge(TextStyle(fontWeight = weight, fontFamily = family))
+    val laid = remember { mutableStateOf<TextLayoutResult?>(null, neverEqualPolicy()) }
+    Layout(
+        modifier =
+            modifier
+                .semantics { this.text = AnnotatedString(text) }
+                .drawBehind {
+                    val line = laid.value ?: return@drawBehind
+                    val spare = this.size.width - line.size.width
+                    val left =
+                        when (align) {
+                            TextAlign.Start -> 0f
+                            TextAlign.Center -> spare / 2
+                            else -> spare
+                        }
+                    drawText(line, color = color, topLeft = Offset(left, 0f))
+                },
+    ) { _, constraints ->
+        fun at(fontSize: TextUnit) = measurer.measure(text, style.copy(fontSize = fontSize), softWrap = false, maxLines = 1)
+        var fontSize = size
+        var line = at(fontSize)
+        while (constraints.hasBoundedWidth && line.size.width > constraints.maxWidth && fontSize.value > 7f) {
+            // Straight to what fits; again only if rounding left it a hair over.
+            val fits = fontSize.value * constraints.maxWidth / line.size.width
+            fontSize = fits.coerceAtMost(fontSize.value - 0.25f).coerceAtLeast(7f).sp
+            line = at(fontSize)
+        }
+        laid.value = line
+        layout(
+            constraints.constrainWidth(line.size.width),
+            constraints.constrainHeight(line.size.height),
+            mapOf(
+                FirstBaseline to line.firstBaseline.roundToInt(),
+                LastBaseline to line.lastBaseline.roundToInt(),
+            ),
+        ) {}
+    }
 }
 
 /** A full-width line. */

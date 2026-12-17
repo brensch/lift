@@ -32,8 +32,10 @@ struct FaceScreen: View {
     }
 
     /// The moment drawn, on the phone's clock: what the snapshot's times are counted against.
+    /// Lit, it is now: a tap redraws the face between its ticks, and the last tick's time
+    /// would count a rest that has just begun as longer than it is.
     private var nowMs: Int64 {
-        connector.clock.phoneMs(of: now)
+        isLuminanceReduced ? connector.clock.phoneMs(of: now) : connector.phoneNowMs()
     }
 
     /// Dimmed (always-on), the same face in grey on black. It is redrawn about once a

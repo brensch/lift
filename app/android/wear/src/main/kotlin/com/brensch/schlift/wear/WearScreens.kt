@@ -19,9 +19,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -308,15 +308,17 @@ private fun SetRow(
     onTapSet: (Wearable.WearSetCircle) -> Unit,
 ) {
     val c = LocalFaceColors.current
-    val list = rememberLazyListState()
     val current =
         face.circles.indexOfFirst {
             it.state == Wearable.WearCircleState.WEAR_CIRCLE_STATE_LIFTING ||
                 it.state == Wearable.WearCircleState.WEAR_CIRCLE_STATE_NEXT
         }
-    LaunchedEffect(current, face.circles.size) {
-        // One done set stays in view to the left of the one in hand.
-        if (current > 0) list.animateScrollToItem(current - 1)
+    // One done set stays in view to the left of the one in hand. Another
+    // lift's row starts there, and the row goes there in one step.
+    val lift = face.circles.firstOrNull()?.setId
+    val list = remember(lift) { LazyListState(firstVisibleItemIndex = (current - 1).coerceAtLeast(0)) }
+    LaunchedEffect(list, current, face.circles.size) {
+        if (current > 0) list.scrollToItem(current - 1)
     }
     LazyRow(
         state = list,

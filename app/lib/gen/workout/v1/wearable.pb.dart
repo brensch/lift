@@ -746,6 +746,7 @@ class WearWorkoutSnapshot extends $pb.GeneratedMessage {
     $core.int? wireVersion,
     WearAfterTap? afterTap,
     $core.String? lastIntentId,
+    $fixnum.Int64? sentAtMs,
   }) {
     final result = create();
     if (workoutId != null) result.workoutId = workoutId;
@@ -770,6 +771,7 @@ class WearWorkoutSnapshot extends $pb.GeneratedMessage {
     if (wireVersion != null) result.wireVersion = wireVersion;
     if (afterTap != null) result.afterTap = afterTap;
     if (lastIntentId != null) result.lastIntentId = lastIntentId;
+    if (sentAtMs != null) result.sentAtMs = sentAtMs;
     return result;
   }
 
@@ -813,6 +815,7 @@ class WearWorkoutSnapshot extends $pb.GeneratedMessage {
     ..aOM<WearAfterTap>(30, _omitFieldNames ? '' : 'afterTap',
         subBuilder: WearAfterTap.create)
     ..aOS(31, _omitFieldNames ? '' : 'lastIntentId')
+    ..aInt64(32, _omitFieldNames ? '' : 'sentAtMs')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1031,6 +1034,19 @@ class WearWorkoutSnapshot extends $pb.GeneratedMessage {
   $core.bool hasLastIntentId() => $_has(18);
   @$pb.TagNumber(31)
   void clearLastIntentId() => $_clearField(31);
+
+  /// When this copy was sent, on the phone's clock: what the watch reads the
+  /// phone's clock from. A watch that asks is sent the last snapshot again,
+  /// and emitted_at_ms, which puts snapshots in order, is when that was made.
+  /// Unset by an older phone: emitted_at_ms then.
+  @$pb.TagNumber(32)
+  $fixnum.Int64 get sentAtMs => $_getI64(19);
+  @$pb.TagNumber(32)
+  set sentAtMs($fixnum.Int64 value) => $_setInt64(19, value);
+  @$pb.TagNumber(32)
+  $core.bool hasSentAtMs() => $_has(19);
+  @$pb.TagNumber(32)
+  void clearSentAtMs() => $_clearField(32);
 }
 
 class WearQuestion extends $pb.GeneratedMessage {
