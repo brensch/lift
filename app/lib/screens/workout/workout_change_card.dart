@@ -14,8 +14,8 @@ import '../../services/toast.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/user_square.dart';
 
-/// Lines shown before the rest wait behind a tap.
-const _linesShown = 3;
+/// The rows' tallest, about six of them: more scroll.
+const _rowsMaxHeight = 290.0;
 
 class WorkoutChangeCard extends StatefulWidget {
   final Change change;
@@ -39,9 +39,6 @@ class WorkoutChangeCard extends StatefulWidget {
 
 class _WorkoutChangeCardState extends State<WorkoutChangeCard> {
   bool _busy = false;
-
-  /// Every line shown, not only the first few.
-  bool _open = false;
 
   @override
   void initState() {
@@ -76,24 +73,21 @@ class _WorkoutChangeCardState extends State<WorkoutChangeCard> {
     final lines = [
       for (final s in change.steps) ...s.lines,
     ].where((l) => l.isNotEmpty).toList();
-    final shown = _open || lines.length <= _linesShown + 1
-        ? lines
-        : lines.take(_linesShown).toList();
-    final hidden = lines.length - shown.length;
     final text = TextStyle(fontSize: t.size.bodyLg, color: t.text);
+    final rule = Divider(height: 1, thickness: 1, color: t.hairline);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: t.panel,
         borderRadius: t.brSm,
         border: Border.all(color: t.outline),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
               children: [
                 if (widget.user case final user?)
                   Padding(
@@ -109,30 +103,27 @@ class _WorkoutChangeCardState extends State<WorkoutChangeCard> {
                     who,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: text.copyWith(fontWeight: t.weight.bold),
+                    style: text.copyWith(color: t.muted),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-            for (final line in shown)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: _ChangeLine(line),
+          ),
+          rule,
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: _rowsMaxHeight),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final line in lines) ...[_ChangeRow(line), rule],
+                ],
               ),
-            if (hidden > 0)
-              InkWell(
-                onTap: () => setState(() => _open = true),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Text(
-                    c.moreLine.replaceAll('{n}', '$hidden').trim(),
-                    style: text.copyWith(color: t.primary),
-                  ),
-                ),
-              ),
-            const SizedBox(height: 6),
-            Row(
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
               children: [
                 Expanded(
                   child: SizedBox(
@@ -155,39 +146,42 @@ class _WorkoutChangeCardState extends State<WorkoutChangeCard> {
                 ),
               ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// One thing it changes: the lift on the left and what becomes of it on the
-/// right ("Squat", "185 → 195 lb from here"); words alone when it's not a
-/// lift's numbers ("Add Barbell Row").
-class _ChangeLine extends StatelessWidget {
+/// One thing it changes, as a row of its own: what it's about on the left
+/// ("Deadlift") and what becomes of it on the right ("275 → 285 lb, 3 × 3").
+class _ChangeRow extends StatelessWidget {
   final String line;
 
-  const _ChangeLine(this.line);
+  const _ChangeRow(this.line);
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final style = TextStyle(fontSize: t.size.bodyLg, color: t.text);
     final at = line.indexOf(': ');
-    if (at < 0) return Text.rich(t.figuresIn(line, style));
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(line.substring(0, at), style: style),
-        const SizedBox(width: 16),
-        Expanded(
-          child: Text.rich(
-            t.figuresIn(line.substring(at + 2), style),
-            textAlign: TextAlign.end,
-          ),
-        ),
-      ],
+    final about = at < 0 ? line : line.substring(0, at);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(about, style: style.copyWith(fontWeight: t.weight.bold)),
+          const SizedBox(width: 16),
+          if (at >= 0)
+            Expanded(
+              child: Text.rich(
+                t.figuresIn(line.substring(at + 2), style),
+                textAlign: TextAlign.end,
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
