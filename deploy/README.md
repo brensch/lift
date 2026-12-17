@@ -102,8 +102,8 @@ GitHub says these tags are "unverified": it doesn't know the key, and needn't.
 A lost key is replaced: make another, change `allowed_signers`, `make servers`.
 
 What this leaves to trust: this computer, and what the build itself runs
-(GitHub's runners, the pinned actions, Cargo's and npm's locked packages).
-Builds that are released use no caches and run no npm install scripts. The
+(GitHub's runners, the pinned actions, Cargo's and Bun's locked packages).
+Builds that are released use no caches and run no package's install script. The
 apps' signing and store keys are GitHub secrets, so the GitHub account can
 still publish to the stores.
 

@@ -19,7 +19,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-# Pinned tools first (scripts/install_lint_tools.sh), then the usual homes of
+# Pinned tools first (scripts/install_tools.sh), then the usual homes of
 # the toolchains on this project's machines, then PATH.
 export PATH="$ROOT/.tools/bin:$PATH:$HOME/flutter-sdk/bin:$HOME/.cargo/bin"
 
@@ -31,7 +31,7 @@ need() { # tool, how to get it
 		exit 127
 	fi
 }
-need_pinned() { need "$1" "run scripts/install_lint_tools.sh"; }
+need_pinned() { need "$1" "run scripts/install_tools.sh"; }
 
 # Tracked files matching the given pathspecs, NUL-separated, minus generated code.
 tracked() {
@@ -69,10 +69,10 @@ fmt_check_rust() { cargo fmt --all -- --check; }
 lint_rust() { cargo clippy --workspace --all-targets -- -D warnings; }
 
 # ── web (TypeScript / React) ──
-web_run() { (cd web && npm run --silent "$@"); }
+web_run() { (cd web && bun run --silent "$@"); }
 web_deps() {
-	need npm "install Node.js"
-	[ -d web/node_modules ] || (cd web && npm ci --no-audit --no-fund)
+	need_pinned bun
+	(cd web && bun install --frozen-lockfile --silent)
 }
 fmt_web() { web_deps && web_run format; }
 fmt_check_web() { web_deps && web_run format:check; }

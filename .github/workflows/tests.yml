@@ -16,7 +16,7 @@ on:
 #
 # Every language is format-checked and linted, and all of it goes through
 # scripts/lint.sh — the same command a person or an agent runs locally — with
-# tool versions pinned (scripts/install_lint_tools.sh, FLUTTER_VERSION,
+# tool versions pinned (scripts/install_tools.sh, FLUTTER_VERSION,
 # web/package.json). Anything unformatted or unlinted fails.
 
 permissions:
@@ -109,6 +109,7 @@ jobs:
               - 'scripts/sync_sounds.py'
               - 'make/proto.mk'
               - 'scripts/check_generated.sh'
+              - 'scripts/install_tools.sh'
               - 'scripts/lint.sh'
               - 'scripts/run_e2e.sh'
               - 'scripts/build_e2e_report.py'
@@ -119,6 +120,7 @@ jobs:
               - 'proto/**'
               - 'make/proto.mk'
               - 'scripts/check_generated.sh'
+              - 'scripts/install_tools.sh'
               - 'store/listing.yaml'
               - 'templates/library.yaml'
               - 'release-notes/**'
@@ -138,7 +140,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install pinned formatters and linters
-        run: scripts/install_lint_tools.sh
+        run: scripts/install_tools.sh ruff shellcheck shfmt ktlint swiftformat swiftlint buf zizmor
       - name: Format check and lint (python, shell, kotlin, swift, proto, workflows)
         run: scripts/lint.sh check python shell kotlin swift proto workflows
       # The Xcode project is committed and built as-is, so a Swift file that is
@@ -448,18 +450,16 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Node
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: web/package-lock.json
+      - name: Install Bun (pinned, checked by its sha256)
+        run: |
+          scripts/install_tools.sh bun
+          echo "$PWD/.tools/bin" >> "$GITHUB_PATH"
 
-      # As the production deploy does; it fails when package-lock.json has
+      # As the production deploy does; it fails when bun.lock has
       # drifted from package.json.
       - name: Install dependencies
         working-directory: web
-        run: npm ci --no-audit --no-fund
+        run: bun install --frozen-lockfile
 
       - name: Format check (prettier), lint (oxlint) and typecheck (tsc)
         run: scripts/lint.sh check web
@@ -469,11 +469,11 @@ jobs:
 
       - name: Test
         working-directory: web
-        run: npm test
+        run: bun run test
 
       - name: Build
         working-directory: web
-        run: npm run build
+        run: bun run build
 
   # The e2e scenarios: the real app against a real backend, every scenario
   # built into one Linux binary and all of them run side by side on Xvfb,

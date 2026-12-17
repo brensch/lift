@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Installs the formatters and linters that are not part of a language
-# toolchain, at pinned versions, into .tools/bin (gitignored). CI and local
+# Installs Bun, and the formatters, linters and generators that are not part
+# of a language toolchain, at pinned versions, into .tools/bin (gitignored). CI and local
 # runs both use this, so "passes here" means "passes there".
 #
-#   scripts/install_lint_tools.sh          install whatever is missing
-#   scripts/install_lint_tools.sh buf      only the tools named
-#   scripts/install_lint_tools.sh --force  reinstall everything
+#   scripts/install_tools.sh          install whatever is missing
+#   scripts/install_tools.sh bun      only the tools named
+#   scripts/install_tools.sh --force  reinstall everything
 #
 # Toolchain-provided tools are not handled here: dart format / flutter
 # analyze (Flutter SDK), cargo fmt / clippy (rustup), oxlint / prettier
@@ -26,6 +26,9 @@ ZIZMOR_VERSION=1.33.1
 # The generator of the Rust ↔ Dart bridge (scripts/check_generated.sh): the
 # version the crate is pinned to.
 FRB_CODEGEN_VERSION=2.13.0
+# What web/ is installed, built, tested and served with: here, in CI and in
+# the production build.
+BUN_VERSION=1.4.5
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TOOLS="$ROOT/.tools"
@@ -53,11 +56,11 @@ arch="$(uname -m)"
 if [ "$os" != "Linux" ]; then
 	cat >&2 <<-EOF
 		This installer fetches Linux binaries. On macOS install the same versions with:
-		  brew install ruff shellcheck shfmt ktlint swiftformat swiftlint buf zizmor
+		  brew install oven-sh/bun/bun ruff shellcheck shfmt ktlint swiftformat swiftlint buf zizmor
 		and put them on PATH; scripts/lint.sh falls back to PATH.
 	EOF
 	missing=0
-	for tool in ruff shellcheck shfmt ktlint swiftformat swiftlint buf zizmor; do
+	for tool in bun ruff shellcheck shfmt ktlint swiftformat swiftlint buf zizmor; do
 		if ! command -v "$tool" >/dev/null 2>&1; then
 			echo "missing: $tool" >&2
 			missing=1
@@ -75,6 +78,7 @@ x86_64)
 	swiftlint_asset="swiftlint_linux_amd64.zip"
 	buf_asset="buf-Linux-x86_64"
 	frb_target="x86_64-unknown-linux-gnu"
+	bun_dir="bun-linux-x64"
 	;;
 aarch64 | arm64)
 	ruff_asset="ruff-aarch64-unknown-linux-gnu.tar.gz"
@@ -85,6 +89,7 @@ aarch64 | arm64)
 	swiftlint_asset="swiftlint_linux_arm64.zip"
 	buf_asset="buf-Linux-aarch64"
 	frb_target="aarch64-unknown-linux-musl"
+	bun_dir="bun-linux-aarch64"
 	;;
 *)
 	echo "unsupported architecture: $arch" >&2
@@ -93,9 +98,12 @@ aarch64 | arm64)
 esac
 
 # sha256 of each downloaded asset, keyed by file name. Only x86_64 is
-# recorded (CI and the dev box); on arm64 run --print-checksums once and add
-# the hashes.
+# recorded (CI and the dev box), and arm64 for Bun, which the production build
+# runs there. For the others on arm64, run --print-checksums once and add the
+# hashes.
 declare -A SHA256=(
+	["bun-linux-x64.zip"]="94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb"
+	["bun-linux-aarch64.zip"]="18656a3bf0ea5641f5796ae4213b75255579a70a0fded2f337933785568cdf84"
 	["ruff-x86_64-unknown-linux-gnu.tar.gz"]="c4a8c7c152532bcb7e7ede4bd6ccd440dcacddffcdcdd79b90090ac6021f41c2"
 	["shellcheck-v0.11.0.linux.x86_64.tar.xz"]="8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198"
 	["shfmt_v3.14.1_linux_amd64"]="76e77641faa025814b77f153b29796b8e6fa2fca03e0c76a691608b86c7ea7bf"
@@ -131,6 +139,13 @@ have() { # name version-marker: installed already, or not asked for
 	[ "$FORCE" = 0 ] && [ -x "$BIN/$1" ] && [ -f "$TOOLS/$1.version" ] && [ "$(cat "$TOOLS/$1.version")" = "$2" ]
 }
 done_with() { echo "$2" >"$TOOLS/$1.version" && echo "installed $1 $2"; }
+
+if ! have bun "$BUN_VERSION"; then
+	f="$(fetch "https://github.com/oven-sh/bun/releases/download/bun-v${BUN_VERSION}/${bun_dir}.zip")"
+	unzip -q -o "$f" -d "$TOOLS/dl"
+	install -m 0755 "$TOOLS/dl/$bun_dir/bun" "$BIN/bun"
+	done_with bun "$BUN_VERSION"
+fi
 
 if ! have ruff "$RUFF_VERSION"; then
 	f="$(fetch "https://github.com/astral-sh/ruff/releases/download/${RUFF_VERSION}/${ruff_asset}")"

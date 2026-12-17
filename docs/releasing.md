@@ -325,7 +325,7 @@ their captions, the `website:` section for the few site-only lines), the
 latest `release-notes/<version>.md`, the raw
 screenshots, the store icon (apple-touch-icon) and the feature graphic (link
 preview), draws the SVG favicon, and writes them under `web/src/generated/` and `web/public/generated/`
-(gitignored). `npm run dev` and `npm run build` run it automatically. The
+(gitignored). `bun run dev` and `bun run build` run it automatically. The
 site deploys with the backend on every signed merge to `main`, so a listing edit is
 live on schlift.com as soon as it merges, before either store has reviewed
 it.

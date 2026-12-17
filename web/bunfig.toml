@@ -1,0 +1,8 @@
+[install]
+# No dependency runs a script when it is installed, not even the ones Bun
+# trusts by default.
+ignoreScripts = true
+
+[run]
+# The tools in node_modules/.bin say `#!/usr/bin/env node`: run them in Bun.
+bun = true

@@ -51,8 +51,8 @@ run-web-dev:
 
 # --strictPort: the MCP's address is this port (DEV_WEB_ORIGIN), so vite must
 # fail rather than move to the next free one.
-run-frontend:
-	cd web && npm run dev -- --strictPort --port 5173
+run-frontend: web-deps
+	cd web && $(BUN) run dev --strictPort --port 5173
 
 run-app:
 	@$(MAKE) stop-app || true

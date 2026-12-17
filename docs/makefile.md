@@ -15,6 +15,7 @@ Variables worth knowing (all overridable, `make VAR=value target`):
 | Variable | Default | |
 |---|---|---|
 | `FLUTTER`, `DART` | `~/flutter-sdk/bin/…` | Not on `PATH` |
+| `BUN` | `.tools/bin/bun` | The pinned Bun that `web/` runs on; `make web-deps` installs it and the packages |
 | `ANDROID_SDK` | `~/android-sdk` | |
 | `ADB` | `$(ANDROID_SDK)/platform-tools/adb` | Not on `PATH`. A phone on wireless debugging shows up as `192.168.x.x:port` |
 | `PHONE_SERIAL`, `WEAR_SERIAL` | auto-detected | Pick the phone or watch when several are attached. Otherwise the first non-watch / watch device on adb |
@@ -28,7 +29,7 @@ Release builds of the app default to `schlift.com:8443`; debug builds default to
 
 | Target | |
 |---|---|
-| `make setup` | A new Ubuntu machine or a new worktree: system packages, the Flutter SDK at CI's version, every dependency, the lint tools. Says what it can't install (Rust, Node, the Android SDK). |
+| `make setup` | A new Ubuntu machine or a new worktree: system packages, the Flutter SDK at CI's version, every dependency, the lint tools. Says what it can't install (Rust, the Android SDK). |
 | `make test` | Every test: `test-rust`, `test-app` (builds the core the Dart tests load; a bare `flutter test` fails without it) and `test-web`. |
 | `make fmt`, `make lint-check` | Format everything; then exactly what CI enforces. `LANGS="dart web"` limits either. [`linting.md`](linting.md) |
 | `make land PR=<n>` | Merge the green pull request checked out here and sign it, which lets it deploy. `make sign-deploy` signs what was merged another way. |
