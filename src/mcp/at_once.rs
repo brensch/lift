@@ -5,7 +5,7 @@
 //!
 //! The switch is turned on once `MIN_APP_VERSION` is the app that shows
 //! every change (deploy/README.md, "Assistants ask first"). Then
-//! this file, its tests (`tests::at_once`), `Mcp::assistants_ask` and the
+//! this file, the tests of it being off, `Mcp::assistants_ask` and the
 //! calls below (every `at_once::` in `src/`) are deleted.
 
 use std::borrow::Cow;
