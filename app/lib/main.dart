@@ -190,6 +190,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
     await _settingsProvider.load();
     await _bodyProvider.load();
     await _workoutProvider.loadActiveWorkout(userId);
+    await OnboardingDraft.settle(userId, _workoutProvider.home);
     _fillHeartRate();
   }
 
@@ -219,6 +220,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
     await _settingsProvider.load();
     await _bodyProvider.load();
     await _workoutProvider.loadActiveWorkout(userId);
+    await OnboardingDraft.settle(userId, _workoutProvider.home);
     // Health's weight reads on the phone, signed in to the server or not.
     unawaited(_syncBodyWeightFromHealth());
   }

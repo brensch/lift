@@ -20,6 +20,17 @@ import '../support/provider_harness.dart';
 
 const _user = 'user-1';
 
+/// Setup left on the bot step, with answers unlike the defaults.
+const _draft = OnboardingDraft(
+  step: '4b-bot',
+  emoji: '🐙',
+  colorHex: '#FF0000',
+  unit: WeightUnit.WEIGHT_UNIT_KG,
+  strength: 0.2,
+  bodyWeight: '',
+  libraryIds: null,
+);
+
 /// Setup closed part way: the app opened again carries on where it was.
 void main() {
   late ProviderHarness h;
@@ -154,17 +165,8 @@ void main() {
   testWidgets('a bot that finished while the app was closed does not skip '
       'the rest of setup; finishing ends the draft', (tester) async {
     await boot(tester);
-    const draft = OnboardingDraft(
-      step: '4b-bot',
-      emoji: '🐙',
-      colorHex: '#FF0000',
-      unit: WeightUnit.WEIGHT_UNIT_KG,
-      strength: 0.2,
-      bodyWeight: '',
-      libraryIds: null,
-    );
     await tester.runAsync(() async {
-      await OnboardingDraft.save(_user, draft);
+      await OnboardingDraft.save(_user, _draft);
       final library = await h.service.listTemplateLibrary();
       await h.service.addLibraryTemplates([library.first.id]);
     });
@@ -189,5 +191,71 @@ void main() {
     await tester.runAsync(() => OnboardingDraft.load(_user));
     expect(OnboardingDraft.of(_user), isNull);
     await close(tester);
+  });
+
+  /// Setup finished, as another phone's arrives: nothing here cleared the
+  /// draft.
+  Future<void> finishElsewhere() => h.service.completeOnboarding(
+    unit: WeightUnit.WEIGHT_UNIT_LB,
+    strength: 0.5,
+    libraryIds: const ['stronglifts_a'],
+  );
+
+  final over = <String, Future<void> Function()>{
+    'setup finished on another phone, nothing trained yet': finishElsewhere,
+    'setup finished on another phone, two weeks off since': () async {
+      await finishElsewhere();
+      await h.seedHistory({'squat': (200, 5)}, daysAgo: 20);
+    },
+    'an old history imported': () =>
+        h.seedHistory({'squat': (200, 5)}, daysAgo: 400),
+  };
+  for (final MapEntry(key: what, value: happen) in over.entries) {
+    testWidgets('a draft left behind does not reopen setup: $what', (
+      tester,
+    ) async {
+      await boot(tester);
+      await tester.runAsync(() async {
+        await OnboardingDraft.save(_user, _draft);
+        await happen();
+        // The app started again.
+        await OnboardingDraft.load(_user);
+        await h.provider.loadActiveWorkout(_user);
+        expect(OnboardingDraft.of(_user), isNotNull);
+        expect(OnboardingDraft.needsSetup(_user, h.provider.home), isFalse);
+
+        await OnboardingDraft.settle(_user, h.provider.home);
+        await OnboardingDraft.load(_user);
+        expect(OnboardingDraft.of(_user), isNull);
+      });
+    });
+  }
+
+  testWidgets('setup closes when the account arrives finished elsewhere', (
+    tester,
+  ) async {
+    await boot(tester);
+    await tester.runAsync(() => OnboardingDraft.save(_user, _draft));
+    await open(tester);
+    expect(find.text(copy.onboarding.bot.title), findsOneWidget);
+    await tester.runAsync(() async {
+      await finishElsewhere();
+      await h.provider.loadActiveWorkout(_user);
+    });
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('home'), findsOneWidget);
+    expect(OnboardingDraft.of(_user), isNull);
+    await close(tester);
+  });
+
+  testWidgets('two accounts on one phone keep their own place', (tester) async {
+    await boot(tester);
+    await tester.runAsync(() async {
+      await OnboardingDraft.save(_user, _draft);
+      await OnboardingDraft.load('user-2');
+      expect(OnboardingDraft.of('user-2'), isNull);
+      expect(OnboardingDraft.of(_user), isNotNull);
+    });
   });
 }

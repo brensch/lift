@@ -50,6 +50,7 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   late int _step;
   late final AppLifecycleListener _lifecycle;
+  late final WorkoutProvider _account;
 
   // Page-view names for the steps, in the order build() lists them. Numbered
   // so the stats page sorts them as a funnel.
@@ -124,6 +125,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     // As soon as it's covered, not once it's hidden: Android's back closes
     // the app so soon after that the write would be lost.
     _lifecycle = AppLifecycleListener(onInactive: _keepDraft);
+    _account = context.read<WorkoutProvider>()..addListener(_leaveIfDone);
     unawaited(_loadProfile());
     unawaited(_loadLibrary());
   }
@@ -156,6 +158,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void _goTo(int step) {
     setState(() => _step = step);
     _keepDraft();
+    _leaveIfDone();
+  }
+
+  /// Setup turned out to be over: the server brought an account finished on
+  /// another phone, or with training in it. Finishing here would write over
+  /// its settings. Not while another page is open on top (an import).
+  void _leaveIfDone() {
+    if (!mounted || _isSaving || _finished) return;
+    if (_account.home?.setupDone != true) return;
+    if (ModalRoute.of(context)?.isCurrent == false) return;
+    _finished = true;
+    unawaited(OnboardingDraft.clear(context.read<AuthProvider>().userId ?? ''));
+    context.go('/');
   }
 
   /// Keep what's answered so far: at each page, and as the app leaves the
@@ -182,6 +197,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _account.removeListener(_leaveIfDone);
     _bodyWeightController.dispose();
     super.dispose();
   }

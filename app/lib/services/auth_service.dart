@@ -31,7 +31,11 @@ class AuthService {
   /// How long the server may take over the last step. Longer than other
   /// calls: giving up on one it goes on to finish leaves an account made,
   /// or a passkey added, that this phone was never told of.
-  static final _finishing = CallOptions(timeout: const Duration(seconds: 30));
+  static final _finishing = CallOptions(timeout: const Duration(seconds: 45));
+
+  /// How long the first step may take: often the first call of all, so
+  /// connecting (10 s at most) comes out of it too.
+  static final _starting = CallOptions(timeout: const Duration(seconds: 25));
 
   /// How long the device's passkey sheet may stay open. Long enough to
   /// unlock a password manager and pick a passkey; well inside the five
@@ -67,6 +71,7 @@ class AuthService {
     // Step 1: Get registration challenge from server
     final startResponse = await grpcClient.authService.registerStart(
       RegisterStartRequest(username: username),
+      options: _starting,
     );
     AppLogger.instance.info('Auth', 'passkeyRegister', {
       'phase': 'registerStartDone',
@@ -117,6 +122,7 @@ class AuthService {
       // Step 1: Get authentication challenge from server
       final startResponse = await grpcClient.authService.loginStart(
         LoginStartRequest(username: username),
+        options: _starting,
       );
       AppLogger.instance.info('Auth', 'passkeyLogin', {
         'phase': 'loginStartDone',
@@ -308,6 +314,7 @@ class AuthService {
   Future<void> addPasskey(String name) async {
     final startResponse = await grpcClient.authService.addPasskeyStart(
       AddPasskeyStartRequest(),
+      options: _starting,
     );
 
     final credential = await _createPasskey(startResponse.optionsJson);

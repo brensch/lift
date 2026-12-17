@@ -65,8 +65,8 @@ class OnboardingDraft {
 
   static String _key(String userId) => 'onboarding_draft_v1.$userId';
 
-  static String? _userId;
-  static OnboardingDraft? _draft;
+  /// The drafts read or kept since the app started, by account.
+  static final Map<String, OnboardingDraft> _drafts = {};
 
   /// Read [userId]'s draft, before Home is: the router and the setup page
   /// then have it at once ([of]).
@@ -86,24 +86,25 @@ class OnboardingDraft {
         'error': '$e',
       });
     }
-    _userId = userId;
-    _draft = draft;
+    if (draft == null) {
+      _drafts.remove(userId);
+    } else {
+      _drafts[userId] = draft;
+    }
   }
 
   /// [userId]'s draft, or null: none, or not [load]ed.
-  static OnboardingDraft? of(String? userId) =>
-      userId != null && userId == _userId ? _draft : null;
+  static OnboardingDraft? of(String? userId) => _drafts[userId];
 
   static Future<void> save(String userId, OnboardingDraft draft) async {
-    _userId = userId;
-    _draft = draft;
+    _drafts[userId] = draft;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_key(userId), jsonEncode(draft._toJson()));
   }
 
   /// Setup is finished.
   static Future<void> clear(String userId) async {
-    if (_userId == userId) _draft = null;
+    _drafts.remove(userId);
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_key(userId));
   }
@@ -112,12 +113,18 @@ class OnboardingDraft {
   /// has nothing yet, or setup was left part way. A bot that saved its
   /// workouts while the app was closed makes the account count as set up,
   /// but the unit, the starting weights and the rest are still in the draft.
-  /// Someone who has trained since finished it on another phone.
+  /// Once setup was finished anywhere, or anything trained or imported, a
+  /// draft counts for nothing: finishing it would write over their settings.
   static bool needsSetup(String? userId, GetHomeResponse? home) {
     if (home == null) return false;
     if (!home.onboarded) return true;
-    return of(userId) != null &&
-        home.recentStartedAtMs.isEmpty &&
-        home.activeWorkoutId.isEmpty;
+    return of(userId) != null && !home.setupDone;
+  }
+
+  /// Drop [userId]'s draft if [home], theirs, says setup is over.
+  static Future<void> settle(String userId, GetHomeResponse? home) async {
+    if (home != null && home.setupDone && of(userId) != null) {
+      await clear(userId);
+    }
   }
 }

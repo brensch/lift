@@ -228,6 +228,9 @@ or workouts (`GetHomeResponse.onboarded`). Until setup ends its page and
 answers are a draft in device storage (`services/onboarding_draft.dart`),
 kept at each page and as the app is covered or left: closed part way, the
 app opens on the same page, also when a bot's workouts arrived meanwhile.
+Once setup was finished on any phone, or anything trained or imported
+(`GetHomeResponse.setup_done`), a draft is dropped, and a setup page still
+open closes.
 
 ### Pages open whole
 
