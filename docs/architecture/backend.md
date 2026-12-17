@@ -81,7 +81,7 @@ graph TD
 | `mcp/mod.rs` | The MCP endpoint (`/api/mcp`) and the OAuth endpoints it signs in with |
 | `mcp/tools.rs` | The assistant's tools, through the core's `View` and `Call` |
 | `db/accounts.rs` | Accounts through the ledger: holding pushes, writes no phone holds, reads folded on request |
-| `db/ledger/` | The ledger: events held until written, batch files, snapshots, compaction |
+| `db/ledger/` | The ledger: events held until written (`log.rs`), batches written with their snapshots (`write.rs`), reads (`read.rs`), what a start does (`startup.rs`), the files, compaction |
 | `db/archive.rs` | Old telemetry moved from SQLite to Parquet files, kept for good ([analytics.md](analytics.md#the-archive)) |
 | `db/changes.rs` | Changes told to the streams they concern, by user or session |
 | `db/session.rs` | `session_members`, invite tokens, join requests (in memory) |
