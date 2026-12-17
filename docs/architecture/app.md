@@ -462,6 +462,11 @@ it is anything that could have a voice, down to a button's one word; facts
 (months, body parts, units) stay in the code. `scripts/check_app_text.py`
 catches the clear cases.
 
+The watch apps' own words are its `watch` section, which `make copy` writes
+into both instead of the phone's: `WearCopy` (`WearCopy.kt`) and `WatchCopy`
+(`WatchCopy.swift`). Most of what a watch shows comes from the phone already
+worded.
+
 No error reaches the screen in the server's, the core's or the platform's
 words: each goes through `sayError` (`logic/say_error.dart`), which answers
 only from `copy.yaml` and logs the original. Where the cause matters the

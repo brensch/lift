@@ -105,11 +105,11 @@ class WorkoutForegroundService : Service() {
                 launchIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
-        val title = if (workoutLabel.isNotBlank()) workoutLabel else "Workout in progress"
+        val title = if (workoutLabel.isNotBlank()) workoutLabel else WearCopy.WORKOUT_IN_PROGRESS
         val content =
             when {
                 stateLabel.isNotBlank() -> stateLabel
-                else -> "Tracking workout and heart rate"
+                else -> WearCopy.TRACKING
             }
         val notificationBuilder =
             NotificationCompat
@@ -148,10 +148,10 @@ class WorkoutForegroundService : Service() {
         val channel =
             NotificationChannel(
                 CHANNEL_ID,
-                "Workout tracking",
+                WearCopy.CHANNEL,
                 NotificationManager.IMPORTANCE_LOW,
             ).apply {
-                description = "Ongoing workout tracking on Wear OS"
+                description = WearCopy.CHANNEL_DESCRIPTION
             }
         manager.createNotificationChannel(channel)
     }

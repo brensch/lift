@@ -2,6 +2,7 @@
 - The first tip in the walkthrough no longer ends with the word "Placeholder".
 - When signing in on the website fails in your browser, we now hear that it failed and why (cancelled, no passkey support and so on), and nothing about you.
 - When something goes wrong, the app now says so in plain words instead of showing technical errors.
+- The watch apps' words now come from the same place as the phone's. They read the same for now.
 - Fixed: in the moment the server was saving a workout, an assistant could be told no workout was under way, and a set your phone sent again just then could be saved twice.
 - Choosing the food your calories are counted in now works before the app has reached the server.
 - After an update to the server, your workouts are saved without waiting for everyone else's accounts to catch up.

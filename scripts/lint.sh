@@ -11,8 +11,9 @@
 # Default: all.
 #
 # Generated code is excluded, and only generated code: app/lib/gen,
-# web/src/gen, app/android/shared-proto, app/ios/SchliftWatch/Generated and
-# Flutter's GeneratedPluginRegistrant. Everything else is held to the rules —
+# web/src/gen, app/android/shared-proto, app/ios/SchliftWatch/Generated,
+# the watches' WearCopy.kt and WatchCopy.swift, and Flutter's
+# GeneratedPluginRegistrant. Everything else is held to the rules —
 # fix the code, don't add an ignore.
 set -euo pipefail
 
@@ -37,7 +38,8 @@ need_pinned() { need "$1" "run scripts/install_lint_tools.sh"; }
 tracked() {
 	git ls-files -z -- "$@" |
 		grep -zv -e '^app/lib/gen/' -e '^web/src/gen/' -e '^app/android/shared-proto/' \
-			-e '/Generated/' -e 'GeneratedPluginRegistrant' || true
+			-e '/Generated/' -e 'GeneratedPluginRegistrant' \
+			-e '/WearCopy\.kt$' -e '/WatchCopy\.swift$' || true
 }
 
 # ── dart ──

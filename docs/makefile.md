@@ -124,7 +124,7 @@ The binary is also the admin CLI: `schlift admin add|remove|list <username>`
 | Target | |
 |---|---|
 | `make proto-dart` / `proto-android` / `proto-web` / `proto-swift` / `proto-all` | Regenerate protobuf code. `proto-android` and `proto-swift` generate only `wearable.proto` and its imports, all the watches use. `proto-swift` needs `protoc-gen-swift`; CI does it on macOS. |
-| `make copy` | `app/copy.yaml` → `app/lib/gen/copy.dart` |
+| `make copy` | `app/copy.yaml` → `app/lib/gen/copy.dart`, and its `watch` section → `WearCopy.kt` (Wear OS) and `WatchCopy.swift` (Apple Watch) |
 | *(no target)* Rust ↔ Dart bridge | After changing `app/native/src/api/`: `flutter_rust_bridge_codegen generate` in `app/`. Writes `app/lib/gen/native/` and `app/native/src/frb_generated.rs` (config: `app/flutter_rust_bridge.yaml`). |
 | `make sounds`, `make icons`, `make brand` | Sound manifest, launcher icons, brand renders |
 

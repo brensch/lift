@@ -374,7 +374,7 @@ class MainActivity : ComponentActivity() {
         )
         WorkoutForegroundService.startOrUpdate(
             this,
-            workoutLabel = "Workout in progress",
+            workoutLabel = WearCopy.WORKOUT_IN_PROGRESS,
             stateLabel = snapshot.youCard.stateLabel,
             workoutId = snapshot.workoutId,
             activeWorkout = true,
@@ -506,7 +506,7 @@ class MainActivity : ComponentActivity() {
                 Toast
                     .makeText(
                         this@MainActivity,
-                        "Phone not connected",
+                        WearCopy.PHONE_NOT_CONNECTED,
                         Toast.LENGTH_SHORT,
                     ).show()
             }
@@ -772,7 +772,7 @@ private fun WorkoutScreens(
     if (data.state == WorkoutOuterClass.WorkoutState.WORKOUT_STATE_ALL_DONE && question == null) {
         DoneScreen(
             summary = if (data.hasCompletionSummary()) data.completionSummary else null,
-            label = "All done",
+            label = WearCopy.ALL_DONE,
             endWorkout = action(Wearable.WearActionType.WEAR_ACTION_TYPE_END_WORKOUT),
             enabled = !isActionPending,
             onAction = fire,

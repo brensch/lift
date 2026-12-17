@@ -511,6 +511,31 @@ workout:
     all_done: That's everything. End the workout when you're ready.
     answer: Tap Easy or Hard to load the next set.
 
+# What the watch apps (Wear OS and Apple Watch) say for themselves. The rest
+# of their words come from the phone: the watch_* lines above. `make copy`
+# writes these into both, not into the phone app.
+watch:
+  # The whole screen, with no workout running.
+  open_phone: Open Schlift on your phone
+  # The whole screen, when the phone's app or the watch's is too old for the
+  # other.
+  update_phone: Update Schlift on your phone
+  update_watch: Update Schlift on this watch
+  # Every set done: over the workout's time, sets and volume.
+  all_done: All done
+  done_sets: "{n} sets"
+  # The rest are Wear OS's only. A tap that couldn't reach the phone.
+  phone_not_connected: Phone not connected
+  # The notification while a workout runs: its title, and its line when the
+  # phone hasn't sent one.
+  workout_in_progress: Workout in progress
+  tracking: Tracking workout and heart rate
+  # That notification's name and description in the watch's settings.
+  channel: Workout tracking
+  channel_description: Ongoing workout tracking on Wear OS
+  # The X on the plates screen, read aloud by the screen reader.
+  close_plates: Close
+
 # The plan: what each lift is given when a workout starts, and why. Home's
 # workout card, the template editor, the live workout when a lift comes up,
 # and the summary. {…} are substituted by the code. All placeholder copy.
