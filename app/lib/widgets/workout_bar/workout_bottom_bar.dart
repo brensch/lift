@@ -25,6 +25,7 @@ import '../../providers/workout_provider.dart';
 import '../../screens/workout/live_set_circle.dart';
 import '../../logic/workout_timers.dart';
 import '../../screens/workout/section_workout.dart';
+import '../../screens/workout/workout_change_card.dart';
 import '../../screens/workout/workout_clock_page.dart';
 import '../../screens/workout/workout_pages.dart';
 import '../../screens/workout/workout_panels.dart';
@@ -39,6 +40,7 @@ import '../dialogs/set_edit_sheet.dart';
 import '../dialogs/weight_adjust_sheet.dart';
 import '../participant_ticker.dart';
 import '../seconds_builder.dart';
+import '../waiting_changes.dart' show senderUser;
 import '../workout_status_box.dart';
 import 'workout_focus.dart';
 
@@ -230,6 +232,7 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
         // What drags away: the partners' boxes, then the timers under them.
         final drawer = others.isNotEmpty || timers.isNotEmpty;
 
+        final change = wp.askingSetId.isEmpty ? wp.workoutChange : null;
         final iAmNext = nextToLift != null && nextToLift == auth.userId;
         final justDoneId = ended ? '' : wp.askingSetId;
         final justDone = justDoneId.isEmpty || justDoneId == wp.questionSetId
@@ -512,6 +515,27 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                               ],
                             ),
                           ),
+                        ),
+                        // Something waiting for your yes, next to your own
+                        // box; not over a set's how-did-it-go question.
+                        AnimatedSize(
+                          duration: const Duration(milliseconds: 200),
+                          curve: Curves.easeOut,
+                          alignment: Alignment.bottomCenter,
+                          child: change == null
+                              ? const SizedBox(width: double.infinity)
+                              : Padding(
+                                  padding: const EdgeInsets.only(bottom: _gap),
+                                  child: WorkoutChangeCard(
+                                    key: ValueKey('change-${change.id}'),
+                                    change: change,
+                                    user: senderUser(
+                                      mp.trainingPartners,
+                                      change.from,
+                                    ),
+                                    onAnswer: wp.answerChanges,
+                                  ),
+                                ),
                         ),
                         HorizontalShaker(
                           active: iAmNext,
