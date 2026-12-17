@@ -39,7 +39,7 @@
 
 # The website's files, imported below as `import website <directory>`.
 # `precompressed` sends the .br or .gz the build put beside a file
-# (web/vite.config.ts); one without is compressed by `encode` as it goes out.
+# (web/scripts/precompress.mjs); one without is compressed by `encode`.
 (website) {
     root * {args[0]}
 
