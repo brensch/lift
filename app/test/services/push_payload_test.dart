@@ -27,7 +27,6 @@ void main() {
       respondJoinRequest: (_, _) async {},
       joinInvite: (_) async {},
       open: (_) {},
-      openSuggestion: (_) async {},
       openChanges: (_) async {},
     );
     final payload = PushPayload.parse(
@@ -45,14 +44,6 @@ void main() {
     expect(PushPayload.parse(null), isNull);
   });
 
-  test('a suggestion carries its id, to open it by', () {
-    final payload = PushPayload.parse(
-      '{"v":1,"kind":"suggested","group":"suggestion-s1","suggestion_id":"s1"}',
-    )!;
-    expect(payload.suggestionId, 's1');
-    expect(PushPayload.parse('{"v":1}')!.suggestionId, isEmpty);
-  });
-
   test('changes sent open Home; one used opens nothing', () {
     final sent = PushPayload.parse(
       '{"v":1,"kind":"change_sent","group":"changes-u2","change_id":"c1",'
@@ -66,6 +57,5 @@ void main() {
     )!;
     expect(used.changesSent, isFalse);
     expect(used.open, isNull);
-    expect(used.suggestionId, isEmpty);
   });
 }

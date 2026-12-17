@@ -556,47 +556,9 @@ fn a_silent_message_shows_nothing_and_replaces_nothing() {
     assert_eq!(payload["dismiss"], serde_json::json!(["join-r"]));
 }
 
-/// A change suggested to someone is told to their phones: who, what, and
-/// their note; events that aren't suggestions tell nothing.
-#[tokio::test]
-async fn a_suggestion_is_told() {
-    let w = world().await;
-    let (_, _, bob, _) = alice_and_bob(&w).await;
-    let google = Arc::new(Recorder::default());
-    let notifier = Notifier::default().with(Platform::Fcm, google.clone());
-    let suggested = |kind: &str, note: &str| schlift_core::events::Event {
-        seq: 0,
-        id: format!("s-{kind}"),
-        at_ms: 0,
-        fact: Fact::ProgramSuggested(schlift_core::events::ProgramSuggested {
-            edits: Vec::new(),
-            note: note.into(),
-            kind: kind.into(),
-            title: "Push".into(),
-            from: "person:alice".into(),
-            from_name: "alice".into(),
-        }),
-    };
-    let events = [suggested("workout", "Try it"), suggested("program", "")];
-    tell_suggestions(&w.db, &notifier, &bob, &events).await;
-    let sent = google.sent.lock().unwrap().clone();
-    let shown: Vec<_> = sent
-        .iter()
-        .map(|(_, m)| (m.title.as_str(), m.body.as_str()))
-        .collect();
-    assert_eq!(
-        shown,
-        [
-            ("alice suggested a workout", "Push. \"Try it\""),
-            ("alice suggested a change", "Push. Tap to have a look."),
-        ]
-    );
-    assert_eq!(payload_of(&sent[0].1)["kind"], "suggested");
-    assert_eq!(payload_of(&sent[0].1)["group"], "suggestion-s-workout");
-}
-
-/// Changes sent to someone are told once a sender in ten minutes; used,
-/// the sender is told quietly (no sound).
+/// Changes sent to someone are told once a sender in ten minutes, until
+/// they answer, which takes the notification away; used, the sender is
+/// told quietly (no sound), unless it was their own assistant.
 #[tokio::test]
 async fn changes_sent_are_told_once_a_while_and_used_ones_quietly() {
     let w = world().await;
@@ -616,16 +578,19 @@ async fn changes_sent_are_told_once_a_while_and_used_ones_quietly() {
             crate::time::now_ms(),
             uuid::Uuid::new_v4().to_string(),
         );
-        call.propose_change(schlift_core::events::ChangeProposed {
-            ops: vec![schlift_core::events::ChangeOp::BodyWeight {
-                weight_kg,
-                measured_at_ms: 0,
-            }],
-            from: format!("person:{alice}"),
-            from_name: "alice".into(),
-            via: "Claude".into(),
-            ..Default::default()
-        })
+        call.propose_change(
+            schlift_core::events::ChangeProposed {
+                ops: vec![schlift_core::events::ChangeOp::BodyWeight {
+                    weight_kg,
+                    measured_at_ms: 0,
+                }],
+                from: format!("person:{alice}"),
+                from_name: "alice".into(),
+                via: "Claude".into(),
+                ..Default::default()
+            },
+            "",
+        )
         .unwrap();
         let events = std::mem::take(&mut call.events);
         let placed = w.db.push_events(&bob, events).await.unwrap();
@@ -634,9 +599,10 @@ async fn changes_sent_are_told_once_a_while_and_used_ones_quietly() {
     }
     let sent = google.sent.lock().unwrap().clone();
     assert_eq!(sent.len(), 1, "once in ten minutes");
-    assert_eq!(sent[0].1.title, "alice (via Claude) sent you changes");
+    assert_eq!(sent[0].1.title, "alice's Claude sent you changes");
     let payload = payload_of(&sent[0].1);
     assert_eq!(payload["kind"], "change_sent");
+    assert_eq!(payload["show_in_app"], false);
     assert_eq!(payload["from_id"], alice.as_str());
     assert_eq!(payload["change_id"], proposed[0].id.as_str());
 
@@ -653,7 +619,13 @@ async fn changes_sent_are_told_once_a_while_and_used_ones_quietly() {
     w.db.buffer_events(&bob, events.clone(), true)
         .await
         .unwrap();
-    tell_changes_used(&w.db, &notifier, &bob, &events).await;
+    tell_changes_answered(&w.db, &notifier, &bob, &events).await;
+    let gone = google.sent.lock().unwrap().last().unwrap().1.clone();
+    assert!(gone.silent);
+    assert_eq!(
+        payload_of(&gone)["dismiss"],
+        serde_json::json!([format!("changes-{alice}")])
+    );
     let told = apple.sent.lock().unwrap().clone();
     let to_alice: Vec<_> = told.iter().filter(|(token, _)| token == "a1").collect();
     assert_eq!(to_alice.len(), 1, "{told:?}");
@@ -664,4 +636,59 @@ async fn changes_sent_are_told_once_a_while_and_used_ones_quietly() {
     let aps = &apns::payload(message)["aps"];
     assert!(aps.get("sound").is_none());
     assert_eq!(aps["interruption-level"], "passive");
+}
+
+/// The person's own assistant's change is told as anyone's, named as
+/// theirs; once answered, nobody is told it was used.
+#[tokio::test]
+async fn your_own_assistants_change_is_told_as_yours() {
+    let w = world().await;
+    let (_, _, bob, _) = alice_and_bob(&w).await;
+    let google = Arc::new(Recorder::default());
+    let notifier = Notifier::default().with(Platform::Fcm, google.clone());
+    for expected in [1, 3] {
+        let mut account = w.db.read_account(&bob, Clone::clone).await.unwrap();
+        let id = uuid::Uuid::new_v4().to_string();
+        let mut call = schlift_core::api::Call::new(&mut account, crate::time::now_ms(), id);
+        let change_id = call
+            .propose_change(
+                schlift_core::events::ChangeProposed {
+                    ops: vec![schlift_core::events::ChangeOp::BodyWeight {
+                        weight_kg: 80.0 + expected as f32,
+                        measured_at_ms: 0,
+                    }],
+                    from: format!("person:{bob}"),
+                    from_name: "bob".into(),
+                    via: "Claude".into(),
+                    ..Default::default()
+                },
+                "",
+            )
+            .unwrap();
+        let events = std::mem::take(&mut call.events);
+        let placed = w.db.push_events(&bob, events).await.unwrap();
+        tell_changes_sent(&w.db, &notifier, &bob, &placed).await;
+        let sent = google.sent.lock().unwrap().clone();
+        assert_eq!(sent.len(), expected, "told at once after an answer");
+        assert_eq!(sent.last().unwrap().1.title, "Your Claude sent you changes");
+        let mut call = schlift_core::api::Call::new(
+            &mut account,
+            crate::time::now_ms(),
+            uuid::Uuid::new_v4().to_string(),
+        );
+        call.answer_change(AnswerChangeRequest {
+            change_id,
+            accept: true,
+            ..Default::default()
+        })
+        .unwrap();
+        let events = std::mem::take(&mut call.events);
+        w.db.buffer_events(&bob, events.clone(), true)
+            .await
+            .unwrap();
+        tell_changes_answered(&w.db, &notifier, &bob, &events).await;
+        let sent = google.sent.lock().unwrap().clone();
+        assert_eq!(sent.len(), expected + 1, "only taken away");
+        assert!(sent.last().unwrap().1.silent);
+    }
 }

@@ -2,8 +2,8 @@
 // changes its own person's, and nothing happens until the app user says
 // yes. The friend is let in with the switch on their panel; their Claude,
 // connected the OAuth way, sends a weight and a longer rest; Home lists
-// them, their page shows them, Use these applies them. Then mid-workout:
-// a heavier squat appears on the lift and Use it takes it.
+// them, their page shows a card each, Accept applies it. Then mid-workout:
+// a heavier squat shows in the bottom bar and Accept takes it.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -51,7 +51,7 @@ void main() {
       await s.mustSee(copy.multiplayer.friends);
       await s.tap(find.textContaining('pal_$stamp').first);
       await s.tap(
-        find.text(copy.suggestions.canSuggest),
+        find.text(copy.multiplayer.canSuggest),
         shot: 'The friend may send changes',
       );
       await tester.pageBack();
@@ -83,22 +83,24 @@ void main() {
       expect((await me.planFor('squat'))?.decision.weight, isNot(185));
 
       expect(
-        await s.waitFor(find.byType(WaitingChangeCard), seconds: 20),
+        await s.waitFor(find.byType(WaitingChangeLine), seconds: 20),
         isTrue,
         reason: 'Home lists what they sent',
       );
       await s.shot('Home: a friend sent changes');
       await s.tap(
-        find.byType(WaitingChangeCard),
+        find.byType(WaitingChangeLine),
         shot: 'Their page: what changes',
       );
-      await s.mustSee(copy.changes.acceptAll);
-      await s.tap(find.text(copy.changes.acceptAll), shot: 'Used');
+      for (final shot in ['The weight accepted', 'The rest accepted']) {
+        await s.mustSee(copy.changes.accept);
+        await s.tap(find.text(copy.changes.accept).first, shot: shot);
+      }
       await s.until(
         () => find.byType(ChangesScreen).evaluate().isEmpty,
         'the page closes once answered',
       );
-      expect(find.byType(WaitingChangeCard), findsNothing);
+      expect(find.byType(WaitingChangeLine), findsNothing);
       await s.until(
         () =>
             s.workout.changes.isNotEmpty &&
@@ -113,7 +115,7 @@ void main() {
         seconds: 20,
       );
 
-      // Mid-workout: a heavier squat, on the lift, taken with Use it.
+      // Mid-workout: a heavier squat, in the bar, accepted.
       await s.startWorkoutInApp('Legs', [const MapEntry('squat', 185)]);
       final heavier = await claude.call('edit_workout', {
         'user': username,
@@ -124,12 +126,12 @@ void main() {
       expect(heavier.refused, isFalse, reason: '${heavier.json}');
       expect(heavier.json['status'], 'waiting');
       expect(
-        await s.waitForText(copy.changes.useIt, seconds: 20),
+        await s.waitForText(copy.changes.accept, seconds: 20),
         isTrue,
-        reason: 'the change shows on the lift',
+        reason: 'the change shows in the bar',
       );
       await s.shot('Mid-workout: a change on the squat');
-      await s.tapText(copy.changes.useIt, shot: 'Taken');
+      await s.tapText(copy.changes.accept, shot: 'Taken');
       await s.until(
         () => s.workout.proposedSets.any(
           (p) => p.exercise == 'squat' && !p.warmup && p.targetWeight == 195,

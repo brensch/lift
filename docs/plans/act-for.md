@@ -6,6 +6,10 @@ security, this codebase, the app's experience: all "ready with changes";
 MCP's `person` / `suggest_change` split. Follows [mcp-edits](mcp-edits.md).
 Built and shipped as one piece.
 
+**Since (2026-12-17):** the person's own assistant asks as well, by the same
+path, and `ProgramSuggested` / `SuggestionAnswered` are retired: see
+[backend.md](../architecture/backend.md#mcp-assistants).
+
 ## Why
 
 On 2026-12-15 the owner's Claude was asked to move two friends onto the

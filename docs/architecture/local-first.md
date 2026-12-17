@@ -125,7 +125,7 @@ Like a weight, none of these is a workout's, so partners never get them.
 
 So `Account::fold(events)` is deterministic: the phone and the server build
 the same account from the same history, ids and times included. Every test
-in `core/tests/api.rs` and every user in the fuzzer (`core/examples/fuzz.rs`)
+in `core/tests/api/` and every user in the fuzzer (`core/examples/fuzz.rs`)
 checks that replaying the recorded events rebuilds exactly the account the
 calls left behind.
 
@@ -144,7 +144,7 @@ log's shape.
 
 ## The API
 
-`core/src/api.rs` answers the app's RPCs from an `Account`, with the existing
+`core/src/api.rs` (its parts in `core/src/api/`) answers the app's RPCs from an `Account`, with the existing
 request and response protos. `View` is every read (home, a workout, history,
 progress, settings, the program); `Call` adds the writes, each of which decides its fact,
 records it as one event (a batch of workout mutations records one each) and
@@ -252,7 +252,7 @@ order of an account's events; the phone records without waiting for it.
   workout ends, with the next batch (every 2 s); a workout abandoned is
   written after 30 min without an event, and a write outside a workout
   once quiet for 90 s. Then its devices hear the events placed: that is
-  the ack. A write no phone holds (an assistant's, a friend's suggestion)
+  the ack. A write no phone holds (a change sent, an assistant's note)
   is written at once.
 - **Down:** placed events, from whichever device, in the server's order;
   the head, answering a heartbeat; the account whole when the phone fell
@@ -296,7 +296,7 @@ The ledger (`src/db/ledger/`) keeps the accounts:
   bpm), and each account's new snapshot (`account_snapshots`: the old one
   with the events folded on) into SQLite, with the files' index
   (`event_files`, `heart_rate_files`), in one transaction. A file the index
-  doesn't name is a write that never committed, set aside at start.
+  doesn't name was never committed, or has been replaced.
 - **After a release changes the rules**, each account's snapshot is folded
   again from the files when it is next written or opened. A round of
   writing folds at most 64 such accounts, four at once, after writing the
@@ -309,9 +309,20 @@ The ledger (`src/db/ledger/`) keeps the accounts:
   files the index names, written again in the new shape (numbered from 1)
   as new files under `events/rewrite/`, and in one transaction the index
   points at those, each snapshot is folded from them and the rewrite is
-  marked done. The old files, no longer indexed, are then set aside under
-  `events/orphaned/`. A crash before the commit leaves the old index
-  whole, and the rewrite runs again.
+  marked done. The old files, no longer indexed, are then deleted, as below.
+  A crash before the commit leaves the old index whole, and the rewrite
+  runs again.
+- **A file the index doesn't name** is looked at when the server starts
+  (`Ledger::reconcile`), and deleted once everything in it is in the files
+  the index does name: every event, by account and id; every workout's heart
+  rate, as it is or as the event that recorded it. A file holding anything
+  more stays where it is, unread and never merged, and each start logs an
+  error naming it and how many events the index lacks. Those are a batch
+  that never committed, until the phones have sent its events again, or
+  files newer than a database that was put back, which may be the only copy.
+  A deleted account's events don't count, and its tombstone
+  (`purged_accounts`) is kept while such a file is there. When the index
+  names every file, none is read.
 - **Reads** (the website's `WorkoutService` and `SettingsService`, an
   assistant's MCP tools, the admin page) restore the snapshot, fold the
   events held on top, answer with the core's `View` (the same code as the
@@ -332,12 +343,12 @@ The ledger (`src/db/ledger/`) keeps the accounts:
   Compaction commits the new index, then deletes each file it replaced
   once no lease holds it. A file is read only through its lease, so no
   read can open a file compaction is deleting. After a crash nothing is
-  held, and the files the index no longer names are set aside at start.
+  held, and the files the index no longer names are deleted at the next start.
   DuckDB reading `events/**/*.parquet` straight off the disk is outside
   the leases: it may see an input compaction replaced beside the merged
-  file that holds its events again (until the input is deleted), and the
-  files set aside under `orphaned/`. Ask the index (`event_files`) which
-  files to read, or skip `orphaned/` and dedupe on `(user_id, seq)`.
+  file that holds its events again (until the input is deleted), and a
+  file the index doesn't name. Ask the index (`event_files`) which files to
+  read, or dedupe on `(user_id, id)`.
 - A pushed event is checked first (`Event::plans_are_sane`): a
   `ProgramSet` must hold a program with no errors, since every device
   folds it.

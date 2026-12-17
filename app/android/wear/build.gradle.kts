@@ -112,6 +112,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.8.1")
     implementation(project(":shared-proto"))
+
+    testImplementation("junit:junit:4.13.2")
 }
 
 kotlin {

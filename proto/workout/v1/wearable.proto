@@ -69,11 +69,23 @@ message WearAmbientCopy {
 
 // One set of the exercise in hand, as a circle. A tap on it is a TapSetIntent:
 // the phone does what a tap on its own circle does.
+// The face after a tap on a set, counted from the tap's moment.
+message WearAfterTap {
+  string set_id = 1; // a tap on any other set isn't this one
+  WorkoutState state = 2; // LIFTING (it was started) or RESTING (it was done)
+  string state_label = 3;
+  int64 rest_ms = 4; // RESTING: how long the rest is
+  int32 lifting_target_seconds = 5; // LIFTING a timed set: its seconds
+  WearCircleState circle_state = 6; // the set's circle
+  string circle_text = 7;
+}
+
 message WearSetCircle {
   string set_id = 1;
   string text = 2; // the number in it: reps done, or the target; "?" on a first time; "8+", "30s"
   WearCircleState state = 3;
   bool warmup = 4; // drawn smaller
+  bool counts_up = 5; // as many as you can: a tap once it's done adds a rep
 }
 
 // One plate on the bar, as the phone draws it.
@@ -139,6 +151,19 @@ message WearWorkoutSnapshot {
   // Lifting a timed set: its seconds. The watch counts down from
   // lifting_started_at_ms + this instead of up. 0 for any other set.
   int32 lifting_target_seconds = 24;
+  // What a tap on the set in hand leads to, so the watch shows it at once
+  // and the phone's own picture replaces it. Unset when the phone can't say
+  // before the tap (a set that asks how it went, the last set, a set on an
+  // interval): the watch waits, as for any other tap.
+  WearAfterTap after_tap = 30;
+  // The latest intent (WearIntent.intent_id) the phone has dealt with: the
+  // watch's answer to its tap. Empty before any, and from an older phone.
+  string last_intent_id = 31;
+  // When this copy was sent, on the phone's clock: what the watch reads the
+  // phone's clock from. A watch that asks is sent the last snapshot again,
+  // and emitted_at_ms, which puts snapshots in order, is when that was made.
+  // Unset by an older phone: emitted_at_ms then.
+  int64 sent_at_ms = 32;
   reserved 5, 7, 8, 10, 13, 14, 18, 19;
   reserved "active_started_at", "last_rest_end", "elapsed_text", "group_card", "effort_prompt", "next_up_emoji";
 }
@@ -202,6 +227,11 @@ message TapSetIntent {
   string workout_id = 1;
   string set_id = 2;
   int64 at_ms = 3; // the tap, on the phone's clock
+  // The set's circle as the watch showed it. What a tap does depends on it,
+  // so the phone ignores a tap on one that has moved on since (a set done on
+  // the phone meanwhile would lose a rep). Unset by an older watch.
+  WearCircleState seen_state = 4;
+  string seen_text = 5;
 }
 
 message EndWorkoutIntent {

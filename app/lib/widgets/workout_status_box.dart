@@ -408,21 +408,15 @@ class StatusBox extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  // The stage at the left; Up next hard right, against the
+                  // clock. The band's height is the most either takes.
+                  child: Row(
                     children: [
-                      // The stage at the left; Up next hard right, against
-                      // the clock.
-                      Row(
-                        children: [
-                          Expanded(child: stage),
-                          if (upNext) ...[
-                            const SizedBox(width: 8),
-                            _UpNext(compact: compact),
-                          ],
-                        ],
-                      ),
+                      Expanded(child: stage),
+                      if (upNext) ...[
+                        const SizedBox(width: 8),
+                        _UpNext(compact: compact),
+                      ],
                     ],
                   ),
                 ),

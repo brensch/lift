@@ -79,6 +79,17 @@ them from the snapshot's times. Each
 state (pending, next, lifting, full, short, zero, skipped). A `WearAction`
 carries its own `label` and `set_id`.
 
+A tap shows at once. The snapshot's `after_tap` says what tapping the set in
+hand leads to (Start: lifting; Done: its circle filled and how long the rest
+is), and the watch draws that from the tap's moment until the phone's own
+picture answers it: one whose `last_intent_id` is the tap's. With no answer
+in 2 s the face goes back, with a buzz. The phone leaves `after_tap` out when
+it can't say before the tap (a set that asks how it went, one on an interval,
+the last); the core works the rest out (`rest_if_done_ms`), so no rule is
+written on the watch. A tap also carries the circle as it was seen
+(`seen_state`, `seen_text`), and the phone ignores one on a set that has moved
+on since: a late tap never takes a rep off a set just done.
+
 This keeps watch logic minimal and means UI changes usually need no watch
 release. The cost is that snapshots are chunky and must be republished on every
 state change. `WearableSyncCoordinator._publishSnapshot({force})` rebuilds via
@@ -117,7 +128,7 @@ the set up next's: on a first workout the next set is often a new lift's
 first, and its "Open phone!" would hide Easy and Hard. Nothing on the watch
 starts a first-time set (the snapshot offers no Start for it), and Wear OS
 puts a question's answers in the weight row even over a first-time card. A rep off
-leaves only the reps button, for five seconds from the last tap. Answered
+leaves only the reps button, for 1.25 seconds from the last tap. Answered
 with Easy or Hard, that window over, or the next set started, it's gone.
 Done (on `ALL_DONE`, with `END_WORKOUT`) and Idle (no snapshot) are their own
 screens. Hardware keys (the crown) never act on the face.
@@ -214,13 +225,15 @@ a row per sample.
 ## The phone's clock
 
 Every time the watch shows or sends is on the phone's clock. The watch keeps
-one offset to it (`PhoneClock`: `PhoneClock.kt`, `PhoneConnector.swift`),
+one offset to it (`PhoneClock`: `PhoneClock.kt`, `PhoneClock.swift`),
 from the snapshots: each is stamped `emitted_at_ms` by the phone, and the
 offset is the largest `emitted_at_ms − arrival` (the arrival on the watch's
 clock) over the last ten minutes: the least-delayed snapshot, so delivery
 lag never runs the clock behind. Phone now = watch clock + offset. With no
 snapshot yet the watch's own clock stands in. The window lets a watch
-clock that is set or drifts be followed.
+clock that is set or drifts be followed. What counts is when the copy was
+sent (`sent_at_ms`): a watch that asks is sent the last snapshot again, and its
+`emitted_at_ms` is when that was made.
 
 `getWatchClockSync()` (the phone's debug and build-info screens) is a
 separate diagnostic: the watch's clock reading with the send and receive

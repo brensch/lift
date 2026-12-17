@@ -7,10 +7,15 @@
 //! a step in `schlift_core::rewrite`, run over every stored account, with
 //! `MIN_APP_VERSION` raised to the app that knows it.
 
+use schlift_core::account::Account;
 use schlift_core::events::{Event, Fact};
 use serde_json::Value;
 
 const STORED: &str = include_str!("testdata/stored_events.json");
+
+/// Kinds no version writes any more, still in accounts: a friend's workout
+/// sent before it was a `ChangeProposed`, and its answer.
+const RETIRED: [&str; 2] = ["ProgramSuggested", "SuggestionAnswered"];
 
 /// Everything in `stored` is in `read`, the same: `read` may hold more.
 fn holds(read: &Value, stored: &Value, path: &str) -> Result<(), String> {
@@ -43,7 +48,7 @@ fn stored_events_read_the_same() {
         // Fact::KINDS: one missing would read back as Unknown and fold as
         // nothing.
         assert!(
-            !matches!(event.fact, Fact::Unknown(_)),
+            !matches!(&event.fact, Fact::Unknown(u) if !RETIRED.contains(&u.name.as_str())),
             "{value} reads as a kind this version doesn't know: add it to Fact::KINDS"
         );
         // Through text, as it is stored: a value would widen each f32.
@@ -68,5 +73,27 @@ fn every_fact_is_stored() {
             stored.iter().any(|event| event.get(name).is_some()),
             "no {name} in testdata/stored_events.json: add one"
         );
+    }
+}
+
+/// A retired kind stays in the account as it came, and changes nothing. The
+/// programme an accepted suggestion made is its own `ProgramSet`, so no
+/// programme goes with it.
+#[test]
+fn a_retired_fact_folds_as_nothing() {
+    let stored: Vec<Event> = serde_json::from_str(STORED).unwrap();
+    let without: Vec<Event> = stored
+        .iter()
+        .filter(|e| !RETIRED.contains(&e.fact.name()))
+        .cloned()
+        .collect();
+    assert_eq!(stored.len() - without.len(), RETIRED.len(), "both are kept");
+    assert_eq!(Account::fold(&stored), Account::fold(&without));
+    let mut account = Account::default();
+    for event in stored.iter().filter(|e| RETIRED.contains(&e.fact.name())) {
+        assert!(account.replay(event).is_some(), "folded as nothing");
+        assert_eq!(account, Account::default());
+        // A phone's, still unsent: taken as it is, it holds up no push.
+        assert!(event.reads_back() && event.plans_are_sane());
     }
 }

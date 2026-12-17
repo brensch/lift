@@ -123,7 +123,7 @@ no group or superset structure. A workout has each lift once.
 Beside the sets, each lift has an `ExerciseLog`: the `ExerciseDecision` it
 was laid out from (sets, reps, weight, rest, warmups, rep range, the max it
 was planned from, its estimated seconds and the reasons), then
-every `WeightChange` since. `block_sets` (`core/src/workout/planning.rs`)
+every `WeightChange` since. `block_sets` (`core/src/workout/planning/layout.rs`)
 lays a decision out: the warmup ladder (heavy lifts) then the working sets,
 or a calibration ramp's first rung.
 
@@ -276,7 +276,7 @@ rest to the reserves). Each is recorded as a `ProgramEdited`. Home shows
 the rotation's chips and the reserves', each in the user's order, under
 their own section labels.
 
-`GetHome` suggests one rotation template (`core/src/volume.rs`,
+`GetHome` suggests one rotation template (`core/src/volume/suggest.rs`,
 `suggest_template`), fresh each time from history, never stored:
 
 1. A muscle has **recovered** when its window has passed since the start
@@ -623,7 +623,7 @@ sequenceDiagram
 
 Ending changes nothing but the workout's end: the session becomes part of
 the history the next plan walks. The end is decided when it is recorded
-(`trimmed_end`, `core/src/api.rs`): when End was tapped, but no later than
+(`trimmed_end`, `core/src/api/workouts.rs`): when End was tapped, but no later than
 the last set's end plus that set's rest, five minutes at most
 (`END_AFTER_LAST_SET_MS`). A workout left running after the training
 stops where the training did; one with no set done ends when End was
@@ -661,18 +661,25 @@ reopens on the same set, synced or not.
 |---|---|
 | The program: its types, the built-in one, lookups (class, progression, muscles) | `core/src/program/mod.rs`, `core/programs/default.json` |
 | What a program means, field by field | `core/programs/GUIDE.md` |
-| Checking a program, with paths | `core/src/program/validate.rs` |
+| Checking a program, with paths | `core/src/program/validate.rs`, a file a part in `core/src/program/validate/` |
 | The formula language | `core/src/program/formula.rs` |
 | Plate snapping, steps, openers | `core/src/program/loading.rs` |
-| The plan: the walk, time off, overrides, each progression kind, set allocation, reasons | `core/src/plan.rs` |
+| The plan: the walk, time off, overrides, each progression kind, set allocation, reasons | `core/src/plan.rs`, `core/src/plan/` |
 | A draft program over history and forward | `core/src/simulate.rs` |
 | What a session says about a lift (hit, missed, stopped early, rushed) | `core/src/exercise_progress.rs` |
-| Laying out decisions, warmups, the ramp's appends, the per-exercise ops | `core/src/workout/planning.rs` |
-| State transitions, the weight log entries | `core/src/workout/reducer.rs` |
+| Laying out decisions, warmups, working sets | `core/src/workout/planning/layout.rs` |
+| The weight of a ramp's next rung | `core/src/workout/planning/rungs.rs` |
+| The per-exercise ops | `core/src/workout/planning.rs` |
+| Grouping lifts | `core/src/workout/planning/groups.rs` |
+| State transitions, rests, the weight log entries | `core/src/workout/reducer.rs` |
+| What a done calibration rung appends | `core/src/workout/reducer/ramp.rs` |
+| "How many more could you have done?" and its answers | `core/src/workout/reducer/questions.rs` |
+| The workout's state, the set up next | `core/src/workout/reducer/state.rs` |
 | Next-up-set derivation | `core/src/progress.rs` |
-| Weekly hard sets per muscle, the suggestion | `core/src/volume.rs` |
+| Weekly hard sets per muscle | `core/src/volume.rs` |
+| The suggestion, and those after it | `core/src/volume/suggest.rs` |
 | Per-muscle recovery windows | `core/src/recovery.rs` |
 | The rotation check | `core/src/rotation.rs` |
 | Events, start, add, end, overrides, programs set and edited | `core/src/account.rs` |
-| The RPCs the app calls; Home's plans | `core/src/api.rs` |
+| The RPCs the app calls; Home's plans | `core/src/api.rs`, `core/src/api/` |
 | Showing it | `app/lib/providers/workout_provider.dart` (no rules) |

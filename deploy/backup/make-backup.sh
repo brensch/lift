@@ -24,14 +24,15 @@ trap finish EXIT
 # The ledger's files, and the old telemetry's (telemetry/, rows no longer in
 # the database). The first never change once written, but compaction swaps
 # them for others. Those there before and after the database is copied, together,
-# hold every file the copied index names.
+# hold every file the copied index names. One it doesn't name is copied too: it
+# is there because it holds events the index lacks (Ledger::reconcile).
 link_files() {
 	local trees=() tree
 	for tree in events heart_rate telemetry; do
 		[ ! -d "$DATA/$tree" ] || trees+=("$tree")
 	done
 	[ "${#trees[@]}" -gt 0 ] || return 0
-	(cd "$DATA" && find "${trees[@]}" -name '*.parquet' -not -path '*/orphaned/*' -print0 2>/dev/null) |
+	(cd "$DATA" && find "${trees[@]}" -name '*.parquet' -print0 2>/dev/null) |
 		while IFS= read -r -d '' file; do
 			[ -e "$WORK/files/$file" ] && continue
 			mkdir -p "$WORK/files/$(dirname "$file")"

@@ -30,7 +30,7 @@ flowchart LR
 
 | Kind of page | What to do | Name recorded |
 |---|---|---|
-| A `GoRoute` in `main.dart` | Nothing. `PageTrackObserver` is on the router and the `ShellRoute`. | The path template: `/settings`, `/exercise/:ex` |
+| A `GoRoute` in `app_router.dart` | Nothing. `PageTrackObserver` is on the router and the `ShellRoute`. | The path template: `/settings`, `/exercise/:ex` |
 | An imperative route or a bottom sheet | Pass `settings: RouteSettings(name: 'science')` / `routeSettings:` | That name. Sheets use `sheet/<slug>` |
 | A step inside one screen | Wrap it in `TrackedPage(name: …)`, or call `PageTracker.instance.enter(…)` | `onboarding/2-unit`, `tutorial/03-home_add` |
 
@@ -146,7 +146,7 @@ The page also shows, all behind `authed_admin_id`:
   workouts; the finished workouts in the window; workouts per day; the lifts
   done; who has a workout open. Each account is read as any read is (its
   snapshot with what's held, `src/db/ledger/`) for that answer and dropped
-  (`training_stats`, `src/server/analytics.rs`): the page costs a fold of
+  (`training_stats`, `src/server/analytics/training.rs`): the page costs a fold of
   every account (up to 2,000, eight at a time), which is why it is its own
   RPC and not part of `GetStats`.
 - **Lost passkeys** (`ListRecoveries`, `DecideRecovery`): the requests made

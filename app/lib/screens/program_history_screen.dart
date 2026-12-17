@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import '../logic/utils.dart';
+import '../providers/auth_provider.dart';
 import '../providers/workout_provider.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
@@ -29,11 +30,17 @@ class _ProgramHistoryScreenState extends State<ProgramHistoryScreen> {
   late GetProgramResponse _program = widget.program;
 
   /// Who an author is, in words: the app, Schlift, or the assistant's name.
-  static String _author(String author) {
+  String _author(String author) {
     final t = copy.program;
     if (author.startsWith('mcp:')) return author.substring(4);
-    // Accepted from someone's suggestion: them, by name.
-    if (author.startsWith('person:')) return author.substring(7);
+    // A change of someone's that was accepted: them, by name; or the
+    // person's own, sent by their assistant.
+    if (author.startsWith('person:')) {
+      final name = author.substring(7);
+      return name == context.read<AuthProvider>().username
+          ? t.authorAssistant
+          : name;
+    }
     return switch (author) {
       'app' => t.authorApp,
       'migration' || 'builtin' || '' => t.authorBuiltin,

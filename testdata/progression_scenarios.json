@@ -1,5 +1,5 @@
 {
-  "generated_by": "core/tests/progression_scenarios.rs (UPDATE_SCENARIOS=1 cargo test -p schlift-core --test progression_scenarios)",
+  "generated_by": "core/tests/progression_scenarios (UPDATE_SCENARIOS=1 cargo test -p schlift-core --test progression_scenarios)",
   "scenarios": [
     {
       "id": "beginner",

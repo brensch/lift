@@ -15,7 +15,7 @@ library first — `make test-app` runs `cargo build -p schlift_native` and then
 
 Nothing is canned: a test makes the same calls the app does and reads the
 core's answers. The rules themselves are tested in Rust
-(`core/tests/api.rs`).
+(`core/tests/api/`).
 
 Gotchas encoded in the harness:
 

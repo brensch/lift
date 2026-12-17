@@ -11,7 +11,7 @@ import 'package:schlift/gen/copy.dart';
 import 'package:schlift/logic/clock.dart';
 import 'package:schlift/logic/session_state.dart';
 import 'package:schlift/providers/workout_provider.dart';
-import 'package:schlift/screens/workout/workout_clock_page.dart';
+import 'package:schlift/screens/workout/workout_breakdown.dart';
 import 'package:schlift/theme/app_theme.dart';
 import 'package:schlift/widgets/split_bar.dart';
 

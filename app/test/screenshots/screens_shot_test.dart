@@ -292,6 +292,7 @@ void main() {
           return Scaffold(
             body: BotStep(
               workouts: workouts,
+              changes: const [],
               onRefresh: () async {},
               isSaving: false,
               onBack: () {},

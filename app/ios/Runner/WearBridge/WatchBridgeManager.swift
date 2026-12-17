@@ -104,6 +104,14 @@ class WatchBridgeManager: NSObject, WCSessionDelegate {
         }
     }
 
+    /// The snapshot as it leaves now: the watch reads this phone's clock from it, and one
+    /// held since before would put that clock behind.
+    private static func sentNow(_ bytes: Data) -> Data {
+        guard var snapshot = try? Workout_V1_WearWorkoutSnapshot(serializedData: bytes) else { return bytes }
+        snapshot.sentAtMs = Int64(Date().timeIntervalSince1970 * 1000)
+        return (try? snapshot.serializedData()) ?? bytes
+    }
+
     /// End the watch's workout from the phone. Primary path: end the MIRRORED session
     /// directly — with HKWorkoutSession mirroring the watch's session is reflected here, and
     /// ending it propagates to the watch (Apple's supported phone->watch end). Fallback: the
@@ -271,7 +279,7 @@ class WatchBridgeManager: NSObject, WCSessionDelegate {
                 let bytes = self.lastSnapshotBytes
                 DispatchQueue.main.async {
                     if let bytes = bytes {
-                        replyHandler(["data": bytes])
+                        replyHandler(["data": Self.sentNow(bytes)])
                     } else {
                         replyHandler([:])
                     }

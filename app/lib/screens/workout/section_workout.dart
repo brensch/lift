@@ -50,12 +50,17 @@ class SectionWorkout {
   });
 
   /// Your workout, live: taps start, finish and correct sets.
-  factory SectionWorkout.mine(WorkoutProvider wp) {
+  ///
+  /// [pastHold]: as it will be once a set just done has had its moment. The
+  /// watch counts that moment itself, and has what follows ready.
+  factory SectionWorkout.mine(WorkoutProvider wp, {bool pastHold = false}) {
     // A just-done set is held in the banner through its Easy/Hard answer or
     // the orange "one less" countdown after it. While it is, the workout has
     // not moved on: nothing is up next, so no circle is highlighted until that
     // set is behind you.
-    final held = wp.askingSetId.isNotEmpty;
+    final held = pastHold
+        ? wp.questionSetId.isNotEmpty
+        : wp.askingSetId.isNotEmpty;
     return SectionWorkout(
       completedSets: wp.completedSets,
       liftingSetId: wp.workout?.liftingSetId ?? '',

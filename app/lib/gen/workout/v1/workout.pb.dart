@@ -2850,6 +2850,7 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
     $core.Iterable<PastNote>? pastNotes,
     $core.Iterable<PersonalRecord>? records,
     WorkoutLeft? left,
+    $fixnum.Int64? restIfDoneMs,
   }) {
     final result = create();
     if (workout != null) result.workout = workout;
@@ -2868,6 +2869,7 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
     if (pastNotes != null) result.pastNotes.addAll(pastNotes);
     if (records != null) result.records.addAll(records);
     if (left != null) result.left = left;
+    if (restIfDoneMs != null) result.restIfDoneMs = restIfDoneMs;
     return result;
   }
 
@@ -2910,6 +2912,7 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
         subBuilder: PersonalRecord.create)
     ..aOM<WorkoutLeft>(19, _omitFieldNames ? '' : 'left',
         subBuilder: WorkoutLeft.create)
+    ..aInt64(20, _omitFieldNames ? '' : 'restIfDoneMs')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -3050,6 +3053,18 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
   void clearLeft() => $_clearField(19);
   @$pb.TagNumber(19)
   WorkoutLeft ensureLeft() => $_ensure(14);
+
+  /// The set being lifted: how long the rest is if it is done with its target
+  /// reps. 0 when nothing is being lifted, or that isn't known before it's
+  /// done (it asks how it went, it is on an interval, or nothing follows).
+  @$pb.TagNumber(20)
+  $fixnum.Int64 get restIfDoneMs => $_getI64(15);
+  @$pb.TagNumber(20)
+  set restIfDoneMs($fixnum.Int64 value) => $_setInt64(15, value);
+  @$pb.TagNumber(20)
+  $core.bool hasRestIfDoneMs() => $_has(15);
+  @$pb.TagNumber(20)
+  void clearRestIfDoneMs() => $_clearField(20);
 }
 
 /// The time a workout under way still needs, counted as the planner counts
@@ -11318,406 +11333,6 @@ class GetProgramResponse extends $pb.GeneratedMessage {
   void clearGuide() => $_clearField(4);
 }
 
-class SuggestedChange extends $pb.GeneratedMessage {
-  factory SuggestedChange({
-    ChangeVerb? verb,
-    ChangeSubject? subject,
-    $core.String? name,
-  }) {
-    final result = create();
-    if (verb != null) result.verb = verb;
-    if (subject != null) result.subject = subject;
-    if (name != null) result.name = name;
-    return result;
-  }
-
-  SuggestedChange._();
-
-  factory SuggestedChange.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromBuffer(data, registry);
-  factory SuggestedChange.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'SuggestedChange',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
-      createEmptyInstance: create)
-    ..aE<ChangeVerb>(1, _omitFieldNames ? '' : 'verb',
-        enumValues: ChangeVerb.values)
-    ..aE<ChangeSubject>(2, _omitFieldNames ? '' : 'subject',
-        enumValues: ChangeSubject.values)
-    ..aOS(3, _omitFieldNames ? '' : 'name')
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  SuggestedChange clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  SuggestedChange copyWith(void Function(SuggestedChange) updates) =>
-      super.copyWith((message) => updates(message as SuggestedChange))
-          as SuggestedChange;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  static SuggestedChange create() => SuggestedChange._();
-  @$core.override
-  SuggestedChange createEmptyInstance() => create();
-  @$core.pragma('dart2js:noInline')
-  static SuggestedChange getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<SuggestedChange>(create);
-  static SuggestedChange? _defaultInstance;
-
-  @$pb.TagNumber(1)
-  ChangeVerb get verb => $_getN(0);
-  @$pb.TagNumber(1)
-  set verb(ChangeVerb value) => $_setField(1, value);
-  @$pb.TagNumber(1)
-  $core.bool hasVerb() => $_has(0);
-  @$pb.TagNumber(1)
-  void clearVerb() => $_clearField(1);
-
-  @$pb.TagNumber(2)
-  ChangeSubject get subject => $_getN(1);
-  @$pb.TagNumber(2)
-  set subject(ChangeSubject value) => $_setField(2, value);
-  @$pb.TagNumber(2)
-  $core.bool hasSubject() => $_has(1);
-  @$pb.TagNumber(2)
-  void clearSubject() => $_clearField(2);
-
-  /// The workout's or exercise's name, or the path for a number.
-  @$pb.TagNumber(3)
-  $core.String get name => $_getSZ(2);
-  @$pb.TagNumber(3)
-  set name($core.String value) => $_setString(2, value);
-  @$pb.TagNumber(3)
-  $core.bool hasName() => $_has(2);
-  @$pb.TagNumber(3)
-  void clearName() => $_clearField(3);
-}
-
-class Suggestion extends $pb.GeneratedMessage {
-  factory Suggestion({
-    $core.String? id,
-    $core.String? from,
-    $core.String? fromName,
-    $core.String? kind,
-    $core.String? title,
-    $core.String? note,
-    $fixnum.Int64? suggestedAtMs,
-    SuggestionStatus? status,
-    $core.Iterable<SuggestedChange>? changes,
-    $core.String? problem,
-    $core.Iterable<$core.String>? exercises,
-  }) {
-    final result = create();
-    if (id != null) result.id = id;
-    if (from != null) result.from = from;
-    if (fromName != null) result.fromName = fromName;
-    if (kind != null) result.kind = kind;
-    if (title != null) result.title = title;
-    if (note != null) result.note = note;
-    if (suggestedAtMs != null) result.suggestedAtMs = suggestedAtMs;
-    if (status != null) result.status = status;
-    if (changes != null) result.changes.addAll(changes);
-    if (problem != null) result.problem = problem;
-    if (exercises != null) result.exercises.addAll(exercises);
-    return result;
-  }
-
-  Suggestion._();
-
-  factory Suggestion.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromBuffer(data, registry);
-  factory Suggestion.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'Suggestion',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
-      createEmptyInstance: create)
-    ..aOS(1, _omitFieldNames ? '' : 'id')
-    ..aOS(2, _omitFieldNames ? '' : 'from')
-    ..aOS(3, _omitFieldNames ? '' : 'fromName')
-    ..aOS(4, _omitFieldNames ? '' : 'kind')
-    ..aOS(5, _omitFieldNames ? '' : 'title')
-    ..aOS(6, _omitFieldNames ? '' : 'note')
-    ..aInt64(7, _omitFieldNames ? '' : 'suggestedAtMs')
-    ..aE<SuggestionStatus>(8, _omitFieldNames ? '' : 'status',
-        enumValues: SuggestionStatus.values)
-    ..pPM<SuggestedChange>(10, _omitFieldNames ? '' : 'changes',
-        subBuilder: SuggestedChange.create)
-    ..aOS(11, _omitFieldNames ? '' : 'problem')
-    ..pPS(12, _omitFieldNames ? '' : 'exercises')
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  Suggestion clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  Suggestion copyWith(void Function(Suggestion) updates) =>
-      super.copyWith((message) => updates(message as Suggestion)) as Suggestion;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  static Suggestion create() => Suggestion._();
-  @$core.override
-  Suggestion createEmptyInstance() => create();
-  @$core.pragma('dart2js:noInline')
-  static Suggestion getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<Suggestion>(create);
-  static Suggestion? _defaultInstance;
-
-  @$pb.TagNumber(1)
-  $core.String get id => $_getSZ(0);
-  @$pb.TagNumber(1)
-  set id($core.String value) => $_setString(0, value);
-  @$pb.TagNumber(1)
-  $core.bool hasId() => $_has(0);
-  @$pb.TagNumber(1)
-  void clearId() => $_clearField(1);
-
-  /// `person:<user id>` or `mcp:<client>`, and what to call them.
-  @$pb.TagNumber(2)
-  $core.String get from => $_getSZ(1);
-  @$pb.TagNumber(2)
-  set from($core.String value) => $_setString(1, value);
-  @$pb.TagNumber(2)
-  $core.bool hasFrom() => $_has(1);
-  @$pb.TagNumber(2)
-  void clearFrom() => $_clearField(2);
-
-  @$pb.TagNumber(3)
-  $core.String get fromName => $_getSZ(2);
-  @$pb.TagNumber(3)
-  set fromName($core.String value) => $_setString(2, value);
-  @$pb.TagNumber(3)
-  $core.bool hasFromName() => $_has(2);
-  @$pb.TagNumber(3)
-  void clearFromName() => $_clearField(3);
-
-  /// `workout` or `program`.
-  @$pb.TagNumber(4)
-  $core.String get kind => $_getSZ(3);
-  @$pb.TagNumber(4)
-  set kind($core.String value) => $_setString(3, value);
-  @$pb.TagNumber(4)
-  $core.bool hasKind() => $_has(3);
-  @$pb.TagNumber(4)
-  void clearKind() => $_clearField(4);
-
-  @$pb.TagNumber(5)
-  $core.String get title => $_getSZ(4);
-  @$pb.TagNumber(5)
-  set title($core.String value) => $_setString(4, value);
-  @$pb.TagNumber(5)
-  $core.bool hasTitle() => $_has(4);
-  @$pb.TagNumber(5)
-  void clearTitle() => $_clearField(5);
-
-  @$pb.TagNumber(6)
-  $core.String get note => $_getSZ(5);
-  @$pb.TagNumber(6)
-  set note($core.String value) => $_setString(5, value);
-  @$pb.TagNumber(6)
-  $core.bool hasNote() => $_has(5);
-  @$pb.TagNumber(6)
-  void clearNote() => $_clearField(6);
-
-  @$pb.TagNumber(7)
-  $fixnum.Int64 get suggestedAtMs => $_getI64(6);
-  @$pb.TagNumber(7)
-  set suggestedAtMs($fixnum.Int64 value) => $_setInt64(6, value);
-  @$pb.TagNumber(7)
-  $core.bool hasSuggestedAtMs() => $_has(6);
-  @$pb.TagNumber(7)
-  void clearSuggestedAtMs() => $_clearField(7);
-
-  @$pb.TagNumber(8)
-  SuggestionStatus get status => $_getN(7);
-  @$pb.TagNumber(8)
-  set status(SuggestionStatus value) => $_setField(8, value);
-  @$pb.TagNumber(8)
-  $core.bool hasStatus() => $_has(7);
-  @$pb.TagNumber(8)
-  void clearStatus() => $_clearField(8);
-
-  @$pb.TagNumber(10)
-  $pb.PbList<SuggestedChange> get changes => $_getList(8);
-
-  /// Waiting, but it no longer applies to the program as it is now: why.
-  /// Only declining is offered then.
-  @$pb.TagNumber(11)
-  $core.String get problem => $_getSZ(9);
-  @$pb.TagNumber(11)
-  set problem($core.String value) => $_setString(9, value);
-  @$pb.TagNumber(11)
-  $core.bool hasProblem() => $_has(9);
-  @$pb.TagNumber(11)
-  void clearProblem() => $_clearField(11);
-
-  /// A workout suggestion: its lifts, for the plan preview.
-  @$pb.TagNumber(12)
-  $pb.PbList<$core.String> get exercises => $_getList(10);
-}
-
-/// A suggestion laid out to decide on: what the week becomes, how each
-/// lift's rule changes, and the other numbers it changes. Facts, not words: the app says them.
-class ExplainSuggestionRequest extends $pb.GeneratedMessage {
-  factory ExplainSuggestionRequest({
-    $core.String? suggestionId,
-  }) {
-    final result = create();
-    if (suggestionId != null) result.suggestionId = suggestionId;
-    return result;
-  }
-
-  ExplainSuggestionRequest._();
-
-  factory ExplainSuggestionRequest.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromBuffer(data, registry);
-  factory ExplainSuggestionRequest.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'ExplainSuggestionRequest',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
-      createEmptyInstance: create)
-    ..aOS(1, _omitFieldNames ? '' : 'suggestionId')
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  ExplainSuggestionRequest clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  ExplainSuggestionRequest copyWith(
-          void Function(ExplainSuggestionRequest) updates) =>
-      super.copyWith((message) => updates(message as ExplainSuggestionRequest))
-          as ExplainSuggestionRequest;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  static ExplainSuggestionRequest create() => ExplainSuggestionRequest._();
-  @$core.override
-  ExplainSuggestionRequest createEmptyInstance() => create();
-  @$core.pragma('dart2js:noInline')
-  static ExplainSuggestionRequest getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<ExplainSuggestionRequest>(create);
-  static ExplainSuggestionRequest? _defaultInstance;
-
-  @$pb.TagNumber(1)
-  $core.String get suggestionId => $_getSZ(0);
-  @$pb.TagNumber(1)
-  set suggestionId($core.String value) => $_setString(0, value);
-  @$pb.TagNumber(1)
-  $core.bool hasSuggestionId() => $_has(0);
-  @$pb.TagNumber(1)
-  void clearSuggestionId() => $_clearField(1);
-}
-
-class ExplainSuggestionResponse extends $pb.GeneratedMessage {
-  factory ExplainSuggestionResponse({
-    Suggestion? suggestion,
-    $core.Iterable<$core.String>? rotationBefore,
-    $core.Iterable<$core.String>? rotationAfter,
-    $core.Iterable<WorkoutChange>? workouts,
-    $core.Iterable<LiftRuleChange>? lifts,
-    $core.Iterable<NumberChange>? numbers,
-  }) {
-    final result = create();
-    if (suggestion != null) result.suggestion = suggestion;
-    if (rotationBefore != null) result.rotationBefore.addAll(rotationBefore);
-    if (rotationAfter != null) result.rotationAfter.addAll(rotationAfter);
-    if (workouts != null) result.workouts.addAll(workouts);
-    if (lifts != null) result.lifts.addAll(lifts);
-    if (numbers != null) result.numbers.addAll(numbers);
-    return result;
-  }
-
-  ExplainSuggestionResponse._();
-
-  factory ExplainSuggestionResponse.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromBuffer(data, registry);
-  factory ExplainSuggestionResponse.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'ExplainSuggestionResponse',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
-      createEmptyInstance: create)
-    ..aOM<Suggestion>(1, _omitFieldNames ? '' : 'suggestion',
-        subBuilder: Suggestion.create)
-    ..pPS(2, _omitFieldNames ? '' : 'rotationBefore')
-    ..pPS(3, _omitFieldNames ? '' : 'rotationAfter')
-    ..pPM<WorkoutChange>(4, _omitFieldNames ? '' : 'workouts',
-        subBuilder: WorkoutChange.create)
-    ..pPM<LiftRuleChange>(5, _omitFieldNames ? '' : 'lifts',
-        subBuilder: LiftRuleChange.create)
-    ..pPM<NumberChange>(7, _omitFieldNames ? '' : 'numbers',
-        subBuilder: NumberChange.create)
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  ExplainSuggestionResponse clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  ExplainSuggestionResponse copyWith(
-          void Function(ExplainSuggestionResponse) updates) =>
-      super.copyWith((message) => updates(message as ExplainSuggestionResponse))
-          as ExplainSuggestionResponse;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  static ExplainSuggestionResponse create() => ExplainSuggestionResponse._();
-  @$core.override
-  ExplainSuggestionResponse createEmptyInstance() => create();
-  @$core.pragma('dart2js:noInline')
-  static ExplainSuggestionResponse getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<ExplainSuggestionResponse>(create);
-  static ExplainSuggestionResponse? _defaultInstance;
-
-  @$pb.TagNumber(1)
-  Suggestion get suggestion => $_getN(0);
-  @$pb.TagNumber(1)
-  set suggestion(Suggestion value) => $_setField(1, value);
-  @$pb.TagNumber(1)
-  $core.bool hasSuggestion() => $_has(0);
-  @$pb.TagNumber(1)
-  void clearSuggestion() => $_clearField(1);
-  @$pb.TagNumber(1)
-  Suggestion ensureSuggestion() => $_ensure(0);
-
-  /// The rotation's workouts by name, now and with the change.
-  @$pb.TagNumber(2)
-  $pb.PbList<$core.String> get rotationBefore => $_getList(1);
-
-  @$pb.TagNumber(3)
-  $pb.PbList<$core.String> get rotationAfter => $_getList(2);
-
-  @$pb.TagNumber(4)
-  $pb.PbList<WorkoutChange> get workouts => $_getList(3);
-
-  /// Each lift the person trains whose rule or scheme changes.
-  @$pb.TagNumber(5)
-  $pb.PbList<LiftRuleChange> get lifts => $_getList(4);
-
-  /// Other numbers it changes, by path (classes.heavy.rest_seconds).
-  @$pb.TagNumber(7)
-  $pb.PbList<NumberChange> get numbers => $_getList(5);
-}
-
 class WorkoutChange extends $pb.GeneratedMessage {
   factory WorkoutChange({
     ChangeVerb? verb,
@@ -12195,235 +11810,9 @@ class NumberChange extends $pb.GeneratedMessage {
   void clearAfter() => $_clearField(3);
 }
 
-class GetSuggestionsRequest extends $pb.GeneratedMessage {
-  factory GetSuggestionsRequest() => create();
-
-  GetSuggestionsRequest._();
-
-  factory GetSuggestionsRequest.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromBuffer(data, registry);
-  factory GetSuggestionsRequest.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'GetSuggestionsRequest',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
-      createEmptyInstance: create)
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  GetSuggestionsRequest clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  GetSuggestionsRequest copyWith(
-          void Function(GetSuggestionsRequest) updates) =>
-      super.copyWith((message) => updates(message as GetSuggestionsRequest))
-          as GetSuggestionsRequest;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  static GetSuggestionsRequest create() => GetSuggestionsRequest._();
-  @$core.override
-  GetSuggestionsRequest createEmptyInstance() => create();
-  @$core.pragma('dart2js:noInline')
-  static GetSuggestionsRequest getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<GetSuggestionsRequest>(create);
-  static GetSuggestionsRequest? _defaultInstance;
-}
-
-class GetSuggestionsResponse extends $pb.GeneratedMessage {
-  factory GetSuggestionsResponse({
-    $core.Iterable<Suggestion>? suggestions,
-    $core.int? pending,
-  }) {
-    final result = create();
-    if (suggestions != null) result.suggestions.addAll(suggestions);
-    if (pending != null) result.pending = pending;
-    return result;
-  }
-
-  GetSuggestionsResponse._();
-
-  factory GetSuggestionsResponse.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromBuffer(data, registry);
-  factory GetSuggestionsResponse.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'GetSuggestionsResponse',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
-      createEmptyInstance: create)
-    ..pPM<Suggestion>(1, _omitFieldNames ? '' : 'suggestions',
-        subBuilder: Suggestion.create)
-    ..aI(2, _omitFieldNames ? '' : 'pending')
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  GetSuggestionsResponse clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  GetSuggestionsResponse copyWith(
-          void Function(GetSuggestionsResponse) updates) =>
-      super.copyWith((message) => updates(message as GetSuggestionsResponse))
-          as GetSuggestionsResponse;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  static GetSuggestionsResponse create() => GetSuggestionsResponse._();
-  @$core.override
-  GetSuggestionsResponse createEmptyInstance() => create();
-  @$core.pragma('dart2js:noInline')
-  static GetSuggestionsResponse getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<GetSuggestionsResponse>(create);
-  static GetSuggestionsResponse? _defaultInstance;
-
-  /// Waiting first (newest first), then the answered, newest first.
-  @$pb.TagNumber(1)
-  $pb.PbList<Suggestion> get suggestions => $_getList(0);
-
-  @$pb.TagNumber(2)
-  $core.int get pending => $_getIZ(1);
-  @$pb.TagNumber(2)
-  set pending($core.int value) => $_setSignedInt32(1, value);
-  @$pb.TagNumber(2)
-  $core.bool hasPending() => $_has(1);
-  @$pb.TagNumber(2)
-  void clearPending() => $_clearField(2);
-}
-
-/// Accept (it becomes the program, set by the suggester) or decline.
-class AnswerSuggestionRequest extends $pb.GeneratedMessage {
-  factory AnswerSuggestionRequest({
-    $core.String? suggestionId,
-    $core.bool? accept,
-  }) {
-    final result = create();
-    if (suggestionId != null) result.suggestionId = suggestionId;
-    if (accept != null) result.accept = accept;
-    return result;
-  }
-
-  AnswerSuggestionRequest._();
-
-  factory AnswerSuggestionRequest.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromBuffer(data, registry);
-  factory AnswerSuggestionRequest.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'AnswerSuggestionRequest',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
-      createEmptyInstance: create)
-    ..aOS(1, _omitFieldNames ? '' : 'suggestionId')
-    ..aOB(2, _omitFieldNames ? '' : 'accept')
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  AnswerSuggestionRequest clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  AnswerSuggestionRequest copyWith(
-          void Function(AnswerSuggestionRequest) updates) =>
-      super.copyWith((message) => updates(message as AnswerSuggestionRequest))
-          as AnswerSuggestionRequest;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  static AnswerSuggestionRequest create() => AnswerSuggestionRequest._();
-  @$core.override
-  AnswerSuggestionRequest createEmptyInstance() => create();
-  @$core.pragma('dart2js:noInline')
-  static AnswerSuggestionRequest getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<AnswerSuggestionRequest>(create);
-  static AnswerSuggestionRequest? _defaultInstance;
-
-  @$pb.TagNumber(1)
-  $core.String get suggestionId => $_getSZ(0);
-  @$pb.TagNumber(1)
-  set suggestionId($core.String value) => $_setString(0, value);
-  @$pb.TagNumber(1)
-  $core.bool hasSuggestionId() => $_has(0);
-  @$pb.TagNumber(1)
-  void clearSuggestionId() => $_clearField(1);
-
-  @$pb.TagNumber(2)
-  $core.bool get accept => $_getBF(1);
-  @$pb.TagNumber(2)
-  set accept($core.bool value) => $_setBool(1, value);
-  @$pb.TagNumber(2)
-  $core.bool hasAccept() => $_has(1);
-  @$pb.TagNumber(2)
-  void clearAccept() => $_clearField(2);
-}
-
-class AnswerSuggestionResponse extends $pb.GeneratedMessage {
-  factory AnswerSuggestionResponse({
-    $core.String? problem,
-  }) {
-    final result = create();
-    if (problem != null) result.problem = problem;
-    return result;
-  }
-
-  AnswerSuggestionResponse._();
-
-  factory AnswerSuggestionResponse.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromBuffer(data, registry);
-  factory AnswerSuggestionResponse.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'AnswerSuggestionResponse',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
-      createEmptyInstance: create)
-    ..aOS(1, _omitFieldNames ? '' : 'problem')
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  AnswerSuggestionResponse clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  AnswerSuggestionResponse copyWith(
-          void Function(AnswerSuggestionResponse) updates) =>
-      super.copyWith((message) => updates(message as AnswerSuggestionResponse))
-          as AnswerSuggestionResponse;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  static AnswerSuggestionResponse create() => AnswerSuggestionResponse._();
-  @$core.override
-  AnswerSuggestionResponse createEmptyInstance() => create();
-  @$core.pragma('dart2js:noInline')
-  static AnswerSuggestionResponse getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<AnswerSuggestionResponse>(create);
-  static AnswerSuggestionResponse? _defaultInstance;
-
-  /// Accepting it didn't apply: why, and nothing was recorded.
-  @$pb.TagNumber(1)
-  $core.String get problem => $_getSZ(0);
-  @$pb.TagNumber(1)
-  set problem($core.String value) => $_setString(0, value);
-  @$pb.TagNumber(1)
-  $core.bool hasProblem() => $_has(0);
-  @$pb.TagNumber(1)
-  void clearProblem() => $_clearField(1);
-}
-
 /// What a programme change does: what the week becomes, how each lift's
-/// rule changes, and the other numbers it changes (as a suggestion's
-/// explanation lays it out).
+/// rule changes, and the other numbers it changes. Facts, not words: the
+/// app says them.
 class ProgramDiff extends $pb.GeneratedMessage {
   factory ProgramDiff({
     $core.Iterable<$core.String>? rotationBefore,
@@ -12518,7 +11907,6 @@ class ChangeStep extends $pb.GeneratedMessage {
     $fixnum.Int64? measuredAtMs,
     $core.String? phaseId,
     $core.bool? deload,
-    $core.Iterable<$core.String>? exercises,
   }) {
     final result = create();
     if (kind != null) result.kind = kind;
@@ -12537,7 +11925,6 @@ class ChangeStep extends $pb.GeneratedMessage {
     if (measuredAtMs != null) result.measuredAtMs = measuredAtMs;
     if (phaseId != null) result.phaseId = phaseId;
     if (deload != null) result.deload = deload;
-    if (exercises != null) result.exercises.addAll(exercises);
     return result;
   }
 
@@ -12570,7 +11957,6 @@ class ChangeStep extends $pb.GeneratedMessage {
     ..aInt64(13, _omitFieldNames ? '' : 'measuredAtMs')
     ..aOS(14, _omitFieldNames ? '' : 'phaseId')
     ..aOB(15, _omitFieldNames ? '' : 'deload')
-    ..pPS(16, _omitFieldNames ? '' : 'exercises')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -12591,7 +11977,8 @@ class ChangeStep extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<ChangeStep>(create);
   static ChangeStep? _defaultInstance;
 
-  /// set_program, set_by_hand, body_weight, start_phase, discard or workout.
+  /// set_program, set_by_hand, body_weight, start_phase, discard, sort_lift
+  /// or workout.
   @$pb.TagNumber(1)
   $core.String get kind => $_getSZ(0);
   @$pb.TagNumber(1)
@@ -12656,7 +12043,7 @@ class ChangeStep extends $pb.GeneratedMessage {
   @$pb.TagNumber(7)
   void clearWorkoutStartedAtMs() => $_clearField(7);
 
-  /// A set_by_hand: the lift (key) and the numbers (lb).
+  /// A set_by_hand or sort_lift: the lift (key). A set_by_hand's numbers (lb).
   @$pb.TagNumber(8)
   $core.String get exercise => $_getSZ(7);
   @$pb.TagNumber(8)
@@ -12730,11 +12117,6 @@ class ChangeStep extends $pb.GeneratedMessage {
   $core.bool hasDeload() => $_has(14);
   @$pb.TagNumber(15)
   void clearDeload() => $_clearField(15);
-
-  /// A workout: the lifts it changes (keys), in order; the app shows it on
-  /// the first one's section.
-  @$pb.TagNumber(16)
-  $pb.PbList<$core.String> get exercises => $_getList(15);
 }
 
 class Change extends $pb.GeneratedMessage {
@@ -12752,6 +12134,8 @@ class Change extends $pb.GeneratedMessage {
     $core.bool? lapsed,
     $core.bool? programMoved,
     $core.Iterable<ChangeStep>? steps,
+    $core.bool? nothingNew,
+    $core.String? heldByPhase,
   }) {
     final result = create();
     if (id != null) result.id = id;
@@ -12767,6 +12151,8 @@ class Change extends $pb.GeneratedMessage {
     if (lapsed != null) result.lapsed = lapsed;
     if (programMoved != null) result.programMoved = programMoved;
     if (steps != null) result.steps.addAll(steps);
+    if (nothingNew != null) result.nothingNew = nothingNew;
+    if (heldByPhase != null) result.heldByPhase = heldByPhase;
     return result;
   }
 
@@ -12798,6 +12184,8 @@ class Change extends $pb.GeneratedMessage {
     ..aOB(12, _omitFieldNames ? '' : 'programMoved')
     ..pPM<ChangeStep>(13, _omitFieldNames ? '' : 'steps',
         subBuilder: ChangeStep.create)
+    ..aOB(14, _omitFieldNames ? '' : 'nothingNew')
+    ..aOS(15, _omitFieldNames ? '' : 'heldByPhase')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -12912,7 +12300,7 @@ class Change extends $pb.GeneratedMessage {
   @$pb.TagNumber(10)
   void clearProblem() => $_clearField(10);
 
-  /// Of those: a change to a workout that is over.
+  /// Of those: a change to a workout, whose moment has passed.
   @$pb.TagNumber(11)
   $core.bool get lapsed => $_getBF(10);
   @$pb.TagNumber(11)
@@ -12922,7 +12310,7 @@ class Change extends $pb.GeneratedMessage {
   @$pb.TagNumber(11)
   void clearLapsed() => $_clearField(11);
 
-  /// The programme has changed since it was made.
+  /// It sets a whole programme, and theirs has changed since it was made.
   @$pb.TagNumber(12)
   $core.bool get programMoved => $_getBF(11);
   @$pb.TagNumber(12)
@@ -12934,6 +12322,27 @@ class Change extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(13)
   $pb.PbList<ChangeStep> get steps => $_getList(12);
+
+  /// Waiting, and it sets the programme, but the workouts to come would stay
+  /// as they are; held_by_phase: the name of the phase running, when its
+  /// settings winning over the lifts' own is why.
+  @$pb.TagNumber(14)
+  $core.bool get nothingNew => $_getBF(13);
+  @$pb.TagNumber(14)
+  set nothingNew($core.bool value) => $_setBool(13, value);
+  @$pb.TagNumber(14)
+  $core.bool hasNothingNew() => $_has(13);
+  @$pb.TagNumber(14)
+  void clearNothingNew() => $_clearField(14);
+
+  @$pb.TagNumber(15)
+  $core.String get heldByPhase => $_getSZ(14);
+  @$pb.TagNumber(15)
+  set heldByPhase($core.String value) => $_setString(14, value);
+  @$pb.TagNumber(15)
+  $core.bool hasHeldByPhase() => $_has(14);
+  @$pb.TagNumber(15)
+  void clearHeldByPhase() => $_clearField(15);
 }
 
 class GetChangesRequest extends $pb.GeneratedMessage {
@@ -13106,8 +12515,8 @@ class AnswerChangeRequest extends $pb.GeneratedMessage {
   @$pb.TagNumber(2)
   void clearAccept() => $_clearField(2);
 
-  /// Several answered together, instead of change_id: all of them, or
-  /// (accepting, one that doesn't apply) none.
+  /// Several answered together, instead of change_id, in order, each on its
+  /// own.
   @$pb.TagNumber(3)
   $pb.PbList<$core.String> get changeIds => $_getList(2);
 }
@@ -13156,7 +12565,8 @@ class AnswerChangeResponse extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<AnswerChangeResponse>(create);
   static AnswerChangeResponse? _defaultInstance;
 
-  /// Accepting it didn't apply: why, and nothing was recorded.
+  /// Why accepting one didn't apply (the first, of several): nothing of it
+  /// was recorded, and it goes on waiting.
   @$pb.TagNumber(1)
   $core.String get problem => $_getSZ(0);
   @$pb.TagNumber(1)
@@ -13167,6 +12577,7 @@ class AnswerChangeResponse extends $pb.GeneratedMessage {
   void clearProblem() => $_clearField(1);
 }
 
+/// One earlier program's document (from GetProgramResponse.history).
 class GetProgramVersionRequest extends $pb.GeneratedMessage {
   factory GetProgramVersionRequest({
     $core.String? id,

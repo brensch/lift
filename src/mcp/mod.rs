@@ -35,6 +35,7 @@ use sha2::{Digest, Sha256};
 
 use crate::db::{Client, ServerDb};
 
+pub mod at_once;
 pub mod cimd;
 pub mod live;
 pub mod people;
@@ -46,7 +47,7 @@ pub const SCOPE: &str = "program";
 /// says what it can't do under them).
 pub const CAN: [&str; 2] = [
     "Read your workouts, sets and lifts",
-    "Read and set your program: your workouts, exercises and how each progresses",
+    "Suggest changes to your program, workouts, weights and what you train now: each waits for your yes",
 ];
 /// The MCP revisions this server speaks, newest first.
 const PROTOCOL_VERSIONS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
@@ -62,8 +63,7 @@ pub struct Mcp {
     /// on clients nobody connected drops the oldest, so a flood would push
     /// out the ones people were about to allow.
     pub registrations: std::sync::Arc<crate::rate::Limiter>,
-    /// What one person's assistants may send another (changes and
-    /// suggestions), by sender and owner: the core caps what waits, this
+    /// What one person may send another, by sender and owner: the core caps what waits, this
     /// how often, so a loop can't fill their list as fast as they clear it.
     pub proposals: std::sync::Arc<crate::rate::Limiter>,
     /// How often each person's assistants may call the tools, and (much
@@ -81,6 +81,9 @@ pub struct Mcp {
     pub cimd: std::sync::Arc<cimd::Cimd>,
     /// The live streams open (`live.rs`).
     pub live: std::sync::Arc<live::Streams>,
+    /// Every assistant's changes wait for a yes, the person's own too, and
+    /// a friend's may be of any kind (`at_once.rs`).
+    pub assistants_ask: bool,
 }
 
 /// Registrations from one address: a few at once, then one a minute.
@@ -145,6 +148,7 @@ impl Mcp {
             drafts: Default::default(),
             cimd: std::sync::Arc::new(cimd::Cimd::https()),
             live: Default::default(),
+            assistants_ask: at_once::asked(),
         }
     }
 
@@ -675,13 +679,13 @@ async fn endpoint(State(mcp): State<Mcp>, headers: HeaderMap, body: Bytes) -> Re
                         "logging": {},
                     },
                     "serverInfo": { "name": "schlift", "version": env!("CARGO_PKG_VERSION") },
-                    "instructions": tools::INSTRUCTIONS,
+                    "instructions": at_once::worded(&mcp, tools::INSTRUCTIONS),
                 }),
             )
         }
         // Every live event is `info`; the level asked for changes nothing.
         "ping" | "logging/setLevel" => rpc_result(&id, json!({})),
-        "tools/list" => rpc_result(&id, json!({ "tools": tools::list() })),
+        "tools/list" => rpc_result(&id, json!({ "tools": tools::list(&mcp) })),
         "tools/call" => {
             let name = params.get("name").and_then(Value::as_str).unwrap_or("");
             let arguments = params.get("arguments").cloned().unwrap_or(json!({}));

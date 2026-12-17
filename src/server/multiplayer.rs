@@ -1,4 +1,6 @@
 use super::*;
+use schlift_core::events::{ChangeOp, ChangeProposed};
+use schlift_core::program::ProgramRef;
 use std::collections::HashMap;
 use tonic::Code;
 
@@ -389,34 +391,81 @@ impl MultiplayerService for ServerMultiplayerService {
             .map_err(internal_error)?
             .map(|u| u.name)
             .unwrap_or_default();
-        let now = crate::time::now_ms();
-        let event_id = uuid::Uuid::new_v4().to_string();
+        let _held = self.db.lock_owner(&req.user_id).await;
+        // Let in still, now that nothing else is being sent or withdrawn.
+        if !self
+            .db
+            .can_suggest(&req.user_id, &caller_id)
+            .await
+            .map_err(internal_error)?
+        {
+            return Err(refused(
+                Code::PermissionDenied,
+                "not_let_in",
+                "they haven't let you suggest workouts",
+            ));
+        }
         let mut account = self
             .db
             .read_account(&req.user_id, Clone::clone)
             .await
             .map_err(internal_error)?;
+        let now = crate::time::now_ms();
+        let sender = format!("person:{caller_id}");
+        let title = from
+            .workout(&req.template_id)
+            .map(|w| w.name.clone())
+            .ok_or_else(|| Status::not_found("No such workout of yours"))?;
+        // Workouts sent before and not answered yet go with this one, as
+        // one change to answer (left out when they no longer fit).
+        let mut base = (*account.program).clone();
+        let (mut edits, mut titles, mut notes) = (Vec::new(), vec![title], vec![req.note]);
+        let mut replacing = String::new();
+        if let Some(waiting) =
+            schlift_core::api::View::new(&account, now).waiting_program(&sender, "")
+        {
+            replacing.clone_from(&waiting.id);
+            if let Some((Ok(program), made)) = waiting.program_over(&account.program) {
+                base = program;
+                edits.extend_from_slice(made);
+                titles.insert(0, waiting.proposed.title.clone());
+                notes.insert(0, waiting.proposed.note.clone());
+            }
+        }
+        let event_id = uuid::Uuid::new_v4().to_string();
         let new_id = format!("from_{}", &event_id[..8]);
-        let edits = schlift_core::program::edit::workout_suggestion(
+        let added = schlift_core::program::edit::workout_suggestion(
             &from,
-            &account.program,
+            &base,
             &req.template_id,
             &new_id,
         )
         .ok_or_else(|| Status::not_found("No such workout of yours"))?;
-        let title = from
-            .workout(&req.template_id)
-            .map(|w| w.name.clone())
-            .unwrap_or_default();
+        let doc = schlift_core::program::edit::apply(&base, &added)
+            .map_err(|e| Status::invalid_argument(format!("{}: {}", e.path, e.message)))?;
+        let program = schlift_core::program::Program::parse(&doc.to_string())
+            .map_err(|e| Status::invalid_argument(e.to_string()))?;
+        edits.extend(added);
+        let joined = |words: Vec<String>, with: &str| {
+            let words: Vec<String> = words.into_iter().filter(|w| !w.is_empty()).collect();
+            words.join(with)
+        };
         let mut call = schlift_core::api::Call::new(&mut account, now, event_id);
-        call.suggest_program(schlift_core::events::ProgramSuggested {
-            edits,
-            note: req.note,
-            kind: "workout".into(),
-            title,
-            from: format!("person:{caller_id}"),
-            from_name: name,
-        })
+        call.propose_change(
+            ChangeProposed {
+                ops: vec![ChangeOp::SetProgram {
+                    program: ProgramRef::new(program),
+                    edits,
+                    note: String::new(),
+                }],
+                note: joined(notes, "\n"),
+                title: joined(titles, ", "),
+                from: sender,
+                from_name: name,
+                ..Default::default()
+            },
+            &replacing,
+        )
         .map_err(|e| Status::invalid_argument(e.to_string()))?;
         let events = std::mem::take(&mut call.events);
         let placed = self
@@ -424,7 +473,7 @@ impl MultiplayerService for ServerMultiplayerService {
             .push_events(&req.user_id, events)
             .await
             .map_err(internal_error)?;
-        crate::push::suggestions_made(&self.db, &req.user_id, &placed);
+        crate::push::changes_sent(&self.db, &req.user_id, &placed);
         Ok(Response::new(SuggestWorkoutResponse {}))
     }
 

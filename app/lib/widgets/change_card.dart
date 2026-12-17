@@ -1,0 +1,239 @@
+/// A change someone (or an assistant) sent, waiting for a yes: what kind it
+/// is, who it's from, a row for each thing it changes, and Deny or Accept.
+/// The same card wherever one is shown (the bar mid-workout, the page Home
+/// opens, the programme, setup) and whoever sent it: only the From line
+/// differs. One that can't be made any more says why, and is dismissed.
+library;
+
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../gen/copy.dart';
+import '../gen/workout/v1/settings.pb.dart' show WeightUnit;
+import '../gen/workout/v1/workout.pb.dart';
+import '../logic/change_rows.dart';
+import '../providers/settings_provider.dart';
+import '../providers/workout_provider.dart';
+import '../services/toast.dart';
+import '../theme/theme_spec.dart';
+import 'user_square.dart';
+
+/// Who sent [change], as its From line names them: "Sam", "Sam's Claude",
+/// or, for an assistant of the person's own ([mine]), "your Claude".
+String senderName(Change change, User? user, {required bool mine}) {
+  final c = copy.changes;
+  if (mine) return c.senderYours.replaceAll('{via}', change.via);
+  final name = user?.name ?? change.fromName;
+  return change.via.isEmpty
+      ? name
+      : c.senderVia.replaceAll('{name}', name).replaceAll('{via}', change.via);
+}
+
+class ChangeCard extends StatefulWidget {
+  final Change change;
+
+  /// The sender, when they're a gym bro: their name and square.
+  final User? user;
+
+  /// Answers it; says why when it doesn't apply.
+  final Future<String?> Function(List<Change> changes, bool accept) onAnswer;
+
+  /// The rows' tallest, more of them scrolling; as tall as they are when
+  /// null.
+  final double? rowsMaxHeight;
+
+  const ChangeCard({
+    super.key,
+    required this.change,
+    required this.onAnswer,
+    this.user,
+    this.rowsMaxHeight,
+  });
+
+  @override
+  State<ChangeCard> createState() => _ChangeCardState();
+}
+
+class _ChangeCardState extends State<ChangeCard> {
+  bool _busy = false;
+
+  Future<void> _answer(bool accept) async {
+    // A second tap before the buttons are drawn disabled.
+    if (_busy) return;
+    setState(() => _busy = true);
+    String? problem;
+    try {
+      problem = await widget.onAnswer([widget.change], accept);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+    // Said even with the card gone: one that no longer applies goes as it
+    // is answered.
+    if (problem != null) showToast(msg: problem);
+  }
+
+  /// A button's word, whole on its one line however large the phone's text.
+  Widget _label(String text) =>
+      FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1));
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final c = copy.changes;
+    final change = widget.change;
+    final stale = change.problem.isNotEmpty;
+    final mine = context.read<WorkoutProvider>().isMine(change);
+    final unit = context.select<SettingsProvider, WeightUnit>(
+      (s) => s.weightUnit,
+    );
+    final text = TextStyle(
+      fontSize: t.size.bodyLg,
+      color: stale ? t.muted : t.text,
+    );
+    final muted = text.copyWith(color: t.muted);
+    final rule = Divider(height: 1, thickness: 1, color: t.hairline);
+    final rows = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final row in changeRows(change, unit)) ...[
+          _ChangeRow(row, text),
+          rule,
+        ],
+      ],
+    );
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: t.panel,
+        borderRadius: t.brSm,
+        border: Border.all(color: t.outline),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 4,
+              children: [
+                Text(
+                  changeHeading(change),
+                  style: text.copyWith(fontWeight: t.weight.bold),
+                ),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        c.from.replaceAll(
+                          '{who}',
+                          senderName(change, widget.user, mine: mine),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: muted,
+                      ),
+                    ),
+                    if (widget.user case final user?)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: UserSquare(
+                          user: user,
+                          size: 22,
+                          emojiSize: t.size.small,
+                        ),
+                      ),
+                  ],
+                ),
+                if (changeNote(change) case final note when note.isNotEmpty)
+                  Text(note, style: text),
+                if (changeCaution(change) case final caution
+                    when caution.isNotEmpty)
+                  Text(caution, style: muted),
+              ],
+            ),
+          ),
+          rule,
+          if (widget.rowsMaxHeight case final tallest?)
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: tallest),
+              child: SingleChildScrollView(child: rows),
+            )
+          else
+            rows,
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              spacing: 8,
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 48,
+                    child: OutlinedButton(
+                      onPressed: _busy ? null : () => _answer(false),
+                      child: _label(stale ? c.dismiss : c.deny),
+                    ),
+                  ),
+                ),
+                if (!stale)
+                  Expanded(
+                    child: SizedBox(
+                      height: 48,
+                      child: FilledButton(
+                        onPressed: _busy ? null : () => _answer(true),
+                        child: _label(c.accept),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One thing it changes, as a row of its own: the thing on the left and
+/// what becomes of it on the right, a line each.
+class _ChangeRow extends StatelessWidget {
+  final ChangeRow row;
+  final TextStyle style;
+
+  const _ChangeRow(this.row, this.style);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: LayoutBuilder(
+        builder: (context, box) => Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth / 2),
+              child: Text(
+                row.about,
+                style: style.copyWith(fontWeight: t.weight.bold),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final one in row.what)
+                    Text.rich(
+                      t.figuresIn(one, style),
+                      textAlign: TextAlign.end,
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

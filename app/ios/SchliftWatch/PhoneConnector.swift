@@ -22,6 +22,10 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
     private let workoutSessionManager = WorkoutSessionManager()
     let sensorBatchOutbox = WatchSensorBatchOutbox()
     private var pendingActionTimeout: DispatchWorkItem?
+    /// The tap waiting for the phone's answer, while `snapshot` is what the phone said it
+    /// leads to; and the phone's latest own picture, to go back to if no answer comes.
+    private var foretoldIntentID: String?
+    private var confirmedSnapshot: Workout_V1_WearWorkoutSnapshot?
     var restExpiryRequest: DispatchWorkItem?
     var restCompletionHaptic: DispatchWorkItem?
     var scheduledRestCompletionForRestUntil: Int64 = 0
@@ -186,13 +190,21 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         // Drop-stale guard: out-of-order publishes from the phone (unawaited
         // sends + last-writer-wins native cache) could otherwise clobber newer
         // state with an older snapshot. `emittedAtMs` is monotonic per workout.
-        if let existing = self.snapshot,
+        if let existing = confirmedSnapshot ?? self.snapshot,
            existing.workoutID == snapshot.workoutID,
            snapshot.emittedAtMs > 0,
            snapshot.emittedAtMs < existing.emittedAtMs
         {
             return
         }
+        // The phone's, but from before it took the tap the face already shows: kept to go
+        // back to. An older phone names no tap, and foretells none.
+        if let waiting = foretoldIntentID, existingWorkout(is: snapshot), snapshot.lastIntentID != waiting {
+            confirmedSnapshot = snapshot
+            return
+        }
+        foretoldIntentID = nil
+        confirmedSnapshot = nil
         let snapshotKey = meaningfulSnapshotKey(snapshot)
         self.snapshot = snapshot
         manageCompanionSession(for: snapshot)
@@ -202,6 +214,18 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         lastSnapshotKey = snapshotKey
         scheduleRestExpiryRequest(for: snapshot)
         reconcileRestCompletionAlert()
+    }
+
+    private func existingWorkout(is snapshot: Workout_V1_WearWorkoutSnapshot) -> Bool {
+        self.snapshot?.workoutID == snapshot.workoutID
+    }
+
+    /// The face goes on to what the phone said the tap leads to, until it answers
+    /// `intentID` or the 2 s are up.
+    func foretell(_ shown: Workout_V1_WearWorkoutSnapshot, intentID: String) {
+        confirmedSnapshot = snapshot
+        foretoldIntentID = intentID
+        snapshot = shown
     }
 
     private func manageCompanionSession(for snapshot: Workout_V1_WearWorkoutSnapshot) {
@@ -265,13 +289,25 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         isActionPending = true
         pendingActionTimeout?.cancel()
         let workItem = DispatchWorkItem { [weak self] in
-            self?.clearPendingAction()
+            self?.giveUpOnAnswer()
         }
         pendingActionTimeout = workItem
         // Safety timeout: the button re-enables 2s after a tap even if no fresh snapshot
         // arrives. Normal reply is <500ms, so 2s is ample and avoids the old 8s "stuck
         // grey" window users complained about.
         DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: workItem)
+    }
+
+    /// No answer: the face goes back to what the phone last said, with a buzz if it had
+    /// moved on from it. A tap still on its way shows when the phone has it.
+    private func giveUpOnAnswer() {
+        if foretoldIntentID != nil, let confirmed = confirmedSnapshot {
+            foretoldIntentID = nil
+            confirmedSnapshot = nil
+            snapshot = confirmed
+            WKInterfaceDevice.current().play(.failure)
+        }
+        clearPendingAction()
     }
 
     private func clearPendingAction() {
@@ -290,65 +326,6 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
     private func stopHeartbeat() {
         heartbeatTimer?.invalidate()
         heartbeatTimer = nil
-    }
-}
-
-/// The phone's clock, as this watch estimates it. Each snapshot says when the phone
-/// sent it (`emittedAtMs`, its clock); it arrives here some delivery time later, so
-/// `emitted − arrived` is the phone's lead on this watch less that delivery: never more
-/// than the true lead. The largest of the last ten minutes' is taken (the quickest
-/// delivery). A snapshot seen before (the cached application context, a reply with
-/// cached bytes) says nothing new, and one more than five seconds behind was delivered
-/// late (the two clocks are NTP-synced to well within that), so neither counts. With no
-/// reading yet, the watch's own clock stands for the phone's.
-final class PhoneClock {
-    private static let windowMs: Int64 = 10 * 60000
-    private static let lateMs: Int64 = 5000
-
-    private let lock = NSLock()
-    private var readings: [(arrivedMs: Int64, aheadMs: Int64)] = []
-    private var latestEmittedMs: Int64 = 0
-    private var aheadMs: Int64 = 0
-
-    /// A snapshot sent at `emittedAtMs` (the phone's clock) arrived at `arrivedMs`
-    /// (this watch's).
-    func observe(emittedAtMs: Int64, arrivedMs: Int64) {
-        guard emittedAtMs > 0 else { return }
-        lock.lock()
-        defer { lock.unlock() }
-        guard emittedAtMs > latestEmittedMs else { return }
-        latestEmittedMs = emittedAtMs
-        let ahead = emittedAtMs - arrivedMs
-        guard ahead >= -PhoneClock.lateMs else { return }
-        readings.append((arrivedMs: arrivedMs, aheadMs: ahead))
-        readings.removeAll { arrivedMs - $0.arrivedMs > PhoneClock.windowMs }
-        aheadMs = readings.map { $0.aheadMs }.max() ?? aheadMs
-    }
-
-    private var ahead: Int64 {
-        lock.lock()
-        defer { lock.unlock() }
-        return aheadMs
-    }
-
-    /// Now on the phone's clock, unix ms.
-    func nowMs() -> Int64 {
-        phoneMs(of: Date())
-    }
-
-    /// `date` (this watch's clock) on the phone's clock, unix ms.
-    func phoneMs(of date: Date) -> Int64 {
-        PhoneClock.watchMs(date) + ahead
-    }
-
-    /// A time on the phone's clock as a moment on this watch's.
-    func watchDate(ofPhoneMs phoneMs: Int64) -> Date {
-        Date(timeIntervalSince1970: TimeInterval(phoneMs - ahead) / 1000)
-    }
-
-    /// `date` in unix ms on this watch's own clock.
-    static func watchMs(_ date: Date = Date()) -> Int64 {
-        Int64((date.timeIntervalSince1970 * 1000).rounded())
     }
 }
 

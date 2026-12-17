@@ -125,10 +125,7 @@ class PushPayload {
   /// A page to open when tapped.
   final String? open;
 
-  /// A suggestion made to them: tapped, it opens; empty when not one.
-  final String suggestionId;
-
-  /// Changes a friend sent (`change_sent`): tapped, Home and what waits.
+  /// Changes sent to them (`change_sent`): tapped, they open.
   /// A change of theirs used (`change_used`) is said quietly and opens
   /// nothing more.
   final String changeId;
@@ -143,7 +140,6 @@ class PushPayload {
     required this.expiresAtMs,
     this.open,
     this.prompt,
-    this.suggestionId = '',
     this.changeId = '',
   });
 
@@ -169,7 +165,6 @@ class PushPayload {
       expiresAtMs: expires is int ? expires : 0,
       open: open is String && open.startsWith('/') ? open : null,
       prompt: prompt is Map<String, dynamic> ? PushPrompt._parse(prompt) : null,
-      suggestionId: _string(decoded['suggestion_id']),
       changeId: _string(decoded['change_id']),
     );
   }

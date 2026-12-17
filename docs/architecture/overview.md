@@ -58,17 +58,19 @@ account, so a watch works whenever the phone is reachable, network or not.
 ```
 core/               The domain, pure Rust (no IO): shared by phone and server
   programs/         default.json (the built-in program), GUIDE.md (its fields)
-  src/events.rs     Event and Fact: what is stored and synced
+  src/events.rs     Event and Fact: what is stored and synced (the facts
+                    by subject in src/events/)
   src/account.rs    Account, apply, fold
-  src/api.rs        The app's RPCs answered from an Account (View / Call)
+  src/api.rs        The app's RPCs answered from an Account (View / Call),
+                    a file for each part of it in src/api/
   src/program/      The program: types, validation, formulas, loading
-  src/plan.rs       The planner: interprets the program
+  src/plan.rs       The planner: interprets the program (its parts in src/plan/)
   src/simulate.rs   A draft program run over history and forward
   src/rewrite.rs    Moves stored events to a new shape, once
   src/projection.rs The account as SQL tables, for an exported file
   src/workout/      Workout planning + state reduction
   src/exercise_progress.rs, volume.rs, …
-  tests/api.rs      The API end to end
+  tests/api/        The API end to end
   examples/fuzz.rs  The invariant fuzzer
 src/                Rust backend
   server/           gRPC handlers, one module per service

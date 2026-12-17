@@ -228,7 +228,7 @@ function Connected() {
       seed={72}
       intro={
         <span className="text-muted">
-          Assistants you've connected can read your training and set your program.
+          Assistants you've connected can read your training and change your program.
         </span>
       }
     >

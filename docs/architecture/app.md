@@ -179,6 +179,9 @@ level shown; share sends it gzipped (`schlift-logs.txt.gz`).
 
 ## Screens and routing
 
+The routes are in `app/lib/app_router.dart`; `main.dart` makes the router as the
+app starts.
+
 ```mermaid
 graph TD
     boot["main.dart"] --> auth{"account open?"}
@@ -281,6 +284,7 @@ Every screen shows the core's decisions, never its own numbers:
 | Workout summary | per lift: what was planned and why, the changes, the max after | the log, the walk |
 | Progress, exercise detail | the program's description of the lift when it has one (the only guide for a lift a program adds), then the estimated max over time beside the heaviest set each session | `GetExerciseProgress`; the catalog's `description` |
 | Settings → Program | the program that plans: its name, who set it (you in the app, Schlift, or an assistant by name) and when, its note; the earlier programs; "Back to the built-in rules" (confirmed); the connected assistants, each with when it was last used and Revoke, or a line when the server is out of reach. Any program row opens it: who set it and why, its document (selectable, Copy), and for an earlier one "Go back to these rules" (confirmed), which takes its rules and keeps today's workouts | `GetProgram`, `GetProgramVersion`, `ResetProgram(to)` (the core); `AssistantService.ListAssistants` / `RevokeAssistant` (the server) |
+| Waiting changes | what a friend or an assistant (theirs or the person's own) sent: a line a sender on Home opening their page, and a card each (`widgets/change_card.dart`) there, on the Program screen, on setup's bot step and in the workout's bottom bar. The card is one widget for all of them: its title by kind, who it's from, a row a thing (`logic/change_rows.dart`), Deny and Accept; one that can't be made any more says why, with Dismiss | `GetChanges`, `AnswerChange` (the core) |
 
 The weight sheet during a workout changes this workout only
 (`AdjustExerciseWeight`); a lasting change is an override, made in the
@@ -342,7 +346,7 @@ a write that did land adds no copy. A write Health refuses (declined, no
 Health, a workout it can't hold) is dropped with a log; one that fails is
 given up on after ten tries.
 
-The heart rate it writes is the store's (`app/native/src/store.rs`): the
+The heart rate it writes is the store's (`app/native/src/store/heart_rate.rs`): the
 watch's batches are appended there as each arrives (the bridge acks a batch
 once Dart has it, so nothing waits in memory), gathered until the end and
 then recorded as one `HeartRateRecorded`, and kept apart from the account
@@ -413,11 +417,15 @@ bundled the same way.
 Screens with real surface area are folders, one component per file, all public:
 
 ```
-screens/home/          home_screen, template_editor, template_library_sheet
+screens/home/          home_screen, template_card, volume_card, template_editor, template_library_sheet
 screens/onboarding/    onboarding_screen + steps/ (one file per step)
                        + widgets/ (selection cards, profile marker)
 screens/workout/       workout_screen, section_workout, exercise_section,
-                       set_circle, live_set_circle, workout_panels
+                       set_circle, live_set_circle, workout_panels,
+                       workout_clock_page (the Time page), workout_breakdown,
+                       timer_row, fullscreen_timer
+share/                 share_screen, share_stickers (the Sticker widget),
+                       sticker_* (what they share), *_stickers (a family each)
 widgets/workout_bar/   workout_bottom_bar, workout_focus
 widgets/heart_rate/    heart_rate_chart, models (zones/viewport — pure),
                        zone_summary, legend

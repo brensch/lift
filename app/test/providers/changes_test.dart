@@ -121,8 +121,7 @@ void main() {
       await h.provider.refreshChanges();
       final change = h.provider.workoutChange;
       expect(change?.id, 'w1');
-      expect(change!.steps.single.exercises, ['squat']);
-      expect(change.steps.single.lines.single, contains('→'));
+      expect(change!.steps.single.lines.single, contains('→'));
 
       expect(await h.provider.answerChanges([change], true), isNull);
       expect(h.provider.workoutChange, isNull);

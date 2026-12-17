@@ -1,13 +1,15 @@
 /// The banner under every screen while a workout is live: where everyone
 /// is. A status bar per partner (at most three in view, the rest a scroll
 /// away), yours always at the bottom, and under the partners the timers
-/// and stopwatches added on the Time page, with their own buttons. Sets
+/// and stopwatches added on the Time page, with their own buttons, and a
+/// change to the workout waiting for your yes. Sets
 /// are started and logged on their circles. A line on top says, when a lift
 /// comes up, why its numbers are what they are — and during someone's
 /// first workout, what to do next instead.
 library;
 
 import 'package:fixnum/fixnum.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -25,7 +27,7 @@ import '../../providers/workout_provider.dart';
 import '../../screens/workout/live_set_circle.dart';
 import '../../logic/workout_timers.dart';
 import '../../screens/workout/section_workout.dart';
-import '../../screens/workout/workout_clock_page.dart';
+import '../../screens/workout/timer_row.dart';
 import '../../screens/workout/workout_pages.dart';
 import '../../screens/workout/workout_panels.dart';
 import '../../theme/app_icons.dart';
@@ -37,8 +39,10 @@ import '../dialogs/motivation_dialog.dart';
 import '../dialogs/participant_workout_modal.dart';
 import '../dialogs/set_edit_sheet.dart';
 import '../dialogs/weight_adjust_sheet.dart';
+import '../change_card.dart';
 import '../participant_ticker.dart';
 import '../seconds_builder.dart';
+import '../waiting_changes.dart' show senderUser;
 import '../workout_status_box.dart';
 import 'workout_focus.dart';
 
@@ -87,6 +91,24 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
     if (!mounted) return;
     setState(() {});
     _open.animateTo(1, curve: Curves.easeOut);
+  }
+
+  /// A change's rows in the drawer, about six of them: more scroll.
+  static const _changeRowsMaxHeight = 290.0;
+
+  /// The change the drawer last came out for.
+  String? _openedFor;
+
+  /// A change that has just turned up: a light buzz, and the drawer comes
+  /// out to show it. Once: not again when it is back after a question.
+  void _openFor(String? changeId) {
+    if (changeId == null || changeId == _openedFor) return;
+    _openedFor = changeId;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      HapticFeedback.lightImpact();
+      _open.animateTo(1, curve: Curves.easeOut);
+    });
   }
 
   @override
@@ -227,8 +249,12 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
         final timers = workout == null
             ? const <WorkoutTimer>[]
             : WorkoutTimers.instance.of(workout.id);
-        // What drags away: the partners' boxes, then the timers under them.
-        final drawer = others.isNotEmpty || timers.isNotEmpty;
+        // Waiting for your yes; not over a set's how-did-it-go question.
+        final change = wp.askingSetId.isEmpty ? wp.workoutChange : null;
+        _openFor(change?.id);
+        // What drags away: the partners' boxes, the timers under them, then
+        // a change waiting for an answer.
+        final drawer = others.isNotEmpty || timers.isNotEmpty || change != null;
 
         final iAmNext = nextToLift != null && nextToLift == auth.userId;
         final justDoneId = ended ? '' : wp.askingSetId;
@@ -358,6 +384,16 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                                               Text(
                                                 '${timers.length}',
                                                 style: figure,
+                                              ),
+                                            ],
+                                            if (change != null) ...[
+                                              if (others.isNotEmpty ||
+                                                  timers.isNotEmpty)
+                                                const SizedBox(width: 10),
+                                              Icon(
+                                                AppIcons.notifications,
+                                                size: t.size.bodyLg,
+                                                color: t.primary,
                                               ),
                                             ],
                                           ],
@@ -509,6 +545,24 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                                   ),
                                 // Always under the partners, next to yours.
                                 _FadingTimers(timers: timers),
+                                // Something waiting for your yes, nearest
+                                // your own box.
+                                if (change != null)
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                      bottom: _gap,
+                                    ),
+                                    child: ChangeCard(
+                                      key: ValueKey('change-${change.id}'),
+                                      change: change,
+                                      user: senderUser(
+                                        mp.trainingPartners,
+                                        change.from,
+                                      ),
+                                      onAnswer: wp.answerChanges,
+                                      rowsMaxHeight: _changeRowsMaxHeight,
+                                    ),
+                                  ),
                               ],
                             ),
                           ),

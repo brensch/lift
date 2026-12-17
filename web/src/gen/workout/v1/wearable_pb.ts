@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file workout/v1/wearable.proto.
  */
 export const file_workout_v1_wearable: GenFile = /*@__PURE__*/
-  fileDesc("Chl3b3Jrb3V0L3YxL3dlYXJhYmxlLnByb3RvEgp3b3Jrb3V0LnYxIsYDCg5XZWFyU3RhdHVzQ2FyZBITCgtzdGF0ZV9sYWJlbBgDIAEoCRIVCg1leGVyY2lzZV9uYW1lGAkgASgJEhAKCHNldF9saW5lGAogASgJEhAKCHNldF90ZXh0GAsgASgJEhUKDXlhcHBpbmdfbGFiZWwYDCABKAkSEwoLd2VpZ2h0X3RleHQYDiABKAkSEQoJdW5pdF90ZXh0GA8gASgJEhEKCXJlcHNfdGV4dBgQIAEoCRISCgpmaXJzdF90aW1lGBIgASgIEhcKD2ZpcnN0X3RpbWVfdGV4dBgWIAEoCRIlCgZwbGF0ZXMYEyADKAsyFS53b3Jrb3V0LnYxLldlYXJQbGF0ZRITCgtwbGF0ZXNfdGV4dBgUIAEoCUoECAEQAkoECAIQA0oECAQQBUoECAUQBkoECAYQB0oECAcQCEoECAgQCUoECA0QDkoECBUQFlIKc2lkZV9sYWJlbFIGaGVhZGVyUgp0aW1lcl90ZXh0Ugtpc19jb21wbGV0ZVILZGlzcGxheV9zZXRSEWN1cnJlbnRfZ3JvdXBfc2V0UhB0b3RhbF9ncm91cF9zZXRzUgpkb25lX2xhYmVsUghiYXJfdGV4dCJeCg9XZWFyQW1iaWVudENvcHkSEAoIbWluX2xlZnQYASABKAkSEwoLdW5kZXJfYV9taW4YAiABKAkSEAoIbWluX292ZXIYAyABKAkSEgoKcmVzdF91bnRpbBgEIAEoCSJpCg1XZWFyU2V0Q2lyY2xlEg4KBnNldF9pZBgBIAEoCRIMCgR0ZXh0GAIgASgJEioKBXN0YXRlGAMgASgOMhsud29ya291dC52MS5XZWFyQ2lyY2xlU3RhdGUSDgoGd2FybXVwGAQgASgIIjsKCVdlYXJQbGF0ZRINCgVsYWJlbBgBIAEoCRIRCgljb2xvcl9oZXgYAiABKAkSDAoEc2l6ZRgDIAEoAiKVAQoKV2VhckFjdGlvbhIoCgR0eXBlGAEgASgOMhoud29ya291dC52MS5XZWFyQWN0aW9uVHlwZRINCgVsYWJlbBgDIAEoCRIOCgZzZXRfaWQYBCABKAkSDAoEcmVwcxgFIAEoBRIVCg1hY3R1YWxfd2VpZ2h0GAYgASgCSgQIAhADSgQIBxAIUgVzdHlsZVIGZWZmb3J0IskGChNXZWFyV29ya291dFNuYXBzaG90EhQKDHdpcmVfdmVyc2lvbhgdIAEoBRISCgp3b3Jrb3V0X2lkGAEgASgJEhUKDWVtaXR0ZWRfYXRfbXMYAiABKAMSJwoFc3RhdGUYAyABKA4yGC53b3Jrb3V0LnYxLldvcmtvdXRTdGF0ZRIdChV3b3Jrb3V0X3N0YXJ0ZWRfYXRfbXMYGSABKAMSFQoNcmVzdF91bnRpbF9tcxgaIAEoAxIdChVsaWZ0aW5nX3N0YXJ0ZWRfYXRfbXMYGyABKAMSLAoIeW91X2NhcmQYCSABKAsyGi53b3Jrb3V0LnYxLldlYXJTdGF0dXNDYXJkEicKB2FjdGlvbnMYCyADKAsyFi53b3Jrb3V0LnYxLldlYXJBY3Rpb24SPQoSY29tcGxldGlvbl9zdW1tYXJ5GAwgASgLMiEud29ya291dC52MS5XZWFyQ29tcGxldGlvblN1bW1hcnkSHAoUbGFzdF9zZXRfZW5kZWRfYXRfbXMYHCABKAMSKgoHY2lyY2xlcxgRIAMoCzIZLndvcmtvdXQudjEuV2VhclNldENpcmNsZRIUCgx1cF9uZXh0X3RleHQYFCABKAkSFQoNdXBfbmV4dF9lbW9qaRgWIAEoCRIxCgxhbWJpZW50X2NvcHkYFSABKAsyGy53b3Jrb3V0LnYxLldlYXJBbWJpZW50Q29weRIqCghxdWVzdGlvbhgXIAEoCzIYLndvcmtvdXQudjEuV2VhclF1ZXN0aW9uEh4KFmxpZnRpbmdfdGFyZ2V0X3NlY29uZHMYGCABKAVKBAgEEAVKBAgGEAdKBAgPEBBKBAgQEBFKBAgFEAZKBAgHEAhKBAgIEAlKBAgKEAtKBAgNEA5KBAgOEA9KBAgSEBNKBAgTEBRSEndvcmtvdXRfc3RhcnRfdGltZVIKcmVzdF91bnRpbFISbGlmdGluZ19zdGFydGVkX2F0UhFsYXN0X3NldF9lbmRlZF9hdFIRYWN0aXZlX3N0YXJ0ZWRfYXRSDWxhc3RfcmVzdF9lbmRSDGVsYXBzZWRfdGV4dFIKZ3JvdXBfY2FyZFINZWZmb3J0X3Byb21wdFINbmV4dF91cF9lbW9qaSJqCgxXZWFyUXVlc3Rpb24SDgoGc2V0X2lkGAEgASgJEg0KBXRpdGxlGAIgASgJEicKB2Fuc3dlcnMYAyADKAsyFi53b3Jrb3V0LnYxLldlYXJBbnN3ZXISEgoKc2tpcF9sYWJlbBgEIAEoCSJECgpXZWFyQW5zd2VyEicKBmFuc3dlchgBIAEoDjIXLndvcmtvdXQudjEuUXVpY2tBbnN3ZXISDQoFbGFiZWwYAiABKAkiegoVV2VhckNvbXBsZXRpb25TdW1tYXJ5EhUKDWR1cmF0aW9uX3RleHQYASABKAkSHgoWY29tcGxldGVkX3dvcmtpbmdfc2V0cxgCIAEoBRITCgt2b2x1bWVfdGV4dBgEIAEoCUoECAMQBFIPdG90YWxfdm9sdW1lX2xiIpcBChFDb21wbGV0ZVNldEludGVudBISCgp3b3Jrb3V0X2lkGAEgASgJEg4KBnNldF9pZBgCIAEoCRIMCgRyZXBzGAMgASgFEhUKDWFjdHVhbF93ZWlnaHQYBCABKAISFwoPY29tcGxldGVkX2F0X21zGAcgASgDSgQIBRAGSgQIBhAHUgxjb21wbGV0ZWRfYXRSBmVmZm9ydCJdCg5TdGFydFNldEludGVudBISCgp3b3Jrb3V0X2lkGAEgASgJEg4KBnNldF9pZBgCIAEoCRIVCg1zdGFydGVkX2F0X21zGAQgASgDSgQIAxAEUgpzdGFydGVkX2F0IkEKDFRhcFNldEludGVudBISCgp3b3Jrb3V0X2lkGAEgASgJEg4KBnNldF9pZBgCIAEoCRINCgVhdF9tcxgDIAEoAyI7ChBFbmRXb3Jrb3V0SW50ZW50EhIKCndvcmtvdXRfaWQYASABKAkSEwoLZW5kZWRfYXRfbXMYAiABKAMiYwoUQW5zd2VyUXVlc3Rpb25JbnRlbnQSEgoKd29ya291dF9pZBgBIAEoCRIOCgZzZXRfaWQYAiABKAkSJwoGYW5zd2VyGAMgASgOMhcud29ya291dC52MS5RdWlja0Fuc3dlciKqAwoKV2VhckludGVudBIRCglpbnRlbnRfaWQYASABKAkSNQoMY29tcGxldGVfc2V0GAsgASgLMh0ud29ya291dC52MS5Db21wbGV0ZVNldEludGVudEgAEjMKC2VuZF93b3Jrb3V0GA0gASgLMhwud29ya291dC52MS5FbmRXb3Jrb3V0SW50ZW50SAASLwoJc3RhcnRfc2V0GBEgASgLMhoud29ya291dC52MS5TdGFydFNldEludGVudEgAEisKB3RhcF9zZXQYEyABKAsyGC53b3Jrb3V0LnYxLlRhcFNldEludGVudEgAEjsKD2Fuc3dlcl9xdWVzdGlvbhgUIAEoCzIgLndvcmtvdXQudjEuQW5zd2VyUXVlc3Rpb25JbnRlbnRIAEIICgZpbnRlbnRKBAgCEANKBAgKEAtKBAgMEA1KBAgOEA9KBAgPEBBKBAgQEBFKBAgSEBNSB3NlbnRfYXRSCmZld2VyX3JlcHNSCXNraXBfcmVzdFINcmF0ZV9leGVyY2lzZVILc2tpcF93YXJtdXBSEmVkaXRfY29tcGxldGVkX3NldCKIAQoPV2VhclNlbnNvckJhdGNoEhAKCGJhdGNoX2lkGAEgASgJEhIKCndvcmtvdXRfaWQYAiABKAkSNQoKaGVhcnRfcmF0ZRgDIAMoCzIhLndvcmtvdXQudjEuV29ya291dEhlYXJ0UmF0ZVBvaW50SgQIBBAFUhJoZWFydF9yYXRlX3NhbXBsZXMiTQoSV2VhclNlbnNvckJhdGNoQWNrEhAKCGJhdGNoX2lkGAEgASgJEhIKCndvcmtvdXRfaWQYAiABKAlKBAgDEARSC3JlY2VpdmVkX2F0KqwCCg5XZWFyQWN0aW9uVHlwZRIgChxXRUFSX0FDVElPTl9UWVBFX1VOU1BFQ0lGSUVEEAASIQodV0VBUl9BQ1RJT05fVFlQRV9DT01QTEVURV9TRVQQAhIgChxXRUFSX0FDVElPTl9UWVBFX0VORF9XT1JLT1VUEAQSHgoaV0VBUl9BQ1RJT05fVFlQRV9TVEFSVF9TRVQQCCIECAEQASIECAMQAyIECAUQBSIECAYQBiIECAcQByobV0VBUl9BQ1RJT05fVFlQRV9GRVdFUl9SRVBTKhpXRUFSX0FDVElPTl9UWVBFX1NLSVBfUkVTVCoeV0VBUl9BQ1RJT05fVFlQRV9SQVRFX0VYRVJDSVNFKhxXRUFSX0FDVElPTl9UWVBFX1NLSVBfV0FSTVVQKoICCg9XZWFyQ2lyY2xlU3RhdGUSIQodV0VBUl9DSVJDTEVfU1RBVEVfVU5TUEVDSUZJRUQQABIdChlXRUFSX0NJUkNMRV9TVEFURV9QRU5ESU5HEAESGgoWV0VBUl9DSVJDTEVfU1RBVEVfTkVYVBACEh0KGVdFQVJfQ0lSQ0xFX1NUQVRFX0xJRlRJTkcQAxIaChZXRUFSX0NJUkNMRV9TVEFURV9GVUxMEAQSGwoXV0VBUl9DSVJDTEVfU1RBVEVfU0hPUlQQBRIaChZXRUFSX0NJUkNMRV9TVEFURV9aRVJPEAYSHQoZV0VBUl9DSVJDTEVfU1RBVEVfU0tJUFBFRBAHKnQKC1F1aWNrQW5zd2VyEhwKGFFVSUNLX0FOU1dFUl9VTlNQRUNJRklFRBAAEhUKEVFVSUNLX0FOU1dFUl9FQVNZEAESFQoRUVVJQ0tfQU5TV0VSX0hBUkQQAhIZChVRVUlDS19BTlNXRVJfT05FX0xFU1MQA2IGcHJvdG8z", [file_workout_v1_workout]);
+  fileDesc("Chl3b3Jrb3V0L3YxL3dlYXJhYmxlLnByb3RvEgp3b3Jrb3V0LnYxIsYDCg5XZWFyU3RhdHVzQ2FyZBITCgtzdGF0ZV9sYWJlbBgDIAEoCRIVCg1leGVyY2lzZV9uYW1lGAkgASgJEhAKCHNldF9saW5lGAogASgJEhAKCHNldF90ZXh0GAsgASgJEhUKDXlhcHBpbmdfbGFiZWwYDCABKAkSEwoLd2VpZ2h0X3RleHQYDiABKAkSEQoJdW5pdF90ZXh0GA8gASgJEhEKCXJlcHNfdGV4dBgQIAEoCRISCgpmaXJzdF90aW1lGBIgASgIEhcKD2ZpcnN0X3RpbWVfdGV4dBgWIAEoCRIlCgZwbGF0ZXMYEyADKAsyFS53b3Jrb3V0LnYxLldlYXJQbGF0ZRITCgtwbGF0ZXNfdGV4dBgUIAEoCUoECAEQAkoECAIQA0oECAQQBUoECAUQBkoECAYQB0oECAcQCEoECAgQCUoECA0QDkoECBUQFlIKc2lkZV9sYWJlbFIGaGVhZGVyUgp0aW1lcl90ZXh0Ugtpc19jb21wbGV0ZVILZGlzcGxheV9zZXRSEWN1cnJlbnRfZ3JvdXBfc2V0UhB0b3RhbF9ncm91cF9zZXRzUgpkb25lX2xhYmVsUghiYXJfdGV4dCJeCg9XZWFyQW1iaWVudENvcHkSEAoIbWluX2xlZnQYASABKAkSEwoLdW5kZXJfYV9taW4YAiABKAkSEAoIbWluX292ZXIYAyABKAkSEgoKcmVzdF91bnRpbBgEIAEoCSLVAQoMV2VhckFmdGVyVGFwEg4KBnNldF9pZBgBIAEoCRInCgVzdGF0ZRgCIAEoDjIYLndvcmtvdXQudjEuV29ya291dFN0YXRlEhMKC3N0YXRlX2xhYmVsGAMgASgJEg8KB3Jlc3RfbXMYBCABKAMSHgoWbGlmdGluZ190YXJnZXRfc2Vjb25kcxgFIAEoBRIxCgxjaXJjbGVfc3RhdGUYBiABKA4yGy53b3Jrb3V0LnYxLldlYXJDaXJjbGVTdGF0ZRITCgtjaXJjbGVfdGV4dBgHIAEoCSJ8Cg1XZWFyU2V0Q2lyY2xlEg4KBnNldF9pZBgBIAEoCRIMCgR0ZXh0GAIgASgJEioKBXN0YXRlGAMgASgOMhsud29ya291dC52MS5XZWFyQ2lyY2xlU3RhdGUSDgoGd2FybXVwGAQgASgIEhEKCWNvdW50c191cBgFIAEoCCI7CglXZWFyUGxhdGUSDQoFbGFiZWwYASABKAkSEQoJY29sb3JfaGV4GAIgASgJEgwKBHNpemUYAyABKAIilQEKCldlYXJBY3Rpb24SKAoEdHlwZRgBIAEoDjIaLndvcmtvdXQudjEuV2VhckFjdGlvblR5cGUSDQoFbGFiZWwYAyABKAkSDgoGc2V0X2lkGAQgASgJEgwKBHJlcHMYBSABKAUSFQoNYWN0dWFsX3dlaWdodBgGIAEoAkoECAIQA0oECAcQCFIFc3R5bGVSBmVmZm9ydCKiBwoTV2VhcldvcmtvdXRTbmFwc2hvdBIUCgx3aXJlX3ZlcnNpb24YHSABKAUSEgoKd29ya291dF9pZBgBIAEoCRIVCg1lbWl0dGVkX2F0X21zGAIgASgDEicKBXN0YXRlGAMgASgOMhgud29ya291dC52MS5Xb3Jrb3V0U3RhdGUSHQoVd29ya291dF9zdGFydGVkX2F0X21zGBkgASgDEhUKDXJlc3RfdW50aWxfbXMYGiABKAMSHQoVbGlmdGluZ19zdGFydGVkX2F0X21zGBsgASgDEiwKCHlvdV9jYXJkGAkgASgLMhoud29ya291dC52MS5XZWFyU3RhdHVzQ2FyZBInCgdhY3Rpb25zGAsgAygLMhYud29ya291dC52MS5XZWFyQWN0aW9uEj0KEmNvbXBsZXRpb25fc3VtbWFyeRgMIAEoCzIhLndvcmtvdXQudjEuV2VhckNvbXBsZXRpb25TdW1tYXJ5EhwKFGxhc3Rfc2V0X2VuZGVkX2F0X21zGBwgASgDEioKB2NpcmNsZXMYESADKAsyGS53b3Jrb3V0LnYxLldlYXJTZXRDaXJjbGUSFAoMdXBfbmV4dF90ZXh0GBQgASgJEhUKDXVwX25leHRfZW1vamkYFiABKAkSMQoMYW1iaWVudF9jb3B5GBUgASgLMhsud29ya291dC52MS5XZWFyQW1iaWVudENvcHkSKgoIcXVlc3Rpb24YFyABKAsyGC53b3Jrb3V0LnYxLldlYXJRdWVzdGlvbhIeChZsaWZ0aW5nX3RhcmdldF9zZWNvbmRzGBggASgFEisKCWFmdGVyX3RhcBgeIAEoCzIYLndvcmtvdXQudjEuV2VhckFmdGVyVGFwEhYKDmxhc3RfaW50ZW50X2lkGB8gASgJEhIKCnNlbnRfYXRfbXMYICABKANKBAgEEAVKBAgGEAdKBAgPEBBKBAgQEBFKBAgFEAZKBAgHEAhKBAgIEAlKBAgKEAtKBAgNEA5KBAgOEA9KBAgSEBNKBAgTEBRSEndvcmtvdXRfc3RhcnRfdGltZVIKcmVzdF91bnRpbFISbGlmdGluZ19zdGFydGVkX2F0UhFsYXN0X3NldF9lbmRlZF9hdFIRYWN0aXZlX3N0YXJ0ZWRfYXRSDWxhc3RfcmVzdF9lbmRSDGVsYXBzZWRfdGV4dFIKZ3JvdXBfY2FyZFINZWZmb3J0X3Byb21wdFINbmV4dF91cF9lbW9qaSJqCgxXZWFyUXVlc3Rpb24SDgoGc2V0X2lkGAEgASgJEg0KBXRpdGxlGAIgASgJEicKB2Fuc3dlcnMYAyADKAsyFi53b3Jrb3V0LnYxLldlYXJBbnN3ZXISEgoKc2tpcF9sYWJlbBgEIAEoCSJECgpXZWFyQW5zd2VyEicKBmFuc3dlchgBIAEoDjIXLndvcmtvdXQudjEuUXVpY2tBbnN3ZXISDQoFbGFiZWwYAiABKAkiegoVV2VhckNvbXBsZXRpb25TdW1tYXJ5EhUKDWR1cmF0aW9uX3RleHQYASABKAkSHgoWY29tcGxldGVkX3dvcmtpbmdfc2V0cxgCIAEoBRITCgt2b2x1bWVfdGV4dBgEIAEoCUoECAMQBFIPdG90YWxfdm9sdW1lX2xiIpcBChFDb21wbGV0ZVNldEludGVudBISCgp3b3Jrb3V0X2lkGAEgASgJEg4KBnNldF9pZBgCIAEoCRIMCgRyZXBzGAMgASgFEhUKDWFjdHVhbF93ZWlnaHQYBCABKAISFwoPY29tcGxldGVkX2F0X21zGAcgASgDSgQIBRAGSgQIBhAHUgxjb21wbGV0ZWRfYXRSBmVmZm9ydCJdCg5TdGFydFNldEludGVudBISCgp3b3Jrb3V0X2lkGAEgASgJEg4KBnNldF9pZBgCIAEoCRIVCg1zdGFydGVkX2F0X21zGAQgASgDSgQIAxAEUgpzdGFydGVkX2F0IoUBCgxUYXBTZXRJbnRlbnQSEgoKd29ya291dF9pZBgBIAEoCRIOCgZzZXRfaWQYAiABKAkSDQoFYXRfbXMYAyABKAMSLwoKc2Vlbl9zdGF0ZRgEIAEoDjIbLndvcmtvdXQudjEuV2VhckNpcmNsZVN0YXRlEhEKCXNlZW5fdGV4dBgFIAEoCSI7ChBFbmRXb3Jrb3V0SW50ZW50EhIKCndvcmtvdXRfaWQYASABKAkSEwoLZW5kZWRfYXRfbXMYAiABKAMiYwoUQW5zd2VyUXVlc3Rpb25JbnRlbnQSEgoKd29ya291dF9pZBgBIAEoCRIOCgZzZXRfaWQYAiABKAkSJwoGYW5zd2VyGAMgASgOMhcud29ya291dC52MS5RdWlja0Fuc3dlciKqAwoKV2VhckludGVudBIRCglpbnRlbnRfaWQYASABKAkSNQoMY29tcGxldGVfc2V0GAsgASgLMh0ud29ya291dC52MS5Db21wbGV0ZVNldEludGVudEgAEjMKC2VuZF93b3Jrb3V0GA0gASgLMhwud29ya291dC52MS5FbmRXb3Jrb3V0SW50ZW50SAASLwoJc3RhcnRfc2V0GBEgASgLMhoud29ya291dC52MS5TdGFydFNldEludGVudEgAEisKB3RhcF9zZXQYEyABKAsyGC53b3Jrb3V0LnYxLlRhcFNldEludGVudEgAEjsKD2Fuc3dlcl9xdWVzdGlvbhgUIAEoCzIgLndvcmtvdXQudjEuQW5zd2VyUXVlc3Rpb25JbnRlbnRIAEIICgZpbnRlbnRKBAgCEANKBAgKEAtKBAgMEA1KBAgOEA9KBAgPEBBKBAgQEBFKBAgSEBNSB3NlbnRfYXRSCmZld2VyX3JlcHNSCXNraXBfcmVzdFINcmF0ZV9leGVyY2lzZVILc2tpcF93YXJtdXBSEmVkaXRfY29tcGxldGVkX3NldCKIAQoPV2VhclNlbnNvckJhdGNoEhAKCGJhdGNoX2lkGAEgASgJEhIKCndvcmtvdXRfaWQYAiABKAkSNQoKaGVhcnRfcmF0ZRgDIAMoCzIhLndvcmtvdXQudjEuV29ya291dEhlYXJ0UmF0ZVBvaW50SgQIBBAFUhJoZWFydF9yYXRlX3NhbXBsZXMiTQoSV2VhclNlbnNvckJhdGNoQWNrEhAKCGJhdGNoX2lkGAEgASgJEhIKCndvcmtvdXRfaWQYAiABKAlKBAgDEARSC3JlY2VpdmVkX2F0KqwCCg5XZWFyQWN0aW9uVHlwZRIgChxXRUFSX0FDVElPTl9UWVBFX1VOU1BFQ0lGSUVEEAASIQodV0VBUl9BQ1RJT05fVFlQRV9DT01QTEVURV9TRVQQAhIgChxXRUFSX0FDVElPTl9UWVBFX0VORF9XT1JLT1VUEAQSHgoaV0VBUl9BQ1RJT05fVFlQRV9TVEFSVF9TRVQQCCIECAEQASIECAMQAyIECAUQBSIECAYQBiIECAcQByobV0VBUl9BQ1RJT05fVFlQRV9GRVdFUl9SRVBTKhpXRUFSX0FDVElPTl9UWVBFX1NLSVBfUkVTVCoeV0VBUl9BQ1RJT05fVFlQRV9SQVRFX0VYRVJDSVNFKhxXRUFSX0FDVElPTl9UWVBFX1NLSVBfV0FSTVVQKoICCg9XZWFyQ2lyY2xlU3RhdGUSIQodV0VBUl9DSVJDTEVfU1RBVEVfVU5TUEVDSUZJRUQQABIdChlXRUFSX0NJUkNMRV9TVEFURV9QRU5ESU5HEAESGgoWV0VBUl9DSVJDTEVfU1RBVEVfTkVYVBACEh0KGVdFQVJfQ0lSQ0xFX1NUQVRFX0xJRlRJTkcQAxIaChZXRUFSX0NJUkNMRV9TVEFURV9GVUxMEAQSGwoXV0VBUl9DSVJDTEVfU1RBVEVfU0hPUlQQBRIaChZXRUFSX0NJUkNMRV9TVEFURV9aRVJPEAYSHQoZV0VBUl9DSVJDTEVfU1RBVEVfU0tJUFBFRBAHKnQKC1F1aWNrQW5zd2VyEhwKGFFVSUNLX0FOU1dFUl9VTlNQRUNJRklFRBAAEhUKEVFVSUNLX0FOU1dFUl9FQVNZEAESFQoRUVVJQ0tfQU5TV0VSX0hBUkQQAhIZChVRVUlDS19BTlNXRVJfT05FX0xFU1MQA2IGcHJvdG8z", [file_workout_v1_workout]);
 
 /**
  * Everything the watch prints is a string the phone rendered, but for the
@@ -170,7 +170,65 @@ export const WearAmbientCopySchema: GenMessage<WearAmbientCopy> = /*@__PURE__*/
 /**
  * One set of the exercise in hand, as a circle. A tap on it is a TapSetIntent:
  * the phone does what a tap on its own circle does.
+ * The face after a tap on a set, counted from the tap's moment.
  *
+ * @generated from message workout.v1.WearAfterTap
+ */
+export type WearAfterTap = Message<"workout.v1.WearAfterTap"> & {
+  /**
+   * a tap on any other set isn't this one
+   *
+   * @generated from field: string set_id = 1;
+   */
+  setId: string;
+
+  /**
+   * LIFTING (it was started) or RESTING (it was done)
+   *
+   * @generated from field: workout.v1.WorkoutState state = 2;
+   */
+  state: WorkoutState;
+
+  /**
+   * @generated from field: string state_label = 3;
+   */
+  stateLabel: string;
+
+  /**
+   * RESTING: how long the rest is
+   *
+   * @generated from field: int64 rest_ms = 4;
+   */
+  restMs: bigint;
+
+  /**
+   * LIFTING a timed set: its seconds
+   *
+   * @generated from field: int32 lifting_target_seconds = 5;
+   */
+  liftingTargetSeconds: number;
+
+  /**
+   * the set's circle
+   *
+   * @generated from field: workout.v1.WearCircleState circle_state = 6;
+   */
+  circleState: WearCircleState;
+
+  /**
+   * @generated from field: string circle_text = 7;
+   */
+  circleText: string;
+};
+
+/**
+ * Describes the message workout.v1.WearAfterTap.
+ * Use `create(WearAfterTapSchema)` to create a new message.
+ */
+export const WearAfterTapSchema: GenMessage<WearAfterTap> = /*@__PURE__*/
+  messageDesc(file_workout_v1_wearable, 2);
+
+/**
  * @generated from message workout.v1.WearSetCircle
  */
 export type WearSetCircle = Message<"workout.v1.WearSetCircle"> & {
@@ -197,6 +255,13 @@ export type WearSetCircle = Message<"workout.v1.WearSetCircle"> & {
    * @generated from field: bool warmup = 4;
    */
   warmup: boolean;
+
+  /**
+   * as many as you can: a tap once it's done adds a rep
+   *
+   * @generated from field: bool counts_up = 5;
+   */
+  countsUp: boolean;
 };
 
 /**
@@ -204,7 +269,7 @@ export type WearSetCircle = Message<"workout.v1.WearSetCircle"> & {
  * Use `create(WearSetCircleSchema)` to create a new message.
  */
 export const WearSetCircleSchema: GenMessage<WearSetCircle> = /*@__PURE__*/
-  messageDesc(file_workout_v1_wearable, 2);
+  messageDesc(file_workout_v1_wearable, 3);
 
 /**
  * One plate on the bar, as the phone draws it.
@@ -239,7 +304,7 @@ export type WearPlate = Message<"workout.v1.WearPlate"> & {
  * Use `create(WearPlateSchema)` to create a new message.
  */
 export const WearPlateSchema: GenMessage<WearPlate> = /*@__PURE__*/
-  messageDesc(file_workout_v1_wearable, 3);
+  messageDesc(file_workout_v1_wearable, 4);
 
 /**
  * @generated from message workout.v1.WearAction
@@ -282,7 +347,7 @@ export type WearAction = Message<"workout.v1.WearAction"> & {
  * Use `create(WearActionSchema)` to create a new message.
  */
 export const WearActionSchema: GenMessage<WearAction> = /*@__PURE__*/
-  messageDesc(file_workout_v1_wearable, 4);
+  messageDesc(file_workout_v1_wearable, 5);
 
 /**
  * @generated from message workout.v1.WearWorkoutSnapshot
@@ -411,6 +476,34 @@ export type WearWorkoutSnapshot = Message<"workout.v1.WearWorkoutSnapshot"> & {
    * @generated from field: int32 lifting_target_seconds = 24;
    */
   liftingTargetSeconds: number;
+
+  /**
+   * What a tap on the set in hand leads to, so the watch shows it at once
+   * and the phone's own picture replaces it. Unset when the phone can't say
+   * before the tap (a set that asks how it went, the last set, a set on an
+   * interval): the watch waits, as for any other tap.
+   *
+   * @generated from field: workout.v1.WearAfterTap after_tap = 30;
+   */
+  afterTap?: WearAfterTap | undefined;
+
+  /**
+   * The latest intent (WearIntent.intent_id) the phone has dealt with: the
+   * watch's answer to its tap. Empty before any, and from an older phone.
+   *
+   * @generated from field: string last_intent_id = 31;
+   */
+  lastIntentId: string;
+
+  /**
+   * When this copy was sent, on the phone's clock: what the watch reads the
+   * phone's clock from. A watch that asks is sent the last snapshot again,
+   * and emitted_at_ms, which puts snapshots in order, is when that was made.
+   * Unset by an older phone: emitted_at_ms then.
+   *
+   * @generated from field: int64 sent_at_ms = 32;
+   */
+  sentAtMs: bigint;
 };
 
 /**
@@ -418,7 +511,7 @@ export type WearWorkoutSnapshot = Message<"workout.v1.WearWorkoutSnapshot"> & {
  * Use `create(WearWorkoutSnapshotSchema)` to create a new message.
  */
 export const WearWorkoutSnapshotSchema: GenMessage<WearWorkoutSnapshot> = /*@__PURE__*/
-  messageDesc(file_workout_v1_wearable, 5);
+  messageDesc(file_workout_v1_wearable, 6);
 
 /**
  * @generated from message workout.v1.WearQuestion
@@ -454,7 +547,7 @@ export type WearQuestion = Message<"workout.v1.WearQuestion"> & {
  * Use `create(WearQuestionSchema)` to create a new message.
  */
 export const WearQuestionSchema: GenMessage<WearQuestion> = /*@__PURE__*/
-  messageDesc(file_workout_v1_wearable, 6);
+  messageDesc(file_workout_v1_wearable, 7);
 
 /**
  * @generated from message workout.v1.WearAnswer
@@ -478,7 +571,7 @@ export type WearAnswer = Message<"workout.v1.WearAnswer"> & {
  * Use `create(WearAnswerSchema)` to create a new message.
  */
 export const WearAnswerSchema: GenMessage<WearAnswer> = /*@__PURE__*/
-  messageDesc(file_workout_v1_wearable, 7);
+  messageDesc(file_workout_v1_wearable, 8);
 
 /**
  * @generated from message workout.v1.WearCompletionSummary
@@ -507,7 +600,7 @@ export type WearCompletionSummary = Message<"workout.v1.WearCompletionSummary"> 
  * Use `create(WearCompletionSummarySchema)` to create a new message.
  */
 export const WearCompletionSummarySchema: GenMessage<WearCompletionSummary> = /*@__PURE__*/
-  messageDesc(file_workout_v1_wearable, 8);
+  messageDesc(file_workout_v1_wearable, 9);
 
 /**
  * @generated from message workout.v1.CompleteSetIntent
@@ -546,7 +639,7 @@ export type CompleteSetIntent = Message<"workout.v1.CompleteSetIntent"> & {
  * Use `create(CompleteSetIntentSchema)` to create a new message.
  */
 export const CompleteSetIntentSchema: GenMessage<CompleteSetIntent> = /*@__PURE__*/
-  messageDesc(file_workout_v1_wearable, 9);
+  messageDesc(file_workout_v1_wearable, 10);
 
 /**
  * @generated from message workout.v1.StartSetIntent
@@ -575,7 +668,7 @@ export type StartSetIntent = Message<"workout.v1.StartSetIntent"> & {
  * Use `create(StartSetIntentSchema)` to create a new message.
  */
 export const StartSetIntentSchema: GenMessage<StartSetIntent> = /*@__PURE__*/
-  messageDesc(file_workout_v1_wearable, 10);
+  messageDesc(file_workout_v1_wearable, 11);
 
 /**
  * A tap on a set's circle on the watch: the phone does what a tap on its own
@@ -600,6 +693,20 @@ export type TapSetIntent = Message<"workout.v1.TapSetIntent"> & {
    * @generated from field: int64 at_ms = 3;
    */
   atMs: bigint;
+
+  /**
+   * The set's circle as the watch showed it. What a tap does depends on it,
+   * so the phone ignores a tap on one that has moved on since (a set done on
+   * the phone meanwhile would lose a rep). Unset by an older watch.
+   *
+   * @generated from field: workout.v1.WearCircleState seen_state = 4;
+   */
+  seenState: WearCircleState;
+
+  /**
+   * @generated from field: string seen_text = 5;
+   */
+  seenText: string;
 };
 
 /**
@@ -607,7 +714,7 @@ export type TapSetIntent = Message<"workout.v1.TapSetIntent"> & {
  * Use `create(TapSetIntentSchema)` to create a new message.
  */
 export const TapSetIntentSchema: GenMessage<TapSetIntent> = /*@__PURE__*/
-  messageDesc(file_workout_v1_wearable, 11);
+  messageDesc(file_workout_v1_wearable, 12);
 
 /**
  * @generated from message workout.v1.EndWorkoutIntent
@@ -631,7 +738,7 @@ export type EndWorkoutIntent = Message<"workout.v1.EndWorkoutIntent"> & {
  * Use `create(EndWorkoutIntentSchema)` to create a new message.
  */
 export const EndWorkoutIntentSchema: GenMessage<EndWorkoutIntent> = /*@__PURE__*/
-  messageDesc(file_workout_v1_wearable, 12);
+  messageDesc(file_workout_v1_wearable, 13);
 
 /**
  * An answer to the question on the watch.
@@ -660,7 +767,7 @@ export type AnswerQuestionIntent = Message<"workout.v1.AnswerQuestionIntent"> & 
  * Use `create(AnswerQuestionIntentSchema)` to create a new message.
  */
 export const AnswerQuestionIntentSchema: GenMessage<AnswerQuestionIntent> = /*@__PURE__*/
-  messageDesc(file_workout_v1_wearable, 13);
+  messageDesc(file_workout_v1_wearable, 14);
 
 /**
  * @generated from message workout.v1.WearIntent
@@ -714,7 +821,7 @@ export type WearIntent = Message<"workout.v1.WearIntent"> & {
  * Use `create(WearIntentSchema)` to create a new message.
  */
 export const WearIntentSchema: GenMessage<WearIntent> = /*@__PURE__*/
-  messageDesc(file_workout_v1_wearable, 14);
+  messageDesc(file_workout_v1_wearable, 15);
 
 /**
  * @generated from message workout.v1.WearSensorBatch
@@ -745,7 +852,7 @@ export type WearSensorBatch = Message<"workout.v1.WearSensorBatch"> & {
  * Use `create(WearSensorBatchSchema)` to create a new message.
  */
 export const WearSensorBatchSchema: GenMessage<WearSensorBatch> = /*@__PURE__*/
-  messageDesc(file_workout_v1_wearable, 15);
+  messageDesc(file_workout_v1_wearable, 16);
 
 /**
  * @generated from message workout.v1.WearSensorBatchAck
@@ -767,7 +874,7 @@ export type WearSensorBatchAck = Message<"workout.v1.WearSensorBatchAck"> & {
  * Use `create(WearSensorBatchAckSchema)` to create a new message.
  */
 export const WearSensorBatchAckSchema: GenMessage<WearSensorBatchAck> = /*@__PURE__*/
-  messageDesc(file_workout_v1_wearable, 16);
+  messageDesc(file_workout_v1_wearable, 17);
 
 /**
  * @generated from enum workout.v1.WearActionType

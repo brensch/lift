@@ -29,7 +29,8 @@ message AccountSnapshot {
   repeated SnapshotStartingWeight starting_weights = 7;
   repeated SnapshotOverride overrides = 8;
   repeated SnapshotWorkout workouts = 9;
-  repeated SnapshotSuggestion suggestions = 10;
+  reserved 10;
+  reserved "suggestions";
   string active_workout_id = 11;
   bool onboarded = 12;
   bool without_heart_rate = 13;
@@ -72,16 +73,6 @@ message SnapshotWorkout {
   bool kg = 5;
   uint32 program = 6;
   repeated WorkoutHeartRatePoint heart_rate = 7;
-}
-
-message SnapshotSuggestion {
-  string id = 1;
-  int64 at_ms = 2;
-  // The ProgramSuggested fact, as JSON.
-  string suggested = 3;
-  bool answered = 4;
-  bool accepted = 5;
-  int64 answered_at_ms = 6;
 }
 
 message SnapshotChange {

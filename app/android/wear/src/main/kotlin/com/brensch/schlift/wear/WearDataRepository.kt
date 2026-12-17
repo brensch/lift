@@ -62,7 +62,7 @@ object WearDataRepository {
         }
         // One held since long before (the data layer's, read at start) is
         // passed over: see PhoneClock.
-        PhoneClock.heard(incomingEmittedAt)
+        PhoneClock.heard(if (snapshot.sentAtMs > 0L) snapshot.sentAtMs else incomingEmittedAt)
         _snapshot.value = snapshot
         reconcileRestCompletionAlert(context, snapshot)
     }

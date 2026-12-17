@@ -59,7 +59,7 @@ class WearableSnapshotBuilder {
     final proposedSets = workoutProvider.proposedSets;
     final completedSets = workoutProvider.completedSets;
     final unit = workoutProvider.weightUnit;
-    final w = SectionWorkout.mine(workoutProvider);
+    final w = SectionWorkout.mine(workoutProvider, pastHold: true);
 
     final elapsedSeconds = _elapsedMs(workout, nowMs) ~/ 1000;
 
@@ -221,6 +221,10 @@ class WearableSnapshotBuilder {
         skipLabel: q.quickSkip,
       );
     }
+    if (target != null && !allDone && asked == null) {
+      final after = _afterTap(workoutProvider, w, target, lifting: lifting);
+      if (after != null) snapshot.afterTap = after;
+    }
     if (completedSets.isNotEmpty && !isEnded) {
       snapshot.lastSetEndedAtMs = completedSets
           .map((c) => c.endedAtMs)
@@ -258,6 +262,60 @@ class WearableSnapshotBuilder {
     return snapshot;
   }
 
+  /// What a tap on [target] leads to, for the watch to show at once; null
+  /// when the phone can't say before the tap.
+  static WearAfterTap? _afterTap(
+    WorkoutProvider workoutProvider,
+    SectionWorkout w,
+    ProposedSet target, {
+    required bool lifting,
+  }) {
+    if (lifting) {
+      final rest = workoutProvider.restIfDoneMs;
+      if (rest <= 0) return null;
+      return WearAfterTap(
+        setId: target.id,
+        state: WorkoutState.WORKOUT_STATE_RESTING,
+        stateLabel: copy.workout.resting,
+        restMs: Int64(rest),
+        circleState: WearCircleState.WEAR_CIRCLE_STATE_FULL,
+        circleText: repsLabel(target, target.targetReps, done: true),
+      );
+    }
+    // The phone asks first.
+    if (w.isFirstTime(target)) return null;
+    return WearAfterTap(
+      setId: target.id,
+      state: WorkoutState.WORKOUT_STATE_LIFTING,
+      stateLabel: copy.workout.lifting,
+      liftingTargetSeconds: target.measure == Measure.MEASURE_SECONDS
+          ? target.targetReps
+          : 0,
+      circleState: WearCircleState.WEAR_CIRCLE_STATE_LIFTING,
+      circleText: repsLabel(target, target.targetReps),
+    );
+  }
+
+  /// Whether [set]'s circle is still as the watch showed it when it was
+  /// tapped: not started yet, being lifted, or done with the same reps. A
+  /// tap on any other would do something else than the watch offered.
+  static bool stillAsSeen(SectionWorkout w, ProposedSet set, TapSetIntent tap) {
+    if (tap.seenState == WearCircleState.WEAR_CIRCLE_STATE_UNSPECIFIED) {
+      return true;
+    }
+    final now = _wearState(LiveSetCircle.setCircleState(w, set));
+    const undone = {
+      WearCircleState.WEAR_CIRCLE_STATE_PENDING,
+      WearCircleState.WEAR_CIRCLE_STATE_NEXT,
+      WearCircleState.WEAR_CIRCLE_STATE_SKIPPED,
+    };
+    if (undone.contains(now)) return undone.contains(tap.seenState);
+    if (now == WearCircleState.WEAR_CIRCLE_STATE_LIFTING) {
+      return tap.seenState == now;
+    }
+    return tap.seenState == now && tap.seenText == _circleText(w, set);
+  }
+
   /// The exercise in hand's sets as the phone's circles draw them, warmups
   /// first; a tap on one is a TapSetIntent.
   static List<WearSetCircle> _circles(
@@ -277,6 +335,7 @@ class WearableSnapshotBuilder {
             text: _circleText(w, set),
             state: _wearState(LiveSetCircle.setCircleState(w, set)),
             warmup: set.warmup,
+            countsUp: set.amrap,
           ),
     ];
   }

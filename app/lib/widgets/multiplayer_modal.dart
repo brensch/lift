@@ -5,13 +5,13 @@ import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+
 import '../services/grpc_client.dart';
 import '../services/push_service.dart';
 import '../services/toast.dart';
 import '../providers/workout_provider.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/group.pb.dart';
-import '../gen/workout/v1/workout.pb.dart' show User;
 import '../logic/exercises.dart';
 import '../logic/set_labels.dart';
 import '../providers/settings_provider.dart';
@@ -26,6 +26,7 @@ import 'seconds_builder.dart';
 import 'user_square.dart';
 import '../theme/app_icons.dart';
 import '../logic/clock.dart';
+import 'multiplayer_rows.dart';
 
 String _shareUrl(String inviteToken) =>
     'https://schlift.com/?join=$inviteToken';
@@ -166,7 +167,7 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
         // Full-width rows: their emoji on their colour, name, stage. The
         // heading's own line is the one over the first row, and the last
         // row's is the one the next heading sits on: no second line, no gap.
-        _Rows(
+        MultiplayerRows(
           topLine: false,
           children: [
             for (final p in participants)
@@ -183,7 +184,7 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
                   );
                   final set = status.proposedSet;
                   final unit = context.watch<SettingsProvider>().weightUnit;
-                  return _SessionRow(
+                  return SessionRow(
                     // Their settings, as from the gym bros below.
                     onTap: () => _friendPanel(p.user.id),
                     user: p.user,
@@ -263,7 +264,7 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
             ),
           )
         else
-          _Rows(
+          MultiplayerRows(
             topLine: false,
             children: [for (final p in partners) _friendRow(p)],
           ),
@@ -389,22 +390,22 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
                         label: Text(pending ? c.pending : c.friendAsk),
                       ),
                     ),
-                  _SwitchRow(
+                  FriendSwitchRow(
                     icon: told ? AppIcons.notifyOn : AppIcons.notifyOff,
                     label: c.friendNotify,
                     value: told,
                     onChanged: (_) => _toggleStartAlert(p),
                   ),
-                  _SwitchRow(
+                  FriendSwitchRow(
                     icon: AppIcons.edit,
-                    label: copy.suggestions.canSuggest,
-                    body: copy.suggestions.canSuggestBody,
+                    label: copy.multiplayer.canSuggest,
+                    body: copy.multiplayer.canSuggestBody,
                     value: p.canSuggestToMe,
                     onChanged: (allowed) =>
                         mp.setCanSuggest(p.user.id, allowed),
                   ),
                   if (p.letsMeSuggest && mine.isNotEmpty) ...[
-                    FlatHeading(copy.suggestions.suggestWorkout),
+                    FlatHeading(copy.multiplayer.suggestWorkout),
                     // Sent, a row's arrow turns to a tick: only a
                     // failure is told.
                     StatefulBuilder(
@@ -650,12 +651,12 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _CardChip(
+                    CardChip(
                       icon: AppIcons.camera,
                       label: copy.multiplayer.scan,
                       onTap: () => setState(() => _isScanning = true),
                     ),
-                    _CardChip(
+                    CardChip(
                       icon: AppIcons.share,
                       label: copy.multiplayer.shareLink,
                       onTap: inviteToken == null
@@ -668,238 +669,6 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// A button on the accent card: the page's colour on white, rounded.
-class _CardChip extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-
-  const _CardChip({required this.icon, required this.label, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Material(
-      color: t.onPrimary,
-      borderRadius: t.brXl,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: t.brXl,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 16, color: t.primary),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: t.size.small,
-                  fontWeight: t.weight.bold,
-                  color: t.primary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Rows split by hairlines, with one above the first: a list that reads as
-/// part of the page rather than a box on it.
-class _Rows extends StatelessWidget {
-  final List<Widget> children;
-
-  /// A line over the first row; false straight under a heading, which
-  /// ends in one.
-  final bool topLine;
-
-  const _Rows({required this.children, this.topLine = true});
-
-  @override
-  Widget build(BuildContext context) {
-    final line = BorderSide(color: context.tokens.hairline);
-    return DecoratedBox(
-      decoration: BoxDecoration(border: topLine ? Border(top: line) : null),
-      child: Column(
-        children: [
-          for (final c in children)
-            DecoratedBox(
-              decoration: BoxDecoration(border: Border(bottom: line)),
-              // Its own surface: a tappable row's ink shows over the
-              // sheet's colour rather than under it.
-              child: Material(type: MaterialType.transparency, child: c),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Someone in your session: their emoji on their colour, their name over
-/// what they are lifting, and their stage on a block of its colour, as on
-/// the workout's status box.
-class _SessionRow extends StatelessWidget {
-  final VoidCallback onTap;
-  final User user;
-  final String name;
-
-  /// Their workout's title; empty when they haven't started one.
-  final String workout;
-  final String? doing;
-  final String stage;
-  final Color stageColor;
-
-  const _SessionRow({
-    required this.onTap,
-    required this.user,
-    required this.name,
-    required this.workout,
-    required this.doing,
-    required this.stage,
-    required this.stageColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        child: Row(
-          children: [
-            UserSquare(user: user, size: 40),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: t.size.bodyLg,
-                      fontWeight: t.weight.bold,
-                      color: t.text,
-                    ),
-                  ),
-                  if (workout.isNotEmpty)
-                    Text(
-                      workout,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: t.size.body,
-                        fontWeight: t.weight.bold,
-                        color: t.muted,
-                      ),
-                    ),
-                  if (doing != null)
-                    Text.rich(
-                      t.figuresIn(
-                        doing!,
-                        TextStyle(fontSize: t.size.body, color: t.muted),
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: stageColor,
-                borderRadius: t.brSm,
-              ),
-              child: Text(
-                stage,
-                style: TextStyle(
-                  fontSize: t.size.body,
-                  fontWeight: t.weight.bold,
-                  color: t.inkOn(stageColor),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A setting in a friend's panel: its icon, what it is (and, under that,
-/// what it means), and its switch. The whole row flips it.
-class _SwitchRow extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String? body;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  const _SwitchRow({
-    required this.icon,
-    required this.label,
-    this.body,
-    required this.value,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return InkWell(
-      onTap: () => onChanged(!value),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: t.hairline)),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, size: 22, color: value ? t.primary : t.muted),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: t.size.body,
-                      fontWeight: t.weight.bold,
-                      color: t.text,
-                    ),
-                  ),
-                  if (body != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      body!,
-                      style: TextStyle(
-                        fontSize: t.size.small,
-                        height: 1.35,
-                        color: t.muted,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Switch(value: value, onChanged: onChanged),
-          ],
-        ),
       ),
     );
   }

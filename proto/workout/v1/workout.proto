@@ -526,6 +526,10 @@ message GetWorkoutResponse {
   // What is left of it, as the planner estimates a workout, while it runs;
   // unset once it has ended.
   WorkoutLeft left = 19;
+  // The set being lifted: how long the rest is if it is done with its target
+  // reps. 0 when nothing is being lifted, or that isn't known before it's
+  // done (it asks how it went, it is on an interval, or nothing follows).
+  int64 rest_if_done_ms = 20;
 }
 
 // The time a workout under way still needs, counted as the planner counts
@@ -1425,77 +1429,25 @@ message GetProgramResponse {
   string guide = 4;
 }
 
-// One earlier program's document (from GetProgramResponse.history).
-// ── Suggestions: changes others suggest (docs/plans/set-types.md) ──
+// ── Changes: sent to the account by the person's own assistant, a friend or
+// a friend's, waiting for a yes (docs/plans/act-for.md) ──
 
-enum SuggestionStatus {
+enum ChangeState {
   // Waiting for the person.
-  SUGGESTION_STATUS_UNSPECIFIED = 0;
-  SUGGESTION_STATUS_ACCEPTED = 1;
-  SUGGESTION_STATUS_DECLINED = 2;
+  CHANGE_STATE_UNSPECIFIED = 0;
+  CHANGE_STATE_ACCEPTED = 1;
+  CHANGE_STATE_DECLINED = 2;
+  // Taken back for the sender: their access gone, or a newer programme
+  // from them in its place.
+  CHANGE_STATE_WITHDRAWN = 3;
 }
 
-// What one change of a suggestion does, for the app to say in its words.
+// What a programme change does to a workout.
 enum ChangeVerb {
-  // Sets a number or a field.
   CHANGE_VERB_UNSPECIFIED = 0;
   CHANGE_VERB_ADD = 1;
   CHANGE_VERB_CHANGE = 2;
   CHANGE_VERB_REMOVE = 3;
-}
-
-enum ChangeSubject {
-  // One of the program's numbers.
-  CHANGE_SUBJECT_UNSPECIFIED = 0;
-  CHANGE_SUBJECT_WORKOUT = 1;
-  CHANGE_SUBJECT_EXERCISE = 2;
-  CHANGE_SUBJECT_SCHEME = 3;
-  reserved 4, 5;
-  reserved "CHANGE_SUBJECT_PROGRESSION", "CHANGE_SUBJECT_CLASS";
-  CHANGE_SUBJECT_PHASE = 6;
-}
-
-message SuggestedChange {
-  ChangeVerb verb = 1;
-  ChangeSubject subject = 2;
-  // The workout's or exercise's name, or the path for a number.
-  string name = 3;
-}
-
-message Suggestion {
-  string id = 1;
-  // `person:<user id>` or `mcp:<client>`, and what to call them.
-  string from = 2;
-  string from_name = 3;
-  // `workout` or `program`.
-  string kind = 4;
-  string title = 5;
-  string note = 6;
-  int64 suggested_at_ms = 7; // unix ms
-  SuggestionStatus status = 8;
-  repeated SuggestedChange changes = 10;
-  // Waiting, but it no longer applies to the program as it is now: why.
-  // Only declining is offered then.
-  string problem = 11;
-  // A workout suggestion: its lifts, for the plan preview.
-  repeated string exercises = 12;
-}
-
-// A suggestion laid out to decide on: what the week becomes, how each
-// lift's rule changes, and the other numbers it changes. Facts, not words: the app says them.
-message ExplainSuggestionRequest {
-  string suggestion_id = 1;
-}
-message ExplainSuggestionResponse {
-  Suggestion suggestion = 1;
-  // The rotation's workouts by name, now and with the change.
-  repeated string rotation_before = 2;
-  repeated string rotation_after = 3;
-  repeated WorkoutChange workouts = 4;
-  // Each lift the person trains whose rule or scheme changes.
-  repeated LiftRuleChange lifts = 5;
-  // Other numbers it changes, by path (classes.heavy.rest_seconds).
-  repeated NumberChange numbers = 7;
 }
 
 message WorkoutChange {
@@ -1542,38 +1494,9 @@ message NumberChange {
   double after = 3;
 }
 
-message GetSuggestionsRequest {}
-message GetSuggestionsResponse {
-  // Waiting first (newest first), then the answered, newest first.
-  repeated Suggestion suggestions = 1;
-  int32 pending = 2;
-}
-
-// Accept (it becomes the program, set by the suggester) or decline.
-message AnswerSuggestionRequest {
-  string suggestion_id = 1;
-  bool accept = 2;
-}
-message AnswerSuggestionResponse {
-  // Accepting it didn't apply: why, and nothing was recorded.
-  string problem = 1;
-}
-
-// ── Changes: what someone the person lets in sent them (docs/plans/act-for.md) ──
-
-enum ChangeState {
-  // Waiting for the person.
-  CHANGE_STATE_UNSPECIFIED = 0;
-  CHANGE_STATE_ACCEPTED = 1;
-  CHANGE_STATE_DECLINED = 2;
-  // Taken back for the sender: their access gone, or a newer programme
-  // from them in its place.
-  CHANGE_STATE_WITHDRAWN = 3;
-}
-
 // What a programme change does: what the week becomes, how each lift's
-// rule changes, and the other numbers it changes (as a suggestion's
-// explanation lays it out).
+// rule changes, and the other numbers it changes. Facts, not words: the
+// app says them.
 message ProgramDiff {
   // The rotation's workouts by name, now and with the change.
   repeated string rotation_before = 1;
@@ -1585,7 +1508,8 @@ message ProgramDiff {
 
 // One thing a change does.
 message ChangeStep {
-  // set_program, set_by_hand, body_weight, start_phase, discard or workout.
+  // set_program, set_by_hand, body_weight, start_phase, discard, sort_lift
+  // or workout.
   string kind = 1;
   // What it does, in short lines (English, from the core): "Squat: 225 lb
   // × 5 by hand".
@@ -1598,7 +1522,7 @@ message ChangeStep {
   string workout_id = 5;
   string workout_name = 6;
   int64 workout_started_at_ms = 7; // unix ms
-  // A set_by_hand: the lift (key) and the numbers (lb).
+  // A set_by_hand or sort_lift: the lift (key). A set_by_hand's numbers (lb).
   string exercise = 8;
   float weight_lb = 9;
   int32 reps = 10;
@@ -1609,9 +1533,8 @@ message ChangeStep {
   // A start_phase: the phase (empty with deload), or a deload now.
   string phase_id = 14;
   bool deload = 15;
-  // A workout: the lifts it changes (keys), in order; the app shows it on
-  // the first one's section.
-  repeated string exercises = 16;
+  reserved 16;
+  reserved "exercises";
 }
 
 message Change {
@@ -1629,11 +1552,16 @@ message Change {
   // Waiting, but it no longer applies to the account as it is now: why.
   // Only declining is offered then.
   string problem = 10;
-  // Of those: a change to a workout that is over.
+  // Of those: a change to a workout, whose moment has passed.
   bool lapsed = 11;
-  // The programme has changed since it was made.
+  // It sets a whole programme, and theirs has changed since it was made.
   bool program_moved = 12;
   repeated ChangeStep steps = 13;
+  // Waiting, and it sets the programme, but the workouts to come would stay
+  // as they are; held_by_phase: the name of the phase running, when its
+  // settings winning over the lifts' own is why.
+  bool nothing_new = 14;
+  string held_by_phase = 15;
 }
 
 message GetChangesRequest {}
@@ -1648,15 +1576,17 @@ message GetChangesResponse {
 message AnswerChangeRequest {
   string change_id = 1;
   bool accept = 2;
-  // Several answered together, instead of change_id: all of them, or
-  // (accepting, one that doesn't apply) none.
+  // Several answered together, instead of change_id, in order, each on its
+  // own.
   repeated string change_ids = 3;
 }
 message AnswerChangeResponse {
-  // Accepting it didn't apply: why, and nothing was recorded.
+  // Why accepting one didn't apply (the first, of several): nothing of it
+  // was recorded, and it goes on waiting.
   string problem = 1;
 }
 
+// One earlier program's document (from GetProgramResponse.history).
 message GetProgramVersionRequest {
   string id = 1;
 }

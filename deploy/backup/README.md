@@ -35,8 +35,12 @@ fetched, an archive is in every later night, whatever nights go and even if
 production loses it (which is said in Discord).
 
 A deleted account is in the nights made before it went, and so is gone from
-every backup thirty nights later. Files a ledger rewrite set aside
-(`events/orphaned/`) are not backed up.
+every backup thirty nights later.
+
+A ledger file the database's index doesn't name is copied like the rest: the
+server keeps one only while it holds events the index lacks
+([`local-first.md`](../../docs/architecture/local-first.md)), and checks it
+again when a restored night starts.
 
 ## Restoring
 

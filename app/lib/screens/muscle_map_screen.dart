@@ -14,7 +14,7 @@ import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/body/body_figure.dart';
 import '../widgets/common/flat.dart';
-import 'home/home_screen.dart' show VolumeCard;
+import 'home/volume_card.dart';
 import 'program/muscles_screen.dart' show editMuscles;
 
 /// Open the muscle map: everything on it is Home's, already loaded.

@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:schlift/services/page_tracker.dart';
 
-/// The router shape main.dart uses: a root navigator holding a ShellRoute,
+/// The router shape app_router.dart uses: a root navigator holding a ShellRoute,
 /// each with its own observer.
 GoRouter _router(GlobalKey<NavigatorState> rootKey) => GoRouter(
   navigatorKey: rootKey,

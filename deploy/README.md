@@ -29,6 +29,23 @@ backend's settings, service or secrets changed.
 | The deploy agent | `puller/` |
 | The website's routes, TLS | `Caddyfile` (it ships with each build, not from here) |
 
+### Assistants ask first
+
+`ASSISTANTS_ASK=1` makes a person's own assistant ask too: what it changes
+waits on their phone for Accept or Deny, as a friend's does. Off (unset), it
+changes things at once, as before.
+
+- **Turn it on** in `schlift.env` in the change that raises `MIN_APP_VERSION`
+  to the first app after 26.51.2, or any time after: 26.51.2 shows no such
+  change during setup, and can't read the new kinds (one sorting a lift stops
+  its sync). Dev can have it on as soon as its apps are newer.
+- **Delete it** once production has run with it on for a week:
+  `src/mcp/at_once.rs` and every call to it, `Mcp::assistants_ask`, the tests
+  of the off position in `src/mcp/tests/` (those that write to the person's
+  own account and find it done; the ones in `asking.rs` stay, without the
+  switch), the variable in the two env files,
+  `make/backend.mk` and `.github/workflows/tests.yml`, and this section.
+
 ### Secrets
 
 Never in the repo (it is public). The master copy is the owner's 1Password;
