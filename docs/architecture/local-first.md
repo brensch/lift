@@ -125,7 +125,7 @@ Like a weight, none of these is a workout's, so partners never get them.
 
 So `Account::fold(events)` is deterministic: the phone and the server build
 the same account from the same history, ids and times included. Every test
-in `core/tests/api.rs` and every user in the fuzzer (`core/examples/fuzz.rs`)
+in `core/tests/api/` and every user in the fuzzer (`core/examples/fuzz.rs`)
 checks that replaying the recorded events rebuilds exactly the account the
 calls left behind.
 

@@ -70,7 +70,7 @@ core/               The domain, pure Rust (no IO): shared by phone and server
   src/projection.rs The account as SQL tables, for an exported file
   src/workout/      Workout planning + state reduction
   src/exercise_progress.rs, volume.rs, …
-  tests/api.rs      The API end to end
+  tests/api/        The API end to end
   examples/fuzz.rs  The invariant fuzzer
 src/                Rust backend
   server/           gRPC handlers, one module per service

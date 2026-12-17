@@ -5,7 +5,7 @@ testing is. Each layer catches something the others cannot.
 
 ```mermaid
 graph TD
-    A["Core unit tests<br/>the program, the plan, session outcomes, volume, reducer"] --> B["Core API tests<br/>core/tests/api.rs — the app's calls end to end"]
+    A["Core unit tests<br/>the program, the plan, session outcomes, volume, reducer"] --> B["Core API tests<br/>core/tests/api/ — the app's calls end to end"]
     B --> C["Invariant fuzzer<br/>core/examples/fuzz.rs — randomised sequences"]
     B --> D["Server + store tests<br/>sync, multiplayer, deletion, the phone's file"]
     B --> E["Dart tests<br/>providers against the host build of the core"]
@@ -60,7 +60,7 @@ Pure and fast, inline in their modules under `core/src/`:
 
 ## Core API tests — the seams between calls
 
-`core/tests/api.rs` drives the account through `Call` and `View` exactly as
+`core/tests/api/` drives the account through `Call` and `View` exactly as
 the app does: onboard → home → start-from-template → complete → end → the
 next plan follows from the session. Each reason (and the plan against last
 time first), time away cutting the max,
