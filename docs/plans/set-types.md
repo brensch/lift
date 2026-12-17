@@ -205,7 +205,7 @@ rows of circles labelled down the left edge.
   99, instead of taking one off (a short/zero tap-down stays on every other
   set). The banner's line says "As many as you can".
 
-All words are placeholders in `app/copy.yaml` for the owner to write.
+All words are in `app/copy.yaml`.
 
 ### On the watches
 
@@ -307,8 +307,8 @@ No inbox; the existing places:
    budget, the simulator, validation, the guide and the MCP edits.
    `stored_events` gets the new facts.
 2. **Phone:** circles, rows, the banner's position line and countdowns,
-   the effort dialog, AMRAP tap-up and the group rule, with copy
-   placeholders.
+   the effort dialog, AMRAP tap-up and the group rule, with
+   their copy.
 3. **Watches:** the snapshot fields and intent, then Wear OS and Apple
    Watch (compiled in CI: `ios-debug-compile.yml`).
 4. **Suggestions:** grants and `SharingService`, the two facts, the MCP

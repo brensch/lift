@@ -25,8 +25,10 @@ Beside the ones in [`AGENTS.md`](../AGENTS.md).
   Read them from the theme (`context.tokens`, the colour scheme); new tokens
   go in `ThemeSpec`, values in `schlift_spec.dart`.
   See "Theming" in [`docs/architecture/app.md`](../docs/architecture/app.md).
-- **User-visible text lives in `app/copy.yaml`**, read through `copy`; the
-  owner writes it, so new strings are placeholders for them to replace.
+- **User-visible text lives in `app/copy.yaml`**, read through `copy`.
+  Write new strings as real wording that makes sense as it is: short, plain,
+  in the app's voice, never marked as a placeholder. The owner tightens them
+  later.
   The test is whether the words could have a voice: a button's "OK" could
   be "Nice", so it goes in; a month, body part or unit stays in the code.
   Errors are shown through `sayError`, never in the server's or core's words. Run

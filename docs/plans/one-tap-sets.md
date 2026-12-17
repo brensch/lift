@@ -315,8 +315,7 @@ with the Swift compile workflow run for any watch change.
 5. **Calibration.** `calibration` on sets, the ramp rules in both
    reducers, the plan at start, the UI treatment, the tracker write.
 6. **Docs and copy.** Update `docs/architecture/workout-lifecycle.md`,
-   `wearable.md` and `app.md`. Copy strings go in `app/copy.yaml` as
-   placeholders for the user to reword.
+   `wearable.md` and `app.md`. Copy strings go in `app/copy.yaml`.
 
 Phases 1 and 2 remove more than they add and are safe to land on their
 own. Phases 3 to 5 each add one input and can be reordered if needed,
