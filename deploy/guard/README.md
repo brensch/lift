@@ -7,8 +7,9 @@ a minute, and so is off the machine, out of reach of whoever is on it.
 |---|---|
 | 🔴 | A backend or Caddy starts a program, or tries to. The backends never do, so this is someone in one |
 | 🔴 | A login with a key that isn't in `known_keys` |
-| 🟠 | Something that could give a way to stay is changed: SSH keys, users, sudo, units, the deploy agent, the guard. The package manager's own changes aren't said |
-| 🔑 | Each login, and the commands it ran: all of them at a terminal, else what ssh was asked to run. Secrets in them are hidden |
+| 🟠 | Something that could give a way to stay is changed: SSH keys, users, sudo, units, the deploy agent, the guard. Not said: the package manager's own changes, and a file that comes out just as it was |
+| 🟠 | Someone who logged in reads a secret: the push keys, webhooks, deploy token, certificates |
+| 🔑 | Each login, and the commands it ran: all of them at a terminal or in a script sent as input, else what ssh was asked to run. Secrets in them are hidden |
 | 🔴 | The recorder is off, or (from the backup machine) the guard has gone quiet for ten minutes |
 
 The kernel records (`auditd`, `guard.rules`); `guard.py` reads that every
@@ -17,9 +18,9 @@ minute. The whole record, each program every login started, is in
 (`audit.tar.zst.age`).
 
 ```sh
-sudo ausearch -i -k session --start today      # every command, root's by sudo too
-sudo ausearch -i -k service-exec               # what the backends tried
-sudo ausearch -i -k foothold                   # what was changed
+sudo ausearch --input-logs -i -k session --start today      # every command, root's by sudo too
+sudo ausearch --input-logs -i -k service-exec               # what the backends tried
+sudo ausearch --input-logs -i -k foothold                   # what was changed
 deploy/guard/drill.sh ubuntu@<production>      # act out a break-in: is it all said?
 ```
 
