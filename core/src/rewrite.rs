@@ -14,8 +14,6 @@
 //! - An exercise outside a program (a workout's rules, a lift added
 //!   mid-workout) loses its class and rule, which nothing there read.
 //! - A workout loses `from_library`, which nothing read.
-//! - A suggestion's edits are moved the same way; an edit to a class or a
-//!   named progression, which no longer exist, is dropped.
 //! - A decision loses the progression's name (its kind stays).
 //! - A field at its default is no longer written: an event is read into
 //!   its type and written again.
@@ -109,11 +107,6 @@ fn move_event(value: &mut Value) {
         "ChangeAnswered" => {
             if let Some(Value::Array(facts)) = fact.get_mut("facts") {
                 facts.iter_mut().for_each(move_event);
-            }
-        }
-        "ProgramSuggested" => {
-            if let Some(Value::Array(edits)) = fact.get_mut("edits") {
-                edits.retain_mut(suggested_edit);
             }
         }
         _ => {}
@@ -307,36 +300,6 @@ fn lone_exercise(exercise: &mut Map<String, Value>) {
 
 fn workout(workout: &mut Map<String, Value>) {
     workout.remove("from_library");
-}
-
-/// A suggested edit moved, or false to drop it: one naming a class, a
-/// named progression or the old set counts, which are gone.
-fn suggested_edit(edit: &mut Value) -> bool {
-    let Some(edit) = edit.as_object_mut() else {
-        return false;
-    };
-    let path = ["set", "remove", "move"]
-        .iter()
-        .find_map(|op| edit.get(*op).and_then(Value::as_str))
-        .unwrap_or_default()
-        .to_string();
-    let gone = ["classes", "progressions", "sets"]
-        .iter()
-        .any(|p| path == *p || path.starts_with(&format!("{p}.")))
-        || ["class", "progression", "params", "scheme"]
-            .iter()
-            .any(|f| path.contains(&format!("].{f}")));
-    if gone {
-        return false;
-    }
-    if let Some(value) = edit.get_mut("value").and_then(Value::as_object_mut) {
-        if path.starts_with("exercises[") {
-            lone_exercise(value);
-        } else if path.starts_with("workouts[") {
-            workout(value);
-        }
-    }
-    true
 }
 
 fn take_object(object: &mut Map<String, Value>, key: &str) -> Map<String, Value> {

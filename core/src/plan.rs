@@ -55,7 +55,7 @@ use crate::pb::{
 use crate::program::formula::{Evaluator, Scope};
 use crate::program::{
     Calibration, Context, Estimate, Formula, GroupDef, Phase, Program, Progression, Resolved, Role,
-    Scheme,
+    Scheme, WorkoutDef,
 };
 use crate::weight_units::AppWeightUnit;
 
@@ -1883,6 +1883,23 @@ impl<'a> Planner<'a> {
             .collect()
     }
 
+    /// Every workout of the programme as it would go now: its name, its
+    /// lifts with their settings and numbers, and how they are grouped.
+    fn upcoming(&self) -> Vec<(&WorkoutDef, Vec<Resolved>, Vec<ExerciseDecision>)> {
+        self.program
+            .workouts
+            .iter()
+            .map(|w| {
+                let settings = w
+                    .exercises
+                    .iter()
+                    .map(|ex| self.settings(ex, Some(&w.id)))
+                    .collect();
+                (w, settings, self.workout(Some(&w.id), &w.exercises, &[]))
+            })
+            .collect()
+    }
+
     /// A decision as the screens show it.
     pub fn view(&self, decision: ExerciseDecision) -> ExercisePlan {
         let ex = decision.exercise.as_str();
@@ -1895,6 +1912,67 @@ impl<'a> Planner<'a> {
             decision: Some(decision),
         }
     }
+}
+
+/// A programme change that leaves every workout to come as it was.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct NothingNew {
+    /// The phase running, by name, when its settings are why: they win
+    /// over the lifts' own the change sets. Empty otherwise.
+    pub phase: String,
+}
+
+/// Whether the workouts to come are the same in `after` as in `before`
+/// (one account, a programme change apart), as planned now.
+pub fn nothing_new(before: &Account, after: &Account, now_ms: i64) -> Option<NothingNew> {
+    let (was, is) = (Planner::new(before, now_ms), Planner::new(after, now_ms));
+    let general = |p: &Planner| {
+        (
+            p.program.warmups.clone(),
+            p.program.calibration.clone(),
+            p.program.equipment.clone(),
+            p.program.end_of_exercise_rest_seconds,
+            p.program.transition_seconds,
+        )
+    };
+    // What a workout shows and does. How it sets its own lifts counts where
+    // it tells, in the settings.
+    let shown = |p: &Planner| -> Vec<_> {
+        p.upcoming()
+            .into_iter()
+            .map(|(w, settings, decisions)| {
+                let w = WorkoutDef {
+                    lifts: Default::default(),
+                    ..w.clone()
+                };
+                (w, settings, decisions)
+            })
+            .collect()
+    };
+    if general(&was) != general(&is) || shown(&was) != shown(&is) {
+        return None;
+    }
+    let without_phase = |p: &Planner| -> Vec<Resolved> {
+        let workouts = p.program.workouts.iter();
+        workouts
+            .flat_map(|w| {
+                w.exercises.iter().map(|ex| {
+                    let at = Context {
+                        workout: Some(&w.id),
+                        phase: None,
+                    };
+                    p.program.resolve(ex, at)
+                })
+            })
+            .collect()
+    };
+    let held = without_phase(&was) != without_phase(&is);
+    Some(NothingNew {
+        phase: is
+            .phase
+            .filter(|_| held)
+            .map_or_else(String::new, |p| p.name),
+    })
 }
 
 #[cfg(test)]

@@ -112,7 +112,7 @@
         "skull_crusher"
       ],
       "id": "sam_arms",
-      "name": "Sam's arms",
+      "name": "Arms",
       "notes": "",
       "rotation": true
     }
@@ -126,7 +126,6 @@
         "pull",
         "legs",
         "butt_stuff",
-        "arms",
         "chest",
         "back",
         "shoulders",
@@ -2043,11 +2042,11 @@
         }
       ],
       "program": {
-        "author": "person:Sam",
-        "id": "golden-answered",
+        "author": "person:Golden",
+        "id": "golden-own-change-answered.0",
         "name": "Schlift",
-        "note": "Try this",
-        "set_at_ms": 1787768340000
+        "note": "Tempo",
+        "set_at_ms": 1788027980000
       },
       "recovery": [
         {
@@ -3305,7 +3304,7 @@
           ],
           "id": "sam_arms",
           "in_rotation": true,
-          "name": "Sam's arms"
+          "name": "Arms"
         }
       ],
       "upcoming": [

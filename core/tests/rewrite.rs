@@ -61,7 +61,12 @@ fn every_event_moves_in_its_place() {
         assert_eq!(old["seq"].as_i64(), Some(new.seq));
         assert_eq!(old["id"].as_str(), Some(new.id.as_str()));
         assert_eq!(old["at_ms"].as_i64(), Some(new.at_ms));
-        assert!(!matches!(new.fact, Fact::Unknown(_)), "{} reads", new.id);
+        // A suggestion, which nothing writes any more, stays as it was.
+        assert!(
+            !matches!(&new.fact, Fact::Unknown(u) if !old[&u.name].is_object()),
+            "{} reads",
+            new.id
+        );
     }
 }
 

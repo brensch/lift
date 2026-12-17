@@ -21,11 +21,11 @@ use std::sync::Arc;
 
 use prost::Message;
 
-use crate::account::{Account, Change, ChangeAnswer, ProgramVersion, Suggestion};
+use crate::account::{Account, Change, ChangeAnswer, ProgramVersion};
 use crate::history::WorkoutRecord;
 use crate::pb::{
     AccountSnapshot, SnapshotChange, SnapshotOverride, SnapshotProgramVersion,
-    SnapshotStartingWeight, SnapshotSuggestion, SnapshotWorkout,
+    SnapshotStartingWeight, SnapshotWorkout,
 };
 use crate::plan::Override;
 use crate::program::{Program, ProgramRef};
@@ -76,7 +76,6 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
         starting_weights,
         overrides,
         workouts,
-        suggestions,
         changes,
         active_workout_id,
         onboarded,
@@ -168,25 +167,6 @@ pub fn encode(account: &Account, seq: i64) -> AccountSnapshot {
             })
             .collect(),
         workouts,
-        suggestions: suggestions
-            .iter()
-            .map(|s| {
-                let Suggestion {
-                    id,
-                    at_ms,
-                    suggested,
-                    answer,
-                } = s;
-                SnapshotSuggestion {
-                    id: id.clone(),
-                    at_ms: *at_ms,
-                    suggested: serde_json::to_string(suggested).expect("a suggestion serialises"),
-                    answered: answer.is_some(),
-                    accepted: answer.is_some_and(|(accepted, _)| accepted),
-                    answered_at_ms: answer.map_or(0, |(_, at)| at),
-                }
-            })
-            .collect(),
         active_workout_id: active_workout_id.clone(),
         onboarded: *onboarded,
         without_heart_rate: *without_heart_rate,
@@ -295,18 +275,6 @@ pub fn decode(snapshot: AccountSnapshot) -> Result<(Account, i64), String> {
                     },
                     program: program(w.program)?,
                 }))
-            })
-            .collect::<Result<_, String>>()?,
-        suggestions: snapshot
-            .suggestions
-            .into_iter()
-            .map(|s| {
-                Ok(Suggestion {
-                    id: s.id,
-                    at_ms: s.at_ms,
-                    suggested: serde_json::from_str(&s.suggested).map_err(|e| e.to_string())?,
-                    answer: s.answered.then_some((s.accepted, s.answered_at_ms)),
-                })
             })
             .collect::<Result<_, String>>()?,
         changes: snapshot

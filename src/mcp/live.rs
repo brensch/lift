@@ -319,8 +319,8 @@ impl Follow {
 
     /// `event` as this stream may carry it, if at all. A friend's carries
     /// their training and their own words, and of what others sent them
-    /// only what the person sent: someone else's change, suggestion or
-    /// answer to one is left out, and a programme set or workout thrown
+    /// only what the person sent: someone else's change or answer
+    /// to one is left out, and a programme set or workout thrown
     /// away from someone else's change comes without who or why.
     async fn for_this_stream<'a>(&self, event: &'a Event) -> Option<Cow<'a, Event>> {
         if self.owner.me {
@@ -329,7 +329,6 @@ impl Follow {
         let from = format!("person:{}", self.user_id);
         let sent_by_them = match &event.fact {
             Fact::ChangeProposed(c) => c.from == from,
-            Fact::ProgramSuggested(s) => s.from == from,
             Fact::ChangeAnswered(a) => {
                 let id = a.change_id.clone();
                 self.read_owner(move |account| {
@@ -337,16 +336,6 @@ impl Follow {
                         .changes
                         .iter()
                         .any(|c| c.id == id && c.proposed.from == from)
-                })
-                .await
-            }
-            Fact::SuggestionAnswered(a) => {
-                let id = a.suggestion_id.clone();
-                self.read_owner(move |account| {
-                    account
-                        .suggestions
-                        .iter()
-                        .any(|s| s.id == id && s.suggested.from == from)
                 })
                 .await
             }
@@ -373,7 +362,9 @@ impl Follow {
     /// Whether an author is a third person: neither the owner (the app,
     /// their own assistants) nor the person this stream is for.
     fn someone_elses(&self, author: &str) -> bool {
-        author.starts_with("person:") && author != self.author
+        author
+            .strip_prefix("person:")
+            .is_some_and(|id| id != self.owner.id && author != self.author)
     }
 
     async fn read_owner(
@@ -628,11 +619,6 @@ fn text(fact: &Fact) -> Option<String> {
             text
         }
         Fact::ProgramEdited(_) => "The program's workouts edited in the app".into(),
-        Fact::ProgramSuggested(f) => format!("Suggestion from {}: {}", f.from_name, f.title),
-        Fact::SuggestionAnswered(f) => format!(
-            "Suggestion {}",
-            if f.accepted { "accepted" } else { "declined" }
-        ),
         // Who sent it, and what it says, is theirs: not on the stream.
         Fact::ChangeProposed(_) => "A change sent to them, waiting for their answer".into(),
         Fact::ChangeAnswered(f) if f.withdrawn => "A change sent to them withdrawn".into(),

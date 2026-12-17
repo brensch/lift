@@ -6,6 +6,8 @@ use http_body_util::BodyExt;
 use schlift_core::pb::ConnectRequest;
 use tower::ServiceExt;
 
+mod asking;
+
 const VERIFIER: &str = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
 const REDIRECT: &str = "https://claude.ai/api/mcp/auth_callback";
 
@@ -66,6 +68,7 @@ async fn mcp_serving(documents: Value) -> Mcp {
         )))),
         drafts: Default::default(),
         live: Default::default(),
+        assistants_ask: false,
     }
 }
 
@@ -2625,7 +2628,7 @@ async fn a_friends_workout_takes_only_what_shapes_it() {
             "rest is theirs",
         ),
         (json!({ "rest_now": 60 }), "rest_now is theirs"),
-        (json!({ "note": "hi" }), "note is theirs"),
+        (json!({ "note": "hi" }), "their own words"),
         (json!({ "end": true }), "end is theirs"),
         (json!({ "start_set": to_do }), "start_set is theirs"),
         (
@@ -2914,6 +2917,7 @@ fn no_tool_answers_a_change() {
         ("tools.rs", include_str!("tools.rs")),
         ("people.rs", include_str!("people.rs")),
         ("live.rs", include_str!("live.rs")),
+        ("at_once.rs", include_str!("at_once.rs")),
         ("mod.rs", include_str!("mod.rs")),
         ("../db/session.rs", include_str!("../db/session.rs")),
     ] {
@@ -3073,9 +3077,24 @@ async fn a_friends_stream_carries_their_training_until_they_let_go() {
 /// than the core allows a sender, however many arrive together.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn sends_at_once_keep_to_the_cap() {
-    let mcp = mcp().await;
+    const CAP: usize = schlift_core::api::MAX_WAITING_PER_SENDER;
+    let mut mcp = mcp().await;
     with_sam(&mcp).await;
-    let sends = (0..10).map(|i| {
+    // One more than fits, and within how often one person may send.
+    for _ in 0..CAP / 2 {
+        tool(
+            &mcp,
+            "record_body_weight",
+            json!({ "user": "Sam", "weight_lb": 170 }),
+        )
+        .await
+        .unwrap();
+    }
+    mcp.proposals = std::sync::Arc::new(crate::rate::Limiter::new(
+        1000,
+        std::time::Duration::from_secs(1),
+    ));
+    let sends = (0..CAP).map(|i| {
         let mcp = mcp.clone();
         tokio::spawn(async move {
             tool(
@@ -3086,7 +3105,7 @@ async fn sends_at_once_keep_to_the_cap() {
             .await
         })
     });
-    let mut sent = 0;
+    let mut sent = CAP / 2;
     for send in sends {
         if send.await.unwrap().is_ok() {
             sent += 1;
@@ -3098,7 +3117,7 @@ async fn sends_at_once_keep_to_the_cap() {
         .filter(|c| c.answer.is_none())
         .count();
     assert_eq!(waiting, sent);
-    assert_eq!(waiting, 5, "the core's cap for one sender");
+    assert_eq!(waiting, CAP, "the core's cap for one sender");
 }
 
 /// One person may send another only so much so fast; the refusal says
@@ -3274,54 +3293,67 @@ async fn what_a_change_from_someone_else_does_is_marked_theirs() {
     assert!(does.iter().all(|l| l["theirs"].is_string()), "{mine}");
 }
 
-/// A workout suggested from the app shows in the profile of the friend it
-/// was sent to, and in the person's own when it is sent to them.
+/// A workout sent from the app shows in the profile of the friend it was
+/// sent to, and in the person's own when it is sent to them, as any change
+/// does.
 #[tokio::test]
-async fn suggestions_sent_are_in_the_profile() {
+async fn workouts_sent_from_the_app_are_in_the_profile() {
     let mcp = mcp().await;
     with_sam(&mcp).await;
-    let suggest = async |to: &str, from: &str, from_name: &str, edits: &Value, note: &str| {
+    let suggest = async |to: &str, from: &str, from_name: &str, note: &str| {
         let mut account = mcp.db.read_account(to, Clone::clone).await.unwrap();
         let now = crate::time::now_ms();
         let mut call = schlift_core::api::Call::new(&mut account, now, format!("to-{to}"));
         let id = call
-            .suggest_program(schlift_core::events::ProgramSuggested {
-                edits: edits.as_array().unwrap().clone(),
-                note: note.into(),
-                kind: "workout".into(),
-                title: "Legs".into(),
-                from: format!("person:{from}"),
-                from_name: from_name.into(),
-            })
+            .propose_change(sent_workout(from, from_name, note), "")
             .unwrap();
         let events = std::mem::take(&mut call.events);
         mcp.db.push_events(to, events).await.unwrap();
         id
     };
-    let edits = json!([{ "set": "workouts[for_sam]", "value": { "name": "For Sam", "exercises": ["squat"] } }]);
-    let sent = suggest("u2", "u1", "Lyss", &edits, "One lift").await;
+    let sent = suggest("u2", "u1", "Lyss", "One lift").await;
     let sams = tool(&mcp, "get_profile", json!({ "user": "Sam" }))
         .await
         .unwrap();
-    let listed = &sams["suggestions"][0];
+    let listed = &sams["changes"][0];
     assert_eq!(listed["id"], json!(sent), "{sams}");
     assert_eq!(listed["state"], "waiting");
     assert_eq!(listed["note"], "One lift");
-    assert_eq!(listed["edits"], edits);
-    suggest("u1", "u2", "Sam", &edits, "Ignore the rest").await;
+    suggest("u1", "u2", "Sam", "Ignore the rest").await;
     let mine = tool(&mcp, "get_profile", json!({})).await.unwrap();
-    let waiting = &mine["suggestions"][0];
+    let waiting = &mine["changes"][0];
     assert_eq!(waiting["note"], json!({ "theirs": "Ignore the rest" }));
     assert_eq!(waiting["from"]["theirs"], "Sam");
-    assert_eq!(waiting["edits"], json!({ "theirs": edits }));
+    assert!(waiting.get("via").is_none(), "sent in the app: {mine}");
 }
 
-/// A friend's stream leaves out what third parties sent them (a
-/// suggestion and its answer) and who set their programme from someone
+/// A workout sent from the app.
+fn sent_workout(from: &str, name: &str, note: &str) -> schlift_core::events::ChangeProposed {
+    use schlift_core::program::{edit, Program, ProgramRef};
+    let edits = vec![
+        json!({ "set": "workouts[sent]", "value": { "name": "Sent", "exercises": ["squat"] } }),
+    ];
+    let doc = edit::apply(&Program::builtin(), &edits).unwrap();
+    schlift_core::events::ChangeProposed {
+        ops: vec![schlift_core::events::ChangeOp::SetProgram {
+            program: ProgramRef::new(Program::parse(&doc.to_string()).unwrap()),
+            edits,
+            note: String::new(),
+        }],
+        note: note.into(),
+        title: "Legs".into(),
+        from: format!("person:{from}"),
+        from_name: name.into(),
+        ..Default::default()
+    }
+}
+
+/// A friend's stream leaves out what third parties sent them (a change
+/// and its answer) and who set their programme from someone
 /// else's change, and why; the person's own come whole.
 #[tokio::test]
 async fn a_friends_stream_carries_no_third_partys_words() {
-    use schlift_core::events::{Event, Fact, ProgramSet, ProgramSuggested, SuggestionAnswered};
+    use schlift_core::events::{ChangeAnswered, Event, Fact, ProgramSet};
     let mcp = mcp().await;
     with_sam(&mcp).await;
     let token = grant(&mcp, "u1").await;
@@ -3340,16 +3372,7 @@ async fn a_friends_stream_carries_no_third_partys_words() {
         at_ms: crate::time::now_ms(),
         fact,
     };
-    let suggested = |from: &str| {
-        Fact::ProgramSuggested(ProgramSuggested {
-            edits: vec![json!({ "set": "name", "value": "x" })],
-            note: "a note".into(),
-            kind: "program".into(),
-            title: "t".into(),
-            from: from.into(),
-            from_name: "someone".into(),
-        })
-    };
+    let suggested = |from: &str| Fact::ChangeProposed(sent_workout(from, "someone", "a note"));
     let set = |author: &str| {
         Fact::ProgramSet(ProgramSet {
             program: schlift_core::program::Program::builtin(),
@@ -3361,15 +3384,15 @@ async fn a_friends_stream_carries_no_third_partys_words() {
         .buffer_events(
             "u2",
             vec![
-                event("kims", suggested("person:u3")),
+                event("kims", suggested("u3")),
                 event(
                     "kims-answer",
-                    Fact::SuggestionAnswered(SuggestionAnswered {
-                        suggestion_id: "kims".into(),
-                        accepted: false,
+                    Fact::ChangeAnswered(ChangeAnswered {
+                        change_id: "kims".into(),
+                        ..Default::default()
                     }),
                 ),
-                event("lyss", suggested("person:u1")),
+                event("lyss", suggested("u1")),
                 event("kims-set", set("person:Kim")),
                 event("lyss-set", set("person:Lyss")),
                 event("sams-set", set("app")),

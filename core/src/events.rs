@@ -12,7 +12,10 @@
 //!
 //! A kind of fact this version doesn't know (one a newer app recorded) is
 //! kept as it came, `Fact::Unknown`, and folds as nothing: an older phone
-//! carries on syncing, and folds it once it is updated.
+//! carries on syncing, and folds it once it is updated. So does a kind no
+//! version writes any more: `ProgramSuggested` and `SuggestionAnswered`,
+//! what `ChangeProposed` and `ChangeAnswered` were first. Accounts hold
+//! them still, so neither name may be used again.
 
 use crate::pb::{
     ExerciseDecision, ExerciseWeight, ImportedWorkout, UserSetting, WorkoutHeartRatePoint,
@@ -194,8 +197,6 @@ pub enum Fact {
     HeartRateRecorded(HeartRateRecorded),
     ProgramSet(ProgramSet),
     ProgramEdited(ProgramEdited),
-    ProgramSuggested(ProgramSuggested),
-    SuggestionAnswered(SuggestionAnswered),
     Onboarded(Onboarded),
     SettingUpdated(SettingUpdated),
     HistoryImported(HistoryImported),
@@ -239,8 +240,6 @@ impl Fact {
         "HeartRateRecorded",
         "ProgramSet",
         "ProgramEdited",
-        "ProgramSuggested",
-        "SuggestionAnswered",
         "Onboarded",
         "SettingUpdated",
         "HistoryImported",
@@ -281,8 +280,6 @@ impl Fact {
             Fact::HeartRateRecorded(_) => "HeartRateRecorded",
             Fact::ProgramSet(_) => "ProgramSet",
             Fact::ProgramEdited(_) => "ProgramEdited",
-            Fact::ProgramSuggested(_) => "ProgramSuggested",
-            Fact::SuggestionAnswered(_) => "SuggestionAnswered",
             Fact::Onboarded(_) => "Onboarded",
             Fact::SettingUpdated(_) => "SettingUpdated",
             Fact::HistoryImported(_) => "HistoryImported",
@@ -836,8 +833,8 @@ pub struct ProgramSet {
     pub note: String,
 }
 
-/// Changes someone the account lets in sent it (a friend, or their
-/// assistant), waiting for the person: nothing of it happens until they
+/// Changes sent to the account, by the person's own assistant, a friend
+/// they let in or that friend's assistant, waiting for the person: nothing of it happens until they
 /// say yes (`ChangeAnswered`), and then all of it, through the same calls
 /// the person's own writes make, or none. Recorded by the server in the
 /// account it's for. Its id is the event's.
@@ -853,7 +850,8 @@ pub struct ChangeProposed {
     /// What it's called where it's listed.
     #[serde(skip_serializing_if = "crate::is_default")]
     pub title: String,
-    /// Who: `person:<user id>`.
+    /// Whose it is: `person:<user id>`, the account's own person for a
+    /// change by their own assistant.
     #[serde(skip_serializing_if = "crate::is_default")]
     pub from: String,
     /// What to call them, as they were then.
@@ -883,8 +881,12 @@ impl ChangeProposed {
     pub fn is_sane(&self) -> bool {
         (1..=MAX_CHANGE_OPS).contains(&self.ops.len())
             && self.ops.iter().all(|op| match op {
-                ChangeOp::SetProgram { program, .. } => {
-                    serde_json::to_vec(program).is_ok_and(|b| b.len() <= MAX_CHANGE_PROGRAM_BYTES)
+                ChangeOp::SetProgram { program, edits, .. } => {
+                    edits.len() <= crate::program::edit::MAX_EDITS
+                        && serde_json::to_vec(edits)
+                            .is_ok_and(|b| b.len() <= MAX_CHANGE_PROGRAM_BYTES)
+                        && serde_json::to_vec(program)
+                            .is_ok_and(|b| b.len() <= MAX_CHANGE_PROGRAM_BYTES)
                         && crate::program::check(program).iter().all(|p| !p.error)
                 }
                 ChangeOp::Workout { mutations, .. } => {
@@ -900,9 +902,14 @@ impl ChangeProposed {
 /// programme, every time filled in).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub enum ChangeOp {
-    /// The whole programme, set by the sender with their note.
+    /// The whole programme, set by the sender with their note. Made as
+    /// edits to the one they had then, it holds those too, and they are
+    /// what is accepted, on the programme as it is by then: what the
+    /// person changed meanwhile stays.
     SetProgram {
         program: ProgramRef,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        edits: Vec<serde_json::Value>,
         #[serde(default, skip_serializing_if = "crate::is_default")]
         note: String,
     },
@@ -927,8 +934,21 @@ pub enum ChangeOp {
         #[serde(default, skip_serializing_if = "crate::is_default")]
         workout_id: String,
     },
+    /// What a lift an import made is (as `SortExerciseRequest`): `into`,
+    /// another lift all along; else one of its own, with the muscles it
+    /// trains and what loads it when the import guessed them wrong.
+    SortLift {
+        #[serde(default, skip_serializing_if = "crate::is_default")]
+        exercise: String,
+        #[serde(default, skip_serializing_if = "crate::is_default")]
+        into: String,
+        #[serde(default, skip_serializing_if = "crate::is_default")]
+        weights: std::collections::BTreeMap<String, f32>,
+        #[serde(default, skip_serializing_if = "crate::is_default")]
+        equipment: String,
+    },
     /// Changes to one workout (the one under way, or a finished one's
-    /// done sets corrected), each of a kind another person may make.
+    /// done sets corrected).
     Workout {
         #[serde(default, skip_serializing_if = "crate::is_default")]
         workout_id: String,
@@ -959,8 +979,9 @@ pub struct ChangeAnswered {
     pub facts: Vec<Fact>,
 }
 
-/// The most facts an accepted change carries.
-pub const MAX_ANSWER_FACTS: usize = 64;
+/// The most facts an accepted change carries: a lift sorted into another
+/// throws away each workout it was in and imports it again.
+pub const MAX_ANSWER_FACTS: usize = 10_000;
 
 impl ChangeAnswered {
     /// Whether `fact` is one an accepted change carries: what changes the
@@ -973,48 +994,9 @@ impl ChangeAnswered {
                 | Fact::BodyWeightMeasured(_)
                 | Fact::PhaseStarted(_)
                 | Fact::WorkoutDiscarded(_)
+                | Fact::HistoryImported(_)
         )
     }
-}
-
-/// A change to the program someone else suggested (a person the account
-/// lets suggest, or an assistant on "ask me first"): the MCP's edits
-/// (`program::edit`), applied to whatever program is current when it is
-/// accepted, so a suggestion made last week lands on today's program.
-/// Recorded by the server in the account it's for; nothing changes until
-/// the person answers. Its id is the event's.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
-#[serde(default)]
-pub struct ProgramSuggested {
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub edits: Vec<serde_json::Value>,
-    /// Their one line on why, to the person.
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub note: String,
-    /// `workout` (it adds or changes one workout) or `program`.
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub kind: String,
-    /// What it's called where it's listed: the workout's name, or the
-    /// program's.
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub title: String,
-    /// Who: `person:<user id>` or `mcp:<client>`.
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub from: String,
-    /// What to call them, as they were then.
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub from_name: String,
-}
-
-/// The person's answer to a suggestion. Accepting it also records the
-/// program it makes (a `ProgramSet` by the suggester), just before this.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
-#[serde(default)]
-pub struct SuggestionAnswered {
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub suggestion_id: String,
-    #[serde(skip_serializing_if = "crate::is_default")]
-    pub accepted: bool,
 }
 
 /// One change to the program's workouts, made in the app (the template

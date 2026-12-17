@@ -5066,242 +5066,6 @@ mod rep_step {
     }
 }
 
-/// Changes others suggest (docs/plans/set-types.md part 2): kept until the
-/// person answers, applied to the program as it is then, and in the history
-/// with who suggested them.
-mod suggestions {
-    use super::*;
-    use schlift_core::events::ProgramSuggested;
-    use serde_json::json;
-
-    fn suggest(app: &mut App, edits: serde_json::Value, title: &str) -> Result<String, CoreError> {
-        app.call().suggest_program(ProgramSuggested {
-            edits: edits.as_array().unwrap().clone(),
-            note: "Try this".into(),
-            kind: "workout".into(),
-            title: title.into(),
-            from: "person:u2".into(),
-            from_name: "Sam".into(),
-        })
-    }
-
-    fn arms() -> serde_json::Value {
-        json!([{ "set": "workouts[sam_arms]", "value": {
-            "name": "Sam's arms", "exercises": ["barbell_curl", "skull_crusher"] } }])
-    }
-
-    #[test]
-    fn a_suggestion_waits_then_is_accepted_by_the_suggester() {
-        let mut app = App::new();
-        onboard(&mut app, WeightUnit::Lb);
-        let id = suggest(&mut app, arms(), "Sam's arms").unwrap();
-        assert!(
-            app.account.program.workout("sam_arms").is_none(),
-            "nothing changes yet"
-        );
-        let listed = app.view().get_suggestions();
-        assert_eq!(listed.pending, 1);
-        let s = &listed.suggestions[0];
-        assert_eq!(
-            (s.id.as_str(), s.from_name.as_str(), s.problem.as_str()),
-            (id.as_str(), "Sam", "")
-        );
-        assert_eq!(s.exercises, ["barbell_curl", "skull_crusher"]);
-        assert_eq!(
-            s.changes,
-            [SuggestedChange {
-                verb: ChangeVerb::Add as i32,
-                subject: ChangeSubject::Workout as i32,
-                name: "Sam's arms".into(),
-            }]
-        );
-
-        let answer = app
-            .call()
-            .answer_suggestion(AnswerSuggestionRequest {
-                suggestion_id: id.clone(),
-                accept: true,
-            })
-            .unwrap();
-        assert_eq!(answer.problem, "");
-        assert!(app.account.program.workout("sam_arms").is_some());
-        let set = app.account.programs.last().unwrap();
-        assert_eq!(
-            (set.author.as_str(), set.note.as_str()),
-            ("person:Sam", "Try this")
-        );
-        let listed = app.view().get_suggestions();
-        assert_eq!(listed.pending, 0);
-        assert_eq!(
-            listed.suggestions[0].status,
-            SuggestionStatus::Accepted as i32
-        );
-        assert!(
-            app.call()
-                .answer_suggestion(AnswerSuggestionRequest {
-                    suggestion_id: id,
-                    accept: false
-                })
-                .is_err(),
-            "answered once"
-        );
-    }
-
-    #[test]
-    fn an_editor_cant_pile_up_unanswered_suggestions() {
-        let mut app = App::new();
-        onboard(&mut app, WeightUnit::Lb);
-        // 50 may wait at once; the 51st is refused until one is answered.
-        for i in 0..50 {
-            suggest(&mut app, arms(), &format!("try {i}")).unwrap();
-        }
-        let full = suggest(&mut app, arms(), "one too many");
-        assert!(
-            matches!(full, Err(CoreError::InvalidArgument(_))),
-            "the 51st waiting suggestion is refused"
-        );
-        // Declining one makes room for another.
-        let id = app.view().get_suggestions().suggestions[0].id.clone();
-        app.call()
-            .answer_suggestion(AnswerSuggestionRequest {
-                suggestion_id: id,
-                accept: false,
-            })
-            .unwrap();
-        suggest(&mut app, arms(), "now there is room").unwrap();
-    }
-
-    #[test]
-    fn a_declined_suggestion_changes_nothing() {
-        let mut app = App::new();
-        onboard(&mut app, WeightUnit::Lb);
-        let before = app.account.programs.len();
-        let id = suggest(&mut app, arms(), "Sam's arms").unwrap();
-        app.call()
-            .answer_suggestion(AnswerSuggestionRequest {
-                suggestion_id: id,
-                accept: false,
-            })
-            .unwrap();
-        assert_eq!(app.account.programs.len(), before);
-        assert_eq!(
-            app.view().get_suggestions().suggestions[0].status,
-            SuggestionStatus::Declined as i32
-        );
-    }
-
-    /// A longer rest for the whole programme is one number, not every
-    /// lift listed again unchanged; a lift's own rest lists that lift.
-    #[test]
-    fn a_rest_for_every_lift_is_said_once() {
-        let mut app = App::new();
-        onboard(&mut app, WeightUnit::Lb);
-        let explain = |app: &mut App, edits: serde_json::Value| {
-            let id = suggest(app, edits, "Rest").unwrap();
-            app.view()
-                .explain_suggestion(ExplainSuggestionRequest { suggestion_id: id })
-                .unwrap()
-        };
-        let all = explain(
-            &mut app,
-            json!([{ "set": "defaults.rest_seconds", "value": 150 }]),
-        );
-        assert!(
-            all.lifts.is_empty(),
-            "no lift's rule moved: {:?}",
-            all.lifts
-        );
-        assert!(all
-            .numbers
-            .iter()
-            .any(|n| n.path == "defaults.rest_seconds"));
-        let one = explain(
-            &mut app,
-            json!([{ "set": "exercises[squat].settings.rest_seconds", "value": 240 }]),
-        );
-        let lifts: Vec<_> = one.lifts.iter().map(|l| l.exercise.as_str()).collect();
-        assert_eq!(lifts, ["squat"]);
-    }
-
-    /// The whole change laid out: the lift whose rule moves (before and
-    /// after as numbers), a new workout in the week, and a plain number that
-    /// changes.
-    #[test]
-    fn a_suggestion_explains_the_whole_change() {
-        let mut app = App::new();
-        onboard(&mut app, WeightUnit::Lb);
-        import_session(&mut app, "squat", 200.0, 5, &[5, 5, 5], NOW - 2 * DAY);
-        let edits = json!([
-            { "set": "exercises[squat].settings", "value": {
-                "sets": 3, "reps": 5, "progression": { "kind": "linear", "increment_lb": 5.0,
-                "deload_after_fails": 3, "deload_factor": 0.9 } } },
-            { "set": "workouts[sam_arms]", "value": {
-                "name": "Sam's arms", "exercises": ["barbell_curl", "skull_crusher"] } },
-            { "set": "transition_seconds", "value": 45 }
-        ]);
-        let id = suggest(&mut app, edits, "Linear squat").unwrap();
-        let shown = app
-            .view()
-            .explain_suggestion(ExplainSuggestionRequest { suggestion_id: id })
-            .unwrap();
-        let squat = shown.lifts.iter().find(|l| l.exercise == "squat").unwrap();
-        assert_eq!(squat.after.as_ref().unwrap().kind, "linear");
-        assert_eq!(squat.after.as_ref().unwrap().increment_lb, 5.0);
-        assert_ne!(squat.before.as_ref().unwrap().kind, "linear");
-        assert!(
-            shown
-                .lifts
-                .iter()
-                .all(|l| l.exercise == "squat" || l.before.is_none()),
-            "only squat's rule changes: {:?}",
-            shown.lifts
-        );
-        assert!(shown.rotation_after.contains(&"Sam's arms".to_string()));
-        assert!(!shown.rotation_before.contains(&"Sam's arms".to_string()));
-        assert!(shown
-            .workouts
-            .iter()
-            .any(|w| w.verb == ChangeVerb::Add as i32 && w.name == "Sam's arms"));
-        assert!(
-            shown
-                .numbers
-                .iter()
-                .any(|n| n.path == "transition_seconds" && n.after == 45.0),
-            "{:?}",
-            shown.numbers
-        );
-    }
-
-    /// Nobody is asked about a change that can't be made; one that stopped
-    /// applying since says why, and accepting it records nothing.
-    #[test]
-    fn a_suggestion_must_apply_and_says_when_it_no_longer_does() {
-        let mut app = App::new();
-        onboard(&mut app, WeightUnit::Lb);
-        let bad = json!([{ "set": "workouts[x].exercises", "value": ["squat"] }]);
-        assert!(suggest(&mut app, bad, "x").is_err());
-
-        let first = app.account.program.workouts[0].id.clone();
-        let change = json!([{ "set": format!("workouts[{first}].rotation"), "value": false }]);
-        let id = suggest(&mut app, change, "rest day").unwrap();
-        app.call()
-            .delete_template(DeleteTemplateRequest { template_id: first })
-            .unwrap();
-        let listed = app.view().get_suggestions();
-        assert!(!listed.suggestions[0].problem.is_empty());
-        let logged = app.log.len();
-        let answer = app
-            .call()
-            .answer_suggestion(AnswerSuggestionRequest {
-                suggestion_id: id,
-                accept: true,
-            })
-            .unwrap();
-        assert!(!answer.problem.is_empty());
-        assert_eq!(app.log.len(), logged, "nothing recorded");
-    }
-}
-
 mod body_weight {
     use super::*;
 
@@ -5860,17 +5624,50 @@ mod changes {
     use schlift_core::account::ChangeAnswer;
     use schlift_core::events::{ChangeOp, ChangeProposed, OverrideSet};
     use schlift_core::program::{Program, ProgramRef};
+    use serde_json::json;
 
     fn from(app: &mut App, who: &str, ops: Vec<ChangeOp>) -> Result<String, CoreError> {
-        app.call().propose_change(ChangeProposed {
-            ops,
-            note: "From me".into(),
-            title: "A change".into(),
-            from: format!("person:{who}"),
-            from_name: who.into(),
-            via: "Claude".into(),
-            ..Default::default()
-        })
+        from_over(app, who, ops, "")
+    }
+
+    /// `replacing`: the programme change of theirs they know waits.
+    fn from_over(
+        app: &mut App,
+        who: &str,
+        ops: Vec<ChangeOp>,
+        replacing: &str,
+    ) -> Result<String, CoreError> {
+        app.call().propose_change(
+            ChangeProposed {
+                ops,
+                note: "From me".into(),
+                title: "A change".into(),
+                from: format!("person:{who}"),
+                from_name: who.into(),
+                via: "Claude".into(),
+                ..Default::default()
+            },
+            replacing,
+        )
+    }
+
+    /// A programme change made as edits to the one now.
+    fn edited(app: &App, edits: serde_json::Value) -> ChangeOp {
+        let edits = edits.as_array().unwrap().clone();
+        let doc = schlift_core::program::edit::apply(&app.account.program, &edits).unwrap();
+        ChangeOp::SetProgram {
+            program: ProgramRef::new(Program::parse(&doc.to_string()).unwrap()),
+            edits,
+            note: String::new(),
+        }
+    }
+
+    /// One change to the workout under way.
+    fn to_workout(id: &str, m: Mutation) -> ChangeOp {
+        ChangeOp::Workout {
+            workout_id: id.into(),
+            mutations: vec![mutation(m)],
+        }
     }
 
     fn by_hand(exercise: &str, weight: f32, reps: i32) -> ChangeOp {
@@ -5922,6 +5719,7 @@ mod changes {
             },
             ChangeOp::SetProgram {
                 program: ProgramRef::new(program.clone()),
+                edits: Vec::new(),
                 note: String::new(),
             },
         ];
@@ -6056,10 +5854,10 @@ mod changes {
         assert!(app.account.overrides.is_empty(), "nothing it does lands");
     }
 
-    /// Several answered together are all accepted, or (one not applying)
-    /// none of them is.
+    /// Several answered together are answered in order, each on its own: one
+    /// that doesn't apply goes on waiting and says why.
     #[test]
-    fn changes_accepted_together_all_land_or_none_does() {
+    fn changes_accepted_together_land_each_on_its_own() {
         let mut app = App::new();
         onboard(&mut app, WeightUnit::Lb);
         let fits = from(&mut app, "Sam", vec![by_hand("squat", 225.0, 5)]).unwrap();
@@ -6080,17 +5878,15 @@ mod changes {
         let both = app
             .call()
             .answer_change(AnswerChangeRequest {
-                change_ids: vec![fits.clone(), gone],
+                change_ids: vec![gone.clone(), fits],
                 accept: true,
                 ..Default::default()
             })
             .unwrap();
         assert!(!both.problem.is_empty());
-        assert!(
-            app.account.overrides.is_empty(),
-            "the first didn't land either"
-        );
-        assert_eq!(app.view().get_changes().pending, 2);
+        assert!(app.account.overrides.contains_key("squat"), "this one did");
+        let left = app.view().get_changes();
+        assert_eq!((left.pending, &left.changes[0].id), (1, &gone));
     }
 
     /// A programme edited in the app since a new one was sent counts as
@@ -6105,6 +5901,7 @@ mod changes {
             "Sam",
             vec![ChangeOp::SetProgram {
                 program,
+                edits: Vec::new(),
                 note: String::new(),
             }],
         )
@@ -6150,8 +5947,8 @@ mod changes {
         assert_eq!(discarded.author, "person:Sam");
     }
 
-    /// Nobody is asked about a change that can't be made, or one of a kind
-    /// only the person makes.
+    /// Nobody is asked about a change that can't be made, nor about who
+    /// they train with.
     #[test]
     fn a_change_must_apply_when_sent() {
         let mut app = App::new();
@@ -6159,48 +5956,39 @@ mod changes {
         assert!(from(&mut app, "Sam", vec![by_hand("no_such_lift", 100.0, 5)]).is_err());
         assert!(from(&mut app, "Sam", vec![]).is_err());
         let started = start(&mut app, &["squat"]);
-        let set = started.proposed_sets[0].clone();
-        let log_a_set = ChangeOp::Workout {
-            workout_id: started.id.clone(),
-            mutations: vec![mutation(Mutation::CompleteSet(CompleteSetRequest {
+        let join = to_workout(
+            &started.id,
+            Mutation::SetSession(SetWorkoutSessionRequest {
                 workout_id: started.id.clone(),
-                proposed_set_id: set.id,
-                actual_reps: 5,
-                actual_weight: 100.0,
-                completed_at_ms: NOW,
-            }))],
-        };
-        assert!(from(&mut app, "Sam", vec![log_a_set]).is_err());
+                session_id: "theirs".into(),
+            }),
+        );
+        assert!(from(&mut app, "Sam", vec![join]).is_err());
         assert!(app.account.changes.is_empty());
     }
 
+    /// Each sender has room of their own: friends, however many, never keep
+    /// out the person's own assistant.
     #[test]
-    fn one_sender_and_everyone_can_only_have_so_many_waiting() {
+    fn each_sender_can_only_have_so_many_waiting() {
+        use schlift_core::api::MAX_WAITING_PER_SENDER;
         let mut app = App::new();
         onboard(&mut app, WeightUnit::Lb);
-        for i in 0..5 {
-            from(&mut app, "Sam", vec![by_hand("squat", 100.0 + i as f32, 5)]).unwrap();
-        }
-        assert!(matches!(
-            from(&mut app, "Sam", vec![by_hand("squat", 200.0, 5)]),
-            Err(CoreError::FailedPrecondition(_))
-        ));
-        for n in 1..10 {
-            for _ in 0..5 {
-                from(
-                    &mut app,
-                    &format!("friend{n}"),
-                    vec![by_hand("squat", 100.0, 5)],
-                )
-                .unwrap();
+        for friend in 0..4 {
+            for _ in 0..MAX_WAITING_PER_SENDER {
+                let op = by_hand("squat", 100.0, 5);
+                from(&mut app, &format!("friend{friend}"), vec![op]).unwrap();
             }
         }
-        assert_eq!(app.view().get_changes().pending, 50);
-        assert!(from(&mut app, "friend10", vec![by_hand("squat", 100.0, 5)]).is_err());
+        assert!(matches!(
+            from(&mut app, "friend0", vec![by_hand("squat", 200.0, 5)]),
+            Err(CoreError::FailedPrecondition(_))
+        ));
+        from(&mut app, "me", vec![by_hand("squat", 100.0, 5)]).unwrap();
         // Answering makes room.
         let id = app.view().changes()[0].id.clone();
         answer(&mut app, &id, false);
-        from(&mut app, "friend10", vec![by_hand("squat", 100.0, 5)]).unwrap();
+        from(&mut app, "friend0", vec![by_hand("squat", 100.0, 5)]).unwrap();
     }
 
     #[test]
@@ -6209,6 +5997,7 @@ mod changes {
         onboard(&mut app, WeightUnit::Lb);
         let set_program = |name: &str, app: &App| ChangeOp::SetProgram {
             program: ProgramRef::new(renamed(app, name)),
+            edits: Vec::new(),
             note: String::new(),
         };
         let op = set_program("One", &app);
@@ -6217,7 +6006,12 @@ mod changes {
         let theirs = from(&mut app, "Alex", vec![op]).unwrap();
         let weights = from(&mut app, "Sam", vec![by_hand("squat", 100.0, 5)]).unwrap();
         let op = set_program("Two", &app);
-        let second = from(&mut app, "Sam", vec![op]).unwrap();
+        // Not knowing the first waits, the second would silently undo it.
+        let refused = from(&mut app, "Sam", vec![op.clone()]).unwrap_err();
+        assert!(refused.to_string().contains(&first), "{refused}");
+        assert!(from_over(&mut app, "Sam", vec![op.clone()], "other").is_err());
+        assert_eq!(app.view().get_changes().pending, 3, "nothing withdrawn");
+        let second = from_over(&mut app, "Sam", vec![op], &first).unwrap();
         let state = |app: &App, id: &str| {
             app.account
                 .changes
@@ -6252,7 +6046,7 @@ mod changes {
     }
 
     /// A weight change to a lift part done says what it is now and from
-    /// which set, and names the lift it changes (where the app shows it).
+    /// which set.
     #[test]
     fn a_weight_change_mid_lift_says_from_which_set() {
         let mut app = App::new();
@@ -6289,7 +6083,6 @@ mod changes {
         };
         from(&mut app, "Sam", vec![heavier]).unwrap();
         let step = &app.view().changes()[0].steps[0];
-        assert_eq!(step.exercises, ["squat"]);
         assert_eq!(
             step.lines,
             [format!("Squat: {} → {} lb × 5 from set 3", now, now + 20.0)]
@@ -6319,7 +6112,6 @@ mod changes {
         let shown = &app.view().changes()[0];
         assert_eq!((shown.problem.as_str(), shown.lapsed), ("", false));
         assert_eq!(shown.steps[0].lines, ["Squat: 225 lb × 5 from here"]);
-        assert_eq!(shown.steps[0].exercises, ["squat"]);
         app.call()
             .end_workout(EndWorkoutRequest {
                 workout_id: started.id.clone(),
@@ -6431,6 +6223,7 @@ mod changes {
                 },
                 ChangeOp::SetProgram {
                     program: ProgramRef::new(program),
+                    edits: Vec::new(),
                     note: String::new(),
                 },
             ],
@@ -6543,6 +6336,400 @@ mod changes {
             .unwrap();
         assert!(set.iter().all(|p| !p.error), "{set:?}");
         assert_eq!(target.account.overrides, overrides, "hand-set weights stay");
+    }
+
+    /// Made as edits, a programme change lands on the programme as it is
+    /// when accepted: what the person changed meanwhile stays.
+    #[test]
+    fn edits_land_on_the_programme_as_it_is_by_then() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let arms = edited(
+            &app,
+            json!([{ "set": "workouts[arms]", "value": {
+                "name": "Arms", "exercises": ["barbell_curl", "skull_crusher"] } }]),
+        );
+        let id = from(&mut app, "Sam", vec![arms]).unwrap();
+        let gone = app.account.program.workouts[0].id.clone();
+        app.call()
+            .delete_template(DeleteTemplateRequest {
+                template_id: gone.clone(),
+            })
+            .unwrap();
+        let shown = &app.view().changes()[0];
+        assert!(!shown.program_moved, "nothing of theirs is undone");
+        let workouts = &shown.steps[0].diff.as_ref().unwrap().workouts;
+        assert_eq!(
+            workouts
+                .iter()
+                .map(|w| (w.verb, w.name.as_str()))
+                .collect::<Vec<_>>(),
+            [(ChangeVerb::Add as i32, "Arms")]
+        );
+        assert_eq!(answer(&mut app, &id, true).problem, "");
+        assert!(app.account.program.workout("arms").is_some());
+        assert!(app.account.program.workout(&gone).is_none());
+
+        // One that no longer fits says so, in words, and records nothing.
+        let first = app.account.program.workouts[0].id.clone();
+        let rest = edited(
+            &app,
+            json!([{ "set": format!("workouts[{first}].rotation"), "value": false }]),
+        );
+        let id = from(&mut app, "Sam", vec![rest]).unwrap();
+        app.call()
+            .delete_template(DeleteTemplateRequest { template_id: first })
+            .unwrap();
+        assert_eq!(
+            app.view().changes()[0].problem,
+            "It doesn't fit your programme as it is now"
+        );
+        let logged = app.log.len();
+        assert!(!answer(&mut app, &id, true).problem.is_empty());
+        assert_eq!(app.log.len(), logged);
+    }
+
+    /// A longer rest for the whole programme is one number, not every lift
+    /// listed again unchanged; a lift's own rest lists that lift.
+    #[test]
+    fn a_rest_for_every_lift_is_said_once() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let diff = |app: &mut App, who: &str, edits| {
+            let op = edited(app, edits);
+            let id = from(app, who, vec![op]).unwrap();
+            let shown = app.view().changes().into_iter().find(|c| c.id == id);
+            shown.unwrap().steps[0].diff.clone().unwrap()
+        };
+        let all = diff(
+            &mut app,
+            "Sam",
+            json!([{ "set": "defaults.rest_seconds", "value": 150 }]),
+        );
+        assert!(all.lifts.is_empty(), "no lift's rule moved: {:?}", all.lifts);
+        assert!(all
+            .numbers
+            .iter()
+            .any(|n| n.path == "defaults.rest_seconds"));
+        let one = diff(
+            &mut app,
+            "Alex",
+            json!([{ "set": "exercises[squat].settings.rest_seconds", "value": 240 }]),
+        );
+        let lifts: Vec<_> = one.lifts.iter().map(|l| l.exercise.as_str()).collect();
+        assert_eq!(lifts, ["squat"]);
+    }
+
+    /// A lift's own sets and rest, while a phase that sets them runs, change
+    /// no workout to come: it says so, and which phase.
+    #[test]
+    fn a_change_a_phase_wins_over_says_so() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let rest = |app: &App| {
+            let lift = app.account.program.workouts[0].exercises[0].clone();
+            json!([{ "set": format!("exercises[{lift}].settings.rest_seconds"), "value": 47 }])
+        };
+        let told = |app: &mut App, edits: serde_json::Value| {
+            let op = edited(app, edits);
+            let id = from(app, "Sam", vec![op]).unwrap();
+            let shown = app.view().changes().into_iter().find(|c| c.id == id);
+            let shown = shown.unwrap();
+            answer(app, &id, false);
+            (shown.nothing_new, shown.held_by_phase)
+        };
+        let edits = rest(&app);
+        assert_eq!(told(&mut app, edits.clone()), (false, String::new()));
+        let phased = schlift_core::program::edit::apply(
+            &app.account.program,
+            json!([{ "set": "phases", "value": [{ "id": "block", "name": "Strength block",
+                "weeks": 4, "settings": { "rest_seconds": 120 } }] }])
+            .as_array()
+            .unwrap(),
+        )
+        .unwrap();
+        app.call()
+            .set_program(SetProgramRequest {
+                program_json: phased.to_string(),
+                ..Default::default()
+            })
+            .unwrap();
+        assert_eq!(told(&mut app, edits), (true, "Strength block".into()));
+        // The phase's own setting tells; so does how much a lift goes up by,
+        // before any number moves.
+        let phase = json!([{ "set": "phases[block].settings.rest_seconds", "value": 47 }]);
+        assert!(!told(&mut app, phase).0);
+        let note = json!([{ "set": "notes", "value": "Four weeks" }]);
+        assert_eq!(told(&mut app, note), (true, String::new()));
+    }
+
+    /// The whole change laid out: the lift whose rule moves, before and
+    /// after, and a new workout in the week.
+    #[test]
+    fn a_programme_change_is_laid_out() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        import_session(&mut app, "squat", 200.0, 5, &[5, 5, 5], NOW - 2 * DAY);
+        let op = edited(
+            &app,
+            json!([
+                { "set": "exercises[squat].settings", "value": {
+                    "sets": 3, "reps": 5, "progression": { "kind": "linear", "increment_lb": 5.0,
+                    "deload_after_fails": 3, "deload_factor": 0.9 } } },
+                { "set": "workouts[arms]", "value": {
+                    "name": "Arms", "exercises": ["barbell_curl", "skull_crusher"] } }
+            ]),
+        );
+        from(&mut app, "Sam", vec![op]).unwrap();
+        let diff = app.view().changes()[0].steps[0].diff.clone().unwrap();
+        let squat = diff.lifts.iter().find(|l| l.exercise == "squat").unwrap();
+        assert_eq!(squat.after.as_ref().unwrap().kind, "linear");
+        assert_ne!(squat.before.as_ref().unwrap().kind, "linear");
+        assert!(diff
+            .lifts
+            .iter()
+            .all(|l| l.exercise == "squat" || l.before.is_none()));
+        assert!(diff.rotation_after.contains(&"Arms".to_string()));
+        assert!(!diff.rotation_before.contains(&"Arms".to_string()));
+    }
+
+    /// Everything a person does mid-workout, sent instead: logged, undone,
+    /// started, noted and ended, each in words, each done on a yes.
+    #[test]
+    fn a_whole_workout_goes_by_changes() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        import_session(&mut app, "squat", 200.0, 5, &[5, 5, 5], NOW - DAY);
+        let started = start(&mut app, &["squat"]);
+        let id = started.id.clone();
+        let sets = working(&started.proposed_sets, "squat");
+        let yes = |app: &mut App, m: Mutation| -> String {
+            let change = from(app, "me", vec![to_workout(&id, m)]).unwrap();
+            let line = app.view().changes()[0].steps[0].lines.join("; ");
+            app.now_ms += 30_000;
+            assert_eq!(answer(app, &change, true).problem, "", "{line}");
+            line
+        };
+        let log = |set: &ProposedSet| {
+            Mutation::CompleteSet(CompleteSetRequest {
+                workout_id: id.clone(),
+                proposed_set_id: set.id.clone(),
+                actual_reps: 5,
+                actual_weight: 200.0,
+                completed_at_ms: 0,
+            })
+        };
+        let start_set = Mutation::StartSet(StartSetRequest {
+            workout_id: id.clone(),
+            proposed_set_id: sets[0].id.clone(),
+            started_at_ms: 0,
+        });
+        assert_eq!(yes(&mut app, start_set), "Start Squat set 1");
+        let lifting = app.account.active_workout().unwrap().workout.clone();
+        assert_eq!(lifting.lifting_started_at_ms, app.now_ms, "as they say yes");
+        let sent = app.now_ms;
+        assert_eq!(yes(&mut app, log(&sets[0])), "Squat set 1 done: 200 lb × 5");
+        let done = app.account.active_workout().unwrap().completed_sets[0].clone();
+        assert_eq!(done.ended_at_ms, sent, "done when it was logged");
+        let undo = Mutation::DeleteCompletedSet(DeleteCompletedSetRequest {
+            workout_id: id.clone(),
+            completed_set_id: done.id,
+        });
+        assert_eq!(yes(&mut app, undo), "Undo Squat set 1");
+        let note = Mutation::WriteNote(WriteWorkoutNoteRequest {
+            workout_id: id.clone(),
+            text: "Deeper".into(),
+            ..Default::default()
+        });
+        assert_eq!(yes(&mut app, note), "Note: Deeper");
+        // An end sent before a set done since ends after it.
+        let end = Mutation::EndWorkout(EndWorkoutRequest {
+            workout_id: id.clone(),
+            ended_at_ms: 0,
+            rating: None,
+        });
+        let change = from(&mut app, "me", vec![to_workout(&id, end)]).unwrap();
+        app.now_ms += 60_000;
+        let last = app.now_ms;
+        batch(&mut app, vec![mutation(log(&sets[0]))]);
+        app.now_ms += 60_000;
+        assert_eq!(answer(&mut app, &change, true).problem, "");
+        let ended = app.account.workout(&id).unwrap().workout.ended_at_ms;
+        assert_eq!(ended, last);
+        assert!(app.account.active_workout().is_none());
+    }
+
+    /// A change whose moment has passed says so, changes nothing, and never
+    /// lands on another set.
+    #[test]
+    fn a_change_too_late_says_so() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        import_session(&mut app, "squat", 200.0, 5, &[5, 5, 5], NOW - DAY);
+        let started = start(&mut app, &["squat", "bench_press"]);
+        let id = started.id.clone();
+        let squat = working(&started.proposed_sets, "squat");
+        let done = |set: &ProposedSet, reps: i32| {
+            Mutation::CompleteSet(CompleteSetRequest {
+                workout_id: id.clone(),
+                proposed_set_id: set.id.clone(),
+                actual_reps: reps,
+                actual_weight: 200.0,
+                completed_at_ms: 0,
+            })
+        };
+        let plan = |set: &ProposedSet, f: &dyn Fn(&mut SetPlan)| {
+            let mut plan = SetPlan {
+                proposed_set_id: set.id.clone(),
+                ..Default::default()
+            };
+            f(&mut plan);
+            Mutation::PlanSets(PlanSetsRequest {
+                workout_id: id.clone(),
+                sets: vec![plan],
+            })
+        };
+        let heavier = Mutation::AdjustExerciseWeight(AdjustExerciseWeightRequest {
+            workout_id: id.clone(),
+            exercise: "squat".into(),
+            working_weight: 225.0,
+            target_reps: 5,
+            sets: 0,
+        });
+        let send = |app: &mut App, m: Mutation| from(app, "me", vec![to_workout(&id, m)]).unwrap();
+        let problem = |app: &App, change: &str| {
+            let changes = app.view().changes();
+            let c = changes.iter().find(|c| c.id == change).unwrap();
+            assert_eq!(c.lapsed, !c.problem.is_empty());
+            c.problem.clone()
+        };
+        let logged = send(&mut app, done(&squat[0], 3));
+        let lighter = send(&mut app, plan(&squat[0], &|p| p.target_weight = Some(185.0)));
+        batch(&mut app, vec![mutation(done(&squat[0], 5))]);
+        assert_eq!(problem(&app, &logged), "Squat set 1 is already done");
+        assert_eq!(problem(&app, &lighter), "Squat set 1 is already done");
+        let before = app.account.active_workout().unwrap().clone();
+        assert!(!answer(&mut app, &logged, true).problem.is_empty());
+        assert_eq!(app.account.active_workout().unwrap(), &before);
+
+        // The rest running now, once the next set is done.
+        let rest = send(&mut app, plan(&squat[0], &|p| p.rest_seconds = Some(60)));
+        assert_eq!(problem(&app, &rest), "");
+        app.now_ms += 60_000;
+        batch(&mut app, vec![mutation(done(&squat[1], 5))]);
+        assert_eq!(problem(&app, &rest), "That rest is over");
+
+        let adjust = send(&mut app, heavier);
+        app.now_ms += 60_000;
+        for set in &squat[2..] {
+            batch(&mut app, vec![mutation(done(set, 5))]);
+        }
+        assert_eq!(problem(&app, &adjust), "Squat is already done");
+        let undone = app.account.active_workout().unwrap().completed_sets[0]
+            .id
+            .clone();
+        let undo = Mutation::DeleteCompletedSet(DeleteCompletedSetRequest {
+            workout_id: id.clone(),
+            completed_set_id: undone,
+        });
+        let again = send(&mut app, undo.clone());
+        batch(&mut app, vec![mutation(undo)]);
+        assert_eq!(problem(&app, &again), "That set isn't done any more");
+        let bench = send(
+            &mut app,
+            Mutation::RemoveExercise(RemoveExerciseRequest {
+                workout_id: id.clone(),
+                exercise: "bench_press".into(),
+            }),
+        );
+        assert_eq!(answer(&mut app, &bench, true).problem, "");
+    }
+
+    /// The workout under way thrown away on a yes is that workout's own
+    /// event, which who they train with hears.
+    #[test]
+    fn the_workout_under_way_is_thrown_away_on_a_yes() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let started = start(&mut app, &["squat"]);
+        let op = ChangeOp::Discard {
+            workout_id: started.id.clone(),
+        };
+        let id = from(&mut app, "me", vec![op]).unwrap();
+        let logged = app.log.len();
+        assert_eq!(answer(&mut app, &id, true).problem, "");
+        assert_eq!(
+            kinds_since(&app, logged),
+            ["ChangeAnswered", "WorkoutDiscarded"]
+        );
+        assert!(app.account.workouts.is_empty());
+        assert!(app.account.active_workout().is_none());
+    }
+
+    /// An import's lift sorted on a yes: into another lift, its history
+    /// with it, carried by the answer; or one of its own, its muscles put
+    /// right. Sorted meanwhile, it says so.
+    #[test]
+    fn a_lift_is_sorted_on_a_yes() {
+        let sort = |exercise: &str, into: &str| ChangeOp::SortLift {
+            exercise: exercise.into(),
+            into: into.into(),
+            weights: Default::default(),
+            equipment: String::new(),
+        };
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let mut mine = (*app.account.program.0).clone();
+        for (key, name) in [("shrug_x", "Shrugs (Strong)"), ("sled", "Sled")] {
+            let like = mine.exercise("barbell_row").unwrap().clone();
+            mine.exercises.push(schlift_core::program::ExerciseDef {
+                key: key.into(),
+                name: name.into(),
+                unsorted: true,
+                also_called: Vec::new(),
+                ..like
+            });
+        }
+        app.call()
+            .set_program(SetProgramRequest {
+                program_json: mine.to_json(),
+                ..Default::default()
+            })
+            .unwrap();
+        // Many workouts: each is thrown away and imported again.
+        for day in 1..=40 {
+            import_session(&mut app, "shrug_x", 135.0, 5, &[5, 5], NOW - day * DAY);
+        }
+        let id = from(&mut app, "me", vec![sort("shrug_x", "barbell_row")]).unwrap();
+        let late = from(&mut app, "Sam", vec![sort("shrug_x", "")]).unwrap();
+        let line = &app.view().changes()[0].steps[0].lines[0];
+        assert!(line.starts_with("Shrugs (Strong) is "), "{line}");
+        assert_eq!(answer(&mut app, &id, true).problem, "");
+        assert!(app.account.program.exercise("shrug_x").is_none());
+        assert_eq!(app.account.workouts.len(), 40);
+        assert!(app
+            .account
+            .workouts
+            .iter()
+            .all(|w| w.proposed_sets.iter().all(|s| s.exercise == "barbell_row")));
+        let answered = app.log.last().unwrap();
+        assert!(answered.plans_are_sane(), "the server takes it");
+        let waiting = &app.view().changes()[0];
+        assert_eq!(waiting.id, late);
+        assert_eq!(waiting.problem, "The lift it sorts is sorted already");
+
+        let own = ChangeOp::SortLift {
+            exercise: "sled".into(),
+            into: String::new(),
+            weights: [("quads".to_string(), 1.0)].into(),
+            equipment: "machine".into(),
+        };
+        let id = from(&mut app, "me", vec![own]).unwrap();
+        assert_eq!(answer(&mut app, &id, true).problem, "");
+        let sled = app.account.program.exercise("sled").unwrap();
+        assert!(!sled.unsorted);
+        assert_eq!(sled.weights.len(), 1);
+        assert_eq!(app.account.programs.last().unwrap().author, "person:me");
     }
 
     #[test]

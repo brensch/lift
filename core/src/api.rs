@@ -8,7 +8,7 @@
 //! edit it: each is one `ProgramSet`, the whole document with the change
 //! made. An assistant sets it whole (`set_program`).
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use prost::Message;
 
@@ -53,15 +53,11 @@ const MAX_MOTIVATION_CHARS: usize = 500;
 const MAX_WORKOUT_NOTE_CHARS: usize = 2000;
 /// The longest note a program is set with.
 const MAX_NOTE_CHARS: usize = 300;
-/// How many suggestions one account may hold unanswered at once, so an
-/// editor can't grow the account's durable log without bound.
-const MAX_WAITING_SUGGESTIONS: usize = 50;
-
-/// How many changes one sender may have waiting on an account, and how
-/// many may wait in all, so nobody can grow the account's durable log
-/// without bound.
-const MAX_WAITING_PER_SENDER: usize = 5;
-const MAX_WAITING_CHANGES: usize = 50;
+/// How many changes one person (with their assistants) may have waiting
+/// on an account, so nobody can grow its durable log without bound: room
+/// for an assistant through a workout, or sorting an import. Each has a
+/// count of their own, so a friend's never keep out the person's own.
+pub const MAX_WAITING_PER_SENDER: usize = 20;
 
 /// The heaviest body weight recorded, in kg: past anyone's.
 const MAX_BODY_WEIGHT_KG: f32 = 650.0;
@@ -515,94 +511,7 @@ impl<'a> Call<'a> {
         Ok(())
     }
 
-    /// A change someone else suggests, recorded for the person to answer.
-    /// Refused, with its problems, when the edits don't apply to the
-    /// program as it is or make one with an error: nobody is asked about a
-    /// change that can't be made. Returns the suggestion's id.
-    pub fn suggest_program(&mut self, suggested: ProgramSuggested) -> Result<String, CoreError> {
-        // An editor (a person, or their assistant) can only have so many
-        // suggestions waiting unanswered on an account: otherwise one could
-        // pile up suggestions without bound and grow the account's durable
-        // log. Answering or declining the ones already waiting makes room.
-        let waiting = self
-            .account
-            .suggestions
-            .iter()
-            .filter(|s| s.answer.is_none())
-            .count();
-        if waiting >= MAX_WAITING_SUGGESTIONS {
-            return Err(CoreError::InvalidArgument(format!(
-                "there are already {MAX_WAITING_SUGGESTIONS} suggestions waiting to be answered"
-            )));
-        }
-        let problems = suggestion_problems(self.account, &suggested.edits);
-        if let Some(problem) = problems {
-            return Err(CoreError::InvalidArgument(problem));
-        }
-        let ProgramSuggested {
-            note,
-            title,
-            from_name,
-            ..
-        } = &suggested;
-        let suggested = ProgramSuggested {
-            note: note.chars().take(MAX_NOTE_CHARS).collect(),
-            title: title.chars().take(60).collect(),
-            from_name: from_name.chars().take(60).collect(),
-            ..suggested.clone()
-        };
-        self.record(Fact::ProgramSuggested(suggested))
-    }
-
-    /// Accept a suggestion (its edits applied to today's program, set by
-    /// the suggester with their note) or decline it. An accept that no
-    /// longer applies records nothing and says why.
-    pub fn answer_suggestion(
-        &mut self,
-        req: AnswerSuggestionRequest,
-    ) -> Result<AnswerSuggestionResponse, CoreError> {
-        let suggestion = self
-            .account
-            .suggestions
-            .iter()
-            .find(|s| s.id == req.suggestion_id && s.answer.is_none())
-            .cloned()
-            .ok_or_else(|| CoreError::NotFound("No waiting suggestion with that id".into()))?;
-        if req.accept {
-            let doc = program::edit::apply(&self.account.program, &suggestion.suggested.edits)
-                .map_err(|e| CoreError::InvalidArgument(format!("{}: {}", e.path, e.message)));
-            let program = match doc.map(|d| program::validate(&d.to_string())) {
-                Ok((Some(program), problems)) if !problems.iter().any(|p| p.error) => program,
-                Ok((_, problems)) => {
-                    return Ok(AnswerSuggestionResponse {
-                        problem: first_error(&problems),
-                    })
-                }
-                Err(e) => {
-                    return Ok(AnswerSuggestionResponse {
-                        problem: e.to_string(),
-                    })
-                }
-            };
-            let problems = self.record_program(
-                program,
-                &author_of(&suggestion.suggested),
-                &suggestion.suggested.note,
-            )?;
-            if problems.iter().any(|p| p.error) {
-                return Ok(AnswerSuggestionResponse {
-                    problem: first_error(&problems),
-                });
-            }
-        }
-        self.record(Fact::SuggestionAnswered(SuggestionAnswered {
-            suggestion_id: suggestion.id,
-            accepted: req.accept,
-        }))?;
-        Ok(AnswerSuggestionResponse::default())
-    }
-
-    // ── Changes others send (`ChangeProposed`) ──
+    // ── Changes sent to the account (`ChangeProposed`) ──
 
     /// Run `f` on a copy of the account: what it records is kept only if
     /// it succeeds; on an error the account and the call are as they were.
@@ -664,15 +573,23 @@ impl<'a> Call<'a> {
         })
     }
 
-    /// A change someone the account lets in sends it, recorded for the
-    /// person to answer. Refused, recording nothing, when any of it doesn't
-    /// apply to the account as it is (nobody is asked about a change that
-    /// can't be made), or past the caps: `MAX_WAITING_PER_SENDER` from one
-    /// sender, `MAX_WAITING_CHANGES` in all. A programme in it replaces the
-    /// sender's programme change still waiting (that one withdrawn). Times
-    /// left out are filled in now; the programme it was made against is
-    /// the account's now. Returns the change's id.
-    pub fn propose_change(&mut self, proposed: ChangeProposed) -> Result<String, CoreError> {
+    /// A change sent to the account (`from` its own person's assistant, a
+    /// friend, or theirs), recorded for the person to answer. Refused,
+    /// recording nothing, when any of it doesn't apply to the account as it
+    /// is (nobody is asked about a change that can't be made), or past
+    /// `MAX_WAITING_PER_SENDER`. Times left out are filled in now; the
+    /// programme it was made against is the account's now. Returns the
+    /// change's id.
+    ///
+    /// A sender has one programme change waiting at most: one more takes
+    /// the place of the first, which is withdrawn. `replacing` is that one,
+    /// as the sender knew of it (empty: none). Refused when another waits:
+    /// it was made without it, and would silently undo it.
+    pub fn propose_change(
+        &mut self,
+        proposed: ChangeProposed,
+        replacing: &str,
+    ) -> Result<String, CoreError> {
         let ChangeProposed {
             ops,
             note,
@@ -728,21 +645,21 @@ impl<'a> Call<'a> {
             dry.run_ops(&change, true)?;
         }
         self.all_or_none(|call| {
-            let sets_program = |p: &ChangeProposed| {
-                p.ops
-                    .iter()
-                    .any(|op| matches!(op, ChangeOp::SetProgram { .. }))
-            };
             if sets_program(&proposed) {
-                let replaced: Vec<String> = call
-                    .account
-                    .changes
-                    .iter()
-                    .filter(|c| c.answer.is_none() && c.proposed.from == proposed.from)
-                    .filter(|c| sets_program(&c.proposed))
-                    .map(|c| c.id.clone())
-                    .collect();
-                for change_id in replaced {
+                let waiting = call
+                    .view()
+                    .waiting_program(&proposed.from, &proposed.via)
+                    .map(|c| c.id.clone());
+                if waiting.as_deref().unwrap_or_default() != replacing {
+                    return Err(CoreError::FailedPrecondition(match waiting {
+                        Some(id) => format!(
+                            "another programme change of theirs, {id}, is waiting, and this one \
+                             was made without it"
+                        ),
+                        None => "the change it goes on from was answered since".into(),
+                    }));
+                }
+                if let Some(change_id) = waiting {
                     call.record(Fact::ChangeAnswered(ChangeAnswered {
                         change_id,
                         withdrawn: true,
@@ -750,41 +667,33 @@ impl<'a> Call<'a> {
                     }))?;
                 }
             }
-            let waiting = call.account.changes.iter().filter(|c| c.answer.is_none());
-            let (all, theirs) = waiting.fold((0, 0), |(all, theirs), c| {
-                (
-                    all + 1,
-                    theirs + usize::from(c.proposed.from == proposed.from),
-                )
-            });
+            let theirs = call
+                .account
+                .changes
+                .iter()
+                .filter(|c| c.answer.is_none() && c.proposed.from == proposed.from)
+                .count();
             if theirs >= MAX_WAITING_PER_SENDER {
                 return Err(CoreError::FailedPrecondition(format!(
                     "{MAX_WAITING_PER_SENDER} changes from them are already waiting to be answered"
-                )));
-            }
-            if all >= MAX_WAITING_CHANGES {
-                return Err(CoreError::FailedPrecondition(format!(
-                    "{MAX_WAITING_CHANGES} changes are already waiting to be answered"
                 )));
             }
             call.record(Fact::ChangeProposed(proposed))
         })
     }
 
-    /// An op as it is stored: refused when it isn't one another person may
-    /// send; times and the phases' offset filled in.
+    /// An op as it is stored: times and the phases' offset filled in. A set
+    /// to start keeps none: it starts as the person says yes.
     fn decided(&self, op: ChangeOp) -> Result<ChangeOp, CoreError> {
+        use workout_mutation::Mutation as M;
+        let or_now = |at_ms: i64| if at_ms > 0 { at_ms } else { self.now_ms };
         Ok(match op {
             ChangeOp::BodyWeight {
                 weight_kg,
                 measured_at_ms,
             } => ChangeOp::BodyWeight {
                 weight_kg,
-                measured_at_ms: if measured_at_ms > 0 {
-                    measured_at_ms
-                } else {
-                    self.now_ms
-                },
+                measured_at_ms: or_now(measured_at_ms),
             },
             ChangeOp::StartPhase {
                 phase_id,
@@ -797,18 +706,23 @@ impl<'a> Call<'a> {
             },
             ChangeOp::Workout {
                 workout_id,
-                mutations,
+                mut mutations,
             } => {
-                for mutation in &mutations {
-                    let Some(m) = &mutation.mutation else {
+                for mutation in &mut mutations {
+                    let Some(m) = &mut mutation.mutation else {
                         return Err(CoreError::InvalidArgument("An empty workout change".into()));
                     };
-                    if !sendable(m) {
-                        return Err(CoreError::InvalidArgument(
-                            "Only they can log, undo or start sets, answer, note or end their \
-                             workout"
-                                .into(),
-                        ));
+                    match m {
+                        M::CompleteSet(r) => r.completed_at_ms = or_now(r.completed_at_ms),
+                        M::EndWorkout(r) => r.ended_at_ms = or_now(r.ended_at_ms),
+                        // Who they train with is asked and answered between
+                        // the two of them, never by a change.
+                        M::SetSession(_) => {
+                            return Err(CoreError::InvalidArgument(
+                                "A change can't say who they train with".into(),
+                            ))
+                        }
+                        _ => {}
                     }
                     if mutation_workout(m) != workout_id {
                         return Err(CoreError::InvalidArgument(
@@ -825,28 +739,40 @@ impl<'a> Call<'a> {
         })
     }
 
-    /// Every op of a change, in order, through the calls the person's own
-    /// writes make; the first that can't be made is the error (anything
-    /// before it already recorded on this call: run it in `all_or_none`).
-    /// A change's ops, as the person would do them: those to the workout
-    /// under way (`workout`), or the rest.
-    fn run_ops(&mut self, change: &crate::account::Change, workout: bool) -> Result<(), CoreError> {
+    /// A change's ops, in order, through the calls the person's own writes
+    /// make: those to the workout under way (`live`), or the rest. The
+    /// first that can't be made is the error (anything before it already
+    /// recorded on this call: run it in `all_or_none`). One whose moment
+    /// has passed is a `FailedPrecondition`, in words for the person.
+    fn run_ops(&mut self, change: &crate::account::Change, live: bool) -> Result<(), CoreError> {
         let proposed = &change.proposed;
         let author = author_from(&proposed.from, &proposed.from_name);
         for op in &proposed.ops {
-            if workout != matches!(op, ChangeOp::Workout { .. }) {
+            let is_live = match op {
+                ChangeOp::Workout { .. } => true,
+                // Thrown away under way, it is that workout's own event,
+                // which who they train with hears.
+                ChangeOp::Discard { workout_id } => self.account.active_workout_id == *workout_id,
+                _ => false,
+            };
+            if live != is_live {
                 continue;
             }
             match op {
-                ChangeOp::SetProgram { program, note } => {
+                ChangeOp::SetProgram {
+                    program,
+                    edits,
+                    note,
+                } => {
                     let note = if note.is_empty() {
                         &proposed.note
                     } else {
                         note
                     };
-                    let problems = self.record_program((*program.0).clone(), &author, note)?;
+                    let program = program_sent(&self.account.program, program, edits)?;
+                    let problems = self.record_program(program, &author, note)?;
                     if problems.iter().any(|p| p.error) {
-                        return Err(CoreError::FailedPrecondition(first_error(&problems)));
+                        return Err(CoreError::InvalidArgument(first_error(&problems)));
                     }
                 }
                 ChangeOp::SetByHand(set) => {
@@ -885,16 +811,44 @@ impl<'a> Call<'a> {
                     }
                     self.discard_workout_by(workout_id.clone(), author.clone())?;
                 }
+                ChangeOp::SortLift {
+                    exercise,
+                    into,
+                    weights,
+                    equipment,
+                } => {
+                    self.sort_lift(exercise, into, weights, equipment, &author)?;
+                }
                 ChangeOp::Workout {
                     workout_id,
                     mutations,
-                } => {
-                    if let Some(why) = lapsed(self.account, workout_id, mutations) {
-                        return Err(CoreError::FailedPrecondition(why));
-                    }
-                    self.apply_workout_changes(mutations.clone())?;
-                }
+                } => self.run_workout_ops(workout_id, mutations)?,
             }
+        }
+        Ok(())
+    }
+
+    /// A change's changes to one workout, each against it as the ones
+    /// before left it.
+    fn run_workout_ops(
+        &mut self,
+        workout_id: &str,
+        mutations: &[WorkoutMutation],
+    ) -> Result<(), CoreError> {
+        if let Some(why) = lapsed(self.account, workout_id, mutations) {
+            return Err(CoreError::FailedPrecondition(why));
+        }
+        for mutation in mutations {
+            let mut mutation = mutation.clone();
+            if let (Some(record), Some(m)) =
+                (self.account.workout(workout_id), &mut mutation.mutation)
+            {
+                if let Some(why) = moment_passed(record, m) {
+                    return Err(CoreError::FailedPrecondition(why));
+                }
+                not_before_the_last_set(record, m);
+            }
+            self.apply_workout_changes(vec![mutation])?;
         }
         Ok(())
     }
@@ -902,13 +856,13 @@ impl<'a> Call<'a> {
     /// Accept a waiting change (everything it does recorded, as the person
     /// would, or none of it) or decline it. An accept that no longer
     /// applies (a workout it changes is over, a set it changes is done, a
-    /// lift it sets by hand is gone) records nothing and says why.
+    /// lift it sets by hand is gone) records nothing and says why. Several
+    /// are answered in order, each on its own: one the ones before it left
+    /// with nothing to do goes on waiting, and says why.
     pub fn answer_change(
         &mut self,
         req: AnswerChangeRequest,
     ) -> Result<AnswerChangeResponse, CoreError> {
-        // One, or several together (one sender's, as the app answers
-        // them): all of them, or none.
         let ids: Vec<String> = if req.change_ids.is_empty() {
             vec![req.change_id.clone()]
         } else {
@@ -925,24 +879,20 @@ impl<'a> Call<'a> {
                 .ok_or_else(|| CoreError::NotFound("No waiting change with that id".into()))?;
             changes.push(change);
         }
-        if !req.accept {
-            for change in changes {
+        let mut problem = String::new();
+        for change in &changes {
+            if !req.accept {
                 self.record(Fact::ChangeAnswered(ChangeAnswered {
-                    change_id: change.id,
+                    change_id: change.id.clone(),
                     ..Default::default()
                 }))?;
+            } else if let Err(error) = self.all_or_none(|call| call.accept_change(change)) {
+                if problem.is_empty() {
+                    problem = why_not(change, error);
+                }
             }
-            return Ok(AnswerChangeResponse::default());
         }
-        let accepted = self.all_or_none(|call| {
-            for change in &changes {
-                call.accept_change(change)?;
-            }
-            Ok(())
-        });
-        Ok(AnswerChangeResponse {
-            problem: accepted.err().map(|e| e.to_string()).unwrap_or_default(),
-        })
+        Ok(AnswerChangeResponse { problem })
     }
 
     /// One waiting change accepted: what it does to the account decided
@@ -1425,6 +1375,67 @@ impl<'a> Call<'a> {
         &mut self,
         req: SortExerciseRequest,
     ) -> Result<SortExerciseResponse, CoreError> {
+        self.sort_exercise_by(req, AUTHOR_APP)
+    }
+
+    /// A lift waiting to be sorted, sorted for the person by `author`:
+    /// [`Call::sort_exercise`], with what the import guessed of a lift of
+    /// its own put right (`weights`, `equipment`; empty: as guessed).
+    pub fn sort_lift(
+        &mut self,
+        exercise: &str,
+        into: &str,
+        weights: &BTreeMap<String, f32>,
+        equipment: &str,
+        author: &str,
+    ) -> Result<SortExerciseResponse, CoreError> {
+        let lift = match self.account.program.exercise(exercise) {
+            Some(lift) if lift.unsorted => lift.clone(),
+            Some(lift) => {
+                return Err(CoreError::FailedPrecondition(format!(
+                    "{} is sorted already",
+                    lift.name
+                )))
+            }
+            None => {
+                return Err(CoreError::FailedPrecondition(
+                    "The lift it sorts is sorted already".into(),
+                ))
+            }
+        };
+        if !into.trim().is_empty() || (weights.is_empty() && equipment.is_empty()) {
+            return self.sort_exercise_by(
+                SortExerciseRequest {
+                    exercise: exercise.into(),
+                    into: into.into(),
+                },
+                author,
+            );
+        }
+        let set = |field: &str, value: serde_json::Value| {
+            serde_json::json!({ "set": format!("exercises[{exercise}].{field}"), "value": value })
+        };
+        let mut edits = vec![set("unsorted", false.into())];
+        if !weights.is_empty() {
+            edits.push(set("weights", serde_json::json!(weights)));
+        }
+        if !equipment.is_empty() {
+            edits.push(set("equipment", equipment.into()));
+        }
+        let program = program_edited(&self.account.program, &edits)?;
+        self.program_or_refused(
+            program,
+            author,
+            &format!("{} is a lift of its own", lift.name),
+        )?;
+        Ok(SortExerciseResponse { workouts: 0 })
+    }
+
+    fn sort_exercise_by(
+        &mut self,
+        req: SortExerciseRequest,
+        author: &str,
+    ) -> Result<SortExerciseResponse, CoreError> {
         let program = self.account.program.clone();
         let index = program
             .exercises
@@ -1440,7 +1451,7 @@ impl<'a> Call<'a> {
             }
             next.exercises[index].unsorted = false;
             let note = format!("{} is a lift of its own", lift.name);
-            self.program_or_refused(next, &note)?;
+            self.program_or_refused(next, author, &note)?;
             return Ok(SortExerciseResponse { workouts: 0 });
         }
         let target = program
@@ -1520,15 +1531,20 @@ impl<'a> Call<'a> {
             }))?;
         }
         let note = format!("{} is {}", lift.name, target.name);
-        self.program_or_refused(next, &note)?;
+        self.program_or_refused(next, author, &note)?;
         Ok(SortExerciseResponse {
             workouts: moved.len() as i32,
         })
     }
 
-    /// `program` recorded as the app's, or the first error it has.
-    fn program_or_refused(&mut self, program: Program, note: &str) -> Result<(), CoreError> {
-        let problems = self.record_program(program, AUTHOR_APP, note)?;
+    /// `program` recorded as `author`'s, or the first error it has.
+    fn program_or_refused(
+        &mut self,
+        program: Program,
+        author: &str,
+        note: &str,
+    ) -> Result<(), CoreError> {
+        let problems = self.record_program(program, author, note)?;
         match problems.iter().find(|p| p.error) {
             Some(p) => Err(CoreError::InvalidArgument(format!(
                 "{}: {}",
@@ -2610,95 +2626,17 @@ impl<'a> View<'a> {
         Ok(crate::simulate::simulate(self.account, self.now_ms, &req))
     }
 
-    /// One suggestion laid out to decide on (`ExplainSuggestionResponse`):
-    /// the week before and after, each trained lift's rule where it
-    /// changes, and the other numbers it changes. A suggestion that no longer applies has
-    /// only itself, with its problem.
-    pub fn explain_suggestion(
-        &self,
-        req: ExplainSuggestionRequest,
-    ) -> Result<ExplainSuggestionResponse, CoreError> {
-        // Only this one is looked at: not every suggestion checked to find it.
-        let suggestion = self
-            .account
-            .suggestions
-            .iter()
-            .find(|s| s.id == req.suggestion_id)
-            .map(|s| self.suggestion(s))
-            .ok_or_else(|| CoreError::NotFound("No such suggestion".into()))?;
-        let edits = self
-            .account
-            .suggestions
-            .iter()
-            .find(|s| s.id == req.suggestion_id)
-            .map(|s| s.suggested.edits.clone())
-            .unwrap_or_default();
-        let now_program = &self.account.program;
-        let draft = program::edit::apply(now_program, &edits)
-            .ok()
-            .and_then(|doc| program::validate(&doc.to_string()).0);
-        let Some(draft) = draft.filter(|_| suggestion.problem.is_empty()) else {
-            return Ok(ExplainSuggestionResponse {
-                suggestion: Some(suggestion),
-                ..Default::default()
-            });
-        };
-        let diff = program_diff(now_program, &draft);
-        Ok(ExplainSuggestionResponse {
-            suggestion: Some(suggestion),
-            rotation_before: diff.rotation_before,
-            rotation_after: diff.rotation_after,
-            workouts: diff.workouts,
-            lifts: diff.lifts,
-            numbers: diff.numbers,
+    /// The programme change `from` (by the assistant `via`; empty: in the
+    /// app) has waiting, if any: they have one at most, and the next goes on
+    /// from it.
+    pub fn waiting_program(&self, from: &str, via: &str) -> Option<&'a crate::account::Change> {
+        let via: String = via.chars().take(60).collect();
+        self.account.changes.iter().find(|c| {
+            c.answer.is_none()
+                && c.proposed.from == from
+                && c.proposed.via == via
+                && sets_program(&c.proposed)
         })
-    }
-
-    /// Every suggestion: waiting first, newest first, then the answered.
-    pub fn get_suggestions(&self) -> GetSuggestionsResponse {
-        let mut waiting = Vec::new();
-        let mut answered = Vec::new();
-        for s in self.account.suggestions.iter().rev() {
-            let suggestion = self.suggestion(s);
-            if s.answer.is_none() {
-                waiting.push(suggestion);
-            } else {
-                answered.push(suggestion);
-            }
-        }
-        let pending = waiting.len() as i32;
-        waiting.extend(answered);
-        GetSuggestionsResponse {
-            suggestions: waiting,
-            pending,
-        }
-    }
-
-    /// One suggestion as the app shows it: what is still in the way of
-    /// accepting it worked out only while it waits.
-    fn suggestion(&self, s: &crate::account::Suggestion) -> Suggestion {
-        let status = match s.answer {
-            None => SuggestionStatus::Unspecified,
-            Some((true, _)) => SuggestionStatus::Accepted,
-            Some((false, _)) => SuggestionStatus::Declined,
-        };
-        Suggestion {
-            id: s.id.clone(),
-            from: s.suggested.from.clone(),
-            from_name: s.suggested.from_name.clone(),
-            kind: s.suggested.kind.clone(),
-            title: s.suggested.title.clone(),
-            note: s.suggested.note.clone(),
-            suggested_at_ms: s.at_ms,
-            status: status as i32,
-            changes: describe_changes(&self.account.program, &s.suggested.edits),
-            problem: if s.answer.is_none() {
-                suggestion_problems(self.account, &s.suggested.edits).unwrap_or_default()
-            } else {
-                String::new()
-            },
-            exercises: suggested_workout(&s.suggested.edits),
-        }
     }
 
     /// Every change sent to the account: waiting first, oldest first, then
@@ -2734,30 +2672,20 @@ impl<'a> View<'a> {
             Some((ChangeAnswer::Declined, at)) => (ChangeState::Declined, at),
             Some((ChangeAnswer::Withdrawn, at)) => (ChangeState::Withdrawn, at),
         };
-        let mut lapsed_why = None;
+        // Done on a copy: what accepting it would say now.
         let mut problem = String::new();
+        let mut nothing_new = None;
         if c.answer.is_none() {
-            lapsed_why = p.ops.iter().find_map(|op| match op {
-                ChangeOp::Workout {
-                    workout_id,
-                    mutations,
-                } => lapsed(self.account, workout_id, mutations),
-                ChangeOp::Discard { workout_id } => {
-                    discard_lapsed(self.account, workout_id, c.at_ms)
+            let mut copy = self.account.clone();
+            let accepted =
+                Call::new(&mut copy, self.now_ms, c.id.clone()).accept_change(c);
+            match accepted {
+                Err(e) => problem = why_not(c, e),
+                Ok(_) if sets_program(p) => {
+                    nothing_new = crate::plan::nothing_new(self.account, &copy, self.now_ms);
                 }
-                _ => None,
-            });
-            problem = match &lapsed_why {
-                Some(why) => why.clone(),
-                None => {
-                    let mut copy = self.account.clone();
-                    let mut dry = Call::new(&mut copy, self.now_ms, c.id.clone());
-                    dry.accept_change(c)
-                        .err()
-                        .map(|e| e.to_string())
-                        .unwrap_or_default()
-                }
-            };
+                Ok(_) => {}
+            }
         }
         Change {
             id: c.id.clone(),
@@ -2769,13 +2697,21 @@ impl<'a> View<'a> {
             title: p.title.clone(),
             state: state as i32,
             answered_at_ms,
+            // A workout goes on, or ends: what can't be made to it now
+            // never can.
+            lapsed: !problem.is_empty()
+                && p.ops
+                    .iter()
+                    .any(|op| matches!(op, ChangeOp::Workout { .. } | ChangeOp::Discard { .. })),
             problem,
-            lapsed: lapsed_why.is_some(),
-            // Only while it waits, and only for a programme it sets.
+            nothing_new: nothing_new.is_some(),
+            held_by_phase: nothing_new.map(|n| n.phase).unwrap_or_default(),
+            // Only while it waits, and only for a whole programme: one made
+            // as edits goes on the programme as it is.
             program_moved: c.answer.is_none()
                 && p.ops
                     .iter()
-                    .any(|op| matches!(op, ChangeOp::SetProgram { .. }))
+                    .any(|op| matches!(op, ChangeOp::SetProgram { edits, .. } if edits.is_empty()))
                 && c.base != crate::account::program_digest(&self.account.program),
             steps: p.ops.iter().map(|op| self.change_step(op)).collect(),
         }
@@ -2792,7 +2728,12 @@ impl<'a> View<'a> {
         };
         let workout = |id: &str| self.account.workout(id);
         match op {
-            ChangeOp::SetProgram { program, note } => {
+            ChangeOp::SetProgram {
+                program,
+                edits,
+                note,
+            } => {
+                let after = program_sent(self.program(), program, edits);
                 let name = if program.name.trim().is_empty() {
                     "a new programme".to_string()
                 } else {
@@ -2801,7 +2742,7 @@ impl<'a> View<'a> {
                 ChangeStep {
                     kind: "set_program".into(),
                     lines: vec![format!("Programme: {name}")],
-                    diff: Some(program_diff(self.program(), program)),
+                    diff: Some(program_diff(self.program(), after.as_ref().unwrap_or(program))),
                     note: note.clone(),
                     ..Default::default()
                 }
@@ -2877,6 +2818,16 @@ impl<'a> View<'a> {
                     ..Default::default()
                 }
             }
+            ChangeOp::SortLift { exercise, into, .. } => ChangeStep {
+                kind: "sort_lift".into(),
+                lines: vec![if into.is_empty() {
+                    format!("{} is a lift of its own", lift(exercise))
+                } else {
+                    format!("{} is {}", lift(exercise), lift(into))
+                }],
+                exercise: exercise.clone(),
+                ..Default::default()
+            },
             ChangeOp::Workout {
                 workout_id,
                 mutations,
@@ -2892,7 +2843,6 @@ impl<'a> View<'a> {
                     workout_id: workout_id.clone(),
                     workout_name: record.map(|r| r.workout.name.clone()).unwrap_or_default(),
                     workout_started_at_ms: record.map_or(0, |r| r.workout.started_at_ms),
-                    exercises: mutation_lifts(mutations, record),
                     ..Default::default()
                 }
             }
@@ -3154,7 +3104,6 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "ImportFile" => import_file,
             "SetProgram" => set_program,
             "ResetProgram" => reset_program,
-            "AnswerSuggestion" => answer_suggestion,
             "AnswerChange" => answer_change,
             "RecordBodyWeight" => record_body_weight,
             "AddBodyMeasure" => add_body_measure,
@@ -3175,7 +3124,6 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "GetProgramVersion" => get_program_version,
             "ValidateProgram" => validate_program,
             "PreviewImport" => preview_import,
-            "ExplainSuggestion" => explain_suggestion,
             "ListExerciseNotes" => list_exercise_notes,
         }
         plain {
@@ -3187,7 +3135,6 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "ListFoods" => list_foods,
             "GetProgram" => get_program,
             "ListExercises" => list_exercises,
-            "GetSuggestions" => get_suggestions,
             "GetChanges" => get_changes,
             "GetBodyWeight" => get_body_weight,
             "GetBodyMeasures" => get_body_measures,
@@ -3195,24 +3142,69 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
     })
 }
 
-/// Why `edits` can't be made to the account's program as it is now (they
-/// don't apply, or the program they'd make has an error), or None.
-fn suggestion_problems(account: &Account, edits: &[serde_json::Value]) -> Option<String> {
-    let doc = match program::edit::apply(&account.program, edits) {
-        Ok(doc) => doc,
-        Err(e) => return Some(format!("{}: {}", e.path, e.message)),
-    };
-    let (program, mut problems) = program::validate(&doc.to_string());
-    if let Some(program) = &program {
-        problems.extend(program::validate_for_account(
-            program,
-            &account.exercises_used(),
-        ));
-    }
-    problems
+/// Whether a change sets the programme.
+fn sets_program(change: &ChangeProposed) -> bool {
+    change
+        .ops
         .iter()
-        .any(|p| p.error)
-        .then(|| first_error(&problems))
+        .any(|op| matches!(op, ChangeOp::SetProgram { .. }))
+}
+
+/// `program` with `edits` made to it.
+fn program_edited(program: &Program, edits: &[serde_json::Value]) -> Result<Program, CoreError> {
+    let doc = program::edit::apply(program, edits)
+        .map_err(|e| CoreError::InvalidArgument(format!("{}: {}", e.path, e.message)))?;
+    let (edited, problems) = program::validate(&doc.to_string());
+    edited
+        .filter(|_| !problems.iter().any(|p| p.error))
+        .ok_or_else(|| CoreError::InvalidArgument(first_error(&problems)))
+}
+
+/// The programme a `SetProgram` sets over `now`: its edits made to it, or
+/// (a whole one) itself.
+fn program_sent(
+    now: &Program,
+    program: &program::ProgramRef,
+    edits: &[serde_json::Value],
+) -> Result<Program, CoreError> {
+    if edits.is_empty() {
+        Ok((*program.0).clone())
+    } else {
+        program_edited(now, edits)
+    }
+}
+
+impl crate::account::Change {
+    /// The programme it makes of `now`, and the edits it makes it with
+    /// (none: a whole one); None when it sets none.
+    pub fn program_over(
+        &self,
+        now: &Program,
+    ) -> Option<(Result<Program, CoreError>, &[serde_json::Value])> {
+        self.proposed.ops.iter().find_map(|op| match op {
+            ChangeOp::SetProgram { program, edits, .. } => {
+                Some((program_sent(now, program, edits), edits.as_slice()))
+            }
+            _ => None,
+        })
+    }
+}
+
+/// Why accepting `change` failed, for the person: the rules' own words when
+/// its moment has passed, never a path or a number's range.
+fn why_not(change: &crate::account::Change, error: CoreError) -> String {
+    if let CoreError::FailedPrecondition(why) = error {
+        return why;
+    }
+    let ops = &change.proposed.ops;
+    if sets_program(&change.proposed) {
+        "It doesn't fit your programme as it is now"
+    } else if ops.iter().any(|op| matches!(op, ChangeOp::Workout { .. })) {
+        "It can't be made to the workout as it is now"
+    } else {
+        "It can't be done any more"
+    }
+    .into()
 }
 
 fn first_error(problems: &[Problem]) -> String {
@@ -3221,32 +3213,6 @@ fn first_error(problems: &[Problem]) -> String {
         .find(|p| p.error)
         .map(|p| format!("{}: {}", p.path, p.message))
         .unwrap_or_default()
-}
-
-/// Who a program from a suggestion is by, as the history says it: a
-/// person by name, an assistant as `mcp:<client>`.
-fn author_of(s: &ProgramSuggested) -> String {
-    author_from(&s.from, &s.from_name)
-}
-
-/// Whether another person may send a workout change of this kind: what
-/// shapes the workout (lifts, their order, weights and sets, groups,
-/// warmups) and corrections to done sets; logging, undoing or starting
-/// sets, answers, notes and ending it are the lifter's own.
-fn sendable(m: &workout_mutation::Mutation) -> bool {
-    use workout_mutation::Mutation as M;
-    matches!(
-        m,
-        M::AddExercises(_)
-            | M::RemoveExercise(_)
-            | M::AdjustExerciseWeight(_)
-            | M::ReorderExercises(_)
-            | M::PlanSets(_)
-            | M::GroupExercises(_)
-            | M::UngroupExercises(_)
-            | M::SkipWarmups(_)
-            | M::EditCompletedSet(_)
-    )
 }
 
 /// The workout a change to one names.
@@ -3273,9 +3239,6 @@ fn mutation_workout(m: &workout_mutation::Mutation) -> &str {
     }
 }
 
-/// Why a sent change to a workout has lapsed, or None: the workout is
-/// gone, or it isn't the one under way any more (a correction to done
-/// sets alone still applies to a finished workout).
 /// Why throwing away a workout, sent at `sent_ms`, no longer applies: it
 /// is gone, under way, or was finished since (a workout sent to be thrown
 /// away while under way that they went on to finish is theirs to keep).
@@ -3284,15 +3247,16 @@ fn discard_lapsed(account: &Account, workout_id: &str, sent_ms: i64) -> Option<S
         return Some("The workout it throws away is gone already".into());
     };
     let ended = workout.workout.ended_at_ms;
-    if ended == 0 {
-        Some("The workout it throws away is under way".into())
-    } else if ended > sent_ms {
+    if ended > sent_ms {
         Some("The workout it throws away was finished since".into())
     } else {
         None
     }
 }
 
+/// Why changes to a workout have lapsed, or None: the workout is gone, or
+/// it isn't the one under way any more (a correction to done sets alone
+/// still applies to a finished workout).
 fn lapsed(account: &Account, workout_id: &str, mutations: &[WorkoutMutation]) -> Option<String> {
     if account.workout(workout_id).is_none() {
         return Some("The workout it changes is gone".into());
@@ -3305,6 +3269,169 @@ fn lapsed(account: &Account, workout_id: &str, mutations: &[WorkoutMutation]) ->
     });
     (account.active_workout_id != workout_id && !only_corrections)
         .then(|| "The workout it changes is over".into())
+}
+
+/// Why one change to a workout under way has nothing left to change, or
+/// None: the set it names is done or gone, or its lift is. Without this it
+/// could be refused in the reducer's words, or land where it wasn't meant.
+fn moment_passed(record: &WorkoutRecord, m: &workout_mutation::Mutation) -> Option<String> {
+    use workout_mutation::Mutation as M;
+    let lift = |key: &str| {
+        record
+            .program
+            .exercise(key)
+            .map_or_else(|| key.to_string(), |e| e.name.clone())
+    };
+    let done_of = |set: &str| {
+        record
+            .completed_sets
+            .iter()
+            .find(|c| c.proposed_set_id == set && c.ended_at_ms > 0)
+    };
+    // A set still to do: not, why.
+    let to_do = |id: &str| -> Option<String> {
+        let set = record.proposed_sets.iter().find(|s| s.id == id);
+        match set {
+            Some(s) if done_of(id).is_some() => {
+                Some(format!("{} is already done", set_name(record, &s.id, &lift)))
+            }
+            Some(s) if !s.cancelled => None,
+            _ => Some("That set isn't in the workout any more".into()),
+        }
+    };
+    let here = |key: &str| {
+        record
+            .proposed_sets
+            .iter()
+            .any(|s| s.exercise == key && !s.cancelled)
+    };
+    let gone = |key: &str| (!here(key)).then(|| format!("{} isn't in the workout any more", lift(key)));
+    let finished = |key: &str| {
+        record
+            .proposed_sets
+            .iter()
+            .filter(|s| s.exercise == key && !s.cancelled && !s.warmup)
+            .all(|s| done_of(&s.id).is_some())
+            .then(|| format!("{} is already done", lift(key)))
+    };
+    let done_id = |id: &str| {
+        (!record.completed_sets.iter().any(|c| c.id == id))
+            .then(|| "That set isn't done any more".to_string())
+    };
+    match m {
+        M::StartSet(r) => to_do(&r.proposed_set_id),
+        M::CompleteSet(r) => to_do(&r.proposed_set_id),
+        M::EditCompletedSet(r) => done_id(&r.completed_set_id),
+        M::DeleteCompletedSet(r) => done_id(&r.completed_set_id),
+        M::AnswerRung(AnswerRungRequest { proposed_set_id, .. })
+        | M::AnswerEffort(AnswerEffortRequest { proposed_set_id, .. }) => {
+            match done_of(proposed_set_id) {
+                Some(c) if c.reps_left != RepsLeft::Unspecified as i32 || c.jump_lb > 0.0 => {
+                    Some("That set is already answered".into())
+                }
+                Some(_) => None,
+                None => Some("That set isn't done any more".into()),
+            }
+        }
+        M::AddExercises(r) => r
+            .exercises
+            .iter()
+            .all(|key| here(key))
+            .then(|| "It's already in the workout".into()),
+        M::RemoveExercise(r) => gone(&r.exercise).or_else(|| finished(&r.exercise)),
+        // More sets than are done gives it some to do again.
+        M::AdjustExerciseWeight(r) => gone(&r.exercise).or_else(|| {
+            let done = record
+                .proposed_sets
+                .iter()
+                .filter(|s| s.exercise == r.exercise && s.is_working() && done_of(&s.id).is_some())
+                .count();
+            (r.sets as usize <= done).then(|| finished(&r.exercise)).flatten()
+        }),
+        M::GroupExercises(r) => r.exercises.iter().find_map(|key| gone(key)),
+        M::UngroupExercises(r) => r.exercises.iter().find_map(|key| gone(key)),
+        M::SkipWarmups(r) if r.proposed_set_id.is_empty() => {
+            gone(&r.exercise).or_else(|| finished(&r.exercise))
+        }
+        M::SkipWarmups(r) => to_do(&r.proposed_set_id),
+        M::PlanSets(r) => {
+            let last = last_done(record).map(|c| c.proposed_set_id.as_str());
+            let over = r.sets.iter().all(|p| {
+                // A done set's own rest can change while it runs.
+                done_of(&p.proposed_set_id).is_some()
+                    && (last != Some(p.proposed_set_id.as_str())
+                        || !record.workout.lifting_set_id.is_empty())
+            });
+            let only_rest = |p: &SetPlan| {
+                *p == SetPlan {
+                    proposed_set_id: p.proposed_set_id.clone(),
+                    rest_seconds: p.rest_seconds,
+                    ..Default::default()
+                }
+            };
+            match r.sets.iter().find(|p| !only_rest(p)) {
+                // Taken out, it can be put back.
+                Some(p) if p.cancelled == Some(false) => done_of(&p.proposed_set_id)
+                    .map(|c| format!("{} is already done", set_name(record, &c.proposed_set_id, &lift))),
+                Some(p) => to_do(&p.proposed_set_id),
+                None => over.then(|| "That rest is over".into()),
+            }
+        }
+        M::WriteNote(r) => (!r.note_id.is_empty()
+            && !record.workout.notes.iter().any(|n| n.id == r.note_id))
+        .then(|| "That note is gone".into()),
+        M::ReorderExercises(_) | M::EndWorkout(_) | M::SetSession(_) => None,
+    }
+}
+
+/// The set done last.
+fn last_done(record: &WorkoutRecord) -> Option<&CompletedSet> {
+    record
+        .completed_sets
+        .iter()
+        .filter(|c| c.ended_at_ms > 0)
+        .max_by_key(|c| c.ended_at_ms)
+}
+
+/// A set done or a workout ended, sent a while before it is accepted, isn't
+/// timed before a set done in between, nor before its own start.
+fn not_before_the_last_set(record: &WorkoutRecord, m: &mut workout_mutation::Mutation) {
+    use workout_mutation::Mutation as M;
+    let last = last_done(record).map_or(0, |c| c.ended_at_ms);
+    match m {
+        M::CompleteSet(r) if r.completed_at_ms > 0 => {
+            let started = if record.workout.lifting_set_id == r.proposed_set_id {
+                record.workout.lifting_started_at_ms
+            } else {
+                0
+            };
+            r.completed_at_ms = r.completed_at_ms.max(last).max(started);
+        }
+        M::EndWorkout(r) if r.ended_at_ms > 0 => r.ended_at_ms = r.ended_at_ms.max(last),
+        _ => {}
+    }
+}
+
+/// A planned set by its lift and its place among that lift's sets: "Squat
+/// set 3".
+fn set_name(record: &WorkoutRecord, id: &str, lift: &dyn Fn(&str) -> String) -> String {
+    let Some(set) = record.proposed_sets.iter().find(|s| s.id == id) else {
+        return "a set".into();
+    };
+    let name = lift(&set.exercise);
+    if set.warmup {
+        return format!("{name} warm-up");
+    }
+    if set.calibration {
+        return format!("{name} ramp set");
+    }
+    let n = record
+        .proposed_sets
+        .iter()
+        .filter(|s| s.exercise == set.exercise && !s.warmup && !s.calibration)
+        .position(|s| s.id == id)
+        .unwrap_or_default();
+    format!("{name} set {}", n + 1)
 }
 
 /// A weight in pounds as the person reads it, in their unit.
@@ -3344,23 +3471,20 @@ fn mutation_line(
 ) -> String {
     use workout_mutation::Mutation as M;
     let names = |keys: &[String]| keys.iter().map(|k| lift(k)).collect::<Vec<_>>().join(", ");
-    // A planned set by its lift and place among that lift's sets.
-    let set_name = |id: &str| -> String {
-        let Some(record) = record else {
-            return "a set".into();
-        };
-        let Some(set) = record.proposed_sets.iter().find(|s| s.id == id) else {
-            return "a set".into();
-        };
-        let n = record
-            .proposed_sets
-            .iter()
-            .filter(|s| s.exercise == set.exercise && !s.warmup && !s.calibration)
-            .position(|s| s.id == id);
-        match n {
-            Some(n) => format!("{} set {}", lift(&set.exercise), n + 1),
-            None => format!("{} warm-up", lift(&set.exercise)),
-        }
+    let set_name = |id: &str| record.map_or_else(|| "a set".into(), |r| set_name(r, id, lift));
+    let done_set = |id: &str| {
+        record
+            .and_then(|w| w.completed_sets.iter().find(|c| c.id == id))
+            .map_or_else(
+                || "a done set".to_string(),
+                |c| set_name(&c.proposed_set_id),
+            )
+    };
+    let left = |reps_left: i32| match RepsLeft::try_from(reps_left) {
+        Ok(RepsLeft::ZeroToOne) => "0–1 more in the tank",
+        Ok(RepsLeft::TwoToFour) => "2–4 more in the tank",
+        Ok(RepsLeft::FivePlus) => "5 or more in the tank",
+        _ => "done",
     };
     match m {
         M::AddExercises(r) => format!("Add {}", names(&r.exercises)),
@@ -3390,6 +3514,33 @@ fn mutation_line(
             format!("{}: {} {from}", lift(&r.exercise), parts.join(", "))
         }
         M::ReorderExercises(r) => format!("Order: {}", names(&r.exercises)),
+        // One rest for many sets, said once.
+        M::PlanSets(r)
+            if r.sets.len() > 1
+                && r.sets.iter().all(|p| {
+                    p.rest_seconds.is_some()
+                        && *p
+                            == SetPlan {
+                                proposed_set_id: p.proposed_set_id.clone(),
+                                ..r.sets[0].clone()
+                            }
+                }) =>
+        {
+            let mut lifts: Vec<String> = Vec::new();
+            for p in &r.sets {
+                let key = record
+                    .and_then(|w| w.proposed_sets.iter().find(|s| s.id == p.proposed_set_id))
+                    .map(|s| lift(&s.exercise));
+                if let Some(name) = key.filter(|name| !lifts.contains(name)) {
+                    lifts.push(name);
+                }
+            }
+            format!(
+                "Rest {} s: {}",
+                r.sets[0].rest_seconds.unwrap_or_default(),
+                lifts.join(", ")
+            )
+        }
         M::PlanSets(r) => r
             .sets
             .iter()
@@ -3448,20 +3599,37 @@ fn mutation_line(
         }
         M::SkipWarmups(r) => format!("Skip {}", set_name(&r.proposed_set_id)),
         M::EditCompletedSet(r) => {
-            let set = record
-                .and_then(|w| w.completed_sets.iter().find(|c| c.id == r.completed_set_id))
-                .map_or_else(
-                    || "a done set".to_string(),
-                    |c| set_name(&c.proposed_set_id),
-                );
             format!(
-                "{set} done: {} × {}",
+                "Correct {}: {} × {}",
+                done_set(&r.completed_set_id),
                 weight(r.actual_weight),
                 r.actual_reps
             )
         }
-        // Not sent by another person (`sendable`).
-        _ => String::new(),
+        M::CompleteSet(r) => format!(
+            "{} done: {} × {}",
+            set_name(&r.proposed_set_id),
+            weight(r.actual_weight),
+            r.actual_reps
+        ),
+        M::DeleteCompletedSet(r) => format!("Undo {}", done_set(&r.completed_set_id)),
+        M::StartSet(r) => format!("Start {}", set_name(&r.proposed_set_id)),
+        M::AnswerRung(r) if r.jump_lb > 0.0 => format!(
+            "{}: {} more next",
+            set_name(&r.proposed_set_id),
+            weight(r.jump_lb)
+        ),
+        M::AnswerRung(r) => format!("{}: {}", set_name(&r.proposed_set_id), left(r.reps_left)),
+        M::AnswerEffort(r) => format!("{}: {}", set_name(&r.proposed_set_id), left(r.reps_left)),
+        M::WriteNote(r) if r.text.is_empty() => "Take out a note".into(),
+        M::WriteNote(r) if !r.note_id.is_empty() => format!("Change a note to: {}", r.text),
+        M::WriteNote(r) if !r.set_id.is_empty() => {
+            format!("Note on {}: {}", set_name(&r.set_id), r.text)
+        }
+        M::WriteNote(r) => format!("Note: {}", r.text),
+        M::EndWorkout(_) => "End the workout".into(),
+        // Not sent (`Call::decided`).
+        M::SetSession(_) => String::new(),
     }
 }
 
@@ -3483,50 +3651,8 @@ fn next_working_set(record: &WorkoutRecord, exercise: &str) -> Option<(usize, f3
         .map(|(n, s)| (n, s.target_weight))
 }
 
-/// The lifts a workout change touches, by key, first seen first: the app
-/// shows the change on the first one's section.
-fn mutation_lifts(mutations: &[WorkoutMutation], record: Option<&WorkoutRecord>) -> Vec<String> {
-    use workout_mutation::Mutation as M;
-    let of_set = |id: &str| -> Option<String> {
-        record?
-            .proposed_sets
-            .iter()
-            .find(|s| s.id == id)
-            .map(|s| s.exercise.clone())
-    };
-    let of_done = |id: &str| -> Option<String> {
-        let done = record?.completed_sets.iter().find(|c| c.id == id)?;
-        of_set(&done.proposed_set_id)
-    };
-    let mut lifts: Vec<String> = Vec::new();
-    for m in mutations.iter().filter_map(|m| m.mutation.as_ref()) {
-        let keys: Vec<String> = match m {
-            M::AddExercises(r) => r.exercises.clone(),
-            M::RemoveExercise(r) => vec![r.exercise.clone()],
-            M::AdjustExerciseWeight(r) => vec![r.exercise.clone()],
-            M::PlanSets(r) => r
-                .sets
-                .iter()
-                .filter_map(|p| of_set(&p.proposed_set_id))
-                .collect(),
-            M::GroupExercises(r) => r.exercises.clone(),
-            M::UngroupExercises(r) => r.exercises.clone(),
-            M::SkipWarmups(r) if r.proposed_set_id.is_empty() => vec![r.exercise.clone()],
-            M::SkipWarmups(r) => of_set(&r.proposed_set_id).into_iter().collect(),
-            M::EditCompletedSet(r) => of_done(&r.completed_set_id).into_iter().collect(),
-            _ => Vec::new(),
-        };
-        for key in keys {
-            if !key.is_empty() && !lifts.contains(&key) {
-                lifts.push(key);
-            }
-        }
-    }
-    lifts
-}
-
-/// Who a program from a suggestion or a change is by, as the history says
-/// it: a person by name, an assistant as `mcp:<client>`.
+/// Who a program from a change is by, as the history says it: a person by
+/// name.
 fn author_from(from: &str, from_name: &str) -> String {
     if from.starts_with("person:") {
         format!("person:{from_name}")
@@ -3537,7 +3663,7 @@ fn author_from(from: &str, from_name: &str) -> String {
 
 /// What a programme change does, `before` to `after`: what the week
 /// becomes, each trained lift's rule where it changes, and the other
-/// numbers it changes. A suggestion's explanation and a change's diff.
+/// numbers it changes.
 fn program_diff(before: &Program, after: &Program) -> ProgramDiff {
     let rotation = |p: &Program| -> Vec<String> {
         p.workouts
@@ -3618,119 +3744,6 @@ fn program_diff(before: &Program, after: &Program) -> ProgramDiff {
         lifts,
         numbers: number_changes(before, after),
     }
-}
-
-/// What each edit does, for the app to say: adds or changes a workout (by
-/// name), an exercise, a scheme or a phase; anything else
-/// sets one of the program's numbers (by path).
-fn describe_changes(program: &Program, edits: &[serde_json::Value]) -> Vec<SuggestedChange> {
-    let mut out: Vec<SuggestedChange> = Vec::new();
-    for edit in edits {
-        let op = ["set", "unset", "remove", "move"]
-            .into_iter()
-            .find_map(|op| Some((op, edit.get(op)?.as_str().unwrap_or_default())));
-        // Taking a setting back is a change to what holds it.
-        let (verb, path) = match op {
-            Some(("unset", p)) => ("set", p),
-            Some(found) => found,
-            None => continue,
-        };
-        let named = |list: &str| -> Option<String> {
-            let rest = path.strip_prefix(list)?.strip_prefix('[')?;
-            let (name, tail) = rest.split_once(']')?;
-            tail.is_empty().then(|| name.to_string())
-        };
-        let entry = |map: &str| -> Option<String> {
-            let rest = path.strip_prefix(map)?.strip_prefix('.')?;
-            (!rest.contains('.') && !rest.contains('[')).then(|| rest.to_string())
-        };
-        let value_name = edit
-            .get("value")
-            .and_then(|v| v.get("name"))
-            .and_then(serde_json::Value::as_str)
-            .map(str::to_string);
-        let (subject, name, exists) = if let Some(id) = named("workouts") {
-            let existing = program.workout(&id).map(|w| w.name.clone());
-            (
-                ChangeSubject::Workout,
-                value_name.or(existing.clone()).unwrap_or(id),
-                existing.is_some(),
-            )
-        } else if let Some(key) = named("exercises") {
-            let existing = program.exercise(&key).map(|e| e.name.clone());
-            (
-                ChangeSubject::Exercise,
-                value_name.or(existing.clone()).unwrap_or(key),
-                existing.is_some(),
-            )
-        } else if let Some(name) = entry("schemes") {
-            let exists = program.schemes.contains_key(&name);
-            (ChangeSubject::Scheme, name, exists)
-        } else if let Some(id) = named("phases") {
-            let existing = program.phase(&id).map(|p| p.name.clone());
-            (
-                ChangeSubject::Phase,
-                value_name.or(existing.clone()).unwrap_or(id),
-                existing.is_some(),
-            )
-        } else {
-            // A field inside something: say what it's in, once.
-            let head = path.split(['.', '[']).next().unwrap_or_default();
-            let inner = |list: &str, subject: ChangeSubject| {
-                let rest = path.strip_prefix(list)?.strip_prefix('[')?;
-                let (key, _) = rest.split_once(']')?;
-                Some((subject, key.to_string()))
-            };
-            let (subject, key) = inner("workouts", ChangeSubject::Workout)
-                .map(|(s, id)| (s, program.workout(&id).map_or(id, |w| w.name.clone())))
-                .or_else(|| {
-                    inner("exercises", ChangeSubject::Exercise)
-                        .map(|(s, k)| (s, program.exercise(&k).map_or(k, |e| e.name.clone())))
-                })
-                .or_else(|| {
-                    inner("phases", ChangeSubject::Phase)
-                        .map(|(s, id)| (s, program.phase(&id).map_or(id, |p| p.name.clone())))
-                })
-                .unwrap_or((ChangeSubject::Unspecified, head.to_string()));
-            (subject, key, true)
-        };
-        let verb = match verb {
-            "remove" if path.contains('.') && subject == ChangeSubject::Unspecified => {
-                ChangeVerb::Unspecified
-            }
-            "remove" => ChangeVerb::Remove,
-            _ if !exists => ChangeVerb::Add,
-            _ if subject == ChangeSubject::Unspecified => ChangeVerb::Unspecified,
-            _ => ChangeVerb::Change,
-        };
-        let change = SuggestedChange {
-            verb: verb as i32,
-            subject: subject as i32,
-            name,
-        };
-        if !out.contains(&change) {
-            out.push(change);
-        }
-    }
-    out
-}
-
-/// A workout suggestion's lifts: the exercises of the workout it sets.
-fn suggested_workout(edits: &[serde_json::Value]) -> Vec<String> {
-    edits
-        .iter()
-        .filter(|e| {
-            e.get("set")
-                .and_then(serde_json::Value::as_str)
-                .is_some_and(|p| p.starts_with("workouts[") && p.ends_with(']'))
-        })
-        .find_map(|e| e.get("value")?.get("exercises")?.as_array().cloned())
-        .map(|a| {
-            a.iter()
-                .filter_map(|x| x.as_str().map(str::to_string))
-                .collect()
-        })
-        .unwrap_or_default()
 }
 
 /// A lift's usual settings as numbers: how it progresses, its sets, reps

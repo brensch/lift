@@ -154,27 +154,30 @@ fn record_every_fact() -> Vec<Event> {
     })
     .unwrap();
     events.append(&mut call.events);
-    // A friend's suggested workout (placed by the server, so made here as
-    // the core makes it), then accepted.
-    let mut call = Call::new(&mut account, ended + 7_200_000, "golden-suggested");
-    let suggestion = call
-        .suggest_program(schlift_core::events::ProgramSuggested {
-            edits: vec![serde_json::json!({ "set": "workouts[sam_arms]", "value": {
-                "name": "Sam's arms", "exercises": ["barbell_curl", "skull_crusher"] } })],
-            note: "Try this".into(),
-            kind: "workout".into(),
-            title: "Sam's arms".into(),
-            from: "person:golden-friend".into(),
-            from_name: "Sam".into(),
-        })
-        .unwrap();
-    events.append(&mut call.events);
-    let mut call = Call::new(&mut account, ended + 7_300_000, "golden-answered");
-    call.answer_suggestion(schlift_core::pb::AnswerSuggestionRequest {
-        suggestion_id: suggestion,
-        accept: true,
-    })
+    // A friend's workout, sent and accepted the way it first was: two
+    // facts no version writes any more (`core/tests/stored_events.rs`),
+    // and the programme accepting it made.
+    let suggested = serde_json::json!({
+        "id": "golden-suggested", "at_ms": ended + 7_200_000, "ProgramSuggested": {
+            "edits": [{ "set": "workouts[sam_arms]", "value": {
+                "name": "Sam's arms", "exercises": ["barbell_curl", "skull_crusher"] } }],
+            "note": "Try this", "kind": "workout", "title": "Sam's arms",
+            "from": "person:golden-friend", "from_name": "Sam" } });
+    let answered = serde_json::json!({
+        "id": "golden-answered", "at_ms": ended + 7_300_000, "SuggestionAnswered": {
+            "suggestion_id": "golden-suggested", "accepted": true } });
+    for event in [&suggested, &answered] {
+        events.push(serde_json::from_value(event.clone()).unwrap());
+    }
+    let doc = schlift_core::program::edit::apply(
+        &account.program,
+        suggested["ProgramSuggested"]["edits"].as_array().unwrap(),
+    )
     .unwrap();
+    let program = schlift_core::program::Program::parse(&doc.to_string()).unwrap();
+    let mut call = Call::new(&mut account, ended + 7_300_000, "golden-answered-set");
+    call.record_program(program, "person:Sam", "Try this")
+        .unwrap();
     events.append(&mut call.events);
     // A body weight read from Health, measured a little before.
     let mut call = Call::new(&mut account, ended + 7_400_000, "golden-body-weight");
@@ -190,6 +193,7 @@ fn record_every_fact() -> Vec<Event> {
     events.append(&mut record_regrouped(&mut account, ended + DAY));
     let after = events.last().unwrap().at_ms + DAY;
     events.append(&mut record_changes(&mut account, after));
+    events.append(&mut record_own_change(&mut account, after + DAY));
     for (n, event) in events.iter_mut().enumerate() {
         event.seq = n as i64 + 1;
     }
@@ -215,7 +219,7 @@ fn record_changes(account: &mut Account, at_ms: i64) -> Vec<Event> {
             from_name: "Sam".into(),
             via: "Claude".into(),
             ..Default::default()
-        })
+        }, "")
         .unwrap();
     let mut events = std::mem::take(&mut call.events);
     let mut call = Call::new(account, at_ms + 60_000, "golden-change-answered");
@@ -225,6 +229,56 @@ fn record_changes(account: &mut Account, at_ms: i64) -> Vec<Event> {
         ..Default::default()
     })
     .unwrap();
+    events.append(&mut call.events);
+    events
+}
+
+/// A change by the person's own assistant, as edits, accepted after they
+/// changed the programme themselves.
+fn record_own_change(account: &mut Account, at_ms: i64) -> Vec<Event> {
+    use schlift_core::events::{ChangeOp, ChangeProposed};
+    use schlift_core::program::{edit, Program, ProgramRef};
+    let edited = |account: &Account, edits: &[Value]| {
+        let doc = edit::apply(&account.program, edits).unwrap();
+        Program::parse(&doc.to_string()).unwrap()
+    };
+    let edits = vec![json!({ "set": "notes", "value": "Slower on the way down" })];
+    let program = ProgramRef::new(edited(account, &edits));
+    let mut call = Call::new(account, at_ms, "golden-own-change");
+    let change_id = call
+        .propose_change(
+            ChangeProposed {
+                ops: vec![ChangeOp::SetProgram {
+                    program,
+                    edits,
+                    note: String::new(),
+                }],
+                note: "Tempo".into(),
+                from: format!("person:{USER}"),
+                from_name: "Golden".into(),
+                via: "Claude".into(),
+                ..Default::default()
+            },
+            "",
+        )
+        .unwrap();
+    let mut events = std::mem::take(&mut call.events);
+    let renamed = edited(
+        account,
+        &[json!({ "set": "workouts[sam_arms].name", "value": "Arms" })],
+    );
+    let mut call = Call::new(account, at_ms + 60_000, "golden-renamed");
+    call.record_program(renamed, "app", "").unwrap();
+    events.append(&mut call.events);
+    let mut call = Call::new(account, at_ms + 120_000, "golden-own-change-answered");
+    let answered = call
+        .answer_change(schlift_core::pb::AnswerChangeRequest {
+            change_id,
+            accept: true,
+            ..Default::default()
+        })
+        .unwrap();
+    assert_eq!(answered.problem, "");
     events.append(&mut call.events);
     events
 }
@@ -404,28 +458,24 @@ fn every_fact_events(record: bool) -> Vec<Event> {
     serde_json::from_slice(&zstd::decode_all(packed.as_slice()).unwrap()).unwrap()
 }
 
-/// The fact's kind, as stored.
-fn kind(event: &Event) -> String {
-    let fact = serde_json::to_value(&event.fact).unwrap();
-    fact.as_object().unwrap().keys().next().unwrap().clone()
-}
-
 #[test]
 fn the_every_fact_history_holds_every_fact() {
     // Every kind (core's stored_events.rs proves the list is complete).
     let events = every_fact_events(false);
-    let kinds: Vec<String> = events.iter().map(kind).collect();
+    let kinds: Vec<String> = events.iter().map(|e| e.fact.name().to_string()).collect();
     for name in Fact::KINDS {
         assert!(
             kinds.iter().any(|k| k == name),
             "no {name} in testdata/golden_every_fact_events.json.zst"
         );
     }
-    // Each folds: none is refused by the account it lands in.
+    // Each folds: none is refused by the account it lands in, but the kinds
+    // no version writes any more, which fold as nothing.
     let mut account = Account::default();
-    for event in &events {
+    let retired = ["ProgramSuggested", "SuggestionAnswered"];
+    for event in events.iter().filter(|e| !retired.contains(&e.fact.name())) {
         if let Some(refused) = account.replay(event) {
-            panic!("{} ({}) is refused: {refused}", event.id, kind(event));
+            panic!("{} ({}) is refused: {refused}", event.id, event.fact.name());
         }
     }
 }
