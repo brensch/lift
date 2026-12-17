@@ -20,4 +20,4 @@
 - On your watch, a tap shows straight away: start a set and it's lifting, finish one and your rest is counting. You feel a tick for each tap too.
 - Fixed: a late tap on your watch could take a rep off a set you'd just finished on your phone.
 - Fixed: the first tap after opening the watch app could be logged a few seconds early.
-- A change suggested to you, by a friend, their assistant or yours, now looks the same everywhere: who it's from, a row for each thing it changes, then Accept or Deny. During a workout it waits in the bar at the bottom, in easy reach.
+- A change suggested to you by a friend, or by an assistant, now looks the same everywhere: who it's from, a row for each thing it changes, then Accept or Deny. During a workout it waits in the bar at the bottom, in easy reach.

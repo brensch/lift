@@ -546,7 +546,10 @@ fn the_rest_told_before_done_is_the_rest_after_it() {
         effort,
         other,
     ]);
-    assert_eq!(get_workout_response_from_active(&active, 0).rest_if_done_ms, 0);
+    assert_eq!(
+        get_workout_response_from_active(&active, 0).rest_if_done_ms,
+        0
+    );
     let mut at = 1_000_000;
     let mut told = Vec::new();
     for id in ["warm", "first", "second", "every", "effort", "other"] {

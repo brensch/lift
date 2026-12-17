@@ -225,7 +225,7 @@ a row per sample.
 ## The phone's clock
 
 Every time the watch shows or sends is on the phone's clock. The watch keeps
-one offset to it (`PhoneClock`: `PhoneClock.kt`, `PhoneConnector.swift`),
+one offset to it (`PhoneClock`: `PhoneClock.kt`, `PhoneClock.swift`),
 from the snapshots: each is stamped `emitted_at_ms` by the phone, and the
 offset is the largest `emitted_at_ms − arrival` (the arrival on the watch's
 clock) over the last ten minutes: the least-delayed snapshot, so delivery
