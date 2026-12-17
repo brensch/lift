@@ -110,18 +110,6 @@ internal object WearPalette {
     val Ambient = Color.Black
     val AmbientText = Color(0xFFB7B6AC)
     val AmbientLine = Color(0xFF4A4A44)
-
-    // The app's series palette: the up-next chip glides through it.
-    val Series =
-        listOf(
-            Color(0xFF1F4FD1),
-            Color(0xFFD03A00),
-            Color(0xFF1E7A3C),
-            Color(0xFFC2185B),
-            Color(0xFF5B2DB8),
-            Color(0xFF00796B),
-            Color(0xFF8D5A00),
-        )
 }
 
 /** Everything the face prints: the phone's status box, stacked for the wrist. */

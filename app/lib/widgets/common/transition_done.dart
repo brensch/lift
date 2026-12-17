@@ -8,11 +8,8 @@ import 'package:flutter/widgets.dart';
 
 /// Completes once [route] has finished its transition in (or been taken
 /// away before it did); at once when it has none or it is already in.
-/// Never later than [limit], so nothing waits on a route that stalls.
-Future<void> transitionDone(
-  ModalRoute<dynamic> route, {
-  Duration limit = const Duration(seconds: 2),
-}) {
+/// Never later than two seconds, so nothing waits on a route that stalls.
+Future<void> transitionDone(ModalRoute<dynamic> route) {
   final animation = route.animation;
   if (animation == null || animation.status == AnimationStatus.completed) {
     return Future.value();
@@ -26,7 +23,7 @@ Future<void> transitionDone(
 
   animation.addStatusListener(listen);
   return done.future.timeout(
-    limit,
+    const Duration(seconds: 2),
     onTimeout: () {
       animation.removeStatusListener(listen);
     },

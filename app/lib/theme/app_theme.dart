@@ -361,13 +361,11 @@ Future<void> loadFonts([ThemeSpec s = schliftSpec]) {
     FontWeight.w700,
     FontWeight.w800,
   ];
-  const mono = [FontWeight.w300, FontWeight.w400, FontWeight.w500];
-  const wordmark = [FontWeight.w400, FontWeight.w700];
+  const mono = [FontWeight.w400, FontWeight.w500];
   return GoogleFonts.pendingFonts([
     for (final font in {s.bodyFont, s.headingFont, s.buttonFont})
       for (final w in sans) GoogleFonts.getFont(font, fontWeight: w),
     for (final w in mono) GoogleFonts.getFont(s.monoFont, fontWeight: w),
-    for (final w in wordmark)
-      GoogleFonts.getFont(s.wordmarkFont, fontWeight: w),
+    GoogleFonts.getFont(s.wordmarkFont, fontWeight: s.wordmarkWeight),
   ]);
 }

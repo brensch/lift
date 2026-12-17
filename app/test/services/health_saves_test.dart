@@ -282,12 +282,12 @@ void main() {
     final health = FakeHealth(HealthWriteResult.failed);
     final (p, saves) = await open(health);
     await train(p, saves, [10]);
-    for (var i = 1; i < saves.maxAttempts; i++) {
+    for (var i = 1; i < HealthSaves.maxAttempts; i++) {
       await saves.flush(user);
     }
-    expect(health.writes, hasLength(saves.maxAttempts));
+    expect(health.writes, hasLength(HealthSaves.maxAttempts));
     expect(await HealthSaves.owed(user), isEmpty);
     await saves.flush(user);
-    expect(health.writes, hasLength(saves.maxAttempts));
+    expect(health.writes, hasLength(HealthSaves.maxAttempts));
   });
 }

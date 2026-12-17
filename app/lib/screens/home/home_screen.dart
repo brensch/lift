@@ -739,11 +739,9 @@ class _EmptyState extends StatelessWidget {
 
 // ── Weekly volume ────────────────────────────────────────────────────────────
 
-/// The weekly volume card: one row per muscle carrying three signals on three
-/// channels — weekly volume (bar vs the 10–20 band), freshness (a
-/// countdown chip until the muscle is recovered), and selection (name
-/// color: green = the selected workout hits it and it's ready, amber =
-/// it hits it but the muscle isn't recovered yet; untargeted rows dim).
+/// The weekly volume card: one row per muscle, its weekly volume (the bar
+/// against its target band) and its freshness (the hours until it has
+/// recovered).
 ///
 /// [proportional] draws shares instead (the Manage sheet's lap of the
 /// rotation, which is not a week): each bar against the most-trained muscle's,
@@ -751,10 +749,6 @@ class _EmptyState extends StatelessWidget {
 class VolumeCard extends StatelessWidget {
   final List<MuscleVolume> volume;
   final List<MuscleRecoveryStatus> recovery;
-
-  /// Primary muscles of the selected template; empty = nothing selected
-  /// (no dimming, no colored names). Not drawn when [proportional].
-  final Set<String> highlight;
 
   /// Bars as shares of the largest, not against the weekly target.
   final bool proportional;
@@ -766,7 +760,6 @@ class VolumeCard extends StatelessWidget {
     super.key,
     required this.volume,
     required this.recovery,
-    this.highlight = const {},
     this.proportional = false,
     this.boxed = true,
   });
@@ -799,8 +792,6 @@ class VolumeCard extends StatelessWidget {
                 : _WeekCell(
                     entry: entry,
                     recovery: recoveryByMuscle[entry.key],
-                    targeted: highlight.contains(entry.key),
-                    anySelected: highlight.isNotEmpty,
                   ),
         ],
       ),
@@ -811,15 +802,8 @@ class VolumeCard extends StatelessWidget {
 class _WeekCell extends StatelessWidget {
   final MuscleVolume entry;
   final MuscleRecoveryStatus? recovery;
-  final bool targeted;
-  final bool anySelected;
 
-  const _WeekCell({
-    required this.entry,
-    required this.recovery,
-    required this.targeted,
-    required this.anySelected,
-  });
+  const _WeekCell({required this.entry, required this.recovery});
 
   @override
   Widget build(BuildContext context) {
@@ -839,10 +823,8 @@ class _WeekCell extends StatelessWidget {
         ? t.ready
         : t.outline;
     final recovering = recovery != null && !recovery!.recovered;
-    // The selected workout's muscles are picked out in the primary orange.
-    final nameColor = targeted ? t.primary : cs.onSurface;
 
-    final cell = Column(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // The name, and at the right the hours it is still recovering.
@@ -858,7 +840,7 @@ class _WeekCell extends StatelessWidget {
                 style: TextStyle(
                   fontSize: t.size.small,
                   fontWeight: t.weight.bold,
-                  color: nameColor,
+                  color: cs.onSurface,
                 ),
               ),
             ),
@@ -869,7 +851,7 @@ class _WeekCell extends StatelessWidget {
                   TextStyle(
                     fontSize: t.size.small,
                     fontWeight: t.weight.heavy,
-                    color: targeted ? t.primary : t.muted,
+                    color: t.muted,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
@@ -927,8 +909,6 @@ class _WeekCell extends StatelessWidget {
         ),
       ],
     );
-    // With a workout selected, untargeted muscles step back.
-    return Opacity(opacity: anySelected && !targeted ? 0.45 : 1.0, child: cell);
   }
 }
 

@@ -139,8 +139,8 @@ All but the last row are committed and checked in CI
 
 ## Emulator
 
-`android-sdk-check`, `android-phone-avd-create`, `android-phone-play-avd-create`,
-`android-phone-play-emulator-start`, `android-emulator-start`,
+`android-sdk-check`, `android-phone-avd-create`,
+`android-emulator-start`,
 `android-emulator-stop`, `android-emulator-wait`, `android-emulator-unlock`,
 `android-emulator-reverse`, `android-screenshot`, `android-tap`, `android-text`,
 `android-run-emulator`, `android-agent-start`, `android-agent-stop`. Walkthrough
@@ -163,7 +163,7 @@ uploading to the stores is tag-driven CI — [`releasing.md`](releasing.md).
 
 `run-wear`, `run-wear-logs`, `run-wear-debug`, `build-wear-release`,
 `deploy-wear` (never uninstalls, like `deploy-android`), `android-wear-avd-create`, `android-wear-emulator-start`,
-`android-wear-run-emulator`, `android-wear-pairing-notes`; the Wear rig
+`android-wear-run-emulator`; the Wear rig
 (a phone and a watch emulator with the debug apps talking, heart rate and
 Health Connect checks: `wear-rig-start`, `wear-rig-login`,
 `wear-rig-workout`, `wear-rig-hr`, `wear-rig-health-check` (`KILL=1` for

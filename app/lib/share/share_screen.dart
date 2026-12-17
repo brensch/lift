@@ -16,7 +16,6 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../gen/copy.dart';
-import '../providers/settings_provider.dart';
 import '../services/error_modal_service.dart';
 import '../services/image_saver.dart';
 import '../services/workout_service.dart';
@@ -240,7 +239,6 @@ class _ShareScreenState extends State<ShareScreen> {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final plateColor = context.watch<SettingsProvider>().plateColor;
     // The phone's own inset under the buttons (its gesture bar), read from
     // the window itself so no padding taken off above hides it.
     final bottom = MediaQueryData.fromView(View.of(context)).viewPadding.bottom;
@@ -265,7 +263,7 @@ class _ShareScreenState extends State<ShareScreen> {
                 childAspectRatio: _story.width / _story.height,
               ),
               itemCount: _kinds.length,
-              itemBuilder: (context, i) => _card(t, _kinds[i], plateColor),
+              itemBuilder: (context, i) => _card(t, _kinds[i]),
             ),
           ),
           DecoratedBox(
@@ -328,11 +326,7 @@ class _ShareScreenState extends State<ShareScreen> {
 
   /// One card: its sticker on nothing, picked with a tap, its options
   /// from the button in its corner.
-  Widget _card(
-    ThemeSpec t,
-    StickerKind kind,
-    Color Function(double) plateColor,
-  ) {
+  Widget _card(ThemeSpec t, StickerKind kind) {
     final picked = kind == _picked;
     final style = _style(kind);
     return Semantics(
@@ -368,7 +362,6 @@ class _ShareScreenState extends State<ShareScreen> {
                         kind: kind,
                         workout: _workoutFor(kind),
                         style: style,
-                        plateColor: plateColor,
                       ),
                     ),
                   ),
@@ -442,13 +435,11 @@ class _StoryCard extends StatelessWidget {
   final StickerKind kind;
   final ShareWorkout workout;
   final CardStyle style;
-  final Color Function(double) plateColor;
 
   const _StoryCard({
     required this.kind,
     required this.workout,
     required this.style,
-    required this.plateColor,
   });
 
   @override
@@ -463,7 +454,6 @@ class _StoryCard extends StatelessWidget {
         StickerInk.orange => StickerInk.orange,
         _ => StickerInk.light,
       },
-      plateColor: plateColor,
     );
     final sticker = Sticker(
       kind: kind,
@@ -476,7 +466,6 @@ class _StoryCard extends StatelessWidget {
       warmups: style.warmups,
       align: style.align,
       figures: style.figures,
-      plateColor: plateColor,
     );
     // Along the story's edges: it is the size of the story inside its
     // margin.

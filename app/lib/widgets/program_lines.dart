@@ -1,8 +1,7 @@
 /// The programme pages' parts: tabs under a title for the versions of what
 /// it sets (its usual settings, each phase's, a workout's); a table's
 /// column heads; and each setting, or each thing of the programme, on one
-/// line: what, its value (with where it comes from when it is borrowed),
-/// and in a phase column what the running phase makes it.
+/// line: what, and its value (with where it comes from when it is borrowed).
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -10,9 +9,6 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import 'common/flat.dart';
-
-/// The running phase's column: as wide on every line as in the band.
-const double _phaseColumn = 76;
 
 /// The room at a line's end for its mark or grip.
 const double _end = 28;
@@ -145,22 +141,17 @@ class VersionTabs extends StatelessWidget {
   }
 }
 
-/// A table's heads, over its columns: plain words, no band; the running
-/// phase's in its colour, over the lines' phase column.
+/// A table's heads, over its columns: plain words, no band.
 class ColumnHeads extends StatelessWidget {
   final String label;
   final String value;
   final double labelWidth;
-
-  /// The running phase's name, heading its column; null with none.
-  final String? phase;
 
   const ColumnHeads({
     super.key,
     required this.label,
     required this.value,
     this.labelWidth = 104,
-    this.phase,
   });
 
   @override
@@ -188,17 +179,6 @@ class ColumnHeads extends StatelessWidget {
             child: Text(label, style: style),
           ),
           Expanded(child: Text(value, style: style)),
-          if (phase case final phase?)
-            SizedBox(
-              width: _phaseColumn,
-              child: Text(
-                phase,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.right,
-                style: style.copyWith(color: t.primary),
-              ),
-            ),
           const SizedBox(width: _end),
         ],
       ),
@@ -209,17 +189,14 @@ class ColumnHeads extends StatelessWidget {
 /// One setting, or one thing of the programme, on a line: its [label] in
 /// a column of [labelWidth] (the line's subject when [strongLabel]); its
 /// [value] (grey when [quiet]: borrowed, or nothing of its own), with
-/// [detail] after it, small and grey; with [phaseColumn],
-/// what the running phase makes it ([now], orange) in that column; then
-/// [tags], then [trailing], or a chevron when it opens.
+/// [detail] after it, small and grey; then [tags], then [trailing], or a
+/// chevron when it opens.
 class ProgramLine extends StatelessWidget {
   final String label;
   final String value;
   final String? detail;
   final bool quiet;
   final bool strongLabel;
-  final bool phaseColumn;
-  final String? now;
   final List<Widget> tags;
   final Widget? trailing;
   final VoidCallback? onTap;
@@ -232,8 +209,6 @@ class ProgramLine extends StatelessWidget {
     this.detail,
     this.quiet = false,
     this.strongLabel = false,
-    this.phaseColumn = false,
-    this.now,
     this.tags = const [],
     this.trailing,
     this.onTap,
@@ -289,17 +264,6 @@ class ProgramLine extends StatelessWidget {
               ),
             ),
             ...tags,
-            if (phaseColumn)
-              SizedBox(
-                width: _phaseColumn,
-                child: Text(
-                  now ?? '',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.right,
-                  style: body.copyWith(color: t.primary),
-                ),
-              ),
             SizedBox(
               width: _end,
               child: Align(

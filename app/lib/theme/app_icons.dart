@@ -123,13 +123,6 @@ abstract final class AppIcons {
     fontPackage: _package,
   );
 
-  /// Phosphor `image`.
-  static const image = IconData(
-    0xe2ca,
-    fontFamily: _family,
-    fontPackage: _package,
-  );
-
   /// Phosphor `check`.
   static const check = IconData(
     0xe182,
@@ -315,13 +308,6 @@ abstract final class AppIcons {
   /// Phosphor `list`.
   static const menu = IconData(
     0xe2f0,
-    fontFamily: _family,
-    fontPackage: _package,
-  );
-
-  /// Phosphor `dotsThreeVertical`.
-  static const more = IconData(
-    0xe208,
     fontFamily: _family,
     fontPackage: _package,
   );

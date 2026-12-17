@@ -180,11 +180,10 @@ void main() {
     await tester.pumpAndSettle();
     // Picked, the Other chip goes by its name.
     expect(find.text(copy.home.otherChip), findsNothing);
-    expect(find.byIcon(AppIcons.more), findsNothing);
     await tester.runAsync(
-      () => h.provider.setInRotation(
-        h.provider.templates.firstWhere((t) => t.name == 'Arms'),
-        true,
+      () => h.provider.saveTemplate(
+        h.provider.templates.firstWhere((t) => t.name == 'Arms').deepCopy()
+          ..inRotation = true,
       ),
     );
     await settle(

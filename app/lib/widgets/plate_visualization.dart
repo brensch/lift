@@ -9,17 +9,6 @@ import '../logic/weight_units.dart';
 import '../providers/settings_provider.dart';
 import '../theme/theme_spec.dart';
 
-/// The plates for each side of the bar at [weightLb] (stored pounds), in
-/// loading order: "45 · 10 each side", or that the bar is empty.
-String platesEachSide(double weightLb, WeightUnit unit) {
-  final plates = calcPlatesPerSide(
-    displayWeightFromPounds(weightLb, unit),
-    unit,
-  );
-  if (plates.isEmpty) return copy.workout.emptyBar;
-  return '${_platesCounted(plates).join(' · ')}  ${copy.plates.eachSide}';
-}
-
 /// Each plate size once, heaviest first; one loaded more than once says how
 /// many: "45×2", "35", "5".
 List<String> _platesCounted(List<double> plates) {

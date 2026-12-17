@@ -134,15 +134,6 @@ String planDelta(ExerciseDecision d, WeightUnit unit) {
   }
 }
 
-/// Why the plan is what it is, in words, without the numbers the plan
-/// already shows: "You got every rep last time." With no last time to
-/// compare with (or no cause), [reasonShort].
-String planWhy(ExerciseDecision d, WeightUnit unit) {
-  final r = d.reasons.where(_isVersus).firstOrNull;
-  final why = r == null ? '' : _versusWhy(r);
-  return why.isEmpty ? reasonShort(d, unit) : '$why.';
-}
-
 /// A versus step's cause in words, '' without one.
 String _versusWhy(PlanReason r) {
   final c = copy.plan.versus;
@@ -264,34 +255,4 @@ String reasonShort(ExerciseDecision d, WeightUnit unit) {
   }
   final pick = versus ?? weight;
   return pick == null ? '' : reasonText(pick, unit, bodyweight: bodyweight);
-}
-
-/// A weight change during a workout in words.
-String changeText(WeightChange change, WeightUnit unit) {
-  final c = copy.plan.changes;
-  final template = switch (change.cause) {
-    WeightChangeCause.WEIGHT_CHANGE_CAUSE_USER_ADJUST => c.userAdjust,
-    // A rung too heavy steps the ramp down: the next rung is lighter.
-    WeightChangeCause.WEIGHT_CHANGE_CAUSE_CALIBRATION_STEP
-        when change.after < change.before =>
-      c.calibrationStepDown,
-    WeightChangeCause.WEIGHT_CHANGE_CAUSE_CALIBRATION_STEP => c.calibrationStep,
-    WeightChangeCause.WEIGHT_CHANGE_CAUSE_CALIBRATION_SETTLED =>
-      c.calibrationSettled,
-    WeightChangeCause.WEIGHT_CHANGE_CAUSE_CORRECTION => c.correction,
-    WeightChangeCause.WEIGHT_CHANGE_CAUSE_MISS
-        when change.after > change.before =>
-      c.missBack,
-    WeightChangeCause.WEIGHT_CHANGE_CAUSE_MISS => c.miss,
-    _ => '',
-  };
-  return template
-      .replaceAll(
-        '{before}',
-        formatWeight(change.before, unit, includeUnit: true),
-      )
-      .replaceAll(
-        '{after}',
-        formatWeight(change.after, unit, includeUnit: true),
-      );
 }

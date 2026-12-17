@@ -68,12 +68,6 @@ class PlatformWearableBridgeService implements WearableBridgeService {
   }
 
   @override
-  Future<bool> isWatchAppOpenOnWatch() async {
-    final isOpen = await _methods.invokeMethod<bool>('isWatchAppOpenOnWatch');
-    return isOpen ?? false;
-  }
-
-  @override
   Future<WatchClockSync?> getWatchClockSync() async {
     final result = await _methods.invokeMapMethod<String, dynamic>(
       'getWatchClockSync',

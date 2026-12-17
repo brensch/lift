@@ -146,9 +146,6 @@ class PermissionsService extends ChangeNotifier with WidgetsBindingObserver {
     for (final p in AppPermission.values) p: PermissionState.unknown,
   };
 
-  /// What the phone last said of each permission.
-  Map<AppPermission, PermissionState> get states => Map.unmodifiable(_states);
-
   PermissionState stateOf(AppPermission p) => _states[p]!;
 
   /// The permissions the first-run screen asks for: the rest (Live Updates)

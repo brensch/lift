@@ -73,9 +73,9 @@ class HealthSaves {
 
   /// After this many failed writes a workout is given up on, so a Health
   /// that never takes it isn't asked forever.
-  final int maxAttempts;
+  static const maxAttempts = 10;
 
-  HealthSaves(this._service, {HealthWriter? write, this.maxAttempts = 10})
+  HealthSaves(this._service, {HealthWriter? write})
     : _write = write ?? HealthService.writeCompletedWorkout;
 
   /// The flushes in order: one at a time, so a workout is never written

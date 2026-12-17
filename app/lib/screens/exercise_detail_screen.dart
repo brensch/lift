@@ -126,7 +126,6 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen>
         .map(
           (p) => _Session(
             date: DateTime.fromMillisecondsSinceEpoch(p.dateMs.toInt()),
-            workoutId: p.workoutId,
             topWeight: p.topWeight,
             topReps: p.topReps,
             estimatedMax: p.estimatedMax,
@@ -1099,8 +1098,6 @@ void _fitMax(List<_Session> sessions) {
 class _Session {
   final DateTime date;
 
-  /// The workout it was in, which a tap on its row opens.
-  final String workoutId;
   final double topWeight;
   final int topReps;
   final double estimatedMax;
@@ -1113,7 +1110,6 @@ class _Session {
   final int sets;
   _Session({
     required this.date,
-    required this.workoutId,
     required this.topWeight,
     required this.topReps,
     required this.estimatedMax,

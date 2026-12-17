@@ -1,6 +1,6 @@
 export type DisplayUnit = "lb" | "kg";
 
-export const LB_PER_KG = 2.2046226218;
+const LB_PER_KG = 2.2046226218;
 
 export function lbToDisplay(lb: number, unit: DisplayUnit): number {
   return unit === "kg" ? lb / LB_PER_KG : lb;

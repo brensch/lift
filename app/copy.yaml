@@ -57,7 +57,6 @@ library:
   plan_current: Current
   # The button beside each ready-made plan: makes it the rotation.
   use_plan: Use
-  remove: Remove
   delete: Delete
   # The Manage sheet's delete prompt.
   cancel: Cancel
@@ -71,9 +70,6 @@ rotation:
   # The template editor's switch, and the line under it.
   switch_label: In the rotation
   switch_hint: The suggestion picks from these. Off, it's a saved workout.
-  # Home card menu.
-  add: Move to rotation
-  remove: Move to saved workouts
   # Home, under the suggested workout's name: the (at most two) muscles
   # most behind. {muscles} is "chest 2/10" or "chest 2/10 and back 0/10".
   rested_one: "{muscles} this week, rested"
@@ -567,17 +563,6 @@ plan:
     rushed: "You missed a set you didn't rest for"
     sets: "{sets} sets today, {last} last time"
     time_off: "{days} days off"
-  # Changes to a weight during a workout.
-  changes:
-    user_adjust: "You changed it: {before} → {after}"
-    calibration_step: "Ramp: {before} → {after}"
-    # A ramp set under three reps was too heavy: the next one is lighter.
-    calibration_step_down: "Too heavy: ramp down to {after}"
-    calibration_settled: "Ramp done: {after}"
-    correction: "Fixed a set: {before} → {after}"
-    # A set missed: the program lightens what's left; put back, it isn't.
-    miss: "Lighter after a miss: {after}"
-    miss_back: "Back to {after}"
   # The sheet in the template editor: the user's own numbers for a lift.
   override:
     body: Your weight and reps. I carry on from here.
@@ -590,9 +575,6 @@ plan:
     remove: Let the plan decide
     # On a row with an override.
     custom: yours
-  # The completed workout screen, per lift.
-  summary:
-    planned: "Planned: {plan}"
 
 # One lift in depth: a lift tapped on Progress. Records over the span
 # picked, each with when it happened, and every session by month.
@@ -977,12 +959,6 @@ clock_page:
 
 # The plate sheet: what to load for a weight.
 plates:
-  plates: Plates
-  total: Total
-  # Under Plates when nothing goes on the bar.
-  none: None
-  # In place of the bar for a weight under it.
-  dumbbells: Dumbbells
   # Under Plates: the plates listed are for each side.
   each_side: each side
 
@@ -1329,7 +1305,6 @@ share:
   record_was: (was {was})
   # Over a card whose workout set records.
   wow: Wow!
-  bodyweight: Bodyweight
   # A sticker's colours.
   ink_light: White
   ink_dark: Black
@@ -1390,7 +1365,6 @@ summary:
   load_failed: Failed to load workout summary.
   retry: Retry
   duration: Duration
-  volume: Volume
   # The calories it burned, estimated (Settings → How it works → Calorie
   # maths).
   kcal: "{kcal} kcal"
@@ -1798,8 +1772,6 @@ rules:
   failed: "Couldn't save: {error}"
   problem: "{path}: {message}"
   # The progression page: the lifts in your workouts.
-  lifts_title: Lift settings
-  lifts_heading: Your lifts
   lifts_empty: No lifts in your workouts yet.
   # One lift.
   lift_override: Your own weight
@@ -1881,7 +1853,6 @@ rules:
   none: None
   # Scheme step editor.
   steps_title: Set layout
-  role: Kind of set
   role_working: Working
   role_top: Top set
   role_backoff: Back-off

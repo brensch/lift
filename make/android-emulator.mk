@@ -1,8 +1,8 @@
 # Android SDK checks, AVDs, emulator lifecycle, screenshot/input automation for agents.
 # Split from the top-level Makefile; variables live there.
 
-.PHONY: android-sdk-check android-phone-avd-create android-phone-play-avd-create \
-	android-phone-play-emulator-start android-wear-avd-create android-emulator-start \
+.PHONY: android-sdk-check android-phone-avd-create \
+	android-wear-avd-create android-emulator-start \
 	android-emulator-stop android-emulator-wait android-emulator-unlock android-emulator-reverse \
 	android-screenshot android-tap android-text android-run-emulator android-agent-start \
 	android-agent-stop
@@ -38,24 +38,6 @@ android-phone-avd-create: android-sdk-check
 				--device "$(ANDROID_PHONE_DEVICE)"; \
 		fi; \
 	'
-
-android-phone-play-avd-create: android-sdk-check
-	@bash -ec '\
-		"$(ANDROID_SDKMANAGER)" "platform-tools" "emulator" "platforms;$(ANDROID_PLATFORM)" "$(ANDROID_PHONE_PLAY_IMAGE)"; \
-		if "$(ANDROID_EMULATOR)" -list-avds | grep -qx "$(ANDROID_PHONE_PLAY_AVD)"; then \
-			echo "Play Store phone AVD already exists: $(ANDROID_PHONE_PLAY_AVD)"; \
-		else \
-			printf "no\n" | "$(ANDROID_AVDMANAGER)" create avd --force \
-				--name "$(ANDROID_PHONE_PLAY_AVD)" \
-				--package "$(ANDROID_PHONE_PLAY_IMAGE)" \
-				--device "$(ANDROID_PHONE_DEVICE)"; \
-		fi; \
-	'
-
-android-phone-play-emulator-start:
-	$(MAKE) android-emulator-start \
-		ANDROID_PHONE_AVD="$(ANDROID_PHONE_PLAY_AVD)" \
-		ANDROID_PHONE_IMAGE="$(ANDROID_PHONE_PLAY_IMAGE)"
 
 android-wear-avd-create: android-sdk-check
 	@bash -ec '\
