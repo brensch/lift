@@ -277,6 +277,14 @@ The tools (`mcp/tools.rs`):
 | `edit_workout`, `start_phase`, `discard_workout`, `set_by_hand`, `record_body_weight`, `sort_lift` | What the phone can do: the workout under way (or a finished one's done sets), a phase or deload now, a finished workout thrown away, a lift's next numbers, body weight, an import's lift sorted |
 | `send_feedback` | One line on the tools |
 
+Limits, each answered as a tool error that says how long to wait or what
+fits: 300 calls a person at once, then two a second (`Mcp::calls`); 30
+simulations, then one every 5 s (`Mcp::simulations`); a simulated workout of
+at most 40 lifts, and 1,200 lifts over a run (sixty sessions of twenty).
+Simulations run two at a time, off the async threads. A token that can't be
+looked up is a 503, not the 401 that signs an assistant out, and a grant's
+`last_used_at` is written at most every 5 minutes.
+
 A draft (`simulate_program`, `set_program`) is one source, `draft`,
 `program`, `plan` (merged in as on the phone) or `from_user` (that
 account's current programme through `program::adopt`), with `edits` on top;

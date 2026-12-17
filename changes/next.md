@@ -3,3 +3,6 @@
 - When something goes wrong, the app now says so in plain words instead of showing technical errors.
 - Fixed: in the moment the server was saving a workout, an assistant could be told no workout was under way, and a set your phone sent again just then could be saved twice.
 - Choosing the food your calories are counted in now works before the app has reached the server.
+- After an update to the server, your workouts are saved without waiting for everyone else's accounts to catch up.
+- Fixed: right after an update to the server, a phone could be sent your account with your newest sets missing.
+- Assistants asking for very long simulations are now told what fits, so they can't slow the app down for everyone.

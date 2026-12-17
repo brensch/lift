@@ -2,6 +2,7 @@ use super::*;
 use crate::db::{AccountRow, Approval, Recovery, MAX_STATS_WINDOW_DAYS};
 use futures_util::StreamExt;
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::time::Duration;
 
 // ── Analytics Service ──
 
@@ -9,6 +10,11 @@ const MAX_VIEWS_PER_BATCH: usize = 200;
 const MAX_PAGE_LEN: usize = 96;
 const MAX_SESSION_ID_LEN: usize = 64;
 const MAX_DURATION_MS: i64 = 6 * 3600 * 1000;
+/// The views one person's apps may record: far more than anyone makes (a
+/// phone holds 500 at most until it has a connection), since each is kept.
+/// Past it they are dropped, not refused: the app would send them again.
+static VIEWS: std::sync::LazyLock<crate::rate::Limiter> =
+    std::sync::LazyLock::new(|| crate::rate::Limiter::new(5_000, Duration::from_secs(10)));
 /// Views whose client clock is further off than this are dropped rather than
 /// filed under a day they did not happen on.
 const MAX_CLOCK_SKEW_MS: i64 = 86_400 * 1000;
@@ -209,7 +215,12 @@ impl AnalyticsService for ServerAnalyticsService {
         let req = request.into_inner();
         info!(rpc = "RecordPageViews", %user_id, views = req.views.len(), "request");
 
-        let views = sanitize_views(req.views, now_ms());
+        let mut views = sanitize_views(req.views, now_ms());
+        let allowed = VIEWS.up_to(&user_id, views.len());
+        if allowed < views.len() {
+            tracing::warn!(%user_id, "more page views than anyone makes: dropped");
+            views.truncate(allowed);
+        }
         let accepted = self
             .db
             .record_page_views(&user_id, &platform, &app_version, &views)

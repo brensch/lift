@@ -291,6 +291,12 @@ The ledger (`src/db/ledger/`) keeps the accounts:
   with the events folded on) into SQLite, with the files' index
   (`event_files`, `heart_rate_files`), in one transaction. A file the index
   doesn't name is a write that never committed, set aside at start.
+- **After a release changes the rules**, each account's snapshot is folded
+  again from the files when it is next written or opened. A round of
+  writing folds at most 64 such accounts, four at once, after writing the
+  accounts that need no fold, so a release holds up no one else's acks. The
+  account, its seq and its last id come from one read of the files, so a
+  write meanwhile is in all of them or none.
 - **A rewrite** (a stored shape changed, `core/src/rewrite.rs`) runs once
   at startup, before anything is served, when `ledger_rewrites` names one
   not done (`Ledger::rewrite`): every account's events are read from the

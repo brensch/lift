@@ -16,7 +16,7 @@ use sha2::{Digest, Sha256};
 use sqlx::{Pool, Sqlite};
 
 /// The version [BASELINE] and the steps below bring a database to.
-const LATEST: i64 = 22;
+const LATEST: i64 = 23;
 
 /// The oldest version a step here starts from: 1.x's.
 const OLDEST: i64 = 20;
@@ -58,6 +58,14 @@ pub(super) async fn migrate(pool: &Pool<Sqlite>) -> DbResult<()> {
             .await?;
         tx.commit().await?;
     }
+    if version < 23 {
+        let mut tx = pool.begin().await?;
+        sqlx::raw_sql(V23).execute(&mut *tx).await?;
+        sqlx::query("PRAGMA user_version = 23")
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+    }
     Ok(())
 }
 
@@ -84,6 +92,15 @@ const V22: &str = r#"
 ALTER TABLE passkeys ADD COLUMN undiscoverable INTEGER NOT NULL DEFAULT 0;
 UPDATE passkeys SET undiscoverable = 1
     WHERE json_extract(passkey_json, '$.cred.backup_eligible') = 0;
+"#;
+
+/// What every sign-in, token and registration looks up without reading the
+/// whole table: the lapsed logins and tokens it clears, and whether anyone
+/// connected a client.
+const V23: &str = r#"
+CREATE INDEX logins_expires ON logins(expires_at);
+CREATE INDEX assistant_tokens_expires ON assistant_tokens(expires_at);
+CREATE INDEX assistant_grants_client ON assistant_grants(client_id);
 "#;
 
 /// A new database, at [LATEST].
@@ -123,6 +140,7 @@ CREATE TABLE logins (
     created_at INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX logins_user ON logins(user_id);
+CREATE INDEX logins_expires ON logins(expires_at);
 
 -- Who trained together, in unix ms. A user is in at most one session at a
 -- time: the row with left_at_ms 0. ended_at_ms is when their workout ended
@@ -219,6 +237,7 @@ CREATE TABLE assistant_grants (
     last_used_at INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX assistant_grants_user ON assistant_grants(user_id);
+CREATE INDEX assistant_grants_client ON assistant_grants(client_id);
 CREATE TABLE assistant_tokens (
     token_hash TEXT PRIMARY KEY,
     grant_id TEXT NOT NULL REFERENCES assistant_grants(grant_id) ON DELETE CASCADE,
@@ -228,6 +247,7 @@ CREATE TABLE assistant_tokens (
     used_at INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX assistant_tokens_grant ON assistant_tokens(grant_id);
+CREATE INDEX assistant_tokens_expires ON assistant_tokens(expires_at);
 CREATE TABLE assistant_feedback (
     id INTEGER PRIMARY KEY,
     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -368,11 +388,16 @@ mod tests {
     }
 
     /// The schema at 21 (and 20; 21 only marked a rewrite): the baseline
-    /// without the column 22 adds.
+    /// without the column 22 adds and the indexes 23 does.
     fn v21_schema() -> String {
         let column = "created_ip TEXT,\n    -- 1: made before passkeys were asked to be discoverable, and not\n    -- synced, so a sign-in that names no passkey may never find it (V22).\n    undiscoverable INTEGER NOT NULL DEFAULT 0\n";
         assert!(super::BASELINE.contains(column));
-        super::BASELINE.replace(column, "created_ip TEXT\n")
+        let mut schema = super::BASELINE.replace(column, "created_ip TEXT\n");
+        for index in super::V23.lines().filter(|l| !l.is_empty()) {
+            assert!(schema.contains(index), "{index}");
+            schema = schema.replace(index, "");
+        }
+        schema
     }
 
     async fn version(pool: &sqlx::SqlitePool) -> i64 {
@@ -411,7 +436,41 @@ mod tests {
             .collect();
             out.push((table, columns));
         }
+        let indexes: Vec<String> = sqlx::query_scalar(
+            "SELECT tbl_name || ' ' || name || ' ' || coalesce(sql, '') FROM sqlite_master
+             WHERE type = 'index' ORDER BY name",
+        )
+        .fetch_all(pool)
+        .await
+        .unwrap();
+        out.push(("indexes".to_string(), indexes));
         out
+    }
+
+    /// What a sign-in, a token and a registration run reads no table whole.
+    #[tokio::test]
+    async fn the_clean_ups_on_each_sign_in_use_indexes() {
+        let db = ServerDb::new_in_dir(&temp_dir()).await.unwrap();
+        // The clients, which are what is counted, and the codes (they last
+        // ten minutes), are read whole; the grants never.
+        let evicting: &[&str] = &["SCAN c", "SCAN assistant_codes"];
+        for (query, read_whole) in [
+            ("DELETE FROM logins WHERE expires_at <= 5", &[][..]),
+            ("DELETE FROM assistant_tokens WHERE expires_at <= 5", &[]),
+            (crate::db::EVICT_CLIENTS, evicting),
+        ] {
+            let plan: Vec<(i64, i64, i64, String)> =
+                sqlx::query_as(sqlx::AssertSqlSafe(format!("EXPLAIN QUERY PLAN {query}")))
+                    .fetch_all(&db.read_pool)
+                    .await
+                    .unwrap();
+            for (_, _, _, step) in plan {
+                assert!(
+                    !step.starts_with("SCAN") || read_whole.contains(&step.as_str()),
+                    "{query}: {step}"
+                );
+            }
+        }
     }
 
     #[tokio::test]

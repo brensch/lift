@@ -25,6 +25,14 @@ const REUSE_GRACE: i64 = 2 * 60;
 /// The most clients one registration source can leave lying about: past
 /// this, the oldest never used are dropped.
 pub const MAX_CLIENTS: i64 = 10_000;
+/// Drops the clients nobody connected past the newest so many.
+pub(super) const EVICT_CLIENTS: &str = "DELETE FROM assistant_clients WHERE client_id IN (
+     SELECT client_id FROM assistant_clients c
+     WHERE NOT EXISTS (SELECT 1 FROM assistant_grants g WHERE g.client_id = c.client_id)
+     ORDER BY created_at DESC LIMIT -1 OFFSET ?)";
+/// How far behind a grant's `last_used_at` may be: an assistant's calls
+/// write it at most this often, not each time.
+const USED_WITHIN_SECONDS: i64 = 5 * 60;
 /// The most feedback one person's assistants leave in a day; past this it is
 /// thanked for and dropped.
 pub const MAX_FEEDBACK_PER_DAY: i64 = 20;
@@ -104,15 +112,10 @@ impl ServerDb {
         .await?;
         // Registration is open to anyone: clients nobody ever connected
         // are dropped, oldest first, past the cap.
-        sqlx::query(
-            "DELETE FROM assistant_clients WHERE client_id IN (
-                 SELECT client_id FROM assistant_clients c
-                 WHERE NOT EXISTS (SELECT 1 FROM assistant_grants g WHERE g.client_id = c.client_id)
-                 ORDER BY created_at DESC LIMIT -1 OFFSET ?)",
-        )
-        .bind(MAX_CLIENTS)
-        .execute(&self.write_pool)
-        .await?;
+        sqlx::query(EVICT_CLIENTS)
+            .bind(MAX_CLIENTS)
+            .execute(&self.write_pool)
+            .await?;
         Ok(client)
     }
 
@@ -315,8 +318,8 @@ impl ServerDb {
     /// it is unknown, expired or revoked. Marks the grant used.
     pub async fn assistant_access(&self, access_token: &str) -> DbResult<Option<(String, String)>> {
         let now = now_unix();
-        let row: Option<(String, String, String)> = sqlx::query_as(
-            "SELECT g.grant_id, g.user_id, c.client_name
+        let row: Option<(String, String, String, i64)> = sqlx::query_as(
+            "SELECT g.grant_id, g.user_id, c.client_name, g.last_used_at
              FROM assistant_tokens t
              JOIN assistant_grants g ON g.grant_id = t.grant_id
              JOIN assistant_clients c ON c.client_id = g.client_id
@@ -326,14 +329,16 @@ impl ServerDb {
         .bind(now)
         .fetch_optional(&self.read_pool)
         .await?;
-        let Some((grant_id, user_id, client_name)) = row else {
+        let Some((grant_id, user_id, client_name, last_used_at)) = row else {
             return Ok(None);
         };
-        sqlx::query("UPDATE assistant_grants SET last_used_at = ? WHERE grant_id = ?")
-            .bind(now)
-            .bind(&grant_id)
-            .execute(&self.write_pool)
-            .await?;
+        if now - last_used_at >= USED_WITHIN_SECONDS {
+            sqlx::query("UPDATE assistant_grants SET last_used_at = ? WHERE grant_id = ?")
+                .bind(now)
+                .bind(&grant_id)
+                .execute(&self.write_pool)
+                .await?;
+        }
         Ok(Some((user_id, client_name)))
     }
 

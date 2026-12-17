@@ -52,6 +52,7 @@ use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use futures_util::StreamExt;
 use schlift_core::account::Account;
 use schlift_core::events::{Event, Fact};
 use schlift_core::session::{shared_with_partners, SHOWN_FOR_MS};
@@ -118,6 +119,14 @@ const SNAPSHOT_READERS: usize = 64;
 
 /// Accounts written in one batch at most.
 const ACCOUNTS_PER_BATCH: usize = 5_000;
+
+/// Accounts folded again from the files in one round of writing, after a
+/// release changed the rules: the rest wait for the next round, so the
+/// accounts that need no such fold are acked meanwhile.
+const REFOLDS_A_ROUND: usize = if cfg!(test) { 2 } else { 64 };
+
+/// Accounts folded from the files at once within a write.
+const REFOLDS_AT_ONCE: usize = 4;
 
 /// An account holding more than this is written at the next batch, under
 /// way or not: one account can't fill the server's memory however it
@@ -442,7 +451,7 @@ impl Ledger {
                 if this.stopped.load(Ordering::Relaxed) {
                     return;
                 }
-                if let Err(error) = this.write_due(false).await {
+                if let Err(error) = this.write_due(false, REFOLDS_A_ROUND).await {
                     tracing::error!(%error, "writing accounts; kept for the next try");
                     tokio::time::sleep(Duration::from_millis(500)).await;
                 }
@@ -701,8 +710,9 @@ impl Ledger {
     // ── Writing ──
 
     /// Write the accounts due (with `all`, every account holding events:
-    /// shutdown, and tests), and those the memory valve picks.
-    async fn write_due(&self, all: bool) -> DbResult<()> {
+    /// shutdown, and tests), and those the memory valve picks; of those
+    /// whose snapshot is by other rules, at most `refolds`, after the rest.
+    async fn write_due(&self, all: bool, refolds: usize) -> DbResult<()> {
         let _one_at_a_time = self.writing.lock().await;
         let now = Instant::now();
         let mut picked: Vec<String> = {
@@ -748,7 +758,22 @@ impl Ledger {
         }
         picked.sort();
         picked.dedup();
-        for chunk in picked.chunks(ACCOUNTS_PER_BATCH) {
+        let (mut ours, mut stale) = (Vec::new(), Vec::new());
+        for user in picked {
+            let log = self.user(&user).await?;
+            let by_these_rules = log.lock().await.snapshot_ours;
+            if by_these_rules {
+                ours.push(user);
+            } else {
+                stale.push(user);
+            }
+        }
+        // Those left are still due: the next round has them.
+        stale.truncate(refolds);
+        for chunk in ours
+            .chunks(ACCOUNTS_PER_BATCH)
+            .chain(stale.chunks(ACCOUNTS_PER_BATCH))
+        {
             self.write_batch(chunk).await?;
         }
         Ok(())
@@ -892,23 +917,36 @@ impl Ledger {
         let read = started.elapsed();
         // Each account's base: its stored snapshot (read in `place`), an
         // empty account, or (by other rules) folded again from the files.
-        let mut bases: Vec<Base> = Vec::with_capacity(taken.len());
-        for (user, _, _, head, _) in taken {
-            match saved.get(user) {
+        let mut bases: Vec<Option<Base>> = Vec::with_capacity(taken.len());
+        let mut stale = Vec::new();
+        for (i, (user, _, _, head, _)) in taken.iter().enumerate() {
+            bases.push(match saved.get(user) {
                 Some((_, recent, fold)) if fold == schlift_core::FOLD => {
-                    bases.push(Ok((None, serde_json::from_str(recent).unwrap_or_default())));
+                    Some(Ok((None, serde_json::from_str(recent).unwrap_or_default())))
                 }
                 _ if *head == 0 => {
-                    bases.push(Ok((Some(Account::fold_without_heart_rate([])), Vec::new())))
+                    Some(Ok((Some(Account::fold_without_heart_rate([])), Vec::new())))
                 }
-                _ => bases.push(
-                    self.fold_from_files(user)
-                        .await
-                        .map(|(a, r)| (Some(a), r))
-                        .map_err(|e| format!("folding from the files: {e}")),
-                ),
-            }
+                _ => {
+                    stale.push((i, user.clone()));
+                    None
+                }
+            });
         }
+        let mut refolds = futures_util::stream::iter(stale)
+            .map(|(i, user)| async move { (i, self.fold_from_files(&user).await) })
+            .buffer_unordered(REFOLDS_AT_ONCE);
+        while let Some((i, folded)) = refolds.next().await {
+            bases[i] = Some(
+                folded
+                    .map(|(account, _, recent)| (Some(account), recent))
+                    .map_err(|e| format!("folding from the files: {e}")),
+            );
+        }
+        drop(refolds);
+        let bases = bases
+            .into_iter()
+            .map(|base| base.unwrap_or_else(|| Err("no base".to_string())));
         // Places, rows and new snapshots: folding is the work, spread over
         // the cores.
         let now = now_ms();
@@ -1116,14 +1154,14 @@ impl Ledger {
     /// Write every account holding events now: tests, and the demo seed.
     #[cfg(any(test, feature = "test-auth"))]
     pub async fn flush(&self) -> DbResult<()> {
-        self.write_due(true).await
+        self.write_due(true, usize::MAX).await
     }
 
     /// What a stopping server writes: what is due now (workouts ended,
     /// writes waited on, quiet ones), not workouts under way, which their
     /// phones hold and send again.
     pub async fn shut_down(&self) -> DbResult<()> {
-        self.write_due(false).await
+        self.write_due(false, usize::MAX).await
     }
 
     // ── Reading ──
@@ -1157,24 +1195,27 @@ impl Ledger {
                 }
             }
         }
-        let (account, recent) = self.fold_from_files(user_id).await?;
-        let seq = self.head_in_files(user_id).await?;
-        Ok((account, seq, recent))
+        self.fold_from_files(user_id).await
     }
 
     /// The account folded from every event the files hold (heart rate
-    /// skipped), and its latest ids: after a release changed the rules.
-    async fn fold_from_files(&self, user_id: &str) -> DbResult<(Account, Vec<String>)> {
-        let rows = self.read_user(user_id, 0, false).await?;
+    /// skipped), the seq of the last it read and its latest ids: after a
+    /// release changed the rules. All three are of one read of the files: a
+    /// write meanwhile is in all or none of them.
+    async fn fold_from_files(&self, user_id: &str) -> DbResult<(Account, i64, Vec<String>)> {
+        let rows = self.read_user(user_id, 0, true).await?;
         tokio::task::spawn_blocking(move || -> DbResult<_> {
             let mut account = Account::fold_without_heart_rate([]);
             let mut ids = Vec::with_capacity(rows.len());
             for row in &rows {
-                account.replay(&serde_json::from_str::<Event>(&row.event)?);
+                if !row.heart_rate {
+                    account.replay(&serde_json::from_str::<Event>(&row.event)?);
+                }
                 ids.push(row.id.clone());
             }
+            let seq = rows.last().map_or(0, |r| r.seq);
             let recent = ids.split_off(ids.len().saturating_sub(RECENT_IDS));
-            Ok((account, recent))
+            Ok((account, seq, recent))
         })
         .await?
     }
@@ -1298,23 +1339,21 @@ impl Ledger {
     /// are, unless they are by other rules.
     pub async fn snapshot_now(&self, user_id: &str) -> DbResult<(Vec<u8>, i64, String)> {
         let log = self.user(user_id).await?;
-        let (ours, last_id) = {
-            let log = log.lock().await;
-            (log.snapshot_ours, log.last_id.clone())
-        };
+        let ours = log.lock().await.snapshot_ours;
         if ours {
-            let saved: Option<(i64, Vec<u8>)> = sqlx::query_as(
-                "SELECT seq, state FROM account_snapshots WHERE user_id = ? AND fold = ?",
+            let saved: Option<(i64, Vec<u8>, String)> = sqlx::query_as(
+                "SELECT seq, state, last_id FROM account_snapshots WHERE user_id = ? AND fold = ?",
             )
             .bind(user_id)
             .bind(schlift_core::FOLD)
             .fetch_optional(&self.read_pool)
             .await?;
-            if let Some((seq, state)) = saved {
+            if let Some((seq, state, last_id)) = saved {
                 return Ok((state, seq, last_id));
             }
         }
-        let (account, seq, _) = self.base(user_id, false).await?;
+        let (account, seq, recent) = self.base(user_id, false).await?;
+        let last_id = recent.last().cloned().unwrap_or_default();
         let active = account.active_workout_id.clone();
         let state =
             tokio::task::spawn_blocking(move || schlift_core::snapshot::snapshot(&account, seq))
