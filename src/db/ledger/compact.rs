@@ -13,13 +13,14 @@
 //! transaction (`Leases::replace`). The inputs are deleted once no read
 //! holds them: at once, or when the last lease on them drops. A crash
 //! anywhere leaves either the inputs indexed or the output: a stray
-//! temporary file is removed at start, and a file the index doesn't name
-//! (an output whose merge didn't commit, or inputs whose did) is set aside
-//! (`Ledger::reconcile`). One merge at a time, at low priority.
+//! temporary file is removed at start, and so is a file the index doesn't
+//! name (an output whose merge didn't commit, or inputs whose did), its
+//! events all being in those it does (`Ledger::reconcile`). One merge at a time, at low priority.
 
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BinaryHeap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -122,7 +123,7 @@ fn plan(listing: &[String], now_ms: i64) -> Vec<(PathBuf, Vec<String>)> {
 }
 
 /// The ids of accounts that have been deleted: a merge drops their rows.
-async fn purged(ledger: &Ledger) -> DbResult<HashSet<String>> {
+pub(super) async fn purged(ledger: &Ledger) -> DbResult<HashSet<String>> {
     Ok(
         sqlx::query_scalar::<_, String>("SELECT user_id FROM purged_accounts")
             .fetch_all(&ledger.read_pool)
@@ -130,6 +131,27 @@ async fn purged(ledger: &Ledger) -> DbResult<HashSet<String>> {
             .into_iter()
             .collect(),
     )
+}
+
+/// Of `files`, those the index names, or still to be purged of a deleted
+/// account. One it doesn't (a batch that never committed, or a file left at
+/// start, `Ledger::reconcile`) is never merged.
+async fn named(ledger: &Ledger, kind: Kind, files: &[String]) -> DbResult<Vec<String>> {
+    Ok(sqlx::query_scalar(match kind {
+        Kind::Events => {
+            "SELECT value FROM json_each(?)
+             WHERE EXISTS (SELECT 1 FROM event_files WHERE file = value)
+                OR EXISTS (SELECT 1 FROM purge_files WHERE file = value AND kind = 'events')"
+        }
+        Kind::Beats => {
+            "SELECT value FROM json_each(?)
+             WHERE EXISTS (SELECT 1 FROM heart_rate_files WHERE file = value)
+                OR EXISTS (SELECT 1 FROM purge_files WHERE file = value AND kind = 'beats')"
+        }
+    })
+    .bind(serde_json::to_string(files)?)
+    .fetch_all(&ledger.read_pool)
+    .await?)
 }
 
 /// An output path in the same partition as `file`, stamped to be unique.
@@ -152,6 +174,7 @@ pub async fn compact(ledger: &Ledger, now_ms: i64) -> DbResult<()> {
     // merged already.
     let listing = ledger.leases.list(Kind::Events).await?;
     for (output, inputs) in plan(&listing, now_ms) {
+        let inputs = named(ledger, Kind::Events, &inputs).await?;
         let inputs = ledger.leases.lease_current(Kind::Events, &inputs).await?;
         // Planned as more than one: a merge still only if it is.
         if inputs.files().len() > 1 {
@@ -160,6 +183,7 @@ pub async fn compact(ledger: &Ledger, now_ms: i64) -> DbResult<()> {
     }
     let listing = ledger.leases.list(Kind::Beats).await?;
     for (output, inputs) in plan(&listing, now_ms) {
+        let inputs = named(ledger, Kind::Beats, &inputs).await?;
         let inputs = ledger.leases.lease_current(Kind::Beats, &inputs).await?;
         if inputs.files().len() > 1 {
             merge_beats(ledger, &output, inputs).await?;
@@ -208,7 +232,12 @@ async fn purge(ledger: &Ledger, now_ms: i64) -> DbResult<()> {
     // A deleted account whose files are all scrubbed (whether here or by a
     // normal merge) no longer needs its tombstone: drop it, so purged_accounts
     // holds only accounts with scrubbing still to do and never grows without
-    // bound.
+    // bound. Not while a replaced file waits for its readers, or the index
+    // doesn't name one left at start: those may hold its rows, and only the
+    // tombstone says they aren't to be kept (`Ledger::reconcile`).
+    if ledger.leases.holds_replaced() || ledger.unnamed_left.load(Ordering::Relaxed) {
+        return Ok(());
+    }
     sqlx::query(
         "DELETE FROM purged_accounts WHERE user_id NOT IN
              (SELECT user_id FROM purge_files WHERE kind IN ('events', 'beats'))",
@@ -305,6 +334,7 @@ async fn merge_events(ledger: &Ledger, output: &Path, inputs: Lease) -> DbResult
         return Ok(());
     }
     let dir = ledger.events_dir();
+    let output = &files::unused(&dir, output);
     let purged = purged(ledger).await?;
     let (inputs, counted, written, spans, dropped, deduped) = {
         let (dir, output) = (dir.clone(), output.to_path_buf());
@@ -388,6 +418,7 @@ async fn merge_beats(ledger: &Ledger, output: &Path, inputs: Lease) -> DbResult<
         return Ok(());
     }
     let dir = ledger.beats_dir();
+    let output = &files::unused(&dir, output);
     let purged = purged(ledger).await?;
     let (inputs, written) = {
         let (dir, output) = (dir.clone(), output.to_path_buf());

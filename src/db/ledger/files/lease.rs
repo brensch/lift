@@ -21,9 +21,9 @@
 //!
 //! The lock is held for an index query or a few map updates, never for a
 //! file's read or deletion: a file is deleted on the blocking pool, and
-//! stays retired (unlisted, never leased) until it is gone. After a crash nothing is held: the files replaced but not
-//! yet deleted are named by no index, and are set aside at start
-//! (`Ledger::reconcile`).
+//! stays retired (unlisted, never leased) until it is gone. After a crash
+//! nothing is held: the files replaced but not yet deleted are named by no
+//! index, and are deleted at start (`Ledger::reconcile`).
 
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
@@ -317,6 +317,13 @@ impl Leases {
     pub async fn every(&self, kind: Kind) -> Lease {
         let names = self.list(kind).await.unwrap();
         self.lease_current(kind, &names).await.unwrap()
+    }
+
+    /// Whether a lease still holds a file that was replaced: it is there
+    /// until the lease drops.
+    pub fn holds_replaced(&self) -> bool {
+        let held = lock(&self.held);
+        held.retired.iter().any(|key| held.count.contains_key(key))
     }
 
     /// Files replaced and not yet deleted: held, or being deleted.

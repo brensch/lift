@@ -17,6 +17,7 @@ use uuid::Uuid;
 
 mod compaction;
 mod refold;
+mod unnamed;
 
 fn dir() -> PathBuf {
     std::env::temp_dir().join(format!("lift-ledger-test-{}", Uuid::new_v4()))
@@ -456,11 +457,10 @@ async fn a_workout_started_before_a_restart_is_still_held_until_it_ends() {
     written(&db, events.len() as i64).await;
 }
 
-/// A file no index names (a write that died before it committed, or a
-/// merge's input already merged) is set aside at start and never read: the
-/// events in it are read once, from the file the index names.
+/// A file no index names whose events are all in one it does (a merge's
+/// input already merged) is deleted at start.
 #[tokio::test]
-async fn a_file_no_index_names_is_set_aside_at_start() {
+async fn a_file_whose_events_the_index_names_elsewhere_goes_at_start() {
     let dir = dir();
     let db = open(&dir, holding()).await;
     let mut phone = Phone::new();
@@ -475,7 +475,7 @@ async fn a_file_no_index_names_is_set_aside_at_start() {
     std::fs::write(events_dir.join("half.parquet.tmp"), b"half").unwrap();
     let db = open(&dir, holding()).await;
     assert_eq!(files::list(&events_dir).unwrap(), written_files);
-    assert!(events_dir.join(files::ORPHANED).join(&copy).exists());
+    assert!(!events_dir.join(&copy).exists());
     assert!(!events_dir.join("half.parquet.tmp").exists());
     assert_eq!(
         db.events_after("u", 0, i64::MAX).await.unwrap().len(),

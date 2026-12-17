@@ -89,7 +89,12 @@ impl Ledger {
     /// The account's events in the files after `after`, in order; heart
     /// rate only with `heart_rate`. Only a refold after a rule change, the
     /// old apps' catch-up, and tests read these.
-    async fn read_user(&self, user_id: &str, after: i64, heart_rate: bool) -> DbResult<Vec<Row>> {
+    pub(super) async fn read_user(
+        &self,
+        user_id: &str,
+        after: i64,
+        heart_rate: bool,
+    ) -> DbResult<Vec<Row>> {
         let query = sqlx::query_scalar(
             "SELECT file FROM event_files WHERE user_id = ? AND max_seq > ? ORDER BY min_seq",
         )

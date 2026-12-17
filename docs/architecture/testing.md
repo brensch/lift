@@ -225,8 +225,12 @@ confirm it trips.
   export opens as the same account.
 - `src/db/ledger/tests/refold.rs` — among the ledger's, the 1.0 rewrite: the
   files' events, stored before it, are written again in ms, numbered from
-  1, with a snapshot by these rules; the old files are set aside, and it
-  runs once.
+  1, with a snapshot by these rules; the old files are deleted, and it runs
+  once.
+- `src/db/ledger/tests/unnamed.rs` — a file the index doesn't name goes at
+  start only once its events are in those it does: one from a write that
+  never committed, or beside a database older than it, stays, unread, and
+  nothing merges it or writes over it.
 
 ## Dart tests — against the real core
 

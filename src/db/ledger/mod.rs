@@ -168,6 +168,9 @@ pub struct Ledger {
     /// One write at a time: each assigns places from the heads the last left.
     writing: tokio::sync::Mutex<()>,
     files_written: AtomicU64,
+    /// Files the index doesn't name were left at start (`reconcile`): they
+    /// may hold a deleted account's events, so who was deleted is kept.
+    unnamed_left: std::sync::atomic::AtomicBool,
     /// Set in tests to stand for a process that died: nothing more writes.
     stopped: std::sync::atomic::AtomicBool,
 }
@@ -267,6 +270,7 @@ impl Ledger {
             wake: Arc::new(Notify::new()),
             writing: tokio::sync::Mutex::new(()),
             files_written: AtomicU64::new(0),
+            unnamed_left: Default::default(),
             stopped: Default::default(),
         });
         ledger.rewrite().await?;

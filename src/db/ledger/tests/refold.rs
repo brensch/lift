@@ -181,7 +181,7 @@ const PROGRAM_BEFORE_2_0: &str =
 /// The move to 2.0: the files' events, as stored before it (a program of
 /// classes, decisions naming their rule), are written again in 2.0's
 /// shapes, in their places, with a snapshot by these rules; the old files
-/// are set aside, and it runs once.
+/// are deleted, and it runs once.
 #[tokio::test]
 async fn events_move_to_2_0_once() {
     let dir = dir();
@@ -293,10 +293,7 @@ async fn events_move_to_2_0_once() {
         .unwrap();
     assert!(done > 0);
     let events_dir = dir.join("events");
-    assert!(
-        events_dir.join(files::ORPHANED).join(old).exists(),
-        "the old file is set aside"
-    );
+    assert!(!events_dir.join(old).exists(), "the old file is deleted");
     let written = files::list(&events_dir).unwrap();
     drop(db);
 

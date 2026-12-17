@@ -363,10 +363,10 @@ fn ids_of(events: &[Event]) -> Vec<String> {
 }
 
 /// The server dies while a read holds files compaction replaced: nothing
-/// deleted them, and the index doesn't name them, so at start they are set
-/// aside and each event is read once, from the merged file.
+/// deleted them, and the index doesn't name them, so at start they are
+/// deleted and each event is read once, from the merged file.
 #[tokio::test]
-async fn files_replaced_but_held_at_a_crash_are_set_aside_at_start() {
+async fn files_replaced_but_held_at_a_crash_are_deleted_at_start() {
     let dir = dir();
     let db = open(&dir, holding()).await;
     let mut phone = Phone::new();
@@ -398,7 +398,7 @@ async fn files_replaced_but_held_at_a_crash_are_set_aside_at_start() {
     let db = open(&dir, holding()).await;
     let events_dir = dir.join("events");
     for file in &before {
-        assert!(events_dir.join(files::ORPHANED).join(file).exists());
+        assert!(!events_dir.join(file).exists());
     }
     let listed = files::list(&events_dir).unwrap();
     assert_eq!(listed.len(), 1, "{listed:?}");

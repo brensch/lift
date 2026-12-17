@@ -349,8 +349,9 @@ impl Ledger {
         let beats = files::latest_beats(beats);
         let n = self.files_written.fetch_add(1, Ordering::Relaxed) % 1_000_000;
         let part = files::partition(now);
-        let events_file = part.join(format!("b-{now:013}-{n:06}.parquet"));
-        let beats_file = part.join(format!("b-{now:013}-{n:06}.parquet"));
+        let batch = part.join(format!("b-{now:013}-{n:06}.parquet"));
+        let events_file = files::unused(&self.events_dir(), &batch);
+        let beats_file = files::unused(&self.beats_dir(), &batch);
         let spans = files::spans(&rows);
         {
             let (events_path, beats_path) = (
@@ -487,7 +488,7 @@ impl Ledger {
 
 /// The heart rate an event brings, as the heart-rate files hold it: a
 /// workout's readings once it has ended, or imported workouts' own.
-fn beats_of(user_id: &str, event: &Event) -> Vec<Beats> {
+pub(super) fn beats_of(user_id: &str, event: &Event) -> Vec<Beats> {
     let beats = |workout_id: &str, samples: &[schlift_core::pb::WorkoutHeartRatePoint]| Beats {
         user_id: user_id.to_string(),
         workout_id: workout_id.to_string(),
