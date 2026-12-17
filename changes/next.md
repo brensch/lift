@@ -1,0 +1,2 @@
+- Signing in no longer tells you to delete your passkeys when it times out.
+- The first tip in the walkthrough no longer ends with the word "Placeholder".

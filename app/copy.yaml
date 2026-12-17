@@ -19,7 +19,7 @@ tutorial:
   steps:
     - target: home_volume
       title: I'll tell you when to train.
-      body: Your next workout and when it's due, by how your programme rests you. I'll ping you then too. Placeholder.
+      body: Your next workout and when it's due, by how your programme rests you. I'll ping you then too.
     - target: home_templates
       title: Pick your workout
       body: The star is today's suggestion from your programme. You can ignore that though and just do butt again if you want.
@@ -138,6 +138,8 @@ login:
   create_account: Create account
   sign_in_blurb: Use a passkey on your device to sign in securely.
   sign_in: Sign in
+  # The phone never answered the sign-in prompt.
+  timed_out: Sign in timed out. Be quicker, most likely something is cooked and you may have to use 'Lost your passkey'
   # Placeholder copy. Opens an exported account file with no server needed.
   # Debug builds only.
   dev_login_heading: Dev name login
