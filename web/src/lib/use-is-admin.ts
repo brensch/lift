@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { adminClient, authHeaders } from "@/lib/grpc";
 import { useAuth } from "@/lib/use-auth";
 
 /**
@@ -13,8 +12,12 @@ export function useIsAdmin(): boolean {
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
-    adminClient
-      .getAdminStatus({}, authHeaders(user.sessionToken))
+    // Fetched only for someone signed in: the API client is most of the
+    // site's code, and a visitor to the landing page never calls it.
+    import("@/lib/grpc")
+      .then(({ adminClient, authHeaders }) =>
+        adminClient.getAdminStatus({}, authHeaders(user.sessionToken)),
+      )
       .then((res) => {
         if (!cancelled && res.isAdmin) setAdminToken(user.sessionToken);
       })

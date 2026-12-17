@@ -2,18 +2,21 @@
 // site can never drift from the store listing. Nothing is parsed out of
 // prose: the YAML holds typed pieces and this passes them through.
 //   store/listing.yaml           -> src/generated/content.json
-//   changes/<version>.md         -> content.json (changelog)
-//   store/screenshots/raw/*.png  -> public/generated/screens/
-//   store/screenshots/features/  -> public/generated/features/ (the "Much
-//                                   more" slide's pictures, one a feature)
-//   store/art/status_android.svg -> public/generated/status-android.svg
-//                                   (over the screenshots' status bar band)
+//   changes/<version>.md         -> src/generated/latest.json (the newest
+//                                   release, for the home page) and
+//                                   changelog.json (all, for /changes)
+//   store/screenshots/raw/*.png  -> src/generated/pictures/, as the small
+//   store/screenshots/features/     WebP copies in src/assets/pictures
+//   public/dashboard-preview.png    (scripts/web_assets.py)
+//   store/art/status_android.svg -> src/generated/pictures/ (over the
+//                                   screenshots' status bar band)
 //   marketing/schlift-square-512 -> public/generated/icon-512.png (apple-touch-icon)
 //   marketing/feature_graphic    -> public/generated/og.png
 // Runs before `vite dev` and `vite build` (see package.json). Generated
 // paths are gitignored.
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync } from "node:fs";
-import { resolve, dirname } from "node:path";
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync, rmSync } from "node:fs";
+import { basename, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 
@@ -59,6 +62,35 @@ const changelog = readdirSync(changesDir)
 
 const shots = (listing.screenshots ?? []).filter((s) => s.file);
 
+const gen = resolve(web, "public/generated");
+mkdirSync(gen, { recursive: true });
+// Pictures are imported from here (src/components/picture.tsx), so each is
+// served under a name with its hash in it and can be cached for good.
+const pictures = resolve(web, "src/generated/pictures");
+rmSync(pictures, { recursive: true, force: true });
+mkdirSync(pictures, { recursive: true });
+const small = resolve(web, "src/assets/pictures");
+const made = JSON.parse(readFileSync(resolve(small, "pictures.json"), "utf8"));
+
+/** A picture by its path in the repo: its size, and the files to serve it
+ *  from. Its small copies if they were made from it as it is now, else the
+ *  picture itself, big but never out of date. */
+function picture(path) {
+  const bytes = readFileSync(resolve(repo, path));
+  // A PNG's width and height, at their fixed place in its first chunk.
+  const [width, height] = [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
+  const copies = made[path];
+  if (copies?.sha256 === createHash("sha256").update(bytes).digest("hex")) {
+    for (const { file } of copies.files) {
+      copyFileSync(resolve(small, file), resolve(pictures, file));
+    }
+    return { width, height, files: copies.files };
+  }
+  console.warn(`${path} has no small copies of it as it is now: run \`make web-assets\``);
+  copyFileSync(resolve(repo, path), resolve(pictures, basename(path)));
+  return { width, height, files: [{ file: basename(path), width }] };
+}
+
 const content = {
   name: listing.name,
   tagline: listing.tagline,
@@ -80,7 +112,7 @@ const content = {
     items: features.map((i) => ({
       label: String(i.label),
       text: String(i.text),
-      src: `/generated/features/${featureSlug(String(i.label))}.png`,
+      picture: picture(`store/screenshots/features/${featureSlug(String(i.label))}.png`),
     })),
     more: (listing.other_features?.more ?? []).map(String),
   },
@@ -98,32 +130,26 @@ const content = {
   // The store's slides that are a capture; the drawn ones (words, a chat, a
   // grid of features) are only for the stores.
   screenshots: shots.map((s) => ({
-    src: `/generated/screens/${s.file}`,
+    picture: picture(`store/screenshots/raw/${s.file}`),
     // A watch slide's Apple Watch capture, which the site shows under it.
-    appleSrc: s.apple_file ? `/generated/screens/${s.apple_file}` : "",
+    applePicture: s.apple_file ? picture(`store/screenshots/raw/${s.apple_file}`) : null,
     title: s.site_title ?? s.title,
     subtitle: s.subtitle ?? "",
     device: s.device ?? "phone",
   })),
-  changelog,
+  dashboard: picture("web/public/dashboard-preview.png"),
 };
 
-mkdirSync(resolve(web, "src/generated"), { recursive: true });
-writeFileSync(resolve(web, "src/generated/content.json"), JSON.stringify(content, null, 2) + "\n");
+const write = (file, value) =>
+  writeFileSync(resolve(web, "src/generated", file), JSON.stringify(value, null, 2) + "\n");
+write("content.json", content);
+write("latest.json", changelog[0] ?? null);
+write("changelog.json", changelog);
 
-const gen = resolve(web, "public/generated");
-mkdirSync(resolve(gen, "screens"), { recursive: true });
-for (const s of shots) {
-  for (const file of [s.file, s.apple_file].filter(Boolean)) {
-    copyFileSync(resolve(repo, "store/screenshots/raw", file), resolve(gen, "screens", file));
-  }
-}
-copyFileSync(resolve(repo, "store/art/status_android.svg"), resolve(gen, "status-android.svg"));
-mkdirSync(resolve(gen, "features"), { recursive: true });
-for (const f of features) {
-  const file = `${featureSlug(String(f.label))}.png`;
-  copyFileSync(resolve(repo, "store/screenshots/features", file), resolve(gen, "features", file));
-}
+copyFileSync(
+  resolve(repo, "store/art/status_android.svg"),
+  resolve(pictures, "status_android.svg"),
+);
 copyFileSync(resolve(repo, "marketing/schlift-square-512.png"), resolve(gen, "icon-512.png"));
 
 // Tab favicon: the app icon (scripts/render_brand.py), same geometry on its

@@ -8,5 +8,10 @@ link to.
 copies the store listing, the template library, the latest release notes and
 the screenshots out of the repo, so the site says what the store says.
 
+The landing page is what a visitor downloads; every other page, and the API
+client, is fetched when it is opened (`src/App.tsx`). Its pictures and fonts
+are small copies in `src/assets/`, made by `make web-assets` and committed.
+The build also writes a `.br` and a `.gz` beside each text file, for Caddy.
+
 See [`docs/makefile.md`](../docs/makefile.md) for running it against a local
 backend and [`docs/linting.md`](../docs/linting.md) for its checks.

@@ -5,8 +5,10 @@ import { ArrowRight, ChevronDown } from "lucide-react";
 import { useReveal } from "@/lib/useReveal";
 import { formatReleaseDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { CONTENT, site } from "@/content";
+import { CONTENT, LATEST, site } from "@/content";
 import { BotChat } from "@/components/bot-chat";
+import { Picture } from "@/components/picture";
+import { STATUS_BAR } from "@/lib/pictures";
 import { ScrollStrip } from "@/components/scroll-strip";
 
 // The page has no copy of its own: every string is store/listing.yaml (see
@@ -34,6 +36,7 @@ const isIOS =
 const isAndroid = /Android/i.test(ua);
 
 // Show the user's store if we can tell what they're on; otherwise show both.
+const onPhone = isIOS || isAndroid;
 const stores = isIOS ? [APP_STORE] : isAndroid ? [PLAY_STORE] : [APP_STORE, PLAY_STORE];
 
 function Reveal({
@@ -67,7 +70,10 @@ function StoreButtons({ size = "lg" }: { size?: "lg" | "default" }) {
         <a
           key={store.url}
           href={store.url}
-          target="_blank"
+          // On a phone the link hands over to the store's app. Not in a new
+          // tab there: the browsers inside Instagram, TikTok and Facebook have
+          // no tabs, and some do nothing when asked for one.
+          target={onPhone ? undefined : "_blank"}
           rel="noopener noreferrer"
           className="no-underline"
         >
@@ -89,10 +95,9 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
 }
 
 export function HomePage() {
-  const { testimonials, otherFeatures, screenshots, changelog, botDemo } = CONTENT;
+  const { testimonials, otherFeatures, screenshots, botDemo } = CONTENT;
   // The store description's opening, whole: the about section says it.
   const about = CONTENT.about;
-  const latest = changelog[0];
 
   return (
     <div className="flex flex-col overflow-hidden">
@@ -164,7 +169,7 @@ export function HomePage() {
             >
               {screenshots.map((s) => (
                 <figure
-                  key={s.src}
+                  key={s.title}
                   className="snap-start shrink-0 w-[260px] sm:w-[300px] m-0 flex flex-col"
                 >
                   {/* Room for a title on two lines and a subtitle under it, the
@@ -186,19 +191,19 @@ export function HomePage() {
                     <div className="flex-1 flex flex-col items-center justify-center gap-6">
                       {/* Each in a case as thick as the phones' frames. */}
                       <div className="w-[76%] rounded-full border border-border bg-surface p-2.5 shadow-[0_24px_64px_rgba(17,17,17,0.18)]">
-                        <img
-                          src={s.src}
+                        <Picture
+                          picture={s.picture}
+                          sizes="(min-width: 640px) 206px, 176px"
                           alt={`${s.title}: Wear OS`}
-                          loading="lazy"
                           className="block w-full h-auto rounded-full"
                         />
                       </div>
-                      {s.appleSrc && (
+                      {s.applePicture && (
                         <div className="w-[66%] rounded-[2.6rem] border border-border bg-surface p-2.5 shadow-[0_24px_64px_rgba(17,17,17,0.18)]">
-                          <img
-                            src={s.appleSrc}
+                          <Picture
+                            picture={s.applePicture}
+                            sizes="(min-width: 640px) 176px, 150px"
                             alt={`${s.title}: Apple Watch`}
-                            loading="lazy"
                             className="block w-full h-auto rounded-[2rem]"
                           />
                         </div>
@@ -210,14 +215,14 @@ export function HomePage() {
                           38 of its 1080 wide cut off (as the slides do), and the
                           Android one the Play slides have drawn over the rest. */}
                       <div className="relative overflow-hidden rounded-[1.6rem]">
-                        <img
-                          src={s.src}
+                        <Picture
+                          picture={s.picture}
+                          sizes="(min-width: 640px) 282px, 242px"
                           alt={s.title}
-                          loading="lazy"
                           className="block w-full h-auto mt-[-3.5185%]"
                         />
                         <img
-                          src="/generated/status-android.svg"
+                          src={STATUS_BAR}
                           alt=""
                           className="absolute inset-x-0 top-0 block w-full h-auto"
                         />
@@ -332,10 +337,10 @@ export function HomePage() {
                     delay={(i % 4) * 80}
                     className="h-full flex flex-col border border-border rounded-2xl bg-surface overflow-hidden"
                   >
-                    <img
-                      src={item.src}
+                    <Picture
+                      picture={item.picture}
+                      sizes="(min-width: 1024px) 230px, (min-width: 640px) 50vw, 100vw"
                       alt=""
-                      loading="lazy"
                       className="block w-full aspect-[960/760] object-contain border-b border-border"
                     />
                     <div className="p-5">
@@ -404,12 +409,10 @@ export function HomePage() {
                   schlift.com/dashboard
                 </span>
               </div>
-              <img
-                src="/dashboard-preview.png"
+              <Picture
+                picture={CONTENT.dashboard}
+                sizes="(min-width: 768px) 488px, 100vw"
                 alt=""
-                width={1920}
-                height={1290}
-                loading="lazy"
                 className="block w-full h-auto"
               />
             </Link>
@@ -418,19 +421,19 @@ export function HomePage() {
       </section>
 
       {/* What's new — the latest release, from the change log */}
-      {latest && (
+      {LATEST && (
         <section className="border-t border-border/50 bg-surface/30 py-20 px-5">
           <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-5 gap-10">
             <Reveal className="md:col-span-2">
               <Eyebrow>{site("whats_new_heading")}</Eyebrow>
               <h2 className="font-display text-3xl font-bold tracking-tight m-0">
-                {latest.version}
+                {LATEST.version}
               </h2>
-              <p className="mt-2 text-sm text-muted">{formatReleaseDate(latest.date)}</p>
+              <p className="mt-2 text-sm text-muted">{formatReleaseDate(LATEST.date)}</p>
             </Reveal>
             <Reveal delay={100} className="md:col-span-3">
               <ul className="list-none p-0 m-0 space-y-3">
-                {latest.changes.slice(0, WHATS_NEW_SHOWN).map((line, i) => (
+                {LATEST.changes.slice(0, WHATS_NEW_SHOWN).map((line, i) => (
                   <li key={i} className="text-muted leading-relaxed">
                     {line}
                   </li>

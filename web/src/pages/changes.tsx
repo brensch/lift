@@ -1,5 +1,6 @@
 import { WobblyText } from "@/components/wobbly-text";
-import { CONTENT, site } from "@/content";
+import { site, type Release } from "@/content";
+import changelog from "@/generated/changelog.json";
 import { formatReleaseDate } from "@/lib/format";
 
 /**
@@ -15,7 +16,7 @@ export function ChangesPage() {
       <p className="mt-2 text-muted">{site("changes_text")}</p>
 
       <ol className="list-none p-0 mt-10 mb-0 border-b border-border">
-        {CONTENT.changelog.map((release) => (
+        {(changelog as Release[]).map((release) => (
           <li
             key={release.version}
             id={`v${release.version}`}
