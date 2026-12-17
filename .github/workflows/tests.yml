@@ -612,7 +612,7 @@ jobs:
   ios:
     needs: changes
     if: needs.changes.outputs.ios == 'true'
-    uses: ./.github/workflows/ios-debug-compile.yml
+    uses: $/.github/workflows/ios-debug-compile.yml
 
   # The one check `main` requires (a job that had nothing to do is skipped).
   all:
