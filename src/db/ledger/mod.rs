@@ -1304,13 +1304,17 @@ impl Ledger {
         ids: &[String],
         any: bool,
     ) -> DbResult<Vec<String>> {
-        let written = self
+        let mut written = self
             .written(
                 user_id,
                 &ids.iter().map(String::as_str).collect::<Vec<_>>(),
                 any,
             )
             .await?;
+        let log = self.user(user_id).await?;
+        let log = log.lock().await;
+        written.extend(ids.iter().filter(|id| log.lately.contains(*id)).cloned());
+        drop(log);
         Ok(ids
             .iter()
             .filter(|id| written.contains(*id))
@@ -1337,23 +1341,23 @@ impl Ledger {
         if !any || ids.iter().all(|id| written.contains(*id)) {
             return Ok(written);
         }
-        // The place of the oldest id kept: those before it are in files.
-        let kept_from: i64 = sqlx::query_scalar(
-            "SELECT seq - json_array_length(recent_ids) FROM account_snapshots WHERE user_id = ?",
+        // The latest ids are all of them only when there are as many as
+        // events. Otherwise every file is read, not just those before the
+        // ids kept: a snapshot folded again by an earlier server kept none
+        // of heart rate, so its latest ids may have gaps.
+        let all_kept: Option<bool> = sqlx::query_scalar(
+            "SELECT json_array_length(recent_ids) >= seq FROM account_snapshots WHERE user_id = ?",
         )
         .bind(user_id)
         .fetch_optional(&self.read_pool)
-        .await?
-        .unwrap_or(i64::MAX);
-        if kept_from <= 0 {
+        .await?;
+        if all_kept.unwrap_or(false) {
             return Ok(written);
         }
-        let query = sqlx::query_scalar(
-            "SELECT file FROM event_files WHERE user_id = ? AND min_seq <= ? ORDER BY min_seq",
-        )
-        .bind(user_id)
-        .bind(kept_from)
-        .fetch_all(&self.read_pool);
+        let query =
+            sqlx::query_scalar("SELECT file FROM event_files WHERE user_id = ? ORDER BY min_seq")
+                .bind(user_id)
+                .fetch_all(&self.read_pool);
         let (lease, _) = self
             .leases
             .lease(Kind::Events, async { Ok(query.await?) }, Clone::clone)

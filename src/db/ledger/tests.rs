@@ -508,6 +508,45 @@ async fn accounts_to_fold_again_do_not_hold_up_the_rest() {
     pool.close().await;
 }
 
+/// A snapshot folded again by an earlier server kept no heart-rate ids, so its
+/// latest ids have gaps: a check of everything the account holds doesn't
+/// take them for an unbroken run.
+#[tokio::test]
+async fn every_id_is_found_though_the_latest_kept_have_gaps() {
+    let dir = dir();
+    let db = open(&dir, holding()).await;
+    let mut phone = Phone::new();
+    let mut ids = Vec::new();
+    let mut beats = Vec::new();
+    for n in 0..12 {
+        let events = phone.workout(1_000_000 + n * 3_600_000, 2, true);
+        for event in &events {
+            ids.push(event.id.clone());
+            if matches!(event.fact, schlift_core::events::Fact::HeartRateRecorded(_)) {
+                beats.push(event.id.clone());
+            }
+        }
+        db.buffer_events("u", events, false).await.unwrap();
+        db.flush().await.unwrap();
+    }
+    assert_eq!(beats.len(), 12);
+    let pool = sqlx::SqlitePool::connect(&format!("sqlite://{}/server.sqlite", dir.display()))
+        .await
+        .unwrap();
+    sqlx::query(
+        "UPDATE account_snapshots SET recent_ids =
+         (SELECT json_group_array(value) FROM json_each(recent_ids)
+          WHERE value NOT IN (SELECT value FROM json_each(?)))",
+    )
+    .bind(serde_json::to_string(&beats).unwrap())
+    .execute(&pool)
+    .await
+    .unwrap();
+    pool.close().await;
+    db.ledger.forget("u");
+    assert_eq!(db.written_among("u", &ids, true).await.unwrap(), ids);
+}
+
 #[tokio::test]
 async fn a_refold_on_open_saves_the_snapshot_under_the_new_fold() {
     // A fold change (any deploy bumps schlift_core::FOLD) leaves every snapshot
