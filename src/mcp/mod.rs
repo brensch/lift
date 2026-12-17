@@ -72,12 +72,6 @@ pub struct Mcp {
     pub cimd: std::sync::Arc<cimd::Cimd>,
     /// The live streams open (`live.rs`).
     pub live: std::sync::Arc<live::Streams>,
-    /// Whether a write for someone else is recorded as a change waiting
-    /// for them (`ChangeProposed`): env `CHANGE_PROPOSALS`, off by default,
-    /// turned on once the app release that answers changes is required.
-    /// Off, a programme change for someone else is sent as a suggestion
-    /// (`ProgramSuggested`) and every other write for them is refused.
-    pub change_proposals: bool,
 }
 
 /// Registrations from one address: a few at once, then one a minute.
@@ -121,10 +115,6 @@ impl Mcp {
             drafts: Default::default(),
             cimd: std::sync::Arc::new(cimd::Cimd::https()),
             live: Default::default(),
-            change_proposals: matches!(
-                std::env::var("CHANGE_PROPOSALS").as_deref(),
-                Ok("1" | "true" | "on" | "yes")
-            ),
         }
     }
 

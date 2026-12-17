@@ -139,15 +139,6 @@ pub fn retired(name: &str) -> Option<&'static str> {
     })
 }
 
-/// Refused while the server doesn't write changes yet (`CHANGE_PROPOSALS`
-/// off): only a programme change can wait for someone, as a suggestion.
-pub fn not_yet(user: &User) -> Failure {
-    Failure::Tool(format!(
-        "{} needs the app update first: for now only a change to their programme, as edits to their current one, can be sent to them (set_program with user and edits)",
-        user.name
-    ))
-}
-
 /// Before anything is sent from `caller` to `user`: within how often one
 /// person may send another ([`Mcp::proposals`]), then `user`'s lock
 /// ([`ServerDb::lock_owner`]), held by the guard until what is sent is

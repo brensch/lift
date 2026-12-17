@@ -49,11 +49,8 @@ const MAX_IMPORTED_HEART_RATE_SAMPLES: usize = 2_000_000;
 /// Refuse a push larger than any phone makes, or holding an event that
 /// would not read back once stored (a number past f32's range reads as
 /// infinity, which is stored as `null`): every later read of the account,
-/// and each partner's stream, would fail on it. Likewise a food picked
-/// (`FoodUnitConfig`) while `food_units` is off: an app from before it
-/// can't read the event, and stops syncing there. The app records none
-/// while the server says it may not (`GetUser`).
-fn check_push(events: &[Event], food_units: bool) -> ServerResult<()> {
+/// and each partner's stream, would fail on it.
+fn check_push(events: &[Event]) -> ServerResult<()> {
     let too_big = |what: &str, limit: usize| -> ServerResult<()> {
         Err(Status::invalid_argument(format!("push too large: more than {limit} {what}")).into())
     };
@@ -92,19 +89,6 @@ fn check_push(events: &[Event], food_units: bool) -> ServerResult<()> {
                     MAX_HEART_RATE_SAMPLES_PER_EVENT,
                 );
             }
-            Fact::SettingUpdated(updated)
-                if !food_units
-                    && matches!(
-                        updated.setting.setting,
-                        Some(schlift_core::pb::user_setting::Setting::FoodUnit(_))
-                    ) =>
-            {
-                return Err(Status::invalid_argument(format!(
-                    "event {} picks a food, which this server doesn't take yet",
-                    event.id
-                ))
-                .into());
-            }
             Fact::HistoryImported(import) => {
                 if import.workouts.len() > MAX_IMPORTED_WORKOUTS {
                     return too_big("imported workouts", MAX_IMPORTED_WORKOUTS);
@@ -126,17 +110,11 @@ fn check_push(events: &[Event], food_units: bool) -> ServerResult<()> {
 #[derive(Clone)]
 pub struct ServerSyncService {
     pub db: ServerDb,
-    /// Whether a pushed food pick is taken (`ServerUserService::food_units`,
-    /// env `FOOD_UNITS`).
-    pub food_units: bool,
 }
 
 impl ServerSyncService {
     pub fn new(db: ServerDb) -> Self {
-        Self {
-            db,
-            food_units: env_switch("FOOD_UNITS"),
-        }
+        Self { db }
     }
 }
 
@@ -165,11 +143,9 @@ impl SyncService for ServerSyncService {
         // and a response is 176 bytes; a million idle streams hold the slots.
         let (tx, rx) = mpsc::channel::<Box<SyncResult>>(16);
         let db = self.db.clone();
-        let food_units = self.food_units;
         tokio::spawn(async move {
             let mut stream = Stream {
                 db,
-                food_units,
                 user_id,
                 token,
                 tx,
@@ -214,8 +190,6 @@ impl futures_util::Stream for Unboxed {
 
 struct Stream {
     db: ServerDb,
-    /// Whether a pushed food pick is taken (`check_push`).
-    food_units: bool,
     user_id: String,
     /// The session the stream was opened with: signing out, expiry or
     /// deleting the account ends it, and the stream with it: checked as
@@ -513,7 +487,7 @@ impl Stream {
         match up.kind {
             Some(sync_request::Kind::Events(packed)) => {
                 let mut events = unpack_push(&packed).map_err(core_status)?;
-                check_push(&events, self.food_units)?;
+                check_push(&events)?;
                 events.retain(|e| !self.caught_up.contains(&e.id));
                 // A stream's first push may resend what was written while
                 // the device was away (it lost the ack): told, it lets them
@@ -780,8 +754,8 @@ mod tests {
 
     #[test]
     fn a_push_past_the_limits_is_refused() {
-        assert!(check_push(&[heart_rate(MAX_HEART_RATE_SAMPLES_PER_EVENT)], false).is_ok());
-        let error = check_push(&[heart_rate(MAX_HEART_RATE_SAMPLES_PER_EVENT + 1)], false).err();
+        assert!(check_push(&[heart_rate(MAX_HEART_RATE_SAMPLES_PER_EVENT)]).is_ok());
+        let error = check_push(&[heart_rate(MAX_HEART_RATE_SAMPLES_PER_EVENT + 1)]).err();
         let status = Status::from(error.unwrap());
         assert_eq!(status.code(), tonic::Code::InvalidArgument);
     }
@@ -799,7 +773,7 @@ mod tests {
                 ..Default::default()
             },
         ));
-        assert!(check_push(&[import], false).is_ok());
+        assert!(check_push(&[import]).is_ok());
     }
 
     /// A pushed number past f32's range reads as infinity, which would be
@@ -816,15 +790,15 @@ mod tests {
             // Read as unpack_push reads a push: the same deserialiser.
             serde_json::from_str(&json).unwrap()
         };
-        assert!(check_push(&pushed("3.4e38"), false).is_ok());
-        let error = check_push(&pushed("1e39"), false).err();
+        assert!(check_push(&pushed("3.4e38")).is_ok());
+        let error = check_push(&pushed("1e39")).err();
         let status = Status::from(error.unwrap());
         assert_eq!(status.code(), tonic::Code::InvalidArgument);
         let not_a_number = event(Fact::SetCompleted(schlift_core::events::SetCompleted {
             actual_weight: f32::NAN,
             ..Default::default()
         }));
-        assert!(check_push(&[not_a_number], false).is_err());
+        assert!(check_push(&[not_a_number]).is_err());
     }
 
     /// A plan folds on the server and every partner's phone, so one no app
@@ -847,37 +821,9 @@ mod tests {
                 ..Default::default()
             }))
         };
-        assert!(check_push(&[started(76, 20, 8_700.0)], false).is_ok());
-        assert!(check_push(&[started(101, 3, 135.0)], false).is_err());
-        assert!(check_push(&[started(1, 10_000, 135.0)], false).is_err());
-        assert!(check_push(&[started(1, 3, 2.1e9)], false).is_err());
-    }
-
-    /// A food pick is taken only once the server says the apps can read
-    /// it (`FOOD_UNITS`); a weight unit is taken either way.
-    #[test]
-    fn a_food_is_refused_until_food_units_is_on() {
-        use schlift_core::events::SettingUpdated;
-        use schlift_core::pb::{
-            user_setting::Setting, FoodUnitConfig, UserSetting, WeightUnitConfig,
-        };
-        let set = |setting| {
-            event(Fact::SettingUpdated(SettingUpdated {
-                setting: UserSetting {
-                    setting: Some(setting),
-                },
-            }))
-        };
-        let food = set(Setting::FoodUnit(FoodUnitConfig {
-            key: "pickle".into(),
-        }));
-        let unit = set(Setting::WeightUnit(WeightUnitConfig { unit: 2 }));
-        let error = check_push(&[unit.clone(), food.clone()], false).err();
-        assert_eq!(
-            Status::from(error.unwrap()).code(),
-            tonic::Code::InvalidArgument
-        );
-        assert!(check_push(std::slice::from_ref(&unit), false).is_ok());
-        assert!(check_push(&[unit, food], true).is_ok());
+        assert!(check_push(&[started(76, 20, 8_700.0)]).is_ok());
+        assert!(check_push(&[started(101, 3, 135.0)]).is_err());
+        assert!(check_push(&[started(1, 10_000, 135.0)]).is_err());
+        assert!(check_push(&[started(1, 3, 2.1e9)]).is_err());
     }
 }

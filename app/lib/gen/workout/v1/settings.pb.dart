@@ -407,8 +407,6 @@ class UserSetting extends $pb.GeneratedMessage {
   @$pb.TagNumber(12)
   WeightUnitConfig ensureWeightUnit() => $_ensure(1);
 
-  /// Written only once every app the server serves reads it: an app
-  /// without it can't read the event (the server's `FOOD_UNITS`).
   @$pb.TagNumber(13)
   FoodUnitConfig get foodUnit => $_getN(2);
   @$pb.TagNumber(13)

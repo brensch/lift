@@ -43,8 +43,6 @@ message UserSetting {
   oneof setting {
     PlateColorsConfig plate_colors = 10;
     WeightUnitConfig weight_unit = 12;
-    // Written only once every app the server serves reads it: an app
-    // without it can't read the event (the server's `FOOD_UNITS`).
     FoodUnitConfig food_unit = 13;
   }
 }

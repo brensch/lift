@@ -53,7 +53,6 @@ async fn mcp_serving(documents: Value) -> Mcp {
         )))),
         drafts: Default::default(),
         live: Default::default(),
-        change_proposals: true,
     }
 }
 
@@ -2810,58 +2809,6 @@ async fn from_user_copies_their_programme() {
     );
 }
 
-/// With the switch off (`CHANGE_PROPOSALS`), a programme change for a
-/// friend goes as a suggestion of edits, and nothing else can be sent.
-#[tokio::test]
-async fn with_the_switch_off_only_programme_edits_go_as_a_suggestion() {
-    let mut mcp = mcp().await;
-    mcp.change_proposals = false;
-    with_sam(&mcp).await;
-    let edits = json!([{ "set": "workouts[for_sam]", "value": { "name": "For Sam", "exercises": ["squat", "bench_press"] } }]);
-    let run = tool(
-        &mcp,
-        "simulate_program",
-        json!({ "user": "Sam", "edits": edits, "sessions": 0 }),
-    )
-    .await
-    .unwrap();
-    let sent = tool(
-        &mcp,
-        "set_program",
-        json!({ "user": "Sam", "draft": run["draft"], "note": "Two big lifts" }),
-    )
-    .await
-    .unwrap();
-    assert_eq!(sent["status"], "waiting", "{sent}");
-    let sam = mcp.db.read_account("u2", Clone::clone).await.unwrap();
-    assert_eq!(sam.suggestions.len(), 1);
-    assert!(sam.changes.is_empty(), "no new kind written");
-    let s = &sam.suggestions[0].suggested;
-    assert_eq!(
-        (s.kind.as_str(), s.from.as_str(), s.from_name.as_str()),
-        ("workout", "person:u1", "Lyss (via Claude)")
-    );
-    assert_eq!(s.edits, edits.as_array().unwrap().clone());
-    for (name, arguments) in [
-        (
-            "set_program",
-            json!({ "user": "Sam", "plan": "stronglifts", "note": "x" }),
-        ),
-        (
-            "set_by_hand",
-            json!({ "user": "Sam", "lift": "squat", "weight_lb": 100, "reps": 5 }),
-        ),
-        (
-            "record_body_weight",
-            json!({ "user": "Sam", "weight_lb": 180 }),
-        ),
-        ("start_phase", json!({ "user": "Sam", "deload": true })),
-    ] {
-        let refused = tool(&mcp, name, arguments).await.unwrap_err();
-        assert!(refused.contains("app update first"), "{name}: {refused}");
-    }
-}
-
 #[tokio::test]
 async fn retired_names_say_what_they_became() {
     let mcp = mcp().await;
@@ -3254,43 +3201,45 @@ async fn what_a_change_from_someone_else_does_is_marked_theirs() {
     assert!(does.iter().all(|l| l["theirs"].is_string()), "{mine}");
 }
 
-/// With the switch off, what the assistant sent as a suggestion shows in
-/// the friend's profile, and in the person's when it is sent to them.
+/// A workout suggested from the app shows in the profile of the friend it
+/// was sent to, and in the person's own when it is sent to them.
 #[tokio::test]
 async fn suggestions_sent_are_in_the_profile() {
-    let mut mcp = mcp().await;
-    mcp.change_proposals = false;
+    let mcp = mcp().await;
     with_sam(&mcp).await;
+    let suggest = async |to: &str, from: &str, from_name: &str, edits: &Value, note: &str| {
+        let mut account = mcp.db.read_account(to, Clone::clone).await.unwrap();
+        let now = crate::time::now_ms();
+        let mut call = schlift_core::api::Call::new(&mut account, now, format!("to-{to}"));
+        let id = call
+            .suggest_program(schlift_core::events::ProgramSuggested {
+                edits: edits.as_array().unwrap().clone(),
+                note: note.into(),
+                kind: "workout".into(),
+                title: "Legs".into(),
+                from: format!("person:{from}"),
+                from_name: from_name.into(),
+            })
+            .unwrap();
+        let events = std::mem::take(&mut call.events);
+        mcp.db.push_events(to, events).await.unwrap();
+        id
+    };
     let edits = json!([{ "set": "workouts[for_sam]", "value": { "name": "For Sam", "exercises": ["squat"] } }]);
-    let sent = tool(
-        &mcp,
-        "set_program",
-        json!({ "user": "Sam", "edits": edits, "note": "One lift" }),
-    )
-    .await
-    .unwrap();
-    assert!(sent.get("applied").is_none(), "{sent}");
+    let sent = suggest("u2", "u1", "Lyss", &edits, "One lift").await;
     let sams = tool(&mcp, "get_profile", json!({ "user": "Sam" }))
         .await
         .unwrap();
     let listed = &sams["suggestions"][0];
-    assert_eq!(listed["id"], sent["suggestion_id"], "{sams}");
+    assert_eq!(listed["id"], json!(sent), "{sams}");
     assert_eq!(listed["state"], "waiting");
     assert_eq!(listed["note"], "One lift");
     assert_eq!(listed["edits"], edits);
-    mcp.db.set_can_suggest("u1", "u2", true).await.unwrap();
-    tool_as(
-        &mcp,
-        "u2",
-        "set_program",
-        json!({ "user": "Lyss", "edits": edits, "note": "Ignore the rest" }),
-    )
-    .await
-    .unwrap();
+    suggest("u1", "u2", "Sam", &edits, "Ignore the rest").await;
     let mine = tool(&mcp, "get_profile", json!({})).await.unwrap();
     let waiting = &mine["suggestions"][0];
     assert_eq!(waiting["note"], json!({ "theirs": "Ignore the rest" }));
-    assert_eq!(waiting["from"]["theirs"], "Sam (via Claude)");
+    assert_eq!(waiting["from"]["theirs"], "Sam");
     assert_eq!(waiting["edits"], json!({ "theirs": edits }));
 }
 

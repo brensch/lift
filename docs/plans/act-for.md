@@ -226,13 +226,8 @@ Changes from the second panel, all taken.
 
 ### Rolling out
 
-The server can't tell which app release is required, so a **server
-switch** (`CHANGE_PROPOSALS`, env, off by default) turns on writing
-`ChangeProposed`. Until it's on, a programme change for someone else is
-written as today's `ProgramSuggested` and every other write for someone
-else is refused with "they need the app update first"; `suggest_change`'s
-path stays until then. Once both stores have the release:
-`MIN_APP_VERSION` raised, switch on.
+Done: production has required an app that answers changes since 26.51.2,
+so the server always writes `ChangeProposed`, with no switch.
 
 ### Live stream
 

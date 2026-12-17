@@ -168,11 +168,8 @@ class _MenuLifetimeState extends State<MenuLifetime> {
     final totals = _totals;
     final settings = context.watch<SettingsProvider>();
     final food = settings.food;
-    // Only once there is something to pick from, and the server takes it.
-    final pickFood =
-        context.watch<AuthProvider>().foodUnits &&
-            totals != null &&
-            settings.foods.isNotEmpty
+    // Only once there is something to pick from.
+    final pickFood = totals != null && settings.foods.isNotEmpty
         ? () => widget.onPickFood(totals.kcal)
         : null;
 
