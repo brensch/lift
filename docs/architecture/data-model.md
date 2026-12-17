@@ -73,7 +73,7 @@ files.
 
 ## Exported tables
 
-An exported account file (`Store::export`, `app/native/src/store.rs`) has
+An exported account file (`Store::export`, `app/native/src/store/export.rs`) has
 the log and, beside it, the account as plain tables, written from the fold
 into the empty file so it reads as everything the app knows. Nothing reads
 them back into the account, and no live file holds them: not the phone's,

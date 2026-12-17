@@ -76,12 +76,12 @@ graph TD
 | `server/support.rs` | `authed_user_id` / `authed_admin_id`, `read_api`, error mapping, the app-version gate (with `MIN_APP_VERSION` set, a call from an older app, or a native one with no `x-app-version`, gets `app_update_required`; the website, over grpc-web, sends none and passes) |
 | `server/user.rs` | `GetUser` (with `food_units`, always on: apps up to 26.51.2 need to hear it), `UpdateMyProfile` |
 | `server/auth.rs` | Passkey RPC surface (delegates to `auth.rs`) |
-| `server/analytics.rs` | Page views, admin stats |
+| `server/analytics.rs`, `server/analytics/` | Page views; the admin page's service and everyone's training |
 | `server/assistant.rs` | `AssistantService`: the website's `/connect` consent (`DescribeConnect`, `AnswerConnect`) and the app's connected assistants (`ListAssistants`, `RevokeAssistant`) |
 | `mcp/mod.rs` | The MCP endpoint (`/api/mcp`) and the OAuth endpoints it signs in with |
 | `mcp/tools.rs` | The assistant's tools, through the core's `View` and `Call` |
 | `db/accounts.rs` | Accounts through the ledger: holding pushes, writes no phone holds, reads folded on request |
-| `db/ledger/` | The ledger: events held until written, batch files, snapshots, compaction |
+| `db/ledger/` | The ledger: events held until written (`log.rs`), batches written with their snapshots (`write.rs`), reads (`read.rs`), what a start does (`startup.rs`), the files, compaction |
 | `db/archive.rs` | Old telemetry moved from SQLite to Parquet files, kept for good ([analytics.md](analytics.md#the-archive)) |
 | `db/changes.rs` | Changes told to the streams they concern, by user or session |
 | `db/session.rs` | `session_members`, invite tokens, join requests (in memory) |
@@ -396,7 +396,7 @@ and message before unwinding.
 
 ## Tests
 
-- `src/server/sync_tests.rs` — pushed events folding into the same
+- `src/server/sync_tests/` — pushed events folding into the same
   account, a resent batch placed once, two devices' events placed in the
   order they arrive, the largest push placed in seconds, a push after
   deletion storing nothing, events read back as they were pushed; and over a real server on a local port, the Sync
@@ -428,11 +428,11 @@ and message before unwinding.
   history rises.
 - `src/server/multiplayer_tests.rs` — session roster and training-together
   history through the real handlers.
-- `src/server/auth.rs` — the passkey ceremonies with a software passkey
+- `src/server/auth/` — the passkey ceremonies with a software passkey
   (each challenge spent once, add-passkey, the last passkey kept), TestLogin
   gated on its feature, the per-client cap on ceremonies, and auth-attempt
   tracking.
-- `src/server/analytics.rs` — page views and the admin stats.
+- `src/server/analytics/tests.rs` — page views and the admin stats.
 - `src/db/archive/tests.rs` — old telemetry moves to files with nothing lost
   or doubled, also when cut short; the stats page reads the same after; a
   deleted account leaves the files.

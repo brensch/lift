@@ -21,5 +21,5 @@ uuid = { version = "1.11.0", features = ["v4"] }
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
 
 [dev-dependencies]
-# Tests forge a snapshot by other rules (store.rs).
+# Tests forge a snapshot by other rules (store/tests.rs).
 zstd = "0.13"

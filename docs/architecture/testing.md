@@ -52,7 +52,7 @@ Pure and fast, inline in their modules under `core/src/`:
 - `rotation.rs` — the rotation check: each warning (gap, overlap, too
   few), the sets a lap counts, and what a reserve or library entry
   would add (the tracked muscles the lap misses).
-- `workout/reducer.rs`, `workout/planning.rs` — set transitions, rest,
+- `workout/reducer/`, `workout/planning/` — set transitions, rest,
   calibration rungs (climb, settle, re-settle) and the weight log entries
   they make; warmup ladders.
 - `template_library.rs`, `onboarding.rs`, `progress.rs`, `recovery.rs`,
@@ -82,7 +82,7 @@ the same account** — the property the phone and the server both rely on.
 
 ## Progression scenarios and the rotation
 
-`core/tests/progression_scenarios.rs` drives scripted lifters through the
+`core/tests/progression_scenarios/` drives scripted lifters through the
 API and writes what they were told to `testdata/progression_scenarios.json`
 (`make progression-explorer` rewrites it and builds the explorer page).
 Its rotation run onboards Full Body, Upper, Lower and StrongLifts A and B
@@ -151,7 +151,7 @@ confirm it trips.
 
 ## Server tests
 
-- `src/server/sync_tests.rs` — pushed events fold into the same account, a
+- `src/server/sync_tests/` — pushed events fold into the same account, a
   resent batch is placed once, two devices' events are placed in the order
   they arrive, the largest push (and the same again) is placed in seconds,
   a push after the account is deleted stores nothing, events read back as
@@ -205,7 +205,7 @@ confirm it trips.
   workout's events, sees exactly what their own screen shows (in pounds and
   kilos); only workout facts are shared; a partner goes off show after
   ending or going idle.
-- `src/server/sync_tests.rs` (`stream`) — a partner's sets reach the others
+- `src/server/sync_tests/stream/` — a partner's sets reach the others
   as events as they happen; one who opens the app mid-workout gets the
   workout so far; heart rate and the rest of an account never leave it;
   one who ended keeps sending that workout, late events and catch-up
@@ -213,20 +213,24 @@ confirm it trips.
 - `src/server/multiplayer_tests.rs` — a member who never trained, or never
   pressed End, is out of the session days later and their next workout is
   their own; starting another workout leaves.
-- `src/server/auth.rs` — the `test-auth` gate on `TestLogin`, both branches.
+- `src/server/auth/test_login_gate_tests.rs` — the `test-auth` gate on `TestLogin`, both branches.
 - `src/demo_seed.rs` — the demo users seed (`test-auth`), and the walk over
   their history rises.
-- `app/native/src/store.rs` — the phone's file: a reopened file is the same
+- `app/native/src/store/tests.rs` — the phone's file: a reopened file is the same
   account, someone else's file is refused, its own events leave `pending`
   once placed, another device's go first and its own replay after, what the
   server lacks is offered again, heart rate is gathered and recorded once
   when the workout ends, a file from before 1.0 keeps only whose it is and
   its pending events, moved to 1.0, for the server to resend the rest, an
   export opens as the same account.
-- `src/db/ledger/tests.rs` — among the ledger's, the 1.0 rewrite: the
+- `src/db/ledger/tests/refold.rs` — among the ledger's, the 1.0 rewrite: the
   files' events, stored before it, are written again in ms, numbered from
-  1, with a snapshot by these rules; the old files are set aside, and it
-  runs once.
+  1, with a snapshot by these rules; the old files are deleted, and it runs
+  once.
+- `src/db/ledger/tests/unnamed.rs` — a file the index doesn't name goes at
+  start only once its events are in those it does: one from a write that
+  never committed, or beside a database older than it, stays, unread, and
+  nothing merges it or writes over it.
 
 ## Dart tests — against the real core
 
