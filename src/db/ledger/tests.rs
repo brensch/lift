@@ -175,6 +175,44 @@ async fn a_workout_is_held_until_it_ends_then_written_once_with_its_snapshot() {
     assert_eq!(without_heart_rate(&phone.account), account);
 }
 
+/// A write under way takes nothing away: a read at any moment of it has
+/// every event the server was given, once, and one sent again then is
+/// still known.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_read_during_a_write_has_every_event_once() {
+    let dir = dir();
+    let db = open(&dir, holding()).await;
+    let mut phone = Phone::new();
+    let mut given: Vec<Event> = Vec::new();
+    let from = now_ms() - 30 * 86_400_000;
+    for day in 0..20 {
+        let events = phone.workout(from + day * 86_400_000, 2, true);
+        given.extend(events.iter().cloned());
+        db.buffer_events("u", events.clone(), true).await.unwrap();
+        let expected = without_heart_rate(&phone.account);
+        let writing = tokio::spawn({
+            let db = db.clone();
+            async move { db.flush().await.unwrap() }
+        });
+        while !writing.is_finished() {
+            let read = db.read_account("u", Clone::clone).await.unwrap();
+            assert!(
+                read == expected,
+                "day {day}: a read missed or doubled events"
+            );
+            db.buffer_events("u", events.clone(), true).await.unwrap();
+        }
+        writing.await.unwrap();
+    }
+    db.flush().await.unwrap();
+    let stored = db.events_after("u", 0, i64::MAX).await.unwrap();
+    assert_eq!(
+        stored.iter().map(|e| &e.id).collect::<Vec<_>>(),
+        given.iter().map(|e| &e.id).collect::<Vec<_>>(),
+        "each once, in order"
+    );
+}
+
 /// After a restart the server holds the snapshots only; the phone sends
 /// what it holds unacked again, and it is placed once.
 #[tokio::test]

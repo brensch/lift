@@ -157,6 +157,10 @@ struct Log {
     snapshot_ours: bool,
     /// Pushed, not yet written: in order.
     unacked: Vec<Arc<Event>>,
+    /// Taken by the write under way, before everything in `unacked`: still
+    /// the account's, so that a read meanwhile doesn't miss them.
+    writing: Vec<Arc<Event>>,
+    /// The ids of both.
     unacked_ids: HashSet<String>,
     /// Bytes `unacked` holds, roughly.
     bytes: usize,
@@ -174,6 +178,11 @@ struct Log {
 }
 
 impl Log {
+    /// Every event not known to be written, in order.
+    fn held(&self) -> impl Iterator<Item = &Arc<Event>> {
+        self.writing.iter().chain(&self.unacked)
+    }
+
     /// The shared events of a workout, from those held unacked and shown;
     /// None when what is shown of it doesn't reach back to its start (the
     /// server started since, or it was written before its owner was in a
@@ -182,7 +191,7 @@ impl Log {
         let shown = self.shown.iter().find(|(w, _, _)| w == workout_id);
         let started = |e: &Arc<Event>| e.id == workout_id;
         let whole = shown.is_some_and(|(_, _, events)| events.iter().any(started))
-            || self.unacked.iter().any(started);
+            || self.held().any(started);
         if !whole {
             return None;
         }
@@ -191,8 +200,7 @@ impl Log {
             .flat_map(|(_, _, e)| e.iter().map(|e| (**e).clone()))
             .collect();
         events.extend(
-            self.unacked
-                .iter()
+            self.held()
                 .filter(|e| e.workout_id() == Some(workout_id) && shared_with_partners(&e.fact))
                 .map(|e| (**e).clone()),
         );
@@ -511,7 +519,7 @@ impl Ledger {
         let mut users = self.users.lock().unwrap_or_else(|e| e.into_inner());
         users.retain(|_, log| match log.try_lock() {
             Ok(held) => {
-                !held.unacked.is_empty()
+                held.held().next().is_some()
                     || !held.shown.is_empty()
                     || held.last_used.is_some_and(|used| used.elapsed() < idle)
             }
@@ -758,7 +766,7 @@ impl Ledger {
             let mut held = log.lock().await;
             let events = std::mem::take(&mut held.unacked);
             let waiters = std::mem::take(&mut held.waiters);
-            held.unacked_ids.clear();
+            held.writing.clone_from(&events);
             let freed = std::mem::take(&mut held.bytes);
             self.held.fetch_sub(freed, Ordering::Relaxed);
             held.since = None;
@@ -787,6 +795,10 @@ impl Ledger {
                         held.last_id = last.id.clone();
                     }
                     held.snapshot_ours = true;
+                    held.writing.clear();
+                    for event in &events {
+                        held.unacked_ids.remove(&event.id);
+                    }
                     let in_session = self.in_session(&user).await.unwrap_or(false);
                     let now = now_ms();
                     held.shown.retain(|(_, until, _)| *until > now);
@@ -828,6 +840,7 @@ impl Ledger {
         due: Instant,
     ) {
         let mut held = log.lock().await;
+        held.writing.clear();
         let later = std::mem::take(&mut held.unacked);
         let bytes: usize = events.iter().map(|e| approx_bytes(e)).sum();
         held.bytes += bytes;
@@ -1115,12 +1128,13 @@ impl Ledger {
 
     // ── Reading ──
 
-    /// The account's snapshot as stored and the seq it holds, when by these
-    /// rules; else folded again from the files.
-    async fn base(&self, user_id: &str, ours: bool) -> DbResult<(Account, i64)> {
+    /// The account's snapshot as stored, the seq it holds and the ids of its
+    /// latest events, when by these rules; else folded again from the files.
+    async fn base(&self, user_id: &str, ours: bool) -> DbResult<(Account, i64, Vec<String>)> {
         if ours {
-            let saved: Option<(i64, Vec<u8>)> = sqlx::query_as(
-                "SELECT seq, state FROM account_snapshots WHERE user_id = ? AND fold = ?",
+            let saved: Option<(i64, Vec<u8>, String)> = sqlx::query_as(
+                "SELECT seq, state, recent_ids FROM account_snapshots
+                 WHERE user_id = ? AND fold = ?",
             )
             .bind(user_id)
             .bind(schlift_core::FOLD)
@@ -1128,23 +1142,24 @@ impl Ledger {
             .await?;
             match saved {
                 None if self.head_in_files(user_id).await? == 0 => {
-                    return Ok((Account::fold_without_heart_rate([]), 0))
+                    return Ok((Account::fold_without_heart_rate([]), 0, Vec::new()))
                 }
                 None => tracing::warn!(%user_id, "no snapshot; folding from the files"),
-                Some((seq, state)) => {
+                Some((seq, state, recent)) => {
+                    let recent = serde_json::from_str(&recent)?;
                     if let Ok((account, _)) =
                         tokio::task::spawn_blocking(move || schlift_core::snapshot::restore(&state))
                             .await?
                     {
-                        return Ok((account, seq));
+                        return Ok((account, seq, recent));
                     }
                     tracing::warn!(%user_id, "snapshot didn't read; folding from the files");
                 }
             }
         }
-        let (account, _) = self.fold_from_files(user_id).await?;
+        let (account, recent) = self.fold_from_files(user_id).await?;
         let seq = self.head_in_files(user_id).await?;
-        Ok((account, seq))
+        Ok((account, seq, recent))
     }
 
     /// The account folded from every event the files hold (heart rate
@@ -1256,13 +1271,21 @@ impl Ledger {
         read: impl FnOnce(&Account) -> R + Send + 'static,
     ) -> DbResult<R> {
         let log = self.user(user_id).await?;
-        let (ours, unacked) = {
+        let (ours, held) = {
             let log = log.lock().await;
-            (log.snapshot_ours, log.unacked.clone())
+            let held: Vec<Arc<Event>> = log.held().cloned().collect();
+            (log.snapshot_ours, held)
         };
-        let (mut account, _) = self.base(user_id, ours).await?;
+        let (mut account, _, recent) = self.base(user_id, ours).await?;
         Ok(tokio::task::spawn_blocking(move || {
-            for event in unacked.iter().filter(|e| !is_heart_rate(e)) {
+            // A write may have finished since they were listed: written in
+            // order, so up to the last one the base has, it has them all.
+            let recent: HashSet<String> = recent.into_iter().collect();
+            let written = held
+                .iter()
+                .rposition(|e| recent.contains(&e.id))
+                .map_or(0, |last| last + 1);
+            for event in held[written..].iter().filter(|e| !is_heart_rate(e)) {
                 account.replay(event);
             }
             read(&account)
@@ -1291,7 +1314,7 @@ impl Ledger {
                 return Ok((state, seq, last_id));
             }
         }
-        let (account, seq) = self.base(user_id, false).await?;
+        let (account, seq, _) = self.base(user_id, false).await?;
         let active = account.active_workout_id.clone();
         let state =
             tokio::task::spawn_blocking(move || schlift_core::snapshot::snapshot(&account, seq))
