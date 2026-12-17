@@ -84,9 +84,9 @@ The website's packages are checked for known security holes every Monday by
 - **Run `flutter pub get` before any Dart tooling in a fresh checkout or
   worktree.** Without a package config `dart format` assumes a different
   language version and reformats everything in a different style.
-- **Swift can only be compiled on macOS.** After changing Swift, run the
-  *iOS Debug Compile* workflow against your branch
-  (`gh workflow run ios-debug-compile.yml --ref <branch>`). The Xcode project
+- **Swift can only be compiled on macOS.** CI does it (*iOS Debug Compile*) on
+  a pull request that touches `app/ios/`, `app/pubspec.lock` or `proto/`; before
+  there is one, `gh workflow run ios-debug-compile.yml --ref <branch>`. The Xcode project
   is committed, not generated in CI, so a new `.swift` file must also be
   registered in it — never by hand:
   `scripts/xcode_add_swift.py <sibling already in the project> <new file>`.

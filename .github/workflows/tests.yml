@@ -75,6 +75,7 @@ jobs:
       rust: ${{ github.event_name == 'push' || steps.filter.outputs.rust == 'true' }}
       flutter: ${{ github.event_name == 'push' || steps.filter.outputs.flutter == 'true' }}
       web: ${{ steps.filter.outputs.web }}
+      ios: ${{ steps.filter.outputs.ios }}
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -127,6 +128,11 @@ jobs:
               - 'changes/**'
               - 'scripts/lint.sh'
               - '.github/workflows/tests.yml'
+            ios:
+              - 'app/ios/**'
+              - 'app/pubspec.lock'
+              - 'proto/**'
+              - '.github/workflows/ios-debug-compile.yml'
 
   # Python, shell, Kotlin, Swift, protobuf and the workflows: no toolchain to set up beyond
   # the pinned binaries, so this always runs and takes well under a minute.
@@ -602,10 +608,16 @@ jobs:
             target
           key: rust-e2e-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
 
+  # Swift only compiles on a Mac (about 10 minutes), so only for a change to it.
+  ios:
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
+    uses: ./.github/workflows/ios-debug-compile.yml
+
   # The one check `main` requires (a job that had nothing to do is skipped).
   all:
     if: ${{ always() }}
-    needs: [store-text, changes, lint, rust, load, fuzz, flutter, web, e2e]
+    needs: [store-text, changes, lint, rust, load, fuzz, flutter, web, e2e, ios]
     runs-on: ubuntu-latest
     permissions: {}
     steps:

@@ -1,6 +1,14 @@
 name: iOS Debug Compile
 
+# Run by tests.yml when a change touches what the iPhone and Apple Watch apps
+# are compiled from, and by hand for anything else.
 on:
+  workflow_call:
+    inputs:
+      build_runner:
+        description: "Also compile the iOS Runner scheme"
+        type: boolean
+        default: true
   workflow_dispatch:
     inputs:
       build_runner:
