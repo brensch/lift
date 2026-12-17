@@ -68,6 +68,9 @@ find "$OUTBOX/files" -mindepth 1 -type d -empty -delete
 zstd -q --rm "$WORK/server.sqlite"
 encrypt "$WORK/server.sqlite.zst" "$OUTBOX/server.sqlite.zst.age"
 encrypt "$WORK/SHA256SUMS" "$OUTBOX/SHA256SUMS.age"
+# What the kernel recorded (deploy/guard), out of reach of whoever was here.
+tar -C /var/log -cf - audit | zstd -q | age -R "$RECIPIENT" -o "$OUTBOX/audit.tar.zst.age.tmp"
+mv "$OUTBOX/audit.tar.zst.age.tmp" "$OUTBOX/audit.tar.zst.age"
 # Last: a fetch takes the stamp for the whole being here.
 date +%s >"$OUTBOX/STAMP.tmp"
 mv "$OUTBOX/STAMP.tmp" "$OUTBOX/STAMP"

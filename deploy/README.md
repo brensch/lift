@@ -41,6 +41,7 @@ each machine has only the ones it uses, readable only by what uses them.
 | `fcm-sender.json` | production, `/opt/schlift/shared/` | Google's push account |
 | `deploy-token` | production, `/etc/schlift-puller/token` | Reads builds and reports deploys: fine-grained, **only** `brensch/lift`, **Actions: read** and **Deployments: read and write** |
 | `discord-webhook` | both, `/opt/schlift-backup/` | Where alerts are said |
+| `discord-log-webhook` | production, `/opt/schlift-guard/` | Where logins and commands are said (optional) |
 | the backup key | neither | Opens the backups ([`backup/`](backup/README.md)) |
 
 To change one, put it in a directory under that name and run
@@ -111,12 +112,17 @@ still publish to the stores.
 A machine at another provider fetches an encrypted backup every night and
 checks every minute that the site is up: [`backup/`](backup/README.md).
 
+## Who does what on production
+
+[`guard/`](guard/README.md) says every login, its commands and anything that
+looks like a break-in in Discord.
+
 ## Hardening
 
 - **systemd sandbox**: `ProtectSystem=strict`, no capabilities,
   `ReadWritePaths` limited to the instance's `shared/`, and the rest. A
-  compromised backend can't write the machine, gain privileges or reach the
-  kernel.
+  compromised backend can't write the machine, start a program, gain
+  privileges or reach the kernel.
 - **Dev and production are different users**, and neither can read the
   other's `shared/`. The agent tries a new build out as that same user, with
   no secrets.

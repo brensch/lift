@@ -1,0 +1,9 @@
+[Unit]
+Description=schlift: every minute, say what happened
+
+[Timer]
+OnCalendar=minutely
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

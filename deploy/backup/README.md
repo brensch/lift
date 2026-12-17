@@ -10,6 +10,8 @@ owns, and a machine at another provider fetches it and keeps thirty nights.
 | `watch-site.sh` | backup machine | every minute | Whether the website and the apps' port answer |
 | `restore-backup.sh` | anywhere with the key | by hand | One night, decrypted, checked and laid out as `data/` |
 
+The backup also holds what the kernel recorded ([`guard/`](../guard/README.md)).
+
 What goes wrong is said in Discord (`say.sh`): a backup not made, not
 fetched or too old, the site down for three minutes, a disk 80% full. Each
 machine notices when the other stops.

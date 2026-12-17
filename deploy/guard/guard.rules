@@ -1,0 +1,31 @@
+# What the kernel records for guard.py. b64 only: nothing here is 32-bit, and
+# a 32-bit call is recorded as itself below.
+
+# Any program started as a backend, or as Caddy. The backends never start
+# one: the kernel refuses it (NoExecPaths in their unit), and it is said.
+-a always,exit -F arch=b64 -S execve,execveat -F uid=opc -k service-exec
+-a always,exit -F arch=b64 -S execve,execveat -F uid=schlift-dev -k service-exec
+-a always,exit -F arch=b64 -S execve,execveat -F uid=caddy -k service-exec
+
+# Every command of someone who logged in, root's by sudo too (auid is who
+# logged in, whoever they became).
+-a always,exit -F arch=b64 -S execve,execveat -F auid>=1000 -F auid!=unset -k session
+-a always,exit -F arch=b32 -S all -F auid>=1000 -F auid!=unset -k session
+
+# The ways to stay: keys, users, sudo, units, the deploy agent, this.
+-a always,exit -F arch=b64 -F path=/etc/passwd -F perm=wa -k foothold
+-a always,exit -F arch=b64 -F path=/etc/shadow -F perm=wa -k foothold
+-a always,exit -F arch=b64 -F path=/etc/sudoers -F perm=wa -k foothold
+-a always,exit -F arch=b64 -F dir=/etc/sudoers.d -F perm=wa -k foothold
+-a always,exit -F arch=b64 -F dir=/etc/ssh -F perm=wa -k foothold
+-a always,exit -F arch=b64 -F dir=/root/.ssh -F perm=wa -k foothold
+-a always,exit -F arch=b64 -F dir=/home/ubuntu/.ssh -F perm=wa -k foothold
+-a always,exit -F arch=b64 -F dir=/home/schlift-backup/.ssh -F perm=wa -k foothold
+-a always,exit -F arch=b64 -F dir=/etc/systemd/system -F perm=wa -k foothold
+-a always,exit -F arch=b64 -F dir=/etc/audit -F perm=wa -k foothold
+-a always,exit -F arch=b64 -F dir=/etc/pam.d -F perm=wa -k foothold
+-a always,exit -F arch=b64 -F path=/opt/schlift-puller/schlift-puller.sh -F perm=wa -k foothold
+-a always,exit -F arch=b64 -F path=/opt/schlift-puller/release.sh -F perm=wa -k foothold
+-a always,exit -F arch=b64 -F path=/opt/schlift-puller/allowed_signers -F perm=wa -k foothold
+-a always,exit -F arch=b64 -F dir=/opt/schlift-guard -F perm=wa -k foothold
+-a always,exit -F arch=b64 -S init_module,finit_module,delete_module -F auid!=unset -k foothold
