@@ -1,0 +1,9 @@
+[Unit]
+Description=schlift: fetch the backup every night
+
+[Timer]
+OnCalendar=*-*-* 10:10:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,16 @@
+[Unit]
+Description=schlift: make tonight's encrypted backup (deploy/backup)
+
+[Service]
+Type=oneshot
+ExecStart=/opt/schlift-backup/make-backup.sh
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=2h
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+# One path, not one for each directory: each is its own mount, and a hard
+# link can't cross from one to another.
+ReadWritePaths=/opt

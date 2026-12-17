@@ -38,9 +38,9 @@ with the same signing fingerprints.
    `deploy/README.md`) serves the `dev` and `dev-apk` environments as well as
    production; nothing to set up per channel.
 4. **Stand up the dev backend:** push a `dev-*` tag (or run **Dev Backend
-   Deploy**). It installs `schlift-dev.service` on `:50052`, seeds
-   `/opt/schlift-dev/shared/schlift.env` from `deploy/schlift-dev.env.example`,
-   and adds the `dev.schlift.com` vhost with a graceful Caddy reload.
+   Deploy**). Its service and settings
+   (`deploy/servers/production/schlift-dev.env`) are put there by
+   `make servers`, its vhost by production's `Caddyfile`.
 5. **Verify:** `curl https://dev.schlift.com/.well-known/assetlinks.json` returns
    three statements (`com.brensch.schlift`, `com.brensch.schlift.dev` and the
    debug build's `com.brensch.schlift.debug`; see "Passkeys in the debug app"
@@ -97,5 +97,5 @@ two can never collide.
   testing on dev.
 - **versionCode** is `500000 + run_number`, so a newer dev APK always upgrades an
   older one in place.
-- **Rollback:** `deploy_schlift_dev.sh` keeps the previous release symlinked and
+- **Rollback:** `deploy/puller/release.sh` keeps the previous release symlinked and
   auto-rolls-back if the new binary fails its healthcheck.

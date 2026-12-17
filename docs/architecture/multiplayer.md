@@ -213,8 +213,8 @@ gone is dropped. Android has to use Google's service: it is the one
 connection a phone keeps open for every app; the app carries only the
 messaging library, set up in code from `app/android/fcm.properties` (the
 schlift Firebase project's public ids, one app id per package), no
-Analytics, no google-services plugin. The keys are in the server's env
-(`deploy/schlift.env.example`).
+Analytics, no google-services plugin. The keys are files only the
+server has (`deploy/README.md`).
 
 A new kind of notification is a `push::Notification` variant and what
 decides to send it; a new platform is a `push::Channel`.

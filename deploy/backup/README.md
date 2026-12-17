@@ -51,5 +51,5 @@ and a server started on it.
 
 ## Setting up
 
-`install-production.sh` and `install-backup-machine.sh` say what they need.
-Both can be run again to update the scripts: a deploy doesn't.
+`make servers` puts all of this on both machines ([`../README.md`](../README.md)).
+A deploy doesn't.

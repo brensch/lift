@@ -1,0 +1,32 @@
+# The servers, as code. From the repo's root:
+#
+#   make servers-check                  what differs from this; changes nothing
+#   make servers                        make the machines match this
+#   make servers SECRETS=<directory>    and put the secrets in place too
+#
+# Builds are not deployed from here: the agent this installs
+# (deploy/puller) does that on every merge. See deploy/README.md.
+
+# Each machine is told something about the other: production, which key may
+# fetch backups; the backup machine, which host key is really production's.
+- name: Read both machines
+  hosts: all
+  tasks:
+    - name: The backup machine's directories
+      file: { path: "{{ item }}", state: directory, mode: "0700" }
+      loop: [/opt/schlift-backup, /opt/schlift-backup/nights]
+      when: inventory_hostname == "backup-machine"
+
+    - name: The key it fetches backups with
+      command:
+        cmd: ssh-keygen -q -t ed25519 -N '' -C schlift-backup-machine -f /opt/schlift-backup/id
+        creates: /opt/schlift-backup/id
+      when: inventory_hostname == "backup-machine"
+
+    - name: Its public half
+      slurp: { src: /opt/schlift-backup/id.pub }
+      register: backup_machine_key
+      when: inventory_hostname == "backup-machine"
+
+- import_playbook: production.yml
+- import_playbook: backup-machine.yml

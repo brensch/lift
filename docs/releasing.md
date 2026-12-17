@@ -273,7 +273,7 @@ a day or more. Two things keep that safe:
   ([local-first.md](architecture/local-first.md#sync)). An older core
   reads every event a newer one wrote (a kind it doesn't know folds as
   nothing), so nobody sees "Update needed" because a release is part-way
-  out. `MIN_APP_VERSION` (the server's environment) is the deliberate
+  out. `MIN_APP_VERSION` (`deploy/servers/production/schlift.env`, applied with `make servers`) is the deliberate
   gate, set when a new kind of fact is about to be written that an older
   app would drop, and in the release that changes a stored shape (a step
   in `core/src/rewrite.rs`). Once it is set, a native call without

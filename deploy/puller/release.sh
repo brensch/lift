@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# Swap one backend to a new build, for schlift-puller.sh: put it in place,
+# restart, check that it answers, and put the last one back if it doesn't.
+# The same for production and dev; their units and settings are Ansible's
+# (deploy/servers).
 set -euo pipefail
 
 if [[ "${EUID}" -ne 0 ]]; then
@@ -83,5 +87,11 @@ if [[ "${healthcheck_ok}" -ne 1 ]]; then
 	rollback
 	exit 1
 fi
+
+# The last few are kept to go back to by hand.
+find "${INSTALL_ROOT}/releases" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' | sort -rn | cut -d' ' -f2- |
+	tail -n +6 | while IFS= read -r old; do
+	[[ "${old}" == "${RELEASE_DIR}" || "${old}" == "${PREVIOUS_TARGET}" ]] || rm -rf "${old}"
+done
 
 echo "deployed ${RELEASE_ID}"

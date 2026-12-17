@@ -151,7 +151,7 @@ dev.schlift.com {
     }
 
     # The website built from the commit the dev backend runs
-    # (scripts/deploy_schlift_dev.sh), so its pages talk to an API that has
+    # (deploy/puller/release.sh), so its pages talk to an API that has
     # their RPCs.
     handle {
         root * /opt/schlift-dev/web

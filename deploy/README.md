@@ -4,71 +4,81 @@ This deploy flow builds the backend on a GitHub-hosted arm64 runner and uploads 
 
 The dev instance (`dev.schlift.com`) on the same box is described in [`docs/dev-channel.md`](../docs/dev-channel.md).
 
+## The servers as code
+
+[`servers/`](servers/) describes both machines with Ansible: packages,
+firewall, SSH, users, directories, settings, systemd units, the deploy agent
+and the backups. Nothing is set up by hand on a machine; change it there.
+
+```bash
+make servers-check                  # what differs; changes nothing
+make servers                        # make the machines match
+make servers SECRETS=<directory>    # and put the secrets in place
+```
+
+It runs from the owner's computer, over the owner's SSH key. GitHub never
+runs it and has no way in. Merging a change to `servers/` does not apply it:
+run `make servers` from `main` after. It restarts a backend only when that
+backend's settings, service or secrets changed.
+
+| To change | Edit |
+|---|---|
+| `MIN_APP_VERSION`, a switch, any setting | `servers/production/schlift.env` (dev: `schlift-dev.env`) |
+| A service or its sandbox | `servers/production/schlift.service.j2` |
+| A port | `servers/production/iptables.v4` and `.v6`, and Oracle's security list |
+| The deploy agent | `puller/` |
+| The website's routes, TLS | `Caddyfile` (it ships with each build, not from here) |
+
+### Secrets
+
+Never in the repo (it is public). The master copy is the owner's 1Password;
+each machine has only the ones it uses, readable only by what uses them.
+
+| File | On the machine | What it is |
+|---|---|---|
+| `secrets.env` | production, `/opt/schlift/shared/` | Discord webhooks; the ids of the Apple push key and team |
+| `apns.p8` | production, `/opt/schlift/shared/` | Apple's push key |
+| `fcm-sender.json` | production, `/opt/schlift/shared/` | Google's push account |
+| `deploy-token` | production, `/etc/schlift-puller/token` | Reads builds and reports deploys: fine-grained, **only** `brensch/lift`, **Actions: read** and **Deployments: read and write** |
+| `discord-webhook` | both, `/opt/schlift-backup/` | Where alerts are said |
+| the backup key | neither | Opens the backups ([`backup/`](backup/README.md)) |
+
+To change one, put it in a directory under that name and run
+`make servers SECRETS=<directory>`; only the files there are replaced. Delete
+the directory after. The deploy token expires; the agent warns in its journal
+(`journalctl -u schlift-puller`) two weeks ahead.
+
+### A new machine
+
+Make an arm64 Ubuntu 26.04 VM with the owner's SSH key, put its address in
+`servers/hosts.yml`, and open the same ports in the cloud's own firewall. Run
+`make servers SECRETS=<directory>` with every secret, restore a backup into
+`/opt/schlift/shared/data`, point DNS at it, and run the `Backend Deploy`
+workflow.
+
 ## Server layout
 
 ```text
-/opt/schlift/
-  current -> /opt/schlift/releases/<git-sha>
-  releases/
-  shared/
-    data/
-    schlift.env
-
-/opt/schlift-puller/            # the deploy agent and the scripts it runs, pinned
-  schlift-puller.sh             # (installed by deploy/puller/install.sh, never fetched from GitHub)
-  scripts/
-  deploy/
-/etc/schlift-puller/token       # fine-grained token, root-only (see below)
+/opt/schlift/                   # production; /opt/schlift-dev is the same
+  current -> releases/<git-sha>
+  releases/                     # the last five
+  web/
+  shared/                       # the service's working directory
+    data/                       # SQLite and the ledger's files
+    schlift.env                 # settings, from servers/production/
+    secrets.env
+/opt/schlift-puller/            # the deploy agent
+/opt/schlift-backup/            # the nightly backup
 ```
 
-The backend runs with `WorkingDirectory=/opt/schlift/shared`, so SQLite lives at `/opt/schlift/shared/data/server.sqlite` (plus the WAL sidecars `server.sqlite-wal` and `server.sqlite-shm`).
+## Who can deploy
 
-## One-time server setup
-
-1. Install the service:
-
-```bash
-sudo mkdir -p /opt/schlift
-sudo chown -R opc:opc /opt/schlift
-sudo INSTALL_ROOT=/opt/schlift LIFT_USER=opc LIFT_GROUP=opc ./scripts/install_schlift_service.sh
-sudo ./deploy/setup-prod-env.sh
-```
-
-2. Make the deploy token: GitHub → Settings → Developer settings → Fine-grained tokens →
-   new token, **only** the `brensch/lift` repository, permissions **Actions: Read**,
-   **Deployments: Read and write** (Metadata: Read is added automatically). Nothing else.
-3. Install the deploy agent from your machine (it asks for the token):
-
-```bash
-deploy/puller/install.sh <ssh-host-of-the-box> --token
-```
-
-4. Harden the box (fail2ban):
-
-```bash
-sudo scripts/harden_box.sh
-```
-
-5. Trigger the `Backend Deploy` workflow once.
-
-To change the agent or the scripts it runs, edit them here and re-run
-`deploy/puller/install.sh <ssh-host-of-the-box>` (keeps the token). Fine-grained tokens expire;
-the agent warns in its journal (`journalctl -u schlift-puller`) two weeks ahead, then
-re-run with `--token`.
-
-Suggested runtime values:
-
-```bash
-RUST_LOG=warn
-WEBAUTHN_RP_ID=schlift.com
-WEBAUTHN_RP_ORIGIN=https://schlift.com
-APPLE_TEAM_ID=REPLACE_WITH_YOUR_APPLE_TEAM_ID
-```
-
-Use `schlift.com` as the shared RP ID and origin to keep Android app association, passkeys, and the hosted web app on the same domain.
-
-For iOS passkeys, the backend serves `/.well-known/apple-app-site-association` and `/apple-app-site-association`.
-Set `APPLE_TEAM_ID` for the default `TEAMID.com.brensch.schlift` app identifier, or set `APPLE_APP_IDS` to a comma-separated list if you need multiple Apple app identifiers.
+The server trusts GitHub for builds and nothing else. The agent deploys a
+build only if it came from this repo's own deploy workflow, for the commit the
+deployment names and, for production, on `main`. It fetches no scripts. So
+what reaches production is what is on `main`: whoever can push there can
+change what the server runs, which makes the owner's GitHub account the key to
+it.
 
 ## Backups and the uptime check
 
@@ -77,25 +87,19 @@ checks every minute that the site is up: [`backup/`](backup/README.md).
 
 ## Hardening
 
-The box is confined in layers, all captured here as code:
-
-- **systemd sandbox** (`deploy/schlift.service`): `ProtectSystem=strict`, an
-  empty `CapabilityBoundingSet=`, `ReadWritePaths` limited to the instance's
-  `shared/`, `RestrictAddressFamilies`, `NoNewPrivileges`, and the rest. A
-  compromised backend can't write the box, gain privileges or reach the kernel.
-- **Separate dev and prod identities**: the dev backend runs as its own
-  unprivileged `schlift-dev` user and prod's `shared/` is `0750`, so a dev
-  compromise can't read prod's data or secrets. The puller's preflight runs an
-  untrusted release candidate as that same per-environment user, never prod's.
-  Set up by `install_schlift_service.sh` and `deploy_schlift_dev.sh`.
-- **fail2ban** (`deploy/fail2ban/jail.local`): bans hosts hammering SSH. Login
-  is key-only anyway; this sheds scanning noise.
-
-Re-run `sudo scripts/harden_box.sh` any time to reapply fail2ban.
+- **systemd sandbox**: `ProtectSystem=strict`, no capabilities,
+  `ReadWritePaths` limited to the instance's `shared/`, and the rest. A
+  compromised backend can't write the machine, gain privileges or reach the
+  kernel.
+- **Dev and production are different users**, and neither can read the
+  other's `shared/`. The agent tries a new build out as that same user, with
+  no secrets.
+- **SSH** takes keys only, and fail2ban bans hosts that hammer it.
+- **Firewall**: 22, 80, 443, 8443 and 8444, and nothing else.
 
 ## TLS / Reverse Proxy
 
-The production setup script installs Caddy and the checked-in `Caddyfile`. The build artifact carries the `Caddyfile` too: when it differs from `/etc/caddy/Caddyfile`, the agent validates it and reloads Caddy gracefully (open connections are not dropped); when it is unchanged, Caddy is not touched.
+The build artifact carries the `Caddyfile`: when it differs from `/etc/caddy/Caddyfile`, the agent validates it and reloads Caddy gracefully (open connections are not dropped); when it is unchanged, Caddy is not touched.
 
 The server is the Oracle Cloud VM `instance-20261115-2204` (us-sanjose-1, shape
 VM.Standard.A1.Flex: 4 Ampere cores, 24 GB; public IP `170.9.26.227`, Ubuntu 26.04, aarch64),
@@ -122,8 +126,7 @@ required" (the `update_required` snippet in the `Caddyfile`).
 
 - The certificate is Caddy's: `schlift-tls-sync.path` copies it to
   `shared/tls/` (owned by the service user) whenever Caddy renews it, and the
-  backend picks the new one up within ten minutes. Installed by
-  `scripts/install_schlift_service.sh`.
+  backend picks the new one up within ten minutes.
 - Ports 8443 and 8444 must be open in the box's firewall (iptables) and in
   the Oracle Cloud security list.
 - Order the first rollout so phones always have a way in:

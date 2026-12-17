@@ -24,6 +24,11 @@ Variables worth knowing (all overridable, `make VAR=value target`):
 Release builds of the app default to `schlift.com:443`; debug builds default to
 `localhost:50051`. Override either with `--dart-define=SERVER_HOST=… SERVER_PORT=…`.
 
+## The servers
+
+`make servers-check` shows how the servers differ from `deploy/servers`;
+`make servers` makes them match. See [`deploy/README.md`](../deploy/README.md).
+
 ## The fast loop
 
 ```bash

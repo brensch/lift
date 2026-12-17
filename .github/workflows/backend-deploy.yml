@@ -5,6 +5,16 @@ on:
   push:
     branches:
       - main
+    # Nothing in these reaches the server with a build.
+    paths-ignore:
+      - "**/AGENTS.md"
+      - ".claude/**"
+      - "deploy/backup/**"
+      - "deploy/servers/**"
+      - "deploy/README.md"
+      - "docs/**"
+      - "make/**"
+      - "release-notes/**"
 
 concurrency:
   group: backend-production

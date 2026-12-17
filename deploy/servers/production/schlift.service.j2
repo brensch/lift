@@ -1,15 +1,17 @@
 [Unit]
-Description=Schlift backend
+Description={{ item.description }}
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-User=__LIFT_USER__
-Group=__LIFT_GROUP__
-WorkingDirectory=__INSTALL_ROOT__/shared
-EnvironmentFile=-__INSTALL_ROOT__/shared/schlift.env
-ExecStart=__INSTALL_ROOT__/current/schlift
+User={{ item.user }}
+Group={{ item.user }}
+WorkingDirectory={{ item.root }}/shared
+EnvironmentFile={{ item.root }}/shared/schlift.env
+# What can't be in the repo: webhooks and push keys. Dev has none.
+EnvironmentFile=-{{ item.root }}/shared/secrets.env
+ExecStart={{ item.root }}/current/schlift
 Restart=always
 RestartSec=2
 KillSignal=SIGTERM
@@ -27,7 +29,7 @@ UMask=0077
 NoNewPrivileges=yes
 CapabilityBoundingSet=
 ProtectSystem=strict
-ReadWritePaths=__INSTALL_ROOT__/shared
+ReadWritePaths={{ item.root }}/shared
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes
