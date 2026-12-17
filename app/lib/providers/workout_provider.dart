@@ -717,12 +717,6 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   List<PastNote> pastNotesFor(String exercise) =>
       _pastNotes.where((n) => n.exercise == exercise).toList();
 
-  /// The ramp set whose "how many more could you have done?" is open, or
-  /// '' when none: the core decides (done in full, unanswered, the latest
-  /// set, nothing lifted since).
-  String get rungQuestionSetId => _rungQuestion;
-  String get effortQuestionSetId => _effortQuestion;
-
   /// The set just done that asks how it went (a ramp set, or a lift's last
   /// set with an effort target), or empty: the banner and the watch ask it.
   String get questionSetId =>
@@ -1062,11 +1056,6 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     await refreshHome();
   }
 
-  /// Put [template] in the rotation the suggestion picks from, or make it
-  /// a reserve. A library template keeps following the library.
-  Future<void> setInRotation(WorkoutTemplate template, bool inRotation) =>
-      saveTemplate(template.deepCopy()..inRotation = inRotation);
-
   Future<void> deleteTemplate(String templateId) async {
     await _service.deleteTemplate(templateId);
     await refreshHome();
@@ -1298,18 +1287,6 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
                 ..workoutId = _workoutId
                 ..proposedSetId = setId
                 ..repsLeft = repsLeft)),
-    );
-  }
-
-  /// Skip all of [exercise]'s warmups: they're marked skipped — kept, out
-  /// of the way, still doable.
-  Future<void> skipWarmups(String exercise) async {
-    if (_workout == null) return;
-    await _mutate(
-      WorkoutMutation()
-        ..skipWarmups = (SkipWarmupsRequest()
-          ..workoutId = _workoutId
-          ..exercise = exercise),
     );
   }
 

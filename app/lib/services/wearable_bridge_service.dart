@@ -18,7 +18,6 @@ abstract class WearableBridgeService {
   Future<void> endWatchWorkout(String workoutId);
 
   Future<bool> isWatchAppAvailable();
-  Future<bool> isWatchAppOpenOnWatch();
   Future<WatchClockSync?> getWatchClockSync();
 }
 
@@ -59,9 +58,6 @@ class NoopWearableBridgeService implements WearableBridgeService {
 
   @override
   Future<bool> isWatchAppAvailable() async => false;
-
-  @override
-  Future<bool> isWatchAppOpenOnWatch() async => false;
 
   @override
   Future<WatchClockSync?> getWatchClockSync() async => null;

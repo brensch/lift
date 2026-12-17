@@ -270,9 +270,6 @@ void main() {
     expect(liftsFor(StickerKind.barbell, w).every((l) => l.barbell), isTrue);
   });
 
-  Color plate(double p) =>
-      p >= 45 ? const Color(0xFF1F4FD1) : const Color(0xFFD99A00);
-
   Future<void> pumpWithFonts(WidgetTester tester, Widget child) async {
     // The settings: the barbell is drawn in its plates' colours and unit.
     final h = (await tester.runAsync(ProviderHarness.boot))!;
@@ -346,12 +343,7 @@ void main() {
     );
     await pumpWithFonts(
       tester,
-      Sticker(
-        kind: StickerKind.pills,
-        workout: w,
-        ink: StickerInk.dark,
-        plateColor: plate,
-      ),
+      Sticker(kind: StickerKind.pills, workout: w, ink: StickerInk.dark),
     );
     expect(find.text('SQUAT'), findsOneWidget);
     expect(find.text('BENCH PRESS'), findsOneWidget);
@@ -385,7 +377,6 @@ void main() {
                           workout: _workout(),
                           ink: ink,
                           weights: weights,
-                          plateColor: plate,
                         ),
                     ],
                   ),

@@ -3,8 +3,8 @@
 // the components.
 import content from "./generated/content.json";
 
-export type Testimonial = { quote: string; name: string };
-export type Screenshot = {
+type Testimonial = { quote: string; name: string };
+type Screenshot = {
   src: string;
   /** A watch slide's Apple Watch capture; empty when there is none. */
   appleSrc: string;
@@ -12,7 +12,7 @@ export type Screenshot = {
   subtitle: string;
   device: "phone" | "watch";
 };
-export type Release = {
+type Release = {
   version: string;
   /** YYYY-MM-DD. */
   date: string;

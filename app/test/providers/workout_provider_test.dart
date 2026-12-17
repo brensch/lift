@@ -81,9 +81,11 @@ void main() {
 
   test('skipping warmups puts them behind you, kept', () async {
     await h.start([squat]);
-    final warmups = h.provider.proposedSets.where((s) => s.warmup);
+    final warmups = h.provider.proposedSets.where((s) => s.warmup).toList();
     expect(warmups, isNotEmpty);
-    await h.provider.skipWarmups(squat);
+    for (final s in warmups) {
+      await h.provider.skipWarmup(s);
+    }
     expect(warmups.every(h.provider.isPassedWarmup), isTrue);
     expect(h.provider.doneTargetSet!.warmup, isFalse);
   });
@@ -238,7 +240,7 @@ void main() {
       expect(p.questionSetId, first.id, reason: 'every rep: asked');
 
       // A change that leaves it open leaves it open.
-      await p.skipWarmups(deadlift);
+      await p.reorderExercises([deadlift, raise]);
       expect(p.questionSetId, first.id);
 
       // Hard: the ramp ends there and the question is gone.

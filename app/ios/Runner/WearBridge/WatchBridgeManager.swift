@@ -5,11 +5,10 @@ import WatchConnectivity
 
 /// Singleton that manages WatchConnectivity on the phone side.
 /// Mirrors the Android `WearBridgeManager` — publishes snapshots to watch,
-/// receives intents/sensors from watch, tracks UI heartbeat.
+/// receives intents/sensors from watch.
 class WatchBridgeManager: NSObject, WCSessionDelegate {
     static let shared = WatchBridgeManager()
 
-    private static let watchUiHeartbeatTtlMs: Int64 = 8000
     static let phoneToWearSnapshotPath = "/schlift/phone/snapshot"
     private static let phoneToWearLaunchPath = "/schlift/phone/launch"
     private static let phoneToWearEndWorkoutPath = "/schlift/phone/end_workout"
@@ -17,7 +16,6 @@ class WatchBridgeManager: NSObject, WCSessionDelegate {
     static let phoneToWearSensorBatchAckPath = "/schlift/phone/sensor_batch_ack"
     static let wearToPhoneIntentPath = "/schlift/wear/intent"
     static let wearToPhoneSensorBatchPath = "/schlift/wear/sensor_batch"
-    static let wearToPhoneUiHeartbeatPath = "/schlift/wear/ui_heartbeat"
     static let wearToPhoneClockSyncPath = "/schlift/wear/clock_sync"
     static let wearToPhoneSnapshotRequestPath = "/schlift/wear/snapshot_request"
 
@@ -26,7 +24,6 @@ class WatchBridgeManager: NSObject, WCSessionDelegate {
     var pendingIntentPayloads: [Data] = []
     var pendingSensorPayloads: [Data] = []
     var pendingClockSyncs: [String: (Int64) -> Void] = [:]
-    var lastWatchUiHeartbeatAtMs: Int64 = 0
     var lastSnapshotBytes: Data?
     private let healthStore = HKHealthStore()
     // The watch mirrors its HKWorkoutSession here (iOS 17+). Holding the mirror lets us end
@@ -139,13 +136,6 @@ class WatchBridgeManager: NSObject, WCSessionDelegate {
         guard WCSession.isSupported() else { return false }
         let session = WCSession.default
         return session.isPaired && session.isWatchAppInstalled
-    }
-
-    func isWatchAppOpenOnWatch() -> Bool {
-        let lastSeen = lastWatchUiHeartbeatAtMs
-        guard lastSeen > 0 else { return false }
-        let now = Int64(Date().timeIntervalSince1970 * 1000)
-        return (now - lastSeen) <= WatchBridgeManager.watchUiHeartbeatTtlMs
     }
 
     func requestWatchAppOpen(completion: @escaping (Bool) -> Void) {

@@ -106,11 +106,9 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
     required this.plateEdge,
     required this.dumbbellPlate,
     required this.dumbbellHandle,
-    required this.machine,
     required this.scrim,
     required this.series,
     required this.pride,
-    required this.bodyParts,
     required this.bodyFont,
     required this.headingFont,
     required this.buttonFont,
@@ -217,9 +215,6 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
   final Color dumbbellPlate;
   final Color dumbbellHandle;
 
-  /// The equipment in a machine exercise's drawing.
-  final Color machine;
-
   /// The shade over the screen around the tutorial's spotlight.
   final Color scrim;
 
@@ -230,10 +225,6 @@ class ThemeSpec extends ThemeExtension<ThemeSpec> {
   /// The rainbow flag's six stripes, top to bottom: blended down the Pride
   /// app icon's coloured plate.
   final List<Color> pride;
-
-  /// One per BodyPart, in enum order (chest, back, shoulders, arms, legs,
-  /// ass, core).
-  final List<Color> bodyParts;
 
   // ─── Type (Google Fonts family names) ──────────────────────────────
   final String bodyFont;

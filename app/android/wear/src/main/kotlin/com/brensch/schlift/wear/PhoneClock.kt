@@ -49,9 +49,6 @@ object PhoneClock {
     /** Now, on the phone's clock (unix ms). */
     fun nowMs(): Long = System.currentTimeMillis() + offsetMs
 
-    /** A moment on this watch's clock (unix ms), on the phone's. */
-    fun fromWatch(watchMs: Long): Long = watchMs + offsetMs
-
     /** A moment on the phone's clock, on this watch's. */
     fun toWatch(phoneMs: Long): Long = phoneMs - offsetMs
 

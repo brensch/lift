@@ -18,17 +18,6 @@ typedef Json = Map<String, dynamic>;
 /// A deep copy of a JSON value.
 T jsonCopy<T>(T value) => jsonDecode(jsonEncode(value)) as T;
 
-/// The kinds of progression, as the document names them.
-const progressionKinds = [
-  'estimated_max',
-  'linear',
-  'double',
-  'cycle',
-  'percent_of_max',
-  'fixed',
-  'formula',
-];
-
 /// A lift's settings, as the document names them.
 const settingFields = [
   'sets',
@@ -446,46 +435,6 @@ String ruleShort(Json rule, WeightUnit unit) {
     ),
     'formula' => r.kindFormula,
     _ => r.shortEstimatedMax,
-  };
-}
-
-/// A progression in a sentence, with the [sets] and [reps] it works in.
-String ruleSentence(Json rule, int sets, Object? reps, WeightUnit unit) {
-  final c = copy.suggestions;
-  final (low, high) = repRange(reps);
-  return switch (rule['kind']) {
-    'linear' =>
-      c.ruleLinear
-          .replaceAll('{reps}', '$low')
-          .replaceAll('{step}', _step(rule['increment_lb'] as num? ?? 0, unit)),
-    'double' =>
-      c.ruleDouble
-          .replaceAll('{low}', '$low')
-          .replaceAll('{high}', '$high')
-          .replaceAll('{step}', _step(rule['increment_lb'] as num? ?? 0, unit)),
-    'percent_of_max' =>
-      c.rulePercentOfMax
-          .replaceAll('{sets}', '$sets')
-          .replaceAll('{reps}', '$low')
-          .replaceAll('{percent}', _pct(rule['fraction'] as num? ?? 0)),
-    'fixed' =>
-      c.ruleFixed
-          .replaceAll('{sets}', '$sets')
-          .replaceAll('{reps}', '$low')
-          .replaceAll(
-            '{weight}',
-            formatWeight(
-              (rule['weight_lb'] as num).toDouble(),
-              unit,
-              includeUnit: true,
-            ),
-          ),
-    'cycle' => c.ruleCycle.replaceAll(
-      '{n}',
-      '${(rule['steps'] as List).length}',
-    ),
-    'formula' => c.ruleFormula,
-    _ => c.ruleEstimatedMax,
   };
 }
 

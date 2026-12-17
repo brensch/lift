@@ -21,16 +21,7 @@ class PastNotes extends StatelessWidget {
   /// The left and right margin.
   final double inset;
 
-  /// The line opens every note on the lift (not from a dialog, which
-  /// would stay over the page).
-  final bool openAll;
-
-  const PastNotes({
-    super.key,
-    required this.notes,
-    this.inset = 16,
-    this.openAll = true,
-  });
+  const PastNotes({super.key, required this.notes, this.inset = 16});
 
   @override
   Widget build(BuildContext context) {
@@ -71,26 +62,18 @@ class PastNotes extends StatelessWidget {
             style: TextStyle(fontSize: t.size.small, color: t.text),
           ),
         ),
-        if (openAll) Icon(AppIcons.forward, size: t.size.body, color: t.muted),
+        Icon(AppIcons.forward, size: t.size.body, color: t.muted),
       ],
     );
     return Padding(
       padding: EdgeInsets.fromLTRB(inset, 0, inset, 0),
-      child: openAll
-          ? InkWell(
-              onTap: () => openExerciseLog(context, n.exercise),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Semantics(
-                  label: copy.workoutNotes.allNotes,
-                  child: line,
-                ),
-              ),
-            )
-          : Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: line,
-            ),
+      child: InkWell(
+        onTap: () => openExerciseLog(context, n.exercise),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Semantics(label: copy.workoutNotes.allNotes, child: line),
+        ),
+      ),
     );
   }
 }

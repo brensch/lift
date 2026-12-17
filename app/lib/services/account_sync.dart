@@ -44,11 +44,7 @@ class AccountSync extends ChangeNotifier
     implements CoreSource {
   final GrpcClient _grpc;
 
-  AccountSync(
-    this._grpc, {
-    this.probeTimeout = const Duration(seconds: 5),
-    Random? random,
-  }) : _random = random ?? Random() {
+  AccountSync(this._grpc, {this.probeTimeout = const Duration(seconds: 5)}) {
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -59,7 +55,7 @@ class AccountSync extends ChangeNotifier
 
   /// Spreads redials, so phones that lost the server together (a restart)
   /// don't all come back in the same instant.
-  final Random _random;
+  final _random = Random();
 
   static const _tag = 'Sync';
   // Every open app sends one, so at scale they're most of what the server

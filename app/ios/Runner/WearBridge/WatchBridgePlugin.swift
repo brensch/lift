@@ -66,9 +66,6 @@ public class WatchBridgePlugin: NSObject, FlutterPlugin {
         case "isWatchAppAvailable":
             result(WatchBridgeManager.shared.isWatchAppAvailable())
 
-        case "isWatchAppOpenOnWatch":
-            result(WatchBridgeManager.shared.isWatchAppOpenOnWatch())
-
         case "getWatchClockSync":
             WatchBridgeManager.shared.requestWatchClockSync { sync in
                 result(sync)

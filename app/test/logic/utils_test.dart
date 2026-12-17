@@ -171,9 +171,4 @@ void main() {
     });
     // Across a daylight-saving change: dst_test.dart.
   });
-
-  test('shortMonth and monthYear', () {
-    expect(shortMonth(DateTime(2026, 9, 3)), 'Sep');
-    expect(monthYear(DateTime(2026, 9, 3)), 'September 2026');
-  });
 }

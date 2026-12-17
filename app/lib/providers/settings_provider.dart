@@ -45,7 +45,6 @@ class SettingsProvider extends ChangeNotifier {
 
   SettingsProvider(this._account);
 
-  Map<double, Color> get plateColors => _plateColors;
   WeightUnit get weightUnit => _weightUnit;
   List<Food> get foods => _foods;
 

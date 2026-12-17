@@ -303,7 +303,6 @@ class Sticker extends StatelessWidget {
   final ShareWorkout workout;
   final StickerInk ink;
   final bool weights;
-  final Color Function(double plate) plateColor;
 
   /// The barbell's plates in their own colours; otherwise all in the ink.
   final bool plates;
@@ -328,7 +327,6 @@ class Sticker extends StatelessWidget {
     required this.kind,
     required this.workout,
     required this.ink,
-    required this.plateColor,
     this.weights = true,
     this.plates = false,
     this.heart = true,

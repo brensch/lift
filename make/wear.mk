@@ -2,7 +2,7 @@
 # Split from the top-level Makefile; variables live there.
 
 .PHONY: run-wear run-wear-logs run-wear-debug build-wear-release deploy-wear \
-	android-wear-emulator-start android-wear-run-emulator android-wear-pairing-notes
+	android-wear-emulator-start android-wear-run-emulator
 
 WEAR_APK_DEBUG = app/build/wear/outputs/apk/debug/wear-debug.apk
 WEAR_APK_RELEASE = app/build/wear/outputs/apk/release/wear-release.apk
@@ -87,19 +87,5 @@ android-wear-run-emulator: android-wear-emulator-start
 		echo "Using Wear target: $$SERIAL"; \
 		$(MAKE) run-wear WEAR_SERIAL="$$SERIAL"; \
 	'
-
-android-wear-pairing-notes:
-	@printf '%s\n' \
-		'Wear OS emulator pairing status:' \
-		'' \
-		'- Pairing a Wear emulator to a phone emulator needs the Wear OS companion' \
-		'  app on the phone, from the Play Store, so a Google account.' \
-		'- The Wear rig needs neither: the debug builds carry a relay that stands in' \
-		'  for the Play Services Data Layer. make wear-rig-start, and "Wear rig" in' \
-		'  docs/android_dev.md.' \
-		'- For a physical watch, use wireless debugging:' \
-		'    adb pair <watch_ip>:<pair_port>' \
-		'    adb connect <watch_ip>:<debug_port>' \
-		'    WEAR_SERIAL=<watch_ip>:<debug_port> make run-wear'
 
 WEAR_LOG_FILTER ?= SchliftWear:D SchliftWearBridge:D *:S

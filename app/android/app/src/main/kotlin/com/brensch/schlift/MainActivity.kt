@@ -340,10 +340,6 @@ class MainActivity : FlutterFragmentActivity() {
                     result.success(null)
                 }
 
-                "isWatchAppOpenOnWatch" -> {
-                    result.success(WearBridgeManager.isWatchAppOpenOnWatch())
-                }
-
                 "getWatchClockSync" -> {
                     CoroutineScope(Dispatchers.Main).launch {
                         result.success(WearBridgeManager.requestWatchClockSync(this@MainActivity))
