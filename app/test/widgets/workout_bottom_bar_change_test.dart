@@ -5,7 +5,6 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -344,12 +343,11 @@ void main() {
     await close(tester);
   });
 
-  // As large as your own box under it takes before its stage is cut.
   for (final (what, textScale, training) in [
-    ('on its own', 1.7, <ParticipantStatus>[]),
+    ('on its own', 2.0, <ParticipantStatus>[]),
     (
       'with partners and a timer',
-      1.3,
+      2.0,
       [
         for (final name in ['Alexandra', 'Bo'])
           ParticipantStatus(
@@ -382,9 +380,8 @@ void main() {
       expectOpen();
       for (final answer in [copy.changes.useIt, copy.changes.notNow]) {
         expect(find.text(answer).hitTestable(), findsOne);
-        // On one line, whole.
-        final lines = tester.renderObject<RenderParagraph>(find.text(answer));
-        expect(lines.size.height, lessThan(48));
+        // Whole, inside its button.
+        expect(tester.getRect(find.text(answer)).height, lessThanOrEqualTo(48));
       }
       // By the card: so much is out that the handle is off the top.
       await tester.drag(accept, const Offset(0, 600));

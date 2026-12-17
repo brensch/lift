@@ -226,26 +226,31 @@ class _TimerRowState extends State<TimerRow> {
                             ),
                           ),
                         ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            _editing
-                                ? (_text.text.isEmpty ? '0:00' : _text.text)
-                                : r.text,
-                            maxLines: 1,
-                            style: figures,
-                          ),
-                          if (_editing)
-                            Container(
-                              width: 3,
-                              height: t.size.headline,
-                              margin: const EdgeInsets.only(left: 2),
-                              color: t.primary.withValues(
-                                alpha: _cursorOn ? 1 : 0,
-                              ),
+                      // Smaller rather than into the buttons.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              _editing
+                                  ? (_text.text.isEmpty ? '0:00' : _text.text)
+                                  : r.text,
+                              maxLines: 1,
+                              style: figures,
                             ),
-                        ],
+                            if (_editing)
+                              Container(
+                                width: 3,
+                                height: t.size.headline,
+                                margin: const EdgeInsets.only(left: 2),
+                                color: t.primary.withValues(
+                                  alpha: _cursorOn ? 1 : 0,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
