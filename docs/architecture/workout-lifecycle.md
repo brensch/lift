@@ -668,7 +668,10 @@ reopens on the same set, synced or not.
 | A draft program over history and forward | `core/src/simulate.rs` |
 | What a session says about a lift (hit, missed, stopped early, rushed) | `core/src/exercise_progress.rs` |
 | Laying out decisions, warmups, the ramp's appends, the per-exercise ops | `core/src/workout/planning.rs` |
-| State transitions, the weight log entries | `core/src/workout/reducer.rs` |
+| State transitions, rests, the weight log entries | `core/src/workout/reducer.rs` |
+| What a done calibration rung appends | `core/src/workout/reducer/ramp.rs` |
+| "How many more could you have done?" and its answers | `core/src/workout/reducer/questions.rs` |
+| The workout's state, the set up next | `core/src/workout/reducer/state.rs` |
 | Next-up-set derivation | `core/src/progress.rs` |
 | Weekly hard sets per muscle, the suggestion | `core/src/volume.rs` |
 | Per-muscle recovery windows | `core/src/recovery.rs` |

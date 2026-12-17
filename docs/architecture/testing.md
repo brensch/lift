@@ -52,7 +52,7 @@ Pure and fast, inline in their modules under `core/src/`:
 - `rotation.rs` — the rotation check: each warning (gap, overlap, too
   few), the sets a lap counts, and what a reserve or library entry
   would add (the tracked muscles the lap misses).
-- `workout/reducer.rs`, `workout/planning.rs` — set transitions, rest,
+- `workout/reducer/`, `workout/planning/` — set transitions, rest,
   calibration rungs (climb, settle, re-settle) and the weight log entries
   they make; warmup ladders.
 - `template_library.rs`, `onboarding.rs`, `progress.rs`, `recovery.rs`,
