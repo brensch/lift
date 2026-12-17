@@ -125,7 +125,7 @@ Like a weight, none of these is a workout's, so partners never get them.
 
 So `Account::fold(events)` is deterministic: the phone and the server build
 the same account from the same history, ids and times included. Every test
-in `core/tests/api.rs` and every user in the fuzzer (`core/examples/fuzz.rs`)
+in `core/tests/api/` and every user in the fuzzer (`core/examples/fuzz.rs`)
 checks that replaying the recorded events rebuilds exactly the account the
 calls left behind.
 
@@ -144,7 +144,7 @@ log's shape.
 
 ## The API
 
-`core/src/api.rs` answers the app's RPCs from an `Account`, with the existing
+`core/src/api.rs` (its parts in `core/src/api/`) answers the app's RPCs from an `Account`, with the existing
 request and response protos. `View` is every read (home, a workout, history,
 progress, settings, the program); `Call` adds the writes, each of which decides its fact,
 records it as one event (a batch of workout mutations records one each) and
@@ -252,7 +252,7 @@ order of an account's events; the phone records without waiting for it.
   workout ends, with the next batch (every 2 s); a workout abandoned is
   written after 30 min without an event, and a write outside a workout
   once quiet for 90 s. Then its devices hear the events placed: that is
-  the ack. A write no phone holds (an assistant's, a friend's suggestion)
+  the ack. A write no phone holds (a change sent, an assistant's note)
   is written at once.
 - **Down:** placed events, from whichever device, in the server's order;
   the head, answering a heartbeat; the account whole when the phone fell

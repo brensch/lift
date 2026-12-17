@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:schlift/gen/copy.dart';
 import 'package:schlift/gen/workout/v1/settings.pb.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
-import 'package:schlift/screens/home/home_screen.dart';
+import 'package:schlift/screens/home/template_card.dart';
 import 'package:schlift/theme/app_icons.dart';
 import 'package:schlift/theme/app_theme.dart';
 

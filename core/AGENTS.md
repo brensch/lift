@@ -4,7 +4,7 @@ Beside the ones in [`AGENTS.md`](../AGENTS.md).
 
 - **Account state lives in the core, not the server or Dart.** A new write
   is a new `Fact` in `core/src/events.rs`, a branch in `Account::apply`
-  (`core/src/account.rs`) and a method in `core/src/api.rs` that decides it;
+  (`core/src/account.rs`) and a method in `core/src/api/` that decides it;
   never a new server RPC or a rule in a provider. A fact is what was
   decided (times filled in, plans and library entries as they were), never
   the request; it must fold deterministically: no clock, no randomness, ids

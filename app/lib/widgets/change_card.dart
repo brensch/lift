@@ -1,22 +1,35 @@
-/// A change to the workout under way, waiting for a yes: always in the
-/// bottom bar's drawer, next to your own box, so it never moves the lifts and
-/// is in reach of a thumb. Who it's from, a row for each lift it changes, and
-/// Deny or Accept. The same for anyone's: only who it's from differs. No
-/// timer: it goes when it's answered or lapses.
+/// A change someone (or an assistant) sent, waiting for a yes: what kind it
+/// is, who it's from, a row for each thing it changes, and Deny or Accept.
+/// The same card wherever one is shown (the bar mid-workout, the page Home
+/// opens, the programme, setup) and whoever sent it: only the From line
+/// differs. One that can't be made any more says why, and is dismissed.
 library;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
-import '../../gen/copy.dart';
-import '../../gen/workout/v1/workout.pb.dart';
-import '../../services/toast.dart';
-import '../../theme/theme_spec.dart';
-import '../../widgets/user_square.dart';
+import '../gen/copy.dart';
+import '../gen/workout/v1/settings.pb.dart' show WeightUnit;
+import '../gen/workout/v1/workout.pb.dart';
+import '../logic/change_rows.dart';
+import '../providers/settings_provider.dart';
+import '../providers/workout_provider.dart';
+import '../services/toast.dart';
+import '../theme/theme_spec.dart';
+import 'user_square.dart';
 
-/// The rows' tallest, about six of them: more scroll.
-const _rowsMaxHeight = 290.0;
+/// Who sent [change], as its From line names them: "Sam", "Sam's Claude",
+/// or, for an assistant of the person's own ([mine]), "your Claude".
+String senderName(Change change, User? user, {required bool mine}) {
+  final c = copy.changes;
+  if (mine) return c.senderYours.replaceAll('{via}', change.via);
+  final name = user?.name ?? change.fromName;
+  return change.via.isEmpty
+      ? name
+      : c.senderVia.replaceAll('{name}', name).replaceAll('{via}', change.via);
+}
 
-class WorkoutChangeCard extends StatefulWidget {
+class ChangeCard extends StatefulWidget {
   final Change change;
 
   /// The sender, when they're a gym bro: their name and square.
@@ -25,18 +38,23 @@ class WorkoutChangeCard extends StatefulWidget {
   /// Answers it; says why when it doesn't apply.
   final Future<String?> Function(List<Change> changes, bool accept) onAnswer;
 
-  const WorkoutChangeCard({
+  /// The rows' tallest, more of them scrolling; as tall as they are when
+  /// null.
+  final double? rowsMaxHeight;
+
+  const ChangeCard({
     super.key,
     required this.change,
     required this.onAnswer,
     this.user,
+    this.rowsMaxHeight,
   });
 
   @override
-  State<WorkoutChangeCard> createState() => _WorkoutChangeCardState();
+  State<ChangeCard> createState() => _ChangeCardState();
 }
 
-class _WorkoutChangeCardState extends State<WorkoutChangeCard> {
+class _ChangeCardState extends State<ChangeCard> {
   bool _busy = false;
 
   Future<void> _answer(bool accept) async {
@@ -63,17 +81,26 @@ class _WorkoutChangeCardState extends State<WorkoutChangeCard> {
     final t = context.tokens;
     final c = copy.changes;
     final change = widget.change;
-    final person = widget.user?.name ?? change.fromName;
-    final who = change.via.isEmpty
-        ? person
-        : c.senderVia
-              .replaceAll('{name}', person)
-              .replaceAll('{via}', change.via);
-    final lines = [
-      for (final s in change.steps) ...s.lines,
-    ].where((l) => l.isNotEmpty).toList();
-    final text = TextStyle(fontSize: t.size.bodyLg, color: t.text);
+    final stale = change.problem.isNotEmpty;
+    final mine = context.read<WorkoutProvider>().isMine(change);
+    final unit = context.select<SettingsProvider, WeightUnit>(
+      (s) => s.weightUnit,
+    );
+    final text = TextStyle(
+      fontSize: t.size.bodyLg,
+      color: stale ? t.muted : t.text,
+    );
+    final muted = text.copyWith(color: t.muted);
     final rule = Divider(height: 1, thickness: 1, color: t.hairline);
+    final rows = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final row in changeRows(change, unit)) ...[
+          _ChangeRow(row, text),
+          rule,
+        ],
+      ],
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
         color: t.panel,
@@ -88,20 +115,23 @@ class _WorkoutChangeCardState extends State<WorkoutChangeCard> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 4,
               children: [
                 Text(
-                  c.workoutTitle,
+                  changeHeading(change),
                   style: text.copyWith(fontWeight: t.weight.bold),
                 ),
-                const SizedBox(height: 4),
                 Row(
                   children: [
                     Flexible(
                       child: Text(
-                        c.workoutFrom.replaceAll('{who}', who),
+                        c.from.replaceAll(
+                          '{who}',
+                          senderName(change, widget.user, mine: mine),
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: text.copyWith(color: t.muted),
+                        style: muted,
                       ),
                     ),
                     if (widget.user case final user?)
@@ -115,46 +145,46 @@ class _WorkoutChangeCardState extends State<WorkoutChangeCard> {
                       ),
                   ],
                 ),
+                if (changeNote(change) case final note when note.isNotEmpty)
+                  Text(note, style: text),
+                if (changeCaution(change) case final caution
+                    when caution.isNotEmpty)
+                  Text(caution, style: muted),
               ],
             ),
           ),
           rule,
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: _rowsMaxHeight),
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final MapEntry(:key, :value) in _byLift(
-                    lines,
-                  ).entries) ...[_ChangeRow(key, value), rule],
-                ],
-              ),
-            ),
-          ),
+          if (widget.rowsMaxHeight case final tallest?)
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: tallest),
+              child: SingleChildScrollView(child: rows),
+            )
+          else
+            rows,
           Padding(
             padding: const EdgeInsets.all(12),
             child: Row(
+              spacing: 8,
               children: [
                 Expanded(
                   child: SizedBox(
                     height: 48,
                     child: OutlinedButton(
                       onPressed: _busy ? null : () => _answer(false),
-                      child: _label(c.notNow),
+                      child: _label(stale ? c.dismiss : c.deny),
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: SizedBox(
-                    height: 48,
-                    child: FilledButton(
-                      onPressed: _busy ? null : () => _answer(true),
-                      child: _label(c.useIt),
+                if (!stale)
+                  Expanded(
+                    child: SizedBox(
+                      height: 48,
+                      child: FilledButton(
+                        onPressed: _busy ? null : () => _answer(true),
+                        child: _label(c.accept),
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ),
@@ -164,31 +194,17 @@ class _WorkoutChangeCardState extends State<WorkoutChangeCard> {
   }
 }
 
-/// What [lines] say, by what they're about, in order: "Deadlift" with
-/// "275 → 285 lb, 3 × 3" and "No warm-ups".
-Map<String, List<String>> _byLift(List<String> lines) {
-  final rows = <String, List<String>>{};
-  for (final line in lines) {
-    final at = line.indexOf(': ');
-    final about = at < 0 ? line : line.substring(0, at);
-    final row = rows[about] ??= [];
-    if (at >= 0) row.add(line.substring(at + 2));
-  }
-  return rows;
-}
-
-/// One lift it changes, as a row of its own: the lift on the left and what
-/// becomes of it on the right, a line for each thing.
+/// One thing it changes, as a row of its own: the thing on the left and
+/// what becomes of it on the right, a line each.
 class _ChangeRow extends StatelessWidget {
-  final String about;
-  final List<String> what;
+  final ChangeRow row;
+  final TextStyle style;
 
-  const _ChangeRow(this.about, this.what);
+  const _ChangeRow(this.row, this.style);
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
-    final style = TextStyle(fontSize: t.size.bodyLg, color: t.text);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: LayoutBuilder(
@@ -198,7 +214,7 @@ class _ChangeRow extends StatelessWidget {
             ConstrainedBox(
               constraints: BoxConstraints(maxWidth: box.maxWidth / 2),
               child: Text(
-                about,
+                row.about,
                 style: style.copyWith(fontWeight: t.weight.bold),
               ),
             ),
@@ -207,7 +223,7 @@ class _ChangeRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final one in what)
+                  for (final one in row.what)
                     Text.rich(
                       t.figuresIn(one, style),
                       textAlign: TextAlign.end,

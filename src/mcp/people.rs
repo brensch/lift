@@ -1,23 +1,21 @@
-//! Whose account an assistant's call is for, and what a write for someone
-//! else becomes.
+//! Whose account an assistant's call is for, and what a write becomes.
 //!
 //! Every tool but `read_guide` and `send_feedback` takes `user`: left out,
 //! `"me"`, or the person's own id or username, it is the assistant's own
 //! person; otherwise the id or username of someone who lets that person in
 //! (`program_editors`, the friend switch "can send me changes"), checked on
 //! every call by [`ServerDb::can_act_for`]. Reads are the same for anyone
-//! the person may act for. A write for the person applies at once; for
-//! anyone else it is recorded on their account as a change waiting for
-//! their yes (`ChangeProposed`, [`propose`]), which only their phone
-//! answers.
+//! the person may act for, and so are writes: each is recorded on the
+//! account as a change waiting for its person's yes (`ChangeProposed`,
+//! [`propose`]), which only their phone answers.
 
 use serde_json::{json, Value};
 
-use super::tools::Failure;
+use super::tools::{changes_nothing, Failure};
 use super::Mcp;
 use crate::db::ServerDb;
-use schlift_core::api::Call;
-use schlift_core::events::{ChangeOp, ChangeProposed, Fact};
+use schlift_core::api::{Call, View};
+use schlift_core::events::{ChangeOp, ChangeProposed};
 
 /// The account a call is for.
 #[derive(Clone, Debug, PartialEq)]
@@ -140,7 +138,8 @@ pub fn retired(name: &str) -> Option<&'static str> {
 }
 
 /// Before anything is sent from `caller` to `user`: within how often one
-/// person may send another ([`Mcp::proposals`]), then `user`'s lock
+/// person may send another ([`Mcp::proposals`]; their own assistant's
+/// calls are limited already, and a workout has more to it), then `user`'s lock
 /// ([`ServerDb::lock_owner`]), held by the guard until what is sent is
 /// placed, and with it held, `user` still letting `caller` in. So two
 /// sends at once can't both pass the core's caps, and one decided as
@@ -150,7 +149,12 @@ pub async fn hold(
     caller: &str,
     user: &User,
 ) -> Result<tokio::sync::OwnedMutexGuard<()>, Failure> {
-    if let Err(wait) = mcp.proposals.take(&format!("{caller}>{}", user.id)) {
+    let sending = if user.me {
+        Ok(())
+    } else {
+        mcp.proposals.take(&format!("{caller}>{}", user.id))
+    };
+    if let Err(wait) = sending {
         let minutes = wait.as_secs().div_ceil(60).max(1);
         return Err(Failure::Tool(format!(
             "not sent: your person has sent {} too much at once (at most {} in a row, then one every few minutes). Try again in {minutes} minute{}",
@@ -169,7 +173,17 @@ pub async fn hold(
     Ok(held)
 }
 
-/// `ops`, sent to `user` from `caller`'s assistant (`client`): recorded on
+/// What an assistant sends.
+pub struct Sent {
+    pub op: ChangeOp,
+    pub note: String,
+    pub title: String,
+    /// Its programme change still waiting, which this one takes the place
+    /// of, as far as it knows (`Call::propose_change`).
+    pub replacing: String,
+}
+
+/// `sent` to `user` from `caller`'s assistant (`client`): recorded on
 /// their account to wait for their yes, and told to their phone. Refused
 /// when any of it can't be made now, or too many of the caller's wait.
 pub async fn propose(
@@ -177,9 +191,7 @@ pub async fn propose(
     caller: &str,
     client: &str,
     user: &User,
-    ops: Vec<ChangeOp>,
-    note: String,
-    title: String,
+    sent: Sent,
 ) -> Result<Value, Failure> {
     let from_name = mcp
         .db
@@ -191,32 +203,35 @@ pub async fn propose(
     let mut account = mcp.db.read_account(&user.id, Clone::clone).await?;
     let now = crate::time::now_ms();
     let mut call = Call::new(&mut account, now, uuid::Uuid::new_v4().to_string());
+    let proposed = ChangeProposed {
+        ops: vec![sent.op],
+        note: sent.note,
+        title: sent.title,
+        from: format!("person:{caller}"),
+        from_name,
+        via: client.to_string(),
+        program_id: String::new(),
+    };
     let change_id = call
-        .propose_change(ChangeProposed {
-            ops,
-            note,
-            title,
-            from: format!("person:{caller}"),
-            from_name,
-            via: client.to_string(),
-            program_id: String::new(),
-        })
+        .propose_change(proposed, &sent.replacing)
         .map_err(|e| Failure::Tool(format!("not sent: {e}")))?;
-    let replaced = call
-        .events
-        .iter()
-        .any(|e| matches!(&e.fact, Fact::ChangeAnswered(a) if a.withdrawn));
     let events = std::mem::take(&mut call.events);
+    drop(call);
     let placed = mcp.db.push_events(&user.id, events).await?;
     crate::push::changes_sent(&mcp.db, &user.id, &placed);
     tracing::info!(%caller, owner = %user.id, client, "an assistant sent a change");
     let mut out = json!({
         "status": "waiting",
         "change_id": change_id,
-        "tell_your_person": format!("Sent to {}; nothing changes until they say yes.", user.name),
+        "tell_your_person": if user.me {
+            "It's waiting on your phone: tap Accept or Deny. Nothing changes until you do.".to_string()
+        } else {
+            format!("Sent to {}; nothing changes until they say yes.", user.name)
+        },
     });
-    if replaced {
-        out["replaced"] = json!("Your earlier programme change still waiting for them was withdrawn: this one takes its place.");
+    let changes = View::new(&account, now).changes();
+    if let Some(same) = changes.iter().find(|c| c.id == change_id && c.nothing_new) {
+        out["changes_nothing"] = json!(changes_nothing(&same.held_by_phase));
     }
     Ok(out)
 }

@@ -10,7 +10,7 @@ import 'package:app_links/app_links.dart' as app_links;
 
 import 'app_router.dart';
 import 'gen/copy.dart';
-import 'gen/workout/v1/workout.pb.dart' show Suggestion;
+import 'gen/workout/v1/workout.pb.dart' show Change, ChangeState;
 import 'services/server_fill.dart';
 import 'services/due_reminder.dart';
 import 'services/app_logger.dart';
@@ -29,7 +29,6 @@ import 'services/error_modal_service.dart';
 import 'services/platform_wearable_bridge_service.dart';
 import 'services/push_service.dart';
 import 'widgets/push_prompt.dart';
-import 'widgets/suggestion_screen.dart';
 import 'services/wearable_bridge_service.dart';
 import 'services/wearable_sync_coordinator.dart';
 import 'providers/auth_provider.dart';
@@ -43,6 +42,7 @@ import 'providers/sound_provider.dart';
 import 'theme/app_theme.dart';
 import 'screens/completed_workout_screen.dart';
 import 'widgets/connect_ai.dart' show AiHint;
+import 'widgets/waiting_changes.dart';
 
 // Configure server address. Debug builds default to localhost, but can be
 // overridden with --dart-define=SERVER_HOST=... and --dart-define=SERVER_PORT=...
@@ -404,60 +404,38 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
           respondJoinRequest: _multiplayerProvider.respondToJoinRequest,
           joinInvite: (token) => _multiplayerProvider.joinViaInvite(token),
           open: (path) => unawaited(_router.push(path)),
-          openSuggestion: (id) => _openSuggestion(context, id),
           openChanges: _openChanges,
         ),
       ),
     );
   }
 
-  /// The suggestion [id], once this phone has it: a notification can come
-  /// before the account's events do, so it is looked for again a few
-  /// times while they arrive. Never arrived, the app stays where it is;
-  /// one answered already opens saying so. A second tap while one is
-  /// being looked for opens nothing more.
-  Future<void> _openSuggestion(BuildContext context, String id) async {
-    if (!_openingSuggestions.add(id)) return;
-    try {
-      await _findAndOpenSuggestion(context, id);
-    } finally {
-      _openingSuggestions.remove(id);
-    }
-  }
-
-  final _openingSuggestions = <String>{};
-
-  /// Home, with the changes a friend sent waiting on it: the bottom page
-  /// (Home, or the workout under way, where a change to it shows on its
-  /// lift). The change [id] can come before the account's events do, so
-  /// they're looked at again a few times while they arrive.
+  /// The change [id] waiting for a yes: on the workout under way when it is
+  /// one to that, on setup's page during setup, else its sender's page. It
+  /// can come before the account's events do, so it's looked for again a
+  /// few times while they arrive.
   Future<void> _openChanges(String id) async {
     while (_router.canPop()) {
       _router.pop();
     }
-    bool found() =>
-        id.isEmpty || _workoutProvider.changes.any((c) => c.id == id);
-    if (id.isEmpty) await _workoutProvider.refreshChanges();
-    for (var i = 0; i < 10 && !found(); i++) {
-      await _workoutProvider.refreshChanges();
-      if (!found()) {
-        await Future<void>.delayed(const Duration(milliseconds: 500));
-      }
-    }
-  }
-
-  Future<void> _findAndOpenSuggestion(BuildContext context, String id) async {
-    Suggestion? found() =>
-        _workoutProvider.suggestions.where((s) => s.id == id).firstOrNull;
+    Change? found() => id.isEmpty
+        ? _workoutProvider.pendingChanges.lastOrNull
+        : _workoutProvider.changes.where((c) => c.id == id).firstOrNull;
+    await _workoutProvider.refreshChanges();
     for (var i = 0; i < 10 && found() == null; i++) {
-      await _workoutProvider.refreshSuggestions();
-      if (found() == null) {
-        await Future<void>.delayed(const Duration(milliseconds: 500));
-      }
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      await _workoutProvider.refreshChanges();
     }
-    final suggestion = found();
-    if (suggestion == null || !context.mounted) return;
-    await openSuggestion(context, suggestion);
+    final change = found();
+    if (change == null ||
+        change.state != ChangeState.CHANGE_STATE_UNSPECIFIED ||
+        change.id == _workoutProvider.workoutChange?.id ||
+        _workoutProvider.home?.onboarded != true) {
+      return;
+    }
+    await ErrorModalService.rootNavigatorKey.currentState?.push(
+      MaterialPageRoute<void>(builder: (_) => ChangesScreen(from: change.from)),
+    );
   }
 
   void _openShared() {

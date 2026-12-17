@@ -433,7 +433,7 @@ impl Ledger {
         self.take(user_id, events, None, check_written).await
     }
 
-    /// Events no phone holds (an assistant's write, a friend's suggestion, a
+    /// Events no phone holds (an assistant's write, a change sent, a
     /// seed): written now, and returned placed.
     pub async fn push_now(&self, user_id: &str, events: Vec<Event>) -> DbResult<Vec<Event>> {
         let (done, placed) = oneshot::channel();

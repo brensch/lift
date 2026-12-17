@@ -366,7 +366,7 @@ String repsText(Object? reps) {
 String _pct(num f) => '${(f * 100).round()}%';
 
 String _step(num lb, WeightUnit unit) => lb == 0
-    ? copy.suggestions.ruleStepDefault
+    ? copy.changes.ruleStepDefault
     : formatWeight(lb.toDouble(), unit, includeUnit: true);
 
 /// A level of settings by name, the same everywhere: "Programme

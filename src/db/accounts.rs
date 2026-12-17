@@ -121,7 +121,7 @@ impl ServerDb {
         Ok(live.len())
     }
 
-    /// Events no phone holds (an assistant's write, a friend's suggestion,
+    /// Events no phone holds (an assistant's write, a change sent,
     /// a seed): written now, and returned placed.
     pub async fn push_events(&self, user_id: &str, events: Vec<Event>) -> DbResult<Vec<Event>> {
         let placed = self.ledger.push_now(user_id, events).await?;

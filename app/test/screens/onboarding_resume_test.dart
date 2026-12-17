@@ -1,4 +1,5 @@
-import 'package:flutter/services.dart';
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,15 +8,19 @@ import 'package:schlift/gen/copy.dart';
 import 'package:schlift/gen/workout/v1/settings.pbenum.dart';
 import 'package:schlift/providers/auth_provider.dart';
 import 'package:schlift/providers/body_provider.dart';
+import 'package:schlift/providers/multiplayer_provider.dart';
 import 'package:schlift/providers/workout_provider.dart';
 import 'package:schlift/screens/onboarding/onboarding_screen.dart';
 import 'package:schlift/services/auth_service.dart';
 import 'package:schlift/services/grpc_client.dart';
+import 'package:schlift/services/multiplayer_service.dart';
 import 'package:schlift/services/onboarding_draft.dart';
 import 'package:schlift/services/workout_service.dart';
 import 'package:schlift/theme/app_theme.dart';
+import 'package:schlift/widgets/change_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/packed.dart';
 import '../support/provider_harness.dart';
 
 const _user = 'user-1';
@@ -58,6 +63,9 @@ void main() {
           ChangeNotifierProvider.value(value: h.settings),
           ChangeNotifierProvider.value(value: h.provider),
           ChangeNotifierProvider(create: (_) => BodyProvider(h.service, auth)),
+          ChangeNotifierProvider(
+            create: (_) => MultiplayerProvider(MultiplayerServiceWrapper(grpc)),
+          ),
         ],
         child: MaterialApp.router(
           theme: AppTheme.theme,
@@ -190,6 +198,62 @@ void main() {
     expect(OnboardingDraft.needsSetup(_user, wp().home), isFalse);
     await tester.runAsync(() => OnboardingDraft.load(_user));
     expect(OnboardingDraft.of(_user), isNull);
+    await close(tester);
+  });
+
+  testWidgets("the bot's first programme waits on its step; accepted, setup "
+      'goes on with it', (tester) async {
+    await boot(tester);
+    await tester.runAsync(() async {
+      await OnboardingDraft.save(_user, _draft);
+      final program = await h.service.getProgram();
+      await h.core.receive(
+        packed([
+          {
+            'seq': 1,
+            'id': 'first',
+            'at_ms': DateTime.now().millisecondsSinceEpoch,
+            'ChangeProposed': {
+              'ops': [
+                {
+                  'SetProgram': {
+                    'program': jsonDecode(program.programJson),
+                    'edits': [
+                      {
+                        'set': 'workouts[push]',
+                        'value': {
+                          'name': 'Push',
+                          'exercises': ['bench_press', 'overhead_press'],
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+              'from': 'person:$_user',
+              'from_name': 'lifter',
+              'via': 'Claude',
+            },
+          },
+        ]),
+      );
+    });
+    await open(tester);
+    await tester.runAsync(h.provider.refreshChanges);
+    await tester.pump();
+    expect(find.text('From: your Claude'), findsOneWidget);
+    expect(find.text(copy.onboarding.bot.done), findsNothing);
+    await tester.ensureVisible(find.text(copy.changes.accept));
+    await tester.tap(find.text(copy.changes.accept));
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(ChangeCard), findsNothing);
+    expect(find.text(copy.onboarding.bot.done), findsOneWidget);
+    expect(find.text('Push'), findsOneWidget);
     await close(tester);
   });
 

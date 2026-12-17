@@ -1,17 +1,20 @@
-/// The card for a change to the workout under way: who it's from, a row
-/// for each lift, and Deny and Accept.
+/// The card for a change to the workout under way, as the bar shows it: who
+/// it's from, a row for each lift, and Deny and Accept.
 library;
 
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import 'package:schlift/gen/copy.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
-import 'package:schlift/screens/workout/workout_change_card.dart';
 import 'package:schlift/services/toast.dart';
 import 'package:schlift/theme/app_theme.dart';
+import 'package:schlift/widgets/change_card.dart';
 import 'package:schlift/widgets/user_square.dart';
+
+import '../support/provider_harness.dart';
 
 Change _change(List<String> lines, {String via = ''}) => Change(
   id: 'w',
@@ -30,26 +33,36 @@ void main() {
   // What answering comes back with, when it does.
   late Completer<String?> answered;
 
-  Future<void> pump(WidgetTester tester, Change change, {User? user}) {
+  Future<void> pump(WidgetTester tester, Change change, {User? user}) async {
+    final h = (await tester.runAsync(ProviderHarness.boot))!;
+    addTearDown(h.dispose);
     answers.clear();
     answered = Completer();
-    return tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.theme,
-        scaffoldMessengerKey: appMessengerKey,
-        home: Scaffold(
-          body: Align(
-            alignment: Alignment.bottomCenter,
-            child: WorkoutChangeCard(
-              change: change,
-              user: user,
-              onAnswer: (changes, accept) {
-                answers.add(
-                  '${changes.map((c) => c.id).join(',')}:'
-                  '${accept ? 'yes' : 'no'}',
-                );
-                return answered.future;
-              },
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: h.settings),
+          ChangeNotifierProvider.value(value: h.provider),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.theme,
+          scaffoldMessengerKey: appMessengerKey,
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.bottomCenter,
+              child: ChangeCard(
+                change: change,
+                user: user,
+                // As the bar shows it.
+                rowsMaxHeight: 290,
+                onAnswer: (changes, accept) {
+                  answers.add(
+                    '${changes.map((c) => c.id).join(',')}:'
+                    '${accept ? 'yes' : 'no'}',
+                  );
+                  return answered.future;
+                },
+              ),
             ),
           ),
         ),
@@ -57,10 +70,10 @@ void main() {
     );
   }
 
-  String from(String who) => copy.changes.workoutFrom.replaceAll('{who}', who);
+  String from(String who) => copy.changes.from.replaceAll('{who}', who);
 
-  final accept = find.text(copy.changes.useIt);
-  final deny = find.text(copy.changes.notNow);
+  final accept = find.text(copy.changes.accept);
+  final deny = find.text(copy.changes.deny);
 
   bool enabled(WidgetTester tester) {
     final buttons = tester.widgetList<ButtonStyleButton>(
@@ -79,7 +92,7 @@ void main() {
       _change(['Squat: Removed']),
       user: User(id: 'u2', name: 'Brendan'),
     );
-    expect(find.text(copy.changes.workoutTitle), findsOne);
+    expect(find.text(copy.changes.headingWorkout), findsOne);
     expect(find.text(from('Brendan')), findsOne);
     expect(find.byType(UserSquare), findsOne);
   });
@@ -88,7 +101,7 @@ void main() {
     tester,
   ) async {
     await pump(tester, _change(['Squat: Removed'], via: 'Claude'));
-    expect(find.text(copy.changes.workoutTitle), findsOne);
+    expect(find.text(copy.changes.headingWorkout), findsOne);
     expect(find.text(from("Brend's Claude")), findsOne);
     expect(find.byType(UserSquare), findsNothing);
   });
@@ -130,7 +143,7 @@ void main() {
       expect(find.text('Lift $i'), findsOne);
     }
     expect(find.text('Lift 19').hitTestable(), findsNothing);
-    final height = tester.getSize(find.byType(WorkoutChangeCard)).height;
+    final height = tester.getSize(find.byType(ChangeCard)).height;
     expect(height, lessThan(500));
     final acceptAt = tester.getRect(accept);
 

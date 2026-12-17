@@ -28,7 +28,6 @@ import '../../screens/workout/live_set_circle.dart';
 import '../../logic/workout_timers.dart';
 import '../../screens/workout/section_workout.dart';
 import '../../screens/workout/timer_row.dart';
-import '../../screens/workout/workout_change_card.dart';
 import '../../screens/workout/workout_pages.dart';
 import '../../screens/workout/workout_panels.dart';
 import '../../theme/app_icons.dart';
@@ -40,6 +39,7 @@ import '../dialogs/motivation_dialog.dart';
 import '../dialogs/participant_workout_modal.dart';
 import '../dialogs/set_edit_sheet.dart';
 import '../dialogs/weight_adjust_sheet.dart';
+import '../change_card.dart';
 import '../participant_ticker.dart';
 import '../seconds_builder.dart';
 import '../waiting_changes.dart' show senderUser;
@@ -92,6 +92,9 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
     setState(() {});
     _open.animateTo(1, curve: Curves.easeOut);
   }
+
+  /// A change's rows in the drawer, about six of them: more scroll.
+  static const _changeRowsMaxHeight = 290.0;
 
   /// The change the drawer last came out for.
   String? _openedFor;
@@ -549,7 +552,7 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                                     padding: const EdgeInsets.only(
                                       bottom: _gap,
                                     ),
-                                    child: WorkoutChangeCard(
+                                    child: ChangeCard(
                                       key: ValueKey('change-${change.id}'),
                                       change: change,
                                       user: senderUser(
@@ -557,6 +560,7 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                                         change.from,
                                       ),
                                       onAnswer: wp.answerChanges,
+                                      rowsMaxHeight: _changeRowsMaxHeight,
                                     ),
                                   ),
                               ],

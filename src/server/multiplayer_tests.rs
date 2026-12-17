@@ -1211,20 +1211,63 @@ mod session_history_tests {
         .unwrap();
         svc.suggest_workout(suggest(&alice_tok)).await.unwrap();
         let bob = svc.db.read_account(&bob_id, Clone::clone).await.unwrap();
-        assert_eq!(bob.suggestions.len(), 1);
-        let s = &bob.suggestions[0].suggested;
+        assert_eq!(bob.changes.len(), 1);
+        let s = &bob.changes[0].proposed;
         assert_eq!(
-            (s.from.as_str(), s.from_name.as_str(), s.title.as_str()),
+            (
+                s.from.as_str(),
+                s.from_name.as_str(),
+                s.title.as_str(),
+                s.via.as_str(),
+                s.note.as_str()
+            ),
             (
                 format!("person:{alice_id}").as_str(),
                 "alice",
-                workout.name.as_str()
+                workout.name.as_str(),
+                "",
+                "Try mine"
             )
         );
         assert!(
             bob.program.workouts.iter().all(|w| w.name != workout.name),
             "nothing changes until Bob answers"
         );
+        // Another, before he answers: both wait, as one change to answer.
+        let other = account.program.workouts[1].clone();
+        svc.suggest_workout(authed(
+            &alice_tok,
+            SuggestWorkoutRequest {
+                user_id: bob_id.clone(),
+                template_id: other.id.clone(),
+                note: String::new(),
+            },
+        ))
+        .await
+        .unwrap();
+        let mut bob = svc.db.read_account(&bob_id, Clone::clone).await.unwrap();
+        let waiting: Vec<_> = bob
+            .changes
+            .iter()
+            .filter(|c| c.answer.is_none())
+            .cloned()
+            .collect();
+        assert_eq!(waiting.len(), 1);
+        assert_eq!(
+            waiting[0].proposed.title,
+            format!("{}, {}", workout.name, other.name)
+        );
+        let before = bob.program.workouts.len();
+        let mut call = schlift_core::api::Call::new(&mut bob, crate::time::now_ms(), "bob-accepts");
+        let answered = call
+            .answer_change(AnswerChangeRequest {
+                change_id: waiting[0].id.clone(),
+                accept: true,
+                ..Default::default()
+            })
+            .unwrap();
+        assert_eq!(answered.problem, "");
+        assert_eq!(bob.program.workouts.len(), before + 2);
 
         let partners = |token: &str| {
             let svc = svc.clone();

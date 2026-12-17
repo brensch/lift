@@ -39,6 +39,7 @@ import 'steps/weight_step.dart';
 import 'widgets/profile_marker_widgets.dart'
     show emojiWindowSize, shuffledEmojiWindow, withSelectedVisible;
 import '../../logic/clock.dart';
+import '../../widgets/waiting_changes.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -384,6 +385,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ),
       BotStep(
         workouts: context.watch<WorkoutProvider>().templates,
+        changes: waitingChangeCards(context),
         onRefresh: context.read<WorkoutProvider>().refreshHome,
         isSaving: _isSaving,
         onBack: () => _goTo(3),

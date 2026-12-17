@@ -6,10 +6,8 @@
 //! [Channel] takes one to a phone by its token, for one [Platform]. A new
 //! kind of notification is a new [Notification] variant and what decides
 //! to send it (like [events_taken] for a friend starting and for changes
-//! someone sent being used, [suggestions_made] for a change suggested to
-//! someone, and [changes_sent] for changes waiting for someone's yes); a
-//! new platform
-//! is a new [Channel].
+//! someone sent being used, and [changes_sent] for changes waiting for
+//! someone's yes); a new platform is a new [Channel].
 //!
 //! Each notification carries one JSON payload the app reads when it is
 //! tapped (`app/lib/services/push_service.dart` reads it), so a new kind
@@ -30,7 +28,6 @@
 //!                  "primary": true}]
 //!   },
 //!   "dismiss": ["join-…"],           // a silent message: take these away
-//!   "suggestion_id": "…",            // a suggestion made to them: opens it
 //!   "change_id": "…",                // change_sent / change_used: the change
 //!   "from_id": "…",                  // change_sent: who sent it
 //!   "owner_id": "…"                  // change_used: who used it
@@ -127,25 +124,13 @@ pub enum Notification {
         from: String,
         expires_at_ms: i64,
     },
-    /// Someone (a friend, or an assistant) suggested a change to their
-    /// workouts: a workout of their own, or a change to the program.
-    /// Tapped, the app opens on Home, where it waits to be answered.
-    Suggested {
-        suggestion_id: String,
-        from: String,
-        /// "workout": one workout; else a change to the program.
-        kind: String,
-        /// The workout's name, or the change's title.
-        title: String,
-        note: String,
-    },
-    /// Someone they let in (a friend, or that friend's assistant) sent
-    /// them changes, waiting for their yes (`ChangeProposed`). One a
+    /// Their own assistant, someone they let in or that one's assistant
+    /// sent them changes, waiting for their yes (`ChangeProposed`). One a
     /// sender at a time: a newer one replaces it on the phone.
     ChangeSent {
         change_id: String,
         from_id: String,
-        /// The sender, as the change names them ("Brend (via Claude)").
+        /// The sender, as [`sender`] says it.
         from: String,
     },
     /// The person they sent changes to used them: told quietly, no sound.
@@ -162,6 +147,11 @@ pub enum Notification {
 /// The group a request to join shows in on the phone.
 pub fn join_group(request_id: &str) -> String {
     format!("join-{request_id}")
+}
+
+/// The group one sender's changes show in on the phone.
+pub fn changes_group(from_id: &str) -> String {
+    format!("changes-{from_id}")
 }
 
 impl Notification {
@@ -234,50 +224,12 @@ impl Notification {
                     group,
                 }
             }
-            Notification::Suggested {
-                suggestion_id,
-                from,
-                kind,
-                title,
-                note,
-            } => {
-                let group = format!("suggestion-{suggestion_id}");
-                let from = if from.is_empty() { "A friend" } else { from };
-                let what = if kind == "workout" {
-                    "a workout"
-                } else {
-                    "a change"
-                };
-                let named = if title.is_empty() {
-                    String::new()
-                } else {
-                    format!("{title}. ")
-                };
-                Message {
-                    title: format!("{from} suggested {what}"),
-                    body: if note.is_empty() {
-                        format!("{named}Tap to have a look.")
-                    } else {
-                        format!("{named}\"{note}\"")
-                    },
-                    channel: "friends",
-                    silent: false,
-                    quiet: false,
-                    payload: serde_json::json!({
-                        "v": 1,
-                        "kind": "suggested",
-                        "group": group,
-                        "suggestion_id": suggestion_id,
-                    }),
-                    group,
-                }
-            }
             Notification::ChangeSent {
                 change_id,
                 from_id,
                 from,
             } => {
-                let group = format!("changes-{from_id}");
+                let group = changes_group(from_id);
                 let from = if from.is_empty() { "A friend" } else { from };
                 Message {
                     title: format!("{from} sent you changes"),
@@ -289,6 +241,8 @@ impl Notification {
                         "v": 1,
                         "kind": "change_sent",
                         "group": group,
+                        // The app shows the change itself while it's open.
+                        "show_in_app": false,
                         "change_id": change_id,
                         "from_id": from_id,
                     }),
@@ -467,7 +421,7 @@ pub fn events_taken(db: &ServerDb, user_id: &str, events: &[Event]) {
     }
     if events
         .iter()
-        .any(|e| matches!(&e.fact, Fact::ChangeAnswered(a) if a.accepted))
+        .any(|e| matches!(&e.fact, Fact::ChangeAnswered(a) if !a.withdrawn))
     {
         let (db, notifier, user_id, events) = (
             db.clone(),
@@ -476,7 +430,7 @@ pub fn events_taken(db: &ServerDb, user_id: &str, events: &[Event]) {
             events.to_vec(),
         );
         tokio::spawn(async move {
-            tell_changes_used(&db, &notifier, &user_id, &events).await;
+            tell_changes_answered(&db, &notifier, &user_id, &events).await;
         });
     }
     for event in events {
@@ -495,39 +449,6 @@ pub fn events_taken(db: &ServerDb, user_id: &str, events: &[Event]) {
     }
 }
 
-/// Events the server placed in `user_id`'s account: each change suggested
-/// to them is told to their phones.
-pub fn suggestions_made(db: &ServerDb, user_id: &str, events: &[Event]) {
-    let Some(notifier) = NOTIFIER.get().filter(|n| !n.channels.is_empty()) else {
-        return;
-    };
-    let (db, notifier, user_id, events) = (
-        db.clone(),
-        notifier.clone(),
-        user_id.to_string(),
-        events.to_vec(),
-    );
-    tokio::spawn(async move {
-        tell_suggestions(&db, &notifier, &user_id, &events).await;
-    });
-}
-
-pub async fn tell_suggestions(db: &ServerDb, notifier: &Notifier, user_id: &str, events: &[Event]) {
-    for event in events {
-        let Fact::ProgramSuggested(s) = &event.fact else {
-            continue;
-        };
-        let notification = Notification::Suggested {
-            suggestion_id: event.id.clone(),
-            from: s.from_name.clone(),
-            kind: s.kind.clone(),
-            title: s.title.clone(),
-            note: s.note.clone(),
-        };
-        notifier.tell(db, user_id, &notification).await;
-    }
-}
-
 /// How often one sender's changes are told to one person at most.
 const CHANGES_TOLD_EVERY: std::time::Duration = std::time::Duration::from_secs(10 * 60);
 
@@ -535,8 +456,22 @@ const CHANGES_TOLD_EVERY: std::time::Duration = std::time::Duration::from_secs(1
 static CHANGES_TOLD: std::sync::Mutex<Option<HashMap<(String, String), std::time::Instant>>> =
     std::sync::Mutex::new(None);
 
+/// `user_id` answered `from_id`: the next change is told at once. Whether
+/// they were told of the last one lately.
+fn answered_changes(user_id: &str, from_id: &str) -> bool {
+    CHANGES_TOLD
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .as_mut()
+        .is_some_and(|told| {
+            told.remove(&(user_id.to_string(), from_id.to_string()))
+                .is_some()
+        })
+}
+
 /// Whether `user_id` may be told of `from_id`'s changes now (and if so,
-/// counted as told): once a sender in `CHANGES_TOLD_EVERY`.
+/// counted as told): once a sender in `CHANGES_TOLD_EVERY`, until they
+/// answer.
 fn may_tell_changes(user_id: &str, from_id: &str) -> bool {
     let mut told = CHANGES_TOLD
         .lock()
@@ -552,7 +487,8 @@ fn may_tell_changes(user_id: &str, from_id: &str) -> bool {
 }
 
 /// Events the server placed in `user_id`'s account: changes someone sent
-/// them are told to their phones, at most once a sender in ten minutes.
+/// them are told to their phones, at most once a sender in ten minutes
+/// while they go unanswered.
 pub fn changes_sent(db: &ServerDb, user_id: &str, events: &[Event]) {
     let Some(notifier) = NOTIFIER.get().filter(|n| !n.channels.is_empty()) else {
         return;
@@ -582,55 +518,66 @@ pub async fn tell_changes_sent(
         if !may_tell_changes(user_id, from_id) {
             continue;
         }
-        let from = if c.via.is_empty() {
-            c.from_name.clone()
-        } else {
-            format!("{} (via {})", c.from_name, c.via)
-        };
         let notification = Notification::ChangeSent {
             change_id: event.id.clone(),
             from_id: from_id.to_string(),
-            from,
+            from: sender(c, from_id == user_id),
         };
         notifier.tell(db, user_id, &notification).await;
     }
 }
 
-/// `owner_id`'s events, as taken: each change they accepted is told,
-/// quietly, to whoever sent it.
-pub async fn tell_changes_used(
+/// Who sent a change, to the person it is for (`own`: their own
+/// assistant did): "Your Claude", "Sam's Claude"
+/// or, sent in the app, "Sam".
+fn sender(c: &schlift_core::events::ChangeProposed, own: bool) -> String {
+    if c.via.is_empty() {
+        return c.from_name.clone();
+    }
+    let whose = if own {
+        "Your".to_string()
+    } else if c.from_name.is_empty() {
+        "A friend's".to_string()
+    } else {
+        format!("{}'s", c.from_name)
+    };
+    format!("{whose} {}", c.via)
+}
+
+/// `owner_id`'s events, as taken: the notification of each change they
+/// answered goes from their phones, and each one they accepted is told,
+/// quietly, to whoever sent it, if that's someone else.
+pub async fn tell_changes_answered(
     db: &ServerDb,
     notifier: &Notifier,
     owner_id: &str,
     events: &[Event],
 ) {
-    let accepted: Vec<String> = events
+    let ids: Vec<String> = events
         .iter()
         .filter_map(|e| match &e.fact {
-            Fact::ChangeAnswered(a) if a.accepted => Some(a.change_id.clone()),
+            Fact::ChangeAnswered(a) if !a.withdrawn => Some(a.change_id.clone()),
             _ => None,
         })
         .collect();
-    if accepted.is_empty() {
+    if ids.is_empty() {
         return;
     }
-    let ids = accepted.clone();
     let senders = match db
         .read_account(owner_id, move |a| {
             a.changes
                 .iter()
                 .filter(|c| ids.contains(&c.id))
-                // Accepted as folded: an accept that came after the change
-                // was withdrawn folded as nothing, and used nothing.
-                .filter(|c| {
-                    matches!(
-                        c.answer,
-                        Some((schlift_core::account::ChangeAnswer::Accepted, _))
-                    )
-                })
                 .filter_map(|c| {
                     let from = c.proposed.from.strip_prefix("person:")?;
-                    Some((c.id.clone(), from.to_string()))
+                    // Accepted as folded: an accept that came after the
+                    // change was withdrawn folded as nothing, and used
+                    // nothing.
+                    let used = matches!(
+                        c.answer,
+                        Some((schlift_core::account::ChangeAnswer::Accepted, _))
+                    );
+                    Some((c.id.clone(), from.to_string(), used))
                 })
                 .collect::<Vec<_>>()
         })
@@ -642,11 +589,24 @@ pub async fn tell_changes_used(
             return;
         }
     };
+    let groups: Vec<String> = senders
+        .iter()
+        .filter(|(_, sender, _)| answered_changes(owner_id, sender))
+        .map(|(_, sender, _)| changes_group(sender))
+        .collect();
+    if !groups.is_empty() {
+        notifier
+            .tell(db, owner_id, &Notification::Dismiss { groups })
+            .await;
+    }
     let owner = match db.get_user(owner_id).await {
         Ok(Some(user)) => user.name,
         _ => return,
     };
-    for (change_id, sender) in senders {
+    for (change_id, sender, used) in senders {
+        if !used || sender == owner_id {
+            continue;
+        }
         let notification = Notification::ChangeUsed {
             change_id,
             owner_id: owner_id.to_string(),

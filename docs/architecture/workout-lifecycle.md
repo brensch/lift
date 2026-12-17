@@ -623,7 +623,7 @@ sequenceDiagram
 
 Ending changes nothing but the workout's end: the session becomes part of
 the history the next plan walks. The end is decided when it is recorded
-(`trimmed_end`, `core/src/api.rs`): when End was tapped, but no later than
+(`trimmed_end`, `core/src/api/workouts.rs`): when End was tapped, but no later than
 the last set's end plus that set's rest, five minutes at most
 (`END_AFTER_LAST_SET_MS`). A workout left running after the training
 stops where the training did; one with no set done ends when End was
@@ -664,7 +664,7 @@ reopens on the same set, synced or not.
 | Checking a program, with paths | `core/src/program/validate.rs`, a file a part in `core/src/program/validate/` |
 | The formula language | `core/src/program/formula.rs` |
 | Plate snapping, steps, openers | `core/src/program/loading.rs` |
-| The plan: the walk, time off, overrides, each progression kind, set allocation, reasons | `core/src/plan.rs` |
+| The plan: the walk, time off, overrides, each progression kind, set allocation, reasons | `core/src/plan.rs`, `core/src/plan/` |
 | A draft program over history and forward | `core/src/simulate.rs` |
 | What a session says about a lift (hit, missed, stopped early, rushed) | `core/src/exercise_progress.rs` |
 | Laying out decisions, warmups, working sets | `core/src/workout/planning/layout.rs` |
@@ -681,5 +681,5 @@ reopens on the same set, synced or not.
 | Per-muscle recovery windows | `core/src/recovery.rs` |
 | The rotation check | `core/src/rotation.rs` |
 | Events, start, add, end, overrides, programs set and edited | `core/src/account.rs` |
-| The RPCs the app calls; Home's plans | `core/src/api.rs` |
+| The RPCs the app calls; Home's plans | `core/src/api.rs`, `core/src/api/` |
 | Showing it | `app/lib/providers/workout_provider.dart` (no rules) |

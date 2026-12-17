@@ -8,7 +8,7 @@ use std::sync::Arc;
 use crate::events::{
     BodyMeasureAdded, BodyMeasureEdited, BodyMeasured, BodyWeightMeasured, ChangeAnswered,
     ChangeProposed, Event, Fact, HistoryImported, OverrideSet, PhaseStarted, ProgramEdited,
-    ProgramSet, ProgramSuggested, WorkoutStarted, WorkoutsEdit,
+    ProgramSet, WorkoutStarted, WorkoutsEdit,
 };
 use crate::history::WorkoutRecord;
 use crate::ids::Ids;
@@ -80,19 +80,7 @@ fn invalid(message: impl Into<String>) -> CoreError {
     CoreError::InvalidArgument(message.into())
 }
 
-/// A suggested change to the program, waiting or answered.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Suggestion {
-    /// The `ProgramSuggested` event's id.
-    pub id: String,
-    pub at_ms: i64,
-    pub suggested: ProgramSuggested,
-    /// Accepted or not, and when; None while it waits.
-    pub answer: Option<(bool, i64)>,
-}
-
-/// A change someone sent the account (`ChangeProposed`), waiting or
-/// answered.
+/// A change sent to the account (`ChangeProposed`), waiting or answered.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Change {
     /// The `ChangeProposed` event's id.
@@ -161,9 +149,8 @@ pub struct Account {
     pub overrides: BTreeMap<String, Override>,
     /// In the order they were started.
     pub workouts: Vec<Arc<WorkoutRecord>>,
-    /// Changes others suggested, oldest first, answered or not.
-    pub suggestions: Vec<Suggestion>,
-    /// Changes others sent, oldest first, answered or not.
+    /// Changes sent by the person's own assistant, a friend or a friend's,
+    /// oldest first, answered or not.
     pub changes: Vec<Change>,
     /// The workout under way, or empty.
     pub active_workout_id: String,
@@ -232,30 +219,6 @@ impl Account {
             }
             Fact::ProgramSet(set) => self.set_program(set, &event.id, at),
             Fact::ProgramEdited(edited) => self.edit_program(edited)?,
-            Fact::ProgramSuggested(suggested) => {
-                if suggested.edits.is_empty()
-                    || suggested.edits.len() > crate::program::edit::MAX_EDITS
-                {
-                    return Err(invalid("a suggestion is 1 to 200 edits"));
-                }
-                self.suggestions.push(Suggestion {
-                    id: event.id.clone(),
-                    at_ms: at,
-                    suggested: suggested.clone(),
-                    answer: None,
-                });
-            }
-            Fact::SuggestionAnswered(answered) => {
-                let suggestion = self
-                    .suggestions
-                    .iter_mut()
-                    .find(|s| s.id == answered.suggestion_id)
-                    .ok_or_else(|| CoreError::NotFound("No such suggestion".into()))?;
-                if suggestion.answer.is_some() {
-                    return Err(invalid("that suggestion is already answered"));
-                }
-                suggestion.answer = Some((answered.accepted, at));
-            }
             Fact::ChangeProposed(proposed) => {
                 if !(1..=crate::events::MAX_CHANGE_OPS).contains(&proposed.ops.len()) {
                     return Err(invalid("a change is 1 to 20 things to do"));

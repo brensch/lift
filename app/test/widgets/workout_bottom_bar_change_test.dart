@@ -17,13 +17,13 @@ import 'package:schlift/logic/workout_timers.dart';
 import 'package:schlift/providers/auth_provider.dart';
 import 'package:schlift/providers/multiplayer_provider.dart';
 import 'package:schlift/providers/workout_provider.dart';
-import 'package:schlift/screens/workout/workout_change_card.dart';
 import 'package:schlift/services/auth_service.dart';
 import 'package:schlift/services/grpc_client.dart';
 import 'package:schlift/services/multiplayer_service.dart';
 import 'package:schlift/services/toast.dart';
 import 'package:schlift/theme/app_icons.dart';
 import 'package:schlift/theme/app_theme.dart';
+import 'package:schlift/widgets/change_card.dart';
 import 'package:schlift/widgets/workout_bar/workout_bottom_bar.dart';
 
 import '../support/packed.dart';
@@ -61,8 +61,8 @@ void main() {
         ],
       );
 
-  final card = find.byType(WorkoutChangeCard);
-  final accept = find.text(copy.changes.useIt).hitTestable();
+  final card = find.byType(ChangeCard);
+  final accept = find.text(copy.changes.accept).hitTestable();
   final bell = find.byIcon(AppIcons.notifications);
   // The line the drawer is dragged by.
   final handle = find.byWidgetPredicate(
@@ -378,7 +378,7 @@ void main() {
         ),
       ]);
       expectOpen();
-      for (final answer in [copy.changes.useIt, copy.changes.notNow]) {
+      for (final answer in [copy.changes.accept, copy.changes.deny]) {
         expect(find.text(answer).hitTestable(), findsOne);
         // Whole, inside its button.
         expect(tester.getRect(find.text(answer)).height, lessThanOrEqualTo(48));

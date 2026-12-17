@@ -7,6 +7,7 @@ import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/logic/rotation_text.dart';
 import 'package:schlift/providers/auth_provider.dart';
 import 'package:schlift/screens/home/home_screen.dart';
+import 'package:schlift/screens/home/volume_card.dart';
 import 'package:schlift/screens/home/template_library_sheet.dart';
 import 'package:schlift/widgets/next_workout.dart';
 import 'package:schlift/widgets/template_row.dart';

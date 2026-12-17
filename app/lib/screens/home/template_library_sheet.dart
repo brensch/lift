@@ -22,7 +22,7 @@ import '../../logic/rotation_text.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/common/flat.dart';
-import 'home_screen.dart' show VolumeCard;
+import 'volume_card.dart';
 import 'template_editor.dart';
 import '../../widgets/template_row.dart';
 import '../../theme/app_icons.dart';
