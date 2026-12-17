@@ -1446,25 +1446,6 @@ fn set_share(role: i32) -> f32 {
     }
 }
 
-/// The same for a decision already laid out. The rest after its last set
-/// isn't the lift's (`lift_seconds` never counts it).
-fn extra_seconds(costs: &Costs, planned: &[PlannedSet]) -> f32 {
-    let last = planned.len().saturating_sub(1);
-    planned
-        .iter()
-        .enumerate()
-        .filter(|(_, p)| matches!(SetRole::try_from(p.role), Ok(SetRole::Drop | SetRole::Mini)))
-        .map(|(k, p)| {
-            let rest = if k == last {
-                0.0
-            } else {
-                p.rest_seconds as f32
-            };
-            costs.set_seconds * set_share(p.role) + rest
-        })
-        .sum()
-}
-
 /// A decision given its lift's shape: what its number counts, sides, a
 /// tempo cue, and, when its scheme isn't straight sets (and the weight
 /// wasn't set by hand, which is exactly that), its sets one by one. The
@@ -1807,11 +1788,6 @@ impl<'a> Planner<'a> {
         }
     }
 
-    /// The phase running, if any.
-    pub fn phase(&self) -> Option<&Phase> {
-        self.phase.as_ref()
-    }
-
     pub fn program(&self) -> &Program {
         self.program
     }
@@ -1905,17 +1881,6 @@ impl<'a> Planner<'a> {
                 d
             })
             .collect()
-    }
-
-    /// A decision already planned, as the time estimate counts it.
-    pub fn lift_of(&self, d: &ExerciseDecision) -> Lift {
-        Lift {
-            exercise: d.exercise.clone(),
-            rest_seconds: d.rest_seconds,
-            sets: d.sets,
-            lead_in: d.warmups || d.calibration,
-            extra_seconds: extra_seconds(&self.costs, &d.scheme_sets),
-        }
     }
 
     /// A decision as the screens show it.

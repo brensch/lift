@@ -6,9 +6,6 @@
 
 use crate::pb::Food;
 
-/// What a total is counted in until the person picks: the first food.
-pub const DEFAULT_FOOD: &str = "burger";
-
 /// Every food, the default first: its key and its kcal, one as usually
 /// eaten.
 const FOODS: &[(&str, i32)] = &[
@@ -68,7 +65,7 @@ mod tests {
     #[test]
     fn the_default_comes_first_and_every_key_is_unique_and_counts() {
         let foods = foods();
-        assert_eq!(foods[0].key, DEFAULT_FOOD);
+        assert_eq!(foods[0].key, "burger");
         assert_eq!(foods[0].kcal, 500, "a lifetime has always been in these");
         for (i, food) in foods.iter().enumerate() {
             assert!(food.kcal > 0, "{} has no kcal to divide by", food.key);
@@ -83,7 +80,7 @@ mod tests {
     #[test]
     fn an_unknown_key_counts_in_the_default() {
         assert_eq!(food("pickle").kcal, 4);
-        assert_eq!(food("space_icecream").key, DEFAULT_FOOD);
-        assert_eq!(food("").key, DEFAULT_FOOD);
+        assert_eq!(food("space_icecream").key, "burger");
+        assert_eq!(food("").key, "burger");
     }
 }

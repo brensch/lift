@@ -39,7 +39,7 @@ pub use adopt::{adopt, keep_lifts};
 pub use settings::{Context, Defaults, Deload, Phase, Reps, Resolved, Settings};
 
 pub use validate::{
-    check, name_key, names_doubled, same_name, valid_key, validate, validate_for_account, Problem,
+    check, name_key, names_doubled, same_name, validate, validate_for_account, Problem,
 };
 
 /// The schema every program names.
@@ -688,16 +688,6 @@ pub enum Region {
 }
 
 impl Region {
-    pub const ALL: [Region; 7] = [
-        Region::Chest,
-        Region::Back,
-        Region::Shoulders,
-        Region::Arms,
-        Region::Legs,
-        Region::Glutes,
-        Region::Core,
-    ];
-
     pub fn key(self) -> &'static str {
         match self {
             Region::Chest => "chest",

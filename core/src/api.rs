@@ -3174,7 +3174,6 @@ pub fn call(call: &mut Call, method: &str, request: &[u8]) -> Result<Vec<u8>, Co
             "GetProgramVersion" => get_program_version,
             "ValidateProgram" => validate_program,
             "PreviewImport" => preview_import,
-            "SimulateProgram" => simulate_program,
             "ExplainSuggestion" => explain_suggestion,
             "ListExerciseNotes" => list_exercise_notes,
         }
