@@ -28,6 +28,7 @@ import '../../providers/workout_provider.dart';
 import '../../services/grpc_client.dart';
 import '../../services/user_service.dart';
 import '../../services/workout_service.dart';
+import '../../services/onboarding_draft.dart';
 import '../../services/page_tracker.dart';
 import 'steps/bot_step.dart';
 import 'steps/marker_step.dart';
@@ -47,7 +48,9 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  int _step = 0;
+  late int _step;
+  late final AppLifecycleListener _lifecycle;
+  late final WorkoutProvider _account;
 
   // Page-view names for the steps, in the order build() lists them. Numbered
   // so the stats page sorts them as a funnel.
@@ -61,12 +64,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     '5-templates',
   ];
   bool _isSaving = false;
+
+  /// The core has it all: nothing is left to keep.
+  bool _finished = false;
   bool _profileLoaded = false;
   bool _profileTouched = false;
   late String _selectedEmoji;
   late String _selectedColorHex;
-  WeightUnit _unit = WeightUnit.WEIGHT_UNIT_LB;
-  double _strength = 0.5; // chick 0 .. gorilla 1
+  late WeightUnit _unit;
+  late double _strength; // chick 0 .. gorilla 1
 
   /// The slider's weights per unit, from the core, as each unit is shown.
   final Map<WeightUnit, List<StartingWeightsStep>> _startingWeights = {};
@@ -85,15 +91,41 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Object? _libraryError;
   final Set<String> _selectedLibraryIds = {};
 
+  /// The ticks are the person's (or the defaults, put there already), so
+  /// the library arriving doesn't tick its defaults.
+  bool _ticked = false;
+
   @override
   void initState() {
     super.initState();
     final rng = Random();
     final shuffled = [...whimsicalEmojiCatalog]..shuffle(rng);
     _emojiChoices = shuffled.take(emojiWindowSize).toList();
-    _selectedEmoji = _emojiChoices[rng.nextInt(emojiWindowSize)];
+    // Left part way: on from there, as it was.
+    final draft = OnboardingDraft.of(context.read<AuthProvider>().userId);
+    _step = draft == null ? 0 : max(0, _stepSlugs.indexOf(draft.step));
+    _selectedEmoji =
+        draft?.emoji ?? _emojiChoices[rng.nextInt(emojiWindowSize)];
+    _emojiChoices = withSelectedVisible(_emojiChoices, _selectedEmoji);
     _selectedColorHex =
+        draft?.colorHex ??
         profileColorHexOptions[rng.nextInt(profileColorHexOptions.length)];
+    _profileTouched = draft != null;
+    _unit = draft?.unit ?? WeightUnit.WEIGHT_UNIT_LB;
+    _strength = draft?.strength ?? 0.5;
+    _bodyWeightController.text = draft?.bodyWeight ?? '';
+    final ticked = draft?.libraryIds;
+    if (ticked != null) {
+      _ticked = true;
+      _selectedLibraryIds.addAll(ticked);
+    }
+    // The slider's numbers, for a setup that starts on or past it.
+    if (_step > 0) unawaited(_loadStartingWeights(_unit));
+    // On the way to another app, which the phone may close this one for.
+    // As soon as it's covered, not once it's hidden: Android's back closes
+    // the app so soon after that the write would be lost.
+    _lifecycle = AppLifecycleListener(onInactive: _keepDraft);
+    _account = context.read<WorkoutProvider>()..addListener(_leaveIfDone);
     unawaited(_loadProfile());
     unawaited(_loadLibrary());
   }
@@ -109,19 +141,63 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       setState(() {
         _library = library;
         _libraryError = null;
-        if (_selectedLibraryIds.isEmpty) {
+        if (!_ticked) {
+          _ticked = true;
           _selectedLibraryIds.addAll(
             library.where((t) => t.isDefault).map((t) => t.id),
           );
         }
+        // A draft may tick one an app update has since taken away.
+        _selectedLibraryIds.retainAll(library.map((t) => t.id));
       });
     } catch (e) {
       if (mounted) setState(() => _libraryError = e);
     }
   }
 
+  void _goTo(int step) {
+    setState(() => _step = step);
+    _keepDraft();
+    _leaveIfDone();
+  }
+
+  /// Setup turned out to be over: the server brought an account finished on
+  /// another phone, or with training in it. Finishing here would write over
+  /// its settings. Not while another page is open on top (an import).
+  void _leaveIfDone() {
+    if (!mounted || _isSaving || _finished) return;
+    if (_account.home?.setupDone != true) return;
+    if (ModalRoute.of(context)?.isCurrent == false) return;
+    _finished = true;
+    unawaited(OnboardingDraft.clear(context.read<AuthProvider>().userId ?? ''));
+    context.go('/');
+  }
+
+  /// Keep what's answered so far: at each page, and as the app leaves the
+  /// screen.
+  void _keepDraft() {
+    final userId = context.read<AuthProvider>().userId;
+    if (userId == null || _finished) return;
+    unawaited(
+      OnboardingDraft.save(
+        userId,
+        OnboardingDraft(
+          step: _stepSlugs[_step],
+          emoji: _selectedEmoji,
+          colorHex: _selectedColorHex,
+          unit: _unit,
+          strength: _strength,
+          bodyWeight: _bodyWeightController.text,
+          libraryIds: _ticked ? _selectedLibraryIds.toList() : null,
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
+    _lifecycle.dispose();
+    _account.removeListener(_leaveIfDone);
     _bodyWeightController.dispose();
     super.dispose();
   }
@@ -204,6 +280,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       // The core records the starting weights and the chosen templates:
       // this is what decides the onboarded gate, and it needs no server.
       final service = context.read<WorkoutServiceWrapper>();
+      final auth = context.read<AuthProvider>();
       await service.completeOnboarding(
         unit: _unit,
         // The step the slider showed: the core records exactly the
@@ -230,12 +307,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         if (!mounted) return;
       }
 
-      // Profile marker (and bodyweight, for calorie estimates).
-      await _sendProfile();
-
+      _finished = true;
+      await OnboardingDraft.clear(auth.userId ?? '');
       if (!mounted) return;
+
+      // Profile marker (and bodyweight, for calorie estimates): behind the
+      // rest, so a slow server doesn't hold the first workout.
+      unawaited(_sendProfile());
+
       // Refresh home so the router's onboarded gate flips.
-      final auth = context.read<AuthProvider>();
       await context.read<WorkoutProvider>().loadActiveWorkout(
         auth.userId ?? '',
       );
@@ -272,15 +352,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           _selectedColorHex = hex;
         }),
         onRefreshEmojis: _refreshEmojiChoices,
-        onNext: () => setState(() => _step = 1),
+        onNext: () => _goTo(1),
       ),
       UnitStep(
         selectedUnit: _unit,
         onSelect: (unit) async => setState(() => _unit = unit),
-        onBack: () => setState(() => _step = 0),
+        onBack: () => _goTo(0),
         onNext: () {
           unawaited(_loadStartingWeights(_unit));
-          setState(() => _step = 2);
+          _goTo(2);
         },
       ),
       StrengthStep(
@@ -288,26 +368,26 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         strength: _strength,
         steps: _startingWeights[_unit],
         onChanged: (v) => setState(() => _strength = v),
-        onBack: () => setState(() => _step = 1),
-        onNext: () => setState(() => _step = 3),
+        onBack: () => _goTo(1),
+        onNext: () => _goTo(3),
       ),
       WeightStep(
         unit: _unit,
         controller: _bodyWeightController,
-        onBack: () => setState(() => _step = 2),
+        onBack: () => _goTo(2),
         onNext: () {
           if (_library == null && _libraryError == null) {
             unawaited(_loadLibrary());
           }
-          setState(() => _step = 4);
+          _goTo(4);
         },
       ),
       BotStep(
         workouts: context.watch<WorkoutProvider>().templates,
         onRefresh: context.read<WorkoutProvider>().refreshHome,
         isSaving: _isSaving,
-        onBack: () => setState(() => _step = 3),
-        onSkip: () => setState(() => _step = 5),
+        onBack: () => _goTo(3),
+        onSkip: () => _goTo(5),
         onFinish: _finish,
       ),
       TemplatesStep(
@@ -318,22 +398,29 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           if (!_selectedLibraryIds.remove(id)) _selectedLibraryIds.add(id);
         }),
         isSaving: _isSaving,
-        onBack: () => setState(() => _step = 4),
+        onBack: () => _goTo(4),
         onFinish: _finish,
       ),
     ];
 
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: TrackedPage(
-                name: 'onboarding/${_stepSlugs[_step]}',
-                child: steps[_step],
+    // The phone's own back is the page's Back; on the first page it leaves.
+    return PopScope(
+      canPop: _step == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_isSaving) _goTo(_step - 1);
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: TrackedPage(
+                  name: 'onboarding/${_stepSlugs[_step]}',
+                  child: steps[_step],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

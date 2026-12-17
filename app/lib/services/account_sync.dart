@@ -47,6 +47,7 @@ class AccountSync extends ChangeNotifier
   AccountSync(
     this._grpc, {
     this.probeTimeout = const Duration(seconds: 5),
+    this.firstSyncPatience = const Duration(seconds: 10),
     Random? random,
   }) : _random = random ?? Random() {
     WidgetsBinding.instance.addObserver(this);
@@ -56,6 +57,10 @@ class AccountSync extends ChangeNotifier
   /// taken for dead: well past a slow mobile round trip, short enough that a
   /// dead link is replaced while the person is still looking.
   final Duration probeTimeout;
+
+  /// How long an account not on this phone yet waits for a word from the
+  /// server before it is [outOfReach].
+  final Duration firstSyncPatience;
 
   /// Spreads redials, so phones that lost the server together (a restart)
   /// don't all come back in the same instant.
@@ -87,6 +92,35 @@ class AccountSync extends ChangeNotifier
   /// The open account is usable: on this phone already, or caught up from
   /// the server.
   bool get isReady => _ready.isCompleted;
+
+  /// Nothing to show and no one answering: the account isn't on this phone
+  /// yet (a new sign-up, a new phone) and the server has said nothing for
+  /// [firstSyncPatience]. Still dialling; the page says so meanwhile.
+  bool get outOfReach =>
+      _patience?.isActive == false && !_connected && !_updateRequired;
+  Timer? _patience;
+
+  /// Give the server [firstSyncPatience] from now.
+  void _waitForServer() {
+    _patience?.cancel();
+    _patience = Timer(firstSyncPatience, notifyListeners);
+  }
+
+  /// The account is usable.
+  void _opened(LocalCore core) {
+    _patience?.cancel();
+    _patience = null;
+    _ready.complete(core);
+  }
+
+  /// [outOfReach], and asked to try again: on a new connection, in case the
+  /// old one died without a word.
+  void retryFirstSync() {
+    if (_core == null || isReady) return;
+    _waitForServer();
+    _grpc.resetChannel(dead: true);
+    redial();
+  }
 
   // ── What the stream brings down ──
 
@@ -190,7 +224,11 @@ class AccountSync extends ChangeNotifier
     _writesSub = core.writes.listen((_) => unawaited(_push()));
     final fresh = await core.confirmed() == 0 && await core.pendingCount() == 0;
     if (_userId != userId) return;
-    if (!fresh) _ready.complete(core);
+    if (fresh) {
+      _waitForServer();
+    } else {
+      _opened(core);
+    }
     await _refreshUnsynced();
     _dial();
   }
@@ -283,6 +321,8 @@ class AccountSync extends ChangeNotifier
     // Leaving the account: anything still in flight for it is now stale.
     _accountGen++;
     _userId = null;
+    _patience?.cancel();
+    _patience = null;
     _hangUp();
     _redial?.cancel();
     await _writesSub?.cancel();
@@ -438,7 +478,7 @@ class AccountSync extends ChangeNotifier
     // phone's first open waited until the stream was opened again.
     if (identical(_core, core) && identical(_up, up)) _sentUpTo ??= 0;
     if (!_ready.isCompleted && identical(_core, core)) {
-      _ready.complete(core);
+      _opened(core);
       notifyListeners();
     }
     _changed();
@@ -467,7 +507,7 @@ class AccountSync extends ChangeNotifier
         await core.confirmed() >= head &&
         !_ready.isCompleted &&
         identical(_core, core)) {
-      _ready.complete(core);
+      _opened(core);
       notifyListeners();
     }
     // The server may lack some of this file: offered again.
@@ -627,6 +667,7 @@ class AccountSync extends ChangeNotifier
       notifyListeners();
       return;
     }
+    if (_connected && !isReady) _waitForServer();
     _hangUp();
     // Dead: calls stuck on it fail now (and are retried) instead of waiting
     // out a socket that will never answer.

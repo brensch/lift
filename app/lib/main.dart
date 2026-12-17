@@ -22,6 +22,7 @@ import 'services/due_reminder.dart';
 import 'services/app_icon.dart' show AppIconChoice;
 import 'services/app_logger.dart';
 import 'services/notification_service.dart';
+import 'services/onboarding_draft.dart';
 import 'services/permissions_service.dart';
 import 'services/shared_file_service.dart';
 import 'services/toast.dart';
@@ -189,6 +190,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
     await _settingsProvider.load();
     await _bodyProvider.load();
     await _workoutProvider.loadActiveWorkout(userId);
+    await OnboardingDraft.settle(userId, _workoutProvider.home);
     _fillHeartRate();
   }
 
@@ -213,9 +215,12 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
       _workoutProvider.reportLoadError(e);
       return;
     }
+    // Setup left part way, before Home says where to go.
+    await OnboardingDraft.load(userId);
     await _settingsProvider.load();
     await _bodyProvider.load();
     await _workoutProvider.loadActiveWorkout(userId);
+    await OnboardingDraft.settle(userId, _workoutProvider.home);
     // Health's weight reads on the phone, signed in to the server or not.
     unawaited(_syncBodyWeightFromHealth());
   }
@@ -263,6 +268,11 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
     // The startup error's Retry opens the account again (a no-op when it is
     // open), then loads; a load alone would wait on an account never opened.
     _workoutProvider.onRetryStartup = () async {
+      // Open, but the server hasn't brought what's in it: ask again.
+      if (_accountSync.core != null && !_accountSync.isReady) {
+        _accountSync.retryFirstSync();
+        return;
+      }
       final userId = _openUserId;
       if (userId != null) await _openAccount(userId);
     };
@@ -424,9 +434,13 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
         if (isPermissions) return '/';
 
         // Route brand-new users to setup: an account is onboarded once it
-        // has any templates or workouts.
-        final onboarded = _workoutProvider.onboarded.value;
-        if (loggedIn && !isOnboarding && onboarded == false) {
+        // has any templates or workouts, unless they left setup part way.
+        if (loggedIn &&
+            !isOnboarding &&
+            OnboardingDraft.needsSetup(
+              _authProvider.userId,
+              _workoutProvider.home,
+            )) {
           return '/onboarding';
         }
 

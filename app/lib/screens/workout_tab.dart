@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/auth_provider.dart';
 import '../providers/workout_provider.dart';
+import '../services/account_sync.dart';
 import 'home/home_screen.dart';
 import 'workout/workout_screen.dart';
 import '../theme/theme_spec.dart';
@@ -35,7 +36,12 @@ class _WorkoutTabState extends State<WorkoutTab> {
     final wp = context.watch<WorkoutProvider>();
 
     // Until the first load has answered there is nothing to show.
-    final startupError = wp.home == null ? wp.lastLoadError : null;
+    final outOfReach = context.select<AccountSync?, bool>(
+      (sync) => sync?.outOfReach ?? false,
+    );
+    final startupError = wp.home == null
+        ? wp.lastLoadError ?? (outOfReach ? copy.errors.offline : null)
+        : null;
     if (wp.home == null && startupError == null && !wp.hasActiveWorkout) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }

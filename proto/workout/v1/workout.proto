@@ -942,6 +942,10 @@ message GetHomeResponse {
   // Where the programme's phases are; unset without phases (or before
   // they're started).
   PhaseStatus phase = 21;
+  // Setup was finished, on any phone, or something was trained (or
+  // imported): never send them through setup again. `onboarded` alone can
+  // mean an assistant saved workouts while they were still in it.
+  bool setup_done = 22;
 }
 
 // The phase running and where in it.

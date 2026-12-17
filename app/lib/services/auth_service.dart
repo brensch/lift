@@ -27,7 +27,15 @@ class AuthService {
   final GrpcClient grpcClient;
   final PasskeyAuthenticator _authenticator = PasskeyAuthenticator();
   final cm.CredentialManager _credentialManager = cm.CredentialManager();
-  static const Duration _passkeyOpTimeout = Duration(seconds: 45);
+
+  /// How long the server may take over the last step. Longer than other
+  /// calls: giving up on one it goes on to finish leaves an account made,
+  /// or a passkey added, that this phone was never told of.
+  static final _finishing = CallOptions(timeout: const Duration(seconds: 45));
+
+  /// How long the first step may take: often the first call of all, so
+  /// connecting (10 s at most) comes out of it too.
+  static final _starting = CallOptions(timeout: const Duration(seconds: 25));
 
   /// How long the device's passkey sheet may stay open. Long enough to
   /// unlock a password manager and pick a passkey; well inside the five
@@ -61,9 +69,10 @@ class AuthService {
       'username': username,
     });
     // Step 1: Get registration challenge from server
-    final startResponse = await grpcClient.authService
-        .registerStart(RegisterStartRequest(username: username))
-        .timeout(_passkeyOpTimeout, onTimeout: () => throw _ServerTimeout());
+    final startResponse = await grpcClient.authService.registerStart(
+      RegisterStartRequest(username: username),
+      options: _starting,
+    );
     AppLogger.instance.info('Auth', 'passkeyRegister', {
       'phase': 'registerStartDone',
       'userId': startResponse.userId,
@@ -81,15 +90,14 @@ class AuthService {
     });
 
     // Step 3: Send credential back to server
-    final finishResponse = await grpcClient.authService
-        .registerFinish(
-          RegisterFinishRequest(
-            userId: startResponse.userId,
-            credentialJson: jsonEncode(credential.toJson()),
-            name: copy.login.firstPasskeyName,
-          ),
-        )
-        .timeout(_passkeyOpTimeout, onTimeout: () => throw _ServerTimeout());
+    final finishResponse = await grpcClient.authService.registerFinish(
+      RegisterFinishRequest(
+        userId: startResponse.userId,
+        credentialJson: jsonEncode(credential.toJson()),
+        name: copy.login.firstPasskeyName,
+      ),
+      options: _finishing,
+    );
     AppLogger.instance.info('Auth', 'passkeyRegister', {
       'phase': 'registerFinishDone',
       'userId': finishResponse.userId,
@@ -112,9 +120,10 @@ class AuthService {
     });
     try {
       // Step 1: Get authentication challenge from server
-      final startResponse = await grpcClient.authService
-          .loginStart(LoginStartRequest(username: username))
-          .timeout(_passkeyOpTimeout, onTimeout: () => throw _ServerTimeout());
+      final startResponse = await grpcClient.authService.loginStart(
+        LoginStartRequest(username: username),
+        options: _starting,
+      );
       AppLogger.instance.info('Auth', 'passkeyLogin', {
         'phase': 'loginStartDone',
         'challengeId': startResponse.challengeId,
@@ -142,17 +151,13 @@ class AuthService {
 
       // Step 3: Send credential back to server
       try {
-        final finishResponse = await grpcClient.authService
-            .loginFinish(
-              LoginFinishRequest(
-                challengeId: startResponse.challengeId,
-                credentialJson: jsonEncode(credential.toJson()),
-              ),
-            )
-            .timeout(
-              _passkeyOpTimeout,
-              onTimeout: () => throw _ServerTimeout(),
-            );
+        final finishResponse = await grpcClient.authService.loginFinish(
+          LoginFinishRequest(
+            challengeId: startResponse.challengeId,
+            credentialJson: jsonEncode(credential.toJson()),
+          ),
+          options: _finishing,
+        );
         AppLogger.instance.info('Auth', 'passkeyLogin', {
           'phase': 'loginFinishDone',
           'userId': finishResponse.userId,
@@ -307,20 +312,20 @@ class AuthService {
   }
 
   Future<void> addPasskey(String name) async {
-    final startResponse = await grpcClient.authService
-        .addPasskeyStart(AddPasskeyStartRequest())
-        .timeout(_passkeyOpTimeout, onTimeout: () => throw _ServerTimeout());
+    final startResponse = await grpcClient.authService.addPasskeyStart(
+      AddPasskeyStartRequest(),
+      options: _starting,
+    );
 
     final credential = await _createPasskey(startResponse.optionsJson);
 
-    await grpcClient.authService
-        .addPasskeyFinish(
-          AddPasskeyFinishRequest(
-            credentialJson: jsonEncode(credential.toJson()),
-            name: name,
-          ),
-        )
-        .timeout(_passkeyOpTimeout, onTimeout: () => throw _ServerTimeout());
+    await grpcClient.authService.addPasskeyFinish(
+      AddPasskeyFinishRequest(
+        credentialJson: jsonEncode(credential.toJson()),
+        name: name,
+      ),
+      options: _finishing,
+    );
   }
 
   /// The device's half of making a passkey. A sheet left open past
@@ -552,12 +557,6 @@ class _CredentialJsonCarrier {
 
 // Typed so a failed ceremony can be classified without matching on message
 // text. Both still read as plain exceptions to the login screen.
-/// The server took longer than [AuthService] waits.
-class _ServerTimeout extends SaidError {
-  @override
-  String get words => copy.errors.offline;
-}
-
 class _PasskeyPromptTimeout extends SaidError {
   _PasskeyPromptTimeout(this.words);
   @override

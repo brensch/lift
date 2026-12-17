@@ -2444,6 +2444,7 @@ impl<'a> View<'a> {
             onboarded: self.account.onboarded
                 || !program.workouts.is_empty()
                 || !self.account.workouts.is_empty(),
+            setup_done: self.account.onboarded || !self.account.workouts.is_empty(),
             plans,
             template_plans,
             active_workout_id: self.account.active_workout_id.clone(),

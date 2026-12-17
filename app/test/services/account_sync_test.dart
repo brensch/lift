@@ -101,6 +101,7 @@ void main() {
   Future<AccountSync> serve(
     SyncServiceBase service, {
     Duration probeTimeout = const Duration(seconds: 5),
+    Duration firstSyncPatience = const Duration(seconds: 10),
   }) async {
     final s = Server.create(services: [service]);
     await s.serve(address: 'localhost', port: 0);
@@ -108,6 +109,7 @@ void main() {
     return AccountSync(
       GrpcClient(host: 'localhost', port: s.port!),
       probeTimeout: probeTimeout,
+      firstSyncPatience: firstSyncPatience,
     );
   }
 
@@ -204,6 +206,36 @@ void main() {
     await _until(() => service.streams.length == 1);
     await Future<void>.delayed(const Duration(milliseconds: 300));
     expect(service.streams, hasLength(1));
+
+    await sync.signOut();
+  });
+
+  test('an account not on this phone, and a server that says nothing: out '
+      'of reach, until it answers', () async {
+    final service = _Scripted()..answerHeartbeats = false;
+    final sync = await serve(
+      service,
+      firstSyncPatience: const Duration(milliseconds: 300),
+    );
+    await sync.signIn('u1', 'Me');
+    expect(sync.outOfReach, isFalse);
+    await _until(() => sync.outOfReach);
+    expect(sync.isReady, isFalse);
+
+    // Asked again: on a new stream, with the wait starting over.
+    final before = service.streams.length;
+    sync.retryFirstSync();
+    expect(sync.outOfReach, isFalse);
+    await _until(() => service.streams.length > before);
+    service.streams.last.add(SyncResponse(events: Events(head: Int64(0))));
+    await _until(() => sync.isReady);
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    expect(sync.outOfReach, isFalse);
+
+    // On this phone now: a server gone quiet is nothing to wait for.
+    sync.retryFirstSync();
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    expect(sync.outOfReach, isFalse);
 
     await sync.signOut();
   });
