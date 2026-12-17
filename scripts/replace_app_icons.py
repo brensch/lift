@@ -38,15 +38,6 @@ def write_png_at_size(master: Image.Image, path: Path, size: int) -> None:
     target.convert("RGB").save(path, format="PNG", optimize=True)
 
 
-def write_ico(master: Image.Image, path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    master.save(
-        path,
-        format="ICO",
-        sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)],
-    )
-
-
 def overwrite_text(path: Path, content: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
@@ -57,7 +48,6 @@ def collect_png_targets(repo_root: Path) -> list[Path]:
         "app/android/app/src/main/res/mipmap-*/ic_launcher.png",
         "app/android/wear/src/main/res/mipmap-*/ic_launcher.png",
         "app/ios/Runner/Assets.xcassets/AppIcon.appiconset/*.png",
-        "app/macos/Runner/Assets.xcassets/AppIcon.appiconset/*.png",
     ]
 
     targets: set[Path] = set()
@@ -126,10 +116,6 @@ def main() -> None:
         is_ios_icon = target.parts[:2] == ("app", "ios")
         write_png_to_existing_size(master, repo_root / target, opaque=is_ios_icon)
         updated_files.add(target)
-
-    ico_path = repo_root / "app/windows/runner/resources/app_icon.ico"
-    write_ico(master, ico_path)
-    updated_files.add(ico_path.relative_to(repo_root))
 
     # The store icon (Play listing, website apple-touch-icon): opaque, full bleed.
     store_icon = repo_root / "marketing" / "schlift-square-512.png"

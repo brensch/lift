@@ -30,8 +30,9 @@ with `core/src/exercise_progress.rs` and `core/src/volume.rs`. The design is
 [`docs/plans/programs-as-config.md`](../plans/programs-as-config.md); the
 estimated-max rules it kept are
 [`docs/plans/planned-at-start.md`](../plans/planned-at-start.md). The other
-files in `docs/plans/` are the history of earlier designs, not descriptions
-of the current one.
+files in `docs/plans/` are why things are as they are, kept while the code
+points at them, not descriptions of how it is now. A plan nothing points at
+is deleted; git has it.
 
 ## Conventions used here
 
