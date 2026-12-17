@@ -21,7 +21,7 @@ cd "$ROOT"
 
 # Pinned tools first (scripts/install_lint_tools.sh), then the usual homes of
 # the toolchains on this project's machines, then PATH.
-export PATH="$ROOT/.tools/bin:$PATH:$HOME/flutter-sdk/bin:$HOME/.bun/bin:$HOME/go/bin:$HOME/.cargo/bin"
+export PATH="$ROOT/.tools/bin:$PATH:$HOME/flutter-sdk/bin:$HOME/.cargo/bin"
 
 ALL_LANGS=(dart rust web python shell kotlin swift proto workflows)
 
@@ -69,24 +69,10 @@ fmt_check_rust() { cargo fmt --all -- --check; }
 lint_rust() { cargo clippy --workspace --all-targets -- -D warnings; }
 
 # ── web (TypeScript / React) ──
-# bun locally (fast); npm where bun is absent, which is what CI uses so that
-# `npm ci` also proves package-lock.json is in sync — the deploy depends on it.
-web_run() {
-	if command -v bun >/dev/null 2>&1; then
-		(cd web && bun run "$@")
-	else
-		need npm "install Node.js"
-		(cd web && npm run --silent "$@")
-	fi
-}
+web_run() { (cd web && npm run --silent "$@"); }
 web_deps() {
-	[ -d web/node_modules ] && return 0
-	if command -v bun >/dev/null 2>&1; then
-		(cd web && bun install --frozen-lockfile)
-	else
-		need npm "install Node.js"
-		(cd web && npm ci --no-audit --no-fund)
-	fi
+	need npm "install Node.js"
+	[ -d web/node_modules ] || (cd web && npm ci --no-audit --no-fund)
 }
 fmt_web() { web_deps && web_run format; }
 fmt_check_web() { web_deps && web_run format:check; }
@@ -175,6 +161,10 @@ lint_proto() {
 fmt_workflows() { :; }
 fmt_check_workflows() { :; }
 lint_workflows() {
+	[ "$(grep -h '^  FLUTTER_VERSION:' .github/workflows/*.yml | sort -u | wc -l)" = 1 ] || {
+		echo "the workflows don't all use the same FLUTTER_VERSION" >&2
+		return 1
+	}
 	need_pinned zizmor
 	zizmor --offline --quiet --config .github/zizmor.yml .github/workflows
 }

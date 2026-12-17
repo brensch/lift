@@ -14,7 +14,7 @@ Run WIP on a real phone over the air, against an isolated dev backend, installed
 | Website | `/opt/schlift/web`, from `main` | `/opt/schlift-dev/web`, built from the same commit as the dev backend |
 | App package | `com.brensch.schlift` | `com.brensch.schlift.dev` ("Schlift Dev") |
 | App delivery | tag `v*` → Play internal/alpha/beta | tag `dev-*` → signed APK at `https://dev.schlift.com/schlift-dev.apk` |
-| Backend code | `main` (`Backend Deploy`) | tag `dev-*`, or any branch on demand (`Dev Backend Deploy`) |
+| Backend code | `main` (`Backend Deploy`) | tag `dev-*`, or any branch on demand (`Dev Backend Deploy`), once signed |
 
 Both backend instances live on the same box, fronted by the same Caddy; the dev
 vhost just reverse-proxies to `:50052`. TLS is automatic because `*.schlift.com`
@@ -27,61 +27,31 @@ defeats side-by-side). Passkeys still work because the dev backend's
 `/.well-known/assetlinks.json` lists the `.dev` package (`ANDROID_PACKAGE_NAMES`)
 with the same signing fingerprints.
 
-## One-time bootstrap
-
-1. **Workflows reachable.** Tag-triggered runs (`dev-*`) execute from the tagged
-   commit, so they work from any branch that contains these workflow files. (Only
-   the `workflow_dispatch` *buttons* additionally require the files on `main`.)
-2. **DNS.** `dev.schlift.com` must resolve to the box — the `*.schlift.com`
-   A-record covers it.
-3. **Deploy agent.** The box's pull deployer (`deploy/puller/`, see
-   `deploy/README.md`) serves the `dev` and `dev-apk` environments as well as
-   production; nothing to set up per channel.
-4. **Stand up the dev backend:** push a `dev-*` tag (or run **Dev Backend
-   Deploy**). Its service and settings
-   (`deploy/servers/production/schlift-dev.env`) are put there by
-   `make servers`, its vhost by production's `Caddyfile`.
-5. **Verify:** `curl https://dev.schlift.com/.well-known/assetlinks.json` returns
-   three statements (`com.brensch.schlift`, `com.brensch.schlift.dev` and the
-   debug build's `com.brensch.schlift.debug`; see "Passkeys in the debug app"
-   in [android_dev.md](android_dev.md)).
-6. **Phone:** allow installing unknown apps for your browser, then open
-   `https://dev.schlift.com/schlift-dev.apk`. (The APK lives in the shared web
-   root, so until the DNS record exists it's also reachable at
-   `https://schlift.com/schlift-dev.apk` — but the app inside points at
-   `dev.schlift.com`, so it won't connect until that name resolves.)
-
 ## Routine
 
-**With the phone on adb, build the app locally:** `make deploy-android-dev`
-builds the same signed `.dev` APK on this machine (~80 s against ~9 min in CI)
-and installs it over the one on the phone. Pair it with
-`gh workflow run dev-backend-deploy.yml --ref <branch>` when the backend changed
-too. The hosted APK below is for a phone that is *not* plugged in.
+**With the phone on adb, build the app here:** `make deploy-android-dev`, about
+80 s. The hosted APK is for a phone that isn't plugged in: allow installing
+unknown apps for the browser and open `https://dev.schlift.com/schlift-dev.apk`.
 
-Local and CI builds number themselves differently — CI uses `500000 +
-run_number`, the make target uses one more than whatever is installed — so once
-a local build is on the phone, a CI APK is refused as a downgrade
-(`INSTALL_FAILED_VERSION_DOWNGRADE`). Keep using the make target, or uninstall
-the dev app first.
+**The backend**, from any branch pushed to GitHub:
 
-Dev releases are tag-driven, same as prod's `v*` — just a `dev-*` prefix so the
-two can never collide.
+```bash
+make sign-deploy REF=<commit>      # the server takes nothing the owner hasn't signed, here too
+gh workflow run dev-backend-deploy.yml --ref <branch>
+```
 
-- **Cut a dev release (backend + app from one commit):**
-  ```
-  T=dev-$(date +%Y%m%d-%H%M); git tag "$T" && git push origin "$T"
-  ```
-  A `dev-*` tag fires **both** `Dev Backend Deploy` (redeploys `:50052` from that
-  commit) and `Android Dev Release` (builds the `.dev` APK and hosts it), so the
-  app and the backend it talks to stay in lockstep. Re-open the APK URL on your
-  phone to update. Prod is untouched.
-- **No-tag fallbacks** (`workflow_dispatch`):
-  - `gh workflow run dev-backend-deploy.yml --ref <branch>` — redeploy an
-    arbitrary WIP branch to the dev backend.
-  - `gh workflow run android-dev-release.yml` — rebuild + host the dev APK.
-- **Which backend am I on?** The in-app build-info screen shows `SERVER_HOST` and
-  `GIT_HASH`; the launcher icon says "Schlift Dev".
+**Both from one commit:** sign it as above, then push a `dev-*` tag:
+
+```bash
+T=dev-$(date +%Y%m%d-%H%M); git tag "$T" && git push origin "$T"
+```
+
+That runs `Dev Backend Deploy` and `Android Dev Release` (which can also be
+dispatched alone). The in-app build-info screen shows `SERVER_HOST` and
+`GIT_HASH`.
+
+The service and settings (`deploy/servers/production/schlift-dev.env`) are put
+on the server by `make servers`; the vhost is in production's `Caddyfile`.
 
 ## Notes / gotchas
 
@@ -95,7 +65,8 @@ two can never collide.
 - **Join deep-links** still point at `schlift.com`, so tapping a join link opens
   the prod app, not dev. Fine for solo dev testing; revisit if link-join needs
   testing on dev.
-- **versionCode** is `500000 + run_number`, so a newer dev APK always upgrades an
-  older one in place.
+- **versionCode** is `500000 + run_number` in CI; the make target uses one more
+  than what is installed. So once a local build is on the phone, a CI APK is
+  refused as a downgrade: keep using the make target, or uninstall the dev app.
 - **Rollback:** `deploy/puller/release.sh` keeps the previous release symlinked and
   auto-rolls-back if the new binary fails its healthcheck.
