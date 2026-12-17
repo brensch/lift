@@ -428,7 +428,7 @@ and message before unwinding.
   history rises.
 - `src/server/multiplayer_tests.rs` — session roster and training-together
   history through the real handlers.
-- `src/server/auth.rs` — the passkey ceremonies with a software passkey
+- `src/server/auth/` — the passkey ceremonies with a software passkey
   (each challenge spent once, add-passkey, the last passkey kept), TestLogin
   gated on its feature, the per-client cap on ceremonies, and auth-attempt
   tracking.

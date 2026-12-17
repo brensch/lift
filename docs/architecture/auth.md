@@ -275,7 +275,7 @@ At 0, remove everything marked `Stuck passkeys` in the code (`git grep -n
 "Stuck passkeys"`):
 
 - server: the step-up skip in `add_passkey_start` (src/server/auth.rs) and
-  its test; the stuck check in `delete_credential` (src/db/auth.rs) and its
+  its test (auth/ceremony_tests.rs); the stuck check in `delete_credential` (src/db/auth.rs) and its
   test; `needs_new_passkey` in `GetUser` (src/server/user.rs) and in
   src/db/auth.rs with its test helpers; the migration test's assertions on it
 - proto: `GetUserResponse.needs_new_passkey`; `reserved 3;` in its place
@@ -403,7 +403,7 @@ async fn test_login(...) -> Result<Response<AuthResponse>, Status> {
 | Production | `cargo build --release --bin schlift` | Refused |
 | Dev / emulator | `make run-backend` (passes `--features test-auth`) | Enabled |
 
-Both branches are covered by `test_login_gate_tests` in `src/server/auth.rs`, so
+Both branches are covered by `src/server/auth/test_login_gate_tests.rs`, so
 the gate cannot regress unnoticed.
 
 > **History:** the feature existed in `Cargo.toml` and the Makefile dev targets

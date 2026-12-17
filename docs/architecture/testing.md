@@ -213,7 +213,7 @@ confirm it trips.
 - `src/server/multiplayer_tests.rs` — a member who never trained, or never
   pressed End, is out of the session days later and their next workout is
   their own; starting another workout leaves.
-- `src/server/auth.rs` — the `test-auth` gate on `TestLogin`, both branches.
+- `src/server/auth/test_login_gate_tests.rs` — the `test-auth` gate on `TestLogin`, both branches.
 - `src/demo_seed.rs` — the demo users seed (`test-auth`), and the walk over
   their history rises.
 - `app/native/src/store/tests.rs` — the phone's file: a reopened file is the same
