@@ -332,7 +332,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
         _applyWorkoutResponse(response.workoutState);
       }
       notifyListeners();
-      // A change offered on a lift goes once the set it changes is done.
+      // A change on offer goes once the set it changes is done.
       if (workoutChange != null) unawaited(refreshChanges());
     } catch (e) {
       _handleError(e);
@@ -590,7 +590,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  /// The change to the workout under way to offer on its lift: waiting,
+  /// The change to the workout under way to offer in the bar: waiting,
   /// still applying, every step of it a change to this workout; the
   /// newest when there are several. Null when there's none.
   Change? get workoutChange {

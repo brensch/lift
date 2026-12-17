@@ -1,6 +1,7 @@
-/// A change to the workout under way, sent by a friend (or their AI), as a
-/// slim card on the lift it changes: their square, the numbers ("Brend's
-/// Claude: Squat: 205 → 225 lb × 5 from set 3"), Use it or No. A light
+/// A change to the workout under way, waiting for a yes: always in the
+/// bottom bar, right above your own box, so it never moves the lifts and is
+/// in reach of a thumb. Who it's from, a line for each thing it changes, and
+/// Deny or Accept. The same for anyone's: only who it's from differs. A light
 /// buzz when it turns up; no timer: it goes when it's answered or lapses.
 library;
 
@@ -12,6 +13,9 @@ import '../../gen/workout/v1/workout.pb.dart';
 import '../../services/toast.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/user_square.dart';
+
+/// Lines shown before the rest wait behind a tap.
+const _linesShown = 3;
 
 class WorkoutChangeCard extends StatefulWidget {
   final Change change;
@@ -35,6 +39,9 @@ class WorkoutChangeCard extends StatefulWidget {
 
 class _WorkoutChangeCardState extends State<WorkoutChangeCard> {
   bool _busy = false;
+
+  /// Every line shown, not only the first few.
+  bool _open = false;
 
   @override
   void initState() {
@@ -66,47 +73,121 @@ class _WorkoutChangeCardState extends State<WorkoutChangeCard> {
         : c.senderVia
               .replaceAll('{name}', person)
               .replaceAll('{via}', change.via);
-    final what = [
+    final lines = [
       for (final s in change.steps) ...s.lines,
-    ].where((l) => l.isNotEmpty).join('; ');
-    final line = c.workoutLine
-        .replaceAll('{name}', who)
-        .replaceAll('{what}', what);
-    final style = TextStyle(fontSize: t.size.body, color: t.text);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: t.panel,
-          borderRadius: t.brSm,
-          border: Border.all(color: t.primary),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
-          child: Row(
-            children: [
-              if (widget.user case final user?)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: UserSquare(
-                    user: user,
-                    size: 22,
-                    emojiSize: t.size.small,
+    ].where((l) => l.isNotEmpty).toList();
+    final shown = _open || lines.length <= _linesShown + 1
+        ? lines
+        : lines.take(_linesShown).toList();
+    final hidden = lines.length - shown.length;
+    final text = TextStyle(fontSize: t.size.bodyLg, color: t.text);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: t.panel,
+        borderRadius: t.brSm,
+        border: Border.all(color: t.outline),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                if (widget.user case final user?)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: UserSquare(
+                      user: user,
+                      size: 24,
+                      emojiSize: t.size.small,
+                    ),
+                  ),
+                Expanded(
+                  child: Text(
+                    who,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.copyWith(fontWeight: t.weight.bold),
                   ),
                 ),
-              Expanded(child: Text.rich(t.figuresIn(line, style))),
-              TextButton(
-                onPressed: _busy ? null : () => _answer(false),
-                child: Text(c.notNow, style: TextStyle(color: t.muted)),
+              ],
+            ),
+            const SizedBox(height: 10),
+            for (final line in shown)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: _ChangeLine(line),
               ),
-              FilledButton(
-                onPressed: _busy ? null : () => _answer(true),
-                child: Text(c.useIt),
+            if (hidden > 0)
+              InkWell(
+                onTap: () => setState(() => _open = true),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Text(
+                    c.moreLine.replaceAll('{n}', '$hidden').trim(),
+                    style: text.copyWith(color: t.primary),
+                  ),
+                ),
               ),
-            ],
-          ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 48,
+                    child: OutlinedButton(
+                      onPressed: _busy ? null : () => _answer(false),
+                      child: Text(c.notNow),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: SizedBox(
+                    height: 48,
+                    child: FilledButton(
+                      onPressed: _busy ? null : () => _answer(true),
+                      child: Text(c.useIt),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
+    );
+  }
+}
+
+/// One thing it changes: the lift on the left and what becomes of it on the
+/// right ("Squat", "185 → 195 lb from here"); words alone when it's not a
+/// lift's numbers ("Add Barbell Row").
+class _ChangeLine extends StatelessWidget {
+  final String line;
+
+  const _ChangeLine(this.line);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final style = TextStyle(fontSize: t.size.bodyLg, color: t.text);
+    final at = line.indexOf(': ');
+    if (at < 0) return Text.rich(t.figuresIn(line, style));
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(line.substring(0, at), style: style),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Text.rich(
+            t.figuresIn(line.substring(at + 2), style),
+            textAlign: TextAlign.end,
+          ),
+        ),
+      ],
     );
   }
 }
