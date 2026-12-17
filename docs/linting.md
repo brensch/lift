@@ -21,7 +21,7 @@ Under the hood that is `scripts/lint.sh <fmt|fmt-check|lint|check> [lang...]`.
 |---|---|---|---|---|
 | `dart` | `app/**/*.dart` | `dart format` | `flutter analyze --fatal-infos` | `app/analysis_options.yaml` |
 | `rust` | the workspace: the server, `core/`, `app/native` | `cargo fmt --all` | `cargo clippy --workspace --all-targets -- -D warnings` | — |
-| `web` | `web/` (TS, TSX, CSS, JSON, MD) | `prettier` | `eslint --max-warnings=0`, `tsc -b` | `web/.prettierrc.json`, `web/eslint.config.js` |
+| `web` | `web/` (TS, TSX, CSS, JSON, MD) | `prettier` | `oxlint --deny-warnings`, `tsc -b` | `web/.prettierrc.json`, `web/.oxlintrc.json` |
 | `python` | `scripts/*.py` | `ruff format` | `ruff check` | `ruff.toml` |
 | `shell` | `*.sh` | `shfmt` | `shellcheck` | — |
 | `kotlin` | `app/android/**/*.kt`, `*.kts` | `ktlint --format` | `ktlint` | `.editorconfig` |
@@ -29,22 +29,15 @@ Under the hood that is `scripts/lint.sh <fmt|fmt-check|lint|check> [lang...]`.
 | `workflows` | `.github/workflows` | — | `zizmor` (what an attack on CI goes through) | `.github/zizmor.yml` |
 | `proto` | `proto/` | `buf format` | `buf lint` | `proto/buf.yaml` |
 
-Generated code is excluded, and only generated code: `app/lib/gen`
-(protobuf, `copy.dart`, and the flutter_rust_bridge bindings in
-`app/lib/gen/native`), `web/src/gen`, `web/src/generated`,
-`app/android/shared-proto`, `app/ios/SchliftWatch/Generated` and Flutter's
-`GeneratedPluginRegistrant`. (`flutter analyze` also skips
-`app/rust_builder/cargokit`, the build glue flutter_rust_bridge vendors in;
-the formatters and shellcheck still see it.)
-`app/native/src/frb_generated.rs` is also generated (by
-`flutter_rust_bridge_codegen generate`) but sits in the Cargo workspace, so
-`cargo fmt` and clippy see it; the `allow` list at its top is the
-generator's, not ours. Regenerate it rather than edit it.
+Generated code is excluded, and only generated code: `app/lib/gen`,
+`web/src/gen`, `web/src/generated`, `app/ios/SchliftWatch/Generated` and
+Flutter's `GeneratedPluginRegistrant`. `app/native/src/frb_generated.rs` is in
+the Cargo workspace, so it is checked; its `allow` list is the generator's.
 
 ## The rule: fix the code
 
 A finding is fixed in the code. Do not add `// ignore:`, `# noqa`,
-`#[allow(...)]`, `// eslint-disable`, `// swiftlint:disable`,
+`#[allow(...)]`, `// oxlint-disable`, `// swiftlint:disable`,
 `// buf:lint:ignore`, a per-file exclude, or a relaxed threshold to get a
 check to pass. If a rule is genuinely wrong for this codebase, that is a
 project-level decision: change the tool's config, say why in a comment beside
@@ -70,29 +63,27 @@ code has to be the version that checks it.
 
 | Tools | Pinned in |
 |---|---|
-| ruff, shellcheck, shfmt, ktlint, swiftformat, swiftlint, buf, zizmor | `scripts/install_lint_tools.sh` (version + sha256), installed to `.tools/bin` by `make lint-tools`, which `make fmt` / `make lint-check` run for you |
-| Flutter / Dart | `FLUTTER_VERSION` in `.github/workflows/tests.yml`. Keep it equal to your local SDK. |
-| prettier, eslint, typescript | `web/package.json` + both lockfiles |
+| bun, ruff, shellcheck, shfmt, ktlint, swiftformat, swiftlint, buf, zizmor | `scripts/install_tools.sh` (version + sha256), installed to `.tools/bin` by `make tools`, which `make fmt` / `make lint-check` run for you |
+| Flutter / Dart | `FLUTTER_VERSION` in `.github/workflows/tests.yml`. Every workflow has the same one (checked by `lint-check`), and `make setup` checks your SDK is it. |
+| prettier, oxlint, typescript | `web/package.json` + `bun.lock` |
 | rustfmt, clippy | the `stable` toolchain |
 
 Bumping a pinned tool: change the version, re-run the formatter over the
 repo, commit the result as its own commit, and add that commit to
 `.git-blame-ignore-revs`.
 
-`scripts/install_lint_tools.sh` fetches Linux binaries. On macOS install the
+`scripts/install_tools.sh` fetches Linux binaries. On macOS install the
 same tools with Homebrew; `scripts/lint.sh` falls back to `PATH`.
+
+The website's packages are checked for known security holes every Monday by
+`.github/workflows/web-audit.yml` (`bun audit`), since Dependabot can't read
+`bun.lock`. A failed run means one was found: update the package.
 
 ## Gotchas
 
 - **Run `flutter pub get` before any Dart tooling in a fresh checkout or
   worktree.** Without a package config `dart format` assumes a different
   language version and reformats everything in a different style.
-- **`web/` has two lockfiles.** Local work uses bun (`bun.lock`); the production
-  deploy and CI use `npm ci` (`package-lock.json`), which refuses to run if the
-  lockfile has drifted. After changing dependencies, update both — and
-  regenerate `package-lock.json` with a full `npm install` in a clean
-  directory, because `npm install --package-lock-only` drops optional wasm
-  dependencies and produces a lockfile `npm ci` rejects.
 - **Swift can only be compiled on macOS.** After changing Swift, run the
   *iOS Debug Compile* workflow against your branch
   (`gh workflow run ios-debug-compile.yml --ref <branch>`). The Xcode project

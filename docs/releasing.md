@@ -9,7 +9,7 @@ or uploaded by hand.
 
 | What | Trigger | Workflow | Result |
 |---|---|---|---|
-| Deploy the prod backend | merge to `main` | `backend-deploy.yml` | `schlift.com`, migration runs at boot |
+| Deploy the prod backend | `make land PR=<n>` (merge and sign, [why](../deploy/README.md#who-can-deploy)) | `backend-deploy.yml` | `schlift.com`, migration runs at boot |
 | Deploy the dev backend + dev app | push `dev-<anything>` | `dev-backend-deploy.yml`, `android-dev-release.yml` | `dev.schlift.com`, side-by-side APK ([dev channel](dev-channel.md)) |
 | Build the apps | push `vX.Y.Z` | `android-release.yml`, `ios-build.yml` | Play internal/alpha/beta + TestFlight |
 | Promote to production | push `prod-vX.Y.Z` | `store-promote.yml` | Play live after Google's review; App Store live once Apple approves |
@@ -31,7 +31,7 @@ Files you edit, all checked in CI on every pull request:
 A normal release, start to finish:
 
 ```bash
-# 1. code lands on main → prod backend deploys itself
+# 1. make land PR=<n>: code lands on main, signed → prod backend deploys itself
 # 2. build the apps onto the testing tracks
 git tag v26.51.0 origin/main && git push origin v26.51.0
 # 3. file the changes under the release and write its store notes: this
@@ -81,150 +81,30 @@ one.
 
 ## Android / Wear (Play Store)
 
-This project publishes two Android artifacts under one package:
-- Phone app module: `app/android/app`
-- Wear app module: `app/android/wear`
+Two artifacts under one package, `com.brensch.schlift`: the phone app
+(`app/android/app`) and the watch app (`app/android/wear`).
+`.github/workflows/android-release.yml` builds and signs both on a `v*` tag and
+uploads them (`scripts/upload_google_play.py`) to `internal`, `alpha` and
+`beta` (phone) and `wear:internal` and `wear:beta watch` (watch).
 
-## 1) Create Play Console App Entry
-
-Site:
-- https://play.google.com/console
-
-In Play Console, create an app and fill:
-- App name: `Schlift` (or your final name)
-- Default language
-- App or game: `App`
-- Free or paid
-- Contact email
-- Privacy policy URL
-
-Then complete:
-- `Store presence > Main store listing`
-- `Dashboard > App content` (Data safety, ads, permissions declarations)
-  - Data safety must declare **App interactions: collected, not shared** (first-party page views — see `docs/architecture/analytics.md`). The App Store equivalent is App Privacy → Usage Data → Product Interaction, linked to identity, not used for tracking.
-- `Testing > Internal testing` (first upload track)
-
-## 2) Choose Package Name (Application ID)
-
-Current package ID is:
-- `com.brensch.schlift` in `app/android/app/build.gradle.kts`
-- `com.brensch.schlift` in `app/android/wear/build.gradle.kts`
-
-Rules:
-- Must use dot-separated Java package format.
-- `com:brensch:schlift` is invalid.
-- Valid examples: `com.brensch.schlift`, `io.brensch.schlift`.
-- You should choose this before first publish. Changing it later means a new Play listing/app.
-
-If you change it later, update both Gradle files above and update your backend domain asset links to match.
-
-## 3) Configure Release Signing
-
-Generate a keystore once:
-
-```bash
-keytool -genkeypair -v -keystore ~/upload-keystore.jks -alias upload \
-  -keyalg RSA -keysize 2048 -validity 10000
-```
-
-Create `app/android/key.properties`:
-
-```properties
-storeFile=/home/REPLACE_ME/upload-keystore.jks
-storePassword=REPLACE_ME
-keyAlias=upload
-keyPassword=REPLACE_ME
-```
-
-`key.properties` is already gitignored.
-
-## 4) Set Release Version
-
-For CI release builds there is **no manual version step** — the version is
-derived from the release tag and run number (see `Resolve version from tag +
-run number` in `.github/workflows/android-release.yml`):
-- **name** = the `v*` tag with the `v` stripped (`v0.9.6` → `0.9.6`)
-- **phone build number** = `1000 + GITHUB_RUN_NUMBER`
-- **wear `versionCode`** = `(phoneBuildNumber * 1000) + 1` to avoid collisions
-
-`app/pubspec.yaml` holds a frozen `0.0.0+1` placeholder (local/dev only). The CI
-step rewrites it at build time so the phone build and the separate wear gradle
-build (which reads the version from `app/android/local.properties`) stay in
-sync. For a purely local build, pass the version yourself:
-`flutter build appbundle --build-name=x.y.z --build-number=N`.
-
-## 5) Build Release Artifacts
-
-Phone AAB:
-
-```bash
-cd app
-flutter build appbundle --release
-```
-
-Output:
-- `app/build/app/outputs/bundle/release/app-release.aab`
-
-Wear AAB:
-
-```bash
-cd app/android
-./gradlew :wear:bundleRelease
-```
-
-Output:
-- `app/build/wear/outputs/bundle/release/wear-release.aab`
-
-## 6) Upload and Rollout
-
-CI does this: a `v*` tag uploads both `.aab` files to the `internal`, `alpha`
-and `beta` tracks (phone) and `wear:internal` / `wear:beta watch` (watch),
-rolled out to testers immediately. A `prod-v*` tag then promotes the `beta`
-release to `production` — see [Promote to production](#promote-to-production).
-
-For a one-off manual upload, use Play Console → Testing → Internal testing,
-upload both bundles, add notes, resolve warnings, roll out.
-
-## 7) WebAuthn / Passkey Production Values
-
-This app uses asset links and Android signing identity.
-Before production, ensure backend and site use release values:
-- Update your `assetlinks.json` `package_name` to your final application ID.
-- Add release certificate SHA-256 fingerprint.
-- Keep debug and release environments separate.
-
-You can print certificate hashes with:
-
-```bash
-make print-cert-hashes DEBUG_KEYSTORE=/path/to/upload-keystore.jks DEBUG_ALIAS=upload DEBUG_STOREPASS=...
-```
-
-## 8) GitHub Actions Release Builder
-
-Workflow file:
-- `.github/workflows/android-release.yml`
-
-It builds signed release AABs for both phone and wear, uploads them as workflow artifacts, and then uploads both bundles to the Google Play testing tracks (`internal`, `alpha`, `beta` for the phone; `wear:internal`, `wear:beta watch` for the watch) via `scripts/upload_google_play.py`.
-
-Create these GitHub repository secrets before running:
-- `RELEASE_KEYSTORE_BASE64`: base64 of your JKS keystore file
-- `RELEASE_KEYSTORE_PASSWORD`
-- `RELEASE_KEY_ALIAS`
-- `RELEASE_KEY_PASSWORD`
-- `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`: raw JSON contents of a Google Cloud service-account key with Play Console app access
-
-Create base64 keystore value:
-
-```bash
-base64 -w 0 ~/upload-keystore.jks
-```
-
-Run options:
-- Manual: Actions tab -> `Android Release` -> `Run workflow` (test builds only;
-  versioned `0.0.0-dev`)
-- Tag trigger: push a `v*` tag (e.g. `git tag v0.9.6 origin/main && git push
-  origin v0.9.6`)
-  - This builds artifacts and uploads both AABs to the Play testing tracks.
+- **Version:** the tag's. The phone's build number is `1000 +
+  GITHUB_RUN_NUMBER`, the watch's `(phone's * 1000) + 1`. A manual dispatch is
+  versioned `0.0.0-dev`: test builds only.
+- **Secrets:** `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`,
+  `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`, and
+  `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` (a service-account key with Play Console
+  access).
+- **Signing here:** `app/android/key.properties` (gitignored) with `storeFile`,
+  `storePassword`, `keyAlias` and `keyPassword`. Then, in `app/`, `flutter
+  build appbundle --release --build-name=x.y.z --build-number=N`; in
+  `app/android/`, `./gradlew :wear:bundleRelease`.
+- **Passkeys** need the signing certificate's SHA-256 in `assetlinks.json`
+  (`ANDROID_CERT_SHA256` in `deploy/servers/production/schlift.env`);
+  `make print-cert-hashes` prints a keystore's.
+- **Data safety** in Play Console declares App interactions: collected, not
+  shared (first-party page views,
+  [analytics.md](architecture/analytics.md)). The App Store's equivalent is
+  Usage Data → Product Interaction, linked to identity, not used for tracking.
 
 ## iOS (App Store)
 
@@ -263,7 +143,7 @@ Required GitHub Actions secrets:
 
 ## Versions in the field, and each store as soon as it can
 
-The backend deploys on every merge to `main`; the apps reach people when
+The backend deploys with every signed merge to `main`; the apps reach people when
 each store releases them, Play in hours and the App Store after a review of
 a day or more. Two things keep that safe:
 
@@ -445,8 +325,8 @@ their captions, the `website:` section for the few site-only lines), the
 latest `release-notes/<version>.md`, the raw
 screenshots, the store icon (apple-touch-icon) and the feature graphic (link
 preview), draws the SVG favicon, and writes them under `web/src/generated/` and `web/public/generated/`
-(gitignored). `npm run dev` and `npm run build` run it automatically. The
-site deploys with the backend on every push to `main`, so a listing edit is
+(gitignored). `bun run dev` and `bun run build` run it automatically. The
+site deploys with the backend on every signed merge to `main`, so a listing edit is
 live on schlift.com as soon as it merges, before either store has reviewed
 it.
 

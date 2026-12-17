@@ -8,7 +8,6 @@ follow it end to end.
 - [Physical phone](#physical-phone)
 - [Wear OS](#wear-os)
 - [Screenshots and input automation](#screenshots-and-input-automation)
-- [Backend](#backend)
 - [Java toolchain](#java-toolchain)
 - [Troubleshooting](#troubleshooting)
 
@@ -49,17 +48,9 @@ make android-agent-stop           # stop backend + emulator
 tail -f .tmp/agent-android/backend.log
 ```
 
-### Visible emulator window
-
-Headless is the default because screenshot automation is more reliable under
-WSL. For a visible window through WSLg, stop the existing emulator first — only
-one instance of an AVD may run at a time:
-
-```bash
-make android-emulator-stop
-make android-emulator-start ANDROID_EMULATOR_WINDOW=1
-make android-emulator-wait
-```
+Headless is the default. For a window: `make android-emulator-stop`, then
+`make android-emulator-start ANDROID_EMULATOR_WINDOW=1` (only one instance of
+an AVD may run at a time).
 
 ## Physical phone
 
@@ -71,13 +62,7 @@ and accept the prompt on the device.
 make dev    # backend + debug app + hot reload on save, one terminal
 ```
 
-`make dev` is the fast loop: the backend rebuilds and restarts about two
-seconds after a Rust save, and a save under `app/lib` hot reloads the phone in
-under a second. A proto change regenerates the Rust side by itself; run
-`make proto-dart` and then `make hot-restart` for the app. Native code,
-pubspec changes and `--dart-define`s need a fresh `make dev`. The halves run
-on their own as `make run-backend` and `make run-android`.
-
+What reloads and what needs a fresh `make dev`: [`makefile.md`](makefile.md#the-fast-loop).
 With several devices attached, `PHONE_SERIAL=<serial> make dev`.
 
 ### Passkeys in the debug app
@@ -101,17 +86,8 @@ refused as "not linked to an account".
 A debug build signed with another machine's debug key needs that key's
 fingerprint on the dev host too.
 
-### Getting the phone onto adb under WSL2
+### Wireless debugging
 
-**USB** goes through `usbipd`: `usbipd.exe list` on the Windows side, then
-`usbipd.exe attach --wsl --busid <id>`. The phone's USB mode must be **File
-transfer**. It falls back to charging only on every replug, and in that mode
-the attach connects and drops at once (`vhci_hcd: connection closed` in
-`dmesg`). If it still drops, `usbipd bind --force --busid <id>` in an admin
-PowerShell.
-
-**Wireless debugging** avoids usbipd. WSL's NAT network does not see mDNS, so
-`adb mdns services` finds nothing: take the addresses from the phone. In
 **Developer options → Wireless debugging → Pair device with pairing code**:
 
 ```bash
@@ -119,29 +95,8 @@ PowerShell.
 ~/android-sdk/platform-tools/adb connect <ip>:<port on the main Wireless debugging screen>
 ```
 
-The connect port changes whenever wireless debugging restarts.
-
-### Release APK
-
-On a phone that has the real app from Play, install the side-by-side dev app —
-it never touches the production install:
-
-```bash
-make deploy-android-dev   # com.brensch.schlift.dev → dev.schlift.com
-```
-
-A release build of the production package is:
-
-```bash
-cd app && flutter build apk --release
-adb install app/build/app/outputs/flutter-apk/app-release.apk
-```
-
-It will not install over a Play-installed app: Play re-signs the app, so the
-signatures differ. `make deploy-android` reports that failure and stops; it
-never uninstalls. See
-[`makefile.md`](makefile.md). For signed store builds see
-[`releasing.md`](releasing.md).
+The connect port changes whenever wireless debugging restarts. Release builds
+on a phone: [`makefile.md`](makefile.md#getting-a-build-onto-a-phone).
 
 ## Wear OS
 
@@ -268,15 +223,7 @@ On the watch: enable **Developer options**, **ADB debugging**, then open
 **Wireless debugging → Pair new device** and note the pairing endpoint, pairing
 code, and (back on the main Wireless debugging screen) the debug endpoint.
 
-In the same shell you use for `make` — this matters under WSL2:
-
-```bash
-~/android-sdk/platform-tools/adb kill-server
-~/android-sdk/platform-tools/adb start-server
-~/android-sdk/platform-tools/adb pair <watch_ip>:<pair_port>
-~/android-sdk/platform-tools/adb connect <watch_ip>:<debug_port>
-~/android-sdk/platform-tools/adb devices
-```
+Then `adb pair` and `adb connect`, as for a phone above.
 
 Then run the Wear app:
 
@@ -285,9 +232,6 @@ make run-wear                                          # first connected device
 WEAR_SERIAL=<watch_ip>:<debug_port> make run-wear      # explicit target
 make run-wear-logs                                     # tail logs
 ```
-
-If a phone is attached over USB (e.g. via `usbipd`), auto-detect may pick the
-phone. Pass `WEAR_SERIAL` explicitly in that case.
 
 ## Screenshots and input automation
 
@@ -324,38 +268,11 @@ $ADB -s emulator-5554 shell dumpsys window | rg 'mCurrentFocus|mFocusedApp'
 Hide the keyboard with `keyevent 111` before tapping buttons it covers —
 otherwise taps land on the keyboard.
 
-## Backend
-
-The backend is the Rust binary `schlift`, listening on `127.0.0.1:50051` (a device reaches it through `adb reverse`):
-
-```bash
-curl http://127.0.0.1:50051/api/health
-```
-
-```bash
-make run-backend           # foreground
-make agent-backend-start   # background (agent use)
-make agent-backend-stop
-```
-
-Dev targets build with `--features test-auth`, which enables the `TestLogin` RPC
-used for dev login without a passkey. Production builds do not enable it and
-`TestLogin` returns `permission_denied` — see
-[`architecture/auth.md`](architecture/auth.md#test-login).
-
 ## Java toolchain
 
-Use a full JDK, 21 or newer, not a JRE: the app and watch compile Java and
-Kotlin for 21 (`app/android/*/build.gradle.kts`), so 17 no longer builds
-them. `make install-deps` installs `openjdk-21-jdk`
-(`/usr/lib/jvm/java-21-openjdk-amd64`); a newer one works too. The Android
-Make targets derive `JAVA_HOME` from `javac`, avoiding JRE-only paths, and
-`make check-android-java` refuses anything older than 21.
-
-```bash
-make android-sdk-check
-make check-android-java
-```
+A full JDK, 21 or newer (`make setup` installs one). The Make targets take
+`JAVA_HOME` from `javac`; `make check-android-java` refuses anything older, and
+`make android-sdk-check` looks for the rest.
 
 ## Troubleshooting
 
@@ -366,5 +283,5 @@ make check-android-java
 | Multiple devices | `adb -s <serial> reverse tcp:50051 tcp:50051` |
 | Gradle: Java lacks `JAVA_COMPILER` | `JAVA_HOME` points at a JRE — run `make check-android-java` |
 | No visible emulator | Expected when started with `-no-window`; use `ANDROID_EMULATOR_WINDOW=1` |
-| Watch not listed under WSL2 | Re-run `adb pair …` **then** `adb connect …` in the WSL shell |
+| Watch not listed | `adb pair …` **then** `adb connect …` |
 | Watch app installs but phone can't see it | The emulators aren't paired: use the Wear rig's relay (`make wear-rig-start`) |

@@ -1,0 +1,35 @@
+name: Web Audit
+
+# Known security holes in the website's packages, direct and indirect.
+# Dependabot can't read bun.lock, so this stands in for its alerts. On a
+# schedule and not on pull requests: a new advisory is nobody's change. A run
+# that fails is the alert; GitHub emails the owner.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 14 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-audit
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install Bun (pinned, checked by its sha256)
+        run: scripts/install_tools.sh bun
+
+      - name: Audit what bun.lock names
+        working-directory: web
+        run: ../.tools/bin/bun audit

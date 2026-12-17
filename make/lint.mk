@@ -7,23 +7,23 @@
 #
 # Languages: dart rust web python shell kotlin swift proto
 
-.PHONY: lint-tools fmt fmt-check lint lint-check
+.PHONY: tools fmt fmt-check lint lint-check
 
 LANGS ?=
 
-# Pinned ruff, shellcheck, shfmt, ktlint, swiftformat and swiftlint in .tools/bin.
-lint-tools:
-	scripts/install_lint_tools.sh
+# Bun and the pinned formatters, linters and generators, in .tools/bin.
+tools:
+	scripts/install_tools.sh
 
-fmt: lint-tools
+fmt: tools
 	scripts/lint.sh fmt $(LANGS)
 
-fmt-check: lint-tools
+fmt-check: tools
 	scripts/lint.sh fmt-check $(LANGS)
 
-lint: lint-tools
+lint: tools
 	scripts/lint.sh lint $(LANGS)
 
 # Run this before pushing. CI runs the same thing and fails on any finding.
-lint-check: lint-tools
+lint-check: tools
 	scripts/lint.sh check $(LANGS)

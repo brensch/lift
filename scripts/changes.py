@@ -45,13 +45,15 @@ PRODUCT_PATHS = (
     "app/ios/",
     "app/copy.yaml",
     "core/",
-    "proto/",
+    "proto/workout/",
     "src/",
     "templates/",
     "web/src/",
 )
 # Generated from the above, never a change of their own.
 GENERATED_PATHS = ("app/lib/gen/", "web/src/gen/", "web/src/generated/")
+# Rules for whoever edits the code beside them.
+RULE_FILES = ("AGENTS.md", "CLAUDE.md")
 
 # Commits that are bookkeeping, left out of a backfilled release.
 BOOKKEEPING = re.compile(r"^(Release notes for|Format |Regenerate |Merge )", re.IGNORECASE)
@@ -116,7 +118,9 @@ def check(base: str | None) -> int:
         product = [
             name
             for name in changed
-            if name.startswith(PRODUCT_PATHS) and not name.startswith(GENERATED_PATHS)
+            if name.startswith(PRODUCT_PATHS)
+            and not name.startswith(GENERATED_PATHS)
+            and not name.endswith(RULE_FILES)
         ]
         if product and "changes/next.md" not in changed:
             problems.append(

@@ -111,8 +111,9 @@ fuzz-api-ci:
 PROGRESSION_EXPLORER_OUT ?= .tmp/progression-explorer.html
 progression-explorer:
 	UPDATE_SCENARIOS=1 cargo test -p schlift-core --test progression_scenarios
-	node scripts/build_progression_explorer.mjs $(PROGRESSION_EXPLORER_OUT)
+	scripts/install_tools.sh bun
+	$(BUN) scripts/build_progression_explorer.mjs $(PROGRESSION_EXPLORER_OUT)
 
-check:
+check: web-deps
 	cargo check
-	cd web && npm run build
+	cd web && $(BUN) run build
