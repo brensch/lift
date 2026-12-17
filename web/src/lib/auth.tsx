@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef, type ReactNode } from "react";
 import { Code, ConnectError } from "@connectrpc/connect";
-import { authClient, authHeaders } from "./grpc";
+import { CeremonyError, reportingFailure } from "./auth-failure";
+import { authClient, authHeaders, reportFailure } from "./grpc";
 import { AuthContext, type User } from "./auth-context";
 
 const TOKEN_KEY = "schlift_session_token";
@@ -61,6 +62,33 @@ function serializeAssertion(credential: PublicKeyCredential) {
   };
 }
 
+type RequestParser = {
+  parseRequestOptionsFromJSON?: (opts: unknown) => CredentialRequestOptions["publicKey"];
+};
+
+/** The browser's half of signing in: its prompt, and the passkey picked. */
+async function askForPasskey(optionsJson: string): Promise<PublicKeyCredential> {
+  const parser = (window.PublicKeyCredential ?? {}) as unknown as RequestParser;
+  if (!parser.parseRequestOptionsFromJSON) {
+    throw new CeremonyError("Passkeys are not supported in this browser.", "UNSUPPORTED");
+  }
+  const options = JSON.parse(optionsJson) as { publicKey?: unknown };
+  const publicKey = parser.parseRequestOptionsFromJSON(options.publicKey ?? options);
+
+  // The server hints mediation: "conditional" (autofill UI), but that
+  // only works with an <input autocomplete="webauthn"> and otherwise
+  // pends forever with no visible prompt. This flow starts from an
+  // explicit button press, so always use the modal ceremony.
+  const credential = await navigator.credentials.get({ publicKey });
+  if (!credential) {
+    throw new CeremonyError("No passkey response was returned.", "NO_CREDENTIAL");
+  }
+  if (!(credential instanceof PublicKeyCredential)) {
+    throw new CeremonyError("Unexpected passkey credential type.", "PLATFORM_ERROR");
+  }
+  return credential;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(loadSession);
   const [loading, setLoading] = useState(() => !!loadSession());
@@ -94,38 +122,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     const loginPromise = (async () => {
-      if (
-        !window.PublicKeyCredential ||
-        !(
-          PublicKeyCredential as unknown as {
-            parseRequestOptionsFromJSON?: unknown;
-          }
-        ).parseRequestOptionsFromJSON
-      ) {
-        throw new Error("Passkeys are not supported in this browser.");
-      }
-
       // Step 1: LoginStart via gRPC
       const startResp = await authClient.loginStart({});
 
       // Step 2: Browser passkey ceremony
-      const parsedOptions = JSON.parse(startResp.optionsJson) as {
-        publicKey?: unknown;
-      };
-      const publicKeyJson = parsedOptions.publicKey ?? parsedOptions;
-      const publicKey = (
-        PublicKeyCredential as unknown as {
-          parseRequestOptionsFromJSON: (opts: unknown) => CredentialRequestOptions["publicKey"];
-        }
-      ).parseRequestOptionsFromJSON(publicKeyJson);
-
-      // The server hints mediation: "conditional" (autofill UI), but that
-      // only works with an <input autocomplete="webauthn"> and otherwise
-      // pends forever with no visible prompt. This flow starts from an
-      // explicit button press, so always use the modal ceremony.
-      let credential: Credential | null;
+      let credential: PublicKeyCredential;
       try {
-        credential = await navigator.credentials.get({ publicKey });
+        credential = await reportingFailure(
+          (reason) => reportFailure(startResp.challengeId, reason),
+          () => askForPasskey(startResp.optionsJson),
+        );
       } catch (err) {
         if (err instanceof DOMException && err.name === "NotAllowedError") {
           throw new Error("Passkey prompt was cancelled or timed out.", {
@@ -133,10 +139,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           });
         }
         throw err;
-      }
-      if (!credential) throw new Error("No passkey response was returned.");
-      if (!(credential instanceof PublicKeyCredential)) {
-        throw new Error("Unexpected passkey credential type.");
       }
 
       const credentialJson = serializeAssertion(credential);
