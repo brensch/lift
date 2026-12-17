@@ -453,6 +453,8 @@ void main() {
     for (final file in [older, newer, newer]) {
       expect(await sync.importFile(file.path), (me, 'Me'));
     }
+    // (Each import on an open account dialled a stream of its own.)
+    final before = service.streams.length;
     await sync.signIn(me, 'Me');
     expect(sync.isReady, isTrue, reason: 'usable at once, with no server');
     expect(await sync.core!.confirmed(), 3);
@@ -460,7 +462,7 @@ void main() {
 
     // The server holds the first three in the same places: nothing more
     // goes up than what it lacked.
-    await _until(() => service.streams.length == 2);
+    await _until(() => service.streams.length == before + 1);
     _restore(1).forEach(service.streams.last.add);
     await _until(() => sync.connected);
     expect(await sync.core!.confirmed(), 3);
@@ -469,6 +471,48 @@ void main() {
     // ends, so it isn't unsynced.
     expect(sync.unsynced, 0);
 
+    await sync.signOut();
+  });
+
+  test('after an import the server is asked which events it holds', () async {
+    final service = _Scripted();
+    final opens = <SyncOpen>[];
+    service.onRequest = (r) {
+      if (r.hasOpen()) opens.add(r.open);
+    };
+    final sync = await serve(service);
+    const me = '0b7d5c3e-6f1a-4c2b-9d8e-2a4f6b1c3d5e';
+    await sync.signIn(me, 'Me');
+    await _until(() => service.streams.length == 1);
+    _restore(1).forEach(service.streams.first.add);
+    await _until(() => sync.isReady);
+    await sync.core!.call(
+      'StartWorkout',
+      StartWorkoutRequest(name: 'Test', exercises: ['squat']),
+      StartWorkoutResponse.fromBuffer,
+    );
+    final waiting = await sync.core!.pendingIds();
+    final export = await (await sync.export('Me')).copy('${dir.path}/old.gz');
+    await sync.signOut();
+    await File('${dir.path}/accounts/$me.sqlite').delete();
+
+    // A new phone, caught up, brings it in: a new stream opens from nothing,
+    // naming what the file brought.
+    await sync.signIn(me, 'Me');
+    await _until(() => service.streams.length == 2);
+    _restore(1).forEach(service.streams.last.add);
+    await _until(() => sync.isReady);
+    await sync.importFile(export.path);
+    await _until(() => opens.length == 3);
+    expect(opens.last.afterSeq.toInt(), 0);
+    expect(opens.last.pendingIds, waiting);
+
+    // Told the account again, it opens from where it is from then on.
+    _restore(1).forEach(service.streams.last.add);
+    await _until(() => sync.connected);
+    sync.redial();
+    await _until(() => opens.length == 4);
+    expect(opens.last.afterSeq.toInt(), 3);
     await sync.signOut();
   });
 

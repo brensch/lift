@@ -246,8 +246,8 @@ order of an account's events; the phone records without waiting for it.
 - **Up:** the pending events, packed as zstd JSON (`core/src/sync.rs`),
   after each write and on every new stream.
 - **Server:** each pushed event it doesn't hold (by id, against what it
-  holds and, on a stream's first push, what it wrote while the phone was
-  away) is held in memory and sent at once, unplaced, to the account's
+  holds, what it wrote in the last five minutes and, on a stream's first
+  push, what it wrote while the phone was away) is held in memory and sent at once, unplaced, to the account's
   session partners (`Change::Live`). The account is written when its
   workout ends, with the next batch (every 2 s); a workout abandoned is
   written after 30 min without an event, and a write outside a workout
@@ -268,7 +268,13 @@ order of an account's events; the phone records without waiting for it.
 - **Import:** an export only adds. A phone holding nothing placed takes the
   export's base and placed as they are; otherwise each event the phone
   holds neither placed nor pending goes to `pending`, and the server skips
-  any it has written. A damaged file is refused whole.
+  any it has written. The phone keeps no ids of what its base holds, so
+  the next stream opens from nothing (`Store::opens_after`), naming what
+  waits, and the server says which of it is written, among every id the
+  account holds. It looks as far back for any pushed event recorded over
+  12 hours ago (`LONG_AGO_MS`), which covers an app that doesn't reopen.
+  Until it answers, a workout the account has isn't started again. A
+  damaged file is refused whole.
 
 The stream is only the fast path. A pending event is resent on every new
 stream until it comes back placed. The phone heartbeats every 30 s and

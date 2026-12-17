@@ -14,3 +14,5 @@
 - Sets tapped on an Apple Watch while it was out of reach of your phone now keep the time you tapped them, and none are lost when they arrive together.
 - Tidied up: code in the app's core that nothing used is gone. Nothing should look or work differently.
 - Old usage records and bug reports now move to compact, backed-up storage instead of piling up or being dropped, and still go when you delete your account.
+- Importing an older export of your account no longer shows or saves any workout twice.
+- Fixed: sets saved just as your phone lost its connection could be saved twice.
