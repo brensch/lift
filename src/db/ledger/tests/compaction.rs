@@ -443,3 +443,107 @@ async fn a_read_between_its_query_and_its_hold_keeps_its_files() {
     db.ledger.leases.settled(0).await;
     assert_eq!(files::list(&db.ledger.events_dir()).unwrap().len(), 1);
 }
+
+/// Nothing is written until a flush.
+fn by_hand() -> Timing {
+    Timing {
+        batch_every: Duration::from_secs(3600),
+        quiet: Duration::from_secs(3600),
+        ..holding()
+    }
+}
+
+/// Runs `write`, and deletes "u" once it has written `files` events files
+/// in all but not yet committed: both wait for the one write connection,
+/// the deletion first.
+async fn delete_before_its_commit(
+    db: &ServerDb,
+    files: usize,
+    write: impl std::future::Future<Output = DbResult<()>> + Send + 'static,
+) {
+    let held = db.write_pool.acquire().await.unwrap();
+    let deleting = {
+        let db = db.clone();
+        tokio::spawn(async move { db.delete_user_account_and_data("u").await.unwrap() })
+    };
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let writing = tokio::spawn(write);
+    let dir = db.ledger.events_dir();
+    while files::list(&dir).unwrap().len() < files {
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
+    drop(held);
+    deleting.await.unwrap();
+    writing.await.unwrap().unwrap();
+}
+
+/// How many files hold rows of "u", of either kind.
+async fn files_holding_u(db: &ServerDb) -> usize {
+    let mut holding = 0;
+    for file in db.ledger.leases.every(Kind::Events).await.files() {
+        holding += usize::from(!files::read_rows(file, Some("u")).unwrap().is_empty());
+    }
+    for file in db.ledger.leases.every(Kind::Beats).await.files() {
+        holding += usize::from(!files::read_all_beats(file, Some("u")).unwrap().is_empty());
+    }
+    holding
+}
+
+/// Compaction erases every row of "u", keeps "v"'s events, and leaves
+/// nothing marked.
+async fn erased(db: &ServerDb, kept: usize) {
+    assert_eq!(files_holding_u(db).await, 2, "the deletion came mid-write");
+    compact::compact(&db.ledger, now_ms() + 3 * 86_400_000)
+        .await
+        .unwrap();
+    assert_eq!(files_holding_u(db).await, 0);
+    let v = db.events_after("v", 0, i64::MAX).await.unwrap();
+    assert_eq!(v.len(), kept);
+    let marked: i64 = sqlx::query_scalar(
+        "SELECT (SELECT count(*) FROM purge_files WHERE kind != 'telemetry')
+              + (SELECT count(*) FROM purged_accounts)",
+    )
+    .fetch_one(&db.read_pool)
+    .await
+    .unwrap();
+    assert_eq!(marked, 0);
+}
+
+/// An account deleted after a batch's files are written, before the index
+/// names them: its rows are erased as any deleted account's.
+#[tokio::test]
+async fn an_account_deleted_while_its_batch_is_written_leaves_the_files() {
+    let db = open(&dir(), by_hand()).await;
+    db.create_user_with_id("v", "v").await.unwrap();
+    let mut kept = 0;
+    for user in ["u", "v"] {
+        let events = Phone::new().workout(now_ms() - 4 * 3_600_000, 1, true);
+        kept = events.len();
+        db.buffer_events(user, events, true).await.unwrap();
+    }
+    let ledger = db.ledger.clone();
+    delete_before_its_commit(&db, 1, async move { ledger.flush().await }).await;
+    erased(&db, kept).await;
+}
+
+/// The same, deleted while its files are merged into another.
+#[tokio::test]
+async fn an_account_deleted_while_its_files_are_merged_leaves_them() {
+    let db = open(&dir(), by_hand()).await;
+    db.create_user_with_id("v", "v").await.unwrap();
+    let mut kept = 0;
+    for user in ["u", "v"] {
+        let events = Phone::new().workout(now_ms() - 4 * 3_600_000, 1, true);
+        kept = events.len();
+        db.buffer_events(user, events, true).await.unwrap();
+        db.flush().await.unwrap();
+    }
+    let ledger = db.ledger.clone();
+    let merge = async move {
+        let inputs = files::list(&ledger.events_dir())?;
+        let inputs = ledger.leases.lease_current(Kind::Events, &inputs).await?;
+        compact::merge_events(&ledger, Path::new("date=2026-01-01/d-1.parquet"), inputs).await
+    };
+    delete_before_its_commit(&db, 3, merge).await;
+    erased(&db, kept).await;
+}

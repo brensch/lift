@@ -1,1 +1,2 @@
 - Changes from your own assistant now wait for your Accept or Deny, so nothing about your training changes until you say yes.
+- Deleting your account now erases your training from our files even if some of it was still being saved at that moment.

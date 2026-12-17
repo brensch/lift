@@ -18,11 +18,13 @@
 //! events all being in those it does (`Ledger::reconcile`). One merge at a time, at low priority.
 
 use std::cmp::Reverse;
-use std::collections::{BTreeMap, BinaryHeap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, BinaryHeap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::Duration;
+
+use sqlx::SqliteConnection;
 
 use super::files::{self, Beats, EventsWriter, Kind, Lease, Row, RowCursor};
 use super::Ledger;
@@ -131,6 +133,43 @@ pub(super) async fn purged(ledger: &Ledger) -> DbResult<HashSet<String>> {
             .into_iter()
             .collect(),
     )
+}
+
+/// Mark `file`, about to be indexed, to be purged of those of `users` whose
+/// accounts are gone: deleted while it was being written, when nothing named
+/// it for the deletion to mark. In the transaction that indexes it, so a
+/// deletion lands either before (marked here) or after (marked there). The
+/// tombstone is put back too: a purge may have dropped it meanwhile.
+pub(super) async fn mark_deleted(
+    tx: &mut SqliteConnection,
+    kind: Kind,
+    file: &str,
+    users: &BTreeSet<&str>,
+) -> DbResult<()> {
+    let gone: Vec<String> = sqlx::query_scalar(
+        "SELECT value FROM json_each(?)
+         WHERE NOT EXISTS (SELECT 1 FROM users WHERE id = value)",
+    )
+    .bind(serde_json::to_string(users)?)
+    .fetch_all(&mut *tx)
+    .await?;
+    let kind = match kind {
+        Kind::Events => "events",
+        Kind::Beats => "beats",
+    };
+    for user in gone {
+        sqlx::query("INSERT OR IGNORE INTO purged_accounts (user_id) VALUES (?)")
+            .bind(&user)
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query("INSERT OR IGNORE INTO purge_files (file, kind, user_id) VALUES (?, ?, ?)")
+            .bind(file)
+            .bind(kind)
+            .bind(&user)
+            .execute(&mut *tx)
+            .await?;
+    }
+    Ok(())
 }
 
 /// Of `files`, those the index names, or still to be purged of a deleted
@@ -329,7 +368,7 @@ fn names(lease: &Lease) -> Vec<String> {
     lease.files().iter().map(|f| f.name().to_string()).collect()
 }
 
-async fn merge_events(ledger: &Ledger, output: &Path, inputs: Lease) -> DbResult<()> {
+pub(super) async fn merge_events(ledger: &Ledger, output: &Path, inputs: Lease) -> DbResult<()> {
     if inputs.is_empty() {
         return Ok(());
     }
@@ -381,6 +420,7 @@ async fn merge_events(ledger: &Ledger, output: &Path, inputs: Lease) -> DbResult
         })
         .collect();
     let rows = serde_json::to_string(&rows)?;
+    let users = spans.iter().map(|s| s.user_id.as_str()).collect();
     let commit = async {
         let mut tx = ledger.write_pool.begin().await?;
         sqlx::query("DELETE FROM event_files WHERE file IN (SELECT value FROM json_each(?))")
@@ -402,6 +442,7 @@ async fn merge_events(ledger: &Ledger, output: &Path, inputs: Lease) -> DbResult
         .bind(&replaced)
         .execute(&mut *tx)
         .await?;
+        mark_deleted(&mut tx, Kind::Events, &output, &users).await?;
         tx.commit().await?;
         Ok(())
     };
@@ -420,7 +461,7 @@ async fn merge_beats(ledger: &Ledger, output: &Path, inputs: Lease) -> DbResult<
     let dir = ledger.beats_dir();
     let output = &files::unused(&dir, output);
     let purged = purged(ledger).await?;
-    let (inputs, written) = {
+    let (inputs, written, users) = {
         let (dir, output) = (dir.clone(), output.to_path_buf());
         tokio::task::spawn_blocking(move || -> DbResult<_> {
             // A day's heart rate is one row a workout: small enough to sort
@@ -435,12 +476,13 @@ async fn merge_beats(ledger: &Ledger, output: &Path, inputs: Lease) -> DbResult<
             // latest readings.
             let beats = files::latest_beats(beats);
             let written = beats.len();
+            let users: BTreeSet<String> = beats.iter().map(|b| b.user_id.clone()).collect();
             if written == 0 {
                 let _ = std::fs::remove_file(dir.join(&output));
             } else {
                 files::write_beats(&dir.join(&output), &beats, LEVEL)?;
             }
-            Ok((inputs, written))
+            Ok((inputs, written, users))
         })
         .await??
     };
@@ -463,6 +505,8 @@ async fn merge_beats(ledger: &Ledger, output: &Path, inputs: Lease) -> DbResult<
         .bind(&replaced)
         .execute(&mut *tx)
         .await?;
+        let users = users.iter().map(String::as_str).collect();
+        mark_deleted(&mut tx, Kind::Beats, &output, &users).await?;
         tx.commit().await?;
         Ok(())
     };

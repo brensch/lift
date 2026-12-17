@@ -396,6 +396,8 @@ impl Ledger {
         .bind(serde_json::to_string(&index)?)
         .execute(&mut *tx)
         .await?;
+        let users = spans.iter().map(|s| s.user_id.as_str()).collect();
+        compact::mark_deleted(&mut tx, Kind::Events, &events_file, &users).await?;
         let beat_index: Vec<(&str, &str, &str)> = placed
             .iter()
             .flatten()
@@ -418,6 +420,8 @@ impl Ledger {
             .bind(serde_json::to_string(&beat_index)?)
             .execute(&mut *tx)
             .await?;
+            let users = beat_index.iter().map(|(user, _, _)| *user).collect();
+            compact::mark_deleted(&mut tx, Kind::Beats, &beats_file, &users).await?;
         }
         let unix = now_unix();
         for p in placed.iter().flatten() {
