@@ -39,7 +39,8 @@ what you change too: [`app/`](app/AGENTS.md), [`core/`](core/AGENTS.md),
   pass. If a rule is genuinely wrong for this codebase, that is a project-level
   config change with the reason written beside it, called out in the PR — not
   something to slip in.
-- **`web/` uses npm** (`package-lock.json`), here, in CI and in the deploy.
+- **`web/` runs on Bun**, the version pinned in `scripts/install_tools.sh`
+  (`.tools/bin/bun`), here, in CI and in the deploy. No Node or npm.
 - **`flutter`, `dart` and `adb` are not on `PATH`.** Paths are in
   `docs/makefile.md`. `make setup` readies a new machine or worktree.
 - **Generated code is committed and CI checks it**: after changing its source

@@ -50,14 +50,13 @@ jobs:
       - name: Build backend release binary
         run: cargo build --release --locked --bin schlift
 
-      - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          package-manager-cache: false
+      - name: Install Bun (pinned, checked by its sha256)
+        run: |
+          scripts/install_tools.sh bun
+          echo "$PWD/.tools/bin" >> "$GITHUB_PATH"
 
       - name: Check web frontend
-        run: cd web && npm ci --ignore-scripts && npm run check
+        run: cd web && bun install --frozen-lockfile --ignore-scripts && bun run check
 
       - name: Package backend artifact
         run: |

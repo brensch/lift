@@ -63,16 +63,16 @@ code has to be the version that checks it.
 
 | Tools | Pinned in |
 |---|---|
-| ruff, shellcheck, shfmt, ktlint, swiftformat, swiftlint, buf, zizmor | `scripts/install_lint_tools.sh` (version + sha256), installed to `.tools/bin` by `make lint-tools`, which `make fmt` / `make lint-check` run for you |
+| bun, ruff, shellcheck, shfmt, ktlint, swiftformat, swiftlint, buf, zizmor | `scripts/install_tools.sh` (version + sha256), installed to `.tools/bin` by `make tools`, which `make fmt` / `make lint-check` run for you |
 | Flutter / Dart | `FLUTTER_VERSION` in `.github/workflows/tests.yml`. Every workflow has the same one (checked by `lint-check`), and `make setup` checks your SDK is it. |
-| prettier, oxlint, typescript | `web/package.json` + `package-lock.json` |
+| prettier, oxlint, typescript | `web/package.json` + `bun.lock` |
 | rustfmt, clippy | the `stable` toolchain |
 
 Bumping a pinned tool: change the version, re-run the formatter over the
 repo, commit the result as its own commit, and add that commit to
 `.git-blame-ignore-revs`.
 
-`scripts/install_lint_tools.sh` fetches Linux binaries. On macOS install the
+`scripts/install_tools.sh` fetches Linux binaries. On macOS install the
 same tools with Homebrew; `scripts/lint.sh` falls back to `PATH`.
 
 ## Gotchas

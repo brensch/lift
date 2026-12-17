@@ -5,21 +5,20 @@
 
 .PHONY: proto-dart proto-web proto-swift proto-all bridge
 
-# The pinned generators (scripts/install_lint_tools.sh), protoc_plugin at
+# The pinned generators (scripts/install_tools.sh), protoc_plugin at
 # PROTOC_PLUGIN_VERSION, and the Flutter SDK.
 GENERATE = PATH="$(CURDIR)/.tools/bin:$(dir $(FLUTTER)):$(HOME)/.pub-cache/bin:$$PATH"
 PROTOC_PLUGIN_VERSION = 25.0.0
 
 proto-dart:
-	scripts/install_lint_tools.sh buf
+	scripts/install_tools.sh buf
 	$(DART) pub global activate protoc_plugin $(PROTOC_PLUGIN_VERSION) >/dev/null
 	cd proto && $(GENERATE) buf generate --template buf.gen.dart.yaml
 	@# Descriptors nothing in the app reads.
 	rm -f app/lib/gen/workout/v1/*.pbjson.dart app/lib/gen/workout/v1/settings.pbgrpc.dart
 
-proto-web:
-	scripts/install_lint_tools.sh buf
-	[ -d web/node_modules ] || (cd web && npm ci --no-audit --no-fund)
+proto-web: web-deps
+	scripts/install_tools.sh buf
 	cd proto && $(GENERATE) buf generate --template buf.gen.yaml
 
 # The watch uses only the wearable messages: wearable.proto and its imports.
@@ -34,5 +33,5 @@ proto-all: proto-dart proto-web proto-swift
 # After changing app/native/src/api: app/lib/gen/native and
 # app/native/src/frb_generated.rs.
 bridge:
-	scripts/install_lint_tools.sh flutter_rust_bridge_codegen
+	scripts/install_tools.sh flutter_rust_bridge_codegen
 	cd app && $(GENERATE) flutter_rust_bridge_codegen generate

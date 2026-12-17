@@ -4,7 +4,7 @@ The React + Vite site: the landing page (`/`), the signed-in dashboard (`/dashbo
 the admin page (`/admin`), and the privacy and delete-account pages the stores
 link to.
 
-`npm run dev` and `npm run build` first run `scripts/sync-content.mjs`, which
+`bun run dev` and `bun run build` first run `scripts/sync-content.mjs`, which
 copies the store listing, the template library, the latest release notes and
 the screenshots out of the repo, so the site says what the store says.
 

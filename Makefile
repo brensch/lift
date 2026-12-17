@@ -1,5 +1,6 @@
 FLUTTER = $(HOME)/flutter-sdk/bin/flutter
 DART = $(HOME)/flutter-sdk/bin/dart
+BUN = $(CURDIR)/.tools/bin/bun
 # The version CI uses: dart format's output depends on it.
 FLUTTER_VERSION = $(shell sed -n 's/^  FLUTTER_VERSION: "\(.*\)"/\1/p' .github/workflows/tests.yml)
 

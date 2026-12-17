@@ -4,18 +4,18 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "sync": "node scripts/sync-content.mjs",
-    "predev": "npm run sync",
+    "sync": "bun scripts/sync-content.mjs",
+    "predev": "bun run sync",
     "dev": "vite",
-    "prebuild": "npm run sync",
+    "prebuild": "bun run sync",
     "build": "tsc -b && vite build",
     "lint": "oxlint --deny-warnings",
     "lint:fix": "oxlint --fix",
     "typecheck": "tsc -b",
-    "test": "TZ=America/Los_Angeles node --test 'test/*.test.ts'",
+    "test": "TZ=America/Los_Angeles bun test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run lint && npm run build",
+    "check": "bun run lint && bun run build",
     "preview": "vite preview"
   },
   "dependencies": {

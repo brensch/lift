@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Builds the progression explorer: one self-contained HTML page showing what
 // the planning rules (core/src/plan.rs) told scripted lifters, session by
 // session, with the audit flags the Rust test raised; and the Rotation tab,
@@ -11,7 +11,7 @@
 //
 // Usage:
 //   make progression-explorer                      # regenerate + build
-//   node scripts/build_progression_explorer.mjs [out.html] [data.json]
+//   bun scripts/build_progression_explorer.mjs [out.html] [data.json]
 //
 // Defaults: out .tmp/progression-explorer.html (not committed), data
 // testdata/progression_scenarios.json. No dependencies.
