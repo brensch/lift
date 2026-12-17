@@ -136,9 +136,6 @@ export type UserSetting = Message<"workout.v1.UserSetting"> & {
     case: "weightUnit";
   } | {
     /**
-     * Written only once every app the server serves reads it: an app
-     * without it can't read the event (the server's `FOOD_UNITS`).
-     *
      * @generated from field: workout.v1.FoodUnitConfig food_unit = 13;
      */
     value: FoodUnitConfig;

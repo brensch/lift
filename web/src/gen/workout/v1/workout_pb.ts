@@ -6051,9 +6051,9 @@ export type GetUserResponse = Message<"workout.v1.GetUserResponse"> & {
   user?: User | undefined;
 
   /**
-   * The app may record the food its totals are counted in (FoodUnitConfig,
-   * settings.proto): the server's `FOOD_UNITS`, on once every app it serves
-   * reads that setting. Off, the app offers no choice.
+   * Always true, for apps up to 26.51.2, which offer the choice of food
+   * (FoodUnitConfig, settings.proto) only when told so. Reserve 2 once
+   * MIN_APP_VERSION is past that.
    *
    * @generated from field: bool food_units = 2;
    */

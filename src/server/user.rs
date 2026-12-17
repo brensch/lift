@@ -28,20 +28,11 @@ fn tail(text: &str, max: usize) -> &str {
 #[derive(Clone)]
 pub struct ServerUserService {
     pub db: ServerDb,
-    /// Whether the app may record the food its totals are counted in
-    /// (`FoodUnitConfig`): env `FOOD_UNITS`, off by default. An app from
-    /// before that setting can't read the event that holds it (its sync
-    /// stops there), so it is turned on once `MIN_APP_VERSION` requires
-    /// the app that knows it.
-    pub food_units: bool,
 }
 
 impl ServerUserService {
     pub fn new(db: ServerDb) -> Self {
-        Self {
-            db,
-            food_units: env_switch("FOOD_UNITS"),
-        }
+        Self { db }
     }
 }
 
@@ -105,7 +96,10 @@ impl UserService for ServerUserService {
             .map_err(internal_error)?;
         Ok(Response::new(GetUserResponse {
             user: Some(user),
-            food_units: self.food_units,
+            // Always on. An app up to 26.51.2 offers the choice of food only
+            // when told so: send it until `MIN_APP_VERSION` is past that,
+            // then reserve the field.
+            food_units: true,
             needs_new_passkey,
         }))
     }
@@ -217,27 +211,25 @@ mod tests {
         assert_eq!(tail("aéb", 3), "éb");
     }
 
-    /// The app hears whether it may record a food (`FOOD_UNITS`).
+    /// Apps up to 26.51.2 offer the choice of food only when told they may.
     #[tokio::test]
-    async fn the_user_says_whether_the_app_may_record_a_food() {
+    async fn the_user_says_the_app_may_record_a_food() {
         let dir = std::env::temp_dir().join(format!("lift-user-test-{}", uuid::Uuid::new_v4()));
         let db = ServerDb::new_in_dir(&dir).await.unwrap();
         let (_, token) = db
             .get_or_create_user_with_auth_session("kim")
             .await
             .unwrap();
-        for food_units in [false, true] {
-            let mut request = Request::new(GetUserRequest {});
-            request
-                .metadata_mut()
-                .insert("x-session-token", token.parse().unwrap());
-            let service = ServerUserService {
-                db: db.clone(),
-                food_units,
-            };
-            let answer = service.get_user(request).await.unwrap().into_inner();
-            assert_eq!(answer.food_units, food_units);
-            assert!(answer.user.is_some());
-        }
+        let mut request = Request::new(GetUserRequest {});
+        request
+            .metadata_mut()
+            .insert("x-session-token", token.parse().unwrap());
+        let answer = ServerUserService::new(db)
+            .get_user(request)
+            .await
+            .unwrap()
+            .into_inner();
+        assert!(answer.food_units);
+        assert!(answer.user.is_some());
     }
 }

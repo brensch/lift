@@ -1,8 +1,7 @@
 /// The menu's lifetime calories, counted in a food: burgers until the
 /// person picks another on the page the total opens, which shows what the
 /// total would be in each and marks the one in use. A tap picks a row;
-/// Save records it; back changes nothing. The page opens only while the
-/// server lets the app record a food (`FOOD_UNITS`).
+/// Save records it; back changes nothing.
 library;
 
 import 'package:go_router/go_router.dart';
@@ -30,7 +29,7 @@ void main() {
 
   /// The menu's totals at '/', the foods page at '/foods', as the app
   /// routes them.
-  Future<(ProviderHarness, AuthProvider)> boot(WidgetTester tester) async {
+  Future<ProviderHarness> boot(WidgetTester tester) async {
     final h = (await tester.runAsync(() async {
       final h = await ProviderHarness.boot();
       await h.settings.load();
@@ -73,7 +72,7 @@ void main() {
       ),
     );
     await let(tester);
-    return (h, auth);
+    return h;
   }
 
   Finder row(String key) => find.byKey(ValueKey('food-$key'));
@@ -116,7 +115,7 @@ void main() {
 
   testWidgets('the page shows each food with the total in it; a tap picks '
       'it, back changes nothing, Save records it', (tester) async {
-    final (h, _) = await boot(tester);
+    final h = await boot(tester);
     final listed = (await tester.runAsync(h.service.listFoods))!;
     final router = GoRouter.of(tester.element(find.byType(MenuLifetime)));
     router.push('/foods', extra: FoodsLoaded(listed, 10000));
@@ -173,19 +172,12 @@ void main() {
     expect(fresh.food!.key, 'whole_chicken', reason: 'recorded in the account');
   });
 
-  testWidgets('the menu labels the total with the food, and opens the page '
-      'only when the server allows it', (tester) async {
-    final (h, auth) = await boot(tester);
+  testWidgets('the menu labels the total with the food, and opens the page', (
+    tester,
+  ) async {
+    final h = await boot(tester);
     final burgers = find.text(foodName('burger'));
     expect(burgers, findsOneWidget);
-
-    // Not allowed: the total is not a button.
-    await tester.tap(burgers);
-    await let(tester);
-    expect(find.byType(FoodScreen), findsNothing);
-
-    auth.foodUnits = true;
-    await tester.pump();
     await tester.tap(burgers);
     await let(tester);
     expect(find.byType(FoodScreen), findsOneWidget);

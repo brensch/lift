@@ -66,9 +66,6 @@ class AuthProvider extends ChangeNotifier {
   /// When the account was made, unix ms (0: not known yet).
   int _createdAtMs = 0;
 
-  /// The server lets this app record the food totals are counted in.
-  bool _foodUnits = false;
-
   /// Every passkey the person has may never be found by a sign-in.
   // Stuck passkeys: remove once none is left (docs/architecture/auth.md).
   bool _needsNewPasskey = false;
@@ -95,18 +92,6 @@ class AuthProvider extends ChangeNotifier {
   double get bodyWeightKg => _bodyWeightKg;
   int get bodyWeightSetAtMs => _bodyWeightSetAtMs;
   int get createdAtMs => _createdAtMs;
-
-  /// Whether the person may pick the food their totals are counted in: the
-  /// server says (`FOOD_UNITS`), once every app it serves can read that
-  /// setting. Until then the menu counts in what it always has.
-  bool get foodUnits => _foodUnits;
-
-  /// As the server's answer would, for a test with no server.
-  @visibleForTesting
-  set foodUnits(bool allowed) {
-    _foodUnits = allowed;
-    notifyListeners();
-  }
 
   /// Every passkey the person has was made before passkeys were asked to
   /// be discoverable and isn't synced, so a sign-in may never find it: the
@@ -250,7 +235,6 @@ class AuthProvider extends ChangeNotifier {
     _bodyWeightKg = 0;
     _bodyWeightSetAtMs = 0;
     _createdAtMs = 0;
-    _foodUnits = false;
     _needsNewPasskey = false;
     _grpcClient.setToken(null);
 
@@ -303,7 +287,6 @@ class AuthProvider extends ChangeNotifier {
       final answer = await UserServiceWrapper(_grpcClient).getMe();
       if (!answer.hasUser()) return;
       final user = answer.user;
-      _foodUnits = answer.foodUnits;
       _needsNewPasskey = answer.needsNewPasskey;
       _profileEmoji = normalizedProfileEmoji(user.profileEmoji);
       _profileColorHex = normalizedProfileColorHex(user.profileColorHex);

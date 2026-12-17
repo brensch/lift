@@ -214,9 +214,6 @@ pub struct Saved {
     /// [`base_of`] the program it was made from.
     base: String,
     doc: String,
-    /// The edits that make it from that program, when it is only edits to
-    /// it (what a suggestion can carry).
-    edits: Option<Vec<Value>>,
     at: std::time::Instant,
 }
 
@@ -229,16 +226,8 @@ const DRAFT_ACCOUNTS: usize = 10_000;
 
 impl Drafts {
     /// Keeps `doc` for `caller`, made for `account` from a program whose
-    /// [`base_of`] is `base` (by `edits` to it, if only that), and gives its
-    /// id.
-    fn keep(
-        &self,
-        caller: &str,
-        account: &str,
-        base: String,
-        doc: String,
-        edits: Option<Vec<Value>>,
-    ) -> String {
+    /// [`base_of`] is `base`, and gives its id.
+    fn keep(&self, caller: &str, account: &str, base: String, doc: String) -> String {
         use sha2::{Digest, Sha256};
         let digest = Sha256::digest(format!("{account}\n{base}\n{doc}").as_bytes());
         let id: String = digest.iter().take(5).map(|b| format!("{b:02x}")).collect();
@@ -258,7 +247,6 @@ impl Drafts {
                 account: account.to_string(),
                 base,
                 doc,
-                edits,
                 at: std::time::Instant::now(),
             },
         );
@@ -410,7 +398,7 @@ fn tools() -> Vec<Value> {
         json!({
             "name": "get_profile",
             "title": "Get where they stand",
-            "description": "Their unit, starting weights and hand-set weights; this week's hard sets per muscle and what is still recovering; and for every lift they have done: sessions, when last, the estimated max, and what the program plans for it next. `changes`: for a friend, the changes your person sent them (waiting, accepted, declined or withdrawn, why one no longer applies, when); for your own person, what others sent them that waits for their yes. `suggestions`: the same for programme edits sent as a suggestion (how a programme change for a friend goes until their app can take changes), with the `edits`. For your own person, `people`: the friends who let your person in, whose `user` you may pass.",
+            "description": "Their unit, starting weights and hand-set weights; this week's hard sets per muscle and what is still recovering; and for every lift they have done: sessions, when last, the estimated max, and what the program plans for it next. `changes`: for a friend, the changes your person sent them (waiting, accepted, declined or withdrawn, why one no longer applies, when); for your own person, what others sent them that waits for their yes. `suggestions`: the same for a workout sent from the app as a suggestion, with the `edits` that add it. For your own person, `people`: the friends who let your person in, whose `user` you may pass.",
             "inputSchema": schema(json!({}), &[]),
             "annotations": { "readOnlyHint": true },
         }),
@@ -702,9 +690,6 @@ struct Drafted {
     doc: String,
     /// How many edits applied.
     applied: usize,
-    /// The edits that make it from the current program, when it is only
-    /// that (what a suggestion carries).
-    edits: Option<Vec<Value>>,
     /// A library plan alone, with no edits: put on as the phone does.
     plan: Option<String>,
     /// Said beside the answer: where it came from, when not the obvious.
@@ -756,10 +741,7 @@ async fn source(
     // The program the edits go on (None: the current one), or a document
     // that goes as it is when there are none.
     let base: Option<Program> = match given.first().copied() {
-        None => {
-            out.edits = Some(Vec::new());
-            None
-        }
+        None => None,
         Some("draft") => {
             let id = string("draft")?;
             let Some(saved) = ctx.mcp.drafts.get(ctx.caller, &id) else {
@@ -773,7 +755,6 @@ async fn source(
                         "the program changed since draft {id:?} was made (in the app, or by another assistant). get_program, then send the edits again"
                     )));
                 }
-                out.edits = saved.edits.clone();
                 if edits.is_empty() {
                     out.doc = saved.doc;
                     return Ok(out);
@@ -887,10 +868,6 @@ async fn source(
     })?;
     out.doc = doc.to_string();
     out.applied = edits.len();
-    out.edits = out.edits.map(|mut chain| {
-        chain.extend(edits);
-        chain
-    });
     Ok(out)
 }
 
@@ -1509,14 +1486,9 @@ async fn run(ctx: &Ctx<'_>, user: &User, name: &str, arguments: &Value) -> Resul
     }
 }
 
-/// A write for someone else: sent to wait for their yes, while the server
-/// writes changes (`CHANGE_PROPOSALS`); else refused until their app can
-/// answer one.
+/// A write for someone else: sent to wait for their yes.
 /// Untitled: the app names it by what it does, in the person's words.
 async fn send(ctx: &Ctx<'_>, user: &User, op: ChangeOp) -> Result<Value, Failure> {
-    if !ctx.mcp.change_proposals {
-        return Err(people::not_yet(user));
-    }
     let note = String::new();
     people::propose(
         ctx.mcp,
@@ -1550,7 +1522,6 @@ async fn simulate(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<Value
             &user.id,
             base_of(&account.program),
             doc.to_string(),
-            drafted.edits.clone(),
         )
     };
     let mut out = if arguments.get("sessions").and_then(Value::as_i64) == Some(0) {
@@ -1756,9 +1727,7 @@ async fn set_program(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<Va
     Ok(out)
 }
 
-/// A programme for a friend: a change waiting for their yes; or, while the
-/// server doesn't write those, a suggestion of the edits to their current
-/// programme, the only shape an older app answers.
+/// A programme for a friend: a change waiting for their yes.
 async fn send_program(
     ctx: &Ctx<'_>,
     user: &User,
@@ -1767,54 +1736,6 @@ async fn send_program(
     note: String,
 ) -> Result<Value, Failure> {
     let (mcp, now) = (ctx.mcp, ctx.now);
-    if !mcp.change_proposals {
-        let Some(edits) = drafted.edits.filter(|e| !e.is_empty()) else {
-            return Err(Failure::Tool(format!(
-                "{} needs the app update first to be sent a whole programme: for now send edits to their current programme (with no other source, or a draft made only of edits)",
-                user.name
-            )));
-        };
-        let from_name = mcp
-            .db
-            .get_user(ctx.caller)
-            .await?
-            .map(|u| u.name)
-            .unwrap_or_default();
-        let workouts: Vec<&str> = edits
-            .iter()
-            .filter_map(|e| e.get("set").and_then(Value::as_str))
-            .filter(|p| p.starts_with("workouts["))
-            .collect();
-        let kind = if workouts.len() == edits.len() && !workouts.is_empty() {
-            "workout"
-        } else {
-            "program"
-        };
-        let title = arguments_title(account);
-        let _held = people::hold(mcp, ctx.caller, user).await?;
-        // Read again under the lock: what waits is as it is now.
-        let mut account = mcp.db.read_account(&user.id, Clone::clone).await?;
-        let mut call = Call::new(&mut account, now, uuid::Uuid::new_v4().to_string());
-        let id = call
-            .suggest_program(schlift_core::events::ProgramSuggested {
-                edits,
-                note,
-                kind: kind.into(),
-                title,
-                from: format!("person:{}", ctx.caller),
-                from_name: format!("{from_name} (via {})", ctx.client),
-            })
-            .map_err(|e| Failure::Tool(format!("not sent: {e}")))?;
-        let events = std::mem::take(&mut call.events);
-        let placed = mcp.db.push_events(&user.id, events).await?;
-        crate::push::suggestions_made(&mcp.db, &user.id, &placed);
-        tracing::info!(caller = %ctx.caller, owner = %user.id, client = ctx.client, "an assistant suggested a change");
-        return Ok(json!({
-            "status": "waiting",
-            "suggestion_id": id,
-            "tell_your_person": format!("Sent to {}; nothing changes until they say yes.", user.name),
-        }));
-    }
     let checked = View::new(account, now).validate_program(ValidateProgramRequest {
         program_json: drafted.doc.clone(),
     })?;
@@ -1855,12 +1776,6 @@ async fn send_program(
         out["source"] = json!(source);
     }
     Ok(out)
-}
-
-/// What a suggestion of edits is called in their list: their programme's
-/// name.
-fn arguments_title(account: &Account) -> String {
-    account.program.name.clone()
 }
 
 /// edit_workout: changes to the workout under way (or a finished one's
@@ -2056,8 +1971,8 @@ fn changes(account: &Account, now: i64, me: bool, sent_by: &str) -> Value {
     json!(list)
 }
 
-/// The programme edits sent as suggestions (`ProgramSuggested`, how a
-/// change goes while the server doesn't write changes): as [`changes`],
+/// The workouts of theirs people sent from the app (`ProgramSuggested`,
+/// `SuggestWorkout`), as edits to the programme: as [`changes`],
 /// for the person those waiting, from anyone, the sender's words marked;
 /// for a friend those the caller sent.
 fn suggestions(account: &Account, me: bool, sent_by: &str) -> Value {
