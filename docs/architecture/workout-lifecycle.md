@@ -661,7 +661,7 @@ reopens on the same set, synced or not.
 |---|---|
 | The program: its types, the built-in one, lookups (class, progression, muscles) | `core/src/program/mod.rs`, `core/programs/default.json` |
 | What a program means, field by field | `core/programs/GUIDE.md` |
-| Checking a program, with paths | `core/src/program/validate.rs` |
+| Checking a program, with paths | `core/src/program/validate.rs`, a file a part in `core/src/program/validate/` |
 | The formula language | `core/src/program/formula.rs` |
 | Plate snapping, steps, openers | `core/src/program/loading.rs` |
 | The plan: the walk, time off, overrides, each progression kind, set allocation, reasons | `core/src/plan.rs` |
