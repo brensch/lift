@@ -1,3 +1,4 @@
 - Changes from your own assistant now wait for your Accept or Deny, so nothing about your training changes until you say yes.
 - Deleting your account now erases your training from our files even if some of it was still being saved at that moment.
 - The setup question about pounds or kilograms now reads "i.e. are you in America".
+- The sign-up page cycles through more example names, some of them funny and some your nan would recognise.
