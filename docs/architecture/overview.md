@@ -63,7 +63,7 @@ core/               The domain, pure Rust (no IO): shared by phone and server
   src/api.rs        The app's RPCs answered from an Account (View / Call),
                     a file for each part of it in src/api/
   src/program/      The program: types, validation, formulas, loading
-  src/plan.rs       The planner: interprets the program
+  src/plan.rs       The planner: interprets the program (its parts in src/plan/)
   src/simulate.rs   A draft program run over history and forward
   src/rewrite.rs    Moves stored events to a new shape, once
   src/projection.rs The account as SQL tables, for an exported file

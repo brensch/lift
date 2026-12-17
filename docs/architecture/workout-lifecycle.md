@@ -664,7 +664,7 @@ reopens on the same set, synced or not.
 | Checking a program, with paths | `core/src/program/validate.rs`, a file a part in `core/src/program/validate/` |
 | The formula language | `core/src/program/formula.rs` |
 | Plate snapping, steps, openers | `core/src/program/loading.rs` |
-| The plan: the walk, time off, overrides, each progression kind, set allocation, reasons | `core/src/plan.rs` |
+| The plan: the walk, time off, overrides, each progression kind, set allocation, reasons | `core/src/plan.rs`, `core/src/plan/` |
 | A draft program over history and forward | `core/src/simulate.rs` |
 | What a session says about a lift (hit, missed, stopped early, rushed) | `core/src/exercise_progress.rs` |
 | Laying out decisions, warmups, working sets | `core/src/workout/planning/layout.rs` |
