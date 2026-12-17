@@ -7,6 +7,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/say_error.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/workout.pb.dart';
 import '../logic/exercises.dart';
@@ -63,7 +64,7 @@ class _TemplateOfferSectionState extends State<TemplateOfferSection> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              copy.templateUpdate.saveFailed.replaceAll('{error}', '$e'),
+              copy.templateUpdate.saveFailed.replaceAll('{error}', sayError(e)),
             ),
           ),
         );

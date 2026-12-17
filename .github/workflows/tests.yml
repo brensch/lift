@@ -57,6 +57,8 @@ jobs:
         run: pip3 install --quiet pyyaml && python3 scripts/check_store_text.py
       - name: Check generated app copy is up to date (app/copy.yaml → app/lib/gen/copy.dart)
         run: python3 scripts/gen_copy.py --check
+      - name: Text the app shows is in app/copy.yaml, not in the code
+        run: python3 scripts/check_app_text.py
       - name: Notification sounds are mirrored to Android and iOS
         run: python3 scripts/sync_sounds.py --check
 

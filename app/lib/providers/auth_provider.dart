@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:grpc/grpc.dart' show GrpcError, StatusCode;
 import 'package:passkeys/exceptions.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../logic/say_error.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/workout.pb.dart' show User;
 import '../logic/user_profile.dart';
@@ -230,7 +230,7 @@ class AuthProvider extends ChangeNotifier {
     // (mis-picked, or offered by a password manager) must not quietly switch
     // who is signed in and act on the wrong account.
     if (expected != null && response.userId != expected) {
-      throw Exception('That passkey is for a different account.');
+      throw _WrongAccount();
     }
     await _saveSession(response);
     notifyListeners();
@@ -418,8 +418,13 @@ class AuthProvider extends ChangeNotifier {
   }
 }
 
-/// An auth failure as the user reads it: a passkey's or the platform's
-/// error with its code, a server error's own message.
+/// The passkey that answered is another account's.
+class _WrongAccount extends SaidError {
+  @override
+  String get words => copy.passkeyErrors.wrongAccount;
+}
+
+/// An auth failure as the user reads it.
 String formatAuthError(Object e) {
   if (e is ExcludeCredentialsCanNotBeRegisteredException) {
     return copy.passkeyErrors.alreadyHeld;
@@ -441,10 +446,9 @@ String formatAuthError(Object e) {
         return copy.passkeyErrors.unknown;
       case StatusCode.failedPrecondition:
         return copy.passkeyErrors.notVerified;
+      case StatusCode.unauthenticated:
+        return copy.passkeyErrors.failed;
     }
   }
-  if (e is PlatformException) {
-    return formatPlatformError(e);
-  }
-  return cleanErrorMessage(e);
+  return sayError(e);
 }

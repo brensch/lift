@@ -112,7 +112,7 @@ class ZoneSummary extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Time in zone',
+                  copy.heartZones.title,
                   style: TextStyle(
                     fontSize: context.tokens.size.small,
                     fontWeight: context.tokens.weight.bold,

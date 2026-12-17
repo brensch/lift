@@ -16,6 +16,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../gen/copy.dart';
+import '../../logic/say_error.dart';
 import '../../gen/workout/v1/workout.pb.dart';
 import '../../logic/rotation_text.dart';
 import '../../providers/workout_provider.dart';
@@ -135,7 +136,7 @@ class _LibrarySheetState extends State<TemplateLibraryPage> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('$e')));
+        ).showSnackBar(SnackBar(content: Text(sayError(e))));
       }
     } finally {
       if (mounted) setState(() => _busy.remove(id));
@@ -383,7 +384,7 @@ class _AddWorkoutPageState extends State<AddWorkoutPage> {
         setState(() => _busy.remove(id));
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('$e')));
+        ).showSnackBar(SnackBar(content: Text(sayError(e))));
       }
     }
   }

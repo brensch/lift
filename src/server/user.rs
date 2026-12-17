@@ -1,4 +1,5 @@
 use super::*;
+use tonic::Code;
 
 // ── User Service ──
 
@@ -164,8 +165,10 @@ impl UserService for ServerUserService {
             )));
         }
         if !BUG_REPORTS.allow(&user_id) {
-            return Err(Status::resource_exhausted(
-                "too many reports: try again later",
+            return Err(refused(
+                Code::ResourceExhausted,
+                "too_many_reports",
+                "too many reports",
             ));
         }
         let logs = tail(&req.logs, BUG_LOG_BYTES);

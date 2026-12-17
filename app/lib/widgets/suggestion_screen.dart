@@ -4,6 +4,7 @@
 /// pending row and the Program screen open it.
 library;
 
+import '../logic/say_error.dart';
 import '../logic/session_state.dart' show formatRestClock;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -218,7 +219,10 @@ class _SuggestionScreenState extends State<SuggestionScreen> {
         'error': '$e',
         'accept': accept,
       });
-      problem = copy.suggestions.answerFailed.replaceAll('{error}', '$e');
+      problem = copy.suggestions.answerFailed.replaceAll(
+        '{error}',
+        sayError(e),
+      );
     }
     if (!mounted) return;
     setState(() => _busy = false);

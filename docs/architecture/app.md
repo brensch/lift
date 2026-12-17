@@ -457,7 +457,17 @@ User-facing text goes in `app/copy.yaml`, one key per string, grouped by
 screen. `make copy` runs `scripts/gen_copy.py`, which generates `app/lib/gen/copy.dart`: one
 `const copy = Copy(...)` tree of classes with a field per key, so a string
 the code uses but the YAML lost is a compile error, and a stale generated
-file fails CI (`gen_copy.py --check` in the tests workflow). Lists of maps
+file fails CI (`gen_copy.py --check` in the tests workflow). What belongs in
+it is anything that could have a voice, down to a button's one word; facts
+(months, body parts, units) stay in the code. `scripts/check_app_text.py`
+catches the clear cases.
+
+No error reaches the screen in the server's, the core's or the platform's
+words: each goes through `sayError` (`logic/say_error.dart`), which answers
+only from `copy.yaml` and logs the original. Where the cause matters the
+server names it (`refused` in `src/server/support.rs`, the `x-reason`
+trailer); a reason the app doesn't know falls back to the status code's
+words. Lists of maps
 (the tutorial's `pages`) become a list of a generated item class.
 
 The tutorial's pages are driven entirely by its YAML list. Rename nothing in

@@ -1,6 +1,8 @@
 import 'package:protobuf/protobuf.dart' show GeneratedMessage;
 import 'package:fixnum/fixnum.dart';
 
+import '../logic/say_error.dart';
+import '../gen/copy.dart';
 import '../gen/workout/v1/account.pb.dart';
 import '../gen/workout/v1/group.pb.dart';
 import '../gen/workout/v1/settings.pb.dart';
@@ -22,10 +24,10 @@ abstract class CoreSource {
 
 /// Thrown when the account changed while a core call was in flight, so the
 /// result belongs to an account that is no longer open.
-class StaleAccountError implements Exception {
+class StaleAccountError extends SaidError {
   const StaleAccountError();
   @override
-  String toString() => 'the account changed before the result came back';
+  String get words => copy.errors.accountChanged;
 }
 
 /// A [CoreSource] that is already open.

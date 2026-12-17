@@ -13,6 +13,7 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../logic/say_error.dart';
 import '../../gen/workout/v1/settings.pb.dart' show WeightUnit;
 import '../../gen/workout/v1/workout.pb.dart';
 import '../../gen/copy.dart';
@@ -158,7 +159,7 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
       // The copy is in the workouts: nothing to say.
     } catch (e) {
       if (mounted) {
-        _say(copy.templateEditor.saveFailed.replaceAll('{error}', '$e'));
+        _say(copy.templateEditor.saveFailed.replaceAll('{error}', sayError(e)));
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -187,7 +188,7 @@ class _TemplateEditorSheetState extends State<_TemplateEditorSheet> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              copy.templateEditor.saveFailed.replaceAll('{error}', '$e'),
+              copy.templateEditor.saveFailed.replaceAll('{error}', sayError(e)),
             ),
           ),
         );
@@ -542,7 +543,7 @@ class _OverrideSheetState extends State<_OverrideSheet> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              copy.templateEditor.saveFailed.replaceAll('{error}', '$e'),
+              copy.templateEditor.saveFailed.replaceAll('{error}', sayError(e)),
             ),
           ),
         );

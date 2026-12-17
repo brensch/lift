@@ -492,6 +492,11 @@ async fn an_ask_no_one_answers_goes_when_its_time_is_up() {
         .is_err());
 }
 
+/// The reason a refusal names: what the app picks its words by.
+fn reason(status: &tonic::Status) -> &str {
+    status.metadata().get("x-reason").unwrap().to_str().unwrap()
+}
+
 #[tokio::test]
 async fn one_ask_at_a_time_and_one_each_half_hour() {
     let w = world().await;
@@ -508,11 +513,7 @@ async fn one_ask_at_a_time_and_one_each_half_hour() {
     // Still waiting: no second ask.
     let waiting = ask().await.unwrap_err();
     assert_eq!(waiting.code(), tonic::Code::ResourceExhausted);
-    assert!(
-        waiting.message().contains("already asked bob"),
-        "{}",
-        waiting.message()
-    );
+    assert_eq!(reason(&waiting), "already_asked");
     // Answered, but asked a minute ago: not yet.
     w.multiplayer
         .respond_join_request(authed(
@@ -527,11 +528,7 @@ async fn one_ask_at_a_time_and_one_each_half_hour() {
     w.db.age_ask(&alice, &bob, 60_000);
     let soon = ask().await.unwrap_err();
     assert_eq!(soon.code(), tonic::Code::ResourceExhausted);
-    assert!(
-        soon.message().contains("again in 29 min"),
-        "{}",
-        soon.message()
-    );
+    assert_eq!(reason(&soon), "asked_recently");
     // Bob asking Alice is his own half hour.
     w.multiplayer
         .request_join_partner(authed(

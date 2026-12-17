@@ -3,13 +3,13 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:grpc/grpc.dart' show GrpcError, StatusCode;
+import '../logic/say_error.dart';
 import '../services/toast.dart';
 
 import '../gen/copy.dart';
 import '../gen/workout/v1/group.pb.dart';
 import '../logic/exercises.dart';
 import '../logic/utils.dart' show retryDelay;
-import '../services/grpc_client.dart';
 import '../services/account_sync.dart';
 import '../services/app_logger.dart';
 import '../services/error_modal_service.dart';
@@ -193,7 +193,7 @@ class MultiplayerProvider extends ChangeNotifier {
       await loadTrainingPartners();
       return null;
     } catch (e) {
-      return cleanErrorMessage(e);
+      return sayError(e);
     }
   }
 
@@ -205,7 +205,7 @@ class MultiplayerProvider extends ChangeNotifier {
       await _service.leaveCurrentSession();
       return null;
     } catch (e) {
-      return cleanErrorMessage(e);
+      return sayError(e);
     }
   }
 
@@ -224,7 +224,7 @@ class MultiplayerProvider extends ChangeNotifier {
     } catch (e) {
       _trainingPartners = before;
       notifyListeners();
-      return cleanErrorMessage(e);
+      return sayError(e);
     }
   }
 
@@ -258,7 +258,7 @@ class MultiplayerProvider extends ChangeNotifier {
       return null;
     } catch (e) {
       show(!on);
-      return cleanErrorMessage(e);
+      return sayError(e);
     }
   }
 
@@ -268,7 +268,7 @@ class MultiplayerProvider extends ChangeNotifier {
       await _service.suggestWorkout(userId, templateId);
       return null;
     } catch (e) {
-      return cleanErrorMessage(e);
+      return sayError(e);
     }
   }
 
@@ -281,7 +281,7 @@ class MultiplayerProvider extends ChangeNotifier {
       AppLogger.instance.warn('Multiplayer', 'requestJoinPartner failed', {
         'error': '$e',
       });
-      return cleanErrorMessage(e);
+      return sayError(e);
     }
   }
 
@@ -299,7 +299,7 @@ class MultiplayerProvider extends ChangeNotifier {
         ErrorModalService.showError(
           e is GrpcError && e.code == StatusCode.notFound
               ? copy.joinRequest.expired
-              : cleanErrorMessage(e),
+              : sayError(e),
         );
       }
     }
@@ -381,7 +381,7 @@ class MultiplayerProvider extends ChangeNotifier {
         'error': e.toString(),
       });
       if (_toldTwoGroups(e)) return copy.multiplayer.twoGroups;
-      final cleanError = cleanErrorMessage(e);
+      final cleanError = sayError(e);
       ErrorModalService.showError(cleanError);
       return cleanError;
     }

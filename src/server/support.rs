@@ -31,8 +31,25 @@ pub(super) fn env_switch(name: &str) -> bool {
     )
 }
 
+/// A fault of ours: the details go to the log, never to the caller.
 pub(super) fn internal_error(error: impl std::fmt::Display) -> ServerError {
-    Status::internal(error.to_string()).into()
+    tracing::error!(%error, "internal error");
+    Status::internal("internal error").into()
+}
+
+/// The trailer a refusal names its reason in.
+const REASON_HEADER: &str = "x-reason";
+
+/// A refusal the app has its own words for. The app shows nothing a server
+/// wrote: `reason` picks its words (`_sayReason` in
+/// app/lib/logic/say_error.dart), and `message` is for the log.
+pub(super) fn refused(code: tonic::Code, reason: &'static str, message: &str) -> Status {
+    let mut status = Status::new(code, message);
+    status.metadata_mut().insert(
+        REASON_HEADER,
+        tonic::metadata::MetadataValue::from_static(reason),
+    );
+    status
 }
 
 /// The version gate. When `MIN_APP_VERSION` is set (e.g. "1.2.0"), any

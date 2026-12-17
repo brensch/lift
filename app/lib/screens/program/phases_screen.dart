@@ -8,6 +8,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../logic/say_error.dart';
 import '../../gen/copy.dart';
 import '../../logic/program_doc.dart';
 import '../../providers/workout_provider.dart';
@@ -110,7 +111,7 @@ class _PhasesScreenState extends State<PhasesScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(copy.rules.failed.replaceAll('{error}', '$e')),
+            content: Text(copy.rules.failed.replaceAll('{error}', sayError(e))),
           ),
         );
       }

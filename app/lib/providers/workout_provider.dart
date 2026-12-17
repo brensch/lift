@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart'
     show ValueListenable, visibleForTesting;
 import 'package:material_ui/material_ui.dart';
 import 'package:fixnum/fixnum.dart';
+import '../logic/say_error.dart';
 import '../gen/copy.dart';
 import '../logic/motivation.dart';
 import '../gen/workout/v1/settings.pb.dart' show WeightUnit;
@@ -32,7 +33,6 @@ import '../services/health_saves.dart';
 import '../services/health_service.dart' show HealthService;
 import '../services/error_modal_service.dart';
 import '../logic/exercises.dart';
-import '../services/grpc_client.dart';
 import '../services/app_logger.dart';
 import '../theme/schlift_spec.dart';
 import '../logic/clock.dart';
@@ -348,7 +348,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     AppLogger.instance.error('Workout', 'core call failed', {
       'error': e.toString(),
     });
-    ErrorModalService.showError(cleanErrorMessage(e));
+    ErrorModalService.showError(sayError(e));
   }
 
   // ── Rest end: sound and state ──
@@ -508,7 +508,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   /// The account couldn't be opened at all: shown as a failed load.
   void reportLoadError(Object error) {
-    _lastLoadError = cleanErrorMessage(error);
+    _lastLoadError = sayError(error);
     notifyListeners();
   }
 
@@ -631,7 +631,10 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
         'error': '$e',
         'accept': accept,
       });
-      problem = copy.suggestions.answerFailed.replaceAll('{error}', '$e');
+      problem = copy.suggestions.answerFailed.replaceAll(
+        '{error}',
+        sayError(e),
+      );
     }
     // What was answered shows, whichever way it went: the workout and
     // Home moved with an accepted change. A failure to look again leaves
@@ -906,7 +909,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       // A workout ended before the app was last closed may still owe Health.
       _flushHealthSaves();
     } catch (e) {
-      if (e is! StaleAccountError) _lastLoadError = cleanErrorMessage(e);
+      if (e is! StaleAccountError) _lastLoadError = sayError(e);
       _handleError(e);
     } finally {
       notifyListeners();

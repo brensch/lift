@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../logic/say_error.dart';
 import '../gen/copy.dart';
 import '../logic/exercises.dart' show unsortedLifts;
 import '../providers/auth_provider.dart';
@@ -60,7 +61,9 @@ class _YourDataScreenState extends State<YourDataScreen> {
       }
     } catch (e) {
       if (mounted) setState(() => _exporting = false);
-      ErrorModalService.showError(c.exportFailed.replaceAll('{error}', '$e'));
+      ErrorModalService.showError(
+        c.exportFailed.replaceAll('{error}', sayError(e)),
+      );
     }
   }
 
@@ -106,7 +109,9 @@ class _YourDataScreenState extends State<YourDataScreen> {
       });
     } catch (e) {
       if (mounted) setState(() => _importing = false);
-      ErrorModalService.showError(c.importFailed.replaceAll('{error}', '$e'));
+      ErrorModalService.showError(
+        c.importFailed.replaceAll('{error}', sayError(e)),
+      );
     }
   }
 

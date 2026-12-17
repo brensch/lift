@@ -1,4 +1,5 @@
 import 'dart:io' show Platform;
+import '../gen/copy.dart';
 import '../widgets/common/flat.dart';
 import '../widgets/common/quiet_link.dart';
 import 'package:material_ui/material_ui.dart';
@@ -88,7 +89,7 @@ class _BuildInfoScreenState extends State<BuildInfoScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: PageTitle('Build info')),
+      appBar: AppBar(title: PageTitle(copy.buildInfo.title)),
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -96,30 +97,30 @@ class _BuildInfoScreenState extends State<BuildInfoScreen> {
               padding: const EdgeInsets.only(top: 1, bottom: 24),
               children: [
                 _Section(
-                  title: 'App',
+                  title: copy.buildInfo.app,
                   entries: {
                     'Version':
                         '${_packageInfo?.version ?? '?'} (${_packageInfo?.buildNumber ?? '?'})',
-                    'Git hash': _gitHash,
+                    copy.buildInfo.gitHash: _gitHash,
                     'Package': _packageInfo?.packageName ?? '?',
                     'Server': _serverInfo,
                   },
                 ),
-                _Section(title: 'Device', entries: _deviceInfo),
+                _Section(title: copy.buildInfo.device, entries: _deviceInfo),
                 _Section(
-                  title: 'Watch',
+                  title: copy.buildInfo.watch,
                   entries: {
                     'Installed': _watchAvailable ? 'Yes' : 'No',
                     if (_clockSync != null) ...{
-                      'Clock delta': '${_clockSync!.deltaMs}ms',
-                      'Round trip': '${_clockSync!.roundTripMs}ms',
+                      copy.buildInfo.clockDelta: '${_clockSync!.deltaMs}ms',
+                      copy.buildInfo.roundTrip: '${_clockSync!.roundTripMs}ms',
                     },
                   },
                 ),
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: QuietLink(
-                    label: 'Copy to clipboard',
+                    label: copy.buildInfo.copy,
                     onPressed: () {
                       final buf = StringBuffer();
                       buf.writeln(
@@ -131,14 +132,20 @@ class _BuildInfoScreenState extends State<BuildInfoScreen> {
                       for (final e in _deviceInfo.entries) {
                         buf.writeln('${e.key}: ${e.value}');
                       }
-                      buf.writeln('Watch installed: $_watchAvailable');
+                      buf.writeln(
+                        '${copy.buildInfo.watchInstalled}: $_watchAvailable',
+                      );
                       if (_clockSync != null) {
-                        buf.writeln('Clock delta: ${_clockSync!.deltaMs}ms');
-                        buf.writeln('Round trip: ${_clockSync!.roundTripMs}ms');
+                        buf.writeln(
+                          '${copy.buildInfo.clockDelta}: ${_clockSync!.deltaMs}ms',
+                        );
+                        buf.writeln(
+                          '${copy.buildInfo.roundTrip}: ${_clockSync!.roundTripMs}ms',
+                        );
                       }
                       Clipboard.setData(ClipboardData(text: buf.toString()));
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Copied to clipboard')),
+                        SnackBar(content: Text(copy.buildInfo.copied)),
                       );
                     },
                   ),
@@ -212,14 +219,15 @@ Future<Map<String, String>> _getDeviceInfo() async {
     final info = await plugin.androidInfo;
     return {
       'Device': '${info.manufacturer} ${info.model}',
-      'Android version': '${info.version.release} (SDK ${info.version.sdkInt})',
-      'Security patch': info.version.securityPatch ?? 'unknown',
+      copy.buildInfo.androidVersion:
+          '${info.version.release} (SDK ${info.version.sdkInt})',
+      copy.buildInfo.securityPatch: info.version.securityPatch ?? 'unknown',
     };
   } else if (Platform.isIOS) {
     final info = await plugin.iosInfo;
     return {
       'Device': '${info.name} (${info.model})',
-      'iOS version': info.systemVersion,
+      copy.buildInfo.iosVersion: info.systemVersion,
     };
   }
   return {'Platform': Platform.operatingSystem};

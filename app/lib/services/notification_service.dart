@@ -54,7 +54,7 @@ class NotificationService {
       requestBadgePermission: false,
     );
     const linuxSettings = LinuxInitializationSettings(
-      defaultActionName: 'Open notification',
+      defaultActionName: 'Open',
     );
     const initSettings = InitializationSettings(
       android: androidSettings,

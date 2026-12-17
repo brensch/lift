@@ -7,6 +7,7 @@ import 'package:passkeys/authenticator.dart';
 import 'package:passkeys/types.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/auth.pbgrpc.dart';
+import '../logic/say_error.dart' show SaidError;
 import 'app_logger.dart';
 import 'grpc_client.dart';
 
@@ -62,12 +63,7 @@ class AuthService {
     // Step 1: Get registration challenge from server
     final startResponse = await grpcClient.authService
         .registerStart(RegisterStartRequest(username: username))
-        .timeout(
-          _passkeyOpTimeout,
-          onTimeout: () => throw Exception(
-            'Timed out starting passkey registration. Check your connection and try again.',
-          ),
-        );
+        .timeout(_passkeyOpTimeout, onTimeout: () => throw _ServerTimeout());
     AppLogger.instance.info('Auth', 'passkeyRegister', {
       'phase': 'registerStartDone',
       'userId': startResponse.userId,
@@ -90,15 +86,10 @@ class AuthService {
           RegisterFinishRequest(
             userId: startResponse.userId,
             credentialJson: jsonEncode(credential.toJson()),
-            name: 'signup key',
+            name: copy.login.firstPasskeyName,
           ),
         )
-        .timeout(
-          _passkeyOpTimeout,
-          onTimeout: () => throw Exception(
-            'Timed out finishing passkey registration. Try again.',
-          ),
-        );
+        .timeout(_passkeyOpTimeout, onTimeout: () => throw _ServerTimeout());
     AppLogger.instance.info('Auth', 'passkeyRegister', {
       'phase': 'registerFinishDone',
       'userId': finishResponse.userId,
@@ -123,12 +114,7 @@ class AuthService {
       // Step 1: Get authentication challenge from server
       final startResponse = await grpcClient.authService
           .loginStart(LoginStartRequest(username: username))
-          .timeout(
-            _passkeyOpTimeout,
-            onTimeout: () => throw Exception(
-              'Timed out starting passkey login. Check your connection and try again.',
-            ),
-          );
+          .timeout(_passkeyOpTimeout, onTimeout: () => throw _ServerTimeout());
       AppLogger.instance.info('Auth', 'passkeyLogin', {
         'phase': 'loginStartDone',
         'challengeId': startResponse.challengeId,
@@ -165,9 +151,7 @@ class AuthService {
             )
             .timeout(
               _passkeyOpTimeout,
-              onTimeout: () => throw Exception(
-                'Timed out finishing passkey login. Try again.',
-              ),
+              onTimeout: () => throw _ServerTimeout(),
             );
         AppLogger.instance.info('Auth', 'passkeyLogin', {
           'phase': 'loginFinishDone',
@@ -285,7 +269,7 @@ class AuthService {
       AppLogger.instance.warn('Auth', 'androidAuthenticate', {
         'phase': 'noCredential',
       });
-      throw _NoPasskeyReturned('No passkey credential returned by Android.');
+      throw _NoPasskeyReturned();
     }
     AppLogger.instance.info('Auth', 'androidAuthenticate', {
       'phase': 'done',
@@ -325,12 +309,7 @@ class AuthService {
   Future<void> addPasskey(String name) async {
     final startResponse = await grpcClient.authService
         .addPasskeyStart(AddPasskeyStartRequest())
-        .timeout(
-          _passkeyOpTimeout,
-          onTimeout: () => throw Exception(
-            'Timed out starting add-passkey flow. Check your connection and try again.',
-          ),
-        );
+        .timeout(_passkeyOpTimeout, onTimeout: () => throw _ServerTimeout());
 
     final credential = await _createPasskey(startResponse.optionsJson);
 
@@ -341,12 +320,7 @@ class AuthService {
             name: name,
           ),
         )
-        .timeout(
-          _passkeyOpTimeout,
-          onTimeout: () => throw Exception(
-            'Timed out finishing add-passkey flow. Try again.',
-          ),
-        );
+        .timeout(_passkeyOpTimeout, onTimeout: () => throw _ServerTimeout());
   }
 
   /// The device's half of making a passkey. A sheet left open past
@@ -364,9 +338,7 @@ class AuthService {
             onError: (Object _) {},
           ),
         );
-        throw _PasskeyPromptTimeout(
-          'Timed out waiting for device passkey prompt. Try again.',
-        );
+        throw _PasskeyPromptTimeout(copy.passkeyErrors.promptTimedOut);
       },
     );
   }
@@ -580,16 +552,19 @@ class _CredentialJsonCarrier {
 
 // Typed so a failed ceremony can be classified without matching on message
 // text. Both still read as plain exceptions to the login screen.
-class _PasskeyPromptTimeout implements Exception {
-  _PasskeyPromptTimeout(this.message);
-  final String message;
+/// The server took longer than [AuthService] waits.
+class _ServerTimeout extends SaidError {
   @override
-  String toString() => 'Exception: $message';
+  String get words => copy.errors.offline;
 }
 
-class _NoPasskeyReturned implements Exception {
-  _NoPasskeyReturned(this.message);
-  final String message;
+class _PasskeyPromptTimeout extends SaidError {
+  _PasskeyPromptTimeout(this.words);
   @override
-  String toString() => 'Exception: $message';
+  final String words;
+}
+
+class _NoPasskeyReturned extends SaidError {
+  @override
+  String get words => copy.passkeyErrors.noneFound;
 }

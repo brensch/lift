@@ -13,6 +13,7 @@ import 'package:provider/provider.dart';
 import 'dart:async';
 import 'dart:math';
 
+import '../../logic/say_error.dart';
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/settings.pb.dart';
 import '../../gen/workout/v1/workout.pb.dart'
@@ -245,7 +246,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              copy.onboarding.weight.failed.replaceAll('{error}', '$e'),
+              copy.onboarding.weight.failed.replaceAll('{error}', sayError(e)),
             ),
           ),
         );

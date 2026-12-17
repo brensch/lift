@@ -29,6 +29,8 @@ import 'package:flutter/widgets.dart';
 import 'package:grpc/grpc.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../logic/say_error.dart';
+import '../gen/copy.dart';
 import '../gen/workout/v1/account.pb.dart';
 import '../gen/workout/v1/group.pb.dart';
 import 'app_logger.dart';
@@ -203,10 +205,7 @@ class AccountSync extends ChangeNotifier
     final (owner, name) = await LocalCore.fileOwner(path);
     final open = _userId;
     if (open != null && open != owner) {
-      throw const CoreException(
-        'failed_precondition',
-        'That file is a different account. Sign out to open it.',
-      );
+      throw const CoreException('file_other_account', 'not this account');
     }
     // A file that won't read whole adds nothing.
     final core = _core;
@@ -264,9 +263,7 @@ class AccountSync extends ChangeNotifier
       await for (final chunk in File(path).openRead().transform(gzip.decoder)) {
         written += chunk.length;
         if (written > _maxImportBytes) {
-          throw const FormatException(
-            'the file unzips to more than is allowed',
-          );
+          throw _FileTooBig();
         }
         sink.add(chunk);
       }
@@ -729,4 +726,10 @@ class AccountSync extends ChangeNotifier
     unawaited(signOut());
     super.dispose();
   }
+}
+
+/// An import that unzips past what is read.
+class _FileTooBig extends SaidError {
+  @override
+  String get words => copy.errors.importTooBig;
 }
