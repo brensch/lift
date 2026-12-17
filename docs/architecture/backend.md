@@ -76,7 +76,7 @@ graph TD
 | `server/support.rs` | `authed_user_id` / `authed_admin_id`, `read_api`, error mapping, the app-version gate (with `MIN_APP_VERSION` set, a call from an older app, or a native one with no `x-app-version`, gets `app_update_required`; the website, over grpc-web, sends none and passes) |
 | `server/user.rs` | `GetUser` (with `food_units`, always on: apps up to 26.51.2 need to hear it), `UpdateMyProfile` |
 | `server/auth.rs` | Passkey RPC surface (delegates to `auth.rs`) |
-| `server/analytics.rs` | Page views, admin stats |
+| `server/analytics.rs`, `server/analytics/` | Page views; the admin page's service and everyone's training |
 | `server/assistant.rs` | `AssistantService`: the website's `/connect` consent (`DescribeConnect`, `AnswerConnect`) and the app's connected assistants (`ListAssistants`, `RevokeAssistant`) |
 | `mcp/mod.rs` | The MCP endpoint (`/api/mcp`) and the OAuth endpoints it signs in with |
 | `mcp/tools.rs` | The assistant's tools, through the core's `View` and `Call` |
@@ -432,7 +432,7 @@ and message before unwinding.
   (each challenge spent once, add-passkey, the last passkey kept), TestLogin
   gated on its feature, the per-client cap on ceremonies, and auth-attempt
   tracking.
-- `src/server/analytics.rs` — page views and the admin stats.
+- `src/server/analytics/tests.rs` — page views and the admin stats.
 - `src/db/archive/tests.rs` — old telemetry moves to files with nothing lost
   or doubled, also when cut short; the stats page reads the same after; a
   deleted account leaves the files.
