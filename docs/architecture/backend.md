@@ -79,7 +79,7 @@ graph TD
 | `server/analytics.rs`, `server/analytics/` | Page views; the admin page's service and everyone's training |
 | `server/assistant.rs` | `AssistantService`: the website's `/connect` consent (`DescribeConnect`, `AnswerConnect`) and the app's connected assistants (`ListAssistants`, `RevokeAssistant`) |
 | `mcp/mod.rs` | The MCP endpoint (`/api/mcp`) and the OAuth endpoints it signs in with |
-| `mcp/tools.rs` | The assistant's tools, through the core's `View` and `Call` |
+| `mcp/tools.rs`, `mcp/tools/` | The assistant's tools, through the core's `View` and `Call`: the calls, and in `tools/` how they are listed, the guide, drafts, the simulator, a workout's changes and the reads |
 | `db/accounts.rs` | Accounts through the ledger: holding pushes, writes no phone holds, reads folded on request |
 | `db/ledger/` | The ledger: events held until written (`log.rs`), batches written with their snapshots (`write.rs`), reads (`read.rs`), what a start does (`startup.rs`), the files, compaction |
 | `db/archive.rs` | Old telemetry moved from SQLite to Parquet files, kept for good ([analytics.md](analytics.md#the-archive)) |
@@ -264,7 +264,7 @@ An unauthenticated call to `/api/mcp` gets a 401 with
 Program and the website's `/connect` (opened without a request) list them
 and revoke them.
 
-The tools (`mcp/tools.rs`):
+The tools (`mcp/tools.rs`, `mcp/tools/`):
 
 | Tool | Does |
 |---|---|

@@ -2908,19 +2908,35 @@ async fn retired_names_say_what_they_became() {
     };
 }
 
+/// The tools' source: `tools.rs` and every file of `tools/`.
+fn tools_source() -> Vec<(String, String)> {
+    let mcp = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/mcp");
+    let mut files = vec![mcp.join("tools.rs")];
+    files.extend(
+        std::fs::read_dir(mcp.join("tools"))
+            .unwrap()
+            .map(|f| f.unwrap().path()),
+    );
+    files
+        .iter()
+        .map(|f| (f.display().to_string(), std::fs::read_to_string(f).unwrap()))
+        .collect()
+}
+
 /// Only the owner's phone answers a change: no tool does, and the only
 /// answer the server records is a withdrawal (in the core's
 /// `withdraw_changes`, on revoking or unfriending).
 #[test]
 fn no_tool_answers_a_change() {
-    for (file, source) in [
-        ("tools.rs", include_str!("tools.rs")),
+    let others = [
         ("people.rs", include_str!("people.rs")),
         ("live.rs", include_str!("live.rs")),
         ("at_once.rs", include_str!("at_once.rs")),
         ("mod.rs", include_str!("mod.rs")),
         ("../db/session.rs", include_str!("../db/session.rs")),
-    ] {
+    ]
+    .map(|(file, source)| (file.to_string(), source.to_string()));
+    for (file, source) in tools_source().into_iter().chain(others) {
         assert!(!source.contains("answer_change"), "{file}");
         assert!(!source.contains("ChangeAnswered {"), "{file}");
     }
@@ -2930,10 +2946,11 @@ fn no_tool_answers_a_change() {
 /// none takes the caller's id for one.
 #[test]
 fn no_handler_picks_an_account_by_the_callers_id() {
-    for (file, source) in [
-        ("tools.rs", include_str!("tools.rs")),
-        ("people.rs", include_str!("people.rs")),
-    ] {
+    let people = (
+        "people.rs".to_string(),
+        include_str!("people.rs").to_string(),
+    );
+    for (file, source) in tools_source().into_iter().chain([people]) {
         for call in [".read_account(", ".push_events("] {
             for (at, _) in source.match_indices(call) {
                 let argument: String = source[at + call.len()..]
