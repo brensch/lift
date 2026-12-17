@@ -276,7 +276,7 @@ rest to the reserves). Each is recorded as a `ProgramEdited`. Home shows
 the rotation's chips and the reserves', each in the user's order, under
 their own section labels.
 
-`GetHome` suggests one rotation template (`core/src/volume.rs`,
+`GetHome` suggests one rotation template (`core/src/volume/suggest.rs`,
 `suggest_template`), fresh each time from history, never stored:
 
 1. A muscle has **recovered** when its window has passed since the start
@@ -676,7 +676,8 @@ reopens on the same set, synced or not.
 | "How many more could you have done?" and its answers | `core/src/workout/reducer/questions.rs` |
 | The workout's state, the set up next | `core/src/workout/reducer/state.rs` |
 | Next-up-set derivation | `core/src/progress.rs` |
-| Weekly hard sets per muscle, the suggestion | `core/src/volume.rs` |
+| Weekly hard sets per muscle | `core/src/volume.rs` |
+| The suggestion, and those after it | `core/src/volume/suggest.rs` |
 | Per-muscle recovery windows | `core/src/recovery.rs` |
 | The rotation check | `core/src/rotation.rs` |
 | Events, start, add, end, overrides, programs set and edited | `core/src/account.rs` |
