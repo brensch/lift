@@ -151,7 +151,7 @@ confirm it trips.
 
 ## Server tests
 
-- `src/server/sync_tests.rs` — pushed events fold into the same account, a
+- `src/server/sync_tests/` — pushed events fold into the same account, a
   resent batch is placed once, two devices' events are placed in the order
   they arrive, the largest push (and the same again) is placed in seconds,
   a push after the account is deleted stores nothing, events read back as
@@ -205,7 +205,7 @@ confirm it trips.
   workout's events, sees exactly what their own screen shows (in pounds and
   kilos); only workout facts are shared; a partner goes off show after
   ending or going idle.
-- `src/server/sync_tests.rs` (`stream`) — a partner's sets reach the others
+- `src/server/sync_tests/stream/` — a partner's sets reach the others
   as events as they happen; one who opens the app mid-workout gets the
   workout so far; heart rate and the rest of an account never leave it;
   one who ended keeps sending that workout, late events and catch-up

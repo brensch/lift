@@ -396,7 +396,7 @@ and message before unwinding.
 
 ## Tests
 
-- `src/server/sync_tests.rs` — pushed events folding into the same
+- `src/server/sync_tests/` — pushed events folding into the same
   account, a resent batch placed once, two devices' events placed in the
   order they arrive, the largest push placed in seconds, a push after
   deletion storing nothing, events read back as they were pushed; and over a real server on a local port, the Sync
