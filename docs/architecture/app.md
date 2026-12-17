@@ -74,7 +74,7 @@ graph LR
   stream. Its `session` and `joinRequests` are what the stream brought down.
 
 The bindings are generated: after changing `app/native/src/api/`, run
-`flutter_rust_bridge_codegen generate` in `app/` (it writes
+`make bridge` (it writes
 `app/lib/gen/native/` and `app/native/src/frb_generated.rs`). cargokit
 (`app/rust_builder`) builds `app/native` into the app for each platform.
 
