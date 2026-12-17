@@ -45,7 +45,7 @@ internal class FaceTaps {
         val up = confirmed.circlesList.firstOrNull { it.state == WearCircleState.WEAR_CIRCLE_STATE_LIFTING }
         val before = lifting
         lifting = confirmed.takeIf { up != null }
-        if (up != null || confirmed.hasQuestion() || confirmed.state == ALL_DONE) {
+        if (up != null || confirmed.hasQuestion()) {
             justDone = null
             return
         }
@@ -53,7 +53,9 @@ internal class FaceTaps {
         before?.circlesList?.firstOrNull { it.state == WearCircleState.WEAR_CIRCLE_STATE_LIFTING }?.let { set ->
             val done = confirmed.circlesList.firstOrNull { it.setId == set.setId }
             if (done == null || done.state in DONE) {
-                val face = before.afterTap(set.setId, confirmed.lastSetEndedAtMs)
+                val face =
+                    before.afterTap(set.setId, confirmed.lastSetEndedAtMs)
+                        ?: before.takeIf { confirmed.state == ALL_DONE }?.allDone(set.setId)
                 justDone = JustDone(set, done?.text ?: set.text, face)
             }
         }
@@ -74,7 +76,8 @@ internal class FaceTaps {
         shown: WearWorkoutSnapshot?,
     ) {
         pending = PendingTap(intentId, confirmed.emittedAtMs, shown)
-        lifting = null
+        // With nothing said of it, the answer is what shows the set was done.
+        if (shown != null) lifting = null
         val done = shown?.circlesList?.firstOrNull { it.setId == confirmed.afterTap.setId && it.state in DONE }
         justDone = done?.let { JustDone(it, it.text, shown) }
     }
@@ -151,6 +154,24 @@ private data class PendingTap(
             snapshot.lastIntentId in after ||
             (snapshot.lastIntentId.isEmpty() && snapshot.emittedAtMs != onEmittedAtMs)
 }
+
+/**
+ * The last set just done: End workout is as big as half the face, right where
+ * a tap takes a rep off, so it waits for the ring.
+ */
+private fun WearWorkoutSnapshot.allDone(setId: String): WearWorkoutSnapshot =
+    toBuilder()
+        .clearAfterTap()
+        .clearActions()
+        .setState(ALL_DONE)
+        .setYouCard(youCard.toBuilder().setStateLabel(WearCopy.ALL_DONE))
+        .apply {
+            circlesList.forEachIndexed { i, circle ->
+                if (circle.setId == setId) {
+                    setCircles(i, circle.toBuilder().setState(WearCircleState.WEAR_CIRCLE_STATE_FULL))
+                }
+            }
+        }.build()
 
 private val ALL_DONE = workout.v1.WorkoutOuterClass.WorkoutState.WORKOUT_STATE_ALL_DONE
 

@@ -219,9 +219,10 @@ private fun WorkoutScreens(
     // the face goes on to the phone's picture, which is here by then.
     val ringLeft = remember(justDone?.untilMs) { mutableFloatStateOf(1f) }
     val ringFill = remember(ringLeft) { { ringLeft.floatValue } }
-    LaunchedEffect(taps.justDone?.untilMs) {
+    LaunchedEffect(taps.justDone?.untilMs, isAmbientMode) {
         val until = taps.justDone?.untilMs ?: return@LaunchedEffect
-        while (true) {
+        // Dimmed there are no frames to run it down on, and no taps.
+        while (!isAmbientMode) {
             val left = until - System.currentTimeMillis()
             if (left <= 0L) break
             ringLeft.floatValue = (left.toFloat() / JUST_DONE_MS).coerceAtMost(1f)
@@ -230,7 +231,7 @@ private fun WorkoutScreens(
         taps.ringOver()
     }
 
-    if (data.state == WorkoutOuterClass.WorkoutState.WORKOUT_STATE_ALL_DONE && question == null) {
+    if (data.state == WorkoutOuterClass.WorkoutState.WORKOUT_STATE_ALL_DONE && question == null && justDone == null) {
         DoneScreen(
             summary = if (data.hasCompletionSummary()) data.completionSummary else null,
             label = WearCopy.ALL_DONE,

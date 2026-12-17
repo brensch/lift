@@ -178,6 +178,14 @@ void main() {
       expect(circle.text, told.circleText);
       if (told.state == WorkoutState.WORKOUT_STATE_RESTING) {
         expect(after.restUntilMs, Int64(tappedMs) + told.restMs);
+        // What follows is there at once: the watch holds the set just done
+        // for its own moment, and goes on without another word.
+        expect(
+          after.circles.where(
+            (c) => c.state == WearCircleState.WEAR_CIRCLE_STATE_NEXT,
+          ),
+          hasLength(1),
+        );
         // The bar moves on from the set just done: the next can be started.
         await h.provider.startSet(after.actions.single.setId);
         await h.provider.completeSet(after.actions.single.setId, 5, 100);

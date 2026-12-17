@@ -195,4 +195,28 @@ class FaceTapsTest {
         assertEquals("t1", taps.waitingFor(old))
         assertNull(taps.waitingFor(old.toBuilder().setEmittedAtMs(9_999).build()))
     }
+
+    @Test
+    fun `the last set has its ring before End workout is there to tap`() {
+        val last = lifted.toBuilder().clearAfterTap().build()
+        val taps = FaceTaps()
+        taps.heard(last)
+        taps.took("t1", last, last.afterTap("a", 50_000))
+        val over =
+            WearWorkoutSnapshot
+                .newBuilder()
+                .setWorkoutId("w")
+                .setEmittedAtMs(9_000)
+                .setLastIntentId("t1")
+                .setState(WorkoutState.WORKOUT_STATE_ALL_DONE)
+                .build()
+        taps.heard(over)
+        assertEquals("a", taps.justDone?.set?.setId)
+        assertEquals(listOf(full, pending), taps.drawn(over).states())
+        taps.tookRep("t2")
+        taps.heard(over.toBuilder().setLastIntentId("t2").build())
+        assertEquals("4", taps.justDone?.reps)
+        taps.ringOver()
+        assertEquals(over, taps.drawn(over))
+    }
 }
