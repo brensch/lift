@@ -2887,7 +2887,7 @@ impl<'a> View<'a> {
                     lines: mutations
                         .iter()
                         .filter_map(|m| m.mutation.as_ref())
-                        .map(|m| mutation_line(m, record, &lift, &weight))
+                        .flat_map(|m| mutation_lines(m, record, &lift, &weight))
                         .collect(),
                     workout_id: workout_id.clone(),
                     workout_name: record.map(|r| r.workout.name.clone()).unwrap_or_default(),
@@ -3335,13 +3335,14 @@ fn date_text(at_ms: i64, utc_offset: i32) -> String {
     format!("{year:04}-{month:02}-{day:02}")
 }
 
-/// One change to a workout in words.
-fn mutation_line(
+/// One change to a workout in words, a line for each thing it does: what it
+/// is about, then what becomes of it ("Deadlift: 275 → 285 lb, 3 × 3").
+fn mutation_lines(
     m: &workout_mutation::Mutation,
     record: Option<&WorkoutRecord>,
     lift: &dyn Fn(&str) -> String,
     weight: &dyn Fn(f32) -> String,
-) -> String {
+) -> Vec<String> {
     use workout_mutation::Mutation as M;
     let names = |keys: &[String]| keys.iter().map(|k| lift(k)).collect::<Vec<_>>().join(", ");
     // A planned set by its lift and place among that lift's sets.
@@ -3362,12 +3363,18 @@ fn mutation_line(
             None => format!("{} warm-up", lift(&set.exercise)),
         }
     };
-    match m {
-        M::AddExercises(r) => format!("Add {}", names(&r.exercises)),
-        M::RemoveExercise(r) => format!("Remove {}", lift(&r.exercise)),
+    let line = match m {
+        M::AddExercises(r) => {
+            return r
+                .exercises
+                .iter()
+                .map(|k| format!("{}: Add", lift(k)))
+                .collect()
+        }
+        M::RemoveExercise(r) => format!("{}: Remove", lift(&r.exercise)),
         M::AdjustExerciseWeight(r) => {
             // From the lift's next working set still to do, against its
-            // weight now: "Squat: 205 → 225 lb × 5 from set 3".
+            // weight now: "Squat: 205 → 225 lb, 3 × 5 from set 3".
             let next = record.and_then(|w| next_working_set(w, &r.exercise));
             let mut parts = vec![match next {
                 Some((_, now)) if now > 0.0 && now != r.working_weight => {
@@ -3377,58 +3384,60 @@ fn mutation_line(
                 }
                 _ => weight(r.working_weight),
             }];
-            if r.target_reps > 0 {
-                parts[0] = format!("{} × {}", parts[0], r.target_reps);
+            match (r.sets, r.target_reps) {
+                (0, 0) => {}
+                (0, reps) => parts.push(format!("{reps} reps")),
+                (sets, 0) => parts.push(format!("{sets} sets")),
+                (sets, reps) => parts.push(format!("{sets} × {reps}")),
             }
-            if r.sets > 0 {
-                parts.push(format!("{} sets", r.sets));
-            }
+            // Some of its working sets are done already: those stay.
             let from = match next {
-                Some((n, _)) if n > 0 => format!("from set {}", n + 1),
-                _ => "from here".to_string(),
+                Some((n, _)) if n > 0 => format!(" from set {}", n + 1),
+                _ => String::new(),
             };
-            format!("{}: {} {from}", lift(&r.exercise), parts.join(", "))
+            format!("{}: {}{from}", lift(&r.exercise), parts.join(", "))
         }
         M::ReorderExercises(r) => format!("Order: {}", names(&r.exercises)),
-        M::PlanSets(r) => r
-            .sets
-            .iter()
-            .map(|p| {
-                let mut parts = Vec::new();
-                match (p.target_weight, p.target_reps) {
-                    (Some(w), Some(reps)) => parts.push(format!("{} × {reps}", weight(w))),
-                    (Some(w), None) => parts.push(weight(w)),
-                    (None, Some(reps)) => parts.push(format!("{reps} reps")),
-                    (None, None) => {}
-                }
-                if let Some(rest) = p.rest_seconds {
-                    parts.push(format!("rest {rest} s"));
-                }
-                if p.amrap == Some(true) {
-                    parts.push("as many as you can".into());
-                }
-                if let Some(rir) = p.target_rir {
-                    parts.push(if rir < 0 {
-                        "no effort target".into()
-                    } else {
-                        format!("{rir} in the tank")
-                    });
-                }
-                if let Some(tempo) = &p.tempo {
-                    parts.push(format!("tempo {tempo}"));
-                }
-                match p.skipped {
-                    Some(true) => parts.push("skipped".into()),
-                    Some(false) => parts.push("put back".into()),
-                    None => {}
-                }
-                if p.cancelled == Some(true) {
-                    parts.push("taken out".into());
-                }
-                format!("{}: {}", set_name(&p.proposed_set_id), parts.join(", "))
-            })
-            .collect::<Vec<_>>()
-            .join("; "),
+        M::PlanSets(r) => {
+            return r
+                .sets
+                .iter()
+                .map(|p| {
+                    let mut parts = Vec::new();
+                    match (p.target_weight, p.target_reps) {
+                        (Some(w), Some(reps)) => parts.push(format!("{} × {reps}", weight(w))),
+                        (Some(w), None) => parts.push(weight(w)),
+                        (None, Some(reps)) => parts.push(format!("{reps} reps")),
+                        (None, None) => {}
+                    }
+                    if let Some(rest) = p.rest_seconds {
+                        parts.push(format!("rest {rest} s"));
+                    }
+                    if p.amrap == Some(true) {
+                        parts.push("as many as you can".into());
+                    }
+                    if let Some(rir) = p.target_rir {
+                        parts.push(if rir < 0 {
+                            "no effort target".into()
+                        } else {
+                            format!("{rir} in the tank")
+                        });
+                    }
+                    if let Some(tempo) = &p.tempo {
+                        parts.push(format!("tempo {tempo}"));
+                    }
+                    match p.skipped {
+                        Some(true) => parts.push("skipped".into()),
+                        Some(false) => parts.push("put back".into()),
+                        None => {}
+                    }
+                    if p.cancelled == Some(true) {
+                        parts.push("taken out".into());
+                    }
+                    format!("{}: {}", set_name(&p.proposed_set_id), parts.join(", "))
+                })
+                .collect()
+        }
         M::GroupExercises(r) => format!(
             "{}: {}",
             if r.exercises.len() > 2 {
@@ -3442,11 +3451,11 @@ fn mutation_line(
                 .collect::<Vec<_>>()
                 .join(" + ")
         ),
-        M::UngroupExercises(r) => format!("Ungroup {}", names(&r.exercises)),
+        M::UngroupExercises(r) => format!("Ungroup: {}", names(&r.exercises)),
         M::SkipWarmups(r) if r.proposed_set_id.is_empty() => {
-            format!("Skip {}'s warm-ups", lift(&r.exercise))
+            format!("{}: No warm-ups", lift(&r.exercise))
         }
-        M::SkipWarmups(r) => format!("Skip {}", set_name(&r.proposed_set_id)),
+        M::SkipWarmups(r) => format!("{}: Skip", set_name(&r.proposed_set_id)),
         M::EditCompletedSet(r) => {
             let set = record
                 .and_then(|w| w.completed_sets.iter().find(|c| c.id == r.completed_set_id))
@@ -3461,8 +3470,9 @@ fn mutation_line(
             )
         }
         // Not sent by another person (`sendable`).
-        _ => String::new(),
-    }
+        _ => return Vec::new(),
+    };
+    vec![line]
 }
 
 /// [exercise]'s next working set still to do in [record]: its place among
