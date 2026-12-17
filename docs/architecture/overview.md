@@ -60,7 +60,8 @@ core/               The domain, pure Rust (no IO): shared by phone and server
   programs/         default.json (the built-in program), GUIDE.md (its fields)
   src/events.rs     Event and Fact: what is stored and synced
   src/account.rs    Account, apply, fold
-  src/api.rs        The app's RPCs answered from an Account (View / Call)
+  src/api.rs        The app's RPCs answered from an Account (View / Call),
+                    a file for each part of it in src/api/
   src/program/      The program: types, validation, formulas, loading
   src/plan.rs       The planner: interprets the program
   src/simulate.rs   A draft program run over history and forward

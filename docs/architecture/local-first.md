@@ -144,7 +144,7 @@ log's shape.
 
 ## The API
 
-`core/src/api.rs` answers the app's RPCs from an `Account`, with the existing
+`core/src/api.rs` (its parts in `core/src/api/`) answers the app's RPCs from an `Account`, with the existing
 request and response protos. `View` is every read (home, a workout, history,
 progress, settings, the program); `Call` adds the writes, each of which decides its fact,
 records it as one event (a batch of workout mutations records one each) and
