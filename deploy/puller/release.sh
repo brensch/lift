@@ -44,7 +44,10 @@ install -m 0755 "${BINARY_SRC}" "${RELEASE_DIR}/schlift"
 if [[ -n "${WEB_SRC}" && -d "${WEB_SRC}" ]]; then
 	# The dev APK lives in the web root too (installed by
 	# .github/workflows/android-dev-release.yml); --delete must not remove it.
-	rsync -a --delete --exclude /schlift-dev.apk "${WEB_SRC}/" "${INSTALL_ROOT}/web/"
+	# The page goes last, once the files it names are there, and the old
+	# build's files after it.
+	rsync -a --exclude '/index.html*' "${WEB_SRC}/" "${INSTALL_ROOT}/web/"
+	rsync -a --delete-after --exclude /schlift-dev.apk "${WEB_SRC}/" "${INSTALL_ROOT}/web/"
 	echo "deployed web frontend to ${INSTALL_ROOT}/web"
 fi
 
