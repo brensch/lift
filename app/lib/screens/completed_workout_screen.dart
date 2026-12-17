@@ -21,7 +21,7 @@ import '../services/account_sync.dart';
 import '../services/server_fill.dart';
 import '../services/workout_service.dart';
 import '../share/share_screen.dart';
-import '../share/share_stickers.dart' show recordFigure, recordName;
+import '../share/record_stickers.dart' show recordFigure, recordName;
 import '../share/share_workout.dart';
 import '../widgets/common/flat.dart';
 import '../services/error_modal_service.dart';

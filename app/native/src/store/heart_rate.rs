@@ -1,0 +1,280 @@
+//! Heart rate, kept in the file apart from the account: gathered while a
+//! workout is under way, recorded once it has ended, kept as recorded or as
+//! the server sends it, and put back into an answer that carries it.
+
+use super::*;
+
+impl Store {
+    pub(super) fn gather_heart_rate(
+        &mut self,
+        workout_id: &str,
+        samples: &[WorkoutHeartRatePoint],
+    ) -> StoreResult<()> {
+        let tx = self.conn.transaction().map_err(storage)?;
+        for sample in samples {
+            tx.prepare_cached(
+                "INSERT OR IGNORE INTO heart_rate (workout_id, sampled_at_ms, bpm) VALUES (?, ?, ?)",
+            )
+            .and_then(|mut insert| {
+                insert.execute(params![workout_id, sample.sampled_at_ms, sample.bpm])
+            })
+            .map_err(storage)?;
+        }
+        tx.commit().map_err(storage)
+    }
+
+    /// The heart rate gathered for a workout and not yet recorded.
+    pub(super) fn gathered(&self, workout_id: &str) -> StoreResult<Vec<WorkoutHeartRatePoint>> {
+        let mut query = self
+            .conn
+            .prepare_cached(
+                "SELECT sampled_at_ms, bpm FROM heart_rate WHERE workout_id = ? ORDER BY sampled_at_ms",
+            )
+            .map_err(storage)?;
+        let rows = query
+            .query_map([workout_id], |r| {
+                Ok(WorkoutHeartRatePoint {
+                    sampled_at_ms: r.get(0)?,
+                    bpm: r.get::<_, f64>(1)? as f32,
+                })
+            })
+            .map_err(storage)?;
+        rows.collect::<Result<_, _>>().map_err(storage)
+    }
+
+    /// A workout's heart rate as kept (none, if none is), within its end:
+    /// an end moved earlier leaves the readings after it out, as the
+    /// account did when it held them.
+    pub(super) fn kept_heart_rate(
+        &self,
+        workout_id: &str,
+    ) -> StoreResult<Vec<WorkoutHeartRatePoint>> {
+        let row: Option<(i64, String)> = self
+            .conn
+            .prepare_cached("SELECT start_ms, packed FROM workout_heart_rate WHERE workout_id = ?")
+            .and_then(|mut query| {
+                query
+                    .query_row([workout_id], |r| Ok((r.get(0)?, r.get(1)?)))
+                    .optional()
+            })
+            .map_err(storage)?;
+        let Some((start_ms, packed)) = row else {
+            return Ok(Vec::new());
+        };
+        let recorded = HeartRateRecorded {
+            workout_id: workout_id.to_string(),
+            start_ms,
+            packed,
+        };
+        let end = self
+            .account
+            .workout(workout_id)
+            .map_or(0, |r| r.workout.ended_at_ms);
+        Ok(recorded
+            .samples()
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|s| end == 0 || s.sampled_at_ms <= end)
+            .collect())
+    }
+
+    /// `account` with the heart rate kept put back into its workouts (only
+    /// `workout_id`'s, if given): for an answer that carries it.
+    pub(super) fn put_heart_rate(
+        &self,
+        account: &mut Account,
+        workout_id: Option<&str>,
+    ) -> StoreResult<()> {
+        for record in account.workouts.iter_mut() {
+            if workout_id.is_some_and(|id| id != record.workout.id) {
+                continue;
+            }
+            let samples = self.kept_heart_rate(&record.workout.id)?;
+            if !samples.is_empty() {
+                Arc::make_mut(record).heart_rate = samples;
+            }
+        }
+        Ok(())
+    }
+
+    /// The finished workouts with no heart rate kept (not even "none"),
+    /// newest first: what to ask the server for.
+    pub(super) fn without_heart_rate(&self) -> StoreResult<Vec<String>> {
+        let kept: HashSet<String> = {
+            let mut query = self
+                .conn
+                .prepare_cached("SELECT workout_id FROM workout_heart_rate")
+                .map_err(storage)?;
+            let rows = query.query_map([], |r| r.get(0)).map_err(storage)?;
+            rows.collect::<Result<_, _>>().map_err(storage)?
+        };
+        Ok(self
+            .account
+            .workouts
+            .iter()
+            .rev()
+            .filter(|r| r.workout.ended_at_ms != 0 && !kept.contains(&r.workout.id))
+            .map(|r| r.workout.id.clone())
+            .collect())
+    }
+
+    /// Heart rate the server sent, kept where none is; and "none" for the
+    /// workouts it holds none for, once ended an hour (a workout's events
+    /// are on the server's disk well before; one more recent is asked
+    /// again).
+    pub(super) fn keep_server_heart_rate(
+        &mut self,
+        req: &KeepHeartRatesRequest,
+        now_ms: i64,
+    ) -> StoreResult<()> {
+        const SETTLED_MS: i64 = 3_600_000;
+        let settled: Vec<&String> = req
+            .none
+            .iter()
+            .filter(|id| {
+                self.account.workout(id).is_some_and(|r| {
+                    r.workout.ended_at_ms != 0 && now_ms - r.workout.ended_at_ms > SETTLED_MS
+                })
+            })
+            .collect();
+        let tx = self.conn.transaction().map_err(storage)?;
+        for sent in &req.heart_rates {
+            let recorded = HeartRateRecorded {
+                workout_id: sent.workout_id.clone(),
+                start_ms: sent.start_ms,
+                packed: sent.packed.clone(),
+            };
+            keep_recorded(&tx, &recorded, false)?;
+        }
+        for workout_id in settled {
+            tx.execute(
+                "INSERT OR IGNORE INTO workout_heart_rate (workout_id, start_ms, packed)
+                 VALUES (?, 0, '')",
+                [workout_id],
+            )
+            .map_err(storage)?;
+        }
+        tx.commit().map_err(storage)
+    }
+
+    /// Each workout that has ended with heart rate gathered gets it
+    /// recorded, whole (with any recorded before), as one event; what was
+    /// gathered goes in the same transaction.
+    pub(super) fn record_ended_heart_rate(&mut self, now_ms: i64) -> StoreResult<()> {
+        let workouts: Vec<String> = {
+            let mut query = self
+                .conn
+                .prepare_cached("SELECT DISTINCT workout_id FROM heart_rate")
+                .map_err(storage)?;
+            let rows = query.query_map([], |r| r.get(0)).map_err(storage)?;
+            rows.collect::<Result<_, _>>().map_err(storage)?
+        };
+        for workout_id in workouts {
+            let Some(record) = self.account.workout(&workout_id) else {
+                // Thrown away: its heart rate goes with it.
+                self.conn
+                    .execute("DELETE FROM heart_rate WHERE workout_id = ?", [&workout_id])
+                    .map_err(storage)?;
+                continue;
+            };
+            if record.workout.ended_at_ms == 0 {
+                continue;
+            }
+            // With what was recorded before: the event replaces it whole.
+            let mut samples = self.kept_heart_rate(&workout_id)?;
+            samples.extend(self.gathered(&workout_id)?);
+            let event_id = uuid::Uuid::new_v4().to_string();
+            let mut call = Call::new(&mut self.account, now_ms, event_id);
+            // The workout is there, so this can't be refused.
+            call.record_heart_rate(&workout_id, &samples)
+                .map_err(|e| format!("failed_precondition: {e}"))?;
+            let events = std::mem::take(&mut call.events);
+            let stored = (|| {
+                let tx = self.conn.transaction().map_err(storage)?;
+                add_pending(&tx, &events)?;
+                tx.execute("DELETE FROM heart_rate WHERE workout_id = ?", [&workout_id])
+                    .map_err(storage)?;
+                tx.commit().map_err(storage)
+            })();
+            if let Err(error) = stored {
+                self.refold()?;
+                return Err(error);
+            }
+        }
+        Ok(())
+    }
+}
+
+/// A workout's heart rate as recorded, kept: replacing what is (`replace`:
+/// it is the workout's latest), or only where none is or "none" is (an
+/// import's, a base's, the server's).
+pub(super) fn keep_recorded(
+    tx: &rusqlite::Transaction,
+    recorded: &HeartRateRecorded,
+    replace: bool,
+) -> StoreResult<()> {
+    let sql = if replace {
+        "INSERT INTO workout_heart_rate (workout_id, start_ms, packed) VALUES (?, ?, ?)
+         ON CONFLICT (workout_id) DO UPDATE SET start_ms = excluded.start_ms,
+             packed = excluded.packed"
+    } else {
+        "INSERT INTO workout_heart_rate (workout_id, start_ms, packed) VALUES (?, ?, ?)
+         ON CONFLICT (workout_id) DO UPDATE SET start_ms = excluded.start_ms,
+             packed = excluded.packed
+         WHERE workout_heart_rate.packed = ''"
+    };
+    tx.prepare_cached(sql)
+        .and_then(|mut query| {
+            query.execute(params![
+                recorded.workout_id,
+                recorded.start_ms,
+                recorded.packed
+            ])
+        })
+        .map_err(storage)?;
+    Ok(())
+}
+
+/// What `events` (placed or recorded here) say of the heart rate kept: a
+/// workout's recorded, an import's, a workout thrown away with its own.
+pub(super) fn keep_heart_rate(tx: &rusqlite::Transaction, events: &[Event]) -> StoreResult<()> {
+    for event in events {
+        match &event.fact {
+            Fact::HeartRateRecorded(recorded) => keep_recorded(tx, recorded, true)?,
+            Fact::HistoryImported(imported) => {
+                for w in &imported.workouts {
+                    let Some(workout) = &w.workout else { continue };
+                    if !w.heart_rate.is_empty() {
+                        let recorded = HeartRateRecorded::new(&workout.id, &w.heart_rate);
+                        keep_recorded(tx, &recorded, false)?;
+                    }
+                }
+            }
+            Fact::WorkoutDiscarded(discarded) => {
+                tx.execute(
+                    "DELETE FROM workout_heart_rate WHERE workout_id = ?",
+                    [&discarded.workout_id],
+                )
+                .map_err(storage)?;
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+/// The heart rate `account` holds, taken out of it, by workout.
+pub(super) fn take_heart_rate(account: &mut Account) -> Vec<(String, Vec<WorkoutHeartRatePoint>)> {
+    account
+        .workouts
+        .iter_mut()
+        .filter(|record| !record.heart_rate.is_empty())
+        .map(|record| {
+            let record = Arc::make_mut(record);
+            (
+                record.workout.id.clone(),
+                std::mem::take(&mut record.heart_rate),
+            )
+        })
+        .collect()
+}

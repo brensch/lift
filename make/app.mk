@@ -121,8 +121,8 @@ hot-reload:
 	@$(call SIGNAL_FLUTTER,USR1) && echo "Hot reload sent" || { echo "No run-android session running"; exit 1; }
 
 # Polls app/lib once a second and, after a save, hot reloads the run-android
-# session; a save under lib/theme/, to main.dart or to lib/gen/ hot restarts
-# instead: the themes and app wiring are built once at startup, and generated
+# session; a save under lib/theme/, to main.dart, app_router.dart or to lib/gen/ hot
+# restarts instead: the themes, app wiring and routes are built once at startup, and generated
 # code (copy.dart's const classes, protos) changes shape, which a reload
 # refuses. Runs as part of `make dev`.
 hot-reload-on-save:
@@ -133,7 +133,7 @@ hot-reload-on-save:
 			CHANGED=$$(find app/lib -name "*.dart" -newer "$$STAMP"); \
 			[ -n "$$CHANGED" ] || continue; \
 			touch "$$STAMP"; \
-			if echo "$$CHANGED" | grep -qE "app/lib/(theme/|gen/|main\.dart)"; then \
+			if echo "$$CHANGED" | grep -qE "app/lib/(theme/|gen/|main\.dart|app_router\.dart)"; then \
 				$(call SIGNAL_FLUTTER,USR2) && echo "[hot restart]"; \
 			else \
 				$(call SIGNAL_FLUTTER,USR1) && echo "[hot reload]"; \

@@ -17,4 +17,4 @@
 - Fixed: sets saved just as your phone lost its connection could be saved twice.
 - The website opens much faster on a phone: it downloads about a quarter of what it did.
 - A big tidy behind the scenes: code, pictures and text nothing used are gone. Nothing should look or work differently for it.
-- A change sent to you now looks the same wherever it comes from, a friend, their assistant or yours: who it's from, what would change line by line, then Accept or Deny, and during a workout it waits in the bar at the bottom.
+- A change suggested to you, by a friend, their assistant or yours, now looks the same everywhere: who it's from, a row for each thing it changes, then Accept or Deny. During a workout it waits in the bar at the bottom, in easy reach.

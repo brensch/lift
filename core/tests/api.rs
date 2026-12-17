@@ -6046,7 +6046,7 @@ mod changes {
     }
 
     /// A weight change to a lift part done says what it is now and from
-    /// which set.
+    /// which set, and names the lift it changes.
     #[test]
     fn a_weight_change_mid_lift_says_from_which_set() {
         let mut app = App::new();
@@ -6090,6 +6090,326 @@ mod changes {
                 now,
                 now + 20.0
             )]
+        );
+    }
+
+    /// What the app's card says of a change of [`mutations`] to the
+    /// workout under way, sent and then declined.
+    fn lines_of(app: &mut App, workout_id: &str, mutations: Vec<Mutation>) -> Vec<String> {
+        let op = ChangeOp::Workout {
+            workout_id: workout_id.into(),
+            mutations: mutations.into_iter().map(mutation).collect(),
+        };
+        let id = from(app, "Sam", vec![op]).unwrap();
+        let lines = app.view().changes()[0].steps[0].lines.clone();
+        answer(app, &id, false);
+        lines
+    }
+
+    /// A workout of squat, bench and deadlift, each done before (so laid
+    /// out in full), its first squat set done at 200 lb.
+    fn part_done(app: &mut App) -> StartWorkoutResponse {
+        for lift in ["squat", "bench_press", "deadlift"] {
+            import_session(app, lift, 200.0, 5, &[5, 5, 5], NOW - DAY);
+        }
+        let started = start(app, &["squat", "bench_press", "deadlift"]);
+        let first = working(&started.proposed_sets, "squat")[0].clone();
+        app.call()
+            .append_workout_mutations(AppendWorkoutMutationsRequest {
+                mutations: vec![mutation(Mutation::CompleteSet(CompleteSetRequest {
+                    workout_id: started.id.clone(),
+                    proposed_set_id: first.id,
+                    actual_reps: 5,
+                    actual_weight: 200.0,
+                    completed_at_ms: NOW,
+                }))],
+            })
+            .unwrap();
+        started
+    }
+
+    /// A weight change says the weight now and the new one, and the sets
+    /// and reps only where they change.
+    #[test]
+    fn a_weight_change_says_only_what_it_changes() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let started = part_done(&mut app);
+        let id = started.id.as_str();
+        let now = working(&started.proposed_sets, "bench_press")[0].target_weight;
+        let mut adjusted = |weight: f32, sets: i32, reps: i32| {
+            let change = Mutation::AdjustExerciseWeight(AdjustExerciseWeightRequest {
+                workout_id: id.into(),
+                exercise: "bench_press".into(),
+                working_weight: weight,
+                target_reps: reps,
+                sets,
+            });
+            lines_of(&mut app, id, vec![change])
+        };
+        let name = "Bench Press";
+        let heavier = now + 10.0;
+        assert_eq!(
+            adjusted(heavier, 0, 0),
+            [format!("{name}: {now} → {heavier} lb")]
+        );
+        assert_eq!(
+            adjusted(heavier, 0, 3),
+            [format!("{name}: {now} → {heavier} lb, 3 reps")]
+        );
+        assert_eq!(
+            adjusted(heavier, 4, 0),
+            [format!("{name}: {now} → {heavier} lb, 4 sets")]
+        );
+        assert_eq!(
+            adjusted(heavier, 4, 3),
+            [format!("{name}: {now} → {heavier} lb, 4 × 3")]
+        );
+        assert_eq!(
+            adjusted(now, 4, 3),
+            [format!("{name}: {now} lb, 4 × 3")],
+            "the same weight is said once"
+        );
+    }
+
+    /// In the person's own unit, both weights.
+    #[test]
+    fn a_weight_change_is_said_in_kilos_to_who_lifts_in_them() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Kg);
+        let started = part_done(&mut app);
+        let lines = lines_of(
+            &mut app,
+            &started.id,
+            vec![Mutation::AdjustExerciseWeight(
+                AdjustExerciseWeightRequest {
+                    workout_id: started.id.clone(),
+                    exercise: "bench_press".into(),
+                    working_weight: 264.554_7,
+                    target_reps: 5,
+                    sets: 3,
+                },
+            )],
+        );
+        let line = lines[0].as_str();
+        assert!(line.starts_with("Bench Press: "), "{line}");
+        assert!(line.ends_with(" → 120 kg, 3 × 5"), "{line}");
+        assert_eq!(line.matches("kg").count(), 1, "{line}");
+    }
+
+    /// Lifts put in, taken out, moved, joined and parted, and warm-ups
+    /// left out: what it's about, then what becomes of it.
+    #[test]
+    fn a_change_to_the_lifts_says_what_becomes_of_each() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let started = part_done(&mut app);
+        let id = started.id.clone();
+        let keys = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<Vec<_>>();
+        let warmup = started
+            .proposed_sets
+            .iter()
+            .find(|s| s.exercise == "deadlift" && s.warmup)
+            .unwrap()
+            .id
+            .clone();
+        let group = |names: &[&str]| {
+            Mutation::GroupExercises(GroupExercisesRequest {
+                workout_id: id.clone(),
+                exercises: keys(names),
+                rest_seconds: 60,
+            })
+        };
+        let cases: Vec<(Mutation, &[&str])> = vec![
+            (
+                Mutation::AddExercises(AddExercisesRequest {
+                    workout_id: id.clone(),
+                    exercises: keys(&["overhead_press", "barbell_row"]),
+                }),
+                &["Overhead Press: Added", "Barbell Row: Added"],
+            ),
+            (
+                Mutation::RemoveExercise(RemoveExerciseRequest {
+                    workout_id: id.clone(),
+                    exercise: "bench_press".into(),
+                }),
+                &["Bench Press: Removed"],
+            ),
+            (
+                Mutation::ReorderExercises(ReorderExercisesRequest {
+                    workout_id: id.clone(),
+                    exercises: keys(&["deadlift", "bench_press"]),
+                }),
+                &["Order: Deadlift, Bench Press"],
+            ),
+            (
+                group(&["bench_press", "deadlift"]),
+                &["Superset: Bench Press + Deadlift"],
+            ),
+            (
+                group(&["squat", "bench_press", "deadlift"]),
+                &["Circuit: Squat + Bench Press + Deadlift"],
+            ),
+            (
+                Mutation::SkipWarmups(SkipWarmupsRequest {
+                    workout_id: id.clone(),
+                    exercise: "deadlift".into(),
+                    proposed_set_id: String::new(),
+                }),
+                &["Deadlift: No warm-ups"],
+            ),
+            (
+                Mutation::SkipWarmups(SkipWarmupsRequest {
+                    workout_id: id.clone(),
+                    exercise: "deadlift".into(),
+                    proposed_set_id: warmup,
+                }),
+                &["Deadlift warm-up: Skip"],
+            ),
+        ];
+        for (change, said) in cases {
+            assert_eq!(lines_of(&mut app, &id, vec![change]), said);
+        }
+        // Parted once joined.
+        app.call()
+            .append_workout_mutations(AppendWorkoutMutationsRequest {
+                mutations: vec![mutation(group(&["bench_press", "deadlift"]))],
+            })
+            .unwrap();
+        let parted = Mutation::UngroupExercises(UngroupExercisesRequest {
+            workout_id: id.clone(),
+            exercises: keys(&["bench_press", "deadlift"]),
+        });
+        assert_eq!(
+            lines_of(&mut app, &id, vec![parted]),
+            ["Ungroup: Bench Press, Deadlift"]
+        );
+    }
+
+    /// One set changed is named by its lift and number, with each thing
+    /// that changes about it.
+    #[test]
+    fn a_change_to_one_set_names_it_and_all_that_changes() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let started = part_done(&mut app);
+        let id = started.id.clone();
+        let second = working(&started.proposed_sets, "squat")[1].id.clone();
+        let bare = SetPlan {
+            proposed_set_id: second,
+            ..Default::default()
+        };
+        let cases = [
+            (
+                SetPlan {
+                    target_weight: Some(185.0),
+                    target_reps: Some(8),
+                    ..bare.clone()
+                },
+                "185 lb × 8",
+            ),
+            (
+                SetPlan {
+                    target_weight: Some(185.0),
+                    ..bare.clone()
+                },
+                "185 lb",
+            ),
+            (
+                SetPlan {
+                    target_reps: Some(8),
+                    ..bare.clone()
+                },
+                "8 reps",
+            ),
+            (
+                SetPlan {
+                    rest_seconds: Some(90),
+                    amrap: Some(true),
+                    target_rir: Some(2),
+                    tempo: Some("3-1-1".into()),
+                    ..bare.clone()
+                },
+                "rest 90 s, as many as you can, 2 in the tank, tempo 3-1-1",
+            ),
+            (
+                SetPlan {
+                    target_reps: Some(6),
+                    target_rir: Some(-1),
+                    ..bare.clone()
+                },
+                "6 reps, no effort target",
+            ),
+            (
+                SetPlan {
+                    skipped: Some(true),
+                    ..bare.clone()
+                },
+                "skipped",
+            ),
+            (
+                SetPlan {
+                    cancelled: Some(true),
+                    ..bare.clone()
+                },
+                "taken out",
+            ),
+        ];
+        let plan = |set: SetPlan| {
+            Mutation::PlanSets(PlanSetsRequest {
+                workout_id: id.clone(),
+                sets: vec![set],
+            })
+        };
+        for (set, said) in cases {
+            assert_eq!(
+                lines_of(&mut app, &id, vec![plan(set)]),
+                [format!("Squat set 2: {said}")]
+            );
+        }
+        // Put back once skipped.
+        let skipped = |skipped: bool| SetPlan {
+            skipped: Some(skipped),
+            ..bare.clone()
+        };
+        app.call()
+            .append_workout_mutations(AppendWorkoutMutationsRequest {
+                mutations: vec![mutation(plan(skipped(true)))],
+            })
+            .unwrap();
+        assert_eq!(
+            lines_of(&mut app, &id, vec![plan(skipped(false))]),
+            ["Squat set 2: put back"]
+        );
+    }
+
+    /// A done set corrected says which, and several things at once are a
+    /// line each, in the order they were sent.
+    #[test]
+    fn a_done_set_corrected_and_several_changes_at_once() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let started = part_done(&mut app);
+        let id = started.id.clone();
+        let done = app.account.workout(&id).unwrap().completed_sets[0]
+            .id
+            .clone();
+        let corrected = Mutation::EditCompletedSet(EditCompletedSetRequest {
+            workout_id: id.clone(),
+            completed_set_id: done,
+            actual_reps: 4,
+            actual_weight: 195.0,
+        });
+        let removed = Mutation::RemoveExercise(RemoveExerciseRequest {
+            workout_id: id.clone(),
+            exercise: "bench_press".into(),
+        });
+        assert_eq!(
+            lines_of(&mut app, &id, vec![corrected, removed]),
+            [
+                "Squat set 1: Corrected to 195 lb × 4",
+                "Bench Press: Removed"
+            ]
         );
     }
 

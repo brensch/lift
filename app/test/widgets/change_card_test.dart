@@ -7,6 +7,7 @@ import 'package:schlift/gen/workout/v1/settings.pbenum.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/logic/change_rows.dart';
 import 'package:schlift/theme/app_theme.dart';
+import 'package:schlift/theme/theme_spec.dart';
 import 'package:schlift/widgets/change_card.dart';
 
 import '../support/provider_harness.dart';
@@ -126,7 +127,11 @@ void main() {
       tester,
       _program()..problem = 'Squat set 1 is already done',
     );
-    expect(find.text('Squat set 1 is already done'), findsOne);
+    final why = find.text('Squat set 1 is already done');
+    expect(
+      tester.widget<Text>(why).style?.color,
+      tester.element(why).tokens.muted,
+    );
     expect(find.text(copy.changes.accept), findsNothing);
     await tester.tap(find.text(copy.changes.dismiss));
     await tester.pump();

@@ -21,6 +21,7 @@
 //! typed for queries and fetched by workout: `user_id`, `workout_id`,
 //! `start_ms`, `t_ms` (each reading's time), `bpm`.
 
+use std::collections::BTreeSet;
 use std::fs::File;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -398,6 +399,50 @@ pub fn read_ids(file: &Leased, user_id: &str) -> io::Result<Vec<String>> {
     Ok(out)
 }
 
+/// Every event's account and id in the file, only those columns read; of
+/// `users` alone, if given, from the row groups that may hold them.
+pub fn event_ids(
+    file: &Leased,
+    users: Option<&BTreeSet<String>>,
+) -> io::Result<Vec<(String, String)>> {
+    let builder =
+        ParquetRecordBatchReaderBuilder::try_new(File::open(&file.path)?).map_err(other)?;
+    // By name: a file from an older release may hold other columns.
+    let columns = [
+        builder.schema().index_of("user_id").map_err(other)?,
+        builder.schema().index_of("id").map_err(other)?,
+    ];
+    let only = ProjectionMask::roots(builder.parquet_schema(), columns);
+    let groups: Vec<usize> = builder
+        .metadata()
+        .row_groups()
+        .iter()
+        .enumerate()
+        .filter(|(_, group)| {
+            let stats = group.column(columns[0]).statistics();
+            users.is_none_or(|users| users.iter().any(|user| may_hold(stats, user)))
+        })
+        .map(|(i, _)| i)
+        .collect();
+    let reader = builder
+        .with_projection(only)
+        .with_row_groups(groups)
+        .build()
+        .map_err(other)?;
+    let mut out = Vec::new();
+    for batch in reader {
+        let batch = batch.map_err(other)?;
+        let accounts = strings(&batch, "user_id")?;
+        let ids = strings(&batch, "id")?;
+        out.extend(
+            (0..batch.num_rows())
+                .filter(|&i| users.is_none_or(|users| users.contains(accounts.value(i))))
+                .map(|i| (accounts.value(i).to_string(), ids.value(i).to_string())),
+        );
+    }
+    Ok(out)
+}
+
 /// Every event in a file from before 1.0, as stored: (account, seq, the
 /// event's JSON). Only for the move to 1.0 (`Ledger::rewrite`).
 pub fn read_stored(file: &Leased) -> io::Result<Vec<(String, i64, String)>> {
@@ -495,25 +540,37 @@ pub fn list(dir: &Path) -> io::Result<Vec<String>> {
     Ok(files)
 }
 
-/// Files set aside at start (written by a write that never committed) go
-/// here, under the folder of the files: kept, never read.
-pub const ORPHANED: &str = "orphaned";
-
-/// Remove what writes left half done (`.parquet.tmp`): only at start, when
-/// nothing is writing.
-pub fn clear_temporary(dir: &Path) -> io::Result<()> {
+/// Remove what writes left half done (`.parquet.tmp`) and the folders left
+/// empty: only at start, when nothing is writing.
+pub fn tidy(dir: &Path) -> io::Result<()> {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return Ok(());
     };
     for entry in entries {
         let path = entry?.path();
         if path.is_dir() {
-            clear_temporary(&path)?;
+            tidy(&path)?;
+            // Refused unless it is empty.
+            let _ = std::fs::remove_dir(&path);
         } else if path.to_string_lossy().ends_with(".parquet.tmp") {
             std::fs::remove_file(&path)?;
         }
     }
     Ok(())
+}
+
+/// `relative`, or the first name like it with no file in `dir`: what a new
+/// file is written as. A file the index doesn't name may have any name
+/// (from a clock since set back, or a database since put back), and a
+/// rename would replace it.
+pub fn unused(dir: &Path, relative: &Path) -> PathBuf {
+    let stem = relative
+        .file_stem()
+        .map_or(String::new(), |s| s.to_string_lossy().into_owned());
+    std::iter::once(relative.to_path_buf())
+        .chain((1..).map(|n: u32| relative.with_file_name(format!("{stem}-{n}.parquet"))))
+        .find(|name| !dir.join(name).exists())
+        .expect("a name no file has")
 }
 
 fn walk(root: &Path, dir: &Path, out: &mut Vec<String>) -> io::Result<()> {
@@ -523,9 +580,7 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<String>) -> io::Result<()> {
     for entry in entries {
         let path = entry?.path();
         if path.is_dir() {
-            if path.file_name().and_then(|n| n.to_str()) != Some(ORPHANED) {
-                walk(root, &path, out)?;
-            }
+            walk(root, &path, out)?;
             continue;
         }
         let name = path

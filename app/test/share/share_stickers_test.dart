@@ -19,6 +19,8 @@ import 'package:provider/provider.dart';
 import 'package:schlift/providers/settings_provider.dart';
 import 'package:schlift/share/share_screen.dart';
 import 'package:schlift/share/share_stickers.dart';
+import 'package:schlift/share/record_stickers.dart';
+import 'package:schlift/share/sticker_kinds.dart';
 import 'package:schlift/share/share_workout.dart';
 import 'package:schlift/gen/copy.dart';
 import 'package:schlift/theme/app_icons.dart';

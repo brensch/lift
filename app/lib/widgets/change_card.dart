@@ -58,6 +58,8 @@ class _ChangeCardState extends State<ChangeCard> {
   bool _busy = false;
 
   Future<void> _answer(bool accept) async {
+    // A second tap before the buttons are drawn disabled.
+    if (_busy) return;
     setState(() => _busy = true);
     String? problem;
     try {
@@ -65,8 +67,14 @@ class _ChangeCardState extends State<ChangeCard> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
-    if (problem != null && mounted) showToast(msg: problem);
+    // Said even with the card gone: one that no longer applies goes as it
+    // is answered.
+    if (problem != null) showToast(msg: problem);
   }
+
+  /// A button's word, whole on its one line however large the phone's text.
+  Widget _label(String text) =>
+      FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1));
 
   @override
   Widget build(BuildContext context) {
@@ -163,7 +171,7 @@ class _ChangeCardState extends State<ChangeCard> {
                     height: 48,
                     child: OutlinedButton(
                       onPressed: _busy ? null : () => _answer(false),
-                      child: Text(stale ? c.dismiss : c.deny),
+                      child: _label(stale ? c.dismiss : c.deny),
                     ),
                   ),
                 ),
@@ -173,7 +181,7 @@ class _ChangeCardState extends State<ChangeCard> {
                       height: 48,
                       child: FilledButton(
                         onPressed: _busy ? null : () => _answer(true),
-                        child: Text(c.accept),
+                        child: _label(c.accept),
                       ),
                     ),
                   ),

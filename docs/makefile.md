@@ -70,7 +70,7 @@ local database).
 | Target | |
 |---|---|
 | `make hot-reload` / `make hot-restart` | Signal the running `run-android` session, the same as `r` / `R` in its terminal. |
-| `make hot-reload-on-save` | The watcher `dev` runs. A save under `app/lib/theme/` or `app/lib/gen/`, or to `main.dart`, hot *restarts*: the themes, generated code and app wiring are built once at startup, so a reload would keep the old ones. |
+| `make hot-reload-on-save` | The watcher `dev` runs. A save under `app/lib/theme/` or `app/lib/gen/`, or to `main.dart` or `app_router.dart`, hot *restarts*: the themes, generated code, app wiring and routes are built once at startup, so a reload would keep the old ones. |
 
 Hot reload covers Dart code. A proto change: `make proto-dart`; the watcher
 hot-restarts on the regenerated `app/lib/gen/` (the backend regenerates its
