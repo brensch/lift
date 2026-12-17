@@ -35,6 +35,12 @@ try:
 except PermissionError:
     print(\"  refused by the kernel\")"'
 
+echo "a script is sent, and reads a secret"
+ssh "$host" 'sudo bash -s' <<<'head -c 0 /opt/schlift/shared/secrets.env; cat /opt/schlift/shared/secrets.env >/dev/null; /usr/bin/id -u >/dev/null'
+
+echo "an update sets a file's owner again, and changes nothing"
+ssh -n "$host" sudo systemd-run --quiet --wait chown root:root /etc/sudoers
+
 echo "someone looks around at a terminal"
 ssh -tt "$host" 'uptime; sudo ls /root; echo token=drill-secret' </dev/null >/dev/null 2>&1 || true
 
@@ -49,8 +55,11 @@ heard "the stranger's login" '🔴 .*Login to production by ubuntu .* not known'
 heard "the key they came in by" '🟠 Changed by ubuntu: .*authorized_keys'
 heard "the backend's try for a shell" '🔴 .*schlift-dev.* was stopped from starting a program: .*bash'
 heard "the owner's login" '🔑 ubuntu \(the owner'
+heard "the secret being read" '🟠 Secrets read by ubuntu: .*secrets.env'
+heard "what the script ran" '↳ .*id -u'
 heard "what was run without a terminal" '^cp -p ~/.ssh/authorized_keys'
 heard "what was run at the terminal" '^uptime'
 heard "and as root" 'ls /root'
 if grep -q drill-secret <<<"$said"; then echo "  ✗ a secret was said" && missed=1; else echo "  ✓ no secret"; fi
+if grep -q 'Changed by.*/etc/sudoers`' <<<"$said"; then echo "  ✗ a change that wasn't one" && missed=1; else echo "  ✓ no false alarm"; fi
 exit "$missed"

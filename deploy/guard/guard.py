@@ -13,6 +13,7 @@ What was said is off the machine within the minute, out of reach of whoever
 is on it. The whole record stays in /var/log/audit.
 """
 
+import hashlib
 import json
 import re
 import subprocess
@@ -36,6 +37,9 @@ EXPECTED = re.compile(
 PACKAGING = re.compile(
     r"^/usr/(bin/(dpkg|apt|apt-get|deb-systemd-helper|unattended-upgrade)|lib/(apt|dpkg)/|sbin/(user|group)(add|mod))"
 )
+PACKAGED = ("/etc/sudoers", "/etc/passwd", "/etc/shadow", "/etc/ssh/sshd_config")
+# A shell or Python that is given what to do as input: its name says nothing.
+SCRIPT = re.compile(r"^(sudo )?(/\S*/)?((ba|da|z)?sh( -s\b.*)?|python3?)( -)?$")
 # Names an edit or a copy leaves there for a moment.
 SCRATCH = re.compile(r"^\(null\)$|/\.ansible/|\.ansible_tmp|/sed\w{6}$|\.sw[px]$|~$")
 # Ansible's own steps (`make servers`): one line for all of them.
@@ -74,7 +78,10 @@ def new_records(key):
         stamp = re.search(r"msg=audit\(([\d.]+:\d+)\)", line)
         if stamp:
             events[stamp[1]].append(line)
-    return [parse(lines) for lines in events.values()]
+    found = [parse(lines) for lines in events.values()]
+    # A rule put in or taken out is recorded under the rule's own key, as if
+    # it were what the rule looks for. foothold_alerts says those, once.
+    return [event for event in found if key == "foothold" or not event["rules"]]
 
 
 def text(value):
@@ -88,12 +95,14 @@ def text(value):
 
 
 def parse(lines):
-    event = {"args": [], "paths": []}
+    event = {"args": [], "paths": [], "rules": False}
     for line in lines:
         kind = re.search(r"type=(\w+)", line)[1]
         # After \x1d auditd adds the names of the ids before it.
         fields = dict(re.findall(r"([\w\[\]]+)=(\"[^\"]*\"|\S+)", line.split("\x1d")[0]))
-        if kind == "SYSCALL":
+        if kind == "CONFIG_CHANGE":
+            event["rules"] = True
+        elif kind == "SYSCALL":
             event.update(
                 {
                     k: fields.get(k, "")
@@ -146,20 +155,56 @@ def service_alerts(names):
     return sorted(said)
 
 
+def secret_alerts(names):
+    read = defaultdict(set)
+    for event in new_records("secret"):
+        if event.get("success") == "yes":
+            read[names.get(event["auid"], event["auid"])] |= set(event["paths"])
+    return [
+        f"🟠 Secrets read by {who}: " + ", ".join(f"`{p}`" for p in sorted(paths))
+        for who, paths in read.items()
+    ]
+
+
+def as_it_was(path, known):
+    """Whether a file is just as it was when last looked at: a package being
+    installed sets its files' owners again, and changes nothing."""
+    file = Path(path)
+    if not file.is_file():
+        known.pop(path, None)
+        return False
+    at, what = file.stat(), hashlib.sha256(file.read_bytes()).hexdigest()
+    now = f"{at.st_mode} {at.st_uid} {at.st_gid} {what}"
+    before, known[path] = known.get(path), now
+    return now == before
+
+
 def foothold_alerts(names):
     changed = defaultdict(set)
     for event in new_records("foothold"):
         if event.get("success") != "yes" or PACKAGING.match(event["exe"]):
             continue
         who = names.get(event.get("auid"), "no one logged in")
+        if event["rules"]:
+            changed[who].add("what the recorder records (auditctl)")
+            continue
         # Of a move's names, where it went; not an editor's copy beside it.
         paths = {p for p in event["paths"] if not SCRATCH.search(p)}
         if event["paths"] and not paths:
             continue
         changed[who] |= paths or {"a kernel module"}
+    known_file = STATE / "files.json"
+    known = json.loads(known_file.read_text()) if known_file.exists() else {}
+    touched = {p for paths in changed.values() for p in paths if p.startswith("/")}
+    same = {p for p in touched if as_it_was(p, known)}
+    # The ones packages touch, as they are now, for the next time.
+    for path in PACKAGED:
+        as_it_was(path, known)
+    known_file.write_text(json.dumps(known))
     return [
         f"🟠 Changed by {who}: " + ", ".join(f"`{p}`" for p in sorted(paths)[:15])
-        for who, paths in changed.items()
+        for who, paths in ((who, paths - same) for who, paths in changed.items())
+        if paths
     ]
 
 
@@ -209,17 +254,21 @@ def commands(names):
             seen.setdefault(session, "systemd")
         if seen.get(session) == "systemd" or event["exe"] == "/usr/sbin/unix_chkpwd":
             continue
+        command, script = shown(event["args"]), f"{session} script"
         if event["tty"] == "(none)":
-            # Only what sshd started (as root it starts its own things, before
-            # it becomes the user), and not again when `bash -c` becomes it.
-            if event["uid"] != event["auid"]:
-                continue
-            if event["ppid"] != seen.setdefault(session, event["ppid"]):
-                continue
             if event["pid"] in started:
+                continue  # `bash -c` becoming what it was asked to run
+            # What sshd started. (As root it starts its own things, before it
+            # becomes the user.)
+            mine = event["uid"] == event["auid"]
+            if mine and event["ppid"] == seen.setdefault(session, event["ppid"]):
+                if SCRIPT.match(command):
+                    seen[script] = "yes"
+            elif script in seen and not SCRIPT.match(command):
+                command = f"  ↳ {command}"
+            else:
                 continue
             started.add(event["pid"])
-        command = shown(event["args"])
         if ANSIBLE.search(command):
             ansible[who] += 1
         else:
@@ -247,7 +296,7 @@ def main():
     log_to = log.read_text().strip() if log.exists() else alerts_to
     names = users()
     red, ordinary = logins()
-    alerts = red + service_alerts(names) + foothold_alerts(names)
+    alerts = red + service_alerts(names) + secret_alerts(names) + foothold_alerts(names)
     if run("systemctl", "is-active", "auditd", also_fine=(3, 4)).stdout.strip() != "active":
         alerts.append(
             "🔴 Production's recorder (auditd) isn't running: what happens there isn't seen."

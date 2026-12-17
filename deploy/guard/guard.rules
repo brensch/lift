@@ -12,6 +12,15 @@
 -a always,exit -F arch=b64 -S execve,execveat -F auid>=1000 -F auid!=unset -k session
 -a always,exit -F arch=b32 -S all -F auid>=1000 -F auid!=unset -k session
 
+# A secret read by someone who logged in. The services that use them aren't
+# logins, and don't show here.
+-a always,exit -F arch=b64 -F path=/opt/schlift/shared/secrets.env -F perm=r -F auid>=1000 -F auid!=unset -k secret
+-a always,exit -F arch=b64 -F path=/opt/schlift/shared/apns.p8 -F perm=r -F auid>=1000 -F auid!=unset -k secret
+-a always,exit -F arch=b64 -F path=/opt/schlift/shared/fcm-sender.json -F perm=r -F auid>=1000 -F auid!=unset -k secret
+-a always,exit -F arch=b64 -F dir=/opt/schlift/shared/tls -F perm=r -F auid>=1000 -F auid!=unset -k secret
+-a always,exit -F arch=b64 -F path=/etc/schlift-puller/token -F perm=r -F auid>=1000 -F auid!=unset -k secret
+-a always,exit -F arch=b64 -F path=/opt/schlift-backup/discord-webhook -F perm=r -F auid>=1000 -F auid!=unset -k secret
+
 # The ways to stay: keys, users, sudo, units, the deploy agent, this.
 -a always,exit -F arch=b64 -F path=/etc/passwd -F perm=wa -k foothold
 -a always,exit -F arch=b64 -F path=/etc/shadow -F perm=wa -k foothold
