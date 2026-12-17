@@ -6,6 +6,8 @@
 proto-dart:
 	@echo "=== Generating Dart protobuf files with buf ==="
 	cd proto && PATH="$(HOME)/flutter-sdk/bin:$(HOME)/.pub-cache/bin:$$PATH" buf generate --template buf.gen.dart.yaml
+	@# Descriptors nothing in the app reads.
+	rm -f app/lib/gen/workout/v1/*.pbjson.dart app/lib/gen/workout/v1/settings.pbgrpc.dart
 	@echo "Done. Generated files in app/lib/gen/"
 
 # The watches use only the wearable messages, so Kotlin and Swift generate

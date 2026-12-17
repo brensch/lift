@@ -25,7 +25,7 @@ Under the hood that is `scripts/lint.sh <fmt|fmt-check|lint|check> [lang...]`.
 | `python` | `scripts/*.py` | `ruff format` | `ruff check` | `ruff.toml` |
 | `shell` | `*.sh` | `shfmt` | `shellcheck` | — |
 | `kotlin` | `app/android/**/*.kt`, `*.kts` | `ktlint --format` | `ktlint` | `.editorconfig` |
-| `swift` | `app/ios`, `app/macos` | `swiftformat` | `swiftlint --strict` | `.swiftformat`, `.swiftlint.yml` |
+| `swift` | `app/ios` | `swiftformat` | `swiftlint --strict` | `.swiftformat`, `.swiftlint.yml` |
 | `workflows` | `.github/workflows` | — | `zizmor` (what an attack on CI goes through) | `.github/zizmor.yml` |
 | `proto` | `proto/` | `buf format` | `buf lint` | `proto/buf.yaml` |
 

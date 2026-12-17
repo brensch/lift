@@ -52,6 +52,7 @@ store-shoot:
 		bash scripts/store_shoot.sh; rc=$$?; $(MAKE) store-backend-stop; exit $$rc
 	@mkdir -p "$(STORE_RAW_DIR)"
 	@cp app/test_screenshots/store_*.png app/test_screenshots/store_*.json "$(STORE_RAW_DIR)"/
+	@scripts/prune_store_shots.sh
 	@echo "raw screenshots updated in $(STORE_RAW_DIR) — review, then commit"
 
 # store-frame: render the framed store images locally (same script CI runs).
