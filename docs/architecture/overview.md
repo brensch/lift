@@ -175,7 +175,8 @@ Server layout (see `deploy/README.md`):
   releases/
   shared/                          # WorkingDirectory
     data/server.sqlite
-    schlift.env                    # EnvironmentFile
+    schlift.env                    # settings (deploy/servers/production)
+    secrets.env                    # webhooks and push keys, never in the repo
 ```
 
 Deployment is push-to-`main` via `.github/workflows/backend-deploy.yml`: an

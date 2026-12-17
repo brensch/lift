@@ -1,0 +1,224 @@
+- name: Production
+  hosts: production
+  vars:
+    # The owner's public key. Backups are encrypted to it; only the private
+    # half, in 1Password, opens them.
+    backup_recipient: age1kz3fy4huakrpz6d7y407mxcjvw4txvx3uqe5fzce78u24f6zj5gs3h0k58
+    backends:
+      - name: schlift
+        description: Schlift backend
+        root: /opt/schlift
+        user: opc
+        port: 50051
+      - name: schlift-dev
+        description: Schlift backend (dev)
+        root: /opt/schlift-dev
+        user: schlift-dev
+        port: 50052
+    secrets:
+      - { name: secrets.env, dest: /opt/schlift/shared/secrets.env, owner: opc, notify: restart schlift }
+      - { name: apns.p8, dest: /opt/schlift/shared/apns.p8, owner: opc, notify: restart schlift }
+      - { name: fcm-sender.json, dest: /opt/schlift/shared/fcm-sender.json, owner: opc, notify: restart schlift }
+      - { name: deploy-token, dest: /etc/schlift-puller/token }
+      - { name: discord-webhook, dest: /opt/schlift-backup/discord-webhook }
+
+  tasks:
+    # --- the machine ---
+    - name: Caddy's package repository
+      copy: { src: "production/{{ item.src }}", dest: "{{ item.dest }}", mode: "0644" }
+      loop:
+        - { src: caddy-stable-archive-keyring.gpg, dest: /usr/share/keyrings/caddy-stable-archive-keyring.gpg }
+        - { src: caddy-stable.list, dest: /etc/apt/sources.list.d/caddy-stable.list }
+
+    - name: Packages
+      apt:
+        name:
+          - age
+          - caddy
+          - curl
+          - fail2ban
+          - iptables-persistent
+          - jq
+          - python3
+          - rsync
+          - sqlite3
+          - unattended-upgrades
+          - unzip
+          - zstd
+        update_cache: true
+        cache_valid_time: 86400
+
+    - name: SSH takes keys only
+      copy:
+        src: production/90-hardening.conf
+        dest: /etc/ssh/sshd_config.d/90-hardening.conf
+        mode: "0644"
+      notify: reload ssh
+
+    - name: Firewall
+      copy: { src: "production/iptables.{{ item }}", dest: "/etc/iptables/rules.{{ item }}", mode: "0644" }
+      loop: [v4, v6]
+      notify: [reload firewall, restart fail2ban]
+
+    - name: Hosts that hammer SSH are banned
+      copy: { src: production/jail.local, dest: /etc/fail2ban/jail.local, mode: "0644" }
+      notify: restart fail2ban
+
+    - name: The machine's services
+      systemd_service: { name: "{{ item }}", enabled: true, state: started }
+      loop: [caddy, fail2ban, netfilter-persistent, unattended-upgrades]
+
+    # --- the backends ---
+    - name: Their users
+      user: { name: schlift-dev, system: true, create_home: false, shell: /usr/sbin/nologin }
+
+    - name: Their directories
+      file:
+        path: "{{ item.0.root }}{{ item.1.path }}"
+        state: directory
+        owner: "{{ item.0.user }}"
+        group: "{{ item.0.user }}"
+        mode: "{{ item.1.mode }}"
+      loop: "{{ backends | product(directories) | list }}"
+      loop_control: { label: "{{ item.0.root }}{{ item.1.path }}" }
+      vars:
+        directories:
+          - { path: "", mode: "0755" }
+          - { path: /releases, mode: "0755" }
+          - { path: /web, mode: "0755" }
+          # Data and secrets: only its own user may enter.
+          - { path: /shared, mode: "0750" }
+          - { path: /shared/data, mode: "0700" }
+
+    # --- Caddy ---
+    # Its Caddyfile comes with each build (deploy/puller), so that a change to
+    # it lands with the code it is for. This is only a new machine's first.
+    - name: Caddyfile
+      copy: { src: ../Caddyfile, dest: /etc/caddy/Caddyfile, mode: "0644", force: false }
+      notify: reload caddy
+
+    - name: The copier of its certificates
+      file: { path: /usr/local/lib/schlift, state: directory, mode: "0755" }
+
+    - name: The copier of its certificates, script
+      copy:
+        src: production/schlift-tls-sync.sh
+        dest: /usr/local/lib/schlift/schlift-tls-sync.sh
+        mode: "0755"
+
+    # --- the deploy agent ---
+    - name: The deploy agent's directories
+      file: { path: "{{ item.path }}", state: directory, mode: "{{ item.mode }}" }
+      loop:
+        - { path: /opt/schlift-puller, mode: "0755" }
+        - { path: /etc/schlift-puller, mode: "0700" }
+
+    - name: The deploy agent
+      copy: { src: "../puller/{{ item }}", dest: "/opt/schlift-puller/{{ item }}", mode: "0755" }
+      loop: [schlift-puller.sh, release.sh]
+
+    # --- backups ---
+    - name: The account backups are fetched as
+      user: { name: schlift-backup, system: true, shell: /bin/sh }
+
+    - name: The backups' directories
+      file:
+        path: "/opt/schlift-backup{{ item.path }}"
+        state: directory
+        owner: "{{ item.owner | default('root') }}"
+        group: "{{ item.group | default('root') }}"
+        mode: "{{ item.mode }}"
+      loop:
+        - { path: "", mode: "0755" }
+        - { path: /outbox, group: schlift-backup, mode: "0750" }
+        - { path: /fetched, owner: schlift-backup, group: schlift-backup, mode: "0755" }
+      loop_control: { label: "{{ item.path }}" }
+
+    - name: The backups' scripts
+      copy: { src: "../backup/{{ item }}", dest: "/opt/schlift-backup/{{ item }}", mode: "0755" }
+      loop: [make-backup.sh, serve-backup.sh, say.sh]
+
+    - name: The key backups are encrypted to
+      copy: { content: "{{ backup_recipient }}\n", dest: /opt/schlift-backup/recipient.txt, mode: "0644" }
+
+    # Root's files, so the account can't let itself do more.
+    - name: The backup machine's way in, directory
+      file: { path: /home/schlift-backup/.ssh, state: directory, owner: root, group: root, mode: "0755" }
+
+    - name: The backup machine's way in runs serve-backup.sh, whatever it asks for
+      copy:
+        content: |
+          restrict,command="/opt/schlift-backup/serve-backup.sh" {{ hostvars['backup-machine'].backup_machine_key.content | b64decode | trim }}
+        dest: /home/schlift-backup/.ssh/authorized_keys
+        mode: "0644"
+
+    # --- what runs, once its secrets are there ---
+    - import_tasks: secrets.yml
+
+    - name: The backends' settings
+      copy:
+        src: "production/{{ item.name }}.env"
+        dest: "{{ item.root }}/shared/schlift.env"
+        owner: "{{ item.user }}"
+        group: "{{ item.user }}"
+        mode: "0640"
+      loop: "{{ backends }}"
+      loop_control: { label: "{{ item.name }}" }
+      notify: "restart {{ item.name }}"
+
+    - name: The backends' services
+      template:
+        src: production/schlift.service.j2
+        dest: "/etc/systemd/system/{{ item.name }}.service"
+        mode: "0644"
+      loop: "{{ backends }}"
+      loop_control: { label: "{{ item.name }}" }
+      notify: "restart {{ item.name }}"
+
+    - name: Units
+      copy: { src: "{{ item }}", dest: "/etc/systemd/system/{{ item | basename }}", mode: "0644" }
+      loop:
+        - ../puller/schlift-puller.service
+        - ../puller/schlift-puller.timer
+        - production/schlift-backup.service
+        - production/schlift-backup.timer
+        - production/schlift-tls-sync.service
+        - production/schlift-tls-sync.path
+      notify: restart units
+
+    - name: Started, and at every boot
+      systemd_service: { name: "{{ item }}", enabled: true, state: started, daemon_reload: true }
+      loop: [schlift-puller.timer, schlift-backup.timer, schlift-tls-sync.path]
+
+    # On a new machine there is no build to start yet: the first deploy does.
+    - name: At every boot
+      systemd_service: { name: "{{ item }}", enabled: true }
+      loop: [schlift, schlift-dev, schlift-tls-sync]
+
+  handlers:
+    - name: reload ssh
+      systemd_service: { name: ssh, state: reloaded }
+    - name: reload firewall
+      command: netfilter-persistent reload
+    - name: restart fail2ban
+      systemd_service: { name: fail2ban, state: restarted }
+    - name: reload caddy
+      systemd_service: { name: caddy, state: reloaded }
+    - name: restart units
+      systemd_service: { name: "{{ item }}", state: restarted, daemon_reload: true }
+      loop: [schlift-puller.timer, schlift-backup.timer, schlift-tls-sync.path]
+    # Caddy holds requests meanwhile, as in a deploy.
+    - name: restart schlift
+      systemd_service: { name: schlift, state: restarted, daemon_reload: true }
+      notify: backends answer
+    - name: restart schlift-dev
+      systemd_service: { name: schlift-dev, state: restarted, daemon_reload: true }
+      notify: backends answer
+    - name: backends answer
+      uri: { url: "http://127.0.0.1:{{ item.port }}/api/health" }
+      register: health
+      until: health.status == 200
+      retries: 60
+      delay: 1
+      loop: "{{ backends }}"
+      loop_control: { label: "{{ item.name }}" }

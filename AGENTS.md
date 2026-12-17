@@ -123,6 +123,11 @@ ship it, and [`docs/linting.md`](docs/linting.md) for formatting and linting. Th
   Errors are shown through `sayError`, never in the server's or core's words. Run
   `make copy` to regenerate `app/lib/gen/copy.dart`, and never edit or
   `dart format` that file: CI checks it is exactly what the generator writes.
+- **The servers are set up from `deploy/servers`, never by hand.** A setting
+  (`MIN_APP_VERSION` too), service, package or port is changed there, merged,
+  and applied with `make servers`; `make servers-check` shows any difference.
+  Secrets never go in the repo, which is public. See
+  [`deploy/README.md`](deploy/README.md).
 - **Releases are tag-driven**; never hand-bump `pubspec.yaml`. See
   [`docs/releasing.md`](docs/releasing.md).
 - **A change someone could notice adds a line to `changes/next.md`**, in the

@@ -1,0 +1,10 @@
+[Unit]
+Description=schlift: is the site up?
+
+[Service]
+Type=oneshot
+ExecStart=/opt/schlift-backup/watch-site.sh
+TimeoutStartSec=100
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/schlift-backup

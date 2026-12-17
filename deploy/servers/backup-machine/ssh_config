@@ -1,0 +1,9 @@
+Host prod
+	HostName schlift.com
+	User schlift-backup
+	IdentityFile /opt/schlift-backup/id
+	IdentitiesOnly yes
+	UserKnownHostsFile /opt/schlift-backup/known_hosts
+	StrictHostKeyChecking yes
+	BatchMode yes
+	ConnectTimeout 30

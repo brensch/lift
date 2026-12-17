@@ -1,0 +1,43 @@
+# Only what Schlift has there: the machine's other sites are their own.
+- name: Backup machine
+  hosts: backup-machine
+  vars:
+    secrets:
+      - { name: discord-webhook, dest: /opt/schlift-backup/discord-webhook }
+
+  tasks:
+    - name: Packages
+      apt: { name: [curl, python3, rsync], update_cache: true, cache_valid_time: 86400 }
+
+    - name: Scripts
+      copy: { src: "../backup/{{ item }}", dest: "/opt/schlift-backup/{{ item }}", mode: "0755" }
+      loop: [fetch-backup.sh, watch-site.sh, say.sh]
+
+    - name: How it reaches production
+      copy: { src: backup-machine/ssh_config, dest: /opt/schlift-backup/ssh_config, mode: "0644" }
+
+    - name: Production's host key, as production itself gives it
+      copy:
+        content: "schlift.com ssh-ed25519 {{ hostvars.production.ansible_facts.ssh_host_key_ed25519_public }}\n"
+        dest: /opt/schlift-backup/known_hosts
+        mode: "0644"
+
+    - import_tasks: secrets.yml
+
+    - name: Units
+      copy: { src: "backup-machine/{{ item }}", dest: "/etc/systemd/system/{{ item }}", mode: "0644" }
+      loop:
+        - schlift-backup-fetch.service
+        - schlift-backup-fetch.timer
+        - schlift-watch.service
+        - schlift-watch.timer
+      notify: restart units
+
+    - name: Started, and at every boot
+      systemd_service: { name: "{{ item }}", enabled: true, state: started, daemon_reload: true }
+      loop: [schlift-backup-fetch.timer, schlift-watch.timer]
+
+  handlers:
+    - name: restart units
+      systemd_service: { name: "{{ item }}", state: restarted, daemon_reload: true }
+      loop: [schlift-backup-fetch.timer, schlift-watch.timer]

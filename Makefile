@@ -131,5 +131,6 @@ include make/watch.mk
 include make/release.mk
 include make/proto.mk
 include make/e2e.mk
+include make/servers.mk
 include make/lint.mk
 include make/loadtest.mk

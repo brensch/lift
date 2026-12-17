@@ -26,13 +26,6 @@ ENVIRONMENTS="${ENVIRONMENTS:-production dev dev-apk}"
 
 log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*"; }
 
-# A locked-down system account for a backend to run as: no login, no home, no
-# shell. Idempotent, so every deploy can call it.
-ensure_service_user() { # ensure_service_user NAME
-	getent passwd "$1" >/dev/null 2>&1 ||
-		useradd --system --no-create-home --shell /usr/sbin/nologin "$1"
-}
-
 [[ "${EUID}" -eq 0 ]] || {
 	echo "run as root" >&2
 	exit 1
@@ -58,7 +51,7 @@ gh() { # gh METHOD PATH [json-body]
 	exp="$(sed -n 's/^github-authentication-token-expiration: //Ip' "${hdr}" | tr -d '\r')"
 	rm -f "${hdr}"
 	if [[ -n "${exp}" ]] && (($(date -d "${exp}" +%s) - $(date +%s) < 14 * 86400)); then
-		log "WARNING: the deploy token expires ${exp}; make a new one (deploy/puller/README.md)"
+		log "WARNING: the deploy token expires ${exp}; make a new one (deploy/README.md)"
 	fi
 	printf '%s' "${out}"
 }
@@ -68,6 +61,27 @@ status() { # status DEPLOYMENT_ID STATE DESCRIPTION [ENV_URL]
 	body="$(jq -nc --arg s "$2" --arg d "${3:0:139}" --arg u "${4:-}" \
 		'{state:$s, description:$d, auto_inactive:true} + (if $u != "" then {environment_url:$u} else {} end)')"
 	gh POST "/deployments/$1/statuses" "${body}" >/dev/null || log "could not report status $2 for deployment $1"
+}
+
+# A deployment is only a request, and names any run it likes. What it names has
+# to be the workflow that makes this environment's builds, run in this repo
+# (never a fork's), for the commit it says; for production, on main.
+trusted_run() { # trusted_run ENV RUN_ID SHA
+	local workflow branch run
+	case "$1" in
+	production) workflow=backend-deploy.yml branch=main ;;
+	dev) workflow=dev-backend-deploy.yml branch="" ;;
+	dev-apk) workflow=android-dev-release.yml branch="" ;;
+	*) return 1 ;;
+	esac
+	run="$(gh GET "/actions/runs/$2")"
+	jq -e --arg path ".github/workflows/${workflow}" --arg repo "${REPO}" --arg sha "$3" --arg branch "${branch}" \
+		'(.path | split("@")[0]) == $path and .head_repository.full_name == $repo and .head_sha == $sha
+		 and (.event == "push" or .event == "workflow_dispatch")
+		 and ($branch == "" or .head_branch == $branch)' <<<"${run}" >/dev/null || {
+		echo "run $2 is not a build of $3 that $1 may have; not deploying it" >&2
+		return 1
+	}
 }
 
 fetch_artifacts() { # fetch_artifacts RUN_ID DEST NAME...
@@ -126,7 +140,8 @@ PY
 	# override Environment, so the dev env's PORT=50052 put the preflight on the
 	# live dev port, where it failed to bind. Without TLS_PORT: the apps' own
 	# listener is public, and a phone that reached the copy would be told its
-	# events were written when they were written only to the copy.
+	# events were written when they were written only to the copy. And without
+	# secrets.env: the copy must not push to phones or post to Discord.
 	local envfile="${dir}/preflight.env"
 	{
 		grep -vE '^[[:space:]]*(export[[:space:]]+)?(PORT|DATA_DIR|TLS_PORT)=' "${root}/shared/schlift.env" 2>/dev/null || true
@@ -179,6 +194,8 @@ deploy_one() { # deploy_one ENV DEPLOYMENT_JSON WORKDIR
 	local env="$1" dep="$2" work="$3" run rid
 	run="$(jq -r '.payload.run_id' <<<"${dep}")"
 	rid="$(jq -r '.payload.release_id // .sha' <<<"${dep}")"
+	[[ "${run}" =~ ^[0-9]+$ && "${rid}" =~ ^[A-Za-z0-9._-]+$ && "${rid}" != .* ]]
+	trusted_run "${env}" "${run}" "$(jq -r '.sha' <<<"${dep}")"
 	local artifacts
 	mapfile -t artifacts < <(jq -r '.payload.artifacts[]' <<<"${dep}")
 	fetch_artifacts "${run}" "${work}" "${artifacts[@]}"
@@ -190,7 +207,7 @@ deploy_one() { # deploy_one ENV DEPLOYMENT_JSON WORKDIR
 		preflight "${a}/schlift" /opt/schlift 50061 opc
 		apply_caddyfile "${a}/Caddyfile"
 		ARTIFACT_DIR="${a}" WEB_DIR="${work}/web-dist" RELEASE_ID="${rid}" \
-			"${HERE}/scripts/deploy_schlift_release.sh"
+			"${HERE}/release.sh"
 		;;
 	dev)
 		local a="${work}/dev-backend-linux-arm64"
@@ -198,10 +215,10 @@ deploy_one() { # deploy_one ENV DEPLOYMENT_JSON WORKDIR
 		chmod 755 "${a}/schlift"
 		# The dev backend runs as its own unprivileged user, kept apart from
 		# prod's: a dev compromise can't read prod's data or secrets.
-		ensure_service_user schlift-dev
 		preflight "${a}/schlift" /opt/schlift-dev 50062 schlift-dev
-		LIFT_USER=schlift-dev ARTIFACT_DIR="${a}" RELEASE_ID="${rid}" \
-			"${HERE}/scripts/deploy_schlift_dev.sh"
+		INSTALL_ROOT=/opt/schlift-dev LIFT_USER=schlift-dev SERVICE_NAME=schlift-dev.service \
+			HEALTHCHECK_URL=http://127.0.0.1:50052/api/health \
+			ARTIFACT_DIR="${a}" WEB_DIR="${a}/web" RELEASE_ID="${rid}" "${HERE}/release.sh"
 		;;
 	dev-apk)
 		install -m 0644 "${work}/schlift-dev-apk/schlift-dev.apk" /opt/schlift/web/schlift-dev.apk

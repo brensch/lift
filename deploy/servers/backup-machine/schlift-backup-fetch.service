@@ -1,0 +1,14 @@
+[Unit]
+Description=schlift: fetch tonight's backup (deploy/backup)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment="RSYNC_RSH=ssh -F /opt/schlift-backup/ssh_config"
+ExecStart=/opt/schlift-backup/fetch-backup.sh
+TimeoutStartSec=3h
+Nice=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/schlift-backup
