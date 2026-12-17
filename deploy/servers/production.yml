@@ -117,6 +117,9 @@
       copy: { src: "../puller/{{ item }}", dest: "/opt/schlift-puller/{{ item }}", mode: "0755" }
       loop: [schlift-puller.sh, release.sh]
 
+    - name: Who may sign what is deployed
+      copy: { src: production/allowed_signers, dest: /opt/schlift-puller/allowed_signers, mode: "0644" }
+
     # --- backups ---
     - name: The account backups are fetched as
       user: { name: schlift-backup, system: true, shell: /bin/sh }

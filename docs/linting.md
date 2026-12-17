@@ -26,6 +26,7 @@ Under the hood that is `scripts/lint.sh <fmt|fmt-check|lint|check> [lang...]`.
 | `shell` | `*.sh` | `shfmt` | `shellcheck` | — |
 | `kotlin` | `app/android/**/*.kt`, `*.kts` | `ktlint --format` | `ktlint` | `.editorconfig` |
 | `swift` | `app/ios`, `app/macos` | `swiftformat` | `swiftlint --strict` | `.swiftformat`, `.swiftlint.yml` |
+| `workflows` | `.github/workflows` | — | `zizmor` (what an attack on CI goes through) | `.github/zizmor.yml` |
 | `proto` | `proto/` | `buf format` | `buf lint` | `proto/buf.yaml` |
 
 Generated code is excluded, and only generated code: `app/lib/gen`
@@ -55,6 +56,8 @@ it, and call it out in the PR. The places that has happened so far:
   byte-identical duplicate messages.
 - `.editorconfig` tells ktlint that `@Composable` functions are PascalCase,
   which Compose requires.
+- `.github/zizmor.yml` allows caches in `wear-rig.yml`: it runs on release tags
+  but releases nothing.
 - `.swiftlint.yml` aligns two layout rules with what swiftformat produces.
 - swiftlint runs without SourceKit (`SWIFTLINT_DISABLE_SOURCEKIT=1`) because a
   Linux box and the CI runner have no Swift toolchain. It reports the one rule
@@ -67,7 +70,7 @@ code has to be the version that checks it.
 
 | Tools | Pinned in |
 |---|---|
-| ruff, shellcheck, shfmt, ktlint, swiftformat, swiftlint, buf | `scripts/install_lint_tools.sh` (version + sha256), installed to `.tools/bin` by `make lint-tools`, which `make fmt` / `make lint-check` run for you |
+| ruff, shellcheck, shfmt, ktlint, swiftformat, swiftlint, buf, zizmor | `scripts/install_lint_tools.sh` (version + sha256), installed to `.tools/bin` by `make lint-tools`, which `make fmt` / `make lint-check` run for you |
 | Flutter / Dart | `FLUTTER_VERSION` in `.github/workflows/tests.yml`. Keep it equal to your local SDK. |
 | prettier, eslint, typescript | `web/package.json` + both lockfiles |
 | rustfmt, clippy | the `stable` toolchain |

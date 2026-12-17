@@ -16,6 +16,9 @@ on:
     tags:
       - "dev-*"
 
+permissions:
+  contents: read
+
 concurrency:
   group: backend-dev
   cancel-in-progress: false
@@ -41,19 +44,18 @@ jobs:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build backend release binary
-        run: cargo build --release --bin schlift
+        run: cargo build --release --locked --bin schlift
 
       # The website of the same commit, served at dev.schlift.com: pages that
       # go with the backend (/recover, /admin) are there to try before main.
       - name: Set up Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: web/package-lock.json
+          package-manager-cache: false
 
       - name: Build web frontend
-        run: cd web && npm ci && npm run build
+        run: cd web && npm ci --ignore-scripts && npm run build
 
       - name: Package backend artifact
         run: |

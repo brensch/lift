@@ -7,7 +7,8 @@
 #   scripts/lint.sh lint       [lang...]   static analysis, warnings are errors
 #   scripts/lint.sh check      [lang...]   fmt-check + lint (what CI enforces)
 #
-# Languages: dart rust web python shell kotlin swift proto. Default: all.
+# Languages: dart rust web python shell kotlin swift proto workflows.
+# Default: all.
 #
 # Generated code is excluded, and only generated code: app/lib/gen,
 # web/src/gen, app/android/shared-proto, app/ios/SchliftWatch/Generated and
@@ -22,7 +23,7 @@ cd "$ROOT"
 # the toolchains on this project's machines, then PATH.
 export PATH="$ROOT/.tools/bin:$PATH:$HOME/flutter-sdk/bin:$HOME/.bun/bin:$HOME/go/bin:$HOME/.cargo/bin"
 
-ALL_LANGS=(dart rust web python shell kotlin swift proto)
+ALL_LANGS=(dart rust web python shell kotlin swift proto workflows)
 
 need() { # tool, how to get it
 	if ! command -v "$1" >/dev/null 2>&1; then
@@ -166,6 +167,16 @@ fmt_check_proto() {
 lint_proto() {
 	need_pinned buf
 	(cd proto && buf lint)
+}
+
+# ── workflows (GitHub Actions) ──
+# What an attack on CI goes through: permissions, secrets, caches, unpinned
+# actions, inputs run as code.
+fmt_workflows() { :; }
+fmt_check_workflows() { :; }
+lint_workflows() {
+	need_pinned zizmor
+	zizmor --offline --quiet --config .github/zizmor.yml .github/workflows
 }
 
 mode="${1:-}"

@@ -63,6 +63,36 @@ status() { # status DEPLOYMENT_ID STATE DESCRIPTION [ENV_URL]
 	gh POST "/deployments/$1/statuses" "${body}" >/dev/null || log "could not report status $2 for deployment $1"
 }
 
+# The owner signs each commit that may be deployed, with a tag signed/<commit>
+# (scripts/release_signing.sh). The key is on the owner's computer and the list of
+# who may sign is on this machine, so nothing done on GitHub, not even with the
+# owner's account, gets a build past this. Older than the last one deployed is
+# refused too: an old commit, with a hole since fixed, stays signed for ever.
+signed_by_owner() { # signed_by_owner ENV SHA WORKDIR
+	local tag signed_at last
+	tag="$(gh GET "/git/ref/tags/signed/$2" 2>/dev/null | jq -r '.object | select(.type == "tag") | .sha' || true)"
+	[[ "${tag}" =~ ^[0-9a-f]{40}$ ]] || {
+		echo "$2 is not signed by the owner (make sign-deploy)" >&2
+		return 1
+	}
+	gh GET "/git/tags/${tag}" >"$3/tag.json"
+	jq -j '.verification.payload // ""' "$3/tag.json" >"$3/tag"
+	jq -j '.verification.signature // ""' "$3/tag.json" >"$3/tag.sig"
+	ssh-keygen -Y verify -f "${HERE}/allowed_signers" -I owner -n git -s "$3/tag.sig" <"$3/tag" >/dev/null 2>&1 &&
+		[[ "$(sed -n 1p "$3/tag")" == "object $2" && "$(sed -n 2p "$3/tag")" == "type commit" &&
+		"$(sed -n 3p "$3/tag")" == "tag signed/$2" ]] || {
+		echo "the signature on $2 is not the owner's" >&2
+		return 1
+	}
+	signed_at="$(sed -n '4s/^tagger .*> \([0-9]*\) [-+][0-9]*$/\1/p' "$3/tag")"
+	last="$(cat "${STATE}/signed-at-$1" 2>/dev/null || echo 0)"
+	if [[ -z "${signed_at}" ]] || ((signed_at < last)); then
+		echo "$2 was signed before what is deployed; sign it again to go back to it" >&2
+		return 1
+	fi
+	echo "${signed_at}" >"$3/signed-at"
+}
+
 # A deployment is only a request, and names any run it likes. What it names has
 # to be the workflow that makes this environment's builds, run in this repo
 # (never a fork's), for the commit it says; for production, on main.
@@ -195,7 +225,11 @@ deploy_one() { # deploy_one ENV DEPLOYMENT_JSON WORKDIR
 	run="$(jq -r '.payload.run_id' <<<"${dep}")"
 	rid="$(jq -r '.payload.release_id // .sha' <<<"${dep}")"
 	[[ "${run}" =~ ^[0-9]+$ && "${rid}" =~ ^[A-Za-z0-9._-]+$ && "${rid}" != .* ]]
-	trusted_run "${env}" "${run}" "$(jq -r '.sha' <<<"${dep}")"
+	local sha
+	sha="$(jq -r '.sha' <<<"${dep}")"
+	[[ "${sha}" =~ ^[0-9a-f]{40}$ ]]
+	signed_by_owner "${env}" "${sha}" "${work}"
+	trusted_run "${env}" "${run}" "${sha}"
 	local artifacts
 	mapfile -t artifacts < <(jq -r '.payload.artifacts[]' <<<"${dep}")
 	fetch_artifacts "${run}" "${work}" "${artifacts[@]}"
@@ -268,6 +302,7 @@ for env in ${ENVIRONMENTS}; do
 	rc=$?
 	set -e
 	if [[ "${rc}" -eq 0 ]]; then
+		cp "${work}/signed-at" "${STATE}/signed-at-${env}"
 		status "${id}" success "deployed ${sha:0:12}" "$(env_url "${env}")"
 		log "${env}: deployed ${sha:0:12}"
 	else

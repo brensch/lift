@@ -21,6 +21,7 @@ KTLINT_VERSION=1.8.0
 SWIFTFORMAT_VERSION=0.63.0
 SWIFTLINT_VERSION=0.65.1
 BUF_VERSION=1.64.0
+ZIZMOR_VERSION=1.33.1
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TOOLS="$ROOT/.tools"
@@ -46,11 +47,11 @@ arch="$(uname -m)"
 if [ "$os" != "Linux" ]; then
 	cat >&2 <<-EOF
 		This installer fetches Linux binaries. On macOS install the same versions with:
-		  brew install ruff shellcheck shfmt ktlint swiftformat swiftlint buf
+		  brew install ruff shellcheck shfmt ktlint swiftformat swiftlint buf zizmor
 		and put them on PATH; scripts/lint.sh falls back to PATH.
 	EOF
 	missing=0
-	for tool in ruff shellcheck shfmt ktlint swiftformat swiftlint buf; do
+	for tool in ruff shellcheck shfmt ktlint swiftformat swiftlint buf zizmor; do
 		if ! command -v "$tool" >/dev/null 2>&1; then
 			echo "missing: $tool" >&2
 			missing=1
@@ -61,6 +62,7 @@ fi
 case "$arch" in
 x86_64)
 	ruff_asset="ruff-x86_64-unknown-linux-gnu.tar.gz"
+	zizmor_asset="zizmor-x86_64-unknown-linux-gnu.tar.gz"
 	shellcheck_asset="shellcheck-v${SHELLCHECK_VERSION}.linux.x86_64.tar.xz"
 	shfmt_asset="shfmt_v${SHFMT_VERSION}_linux_amd64"
 	swiftformat_asset="swiftformat_linux.zip"
@@ -69,6 +71,7 @@ x86_64)
 	;;
 aarch64 | arm64)
 	ruff_asset="ruff-aarch64-unknown-linux-gnu.tar.gz"
+	zizmor_asset="zizmor-aarch64-unknown-linux-gnu.tar.gz"
 	shellcheck_asset="shellcheck-v${SHELLCHECK_VERSION}.linux.aarch64.tar.xz"
 	shfmt_asset="shfmt_v${SHFMT_VERSION}_linux_arm64"
 	swiftformat_asset="swiftformat_linux_aarch64.zip"
@@ -91,6 +94,7 @@ declare -A SHA256=(
 	["ktlint"]="a3fd620207d5c40da6ca789b95e7f823c54e854b7fade7f613e91096a3706d75"
 	["swiftformat_linux.zip"]="b4a3cbb8c852a0baaf9adf853e221ff1dabf921a3d8957a602e0bda3af8470f1"
 	["swiftlint_linux_amd64.zip"]="caeed6f4a679c35539ffaf124f6c4ab4a8416917f7d8796279dc52b74026059d"
+	["zizmor-x86_64-unknown-linux-gnu.tar.gz"]="3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43"
 	["buf-Linux-x86_64"]="ce39d3b9b8cad23f75b8f6645605055fbe9760f81571c1d10a7928602bce601c"
 )
 
@@ -160,6 +164,13 @@ if ! have swiftlint "$SWIFTLINT_VERSION"; then
 	unzip -q -o "$f" -d "$TOOLS/dl/swiftlint"
 	install -m 0755 "$(find "$TOOLS/dl/swiftlint" -type f -name 'swiftlint*' | head -1)" "$BIN/swiftlint"
 	done_with swiftlint "$SWIFTLINT_VERSION"
+fi
+
+if ! have zizmor "$ZIZMOR_VERSION"; then
+	f="$(fetch "https://github.com/zizmorcore/zizmor/releases/download/v${ZIZMOR_VERSION}/${zizmor_asset}")"
+	tar -xzf "$f" -C "$TOOLS/dl"
+	install -m 0755 "$TOOLS/dl/zizmor" "$BIN/zizmor"
+	done_with zizmor "$ZIZMOR_VERSION"
 fi
 
 if ! have buf "$BUF_VERSION"; then
