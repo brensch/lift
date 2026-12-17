@@ -20,7 +20,7 @@ type Screenshot = {
   subtitle: string;
   device: "phone" | "watch";
 };
-type Release = {
+export type Release = {
   version: string;
   /** YYYY-MM-DD. */
   date: string;

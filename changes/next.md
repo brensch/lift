@@ -11,12 +11,9 @@
 - After an update to the server, your workouts are saved without waiting for everyone else's accounts to catch up.
 - Fixed: right after an update to the server, a phone could be sent your account with your newest sets missing.
 - Assistants asking for very long simulations are now told what fits, so they can't slow the app down for everyone.
-- Tidied up how the Android phone and watch apps are put together. Nothing looks or works differently.
 - Sets tapped on an Apple Watch while it was out of reach of your phone now keep the time you tapped them, and none are lost when they arrive together.
-- Tidied up: code in the app's core that nothing used is gone. Nothing should look or work differently.
 - Old usage records and bug reports now move to compact, backed-up storage instead of piling up or being dropped, and still go when you delete your account.
 - Importing an older export of your account no longer shows or saves any workout twice.
 - Fixed: sets saved just as your phone lost its connection could be saved twice.
-- Tidied our own notes beside the app's words. The words themselves are the same.
-- Tidied up: text, pictures and code the app no longer used are gone. Nothing should look or work differently.
 - The website opens much faster on a phone: it downloads about a quarter of what it did.
+- A big tidy behind the scenes: code, pictures and text nothing used are gone. Nothing should look or work differently for it.
