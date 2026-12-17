@@ -2749,7 +2749,7 @@ impl<'a> View<'a> {
             }
             ChangeOp::SetByHand(set) => {
                 let line = if set.reps <= 0 {
-                    format!("{}: back to the programme's weights", lift(&set.exercise))
+                    format!("{}: Back to the programme's weights", lift(&set.exercise))
                 } else {
                     let sets = set.sets.map(|s| format!(", {s} sets")).unwrap_or_default();
                     format!(
@@ -2775,7 +2775,7 @@ impl<'a> View<'a> {
             } => ChangeStep {
                 kind: "body_weight".into(),
                 lines: vec![format!(
-                    "Body weight {}",
+                    "Body weight: {}",
                     weight(crate::weight_units::kg_to_pounds(*weight_kg))
                 )],
                 weight_kg: *weight_kg,
@@ -2786,13 +2786,13 @@ impl<'a> View<'a> {
                 phase_id, deload, ..
             } => {
                 let line = if *deload {
-                    "Deload now".to_string()
+                    "Deload: Starts now".to_string()
                 } else {
                     let name = self
                         .program()
                         .phase(phase_id)
                         .map_or_else(|| phase_id.clone(), |p| p.name.clone());
-                    format!("Start phase {name}")
+                    format!("{name}: Starts now")
                 };
                 ChangeStep {
                     kind: "start_phase".into(),
@@ -2808,10 +2808,14 @@ impl<'a> View<'a> {
                 let started = record.map_or(0, |r| r.workout.started_at_ms);
                 ChangeStep {
                     kind: "discard".into(),
-                    lines: vec![format!(
-                        "Discard the workout {name} of {}",
-                        date_text(started, self.utc_offset())
-                    )],
+                    lines: vec![if self.account.active_workout_id == *workout_id {
+                        "This workout: Thrown away".into()
+                    } else {
+                        format!(
+                            "{name}, {}: Thrown away",
+                            date_text(started, self.utc_offset())
+                        )
+                    }],
                     workout_id: workout_id.clone(),
                     workout_name: name,
                     workout_started_at_ms: started,
@@ -2821,9 +2825,9 @@ impl<'a> View<'a> {
             ChangeOp::SortLift { exercise, into, .. } => ChangeStep {
                 kind: "sort_lift".into(),
                 lines: vec![if into.is_empty() {
-                    format!("{} is a lift of its own", lift(exercise))
+                    format!("{}: A lift of its own", lift(exercise))
                 } else {
-                    format!("{} is {}", lift(exercise), lift(into))
+                    format!("{}: The same lift as {}", lift(exercise), lift(into))
                 }],
                 exercise: exercise.clone(),
                 ..Default::default()
@@ -2838,7 +2842,7 @@ impl<'a> View<'a> {
                     lines: mutations
                         .iter()
                         .filter_map(|m| m.mutation.as_ref())
-                        .map(|m| mutation_line(m, record, &lift, &weight))
+                        .flat_map(|m| mutation_lines(m, record, &lift, &weight))
                         .collect(),
                     workout_id: workout_id.clone(),
                     workout_name: record.map(|r| r.workout.name.clone()).unwrap_or_default(),
@@ -3462,13 +3466,14 @@ fn date_text(at_ms: i64, utc_offset: i32) -> String {
     format!("{year:04}-{month:02}-{day:02}")
 }
 
-/// One change to a workout in words.
-fn mutation_line(
+/// One change to a workout in words, a line for each thing it does: what it
+/// is about, then what becomes of it ("Deadlift: 275 → 285 lb, 3 × 3").
+fn mutation_lines(
     m: &workout_mutation::Mutation,
     record: Option<&WorkoutRecord>,
     lift: &dyn Fn(&str) -> String,
     weight: &dyn Fn(f32) -> String,
-) -> String {
+) -> Vec<String> {
     use workout_mutation::Mutation as M;
     let names = |keys: &[String]| keys.iter().map(|k| lift(k)).collect::<Vec<_>>().join(", ");
     let set_name = |id: &str| record.map_or_else(|| "a set".into(), |r| set_name(r, id, lift));
@@ -3486,12 +3491,18 @@ fn mutation_line(
         Ok(RepsLeft::FivePlus) => "5 or more in the tank",
         _ => "done",
     };
-    match m {
-        M::AddExercises(r) => format!("Add {}", names(&r.exercises)),
-        M::RemoveExercise(r) => format!("Remove {}", lift(&r.exercise)),
+    let line = match m {
+        M::AddExercises(r) => {
+            return r
+                .exercises
+                .iter()
+                .map(|k| format!("{}: Added", lift(k)))
+                .collect()
+        }
+        M::RemoveExercise(r) => format!("{}: Removed", lift(&r.exercise)),
         M::AdjustExerciseWeight(r) => {
             // From the lift's next working set still to do, against its
-            // weight now: "Squat: 205 → 225 lb × 5 from set 3".
+            // weight now: "Squat: 205 → 225 lb, 3 × 5 from set 3".
             let next = record.and_then(|w| next_working_set(w, &r.exercise));
             let mut parts = vec![match next {
                 Some((_, now)) if now > 0.0 && now != r.working_weight => {
@@ -3501,20 +3512,21 @@ fn mutation_line(
                 }
                 _ => weight(r.working_weight),
             }];
-            if r.target_reps > 0 {
-                parts[0] = format!("{} × {}", parts[0], r.target_reps);
+            match (r.sets, r.target_reps) {
+                (0, 0) => {}
+                (0, reps) => parts.push(format!("{reps} reps")),
+                (sets, 0) => parts.push(format!("{sets} sets")),
+                (sets, reps) => parts.push(format!("{sets} × {reps}")),
             }
-            if r.sets > 0 {
-                parts.push(format!("{} sets", r.sets));
-            }
+            // Some of its working sets are done already: those stay.
             let from = match next {
-                Some((n, _)) if n > 0 => format!("from set {}", n + 1),
-                _ => "from here".to_string(),
+                Some((n, _)) if n > 0 => format!(" from set {}", n + 1),
+                _ => String::new(),
             };
-            format!("{}: {} {from}", lift(&r.exercise), parts.join(", "))
+            format!("{}: {}{from}", lift(&r.exercise), parts.join(", "))
         }
         M::ReorderExercises(r) => format!("Order: {}", names(&r.exercises)),
-        // One rest for many sets, said once.
+        // One rest for many sets, said once a lift.
         M::PlanSets(r)
             if r.sets.len() > 1
                 && r.sets.iter().all(|p| {
@@ -3522,64 +3534,66 @@ fn mutation_line(
                         && *p
                             == SetPlan {
                                 proposed_set_id: p.proposed_set_id.clone(),
-                                ..r.sets[0].clone()
+                                rest_seconds: r.sets[0].rest_seconds,
+                                ..Default::default()
                             }
                 }) =>
         {
             let mut lifts: Vec<String> = Vec::new();
             for p in &r.sets {
-                let key = record
+                let name = record
                     .and_then(|w| w.proposed_sets.iter().find(|s| s.id == p.proposed_set_id))
                     .map(|s| lift(&s.exercise));
-                if let Some(name) = key.filter(|name| !lifts.contains(name)) {
+                if let Some(name) = name.filter(|name| !lifts.contains(name)) {
                     lifts.push(name);
                 }
             }
-            format!(
-                "Rest {} s: {}",
-                r.sets[0].rest_seconds.unwrap_or_default(),
-                lifts.join(", ")
-            )
+            let rest = r.sets[0].rest_seconds.unwrap_or_default();
+            return lifts
+                .into_iter()
+                .map(|name| format!("{name}: Rest {rest} s"))
+                .collect();
         }
-        M::PlanSets(r) => r
-            .sets
-            .iter()
-            .map(|p| {
-                let mut parts = Vec::new();
-                match (p.target_weight, p.target_reps) {
-                    (Some(w), Some(reps)) => parts.push(format!("{} × {reps}", weight(w))),
-                    (Some(w), None) => parts.push(weight(w)),
-                    (None, Some(reps)) => parts.push(format!("{reps} reps")),
-                    (None, None) => {}
-                }
-                if let Some(rest) = p.rest_seconds {
-                    parts.push(format!("rest {rest} s"));
-                }
-                if p.amrap == Some(true) {
-                    parts.push("as many as you can".into());
-                }
-                if let Some(rir) = p.target_rir {
-                    parts.push(if rir < 0 {
-                        "no effort target".into()
-                    } else {
-                        format!("{rir} in the tank")
-                    });
-                }
-                if let Some(tempo) = &p.tempo {
-                    parts.push(format!("tempo {tempo}"));
-                }
-                match p.skipped {
-                    Some(true) => parts.push("skipped".into()),
-                    Some(false) => parts.push("put back".into()),
-                    None => {}
-                }
-                if p.cancelled == Some(true) {
-                    parts.push("taken out".into());
-                }
-                format!("{}: {}", set_name(&p.proposed_set_id), parts.join(", "))
-            })
-            .collect::<Vec<_>>()
-            .join("; "),
+        M::PlanSets(r) => {
+            return r
+                .sets
+                .iter()
+                .map(|p| {
+                    let mut parts = Vec::new();
+                    match (p.target_weight, p.target_reps) {
+                        (Some(w), Some(reps)) => parts.push(format!("{} × {reps}", weight(w))),
+                        (Some(w), None) => parts.push(weight(w)),
+                        (None, Some(reps)) => parts.push(format!("{reps} reps")),
+                        (None, None) => {}
+                    }
+                    if let Some(rest) = p.rest_seconds {
+                        parts.push(format!("rest {rest} s"));
+                    }
+                    if p.amrap == Some(true) {
+                        parts.push("as many as you can".into());
+                    }
+                    if let Some(rir) = p.target_rir {
+                        parts.push(if rir < 0 {
+                            "no effort target".into()
+                        } else {
+                            format!("{rir} in the tank")
+                        });
+                    }
+                    if let Some(tempo) = &p.tempo {
+                        parts.push(format!("tempo {tempo}"));
+                    }
+                    match p.skipped {
+                        Some(true) => parts.push("skipped".into()),
+                        Some(false) => parts.push("put back".into()),
+                        None => {}
+                    }
+                    if p.cancelled == Some(true) {
+                        parts.push("taken out".into());
+                    }
+                    format!("{}: {}", set_name(&p.proposed_set_id), parts.join(", "))
+                })
+                .collect()
+        }
         M::GroupExercises(r) => format!(
             "{}: {}",
             if r.exercises.len() > 2 {
@@ -3593,27 +3607,27 @@ fn mutation_line(
                 .collect::<Vec<_>>()
                 .join(" + ")
         ),
-        M::UngroupExercises(r) => format!("Ungroup {}", names(&r.exercises)),
+        M::UngroupExercises(r) => format!("Ungroup: {}", names(&r.exercises)),
         M::SkipWarmups(r) if r.proposed_set_id.is_empty() => {
-            format!("Skip {}'s warm-ups", lift(&r.exercise))
+            format!("{}: No warm-ups", lift(&r.exercise))
         }
-        M::SkipWarmups(r) => format!("Skip {}", set_name(&r.proposed_set_id)),
+        M::SkipWarmups(r) => format!("{}: Skip", set_name(&r.proposed_set_id)),
         M::EditCompletedSet(r) => {
             format!(
-                "Correct {}: {} × {}",
+                "{}: Corrected to {} × {}",
                 done_set(&r.completed_set_id),
                 weight(r.actual_weight),
                 r.actual_reps
             )
         }
         M::CompleteSet(r) => format!(
-            "{} done: {} × {}",
+            "{}: Done, {} × {}",
             set_name(&r.proposed_set_id),
             weight(r.actual_weight),
             r.actual_reps
         ),
-        M::DeleteCompletedSet(r) => format!("Undo {}", done_set(&r.completed_set_id)),
-        M::StartSet(r) => format!("Start {}", set_name(&r.proposed_set_id)),
+        M::DeleteCompletedSet(r) => format!("{}: Not done", done_set(&r.completed_set_id)),
+        M::StartSet(r) => format!("{}: Start now", set_name(&r.proposed_set_id)),
         M::AnswerRung(r) if r.jump_lb > 0.0 => format!(
             "{}: {} more next",
             set_name(&r.proposed_set_id),
@@ -3621,16 +3635,16 @@ fn mutation_line(
         ),
         M::AnswerRung(r) => format!("{}: {}", set_name(&r.proposed_set_id), left(r.reps_left)),
         M::AnswerEffort(r) => format!("{}: {}", set_name(&r.proposed_set_id), left(r.reps_left)),
-        M::WriteNote(r) if r.text.is_empty() => "Take out a note".into(),
-        M::WriteNote(r) if !r.note_id.is_empty() => format!("Change a note to: {}", r.text),
+        M::WriteNote(r) if r.text.is_empty() => "Note: Removed".into(),
         M::WriteNote(r) if !r.set_id.is_empty() => {
             format!("Note on {}: {}", set_name(&r.set_id), r.text)
         }
         M::WriteNote(r) => format!("Note: {}", r.text),
-        M::EndWorkout(_) => "End the workout".into(),
+        M::EndWorkout(_) => "Workout: Ended".into(),
         // Not sent (`Call::decided`).
-        M::SetSession(_) => String::new(),
-    }
+        M::SetSession(_) => return Vec::new(),
+    };
+    vec![line]
 }
 
 /// [exercise]'s next working set still to do in [record]: its place among

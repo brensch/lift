@@ -1736,8 +1736,8 @@ suggestions:
   suggest_workout: Suggest a workout
 
 # Changes a friend (or their AI) sent, waiting for a yes: one card per
-# sender on Home and the Program screen, and a slim card on the lift a
-# change to the workout under way changes.
+# sender on Home and the Program screen, and a card in the workout's bottom
+# bar for a change to the workout under way.
 changes:
   program_heading: Waiting changes
   # Who sent them. {name}: the person; {via}: the AI they used.
@@ -1759,12 +1759,13 @@ changes:
   dismiss: Dismiss
   # A change that throws a workout away. {date}: the day it was.
   discard: "Throw away {name} from {date}"
-  # Mid-workout, on the lift it changes. {name}: who, e.g. "Brend's
-  # Claude"; {what}: the numbers, from the core.
+  # Mid-workout, in the bar at the bottom: what it is, and who it's from
+  # ({who}: the person, or their assistant as sender_via says it).
+  workout_title: Workout update suggestion
+  workout_from: "From: {who}"
   sender_via: "{name}'s {via}"
-  workout_line: "{name} · {what}"
-  use_it: Use it
-  not_now: "No"
+  use_it: Accept
+  not_now: Deny
 
 # Connecting an AI over MCP: the menu's page (the steps are setup's, under
 # onboarding.bot), and the line at the top of the screens that edit the

@@ -301,7 +301,7 @@ async fn the_profile_says_what_became_of_them() {
     let profile = tool(&mcp, "get_profile", json!({})).await.unwrap();
     let listed = profile["changes"].as_array().unwrap();
     let mine = listed.iter().find(|c| c["id"] == change_id(&waiting));
-    assert_eq!(mine.unwrap()["does"][0], "Body weight 180 lb");
+    assert_eq!(mine.unwrap()["does"][0], "Body weight: 180 lb");
     assert_eq!(listed[0]["from"], json!({ "theirs": "Sam" }));
 }
 

@@ -1,6 +1,7 @@
-/// A change to the workout under way, sent by a friend (or their AI), as a
-/// slim card on the lift it changes: their square, the numbers ("Brend's
-/// Claude: Squat: 205 → 225 lb × 5 from set 3"), Use it or No. A light
+/// A change to the workout under way, waiting for a yes: always in the
+/// bottom bar's drawer, next to your own box, so it never moves the lifts and
+/// is in reach of a thumb. Who it's from, a row for each lift it changes, and
+/// Deny or Accept. The same for anyone's: only who it's from differs. A light
 /// buzz when it turns up; no timer: it goes when it's answered or lapses.
 library;
 
@@ -12,6 +13,9 @@ import '../../gen/workout/v1/workout.pb.dart';
 import '../../services/toast.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/user_square.dart';
+
+/// The rows' tallest, about six of them: more scroll.
+const _rowsMaxHeight = 290.0;
 
 class WorkoutChangeCard extends StatefulWidget {
   final Change change;
@@ -66,45 +70,153 @@ class _WorkoutChangeCardState extends State<WorkoutChangeCard> {
         : c.senderVia
               .replaceAll('{name}', person)
               .replaceAll('{via}', change.via);
-    final what = [
+    final lines = [
       for (final s in change.steps) ...s.lines,
-    ].where((l) => l.isNotEmpty).join('; ');
-    final line = c.workoutLine
-        .replaceAll('{name}', who)
-        .replaceAll('{what}', what);
-    final style = TextStyle(fontSize: t.size.body, color: t.text);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: t.panel,
-          borderRadius: t.brSm,
-          border: Border.all(color: t.primary),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
-          child: Row(
-            children: [
-              if (widget.user case final user?)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: UserSquare(
-                    user: user,
-                    size: 22,
-                    emojiSize: t.size.small,
+    ].where((l) => l.isNotEmpty).toList();
+    final text = TextStyle(fontSize: t.size.bodyLg, color: t.text);
+    final rule = Divider(height: 1, thickness: 1, color: t.hairline);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: t.panel,
+        borderRadius: t.brSm,
+        border: Border.all(color: t.outline),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  c.workoutTitle,
+                  style: text.copyWith(fontWeight: t.weight.bold),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        c.workoutFrom.replaceAll('{who}', who),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.copyWith(color: t.muted),
+                      ),
+                    ),
+                    if (widget.user case final user?)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: UserSquare(
+                          user: user,
+                          size: 22,
+                          emojiSize: t.size.small,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          rule,
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: _rowsMaxHeight),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final MapEntry(:key, :value) in _byLift(
+                    lines,
+                  ).entries) ...[_ChangeRow(key, value), rule],
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 48,
+                    child: OutlinedButton(
+                      onPressed: _busy ? null : () => _answer(false),
+                      child: Text(c.notNow),
+                    ),
                   ),
                 ),
-              Expanded(child: Text.rich(t.figuresIn(line, style))),
-              TextButton(
-                onPressed: _busy ? null : () => _answer(false),
-                child: Text(c.notNow, style: TextStyle(color: t.muted)),
-              ),
-              FilledButton(
-                onPressed: _busy ? null : () => _answer(true),
-                child: Text(c.useIt),
-              ),
-            ],
+                const SizedBox(width: 8),
+                Expanded(
+                  child: SizedBox(
+                    height: 48,
+                    child: FilledButton(
+                      onPressed: _busy ? null : () => _answer(true),
+                      child: Text(c.useIt),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What [lines] say, by what they're about, in order: "Deadlift" with
+/// "275 → 285 lb, 3 × 3" and "No warm-ups".
+Map<String, List<String>> _byLift(List<String> lines) {
+  final rows = <String, List<String>>{};
+  for (final line in lines) {
+    final at = line.indexOf(': ');
+    final about = at < 0 ? line : line.substring(0, at);
+    final row = rows[about] ??= [];
+    if (at >= 0) row.add(line.substring(at + 2));
+  }
+  return rows;
+}
+
+/// One lift it changes, as a row of its own: the lift on the left and what
+/// becomes of it on the right, a line for each thing.
+class _ChangeRow extends StatelessWidget {
+  final String about;
+  final List<String> what;
+
+  const _ChangeRow(this.about, this.what);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final style = TextStyle(fontSize: t.size.bodyLg, color: t.text);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: LayoutBuilder(
+        builder: (context, box) => Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth / 2),
+              child: Text(
+                about,
+                style: style.copyWith(fontWeight: t.weight.bold),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final one in what)
+                    Text.rich(
+                      t.figuresIn(one, style),
+                      textAlign: TextAlign.end,
+                    ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
