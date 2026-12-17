@@ -28,7 +28,9 @@ class _LoginScreenState extends State<LoginScreen>
   final _usernameFocusNode = FocusNode();
   late TabController _tabController;
 
-  final List<String> _usernameExamples = copy.login.usernameExamples;
+  // A new order each time the page opens.
+  final List<String> _usernameExamples = List.of(copy.login.usernameExamples)
+    ..shuffle();
   int _exampleIndex = 0;
   Timer? _exampleTimer;
 
