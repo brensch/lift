@@ -123,7 +123,7 @@ no group or superset structure. A workout has each lift once.
 Beside the sets, each lift has an `ExerciseLog`: the `ExerciseDecision` it
 was laid out from (sets, reps, weight, rest, warmups, rep range, the max it
 was planned from, its estimated seconds and the reasons), then
-every `WeightChange` since. `block_sets` (`core/src/workout/planning.rs`)
+every `WeightChange` since. `block_sets` (`core/src/workout/planning/layout.rs`)
 lays a decision out: the warmup ladder (heavy lifts) then the working sets,
 or a calibration ramp's first rung.
 
@@ -667,7 +667,10 @@ reopens on the same set, synced or not.
 | The plan: the walk, time off, overrides, each progression kind, set allocation, reasons | `core/src/plan.rs` |
 | A draft program over history and forward | `core/src/simulate.rs` |
 | What a session says about a lift (hit, missed, stopped early, rushed) | `core/src/exercise_progress.rs` |
-| Laying out decisions, warmups, the ramp's appends, the per-exercise ops | `core/src/workout/planning.rs` |
+| Laying out decisions, warmups, working sets | `core/src/workout/planning/layout.rs` |
+| The weight of a ramp's next rung | `core/src/workout/planning/rungs.rs` |
+| The per-exercise ops | `core/src/workout/planning.rs` |
+| Grouping lifts | `core/src/workout/planning/groups.rs` |
 | State transitions, rests, the weight log entries | `core/src/workout/reducer.rs` |
 | What a done calibration rung appends | `core/src/workout/reducer/ramp.rs` |
 | "How many more could you have done?" and its answers | `core/src/workout/reducer/questions.rs` |

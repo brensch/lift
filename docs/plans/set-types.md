@@ -22,7 +22,7 @@ and who decides it*:
 
 - A lift's plan is one block of identical sets: `ExerciseDecision` has one
   `sets`, `reps`, `weight` and `rest_seconds`, and layout copies it
-  (`core/src/workout/planning.rs` `working_sets`).
+  (`core/src/workout/planning/layout.rs` `working_sets`).
 - A workout is a flat ordered list of sets, each naming its lift. Most
   operations find a lift's sets by that key, and a lift is in a workout at
   most once. Supersets and AMRAP existed once and were removed because
