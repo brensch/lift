@@ -76,8 +76,7 @@ Unit-tested in core.
 
 ## The app
 
-- The friend switch: new copy for the same switch (the owner's copy;
-  placeholders).
+- The friend switch: new copy for the same switch.
 - **Waiting changes**: Home's row and the programme screen list what
   waits, grouped by who sent it. Each shows what it would do (the
   programme diff the suggestion popup draws today; one line for each other
@@ -250,7 +249,7 @@ changes or notes.
   workout ends; a haptic, no sound. One at a time, a newer replacing it.
 - **A discard** is a red row naming the workout and its date.
 - **The sender** gets a quiet push when their changes are used.
-- **The switch's copy** (placeholder): "Can send me changes" / "They and
+- **The switch's copy**: "Can send me changes" / "They and
   their AI can see your training (body weight included) and send you
   changes to your programme, weights and today's workout. Nothing changes
   until you say yes."
