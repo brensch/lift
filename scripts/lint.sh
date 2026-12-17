@@ -11,8 +11,8 @@
 # Default: all.
 #
 # Generated code is excluded, and only generated code: app/lib/gen,
-# web/src/gen, app/android/shared-proto, app/ios/SchliftWatch/Generated and
-# Flutter's GeneratedPluginRegistrant. Everything else is held to the rules —
+# web/src/gen, app/ios/SchliftWatch/Generated and Flutter's
+# GeneratedPluginRegistrant. Everything else is held to the rules —
 # fix the code, don't add an ignore.
 set -euo pipefail
 
@@ -36,8 +36,8 @@ need_pinned() { need "$1" "run scripts/install_lint_tools.sh"; }
 # Tracked files matching the given pathspecs, NUL-separated, minus generated code.
 tracked() {
 	git ls-files -z -- "$@" |
-		grep -zv -e '^app/lib/gen/' -e '^web/src/gen/' -e '^app/android/shared-proto/' \
-			-e '/Generated/' -e 'GeneratedPluginRegistrant' || true
+		grep -zv -e '^app/lib/gen/' -e '^web/src/gen/' -e '/Generated/' \
+			-e 'GeneratedPluginRegistrant' || true
 }
 
 # ── dart ──

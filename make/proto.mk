@@ -1,7 +1,8 @@
-# Protobuf generation for every client.
+# Protobuf generation for every client but Android, whose Gradle build does
+# its own (app/android/shared-proto).
 # Split from the top-level Makefile; variables live there.
 
-.PHONY: proto-dart proto-android proto-web proto-swift proto-all
+.PHONY: proto-dart proto-web proto-swift proto-all
 
 proto-dart:
 	@echo "=== Generating Dart protobuf files with buf ==="
@@ -10,14 +11,8 @@ proto-dart:
 	rm -f app/lib/gen/workout/v1/*.pbjson.dart app/lib/gen/workout/v1/settings.pbgrpc.dart
 	@echo "Done. Generated files in app/lib/gen/"
 
-# The watches use only the wearable messages, so Kotlin and Swift generate
-# only wearable.proto and its imports.
+# The watch uses only the wearable messages: wearable.proto and its imports.
 WEARABLE_PROTOS := --path workout/v1/wearable.proto --path workout/v1/workout.proto --path workout/v1/settings.proto
-
-proto-android:
-	@echo "=== Generating Android protobuf files (lite) with buf ==="
-	cd proto && buf generate --template buf.gen.android.yaml $(WEARABLE_PROTOS)
-	@echo "Done. Generated files in app/android/shared-proto/src/main/java/"
 
 proto-web:
 	@echo "=== Generating web TypeScript protobuf files with buf ==="
@@ -30,4 +25,4 @@ proto-swift:
 	cd proto && buf generate --template buf.gen.swift.yaml $(WEARABLE_PROTOS)
 	@echo "Done. Generated files in app/ios/SchliftWatch/Generated/"
 
-proto-all: proto-dart proto-android proto-web proto-swift
+proto-all: proto-dart proto-web proto-swift

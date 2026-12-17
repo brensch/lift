@@ -82,12 +82,6 @@ android {
         compose = true
     }
 
-    sourceSets {
-        getByName("main") {
-            java.srcDir("../shared-proto/src/main/java")
-        }
-    }
-
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -117,7 +111,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.8.1")
-    implementation("com.google.protobuf:protobuf-javalite:4.30.2")
+    implementation(project(":shared-proto"))
 }
 
 kotlin {

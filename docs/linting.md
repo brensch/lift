@@ -32,8 +32,7 @@ Under the hood that is `scripts/lint.sh <fmt|fmt-check|lint|check> [lang...]`.
 Generated code is excluded, and only generated code: `app/lib/gen`
 (protobuf, `copy.dart`, and the flutter_rust_bridge bindings in
 `app/lib/gen/native`), `web/src/gen`, `web/src/generated`,
-`app/android/shared-proto`, `app/ios/SchliftWatch/Generated` and Flutter's
-`GeneratedPluginRegistrant`. (`flutter analyze` also skips
+`app/ios/SchliftWatch/Generated` and Flutter's `GeneratedPluginRegistrant`. (`flutter analyze` also skips
 `app/rust_builder/cargokit`, the build glue flutter_rust_bridge vendors in;
 the formatters and shellcheck still see it.)
 `app/native/src/frb_generated.rs` is also generated (by

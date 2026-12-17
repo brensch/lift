@@ -100,7 +100,7 @@ graph LR
     proto["proto/workout/v1/*.proto"]
     proto -->|"prost-build (core/build.rs)<br/>tonic-build (build.rs)"| rust["Rust types<br/>schlift_core::pb, services"]
     proto -->|"buf.gen.dart.yaml"| dart["app/lib/gen/"]
-    proto -->|"buf.gen.android.yaml"| java["app/android/shared-proto/"]
+    proto -->|"Gradle (app/android/shared-proto)"| java["Java (phone and Wear OS)"]
     proto -->|"buf.gen.swift.yaml"| swift["Swift (watch)"]
     proto -->|"buf.gen.yaml"| ts["web/src/gen/"]
 ```
@@ -108,10 +108,11 @@ graph LR
 Regenerate after editing a `.proto`:
 
 ```bash
-make proto-all      # dart + android + web + swift
+make proto-all      # dart + web + swift
 ```
 
-Rust regenerates automatically via `build.rs` on the next `cargo build`.
+Rust (`build.rs`) and Android (Gradle) generate theirs on every build;
+nothing of it is committed.
 
 > **Caveat:** generated Dart is committed. If you edit a proto and forget to
 > regenerate, the Dart side and the core will disagree silently until runtime.

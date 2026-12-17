@@ -7,3 +7,4 @@
 - After an update to the server, your workouts are saved without waiting for everyone else's accounts to catch up.
 - Fixed: right after an update to the server, a phone could be sent your account with your newest sets missing.
 - Assistants asking for very long simulations are now told what fits, so they can't slow the app down for everyone.
+- Tidied up how the Android phone and watch apps are put together. Nothing looks or works differently.
