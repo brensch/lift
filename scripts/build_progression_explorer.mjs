@@ -6,7 +6,7 @@
 // day, with the rotation check.
 //
 // The data is testdata/progression_scenarios.json, written by the core's own
-// test driving the real API (core/tests/progression_scenarios.rs) — there is
+// test driving the real API (core/tests/progression_scenarios/) — there is
 // no second implementation of the rules here, only rendering.
 //
 // Usage:

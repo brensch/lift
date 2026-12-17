@@ -82,7 +82,7 @@ the same account** — the property the phone and the server both rely on.
 
 ## Progression scenarios and the rotation
 
-`core/tests/progression_scenarios.rs` drives scripted lifters through the
+`core/tests/progression_scenarios/` drives scripted lifters through the
 API and writes what they were told to `testdata/progression_scenarios.json`
 (`make progression-explorer` rewrites it and builds the explorer page).
 Its rotation run onboards Full Body, Upper, Lower and StrongLifts A and B
