@@ -167,9 +167,8 @@ private fun WorkoutScreens(
         }
     }
 
-    // When the local rest countdown expires, request a fresh snapshot immediately
-    // rather than waiting up to 3 s for the next heartbeat, so the screen moves on
-    // the moment the timer hits 0:00.
+    // When the local rest countdown expires, request a fresh snapshot, so
+    // the screen moves on the moment the timer hits 0:00.
     val restRequestContext = LocalContext.current
     LaunchedEffect(data.workoutId, data.restUntilMs) {
         val restUntilMs = data.restUntilMs

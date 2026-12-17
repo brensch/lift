@@ -31,7 +31,7 @@ internal const val SCHLIFT_WEAR_TAG = "SchliftWear"
 
 class MainActivity : ComponentActivity() {
     private val scope = kotlinx.coroutines.CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private var uiHeartbeatJob: kotlinx.coroutines.Job? = null
+    private var snapshotRequestJob: kotlinx.coroutines.Job? = null
 
     // Cancelled with the activity; the rest of [scope] outlives it so a tap
     // sent just before a swipe-dismiss still goes.
@@ -130,24 +130,13 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         logLifecycleEvent("onResume")
-        startUiHeartbeat()
+        startSnapshotRequests()
         maybeRequestRuntimePermissions()
-        scope.launch {
-            runCatching {
-                WearTransport.sendToPhone(
-                    this@MainActivity,
-                    WearTransport.WEAR_TO_PHONE_SNAPSHOT_REQUEST_PATH,
-                    ByteArray(0),
-                )
-            }.onFailure {
-                Log.d(SCHLIFT_WEAR_TAG, "Snapshot request not delivered", it)
-            }
-        }
     }
 
     override fun onPause() {
         logLifecycleEvent("onPause")
-        stopUiHeartbeat()
+        stopSnapshotRequests()
         super.onPause()
     }
 
@@ -160,7 +149,7 @@ class MainActivity : ComponentActivity() {
         logLifecycleEvent("onDestroy")
         snapshotCollector?.cancel()
         setWorkoutKeepScreenOn(false)
-        stopUiHeartbeat()
+        stopSnapshotRequests()
         super.onDestroy()
     }
 
@@ -202,43 +191,29 @@ class MainActivity : ComponentActivity() {
         logLifecycleEvent("onTrimMemory", "level=$level(${trimMemoryLevelName(level)})")
     }
 
-    private fun startUiHeartbeat() {
-        if (uiHeartbeatJob?.isActive == true) return
-        Log.i(SCHLIFT_WEAR_TAG, "Starting UI heartbeat")
-        uiHeartbeatJob =
+    /** Ask the phone for the workout until it has sent one: it may not be up yet. */
+    private fun startSnapshotRequests() {
+        if (snapshotRequestJob?.isActive == true) return
+        snapshotRequestJob =
             scope.launch {
-                while (true) {
+                do {
                     runCatching {
                         WearTransport.sendToPhone(
                             this@MainActivity,
-                            WearTransport.WEAR_TO_PHONE_UI_HEARTBEAT_PATH,
+                            WearTransport.WEAR_TO_PHONE_SNAPSHOT_REQUEST_PATH,
                             ByteArray(0),
                         )
                     }.onFailure {
-                        Log.d(SCHLIFT_WEAR_TAG, "UI heartbeat not delivered", it)
-                    }
-                    if (WearDataRepository.snapshot.value == null) {
-                        runCatching {
-                            WearTransport.sendToPhone(
-                                this@MainActivity,
-                                WearTransport.WEAR_TO_PHONE_SNAPSHOT_REQUEST_PATH,
-                                ByteArray(0),
-                            )
-                        }.onFailure {
-                            Log.d(SCHLIFT_WEAR_TAG, "Snapshot request not delivered", it)
-                        }
+                        Log.d(SCHLIFT_WEAR_TAG, "Snapshot request not delivered", it)
                     }
                     delay(3000)
-                }
+                } while (WearDataRepository.snapshot.value == null)
             }
     }
 
-    private fun stopUiHeartbeat() {
-        if (uiHeartbeatJob != null) {
-            Log.i(SCHLIFT_WEAR_TAG, "Stopping UI heartbeat")
-        }
-        uiHeartbeatJob?.cancel()
-        uiHeartbeatJob = null
+    private fun stopSnapshotRequests() {
+        snapshotRequestJob?.cancel()
+        snapshotRequestJob = null
     }
 
     private fun setWorkoutKeepScreenOn(enabled: Boolean) {
