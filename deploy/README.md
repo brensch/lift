@@ -41,8 +41,9 @@ changes things at once, as before.
   its sync). Dev can have it on as soon as its apps are newer.
 - **Delete it** once production has run with it on for a week:
   `src/mcp/at_once.rs` and every call to it, `Mcp::assistants_ask`, the tests
-  of the off position in `src/mcp/tests.rs` (the ones in `tests/asking.rs`
-  stay, without the switch), the variable in the two env files,
+  of the off position in `src/mcp/tests/` (those that write to the person's
+  own account and find it done; the ones in `asking.rs` stay, without the
+  switch), the variable in the two env files,
   `make/backend.mk` and `.github/workflows/tests.yml`, and this section.
 
 ### Secrets

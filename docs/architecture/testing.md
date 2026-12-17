@@ -178,7 +178,7 @@ confirm it trips.
   database from 0.26 (version 13) moves to the baseline's schema with
   `session_members`' times in ms and the 1.0 rewrite queued, and one from
   before 0.26 is refused.
-- `src/mcp/tests.rs`, `src/db/assistants.rs` — only safe redirect URIs
+- `src/mcp/tests/`, `src/db/assistants.rs` — only safe redirect URIs
   register; an assistant registers, is allowed, trades its code (with the
   PKCE verifier) and refreshes its tokens, validates and sets a program
   (a broken one refused); a grant from consent to revocation.

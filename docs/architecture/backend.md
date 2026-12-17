@@ -427,7 +427,7 @@ and message before unwinding.
 - `src/db/migrate.rs` — a fresh database starts at the latest version, one
   from 0.26 moves to the baseline (its schema the same, the rewrite
   queued), and one from before 0.26 is refused.
-- `src/mcp/tests.rs` — only safe redirect URIs register; an assistant
+- `src/mcp/tests/` — only safe redirect URIs register; an assistant
   registers, is allowed, exchanges and refreshes its tokens, and sets a
   program through the tools; one connects by its metadata document (served
   from a table), and a document for another id, a redirect it doesn't
