@@ -9,6 +9,7 @@
     "dev": "vite",
     "prebuild": "bun run sync",
     "build": "tsc -b && vite build",
+    "postbuild": "bun scripts/precompress.mjs",
     "lint": "oxlint --deny-warnings",
     "lint:fix": "oxlint --fix",
     "typecheck": "tsc -b",

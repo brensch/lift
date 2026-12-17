@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Generate app/lib/gen/copy.dart from app/copy.yaml.
+"""Generate the apps' words from app/copy.yaml: app/lib/gen/copy.dart for the
+phone, and the `watch` section as WearCopy.kt and WatchCopy.swift.
 
-    python3 scripts/gen_copy.py          # write the Dart file
-    python3 scripts/gen_copy.py --check  # exit 1 if it is out of date (CI)
+    python3 scripts/gen_copy.py          # write the files
+    python3 scripts/gen_copy.py --check  # exit 1 if one is out of date (CI)
 
 Mapping: a YAML map becomes a Dart class with a const constructor and final
 fields; a string a `String`; a list of maps a `List<...Item>` of a generated
 class holding every key seen across the items; a list of strings a
 `List<String>`. The whole tree is one `const copy = Copy(...)` so it costs
 nothing at runtime and the compiler catches a key the code uses but the YAML
-lost.
+lost. The watches' is flat: a constant per key.
 """
 
 from __future__ import annotations
@@ -38,6 +39,8 @@ class _UniqueKeys(yaml.SafeLoader):
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "app" / "copy.yaml"
 TARGET = ROOT / "app" / "lib" / "gen" / "copy.dart"
+WEAR_TARGET = ROOT / "app/android/wear/src/main/kotlin/com/brensch/schlift/wear/WearCopy.kt"
+WATCH_TARGET = ROOT / "app/ios/SchliftWatch/WatchCopy.swift"
 
 
 def pascal(parts: list[str]) -> str:
@@ -53,6 +56,15 @@ def dart_str(value) -> str:
     s = str(value)
     s = s.replace("\\", "\\\\").replace("'", "\\'").replace("$", "\\$").replace("\n", "\\n")
     return f"'{s}'"
+
+
+def native_str(value, interpolation: str = "") -> str:
+    """A Kotlin or Swift string literal. [interpolation] is the character that
+    starts one of the language's own, beyond the backslash."""
+    s = str(value).replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+    if interpolation:
+        s = s.replace(interpolation, "\\" + interpolation)
+    return f'"{s}"'
 
 
 class Gen:
@@ -99,32 +111,63 @@ class Gen:
         return "String", dart_str(node)
 
 
-def render() -> str:
-    data = yaml.load(SOURCE.read_text(encoding="utf-8"), Loader=_UniqueKeys) or {}
+HEADER = (
+    "// GENERATED FROM app/copy.yaml BY scripts/gen_copy.py — DO NOT EDIT.\n"
+    "// Edit the YAML, then run `make copy`.\n"
+)
+
+
+def render_dart(data: dict) -> str:
     gen = Gen()
     _, expr = gen.value(data, [])
-    header = (
-        "// GENERATED FROM app/copy.yaml BY scripts/gen_copy.py — DO NOT EDIT.\n"
-        "// Edit the YAML, then run `make copy`.\n"
-        "// ignore_for_file: type=lint\n\n"
-    )
     body = "\n\n".join(reversed(gen.classes))  # leaves first, root last
-    return f"{header}{body}\n\nconst copy = {expr};\n"
+    return f"{HEADER}// ignore_for_file: type=lint\n\n{body}\n\nconst copy = {expr};\n"
+
+
+def render_wear(words: dict) -> str:
+    lines = [
+        f"    const val {key.upper()} = {native_str(text, '$')}\n" for key, text in words.items()
+    ]
+    return (
+        f"{HEADER}package com.brensch.schlift.wear\n\n"
+        f"internal object WearCopy {{\n{''.join(lines)}}}\n"
+    )
+
+
+def render_watch(words: dict) -> str:
+    lines = [f"    static let {camel(key)} = {native_str(text)}\n" for key, text in words.items()]
+    return f"{HEADER}enum WatchCopy {{\n{''.join(lines)}}}\n"
+
+
+def render() -> dict[Path, str]:
+    """Every generated file and what it should hold."""
+    data = yaml.load(SOURCE.read_text(encoding="utf-8"), Loader=_UniqueKeys) or {}
+    watch = data.pop("watch")
+    return {
+        TARGET: render_dart(data),
+        WEAR_TARGET: render_wear(watch),
+        WATCH_TARGET: render_watch(watch),
+    }
 
 
 def main() -> int:
-    check = "--check" in sys.argv
-    out = render()
-    if check:
-        current = TARGET.read_text(encoding="utf-8") if TARGET.exists() else ""
-        if current != out:
-            print(f"{TARGET.relative_to(ROOT)} is out of date with app/copy.yaml; run `make copy`")
+    files = render()
+    if "--check" in sys.argv:
+        stale = [
+            path.relative_to(ROOT)
+            for path, out in files.items()
+            if not path.exists() or path.read_text(encoding="utf-8") != out
+        ]
+        for path in stale:
+            print(f"{path} is out of date with app/copy.yaml; run `make copy`")
+        if stale:
             return 1
         print("app copy is up to date")
         return 0
-    TARGET.parent.mkdir(parents=True, exist_ok=True)
-    TARGET.write_text(out, encoding="utf-8")
-    print(f"wrote {TARGET.relative_to(ROOT)}")
+    for path, out in files.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(out, encoding="utf-8")
+        print(f"wrote {path.relative_to(ROOT)}")
     return 0
 
 

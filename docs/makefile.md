@@ -131,7 +131,7 @@ The binary is also the admin CLI: `schlift admin add|remove|list <username>`
 |---|---|
 | `make proto-dart`, `make proto-web` | `proto/` → `app/lib/gen`, `web/src/gen`. Rust and Android generate theirs on every build; `proto-swift` runs on macOS, in CI before an iOS build. |
 | `make bridge` | `app/native/src/api/` → the Rust ↔ Dart bridge: `app/lib/gen/native`, `app/native/src/frb_generated.rs` |
-| `make copy`, `make sounds` | `app/copy.yaml` → `copy.dart`; `app/assets/sounds` → Android and iOS |
+| `make copy`, `make sounds` | `app/copy.yaml` → `copy.dart`, and its `watch` section → `WearCopy.kt` (Wear OS) and `WatchCopy.swift` (Apple Watch); `app/assets/sounds` → Android and iOS |
 | `make icons`, `make brand` | Launcher icons, brand renders |
 
 All but the last row are committed and checked in CI

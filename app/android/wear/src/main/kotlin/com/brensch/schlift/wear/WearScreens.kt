@@ -834,7 +834,7 @@ internal fun PlateDialog(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Close,
-                        contentDescription = "Close",
+                        contentDescription = WearCopy.CLOSE_PLATES,
                         modifier = Modifier.size(d * 0.08f),
                     )
                 }
@@ -975,7 +975,14 @@ internal fun DoneScreen(
                 DoneLine(d, round, 0.32f, label, 0.07f, WearPalette.ReadyInk, WearBodyFontFamily)
                 if (summary != null) {
                     DoneLine(d, round, 0.40f, summary.durationText, 0.13f, WearPalette.Text)
-                    DoneLine(d, round, 0.55f, "${summary.completedWorkingSets} sets", 0.075f, WearPalette.Muted)
+                    DoneLine(
+                        d,
+                        round,
+                        0.55f,
+                        WearCopy.DONE_SETS.replace("{n}", "${summary.completedWorkingSets}"),
+                        0.075f,
+                        WearPalette.Muted,
+                    )
                     DoneLine(d, round, 0.64f, summary.volumeText, 0.075f, WearPalette.Muted)
                 }
             }
@@ -1031,15 +1038,15 @@ private fun ColumnScope.DoneLine(
 
 /** No snapshot, or the workout is over. */
 @Composable
-internal fun IdleScreen() = MessageScreen("Open Schlift on your phone")
+internal fun IdleScreen() = MessageScreen(WearCopy.OPEN_PHONE)
 
 /** A workout from a phone on another version: the older app wants updating. */
 @Composable
 internal fun UpdateScreen(updateNeeded: UpdateNeeded) =
     MessageScreen(
         when (updateNeeded) {
-            UpdateNeeded.PHONE -> "Update Schlift on your phone"
-            UpdateNeeded.WATCH -> "Update Schlift on this watch"
+            UpdateNeeded.PHONE -> WearCopy.UPDATE_PHONE
+            UpdateNeeded.WATCH -> WearCopy.UPDATE_WATCH
         },
     )
 

@@ -109,7 +109,7 @@ object PhoneMessages {
                 if (WorkoutForegroundService.isRunning()) {
                     WorkoutForegroundService.startOrUpdate(
                         context,
-                        workoutLabel = "Workout in progress",
+                        workoutLabel = WearCopy.WORKOUT_IN_PROGRESS,
                         stateLabel = snapshot.youCard.stateLabel,
                         workoutId = snapshot.workoutId,
                         activeWorkout = true,

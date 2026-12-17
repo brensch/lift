@@ -30,8 +30,8 @@ Under the hood that is `scripts/lint.sh <fmt|fmt-check|lint|check> [lang...]`.
 | `proto` | `proto/` | `buf format` | `buf lint` | `proto/buf.yaml` |
 
 Generated code is excluded, and only generated code: `app/lib/gen`,
-`web/src/gen`, `web/src/generated`, `app/ios/SchliftWatch/Generated` and
-Flutter's `GeneratedPluginRegistrant`. `app/native/src/frb_generated.rs` is in
+`web/src/gen`, `web/src/generated`, `app/ios/SchliftWatch/Generated`,
+the watches' `WearCopy.kt` and `WatchCopy.swift`, and Flutter's `GeneratedPluginRegistrant`. `app/native/src/frb_generated.rs` is in
 the Cargo workspace, so it is checked; its `allow` list is the generator's.
 
 ## The rule: fix the code

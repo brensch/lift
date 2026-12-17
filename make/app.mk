@@ -178,8 +178,9 @@ icons:
 	python3 scripts/replace_app_icons.py $(if $(ICON_SOURCE),--source $(ICON_SOURCE))
 	@echo "Done."
 
-# copy: regenerate app/lib/gen/copy.dart from app/copy.yaml (all in-app copy
-# that has been moved to the YAML so far). CI checks it is up to date.
+# copy: regenerate the apps' words from app/copy.yaml: copy.dart for the
+# phone, WearCopy.kt and WatchCopy.swift for the watches. CI checks they
+# are up to date.
 copy:
 	python3 scripts/gen_copy.py
 

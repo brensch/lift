@@ -116,7 +116,7 @@ struct ContentView: View {
 /// No snapshot: the phone has no workout running, or has not reached us yet.
 struct IdleScreen: View {
     var body: some View {
-        MessageScreen(text: "Open Schlift on your phone")
+        MessageScreen(text: WatchCopy.openPhone)
     }
 }
 
@@ -127,9 +127,9 @@ struct UpdateScreen: View {
     var body: some View {
         switch updateNeeded {
         case .phone:
-            MessageScreen(text: "Update Schlift on your phone")
+            MessageScreen(text: WatchCopy.updatePhone)
         case .watch:
-            MessageScreen(text: "Update Schlift on this watch")
+            MessageScreen(text: WatchCopy.updateWatch)
         }
     }
 }
