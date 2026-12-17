@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:schlift/gen/copy.dart';
 import 'package:schlift/screens/workout_tab.dart';
+import 'package:schlift/services/account_sync.dart';
+import 'package:schlift/services/grpc_client.dart';
 import 'package:schlift/theme/app_theme.dart';
 
 import '../support/provider_harness.dart';
@@ -33,4 +35,44 @@ void main() {
     // Still the error, not a spinner that would never end.
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
+
+  testWidgets('a new account the server never sends is said, with a Retry', (
+    tester,
+  ) async {
+    final h = (await tester.runAsync(ProviderHarness.boot))!;
+    addTearDown(h.dispose);
+    final sync = _Sync();
+    addTearDown(sync.dispose);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: h.provider),
+          ChangeNotifierProvider<AccountSync>.value(value: sync),
+        ],
+        child: MaterialApp(theme: AppTheme.theme, home: const WorkoutTab()),
+      ),
+    );
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+    sync.unreachable();
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text(copy.errors.offline), findsOneWidget);
+    expect(find.text(copy.startup.retry), findsOneWidget);
+  });
+}
+
+class _Sync extends AccountSync {
+  _Sync() : super(GrpcClient(host: '127.0.0.1', port: 1));
+
+  bool _out = false;
+
+  @override
+  bool get outOfReach => _out;
+
+  void unreachable() {
+    _out = true;
+    notifyListeners();
+  }
 }

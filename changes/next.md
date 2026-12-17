@@ -1,4 +1,7 @@
 - Signing in no longer tells you to delete your passkeys when it times out.
+- Closing the app part way through setup no longer sends you back to the start: it opens where you were, with your answers.
+- Android's back button goes back a page during setup instead of closing the app.
+- When the server is slow or out of reach, signing in and opening pages now give up and offer to try again, instead of spinning forever.
 - The first tip in the walkthrough no longer ends with the word "Placeholder".
 - When signing in on the website fails in your browser, we now hear that it failed and why (cancelled, no passkey support and so on), and nothing about you.
 - When something goes wrong, the app now says so in plain words instead of showing technical errors.

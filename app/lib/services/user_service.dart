@@ -1,4 +1,5 @@
 import 'package:fixnum/fixnum.dart';
+import 'package:grpc/grpc.dart' show CallOptions;
 import '../gen/workout/v1/workout.pb.dart';
 import '../gen/workout/v1/workout.pbgrpc.dart';
 import 'grpc_client.dart';
@@ -65,6 +66,8 @@ class UserServiceWrapper {
   }) async {
     await _client.userService.reportBug(
       ReportBugRequest(title: title, body: body, logs: logs),
+      // The log goes up with it, maybe over a slow connection.
+      options: CallOptions(timeout: const Duration(seconds: 45)),
     );
   }
 }

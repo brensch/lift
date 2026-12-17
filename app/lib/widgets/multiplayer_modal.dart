@@ -600,7 +600,21 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
                   borderRadius: t.brMd,
                 ),
                 child: inviteToken == null
-                    ? const Center(child: CircularProgressIndicator())
+                    ? Center(
+                        child:
+                            context
+                                .read<MultiplayerProvider>()
+                                .inviteTokenFailed
+                            ? TextButton(
+                                onPressed: () => unawaited(
+                                  context
+                                      .read<MultiplayerProvider>()
+                                      .retryInviteToken(),
+                                ),
+                                child: Text(copy.startup.retry),
+                              )
+                            : const CircularProgressIndicator(),
+                      )
                     : QrImageView(
                         data: _shareUrl(inviteToken),
                         version: QrVersions.auto,
