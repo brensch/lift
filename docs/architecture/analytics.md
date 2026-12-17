@@ -87,7 +87,10 @@ stats page counts.
 **A row still `started` ten minutes later is a ceremony that died on the
 device.** To learn why, the app wraps the on-device half of the ceremony
 (`_reportingDeviceFailure` in `auth_service.dart`), classifies the exception
-into `AuthFailureReason`, and calls `ReportAuthFailure`.
+into `AuthFailureReason`, and calls `ReportAuthFailure`. The website does the
+same for signing in and for a new passkey at `/recover` (`reportingFailure` in
+`web/src/lib/auth-failure.ts`); a browser doesn't tell a page a prompt that
+was cancelled from one with no passkey to offer, so both are `cancelled`.
 
 `ReportAuthFailure` is **unauthenticated on purpose** — its caller is someone
 who could not sign in. It is the one deliberate exception to "every handler

@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { ConnectError } from "@connectrpc/connect";
 import { WobblyText } from "@/components/wobbly-text";
 import { Button } from "@/components/ui/button";
-import { authClient } from "@/lib/grpc";
+import { CeremonyError, reportingFailure } from "@/lib/auth-failure";
+import { authClient, reportFailure } from "@/lib/grpc";
 import { RecoveryState } from "@/gen/workout/v1/auth_pb";
 import {
   forgetRecovery,
@@ -33,14 +34,16 @@ type CreationParser = {
   parseCreationOptionsFromJSON?: (opts: unknown) => CredentialCreationOptions["publicKey"];
 };
 
-/** Makes the passkey for `username`'s account and has the server hold it. */
-async function requestRecovery(username: string): Promise<string> {
+/** The browser's half: its prompt, and the passkey made. */
+async function makePasskey(optionsJson: string): Promise<PublicKeyCredential> {
   const parser = (window.PublicKeyCredential ?? {}) as unknown as CreationParser;
   if (!parser.parseCreationOptionsFromJSON) {
-    throw new Error("This browser can't make passkeys. Try your phone's own browser.");
+    throw new CeremonyError(
+      "This browser can't make passkeys. Try your phone's own browser.",
+      "UNSUPPORTED",
+    );
   }
-  const start = await authClient.recoveryStart({ username });
-  const options = JSON.parse(start.optionsJson) as { publicKey?: Record<string, unknown> };
+  const options = JSON.parse(optionsJson) as { publicKey?: Record<string, unknown> };
   const asked = options.publicKey ?? (options as Record<string, unknown>);
   // Signing in never names the account, so the passkey has to be one its
   // manager can find by itself (discoverable). The server leaves that to
@@ -55,8 +58,18 @@ async function requestRecovery(username: string): Promise<string> {
   });
   const credential = await navigator.credentials.create({ publicKey });
   if (!(credential instanceof PublicKeyCredential)) {
-    throw new Error("No passkey was made.");
+    throw new CeremonyError("No passkey was made.", "NO_CREDENTIAL");
   }
+  return credential;
+}
+
+/** Makes the passkey for `username`'s account and has the server hold it. */
+async function requestRecovery(username: string): Promise<string> {
+  const start = await authClient.recoveryStart({ username });
+  const credential = await reportingFailure(
+    (reason) => reportFailure(start.requestId, reason),
+    () => makePasskey(start.optionsJson),
+  );
   await authClient.recoveryFinish({
     requestId: start.requestId,
     credentialJson: JSON.stringify(credential.toJSON()),
