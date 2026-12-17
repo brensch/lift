@@ -4,7 +4,7 @@
 //! from before this release never meets a change it can't read or say.
 //!
 //! The switch is turned on once `MIN_APP_VERSION` is the app that shows
-//! every change (deploy/servers/README.md, "Assistants ask first"). Then
+//! every change (deploy/README.md, "Assistants ask first"). Then
 //! this file, its tests (`tests::at_once`), `Mcp::assistants_ask` and the
 //! calls below (every `at_once::` in `src/`) are deleted.
 

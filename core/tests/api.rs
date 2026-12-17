@@ -5930,7 +5930,7 @@ mod changes {
         )
         .unwrap();
         let lines = &app.view().changes()[0].steps[0].lines;
-        assert!(lines[0].ends_with(": Thrown away"), "{lines:?}");
+        assert!(lines[0].ends_with(": Deleted"), "{lines:?}");
         assert_eq!(answer(&mut app, &id, true).problem, "");
         assert!(app.account.workout(&workout).is_none());
         let discarded = app
@@ -6085,7 +6085,11 @@ mod changes {
         let step = &app.view().changes()[0].steps[0];
         assert_eq!(
             step.lines,
-            [format!("Squat: {} → {} lb, 5 reps from set 3", now, now + 20.0)]
+            [format!(
+                "Squat: {} → {} lb, 5 reps from set 3",
+                now,
+                now + 20.0
+            )]
         );
     }
 
@@ -6406,7 +6410,11 @@ mod changes {
             "Sam",
             json!([{ "set": "defaults.rest_seconds", "value": 150 }]),
         );
-        assert!(all.lifts.is_empty(), "no lift's rule moved: {:?}", all.lifts);
+        assert!(
+            all.lifts.is_empty(),
+            "no lift's rule moved: {:?}",
+            all.lifts
+        );
         assert!(all
             .numbers
             .iter()
@@ -6528,7 +6536,10 @@ mod changes {
         let lifting = app.account.active_workout().unwrap().workout.clone();
         assert_eq!(lifting.lifting_started_at_ms, app.now_ms, "as they say yes");
         let sent = app.now_ms;
-        assert_eq!(yes(&mut app, log(&sets[0])), "Squat set 1: Done, 200 lb × 5");
+        assert_eq!(
+            yes(&mut app, log(&sets[0])),
+            "Squat set 1: Done, 200 lb × 5"
+        );
         let done = app.account.active_workout().unwrap().completed_sets[0].clone();
         assert_eq!(done.ended_at_ms, sent, "done when it was logged");
         let undo = Mutation::DeleteCompletedSet(DeleteCompletedSetRequest {
@@ -6604,7 +6615,10 @@ mod changes {
             c.problem.clone()
         };
         let logged = send(&mut app, done(&squat[0], 3));
-        let lighter = send(&mut app, plan(&squat[0], &|p| p.target_weight = Some(185.0)));
+        let lighter = send(
+            &mut app,
+            plan(&squat[0], &|p| p.target_weight = Some(185.0)),
+        );
         batch(&mut app, vec![mutation(done(&squat[0], 5))]);
         assert_eq!(problem(&app, &logged), "Squat set 1 is already done");
         assert_eq!(problem(&app, &lighter), "Squat set 1 is already done");
@@ -6703,7 +6717,10 @@ mod changes {
         let id = from(&mut app, "me", vec![sort("shrug_x", "barbell_row")]).unwrap();
         let late = from(&mut app, "Sam", vec![sort("shrug_x", "")]).unwrap();
         let line = &app.view().changes()[0].steps[0].lines[0];
-        assert!(line.starts_with("Shrugs (Strong): The same lift as "), "{line}");
+        assert!(
+            line.starts_with("Shrugs (Strong): The same lift as "),
+            "{line}"
+        );
         assert_eq!(answer(&mut app, &id, true).problem, "");
         assert!(app.account.program.exercise("shrug_x").is_none());
         assert_eq!(app.account.workouts.len(), 40);

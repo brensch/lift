@@ -43,7 +43,8 @@ impl AssistantService for ServerAssistantService {
         Ok(Response::new(DescribeConnectResponse {
             client_name: display_name(&client),
             redirect_host,
-            can: CAN.iter()
+            can: CAN
+                .iter()
                 .map(|c| at_once::worded(&self.mcp, c).into_owned())
                 .collect(),
         }))

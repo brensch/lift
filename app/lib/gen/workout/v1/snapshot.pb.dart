@@ -31,7 +31,6 @@ class AccountSnapshot extends $pb.GeneratedMessage {
     $core.Iterable<SnapshotStartingWeight>? startingWeights,
     $core.Iterable<SnapshotOverride>? overrides,
     $core.Iterable<SnapshotWorkout>? workouts,
-    $core.Iterable<SnapshotSuggestion>? suggestions,
     $core.String? activeWorkoutId,
     $core.bool? onboarded,
     $core.bool? withoutHeartRate,
@@ -50,7 +49,6 @@ class AccountSnapshot extends $pb.GeneratedMessage {
     if (startingWeights != null) result.startingWeights.addAll(startingWeights);
     if (overrides != null) result.overrides.addAll(overrides);
     if (workouts != null) result.workouts.addAll(workouts);
-    if (suggestions != null) result.suggestions.addAll(suggestions);
     if (activeWorkoutId != null) result.activeWorkoutId = activeWorkoutId;
     if (onboarded != null) result.onboarded = onboarded;
     if (withoutHeartRate != null) result.withoutHeartRate = withoutHeartRate;
@@ -88,8 +86,6 @@ class AccountSnapshot extends $pb.GeneratedMessage {
         subBuilder: SnapshotOverride.create)
     ..pPM<SnapshotWorkout>(9, _omitFieldNames ? '' : 'workouts',
         subBuilder: SnapshotWorkout.create)
-    ..pPM<SnapshotSuggestion>(10, _omitFieldNames ? '' : 'suggestions',
-        subBuilder: SnapshotSuggestion.create)
     ..aOS(11, _omitFieldNames ? '' : 'activeWorkoutId')
     ..aOB(12, _omitFieldNames ? '' : 'onboarded')
     ..aOB(13, _omitFieldNames ? '' : 'withoutHeartRate')
@@ -171,56 +167,53 @@ class AccountSnapshot extends $pb.GeneratedMessage {
   @$pb.TagNumber(9)
   $pb.PbList<SnapshotWorkout> get workouts => $_getList(8);
 
-  @$pb.TagNumber(10)
-  $pb.PbList<SnapshotSuggestion> get suggestions => $_getList(9);
-
   @$pb.TagNumber(11)
-  $core.String get activeWorkoutId => $_getSZ(10);
+  $core.String get activeWorkoutId => $_getSZ(9);
   @$pb.TagNumber(11)
-  set activeWorkoutId($core.String value) => $_setString(10, value);
+  set activeWorkoutId($core.String value) => $_setString(9, value);
   @$pb.TagNumber(11)
-  $core.bool hasActiveWorkoutId() => $_has(10);
+  $core.bool hasActiveWorkoutId() => $_has(9);
   @$pb.TagNumber(11)
   void clearActiveWorkoutId() => $_clearField(11);
 
   @$pb.TagNumber(12)
-  $core.bool get onboarded => $_getBF(11);
+  $core.bool get onboarded => $_getBF(10);
   @$pb.TagNumber(12)
-  set onboarded($core.bool value) => $_setBool(11, value);
+  set onboarded($core.bool value) => $_setBool(10, value);
   @$pb.TagNumber(12)
-  $core.bool hasOnboarded() => $_has(11);
+  $core.bool hasOnboarded() => $_has(10);
   @$pb.TagNumber(12)
   void clearOnboarded() => $_clearField(12);
 
   @$pb.TagNumber(13)
-  $core.bool get withoutHeartRate => $_getBF(12);
+  $core.bool get withoutHeartRate => $_getBF(11);
   @$pb.TagNumber(13)
-  set withoutHeartRate($core.bool value) => $_setBool(12, value);
+  set withoutHeartRate($core.bool value) => $_setBool(11, value);
   @$pb.TagNumber(13)
-  $core.bool hasWithoutHeartRate() => $_has(12);
+  $core.bool hasWithoutHeartRate() => $_has(11);
   @$pb.TagNumber(13)
   void clearWithoutHeartRate() => $_clearField(13);
 
   /// Oldest first.
   @$pb.TagNumber(14)
-  $pb.PbList<$1.BodyWeightReading> get bodyWeights => $_getList(13);
+  $pb.PbList<$1.BodyWeightReading> get bodyWeights => $_getList(12);
 
   /// In the order they were added.
   @$pb.TagNumber(15)
-  $pb.PbList<$1.BodyMeasure> get measures => $_getList(14);
+  $pb.PbList<$1.BodyMeasure> get measures => $_getList(13);
 
   /// The last PhaseStarted, as JSON with its time (`at_ms`); "" for none.
   @$pb.TagNumber(16)
-  $core.String get phaseStart => $_getSZ(15);
+  $core.String get phaseStart => $_getSZ(14);
   @$pb.TagNumber(16)
-  set phaseStart($core.String value) => $_setString(15, value);
+  set phaseStart($core.String value) => $_setString(14, value);
   @$pb.TagNumber(16)
-  $core.bool hasPhaseStart() => $_has(15);
+  $core.bool hasPhaseStart() => $_has(14);
   @$pb.TagNumber(16)
   void clearPhaseStart() => $_clearField(16);
 
   @$pb.TagNumber(17)
-  $pb.PbList<SnapshotChange> get changes => $_getList(16);
+  $pb.PbList<SnapshotChange> get changes => $_getList(15);
 }
 
 class SnapshotProgramVersion extends $pb.GeneratedMessage {
@@ -614,121 +607,6 @@ class SnapshotWorkout extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(7)
   $pb.PbList<$1.WorkoutHeartRatePoint> get heartRate => $_getList(6);
-}
-
-class SnapshotSuggestion extends $pb.GeneratedMessage {
-  factory SnapshotSuggestion({
-    $core.String? id,
-    $fixnum.Int64? atMs,
-    $core.String? suggested,
-    $core.bool? answered,
-    $core.bool? accepted,
-    $fixnum.Int64? answeredAtMs,
-  }) {
-    final result = create();
-    if (id != null) result.id = id;
-    if (atMs != null) result.atMs = atMs;
-    if (suggested != null) result.suggested = suggested;
-    if (answered != null) result.answered = answered;
-    if (accepted != null) result.accepted = accepted;
-    if (answeredAtMs != null) result.answeredAtMs = answeredAtMs;
-    return result;
-  }
-
-  SnapshotSuggestion._();
-
-  factory SnapshotSuggestion.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromBuffer(data, registry);
-  factory SnapshotSuggestion.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      create()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'SnapshotSuggestion',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
-      createEmptyInstance: create)
-    ..aOS(1, _omitFieldNames ? '' : 'id')
-    ..aInt64(2, _omitFieldNames ? '' : 'atMs')
-    ..aOS(3, _omitFieldNames ? '' : 'suggested')
-    ..aOB(4, _omitFieldNames ? '' : 'answered')
-    ..aOB(5, _omitFieldNames ? '' : 'accepted')
-    ..aInt64(6, _omitFieldNames ? '' : 'answeredAtMs')
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  SnapshotSuggestion clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  SnapshotSuggestion copyWith(void Function(SnapshotSuggestion) updates) =>
-      super.copyWith((message) => updates(message as SnapshotSuggestion))
-          as SnapshotSuggestion;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  static SnapshotSuggestion create() => SnapshotSuggestion._();
-  @$core.override
-  SnapshotSuggestion createEmptyInstance() => create();
-  @$core.pragma('dart2js:noInline')
-  static SnapshotSuggestion getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<SnapshotSuggestion>(create);
-  static SnapshotSuggestion? _defaultInstance;
-
-  @$pb.TagNumber(1)
-  $core.String get id => $_getSZ(0);
-  @$pb.TagNumber(1)
-  set id($core.String value) => $_setString(0, value);
-  @$pb.TagNumber(1)
-  $core.bool hasId() => $_has(0);
-  @$pb.TagNumber(1)
-  void clearId() => $_clearField(1);
-
-  @$pb.TagNumber(2)
-  $fixnum.Int64 get atMs => $_getI64(1);
-  @$pb.TagNumber(2)
-  set atMs($fixnum.Int64 value) => $_setInt64(1, value);
-  @$pb.TagNumber(2)
-  $core.bool hasAtMs() => $_has(1);
-  @$pb.TagNumber(2)
-  void clearAtMs() => $_clearField(2);
-
-  /// The ProgramSuggested fact, as JSON.
-  @$pb.TagNumber(3)
-  $core.String get suggested => $_getSZ(2);
-  @$pb.TagNumber(3)
-  set suggested($core.String value) => $_setString(2, value);
-  @$pb.TagNumber(3)
-  $core.bool hasSuggested() => $_has(2);
-  @$pb.TagNumber(3)
-  void clearSuggested() => $_clearField(3);
-
-  @$pb.TagNumber(4)
-  $core.bool get answered => $_getBF(3);
-  @$pb.TagNumber(4)
-  set answered($core.bool value) => $_setBool(3, value);
-  @$pb.TagNumber(4)
-  $core.bool hasAnswered() => $_has(3);
-  @$pb.TagNumber(4)
-  void clearAnswered() => $_clearField(4);
-
-  @$pb.TagNumber(5)
-  $core.bool get accepted => $_getBF(4);
-  @$pb.TagNumber(5)
-  set accepted($core.bool value) => $_setBool(4, value);
-  @$pb.TagNumber(5)
-  $core.bool hasAccepted() => $_has(4);
-  @$pb.TagNumber(5)
-  void clearAccepted() => $_clearField(5);
-
-  @$pb.TagNumber(6)
-  $fixnum.Int64 get answeredAtMs => $_getI64(5);
-  @$pb.TagNumber(6)
-  set answeredAtMs($fixnum.Int64 value) => $_setInt64(5, value);
-  @$pb.TagNumber(6)
-  $core.bool hasAnsweredAtMs() => $_has(5);
-  @$pb.TagNumber(6)
-  void clearAnsweredAtMs() => $_clearField(6);
 }
 
 class SnapshotChange extends $pb.GeneratedMessage {

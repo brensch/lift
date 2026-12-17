@@ -21,17 +21,14 @@ import 'package:provider/provider.dart';
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/settings.pb.dart' show WeightUnit;
 import '../../gen/workout/v1/workout.pb.dart';
-import '../../gen/workout/v1/group.pb.dart' show TrainingPartner;
 import '../../logic/exercises.dart';
 import '../../logic/plan_text.dart';
-import '../../providers/multiplayer_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../services/wearable_bridge_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/theme_spec.dart';
-import '../../widgets/suggestion_screen.dart';
 import '../../widgets/menu_button.dart';
 import '../../widgets/multiplayer_button.dart';
 import '../../widgets/wordmark.dart';
@@ -43,7 +40,6 @@ import '../../widgets/next_workout.dart';
 import '../muscle_map_screen.dart';
 import '../next_lift_screen.dart';
 import '../../widgets/lift_guide.dart';
-import '../../widgets/user_square.dart';
 import '../../widgets/waiting_changes.dart';
 import '../next_workout_screen.dart';
 import '../schedule_screen.dart';
@@ -219,14 +215,6 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final wp = context.watch<WorkoutProvider>();
     final unit = context.watch<SettingsProvider>().weightUnit;
-    // Whose square a suggestion shows: only the gym bros, not every
-    // change multiplayer has, and only while one waits.
-    final suggestions = wp.pendingSuggestions;
-    final partners = suggestions.isEmpty
-        ? const <TrainingPartner>[]
-        : context.select<MultiplayerProvider, List<TrainingPartner>>(
-            (m) => m.trainingPartners,
-          );
     final home = wp.home;
 
     // WorkoutTab shows the loading and startup-error states; it builds
@@ -307,22 +295,8 @@ class _HomeScreenState extends State<HomeScreen> {
               id: 'home_templates',
               child: _TemplateChips(
                 suggested: [
-                  // What friends sent, waiting: a card a sender.
-                  ...waitingChangeCards(context),
-                  for (final suggestion in suggestions)
-                    _SuggestionRow(
-                      // A gym bro's (or their assistant's): them, by
-                      // name, and their square; else as it came.
-                      user: partners
-                          .where(
-                            (p) => 'person:${p.user.id}' == suggestion.from,
-                          )
-                          .map((p) => p.user)
-                          .firstOrNull,
-                      from: suggestion.fromName,
-                      title: suggestion.title,
-                      onTap: () => openSuggestion(context, suggestion),
-                    ),
+                  // Changes sent, waiting: a line a sender.
+                  ...waitingChangeLines(context),
                 ],
                 rotation: [
                   for (final template in templates)
@@ -545,84 +519,6 @@ class _StartButton extends StatelessWidget {
                   fontSize: context.tokens.size.subtitle,
                 ),
               ),
-      ),
-    );
-  }
-}
-
-/// A suggestion waiting on Home, one line: "From [🍑] Sam: Push", the
-/// square theirs (when they're a gym bro). Tapped, the suggestion, to
-/// accept or decline.
-class _SuggestionRow extends StatelessWidget {
-  final String from;
-  final User? user;
-  final String title;
-  final VoidCallback onTap;
-
-  const _SuggestionRow({
-    required this.from,
-    required this.user,
-    required this.title,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    // "Suggestion from {user}:": what is either side of the person.
-    final [before, after] = copy.suggestions.homeFrom.split('{user}');
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          FlatSection.margin,
-          14,
-          FlatSection.margin - 4,
-          14,
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text.rich(
-                TextSpan(
-                  style: TextStyle(
-                    fontSize: t.size.bodyLg,
-                    fontWeight: t.weight.bold,
-                    color: t.text,
-                  ),
-                  children: [
-                    TextSpan(
-                      text: '${before.trimRight()} ',
-                      style: TextStyle(color: t.muted),
-                    ),
-                    if (user case final user?)
-                      WidgetSpan(
-                        alignment: PlaceholderAlignment.middle,
-                        child: Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: UserSquare(
-                            user: user,
-                            size: 22,
-                            emojiSize: t.size.small,
-                          ),
-                        ),
-                      ),
-                    // Their name alone: "Sam", not "Sam (via Claude)".
-                    TextSpan(text: '${user?.name ?? from}$after '),
-                    TextSpan(
-                      text: title,
-                      style: TextStyle(color: t.primary),
-                    ),
-                  ],
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Icon(AppIcons.opensPage, size: 16, color: t.muted),
-          ],
-        ),
       ),
     );
   }

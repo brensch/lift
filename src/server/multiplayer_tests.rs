@@ -1258,8 +1258,7 @@ mod session_history_tests {
             format!("{}, {}", workout.name, other.name)
         );
         let before = bob.program.workouts.len();
-        let mut call =
-            schlift_core::api::Call::new(&mut bob, crate::time::now_ms(), "bob-accepts");
+        let mut call = schlift_core::api::Call::new(&mut bob, crate::time::now_ms(), "bob-accepts");
         let answered = call
             .answer_change(AnswerChangeRequest {
                 change_id: waiting[0].id.clone(),

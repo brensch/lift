@@ -525,47 +525,6 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   ValueListenable<bool?> get onboarded => _onboarded;
   final ValueNotifier<bool?> _onboarded = ValueNotifier(null);
 
-  /// Changes others suggested: waiting first, then the answered.
-  List<Suggestion> _suggestions = const [];
-  List<Suggestion> get suggestions => _suggestions;
-  List<Suggestion> get pendingSuggestions => [
-    for (final s in _suggestions)
-      if (s.status == SuggestionStatus.SUGGESTION_STATUS_UNSPECIFIED) s,
-  ];
-
-  Future<void> refreshSuggestions() async {
-    try {
-      _suggestions = (await _service.getSuggestions()).suggestions;
-      notifyListeners();
-    } catch (e) {
-      AppLogger.instance.warn('Workout', 'getSuggestions failed', {
-        'error': e.toString(),
-      });
-    }
-  }
-
-  /// Accept or decline a suggestion; an accept that no longer fits says
-  /// why (null when it was answered).
-  /// A suggestion laid out to decide on: null when it can't be read.
-  Future<ExplainSuggestionResponse?> explainSuggestion(String id) async {
-    try {
-      return await _service.explainSuggestion(id);
-    } catch (e) {
-      AppLogger.instance.warn('Workout', 'explainSuggestion failed', {
-        'error': '$e',
-      });
-      return null;
-    }
-  }
-
-  Future<String?> answerSuggestion(String id, bool accept) async {
-    final response = await _service.answerSuggestion(id, accept);
-    if (response.problem.isNotEmpty) return response.problem;
-    _setHome(await _service.getHome());
-    notifyListeners();
-    return null;
-  }
-
   /// Changes others sent: waiting first (oldest first), then the answered.
   List<Change> _changes = const [];
   List<Change> get changes => _changes;
@@ -573,6 +532,10 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     for (final c in _changes)
       if (c.state == ChangeState.CHANGE_STATE_UNSPECIFIED) c,
   ];
+
+  /// Whether an assistant of the person's own sent [change].
+  bool isMine(Change change) =>
+      _userId != null && change.from == 'person:$_userId';
 
   /// The changes as if just read: for a widget test.
   @visibleForTesting
@@ -606,9 +569,8 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     return null;
   }
 
-  /// Accept or decline [changes] together, all of one sender's at once:
-  /// all of them, or (one not applying) none, and why. Null when they
-  /// were answered.
+  /// Accept or decline [changes], each on its own, in order; why the first
+  /// that didn't apply wasn't made. Null when they were all answered.
   Future<String?> answerChanges(List<Change> changes, bool accept) async {
     String? problem;
     try {
@@ -631,10 +593,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
         'error': '$e',
         'accept': accept,
       });
-      problem = copy.suggestions.answerFailed.replaceAll(
-        '{error}',
-        sayError(e),
-      );
+      problem = copy.changes.answerFailed.replaceAll('{error}', sayError(e));
     }
     // What was answered shows, whichever way it went: the workout and
     // Home moved with an accepted change. A failure to look again leaves
@@ -652,9 +611,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   void _setHome(GetHomeResponse? home) {
-    // Suggestions and changes arrive with everything else: look again
-    // when Home does.
-    if (!_sandbox) unawaited(refreshSuggestions());
+    // Changes arrive with everything else: look again when Home does.
     if (!_sandbox) unawaited(refreshChanges());
     _home = home;
     _onboarded.value = home?.onboarded;

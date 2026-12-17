@@ -397,14 +397,14 @@ class _MultiplayerModalState extends State<MultiplayerModal> {
                   ),
                   _SwitchRow(
                     icon: AppIcons.edit,
-                    label: copy.suggestions.canSuggest,
-                    body: copy.suggestions.canSuggestBody,
+                    label: copy.multiplayer.canSuggest,
+                    body: copy.multiplayer.canSuggestBody,
                     value: p.canSuggestToMe,
                     onChanged: (allowed) =>
                         mp.setCanSuggest(p.user.id, allowed),
                   ),
                   if (p.letsMeSuggest && mine.isNotEmpty) ...[
-                    FlatHeading(copy.suggestions.suggestWorkout),
+                    FlatHeading(copy.multiplayer.suggestWorkout),
                     // Sent, a row's arrow turns to a tick: only a
                     // failure is told.
                     StatefulBuilder(

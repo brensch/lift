@@ -1412,9 +1412,7 @@ impl<'a> Call<'a> {
                 author,
             );
         }
-        let set = |field: &str, value: serde_json::Value| {
-            serde_json::json!({ "set": format!("exercises[{exercise}].{field}"), "value": value })
-        };
+        let set = |field: &str, value: serde_json::Value| serde_json::json!({ "set": format!("exercises[{exercise}].{field}"), "value": value });
         let mut edits = vec![set("unsorted", false.into())];
         if !weights.is_empty() {
             edits.push(set("weights", serde_json::json!(weights)));
@@ -2677,8 +2675,7 @@ impl<'a> View<'a> {
         let mut nothing_new = None;
         if c.answer.is_none() {
             let mut copy = self.account.clone();
-            let accepted =
-                Call::new(&mut copy, self.now_ms, c.id.clone()).accept_change(c);
+            let accepted = Call::new(&mut copy, self.now_ms, c.id.clone()).accept_change(c);
             match accepted {
                 Err(e) => problem = why_not(c, e),
                 Ok(_) if sets_program(p) => {
@@ -2742,7 +2739,10 @@ impl<'a> View<'a> {
                 ChangeStep {
                     kind: "set_program".into(),
                     lines: vec![format!("Programme: {name}")],
-                    diff: Some(program_diff(self.program(), after.as_ref().unwrap_or(program))),
+                    diff: Some(program_diff(
+                        self.program(),
+                        after.as_ref().unwrap_or(program),
+                    )),
                     note: note.clone(),
                     ..Default::default()
                 }
@@ -2809,10 +2809,10 @@ impl<'a> View<'a> {
                 ChangeStep {
                     kind: "discard".into(),
                     lines: vec![if self.account.active_workout_id == *workout_id {
-                        "This workout: Thrown away".into()
+                        "This workout: Deleted".into()
                     } else {
                         format!(
-                            "{name}, {}: Thrown away",
+                            "{name}, {}: Deleted",
                             date_text(started, self.utc_offset())
                         )
                     }],
@@ -3296,9 +3296,10 @@ fn moment_passed(record: &WorkoutRecord, m: &workout_mutation::Mutation) -> Opti
     let to_do = |id: &str| -> Option<String> {
         let set = record.proposed_sets.iter().find(|s| s.id == id);
         match set {
-            Some(s) if done_of(id).is_some() => {
-                Some(format!("{} is already done", set_name(record, &s.id, &lift)))
-            }
+            Some(s) if done_of(id).is_some() => Some(format!(
+                "{} is already done",
+                set_name(record, &s.id, &lift)
+            )),
             Some(s) if !s.cancelled => None,
             _ => Some("That set isn't in the workout any more".into()),
         }
@@ -3309,7 +3310,8 @@ fn moment_passed(record: &WorkoutRecord, m: &workout_mutation::Mutation) -> Opti
             .iter()
             .any(|s| s.exercise == key && !s.cancelled)
     };
-    let gone = |key: &str| (!here(key)).then(|| format!("{} isn't in the workout any more", lift(key)));
+    let gone =
+        |key: &str| (!here(key)).then(|| format!("{} isn't in the workout any more", lift(key)));
     let finished = |key: &str| {
         record
             .proposed_sets
@@ -3327,16 +3329,18 @@ fn moment_passed(record: &WorkoutRecord, m: &workout_mutation::Mutation) -> Opti
         M::CompleteSet(r) => to_do(&r.proposed_set_id),
         M::EditCompletedSet(r) => done_id(&r.completed_set_id),
         M::DeleteCompletedSet(r) => done_id(&r.completed_set_id),
-        M::AnswerRung(AnswerRungRequest { proposed_set_id, .. })
-        | M::AnswerEffort(AnswerEffortRequest { proposed_set_id, .. }) => {
-            match done_of(proposed_set_id) {
-                Some(c) if c.reps_left != RepsLeft::Unspecified as i32 || c.jump_lb > 0.0 => {
-                    Some("That set is already answered".into())
-                }
-                Some(_) => None,
-                None => Some("That set isn't done any more".into()),
+        M::AnswerRung(AnswerRungRequest {
+            proposed_set_id, ..
+        })
+        | M::AnswerEffort(AnswerEffortRequest {
+            proposed_set_id, ..
+        }) => match done_of(proposed_set_id) {
+            Some(c) if c.reps_left != RepsLeft::Unspecified as i32 || c.jump_lb > 0.0 => {
+                Some("That set is already answered".into())
             }
-        }
+            Some(_) => None,
+            None => Some("That set isn't done any more".into()),
+        },
         M::AddExercises(r) => r
             .exercises
             .iter()
@@ -3350,7 +3354,9 @@ fn moment_passed(record: &WorkoutRecord, m: &workout_mutation::Mutation) -> Opti
                 .iter()
                 .filter(|s| s.exercise == r.exercise && s.is_working() && done_of(&s.id).is_some())
                 .count();
-            (r.sets as usize <= done).then(|| finished(&r.exercise)).flatten()
+            (r.sets as usize <= done)
+                .then(|| finished(&r.exercise))
+                .flatten()
         }),
         M::GroupExercises(r) => r.exercises.iter().find_map(|key| gone(key)),
         M::UngroupExercises(r) => r.exercises.iter().find_map(|key| gone(key)),
@@ -3375,8 +3381,12 @@ fn moment_passed(record: &WorkoutRecord, m: &workout_mutation::Mutation) -> Opti
             };
             match r.sets.iter().find(|p| !only_rest(p)) {
                 // Taken out, it can be put back.
-                Some(p) if p.cancelled == Some(false) => done_of(&p.proposed_set_id)
-                    .map(|c| format!("{} is already done", set_name(record, &c.proposed_set_id, &lift))),
+                Some(p) if p.cancelled == Some(false) => done_of(&p.proposed_set_id).map(|c| {
+                    format!(
+                        "{} is already done",
+                        set_name(record, &c.proposed_set_id, &lift)
+                    )
+                }),
                 Some(p) => to_do(&p.proposed_set_id),
                 None => over.then(|| "That rest is over".into()),
             }

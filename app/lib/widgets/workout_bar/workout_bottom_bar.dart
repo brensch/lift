@@ -9,6 +9,7 @@
 library;
 
 import 'package:fixnum/fixnum.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -26,7 +27,6 @@ import '../../providers/workout_provider.dart';
 import '../../screens/workout/live_set_circle.dart';
 import '../../logic/workout_timers.dart';
 import '../../screens/workout/section_workout.dart';
-import '../../screens/workout/workout_change_card.dart';
 import '../../screens/workout/workout_clock_page.dart';
 import '../../screens/workout/workout_pages.dart';
 import '../../screens/workout/workout_panels.dart';
@@ -39,6 +39,7 @@ import '../dialogs/motivation_dialog.dart';
 import '../dialogs/participant_workout_modal.dart';
 import '../dialogs/set_edit_sheet.dart';
 import '../dialogs/weight_adjust_sheet.dart';
+import '../change_card.dart';
 import '../participant_ticker.dart';
 import '../seconds_builder.dart';
 import '../waiting_changes.dart' show senderUser;
@@ -92,14 +93,19 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
     _open.animateTo(1, curve: Curves.easeOut);
   }
 
+  /// A change's rows in the drawer, about six of them: more scroll.
+  static const _changeRowsMaxHeight = 290.0;
+
   /// The change the drawer last came out for.
   String? _openedFor;
 
-  /// A change that has just turned up: the drawer comes out to show it, once.
+  /// A change that has just turned up: a light buzz, and the drawer comes out to
+  /// show it, once.
   void _openFor(String? changeId) {
     if (changeId == null || changeId == _openedFor) return;
     _openedFor = changeId;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      HapticFeedback.lightImpact();
       if (mounted) _open.animateTo(1, curve: Curves.easeOut);
     });
   }
@@ -545,7 +551,7 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                                     padding: const EdgeInsets.only(
                                       bottom: _gap,
                                     ),
-                                    child: WorkoutChangeCard(
+                                    child: ChangeCard(
                                       key: ValueKey('change-${change.id}'),
                                       change: change,
                                       user: senderUser(
@@ -553,6 +559,7 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                                         change.from,
                                       ),
                                       onAnswer: wp.answerChanges,
+                                      rowsMaxHeight: _changeRowsMaxHeight,
                                     ),
                                   ),
                               ],

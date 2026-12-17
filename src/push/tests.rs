@@ -578,16 +578,19 @@ async fn changes_sent_are_told_once_a_while_and_used_ones_quietly() {
             crate::time::now_ms(),
             uuid::Uuid::new_v4().to_string(),
         );
-        call.propose_change(schlift_core::events::ChangeProposed {
-            ops: vec![schlift_core::events::ChangeOp::BodyWeight {
-                weight_kg,
-                measured_at_ms: 0,
-            }],
-            from: format!("person:{alice}"),
-            from_name: "alice".into(),
-            via: "Claude".into(),
-            ..Default::default()
-        }, "")
+        call.propose_change(
+            schlift_core::events::ChangeProposed {
+                ops: vec![schlift_core::events::ChangeOp::BodyWeight {
+                    weight_kg,
+                    measured_at_ms: 0,
+                }],
+                from: format!("person:{alice}"),
+                from_name: "alice".into(),
+                via: "Claude".into(),
+                ..Default::default()
+            },
+            "",
+        )
         .unwrap();
         let events = std::mem::take(&mut call.events);
         let placed = w.db.push_events(&bob, events).await.unwrap();
@@ -596,7 +599,10 @@ async fn changes_sent_are_told_once_a_while_and_used_ones_quietly() {
     }
     let sent = google.sent.lock().unwrap().clone();
     assert_eq!(sent.len(), 1, "once in ten minutes");
-    assert_eq!(sent[0].1.title, "alice's assistant (Claude) sent you changes");
+    assert_eq!(
+        sent[0].1.title,
+        "alice's assistant (Claude) sent you changes"
+    );
     let payload = payload_of(&sent[0].1);
     assert_eq!(payload["kind"], "change_sent");
     assert_eq!(payload["show_in_app"], false);

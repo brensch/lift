@@ -206,20 +206,23 @@ fn record_changes(account: &mut Account, at_ms: i64) -> Vec<Event> {
     use schlift_core::events::{ChangeOp, ChangeProposed, OverrideSet};
     let mut call = Call::new(account, at_ms, "golden-change");
     let change = call
-        .propose_change(ChangeProposed {
-            ops: vec![ChangeOp::SetByHand(OverrideSet {
-                exercise: "squat".into(),
-                weight: 225.0,
-                reps: 5,
-                sets: None,
-            })],
-            note: "Heavier".into(),
-            title: "Squat".into(),
-            from: "person:golden-friend".into(),
-            from_name: "Sam".into(),
-            via: "Claude".into(),
-            ..Default::default()
-        }, "")
+        .propose_change(
+            ChangeProposed {
+                ops: vec![ChangeOp::SetByHand(OverrideSet {
+                    exercise: "squat".into(),
+                    weight: 225.0,
+                    reps: 5,
+                    sets: None,
+                })],
+                note: "Heavier".into(),
+                title: "Squat".into(),
+                from: "person:golden-friend".into(),
+                from_name: "Sam".into(),
+                via: "Claude".into(),
+                ..Default::default()
+            },
+            "",
+        )
         .unwrap();
     let mut events = std::mem::take(&mut call.events);
     let mut call = Call::new(account, at_ms + 60_000, "golden-change-answered");

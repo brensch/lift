@@ -18,7 +18,6 @@ import '../providers/workout_provider.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/phase_strip.dart';
-import '../widgets/suggestion_screen.dart';
 import '../widgets/waiting_changes.dart';
 import '../widgets/common/flat.dart';
 import '../widgets/connect_ai.dart';
@@ -211,40 +210,10 @@ class _ProgramScreenState extends State<ProgramScreen> {
                     onTap: _busy ? null : _reset,
                   ),
                 if (_error != null) _note(context, _error!, error: true),
-                // Waiting changes, a card a sender, above what was set
-                // before.
+                // Waiting changes, above what was set before.
                 if (changeCards.isNotEmpty) ...[
                   FlatHeading(copy.changes.programHeading),
-                  for (final (i, card) in changeCards.indexed) ...[
-                    if (i > 0)
-                      Divider(
-                        height: 1,
-                        thickness: 1,
-                        color: context.tokens.hairline,
-                      ),
-                    card,
-                  ],
-                ],
-                // Waiting suggestions, above what was set before.
-                if (context
-                    .watch<WorkoutProvider>()
-                    .pendingSuggestions
-                    .isNotEmpty) ...[
-                  FlatHeading(copy.suggestions.programHeading),
-                  for (final suggestion
-                      in context.watch<WorkoutProvider>().pendingSuggestions)
-                    FlatRow(
-                      icon: AppIcons.multiplayer,
-                      label: suggestion.title,
-                      subtitle: [
-                        copy.suggestions.from.replaceAll(
-                          '{name}',
-                          suggestion.fromName,
-                        ),
-                        if (suggestion.note.isNotEmpty) suggestion.note,
-                      ].join('\n'),
-                      onTap: () => openSuggestion(context, suggestion),
-                    ),
+                  ...changeCards,
                 ],
                 FlatRow(
                   icon: AppIcons.history,

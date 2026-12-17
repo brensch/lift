@@ -228,7 +228,7 @@ onboarding:
     step_goals: Chat with chat
     goals_text: Tell it to make a plan that will make you huge, or your butt big, or your hugs extra strong, or whatever your goal is in the gym.
     # Under the steps, while nothing has arrived yet.
-    waiting: Your workouts show up here as soon as your bot saves them.
+    waiting: What your bot makes shows up here as soon as it sends it.
     # Small print at the bottom.
     any_ai: It works with any AI that accepts MCP servers.
     skip: I'll pick my own
@@ -823,6 +823,11 @@ multiplayer:
   # Android's name for the notifications of friends, in its settings.
   push_channel: Friends
   push_channel_body: When a friend you follow starts a workout
+  # On a friend's panel: let them (and their AI) send you changes, and send
+  # them one of your workouts.
+  can_suggest: Can send me changes
+  can_suggest_body: They and their AI can see your training (body weight included) and send you changes to your programme, weights and today's workout. Nothing changes until you say yes.
+  suggest_workout: Suggest a workout
 
 # The side menu.
 menu:
@@ -1466,6 +1471,8 @@ program:
   export: Export
   author_app: you, in the app
   author_builtin: Schlift
+  # A change of their own assistant's that they accepted.
+  author_assistant: your assistant
   # The row that opens every programme had, and that page's title.
   history_row: History
   history_row_sub: Every programme you've had, and a way back to one
@@ -1690,27 +1697,56 @@ lift_info:
   open: How to do it
   none: No form notes for this lift yet. Add some by editing it.
 
-# Changes others suggest (docs/plans/set-types.md).
-suggestions:
-  # Home's row and the Program screen's section: a change waiting on you.
-  heading: Pending suggestion
-  program_heading: Pending suggestions
-  # A suggestion waiting on Home, before its title: who it is from. {user}
-  # is them: their square (colour and emoji) and name.
+# Changes a friend or an assistant (theirs, or the person's own) sent,
+# waiting for a yes: one line per sender on Home, a card each on the page
+# it opens, on the Program screen and in setup, and a card in the workout's
+# bottom bar for a change to the workout under way.
+changes:
+  # Home's line, before what the change is: who it is from. {user} is them:
+  # their square (colour and emoji) and name, as the sender_ lines say it.
   home_from: "From {user}:"
-  from: "From {name}"
-  # The popup: the whole change, then one answer.
-  accept: Use this programme
-  decline: No thanks
-  week_heading: Your week
-  workout_added: "New: {name}"
-  workout_changed: "Changed: {name}"
-  workout_removed: "Gone: {name}"
-  lifts_heading: Weight progression method
-  rule_was: "Was: {rule}"
+  # After the first change, when there are more.
+  more_line: " + {n} more"
+  # A change to the programme, when it has no title of its own.
+  program_changed: Programme changes
+  program_heading: Waiting changes
+  page_title: Waiting changes
+  # A card's title: what kind of change it is.
+  heading_workout: Workout update suggestion
+  heading_program: Programme update suggestion
+  heading_by_hand: Next weight suggestion
+  heading_body_weight: Body weight suggestion
+  heading_phase: Programme phase suggestion
+  heading_discard: Delete workout suggestion
+  heading_sort: Matching exercise suggestion
+  heading_other: Update suggestion
+  # Who it's from ({who}): a friend; their assistant; or the person's own
+  # ({via} is what the assistant calls itself).
+  from: "From: {who}"
+  sender_via: "{name}'s {via}"
+  sender_yours: "your {via}"
+  deny: Deny
+  accept: Accept
+  # A change that can't be made any more says why, with only this.
+  dismiss: Dismiss
+  answer_failed: "Couldn't answer that: {error}"
+  # Before accepting: it would change nothing in the workouts to come; the
+  # same, as the phase running sets it ({phase}: its name); and it was made
+  # before other changes to the programme.
+  nothing_new: Your next workouts stay the same with this.
+  held_by_phase: "Your next workouts stay the same with this: the {phase} phase sets its own numbers."
+  program_moved: Your programme has changed since this was sent. Accepting replaces those changes.
+  # What becomes of a thing it changes, on the right of its row.
+  discarded: Deleted
+  week: Your week
+  was: "Was: {before}"
+  workout_added: New
+  workout_changed: Changed
+  workout_removed: Removed
   rule_new_lift: New to you
   # A lift's own rest, changed. {before} and {after} are m:ss.
   rule_rest: "Rest {before} → {after}"
+  number_line: "{before} → {after}"
   # A progression in a sentence. {step} is the jump, in your unit.
   rule_estimated_max: Weight follows your estimated max
   rule_fixed: "{sets}×{reps} at {weight}, every time"
@@ -1723,49 +1759,6 @@ suggestions:
   rule_step_default: the smallest jump
   rule_deload: "{n} misses in a row takes it back to {pct}%"
   rule_scheme: "Sets laid out as {scheme}"
-  also_heading: Also
-  number_line: "{before} → {after}"
-  no_longer_fits: "This doesn't fit your programme any more: {problem}"
-  # Accepting or declining went wrong: {error} is what.
-  answer_failed: "Couldn't answer that: {error}"
-  accepted: Using it
-  declined: Declined
-  # Multiplayer → a friend.
-  can_suggest: Can send me changes
-  can_suggest_body: They and their AI can see your training (body weight included) and send you changes to your programme, weights and today's workout. Nothing changes until you say yes.
-  suggest_workout: Suggest a workout
-
-# Changes a friend (or their AI) sent, waiting for a yes: one card per
-# sender on Home and the Program screen, and a card in the workout's bottom
-# bar for a change to the workout under way.
-changes:
-  program_heading: Waiting changes
-  # Who sent them. {name}: the person; {via}: the AI they used.
-  from_via: "{name} (via {via})"
-  # After a row's first change, when there are more.
-  more_line: " + {n} more"
-  # A change with no title of its own.
-  untitled: a change
-  # A change to the programme they have, when it has no title of its own.
-  program_changed: Programme changes
-  # The page of one sender's waiting changes.
-  page_title: Waiting changes
-  program_moved: Your programme has changed since this was sent. Using it replaces those changes.
-  accept_one: Use this
-  accept_all: Use these
-  decline: No thanks
-  # A change that no longer applies: why, and only Dismiss.
-  no_longer_applies: "No longer applies: {problem}"
-  dismiss: Dismiss
-  # A change that throws a workout away. {date}: the day it was.
-  discard: "Throw away {name} from {date}"
-  # Mid-workout, in the bar at the bottom: what it is, and who it's from
-  # ({who}: the person, or their assistant as sender_via says it).
-  workout_title: Workout update suggestion
-  workout_from: "From: {who}"
-  sender_via: "{name}'s {via}"
-  use_it: Accept
-  not_now: Deny
 
 # Connecting an AI over MCP: the menu's page (the steps are setup's, under
 # onboarding.bot), and the line at the top of the screens that edit the
@@ -1777,7 +1770,7 @@ connect_ai:
   dismiss: Put this away
   # Under the steps: the assistants connected, each one revocable.
   assistants_heading: Connected assistants
-  assistants_body: An assistant you connect can read your training and set your programme.
+  assistants_body: An assistant you connect can read your training and change your programme.
   assistants_empty: None connected.
   assistants_offline: Can't reach the server to list them.
   # {date}: when it last used its access.

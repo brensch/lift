@@ -17,13 +17,11 @@ use schlift_core::history::done_set_ids;
 use schlift_core::pb::{
     workout_mutation, AddExercisesRequest, AdjustExerciseWeightRequest, AnswerEffortRequest,
     AnswerRungRequest, AppendWorkoutMutationsRequest, ApplyLibraryPlanRequest, ChangeState,
-    CompleteSetRequest, DeleteCompletedSetRequest, EditCompletedSetRequest,
-    EndWorkoutRequest, ExerciseDecision, GetProgramVersionRequest, GroupExercisesRequest,
-    PlanReasonKind, PlanSetsRequest, RemoveExerciseRequest,
-    ReorderExercisesRequest, RepsLeft, SetPlan, 
-    SimulateProgramRequest, SimulatedEffort, SkipWarmupsRequest, 
-    StartSetRequest, UngroupExercisesRequest, ValidateProgramRequest,
-    WorkoutMutation, WriteWorkoutNoteRequest,
+    CompleteSetRequest, DeleteCompletedSetRequest, EditCompletedSetRequest, EndWorkoutRequest,
+    ExerciseDecision, GetProgramVersionRequest, GroupExercisesRequest, PlanReasonKind,
+    PlanSetsRequest, RemoveExerciseRequest, ReorderExercisesRequest, RepsLeft, SetPlan,
+    SimulateProgramRequest, SimulatedEffort, SkipWarmupsRequest, StartSetRequest,
+    UngroupExercisesRequest, ValidateProgramRequest, WorkoutMutation, WriteWorkoutNoteRequest,
 };
 use schlift_core::plan::Planner;
 use schlift_core::program::{edit, Context, Program, ProgramRef, GUIDE};
@@ -1848,9 +1846,10 @@ async fn edit_workout(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<V
     let unanswered = account.changes.iter().any(|c| {
         c.answer.is_none()
             && c.proposed.from == from
-            && c.proposed.ops.iter().any(
-                |op| matches!(op, ChangeOp::Workout { workout_id: w, .. } if *w == workout_id),
-            )
+            && c.proposed
+                .ops
+                .iter()
+                .any(|op| matches!(op, ChangeOp::Workout { workout_id: w, .. } if *w == workout_id))
     });
     let waiting = if unanswered {
         " (changes you sent to it are still waiting for their yes, and aren't in it until then)"
@@ -1863,10 +1862,11 @@ async fn edit_workout(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<V
     let mut mutations = Vec::with_capacity(changes.len());
     let mut call = Call::new(&mut account, now, uuid::Uuid::new_v4().to_string());
     for (i, change) in changes.iter().enumerate() {
-        let mutation = workout_change(call.account, &workout_id, i, change).map_err(|e| match e {
-            Failure::Tool(why) => Failure::Tool(format!("{why}{waiting}")),
-            e => e,
-        })?;
+        let mutation =
+            workout_change(call.account, &workout_id, i, change).map_err(|e| match e {
+                Failure::Tool(why) => Failure::Tool(format!("{why}{waiting}")),
+                e => e,
+            })?;
         let before = call.events.len();
         let refused = call
             .append_workout_mutations(AppendWorkoutMutationsRequest {
