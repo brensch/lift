@@ -14,6 +14,7 @@ import 'package:protobuf/protobuf.dart';
 import 'package:schlift/gen/workout/v1/settings.pb.dart';
 import 'package:schlift/gen/workout/v1/wearable.pb.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
+import 'package:schlift/logic/clock.dart';
 import 'package:schlift/providers/multiplayer_provider.dart';
 import 'package:schlift/providers/workout_provider.dart';
 import 'package:schlift/services/grpc_client.dart';
@@ -429,6 +430,52 @@ void main() {
       expect(done.actualReps, set.targetReps - 1);
     });
 
+    // An Apple Watch keeps a tap until it can reach the phone, then sends
+    // all it kept at once.
+    test('taps kept by the watch are done in order, at their times', () async {
+      final set = h.working('squat').first;
+      final began = h.provider.workout!.startedAtMs.toInt();
+      WearIntent at(int ms) => WearIntent(
+        intentId: nextId(),
+        tapSet: TapSetIntent(
+          workoutId: h.provider.workout!.id,
+          setId: set.id,
+          atMs: Int64(ms),
+        ),
+      );
+      addTearDown(Clock.reset);
+      Clock.advance(const Duration(minutes: 20));
+      bridge.intents
+        ..add(at(began + 60000))
+        ..add(at(began + 95000));
+      await until(() => h.provider.isSetDone(set.id));
+      final done = h.provider.completedSets.singleWhere(
+        (c) => c.proposedSetId == set.id,
+      );
+      expect(done.startedAtMs.toInt(), began + 60000);
+      expect(done.endedAtMs.toInt(), began + 95000);
+      expect(done.actualReps, set.targetReps);
+    });
+
+    test('an end kept by the watch ends the workout when tapped', () async {
+      final setId = firstSet();
+      await send(complete(setId));
+      final ended = h.provider.completedSets.single.endedAtMs.toInt();
+      addTearDown(Clock.reset);
+      Clock.advance(const Duration(hours: 2));
+      await send(
+        WearIntent(
+          intentId: nextId(),
+          endWorkout: EndWorkoutIntent(
+            workoutId: h.provider.workout!.id,
+            endedAtMs: Int64(ended + 30000),
+          ),
+        ),
+      );
+      await until(() => h.provider.isWorkoutEnded);
+      expect(h.provider.workout!.endedAtMs.toInt(), ended + 30000);
+    });
+
     test(
       'an end from the watch ends the workout; the watch is told once',
       () async {
@@ -516,14 +563,15 @@ void main() {
     });
   });
 
-  test('a watch tap far from now is taken as now', () {
+  test('a watch tap that can\'t be right is taken as now', () {
     const now = 1796287149984;
-    int? at(int ms) => WearableSyncCoordinator.tapMs(Int64(ms), nowMs: now);
+    const since = now - 3600000;
+    int? at(int ms) =>
+        WearableSyncCoordinator.tapMs(Int64(ms), sinceMs: since, nowMs: now);
     expect(at(now - 300), now - 300, reason: 'a tap a moment ago');
+    expect(at(now - 118458), now - 118458, reason: 'one kept by the watch');
     expect(at(0), isNull, reason: 'unset');
-    // The watch's estimate of the phone's clock two minutes behind (a
-    // stale snapshot): the set would have ended two minutes ago.
-    expect(at(now - 118458), isNull);
+    expect(at(since - 1), isNull, reason: 'before what it is about');
     expect(at(now + 60000), isNull, reason: 'ahead of the phone');
   });
 }

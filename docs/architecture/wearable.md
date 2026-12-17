@@ -165,7 +165,8 @@ tap handler on the phone's clock, so a delayed delivery records when you
 actually started or finished, not when the message arrived.
 
 Intents arriving while the phone app isn't ready are queued and replayed rather
-than dropped.
+than dropped. They are done one at a time, in the order they came, since what a
+tap on a circle does depends on the one before it.
 
 ## Heart rate
 
@@ -240,7 +241,9 @@ older watch reads nothing there rather than something wrong. (Before 1.0
 the times were seconds at 4, 6, 15 and 16, and 1.0 put milliseconds at the
 same numbers, so each side read the other's times 1000 times off; they
 moved to 25 to 28.) Intents' tap times are checked on the phone
-(`_tapMs`): one far from now is taken as now.
+(`tapMs`): one unset, ahead of now, or before the workout (or the set it
+finishes) began is taken as now. One that is only late stands: an Apple
+Watch keeps a tap until it can reach the phone, minutes later if need be.
 
 ## Ending a workout
 

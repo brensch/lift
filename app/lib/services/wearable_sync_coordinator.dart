@@ -11,6 +11,7 @@ import '../providers/settings_provider.dart';
 import '../providers/workout_provider.dart';
 import '../screens/workout/live_set_circle.dart';
 import '../screens/workout/section_workout.dart';
+import 'app_logger.dart';
 import 'wearable_bridge_service.dart';
 import 'wearable_snapshot_builder.dart';
 import '../logic/clock.dart';
@@ -87,8 +88,8 @@ class WearableSyncCoordinator {
        _myEmoji = myEmoji;
 
   Future<void> init() async {
-    _intentSub = _bridgeService.intentStream.listen((intent) async {
-      await _handleIntent(intent);
+    _intentSub = _bridgeService.intentStream.listen((intent) {
+      _handleIntent(intent);
     });
 
     _sensorSub = _bridgeService.sensorBatchStream.listen((batch) {
@@ -157,7 +158,7 @@ class WearableSyncCoordinator {
     if (_accountRead) _replayPendingSensorBatches();
     if (!_workoutEverLoaded && _workoutProvider.hasActiveWorkout) {
       _workoutEverLoaded = true;
-      unawaited(_replayPendingIntents());
+      _replayPendingIntents();
     }
     // When the workout becomes ended, tell the watch to stop its HK session (exactly once).
     // The phone cannot end the watch's session directly — this dedicated, guaranteed-delivery
@@ -172,23 +173,36 @@ class WearableSyncCoordinator {
     _publishSnapshot();
   }
 
-  Future<void> _handleIntent(WearIntent intent) async {
+  /// The intents taken so far, done: the next waits for it.
+  Future<void> _intentsDone = Future.value();
+
+  void _handleIntent(WearIntent intent) {
     if (!_workoutProvider.hasActiveWorkout) {
       // Workout not loaded yet — queue for replay.
       _pendingIntents.add(intent);
       return;
     }
-    await _executeIntent(intent);
+    _enqueueIntent(intent);
   }
 
   /// One at a time, in the order the watch sent them: a set's start must
-  /// land before its completion.
-  Future<void> _replayPendingIntents() async {
+  /// land before its completion, and what a tap on a circle does is read
+  /// from what the one before it left. An Apple Watch that couldn't reach
+  /// the phone sends all it kept at once.
+  void _enqueueIntent(WearIntent intent) {
+    _intentsDone = _intentsDone.then((_) => _executeIntent(intent)).catchError((
+      Object e,
+    ) {
+      AppLogger.instance.error('Wear', 'a watch intent failed', {
+        'error': e.toString(),
+      });
+    });
+  }
+
+  void _replayPendingIntents() {
     final intents = List<WearIntent>.from(_pendingIntents);
     _pendingIntents.clear();
-    for (final intent in intents) {
-      await _executeIntent(intent);
-    }
+    intents.forEach(_enqueueIntent);
   }
 
   void _replayPendingSensorBatches() {
@@ -201,23 +215,30 @@ class WearableSyncCoordinator {
   }
 
   /// The tap's moment an intent carries (unix ms on the phone's clock, as
-  /// the watch estimates it); null, so the provider takes now, when unset or
-  /// further from now than a tap's delivery takes. A watch whose estimate is
-  /// off would otherwise move a set by as much: a rest started minutes ago.
-  static int? _tapMs(Int64 atMs, {int? nowMs}) {
+  /// the watch estimates it), however late it arrives: an Apple Watch keeps
+  /// a tap until it can reach the phone. Null, so the provider takes now,
+  /// when unset (an older watch), ahead of now, or before [sinceMs], which
+  /// it can't have been: the watch's estimate is off.
+  @visibleForTesting
+  static int? tapMs(Int64 atMs, {required int sinceMs, required int nowMs}) {
     final at = atMs.toInt();
-    final now = nowMs ?? Clock.nowMs();
-    if (at <= 0 || at < now - tapDeliveryMs || at > now + 1000) return null;
+    if (at <= 0 || at < sinceMs || at > nowMs + 1000) return null;
     return at;
   }
 
-  /// The longest a tap's intent takes to reach the phone: sent as it
-  /// happens, never queued.
-  static const tapDeliveryMs = 10000;
-
-  @visibleForTesting
-  static int? tapMs(Int64 atMs, {required int nowMs}) =>
-      _tapMs(atMs, nowMs: nowMs);
+  /// [tapMs] for the workout under way: not before it began or, with
+  /// [setId] the set being lifted, before that set did.
+  int? _tapMs(Int64 atMs, {String? setId}) {
+    final workout = _workoutProvider.workout;
+    if (workout == null) return null;
+    final lifting = setId != null && workout.liftingSetId == setId;
+    return tapMs(
+      atMs,
+      sinceMs: (lifting ? workout.liftingStartedAtMs : workout.startedAtMs)
+          .toInt(),
+      nowMs: Clock.nowMs(),
+    );
+  }
 
   Future<void> _executeIntent(WearIntent intent) async {
     final workoutId = _workoutProvider.workout?.id;
@@ -238,7 +259,10 @@ class WearableSyncCoordinator {
           intent.completeSet.setId,
           intent.completeSet.reps,
           intent.completeSet.actualWeight,
-          completedAtMs: _tapMs(intent.completeSet.completedAtMs),
+          completedAtMs: _tapMs(
+            intent.completeSet.completedAtMs,
+            setId: intent.completeSet.setId,
+          ),
         );
       } else if (intent.hasTapSet() && intent.tapSet.workoutId == workoutId) {
         // A circle tapped on the watch: what a tap on the phone's does.
@@ -250,7 +274,7 @@ class WearableSyncCoordinator {
             _workoutProvider,
             SectionWorkout.mine(_workoutProvider),
             set,
-            atMs: _tapMs(intent.tapSet.atMs),
+            atMs: _tapMs(intent.tapSet.atMs, setId: set.id),
           );
         }
       } else if (intent.hasAnswerQuestion() &&
