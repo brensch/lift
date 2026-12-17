@@ -38,7 +38,6 @@ use crate::weight_units::AppWeightUnit;
 
 use formats::{Reading, FORMATS};
 use matching::*;
-pub use text::local_time;
 use text::*;
 
 /// The most rows an export is read to: years of training are far fewer.

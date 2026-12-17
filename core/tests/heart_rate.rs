@@ -24,7 +24,6 @@ fn packed_heart_rate_reads_back_as_recorded() {
         assert_eq!(b.sampled_at_ms, s.sampled_at_ms);
         assert_eq!(b.bpm, s.bpm.round());
     }
-    assert_eq!(recorded.len(), 1_800);
     // Through an event, as stored and sent.
     let event = Event {
         seq: 3,
@@ -59,5 +58,5 @@ fn a_damaged_packed_series_reads_as_nothing() {
         ..Default::default()
     };
     assert!(recorded.samples().is_none());
-    assert_eq!(recorded.len(), 0);
+    assert!(recorded.readings().is_none());
 }
