@@ -29,6 +29,7 @@ import 'package:flutter/widgets.dart';
 import 'package:grpc/grpc.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../gen/copy.dart';
 import '../gen/workout/v1/account.pb.dart';
 import '../gen/workout/v1/group.pb.dart';
 import 'app_logger.dart';
@@ -203,9 +204,9 @@ class AccountSync extends ChangeNotifier
     final (owner, name) = await LocalCore.fileOwner(path);
     final open = _userId;
     if (open != null && open != owner) {
-      throw const CoreException(
+      throw CoreException(
         'failed_precondition',
-        'That file is a different account. Sign out to open it.',
+        copy.errors.importOtherAccount,
       );
     }
     // A file that won't read whole adds nothing.
@@ -264,9 +265,7 @@ class AccountSync extends ChangeNotifier
       await for (final chunk in File(path).openRead().transform(gzip.decoder)) {
         written += chunk.length;
         if (written > _maxImportBytes) {
-          throw const FormatException(
-            'the file unzips to more than is allowed',
-          );
+          throw FormatException(copy.errors.importTooBig);
         }
         sink.add(chunk);
       }

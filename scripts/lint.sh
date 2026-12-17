@@ -50,6 +50,7 @@ fmt_check_dart() {
 	dart_files | xargs -0 -r dart format --output=none --set-exit-if-changed
 }
 lint_dart() {
+	python3 scripts/check_app_text.py
 	need flutter "install the Flutter SDK"
 	# cargokit's build tool (app/rust_builder) is its own package: analyzed
 	# with the app, so its dependencies must be fetched too.

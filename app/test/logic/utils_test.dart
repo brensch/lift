@@ -56,6 +56,21 @@ void main() {
     expect(message, contains('not associated'));
   });
 
+  test('no connection, our fault and a taken name are said plainly', () {
+    expect(
+      formatAuthError(const GrpcError.unavailable('Error connecting: …')),
+      copy.errors.offline,
+    );
+    expect(
+      formatAuthError(const GrpcError.internal('database is locked')),
+      copy.errors.broken,
+    );
+    expect(
+      formatAuthError(const GrpcError.alreadyExists('User already exists')),
+      copy.login.usernameTaken,
+    );
+  });
+
   test('a refused sign-in is said in the app\'s words where it knows why', () {
     final e = copy.passkeyErrors;
     // The passkey is no account's; the passkey manager didn't verify.

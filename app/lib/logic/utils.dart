@@ -6,9 +6,9 @@ import 'clock.dart';
 String formatPlatformError(PlatformException error) {
   final message = error.message?.trim();
   if (message == null || message.isEmpty) {
-    return 'Platform error ${error.code}';
+    return copy.errors.platform.replaceAll('{code}', error.code);
   }
-  return 'Platform error ${error.code}: $message';
+  return '${copy.errors.platform.replaceAll('{code}', error.code)}: $message';
 }
 
 String formatPasskeyError(AuthenticatorException error) {
@@ -22,33 +22,36 @@ String formatPasskeyError(AuthenticatorException error) {
     return _passkeyError(error.code, error.message, error.details);
   }
   if (error is PasskeyAuthCancelledException) {
-    return _passkeyError('cancelled', 'Passkey operation cancelled.');
+    return _passkeyError('cancelled', copy.passkeyErrors.cancelled);
   }
   if (error is NoCredentialsAvailableException) {
-    return _passkeyError('no-credentials-available', 'No passkey found.');
+    return _passkeyError(
+      'no-credentials-available',
+      copy.passkeyErrors.noneFound,
+    );
   }
   if (error is ExcludeCredentialsCanNotBeRegisteredException) {
     return _passkeyError(
       'exclude-credentials-match',
-      'This passkey is already registered.',
+      copy.passkeyErrors.alreadyRegistered,
     );
   }
   if (error is DeviceNotSupportedException) {
     return _passkeyError(
       'device-not-supported',
-      'This device does not support passkeys.',
+      copy.passkeyErrors.notSupported,
     );
   }
   if (error is MissingGoogleSignInException) {
     return _passkeyError(
       'android-missing-google-sign-in',
-      'Sign in to Google first.',
+      copy.passkeyErrors.googleSignIn,
     );
   }
   if (error is SyncAccountNotAvailableException) {
     return _passkeyError(
       'android-sync-account-not-available',
-      'Passkey sync account unavailable.',
+      copy.passkeyErrors.syncUnavailable,
     );
   }
   if (error is NoCreateOptionException) {
@@ -63,9 +66,11 @@ String formatPasskeyError(AuthenticatorException error) {
 String _passkeyError(String code, String? message, [Object? details]) {
   final detailText = details == null ? '' : ' [$details]';
   final messageText = message == null || message.trim().isEmpty
-      ? 'Passkey operation failed.'
+      ? copy.passkeyErrors.failed
       : message.trim();
-  return 'Passkey error ($code): $messageText$detailText';
+  return copy.passkeyErrors.withCode
+      .replaceAll('{code}', code)
+      .replaceAll('{message}', '$messageText$detailText');
 }
 
 const _months = [

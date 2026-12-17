@@ -138,6 +138,9 @@ login:
   create_account: Create account
   sign_in_blurb: Use a passkey on your device to sign in securely.
   sign_in: Sign in
+  username_taken: Someone already has that name. Pick another.
+  # What the passkey made at sign-up is called in Settings > Passkeys.
+  first_passkey_name: signup key
   # The phone never answered the sign-in prompt.
   timed_out: Sign in timed out. Be quicker, most likely something is cooked and you may have to use 'Lost your passkey'
   # Placeholder copy. Opens an exported account file with no server needed.
@@ -317,6 +320,59 @@ passkey_errors:
   not_verified: Your password manager didn't check it was you. Unlock it and try again.
   # Adding a passkey to a password manager that already has one for this account.
   already_held: This password manager already has a passkey for this account. Save the new one somewhere else.
+  # Adding a passkey: the phone never answered the prompt.
+  prompt_timed_out: Timed out waiting for your phone's passkey prompt. Try again.
+  # Signed in again to add a passkey, with another account's passkey.
+  wrong_account: That passkey is for a different account.
+  cancelled: Passkey operation cancelled.
+  none_found: No passkey found.
+  already_registered: This passkey is already registered.
+  not_supported: This device does not support passkeys.
+  google_sign_in: Sign in to Google first.
+  sync_unavailable: Passkey sync account unavailable.
+  failed: Passkey operation failed.
+  # Around any of the six above: {code} is for a bug report.
+  with_code: "Passkey error ({code}): {message}"
+
+# Anything else that went wrong. Placeholders.
+errors:
+  # The server can't be reached, or took too long.
+  offline: Can't reach Schlift. Check your connection and try again.
+  # The server or the phone broke in a way there are no better words for.
+  broken: Something broke on our end. Try again in a minute.
+  # The phone itself refused: {code} is for a bug report.
+  platform: Platform error {code}
+  # The account was swapped while something was loading.
+  account_changed: The account changed before that finished. Try again.
+  # Opening an exported account file.
+  import_other_account: That file is a different account. Sign out to open it.
+  import_too_big: The file unzips to more than is allowed.
+
+# Settings > Logs. Placeholders.
+logs:
+  nothing_to_share: No logs to share
+  # {count} entries went to the clipboard.
+  copied: Copied {count} entries
+  clear_title: Clear the log?
+  clear_body: Every entry on this phone goes, warnings and errors too.
+  empty: Nothing logged here
+
+# Settings > Build info. Placeholders.
+build_info:
+  title: Build info
+  git_hash: Git hash
+  android_version: Android version
+  security_patch: Security patch
+  ios_version: iOS version
+  clock_delta: Clock delta
+  round_trip: Round trip
+  watch_installed: Watch installed
+  copy: Copy to clipboard
+  copied: Copied to clipboard
+
+# Under a workout's heart rate: minutes spent in each zone. Placeholder.
+heart_zones:
+  title: Time in zone
 
 # Over the app when someone has asked, at schlift.com/recover, to get into
 # this account with a new passkey: the owner can refuse it. Placeholders.

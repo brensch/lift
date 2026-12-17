@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../gen/copy.dart';
 import '../logic/utils.dart';
 import '../services/app_logger.dart';
 import '../theme/app_icons.dart';
@@ -158,7 +159,7 @@ class _DebugLogsScreenState extends State<DebugLogsScreen> {
     if (text.isEmpty) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('No logs to share')));
+      ).showSnackBar(SnackBar(content: Text(copy.logs.nothingToShare)));
       return;
     }
     // As a gzipped file: kept for good, the warnings and errors can run
@@ -175,19 +176,17 @@ class _DebugLogsScreenState extends State<DebugLogsScreen> {
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
     final lines = text.isEmpty ? 0 : '\n'.allMatches(text).length + 1;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('Copied $lines entries')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(copy.logs.copied.replaceAll('{count}', '$lines'))),
+    );
   }
 
   Future<void> _clear() async {
     final sure = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Clear the log?'),
-        content: const Text(
-          'Every entry on this phone goes, warnings and errors too.',
-        ),
+        title: Text(copy.logs.clearTitle),
+        content: Text(copy.logs.clearBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -259,7 +258,7 @@ class _DebugLogsScreenState extends State<DebugLogsScreen> {
                 : rows.isEmpty
                 ? Center(
                     child: Text(
-                      'Nothing logged here',
+                      copy.logs.empty,
                       style: TextStyle(color: context.tokens.muted),
                     ),
                   )

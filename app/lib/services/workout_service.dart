@@ -1,6 +1,7 @@
 import 'package:protobuf/protobuf.dart' show GeneratedMessage;
 import 'package:fixnum/fixnum.dart';
 
+import '../gen/copy.dart';
 import '../gen/workout/v1/account.pb.dart';
 import '../gen/workout/v1/group.pb.dart';
 import '../gen/workout/v1/settings.pb.dart';
@@ -25,7 +26,7 @@ abstract class CoreSource {
 class StaleAccountError implements Exception {
   const StaleAccountError();
   @override
-  String toString() => 'the account changed before the result came back';
+  String toString() => copy.errors.accountChanged;
 }
 
 /// A [CoreSource] that is already open.

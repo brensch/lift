@@ -230,7 +230,7 @@ class AuthProvider extends ChangeNotifier {
     // (mis-picked, or offered by a password manager) must not quietly switch
     // who is signed in and act on the wrong account.
     if (expected != null && response.userId != expected) {
-      throw Exception('That passkey is for a different account.');
+      throw _WrongAccount();
     }
     await _saveSession(response);
     notifyListeners();
@@ -418,6 +418,12 @@ class AuthProvider extends ChangeNotifier {
   }
 }
 
+/// The passkey that answered is another account's.
+class _WrongAccount implements Exception {
+  @override
+  String toString() => copy.passkeyErrors.wrongAccount;
+}
+
 /// An auth failure as the user reads it: a passkey's or the platform's
 /// error with its code, a server error's own message.
 String formatAuthError(Object e) {
@@ -437,6 +443,8 @@ String formatAuthError(Object e) {
       return copy.passkeyErrors.notApproved;
     }
     switch (e.code) {
+      case StatusCode.alreadyExists:
+        return copy.login.usernameTaken;
       case StatusCode.notFound:
         return copy.passkeyErrors.unknown;
       case StatusCode.failedPrecondition:

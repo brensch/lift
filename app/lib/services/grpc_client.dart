@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:grpc/grpc.dart';
+import '../gen/copy.dart';
 import '../gen/workout/v1/account.pbgrpc.dart';
 import '../gen/workout/v1/workout.pbgrpc.dart'
     show UserServiceClient, WorkoutServiceClient;
@@ -66,9 +67,17 @@ class AuthInterceptor extends ClientInterceptor {
   }
 }
 
-/// An error as the user reads it: a server error's own message.
+/// An error as the user reads it: a server error's own message, except
+/// where that is the transport's words or the server's insides.
 String cleanErrorMessage(Object error) {
-  if (error is GrpcError) return error.message ?? error.codeName;
+  if (error is GrpcError) {
+    return switch (error.code) {
+      StatusCode.unavailable ||
+      StatusCode.deadlineExceeded => copy.errors.offline,
+      StatusCode.internal || StatusCode.unknown => copy.errors.broken,
+      _ => error.message ?? error.codeName,
+    };
+  }
   return error.toString().trim();
 }
 

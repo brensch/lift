@@ -457,7 +457,8 @@ User-facing text goes in `app/copy.yaml`, one key per string, grouped by
 screen. `make copy` runs `scripts/gen_copy.py`, which generates `app/lib/gen/copy.dart`: one
 `const copy = Copy(...)` tree of classes with a field per key, so a string
 the code uses but the YAML lost is a compile error, and a stale generated
-file fails CI (`gen_copy.py --check` in the tests workflow). Lists of maps
+file fails CI (`gen_copy.py --check` in the tests workflow), and so does
+text of two words or more left in the code (`scripts/check_app_text.py`). Lists of maps
 (the tutorial's `pages`) become a list of a generated item class.
 
 The tutorial's pages are driven entirely by its YAML list. Rename nothing in
