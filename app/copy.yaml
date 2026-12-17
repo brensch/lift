@@ -181,7 +181,7 @@ onboarding:
     refresh: These ones suck
   unit:
     title: Favourite unit?
-    body: Ie are you in America
+    body: i.e. are you in America
     pounds: Pounds
     pounds_body: Best for making you think you lift more because the number is larger.
     kilograms: Kilograms
