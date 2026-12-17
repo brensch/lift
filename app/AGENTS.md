@@ -4,7 +4,8 @@ Beside the ones in [`AGENTS.md`](../AGENTS.md).
 
 - **In a fresh git worktree run `flutter pub get` before any Dart tooling**, or
   `dart format` picks the wrong language version and restyles everything.
-- **Swift cannot be compiled on this machine.** After editing Swift, run
+- **Swift cannot be compiled on this machine.** CI compiles it on a pull
+  request that touches `app/ios/`; before there is one, run
   `gh workflow run ios-debug-compile.yml --ref <branch>`. A new `.swift` file
   must also be registered in the committed Xcode project with
   `scripts/xcode_add_swift.py` (CI checks this). Keep the empty `RunnerTests`

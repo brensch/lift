@@ -65,5 +65,5 @@ phase.
 The extension is signed with its own App Store provisioning profile
 (`IOS_LIVE_STATUS_PROVISION_PROFILE_BASE64`, see
 [`docs/releasing.md`](../releasing.md)). Swift cannot be compiled on the
-development machine: check it with
+development machine: CI does it on the pull request, or before there is one
 `gh workflow run ios-debug-compile.yml --ref <branch>`.
