@@ -78,6 +78,13 @@ void main() {
     h.dispose();
   });
 
+  Future<void> until(bool Function() done) async {
+    for (var i = 0; i < 200 && !done(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(done(), isTrue);
+  }
+
   bool endsTheWatch(WearWorkoutSnapshot s) =>
       s.state == WorkoutState.WORKOUT_STATE_ALL_DONE &&
       !s.actions.any(
@@ -135,6 +142,95 @@ void main() {
     await coordinator.signOut();
     expect(bridge.snapshots.length, before);
     expect(bridge.ended, isEmpty);
+  });
+
+  // What the watch shows the moment a set is tapped, before the phone
+  // answers, is what the phone then says.
+  test('a tap leads to what the phone said it would', () async {
+    await h.start(['squat']);
+    await pumpEventQueue();
+    final foretold = <WorkoutState>[];
+    for (var i = 0; i < 4; i++) {
+      final seen = bridge.snapshots.last;
+      final set = seen.circles.firstWhere(
+        (c) => c.setId == seen.afterTap.setId,
+      );
+      final tappedMs = Clock.nowMs();
+      bridge.intents.add(
+        WearIntent(
+          intentId: 'tap$i',
+          tapSet: TapSetIntent(
+            workoutId: seen.workoutId,
+            setId: set.setId,
+            atMs: Int64(tappedMs),
+            seenState: set.state,
+            seenText: set.text,
+          ),
+        ),
+      );
+      await until(() => bridge.snapshots.last.lastIntentId == 'tap$i');
+      final after = bridge.snapshots.last;
+      final told = seen.afterTap;
+      foretold.add(told.state);
+      expect(after.state, told.state);
+      final circle = after.circles.firstWhere((c) => c.setId == set.setId);
+      expect(circle.state, told.circleState);
+      expect(circle.text, told.circleText);
+      if (told.state == WorkoutState.WORKOUT_STATE_RESTING) {
+        expect(after.restUntilMs, Int64(tappedMs) + told.restMs);
+        // The bar moves on from the set just done: the next can be started.
+        await h.provider.startSet(after.actions.single.setId);
+        await h.provider.completeSet(after.actions.single.setId, 5, 100);
+        await pumpEventQueue();
+      }
+    }
+    expect(foretold, [
+      WorkoutState.WORKOUT_STATE_LIFTING,
+      WorkoutState.WORKOUT_STATE_RESTING,
+      WorkoutState.WORKOUT_STATE_LIFTING,
+      WorkoutState.WORKOUT_STATE_RESTING,
+    ]);
+  });
+
+  test('a tap on a set that has moved on since is left alone', () async {
+    await h.start(['squat']);
+    await pumpEventQueue();
+    final id = bridge.snapshots.last.afterTap.setId;
+    await h.provider.startSet(id);
+    await pumpEventQueue();
+    final lifting = bridge.snapshots.last.circles.firstWhere(
+      (c) => c.setId == id,
+    );
+    expect(lifting.state, WearCircleState.WEAR_CIRCLE_STATE_LIFTING);
+    // Done on the phone; the watch, not told yet, taps the one being lifted.
+    final set = h.provider.proposedSetById(id)!;
+    await h.provider.completeSet(id, set.targetReps, set.targetWeight);
+    TapSetIntent tap(WearCircleState state, String text) => TapSetIntent(
+      workoutId: h.provider.workout!.id,
+      setId: id,
+      seenState: state,
+      seenText: text,
+    );
+    int reps() => h.provider.completedSets.single.actualReps;
+
+    bridge.intents.add(
+      WearIntent(intentId: 'late', tapSet: tap(lifting.state, lifting.text)),
+    );
+    await until(() => bridge.snapshots.last.lastIntentId == 'late');
+    expect(reps(), set.targetReps, reason: 'no rep off a set just done');
+
+    // Seen as it is, the same tap takes one off, as on the phone.
+    bridge.intents.add(
+      WearIntent(
+        intentId: 'seen',
+        tapSet: tap(
+          WearCircleState.WEAR_CIRCLE_STATE_FULL,
+          '${set.targetReps}',
+        ),
+      ),
+    );
+    await until(() => bridge.snapshots.last.lastIntentId == 'seen');
+    expect(reps(), set.targetReps - 1);
   });
 
   // The phone records an end, then dies before it tells the watch: opened

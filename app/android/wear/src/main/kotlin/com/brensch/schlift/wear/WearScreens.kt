@@ -121,7 +121,7 @@ internal fun FaceScreen(
     face: WearFace,
     colors: FaceColors,
     enabled: Boolean,
-    onTapSet: (String) -> Unit,
+    onTapSet: (Wearable.WearSetCircle) -> Unit,
     onRep: () -> Unit,
     onWeight: () -> Unit,
     onAnswer: (Wearable.QuickAnswer) -> Unit = {},
@@ -135,7 +135,7 @@ internal fun FaceScreen(
 private fun Face(
     face: WearFace,
     enabled: Boolean,
-    onTapSet: (String) -> Unit,
+    onTapSet: (Wearable.WearSetCircle) -> Unit,
     onRep: () -> Unit,
     onWeight: () -> Unit,
     onAnswer: (Wearable.QuickAnswer) -> Unit,
@@ -305,7 +305,7 @@ private fun SetRow(
     d: Dp,
     inset: Dp,
     enabled: Boolean,
-    onTapSet: (String) -> Unit,
+    onTapSet: (Wearable.WearSetCircle) -> Unit,
 ) {
     val c = LocalFaceColors.current
     val list = rememberLazyListState()
@@ -341,7 +341,7 @@ private fun SetRow(
                             width = if (circle.state == Wearable.WearCircleState.WEAR_CIRCLE_STATE_NEXT) 2.5.dp else 1.5.dp,
                             color = look.ring,
                             shape = CircleShape,
-                        ).clickable(enabled = enabled) { onTapSet(circle.setId) },
+                        ).clickable(enabled = enabled) { onTapSet(circle) },
                 contentAlignment = Alignment.Center,
             ) {
                 FitText(text = circle.text, size = (size * 0.45f).asSp(), color = look.ink, align = TextAlign.Center)

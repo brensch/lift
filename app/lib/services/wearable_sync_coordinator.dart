@@ -60,6 +60,9 @@ class WearableSyncCoordinator {
   /// (the app opened again, a watch heard on a workout that's over).
   bool _watchToldNone = false;
   final Set<String> _handledIntentIds = <String>{};
+
+  /// The latest intent dealt with: each snapshot says so, the watch's answer.
+  String _lastIntentId = '';
   bool _workoutEverLoaded = false;
   Uint8List? _lastPublishedSnapshotKey;
   String? _lastWorkoutId;
@@ -269,10 +272,14 @@ class WearableSyncCoordinator {
         final set = _workoutProvider.proposedSets
             .where((s) => s.id == intent.tapSet.setId)
             .firstOrNull;
-        if (set != null) {
+        final mine = SectionWorkout.mine(_workoutProvider);
+        // One that has moved on since the watch drew it is left alone: the
+        // answer shows the watch how it is.
+        if (set != null &&
+            WearableSnapshotBuilder.stillAsSeen(mine, set, intent.tapSet)) {
           await LiveSetCircle.tapSet(
             _workoutProvider,
-            SectionWorkout.mine(_workoutProvider),
+            mine,
             set,
             atMs: _tapMs(intent.tapSet.atMs, setId: set.id),
           );
@@ -292,6 +299,7 @@ class WearableSyncCoordinator {
       }
     } finally {
       _inFlightIntents--;
+      _lastIntentId = intent.intentId;
       // Force-publish the post-mutation snapshot as the reply, bypassing the
       // content-dedupe guard. This is the watch's "ack" — it MUST land even if
       // the serialized content happens to equal a previously-published snapshot.
@@ -372,7 +380,7 @@ class WearableSyncCoordinator {
         multiplayerProvider: _multiplayerProvider,
         myUserId: userId,
         myEmoji: _myEmoji(),
-      );
+      )?..lastIntentId = _lastIntentId;
     } else if (_accountRead) {
       // No workout under way, in the account itself: a watch still in one
       // ends it, and asking again is answered the same.

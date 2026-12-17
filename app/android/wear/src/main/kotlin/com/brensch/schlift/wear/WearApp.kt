@@ -1,6 +1,7 @@
 package com.brensch.schlift.wear
 
 import android.util.Log
+import android.view.HapticFeedbackConstants
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -12,10 +13,12 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.wear.compose.material.LocalTextStyle
@@ -25,9 +28,9 @@ import workout.v1.WorkoutOuterClass
 
 @Composable
 internal fun WearApp(
-    onAction: (Wearable.WearAction) -> Unit,
-    onTapSet: (String) -> Unit,
-    onAnswer: (String, Wearable.QuickAnswer) -> Unit,
+    onAction: (Wearable.WearAction) -> String?,
+    onTapSet: (Wearable.WearSetCircle) -> String?,
+    onAnswer: (String, Wearable.QuickAnswer) -> String?,
     setWorkoutKeepScreenOn: (Boolean) -> Unit,
     isAmbientMode: Boolean,
     ambientUpdates: Int,
@@ -102,7 +105,7 @@ internal fun WearApp(
             return@CompositionLocalProvider
         }
         WorkoutScreens(
-            data = data,
+            confirmed = data,
             latestBpm = latestBpm,
             nowTick = nowTick,
             isAmbientMode = isAmbientMode,
@@ -113,18 +116,56 @@ internal fun WearApp(
     }
 }
 
-// Picks the screen for a snapshot and gates taps: one action per snapshot,
-// re-enabled by the next snapshot or after 2 s if none arrives.
+// Picks the screen for a snapshot and gates taps: one at a time, until the
+// phone answers it or 2 s have gone. Meanwhile the face shows what the phone
+// said the tap leads to ([afterTap]), if it did: [confirmed] is the phone's
+// picture, data the one drawn.
 @Composable
 private fun WorkoutScreens(
-    data: Wearable.WearWorkoutSnapshot,
+    confirmed: Wearable.WearWorkoutSnapshot,
     latestBpm: Float?,
     nowTick: Long,
     isAmbientMode: Boolean,
-    onAction: (Wearable.WearAction) -> Unit,
-    onTapSet: (String) -> Unit,
-    onAnswer: (String, Wearable.QuickAnswer) -> Unit,
+    onAction: (Wearable.WearAction) -> String?,
+    onTapSet: (Wearable.WearSetCircle) -> String?,
+    onAnswer: (String, Wearable.QuickAnswer) -> String?,
 ) {
+    var pending by remember(confirmed.workoutId) { mutableStateOf<PendingTap?>(null) }
+    val waiting = pending?.takeIf { !it.answeredBy(confirmed) }
+    val data = waiting?.shown ?: confirmed
+    val isActionPending = waiting != null
+    val view = LocalView.current
+    // No answer (the phone out of reach, the tap lost): the face goes back to
+    // what the phone last said, with a buzz if it had moved on from it.
+    val answered by rememberUpdatedState(waiting == null)
+    LaunchedEffect(pending?.intentId) {
+        val tap = pending ?: return@LaunchedEffect
+        delay(PENDING_TIMEOUT_MS)
+        if (!answered && tap.shown != null) {
+            view.performHapticFeedback(HapticFeedbackConstants.REJECT)
+        }
+        pending = null
+    }
+    // Felt at once: the tap was taken. [send] returns its intent's id, null
+    // if none went.
+    val take: (Wearable.WearWorkoutSnapshot?, () -> String?) -> Unit = { shown, send ->
+        if (!isActionPending) {
+            send()?.let { id ->
+                view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                pending = PendingTap(id, confirmed.emittedAtMs, shown)
+            }
+        }
+    }
+    val fire: (Wearable.WearAction) -> Unit = { action ->
+        take(confirmed.afterTap(action.setId, PhoneClock.nowMs())) { onAction(action) }
+    }
+    // A first-time set waits on the phone: no tap on the face touches a set.
+    val tapSet: (Wearable.WearSetCircle) -> Unit = { circle ->
+        if (!data.youCard.firstTime) {
+            take(confirmed.afterTap(circle.setId, PhoneClock.nowMs())) { onTapSet(circle) }
+        }
+    }
+
     // Each readout turns over on its own second: the workout's from its
     // start, rest's from its end, lifting's from the set's start. Dimmed,
     // none ticks: the face is redrawn on nowTick.
@@ -134,38 +175,6 @@ private fun WorkoutScreens(
     val liftingNow = rememberSecond(data.liftingStartedAtMs, lit, nowTick)
     val restTimer = deriveRestTimer(data, restNow)
     val elapsedText = deriveElapsedText(data, elapsedNow)
-    // Track which snapshot the action was sent on. When emittedAtMs changes, the phone has
-    // acknowledged the action and we are in a new phase — clear pending immediately in the
-    // same composition pass rather than via a LaunchedEffect (which fires after composition,
-    // causing the button to remain greyed for one extra frame).
-    var pendingActionEmittedAt by remember(data.workoutId) { mutableLongStateOf(-1L) }
-    var pendingActionStartedAtMs by remember(data.workoutId) { mutableLongStateOf(0L) }
-    // Safety timeout: the button re-enables 2s after a tap even if no fresh snapshot
-    // arrives (phone dropped the intent, watch offline, etc.). Normal reply is <500ms,
-    // so 2s is ample.
-    LaunchedEffect(pendingActionStartedAtMs) {
-        if (pendingActionStartedAtMs <= 0L) return@LaunchedEffect
-        delay(PENDING_TIMEOUT_MS)
-        pendingActionEmittedAt = -1L
-    }
-    val isActionPending =
-        pendingActionEmittedAt == data.emittedAtMs &&
-            pendingActionEmittedAt >= 0L
-    val fire: (Wearable.WearAction) -> Unit = { action ->
-        if (!isActionPending) {
-            pendingActionEmittedAt = data.emittedAtMs
-            pendingActionStartedAtMs = System.currentTimeMillis()
-            onAction(action)
-        }
-    }
-    // A first-time set waits on the phone: no tap on the face touches a set.
-    val tapSet: (String) -> Unit = { setId ->
-        if (!isActionPending && !data.youCard.firstTime) {
-            pendingActionEmittedAt = data.emittedAtMs
-            pendingActionStartedAtMs = System.currentTimeMillis()
-            onTapSet(setId)
-        }
-    }
 
     // When the local rest countdown expires, request a fresh snapshot, so
     // the screen moves on the moment the timer hits 0:00.
@@ -195,11 +204,7 @@ private fun WorkoutScreens(
     // a tap on the rep circle a rep off. No skip: the next set waits on it.
     val question = if (data.hasQuestion() && !isAmbientMode) data.question else null
     val answer: (Wearable.QuickAnswer) -> Unit = { a ->
-        question?.let {
-            pendingActionEmittedAt = data.emittedAtMs
-            pendingActionStartedAtMs = System.currentTimeMillis()
-            onAnswer(it.setId, a)
-        }
+        question?.let { take(null) { onAnswer(it.setId, a) } }
     }
     // A set just done lingers a moment on the rep circle, as on the phone's
     // banner: an orange ring counts the window down and each tap on the
@@ -208,7 +213,9 @@ private fun WorkoutScreens(
     // (a question's circle has no ring).
     var lifted by remember(data.workoutId) { mutableStateOf<Wearable.WearSetCircle?>(null) }
     var linger by remember(data.workoutId) { mutableStateOf<Linger?>(null) }
-    LaunchedEffect(data.emittedAtMs) {
+    // The last tap on it, until the phone has counted it.
+    var repTap by remember(data.workoutId) { mutableStateOf<String?>(null) }
+    LaunchedEffect(data) {
         val nowLifting = data.circlesList.firstOrNull { it.state == Wearable.WearCircleState.WEAR_CIRCLE_STATE_LIFTING }
         val before = lifted
         if (before != null && nowLifting?.setId != before.setId) {
@@ -223,8 +230,9 @@ private fun WorkoutScreens(
             }
         }
         lifted = nowLifting
-        // The phone's count once it lands (a tap there, or ours).
-        linger?.let { l ->
+        // The phone's count, once it has ours.
+        if (repTap != null && confirmed.lastIntentId == repTap) repTap = null
+        linger?.takeIf { repTap == null }?.let { l ->
             data.circlesList.firstOrNull { it.setId == l.setId }?.let { c ->
                 if (c.text != l.reps) linger = l.copy(reps = c.text)
             }
@@ -243,13 +251,19 @@ private fun WorkoutScreens(
             withFrameMillis { }
         }
         linger = null
+        repTap = null
     }
-    val oneLessHere: () -> Unit = {
+    val repHere: () -> Unit = {
         justDone?.let { l ->
-            onAnswer(l.setId, Wearable.QuickAnswer.QUICK_ANSWER_ONE_LESS)
-            // At once here; the phone's count replaces it when it lands.
-            val less = l.reps.toIntOrNull()?.let { (it - 1).coerceAtLeast(0).toString() } ?: l.reps
-            linger = l.copy(reps = less, untilMs = System.currentTimeMillis() + LINGER_MS)
+            view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+            val id = onAnswer(l.setId, Wearable.QuickAnswer.QUICK_ANSWER_ONE_LESS)
+            repTap = id
+            if (id != null) pending = pending?.let { it.copy(after = it.after + id) }
+            // At once here; the phone's count replaces it when it lands. A
+            // rep off, or one more on a set of as many as you can.
+            val step = if (data.circlesList.any { it.setId == l.setId && it.countsUp }) 1 else -1
+            val reps = l.reps.toIntOrNull()?.let { (it + step).coerceAtLeast(0).toString() } ?: l.reps
+            linger = l.copy(reps = reps, untilMs = System.currentTimeMillis() + LINGER_MS)
         }
     }
 
@@ -382,7 +396,9 @@ private fun WorkoutScreens(
     FaceScreen(
         face = face,
         colors = if (dim) DimColors else LitColors,
-        enabled = !dim && !isActionPending,
+        // A set just done takes its reps while its Done is on its way: the
+        // phone takes the taps in order.
+        enabled = !dim && (!isActionPending || justDone != null),
         onTapSet = tapSet,
         onRep = {
             val oneLess =
@@ -391,9 +407,9 @@ private fun WorkoutScreens(
                 }
             when {
                 question != null -> oneLess?.let { answer(it.answer) }
-                justDone != null -> oneLessHere()
+                justDone != null -> repHere()
                 card.firstTime -> Unit
-                inHand != null -> tapSet(inHand.setId)
+                inHand != null -> tapSet(inHand)
                 else -> primary?.let(fire)
             }
         },
@@ -403,6 +419,24 @@ private fun WorkoutScreens(
 }
 
 private val FULL_BAND: () -> Float = { 1f }
+
+/**
+ * A tap the phone hasn't answered: its intent's id, the picture it was made
+ * on, the one [shown] meanwhile, if the phone had said what it leads to, and
+ * the taps sent [after] it: an answer to one of those answers it too.
+ */
+private data class PendingTap(
+    val intentId: String,
+    val onEmittedAtMs: Long,
+    val shown: Wearable.WearWorkoutSnapshot?,
+    val after: Set<String> = emptySet(),
+) {
+    /** A phone from before `last_intent_id` answers with its next picture. */
+    fun answeredBy(snapshot: Wearable.WearWorkoutSnapshot): Boolean =
+        snapshot.lastIntentId == intentId ||
+            snapshot.lastIntentId in after ||
+            (snapshot.lastIntentId.isEmpty() && snapshot.emittedAtMs != onEmittedAtMs)
+}
 
 /** A set just done, lingering on the rep circle until [untilMs]. */
 private data class Linger(
@@ -414,7 +448,7 @@ private data class Linger(
 /** How long a set just done lingers for a tap, as the phone's window. */
 private const val LINGER_MS = 1250L
 
-/** A tap with no snapshot after it lets the face be tapped again after this. */
+/** A tap the phone hasn't answered in this long is given up on. */
 private const val PENDING_TIMEOUT_MS = 2000L
 
 /**

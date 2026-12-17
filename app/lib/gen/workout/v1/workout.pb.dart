@@ -2850,6 +2850,7 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
     $core.Iterable<PastNote>? pastNotes,
     $core.Iterable<PersonalRecord>? records,
     WorkoutLeft? left,
+    $fixnum.Int64? restIfDoneMs,
   }) {
     final result = create();
     if (workout != null) result.workout = workout;
@@ -2868,6 +2869,7 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
     if (pastNotes != null) result.pastNotes.addAll(pastNotes);
     if (records != null) result.records.addAll(records);
     if (left != null) result.left = left;
+    if (restIfDoneMs != null) result.restIfDoneMs = restIfDoneMs;
     return result;
   }
 
@@ -2910,6 +2912,7 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
         subBuilder: PersonalRecord.create)
     ..aOM<WorkoutLeft>(19, _omitFieldNames ? '' : 'left',
         subBuilder: WorkoutLeft.create)
+    ..aInt64(20, _omitFieldNames ? '' : 'restIfDoneMs')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -3050,6 +3053,18 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
   void clearLeft() => $_clearField(19);
   @$pb.TagNumber(19)
   WorkoutLeft ensureLeft() => $_ensure(14);
+
+  /// The set being lifted: how long the rest is if it is done with its target
+  /// reps. 0 when nothing is being lifted, or that isn't known before it's
+  /// done (it asks how it went, it is on an interval, or nothing follows).
+  @$pb.TagNumber(20)
+  $fixnum.Int64 get restIfDoneMs => $_getI64(15);
+  @$pb.TagNumber(20)
+  set restIfDoneMs($fixnum.Int64 value) => $_setInt64(15, value);
+  @$pb.TagNumber(20)
+  $core.bool hasRestIfDoneMs() => $_has(15);
+  @$pb.TagNumber(20)
+  void clearRestIfDoneMs() => $_clearField(20);
 }
 
 /// The time a workout under way still needs, counted as the planner counts

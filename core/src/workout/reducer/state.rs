@@ -152,7 +152,44 @@ pub fn get_workout_response_from_active(active: &WorkoutRecord, now_ms: i64) -> 
         past_notes: Vec::new(),
         records: Vec::new(),
         left: None,
+        rest_if_done_ms: rest_if_done_ms(active, now_ms),
     }
+}
+
+/// How long the rest is if the set being lifted is done now with its target
+/// reps; 0 when nothing is, or that can't be said yet: a set that asks how it
+/// went, one on an interval (its rest counts from its start), or the last.
+fn rest_if_done_ms(active: &WorkoutRecord, now_ms: i64) -> i64 {
+    let Some(set) = active
+        .proposed_sets
+        .iter()
+        .find(|p| p.id == active.workout.lifting_set_id && !p.cancelled)
+    else {
+        return 0;
+    };
+    if is_done(&set.id, &active.completed_sets) || set.calibration || set.every_seconds > 0 {
+        return 0;
+    }
+    let mut after = active.clone();
+    after.workout.lifting_set_id.clear();
+    after.completed_sets.push(CompletedSet {
+        proposed_set_id: set.id.clone(),
+        actual_reps: set.target_reps,
+        ended_at_ms: now_ms,
+        ..Default::default()
+    });
+    let left = active_proposed_sets(&after.proposed_sets);
+    if effort_question(&after).is_some()
+        || compute_next_up_set(&left, &after.completed_sets).is_none()
+    {
+        return 0;
+    }
+    let is_final = is_final_set_of_exercise_after_completion(
+        &set.id,
+        &active.proposed_sets,
+        &active.completed_sets,
+    );
+    rest_seconds_after(&active.program, set, is_final).max(0) * 1000
 }
 
 /// The workout's lifts, in the order they first appear, as the program it

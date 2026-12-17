@@ -113,7 +113,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             WearApp(
                 onAction = { action -> sendAction(action) },
-                onTapSet = { setId -> sendTap(setId) },
+                onTapSet = { circle -> sendTap(circle) },
                 onAnswer = { setId, answer -> sendAnswer(setId, answer) },
                 setWorkoutKeepScreenOn = { enabled -> setWorkoutKeepScreenOn(enabled) },
                 isAmbientMode = isAmbientMode,
@@ -343,20 +343,23 @@ class MainActivity : ComponentActivity() {
 
     /**
      * A tap on a set circle: the phone does what a tap there does, at the
-     * moment of the tap (called from the tap's handler).
+     * moment of the tap (called from the tap's handler), if the set is still
+     * as [circle] shows it. The intent's id; null if none was sent.
      */
-    private fun sendTap(setId: String) {
+    private fun sendTap(circle: Wearable.WearSetCircle): String? {
         val atMs = PhoneClock.nowMs()
-        val workoutId = WearDataRepository.snapshot.value?.workoutId ?: return
-        send(
+        val workoutId = WearDataRepository.snapshot.value?.workoutId ?: return null
+        return send(
             Wearable.WearIntent
                 .newBuilder()
                 .setTapSet(
                     Wearable.TapSetIntent
                         .newBuilder()
                         .setWorkoutId(workoutId)
-                        .setSetId(setId)
+                        .setSetId(circle.setId)
                         .setAtMs(atMs)
+                        .setSeenState(circle.state)
+                        .setSeenText(circle.text)
                         .build(),
                 ).build(),
         )
@@ -366,9 +369,9 @@ class MainActivity : ComponentActivity() {
     private fun sendAnswer(
         setId: String,
         answer: Wearable.QuickAnswer,
-    ) {
-        val workoutId = WearDataRepository.snapshot.value?.workoutId ?: return
-        send(
+    ): String? {
+        val workoutId = WearDataRepository.snapshot.value?.workoutId ?: return null
+        return send(
             Wearable.WearIntent
                 .newBuilder()
                 .setAnswerQuestion(
@@ -383,9 +386,9 @@ class MainActivity : ComponentActivity() {
     }
 
     /** An action, at the moment of the tap (called from its handler). */
-    private fun sendAction(action: Wearable.WearAction) {
+    private fun sendAction(action: Wearable.WearAction): String? {
         val atMs = PhoneClock.nowMs()
-        val workoutId = WearDataRepository.snapshot.value?.workoutId ?: return
+        val workoutId = WearDataRepository.snapshot.value?.workoutId ?: return null
 
         val intent =
             when (action.type) {
@@ -430,17 +433,17 @@ class MainActivity : ComponentActivity() {
                 }
 
                 else -> {
-                    return
+                    return null
                 }
             }
-        send(intent)
+        return send(intent)
     }
 
-    /** Stamp [unsent] with an id, and send it to the phone. */
-    private fun send(unsent: Wearable.WearIntent) {
+    /** Stamp [unsent] with an id, and send it to the phone: the id, or null if it isn't sent. */
+    private fun send(unsent: Wearable.WearIntent): String? {
         // A phone on another version could read the tap's time in another unit.
-        val snapshot = WearDataRepository.snapshot.value ?: return
-        if (WearProtocol.updateNeeded(snapshot) != null) return
+        val snapshot = WearDataRepository.snapshot.value ?: return null
+        if (WearProtocol.updateNeeded(snapshot) != null) return null
         val intent =
             unsent
                 .toBuilder()
@@ -471,6 +474,7 @@ class MainActivity : ComponentActivity() {
                     ).show()
             }
         }
+        return intent.intentId
     }
 
     private fun logLifecycleEvent(

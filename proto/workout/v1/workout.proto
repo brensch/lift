@@ -526,6 +526,10 @@ message GetWorkoutResponse {
   // What is left of it, as the planner estimates a workout, while it runs;
   // unset once it has ended.
   WorkoutLeft left = 19;
+  // The set being lifted: how long the rest is if it is done with its target
+  // reps. 0 when nothing is being lifted, or that isn't known before it's
+  // done (it asks how it went, it is on an interval, or nothing follows).
+  int64 rest_if_done_ms = 20;
 }
 
 // The time a workout under way still needs, counted as the planner counts

@@ -79,6 +79,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   String _rungQuestion = '';
   String _effortQuestion = '';
+  int _restIfDoneMs = 0;
   // The set just done: the banner keeps its circle until [_askedUntil], so
   // a tap there takes a rep off it instead of starting the next set; each
   // tap moves the time on. Then the banner goes on to the next set.
@@ -226,6 +227,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _pastNotes = List.of(response.pastNotes);
     _rungQuestion = response.rungQuestionSetId;
     _effortQuestion = response.effortQuestionSetId;
+    _restIfDoneMs = response.restIfDoneMs.toInt();
     _nextUp = response.hasNextUpSet() ? response.nextUpSet : null;
     _applyStateSnapshot(
       response.hasStateSnapshot() ? response.stateSnapshot : null,
@@ -818,6 +820,10 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// the circle and the banner show it before anything is done.
   ProposedSet? get doneTargetSet => shownSet(_snapshot, _nextUp);
 
+  /// How long the rest is if the set being lifted is done with its target
+  /// reps (ms); 0 when the core can't say before it is.
+  int get restIfDoneMs => _restIfDoneMs;
+
   ProposedSet? proposedSetById(String id) {
     for (final set in _proposed) {
       if (set.id == id) return set;
@@ -942,6 +948,7 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _pastNotes = const [];
     _rungQuestion = '';
     _effortQuestion = '';
+    _restIfDoneMs = 0;
     _endAsking();
     _nextUp = null;
     _blocksCache.clear();

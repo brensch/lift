@@ -55,13 +55,22 @@ extension PhoneConnector {
         // Do NOT gate on isReachable — sendToPhone falls back to guaranteed transferUserInfo
         // delivery when the phone app isn't reachable, so the button press is never silently
         // dropped (the root cause of "I press it and nothing happens" + the watch/phone wedge).
-        beginPendingAction()
+        takeTap(shown: snapshot.face(afterTapOn: action.setID, atMs: tappedAtMs), intentID: intent.intentID)
         sendToPhone(path: WatchPaths.wearToPhoneIntent, data: data)
     }
 
-    /// A tap on a set circle: the phone does what a tap on that circle does there.
-    /// Gated like the other taps.
-    func sendTap(setID: String) {
+    /// Felt at once, and shown at once when the phone had said what it leads to.
+    private func takeTap(shown: Workout_V1_WearWorkoutSnapshot?, intentID: String) {
+        WKInterfaceDevice.current().play(.click)
+        beginPendingAction()
+        if let shown {
+            foretell(shown, intentID: intentID)
+        }
+    }
+
+    /// A tap on a set circle: the phone does what a tap on that circle does there, if the
+    /// set is still as `circle` shows it. Gated like the other taps.
+    func sendTap(circle: Workout_V1_WearSetCircle) {
         let tappedAtMs = phoneNowMs()
         guard !isActionPending else { return }
         guard let snapshot, WearProtocol.updateNeeded(snapshot) == nil else { return }
@@ -69,13 +78,15 @@ extension PhoneConnector {
         guard !workoutId.isEmpty else { return }
         var tap = Workout_V1_TapSetIntent()
         tap.workoutID = workoutId
-        tap.setID = setID
+        tap.setID = circle.setID
         tap.atMs = tappedAtMs
+        tap.seenState = circle.state
+        tap.seenText = circle.text
         var intent = Workout_V1_WearIntent()
         intent.intentID = UUID().uuidString
         intent.intent = .tapSet(tap)
         guard let data = try? intent.serializedData() else { return }
-        beginPendingAction()
+        takeTap(shown: snapshot.face(afterTapOn: circle.setID, atMs: tappedAtMs), intentID: intent.intentID)
         sendToPhone(path: WatchPaths.wearToPhoneIntent, data: data)
     }
 
@@ -93,7 +104,7 @@ extension PhoneConnector {
         intent.intentID = UUID().uuidString
         intent.intent = .answerQuestion(reply)
         guard let data = try? intent.serializedData() else { return }
-        beginPendingAction()
+        takeTap(shown: nil, intentID: intent.intentID)
         sendToPhone(path: WatchPaths.wearToPhoneIntent, data: data)
     }
 

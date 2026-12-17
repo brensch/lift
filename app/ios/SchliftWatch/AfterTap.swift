@@ -1,0 +1,30 @@
+import Foundation
+
+extension Workout_V1_WearWorkoutSnapshot {
+    /// The face after a tap on `setID` at `atMs` (the phone's clock), as the phone said it
+    /// would be (`WearAfterTap`), shown until the phone's own picture comes. Nil when the
+    /// phone didn't say: the face waits for it. Nothing more is offered to tap until then.
+    func face(afterTapOn setID: String, atMs: Int64) -> Workout_V1_WearWorkoutSnapshot? {
+        guard hasAfterTap, afterTap.setID == setID else { return nil }
+        let after = afterTap
+        var next = self
+        next.clearAfterTap()
+        next.actions = []
+        next.state = after.state
+        next.youCard.stateLabel = after.stateLabel
+        if after.state == .resting {
+            next.liftingStartedAtMs = 0
+            next.lastSetEndedAtMs = atMs
+            next.restUntilMs = atMs + after.restMs
+        } else {
+            next.restUntilMs = 0
+            next.liftingStartedAtMs = atMs
+            next.liftingTargetSeconds = after.liftingTargetSeconds
+        }
+        for index in next.circles.indices where next.circles[index].setID == setID {
+            next.circles[index].state = after.circleState
+            next.circles[index].text = after.circleText
+        }
+        return next
+    }
+}

@@ -311,18 +311,150 @@ class WearAmbientCopy extends $pb.GeneratedMessage {
 
 /// One set of the exercise in hand, as a circle. A tap on it is a TapSetIntent:
 /// the phone does what a tap on its own circle does.
+/// The face after a tap on a set, counted from the tap's moment.
+class WearAfterTap extends $pb.GeneratedMessage {
+  factory WearAfterTap({
+    $core.String? setId,
+    $0.WorkoutState? state,
+    $core.String? stateLabel,
+    $fixnum.Int64? restMs,
+    $core.int? liftingTargetSeconds,
+    WearCircleState? circleState,
+    $core.String? circleText,
+  }) {
+    final result = create();
+    if (setId != null) result.setId = setId;
+    if (state != null) result.state = state;
+    if (stateLabel != null) result.stateLabel = stateLabel;
+    if (restMs != null) result.restMs = restMs;
+    if (liftingTargetSeconds != null)
+      result.liftingTargetSeconds = liftingTargetSeconds;
+    if (circleState != null) result.circleState = circleState;
+    if (circleText != null) result.circleText = circleText;
+    return result;
+  }
+
+  WearAfterTap._();
+
+  factory WearAfterTap.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory WearAfterTap.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'WearAfterTap',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'setId')
+    ..aE<$0.WorkoutState>(2, _omitFieldNames ? '' : 'state',
+        enumValues: $0.WorkoutState.values)
+    ..aOS(3, _omitFieldNames ? '' : 'stateLabel')
+    ..aInt64(4, _omitFieldNames ? '' : 'restMs')
+    ..aI(5, _omitFieldNames ? '' : 'liftingTargetSeconds')
+    ..aE<WearCircleState>(6, _omitFieldNames ? '' : 'circleState',
+        enumValues: WearCircleState.values)
+    ..aOS(7, _omitFieldNames ? '' : 'circleText')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WearAfterTap clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WearAfterTap copyWith(void Function(WearAfterTap) updates) =>
+      super.copyWith((message) => updates(message as WearAfterTap))
+          as WearAfterTap;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static WearAfterTap create() => WearAfterTap._();
+  @$core.override
+  WearAfterTap createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static WearAfterTap getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<WearAfterTap>(create);
+  static WearAfterTap? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get setId => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set setId($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSetId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSetId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $0.WorkoutState get state => $_getN(1);
+  @$pb.TagNumber(2)
+  set state($0.WorkoutState value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasState() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearState() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get stateLabel => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set stateLabel($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasStateLabel() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearStateLabel() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $fixnum.Int64 get restMs => $_getI64(3);
+  @$pb.TagNumber(4)
+  set restMs($fixnum.Int64 value) => $_setInt64(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasRestMs() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearRestMs() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.int get liftingTargetSeconds => $_getIZ(4);
+  @$pb.TagNumber(5)
+  set liftingTargetSeconds($core.int value) => $_setSignedInt32(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasLiftingTargetSeconds() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearLiftingTargetSeconds() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  WearCircleState get circleState => $_getN(5);
+  @$pb.TagNumber(6)
+  set circleState(WearCircleState value) => $_setField(6, value);
+  @$pb.TagNumber(6)
+  $core.bool hasCircleState() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearCircleState() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.String get circleText => $_getSZ(6);
+  @$pb.TagNumber(7)
+  set circleText($core.String value) => $_setString(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasCircleText() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearCircleText() => $_clearField(7);
+}
+
 class WearSetCircle extends $pb.GeneratedMessage {
   factory WearSetCircle({
     $core.String? setId,
     $core.String? text,
     WearCircleState? state,
     $core.bool? warmup,
+    $core.bool? countsUp,
   }) {
     final result = create();
     if (setId != null) result.setId = setId;
     if (text != null) result.text = text;
     if (state != null) result.state = state;
     if (warmup != null) result.warmup = warmup;
+    if (countsUp != null) result.countsUp = countsUp;
     return result;
   }
 
@@ -344,6 +476,7 @@ class WearSetCircle extends $pb.GeneratedMessage {
     ..aE<WearCircleState>(3, _omitFieldNames ? '' : 'state',
         enumValues: WearCircleState.values)
     ..aOB(4, _omitFieldNames ? '' : 'warmup')
+    ..aOB(5, _omitFieldNames ? '' : 'countsUp')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -400,6 +533,15 @@ class WearSetCircle extends $pb.GeneratedMessage {
   $core.bool hasWarmup() => $_has(3);
   @$pb.TagNumber(4)
   void clearWarmup() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.bool get countsUp => $_getBF(4);
+  @$pb.TagNumber(5)
+  set countsUp($core.bool value) => $_setBool(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasCountsUp() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearCountsUp() => $_clearField(5);
 }
 
 /// One plate on the bar, as the phone draws it.
@@ -602,6 +744,8 @@ class WearWorkoutSnapshot extends $pb.GeneratedMessage {
     $fixnum.Int64? liftingStartedAtMs,
     $fixnum.Int64? lastSetEndedAtMs,
     $core.int? wireVersion,
+    WearAfterTap? afterTap,
+    $core.String? lastIntentId,
   }) {
     final result = create();
     if (workoutId != null) result.workoutId = workoutId;
@@ -624,6 +768,8 @@ class WearWorkoutSnapshot extends $pb.GeneratedMessage {
       result.liftingStartedAtMs = liftingStartedAtMs;
     if (lastSetEndedAtMs != null) result.lastSetEndedAtMs = lastSetEndedAtMs;
     if (wireVersion != null) result.wireVersion = wireVersion;
+    if (afterTap != null) result.afterTap = afterTap;
+    if (lastIntentId != null) result.lastIntentId = lastIntentId;
     return result;
   }
 
@@ -664,6 +810,9 @@ class WearWorkoutSnapshot extends $pb.GeneratedMessage {
     ..aInt64(27, _omitFieldNames ? '' : 'liftingStartedAtMs')
     ..aInt64(28, _omitFieldNames ? '' : 'lastSetEndedAtMs')
     ..aI(29, _omitFieldNames ? '' : 'wireVersion')
+    ..aOM<WearAfterTap>(30, _omitFieldNames ? '' : 'afterTap',
+        subBuilder: WearAfterTap.create)
+    ..aOS(31, _omitFieldNames ? '' : 'lastIntentId')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -856,6 +1005,32 @@ class WearWorkoutSnapshot extends $pb.GeneratedMessage {
   $core.bool hasWireVersion() => $_has(16);
   @$pb.TagNumber(29)
   void clearWireVersion() => $_clearField(29);
+
+  /// What a tap on the set in hand leads to, so the watch shows it at once
+  /// and the phone's own picture replaces it. Unset when the phone can't say
+  /// before the tap (a set that asks how it went, the last set, a set on an
+  /// interval): the watch waits, as for any other tap.
+  @$pb.TagNumber(30)
+  WearAfterTap get afterTap => $_getN(17);
+  @$pb.TagNumber(30)
+  set afterTap(WearAfterTap value) => $_setField(30, value);
+  @$pb.TagNumber(30)
+  $core.bool hasAfterTap() => $_has(17);
+  @$pb.TagNumber(30)
+  void clearAfterTap() => $_clearField(30);
+  @$pb.TagNumber(30)
+  WearAfterTap ensureAfterTap() => $_ensure(17);
+
+  /// The latest intent (WearIntent.intent_id) the phone has dealt with: the
+  /// watch's answer to its tap. Empty before any, and from an older phone.
+  @$pb.TagNumber(31)
+  $core.String get lastIntentId => $_getSZ(18);
+  @$pb.TagNumber(31)
+  set lastIntentId($core.String value) => $_setString(18, value);
+  @$pb.TagNumber(31)
+  $core.bool hasLastIntentId() => $_has(18);
+  @$pb.TagNumber(31)
+  void clearLastIntentId() => $_clearField(31);
 }
 
 class WearQuestion extends $pb.GeneratedMessage {
@@ -1280,11 +1455,15 @@ class TapSetIntent extends $pb.GeneratedMessage {
     $core.String? workoutId,
     $core.String? setId,
     $fixnum.Int64? atMs,
+    WearCircleState? seenState,
+    $core.String? seenText,
   }) {
     final result = create();
     if (workoutId != null) result.workoutId = workoutId;
     if (setId != null) result.setId = setId;
     if (atMs != null) result.atMs = atMs;
+    if (seenState != null) result.seenState = seenState;
+    if (seenText != null) result.seenText = seenText;
     return result;
   }
 
@@ -1304,6 +1483,9 @@ class TapSetIntent extends $pb.GeneratedMessage {
     ..aOS(1, _omitFieldNames ? '' : 'workoutId')
     ..aOS(2, _omitFieldNames ? '' : 'setId')
     ..aInt64(3, _omitFieldNames ? '' : 'atMs')
+    ..aE<WearCircleState>(4, _omitFieldNames ? '' : 'seenState',
+        enumValues: WearCircleState.values)
+    ..aOS(5, _omitFieldNames ? '' : 'seenText')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1351,6 +1533,27 @@ class TapSetIntent extends $pb.GeneratedMessage {
   $core.bool hasAtMs() => $_has(2);
   @$pb.TagNumber(3)
   void clearAtMs() => $_clearField(3);
+
+  /// The set's circle as the watch showed it. What a tap does depends on it,
+  /// so the phone ignores a tap on one that has moved on since (a set done on
+  /// the phone meanwhile would lose a rep). Unset by an older watch.
+  @$pb.TagNumber(4)
+  WearCircleState get seenState => $_getN(3);
+  @$pb.TagNumber(4)
+  set seenState(WearCircleState value) => $_setField(4, value);
+  @$pb.TagNumber(4)
+  $core.bool hasSeenState() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearSeenState() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.String get seenText => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set seenText($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasSeenText() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearSeenText() => $_clearField(5);
 }
 
 class EndWorkoutIntent extends $pb.GeneratedMessage {

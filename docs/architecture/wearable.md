@@ -79,6 +79,17 @@ them from the snapshot's times. Each
 state (pending, next, lifting, full, short, zero, skipped). A `WearAction`
 carries its own `label` and `set_id`.
 
+A tap shows at once. The snapshot's `after_tap` says what tapping the set in
+hand leads to (Start: lifting; Done: its circle filled and how long the rest
+is), and the watch draws that from the tap's moment until the phone's own
+picture answers it: one whose `last_intent_id` is the tap's. With no answer
+in 2 s the face goes back, with a buzz. The phone leaves `after_tap` out when
+it can't say before the tap (a set that asks how it went, one on an interval,
+the last); the core works the rest out (`rest_if_done_ms`), so no rule is
+written on the watch. A tap also carries the circle as it was seen
+(`seen_state`, `seen_text`), and the phone ignores one on a set that has moved
+on since: a late tap never takes a rep off a set just done.
+
 This keeps watch logic minimal and means UI changes usually need no watch
 release. The cost is that snapshots are chunky and must be republished on every
 state change. `WearableSyncCoordinator._publishSnapshot({force})` rebuilds via

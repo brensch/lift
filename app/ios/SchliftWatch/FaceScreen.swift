@@ -79,16 +79,16 @@ struct FaceScreen: View {
     }
 
     /// A first-time set waits on the phone: no tap on the face touches a set.
-    private func tapSet(_ setID: String) {
+    private func tapSet(_ circle: Workout_V1_WearSetCircle) {
         guard !card.firstTime else { return }
-        connector.sendTap(setID: setID)
+        connector.sendTap(circle: circle)
     }
 
     /// The rep circle taps the set in hand, or does the next thing there is to do.
     private func tapRep() {
         guard !card.firstTime else { return }
         if let set = inHand {
-            tapSet(set.setID)
+            tapSet(set)
         } else if let action = primary {
             connector.sendIntent(action: action)
         }
@@ -161,7 +161,7 @@ struct FaceScreen: View {
     private func setCircle(_ circle: Workout_V1_WearSetCircle, stage: WatchStage, size: CGFloat) -> some View {
         let look = circleLook(circle.state, stage: stage.color, colors: colors)
         return Button {
-            tapSet(circle.setID)
+            tapSet(circle)
         } label: {
             Text(circle.text)
                 .font(monoFontName(size: size * 0.5))

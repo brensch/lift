@@ -1,6 +1,6 @@
 //! The transitions of a workout's sets, and the state each leaves.
 
-use super::questions::rung_question;
+use super::questions::{effort_question, rung_question};
 use super::state::*;
 use super::*;
 use crate::pb::Workout;
@@ -524,4 +524,45 @@ fn editing_an_unknown_set_is_a_no_op() {
     let before = active.completed_sets.clone();
     edit(&mut active, "nope", 1, 1.0);
     assert_eq!(active.completed_sets, before);
+}
+
+// ── The rest a set will have ────────────────────────────────────────────
+
+/// What the watch shows on Done before the phone answers is what the
+/// workout then says, for every set it can be said of.
+#[test]
+fn the_rest_told_before_done_is_the_rest_after_it() {
+    let mut every = proposed("every", 3, false);
+    every.every_seconds = 90;
+    let mut effort = proposed("effort", 4, false);
+    effort.target_rir = Some(2);
+    let mut other = proposed("other", 5, false);
+    other.exercise = "deadlift".to_string();
+    let mut active = active_with(vec![
+        proposed("warm", 0, true),
+        proposed("first", 1, false),
+        proposed("second", 2, false),
+        every,
+        effort,
+        other,
+    ]);
+    assert_eq!(get_workout_response_from_active(&active, 0).rest_if_done_ms, 0);
+    let mut at = 1_000_000;
+    let mut told = Vec::new();
+    for id in ["warm", "first", "second", "every", "effort", "other"] {
+        start(&mut active, id, at);
+        at += 30_000;
+        let rest = get_workout_response_from_active(&active, at).rest_if_done_ms;
+        complete(&mut active, id, 5, at);
+        if rest > 0 {
+            let after = snapshot(&active, at);
+            assert_eq!(after.state, STATE_RESTING, "{id}");
+            assert_eq!(after.rest_until_ms - at, rest, "{id}");
+            assert_eq!(effort_question(&active), None, "{id}");
+            told.push(id);
+        }
+        at += 300_000;
+    }
+    // Not the one on an interval, the one that asks, nor the last.
+    assert_eq!(told, ["warm", "first", "second"]);
 }
