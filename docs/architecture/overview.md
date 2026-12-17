@@ -114,8 +114,7 @@ make proto-all      # dart + web + swift
 Rust (`build.rs`) and Android (Gradle) generate theirs on every build;
 nothing of it is committed.
 
-> **Caveat:** generated Dart is committed. If you edit a proto and forget to
-> regenerate, the Dart side and the core will disagree silently until runtime.
+The generated Dart and TypeScript are committed; CI fails if they are stale.
 
 ## A write end to end
 

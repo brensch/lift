@@ -107,6 +107,8 @@ jobs:
               - 'templates/library.yaml'
               - 'scripts/gen_copy.py'
               - 'scripts/sync_sounds.py'
+              - 'make/proto.mk'
+              - 'scripts/check_generated.sh'
               - 'scripts/lint.sh'
               - 'scripts/run_e2e.sh'
               - 'scripts/build_e2e_report.py'
@@ -114,6 +116,9 @@ jobs:
               - '.github/workflows/tests.yml'
             web:
               - 'web/**'
+              - 'proto/**'
+              - 'make/proto.mk'
+              - 'scripts/check_generated.sh'
               - 'store/listing.yaml'
               - 'templates/library.yaml'
               - 'release-notes/**'
@@ -121,7 +126,7 @@ jobs:
               - 'scripts/lint.sh'
               - '.github/workflows/tests.yml'
 
-  # Python, shell, Kotlin, Swift and protobuf: no toolchain to set up beyond
+  # Python, shell, Kotlin, Swift, protobuf and the workflows: no toolchain to set up beyond
   # the pinned binaries, so this always runs and takes well under a minute.
   lint:
     # The pinned linters are prebuilt binaries (swiftlint links libxml2.so.2,
@@ -134,8 +139,8 @@ jobs:
           persist-credentials: false
       - name: Install pinned formatters and linters
         run: scripts/install_lint_tools.sh
-      - name: Format check and lint (python, shell, kotlin, swift, proto)
-        run: scripts/lint.sh check python shell kotlin swift proto
+      - name: Format check and lint (python, shell, kotlin, swift, proto, workflows)
+        run: scripts/lint.sh check python shell kotlin swift proto workflows
       # The Xcode project is committed and built as-is, so a Swift file that is
       # not registered in it is silently left out of the iOS/watchOS build.
       - name: Every Swift file is in the Xcode project
@@ -381,6 +386,8 @@ jobs:
       # The Dart tests run the real core: the host build of app/native.
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          components: rustfmt # for the generated bridge
 
       - name: Install Protoc
         uses: arduino/setup-protoc@c65c819552d16ad3c9b72d9dfd5ba5237b9c906b # v3.0.0
@@ -404,6 +411,11 @@ jobs:
 
       - name: Reuse what the cached build has of this commit
         run: scripts/ci_mtimes.sh target
+
+      # The Dart protobuf code and the Rust ↔ Dart bridge, from their sources.
+      - name: Generated code is up to date
+        if: matrix.shard == '0'
+        run: scripts/check_generated.sh proto-dart bridge
 
       - name: Build the core for the host
         run: cargo build -p schlift_native
@@ -443,14 +455,17 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
 
-      # npm ci, not bun: it is what the production deploy runs, and it fails
-      # when package-lock.json has drifted from package.json.
+      # As the production deploy does; it fails when package-lock.json has
+      # drifted from package.json.
       - name: Install dependencies
         working-directory: web
         run: npm ci --no-audit --no-fund
 
       - name: Format check (prettier), lint (oxlint) and typecheck (tsc)
         run: scripts/lint.sh check web
+
+      - name: Generated code is up to date
+        run: scripts/check_generated.sh proto-web
 
       - name: Test
         working-directory: web

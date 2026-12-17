@@ -1,6 +1,6 @@
 # Bare-Metal Backend Deploy
 
-This deploy flow builds the backend on a GitHub-hosted arm64 runner and uploads the `schlift` binary as an artifact. The server pulls it: a small agent on the box ([`puller/`](puller/)) checks for a new GitHub Deployment every 20 seconds, downloads the build with a read-only token, deploys it, and reports the result back to the deployment. There is no runner on the server, so nothing on GitHub can run a command there.
+`make land PR=<n>` merges a pull request and signs the commit; the rest follows. The deploy builds the backend on a GitHub-hosted arm64 runner and uploads the `schlift` binary as an artifact. The server pulls it: a small agent on the box ([`puller/`](puller/)) checks for a new GitHub Deployment every 20 seconds, downloads the build with a read-only token, deploys it, and reports the result back to the deployment. There is no runner on the server, so nothing on GitHub can run a command there.
 
 The dev instance (`dev.schlift.com`) on the same box is described in [`docs/dev-channel.md`](../docs/dev-channel.md).
 
@@ -140,9 +140,6 @@ so CI builds on `ubuntu-24.04-arm`. SSH is `ssh ubuntu@170.9.26.227`; the servic
 (already open) and the VM's own iptables (`/etc/iptables/rules.v4`, which Oracle's Ubuntu
 image closes to everything but 22).
 
-It ran on the Google e2-micro `bsscrape` (1 GB RAM) until November 2026; that box keeps
-brensch.com, snek, ppp and the Battlesnake scraper.
-
 Do not expose `50051` publicly. Let Caddy proxy `schlift.com` to `127.0.0.1:50051`.
 
 ## The apps' own TLS listener
@@ -161,17 +158,6 @@ required" (the `update_required` snippet in the `Caddyfile`).
   backend picks the new one up within ten minutes.
 - Ports 8443 and 8444 must be open in the box's firewall (iptables) and in
   the Oracle Cloud security list.
-- Order the first rollout so phones always have a way in:
-  1. Open the ports, install the sync units and the env lines, deploy the
-     backend. It listens on both; Caddy still sends native gRPC on 443 to
-     it, where older apps carry on as before (they open with `after_seq`,
-     which the server still serves from the event files).
-  2. Release the app that dials the listener, and wait until the stores
-     give it.
-  3. Raise `MIN_APP_VERSION` to it in the env file and switch the `@grpc`
-     handlers in the `Caddyfile` to `import update_required`: from then a
-     native call on 443 is an app to update, answered by Caddy without
-     reaching the backend.
 
 ## Downtime model
 

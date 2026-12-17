@@ -4,10 +4,11 @@
 # runs both use this, so "passes here" means "passes there".
 #
 #   scripts/install_lint_tools.sh          install whatever is missing
+#   scripts/install_lint_tools.sh buf      only the tools named
 #   scripts/install_lint_tools.sh --force  reinstall everything
 #
 # Toolchain-provided tools are not handled here: dart format / flutter
-# analyze (Flutter SDK), cargo fmt / clippy (rustup), eslint / prettier
+# analyze (Flutter SDK), cargo fmt / clippy (rustup), oxlint / prettier
 # (web/package.json).
 #
 # To bump a tool: change its version, run with --print-checksums, paste the
@@ -22,12 +23,16 @@ SWIFTFORMAT_VERSION=0.63.0
 SWIFTLINT_VERSION=0.65.1
 BUF_VERSION=1.64.0
 ZIZMOR_VERSION=1.33.1
+# The generator of the Rust ↔ Dart bridge (scripts/check_generated.sh): the
+# version the crate is pinned to.
+FRB_CODEGEN_VERSION=2.13.0
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TOOLS="$ROOT/.tools"
 BIN="$TOOLS/bin"
 FORCE=0
 PRINT=0
+ONLY=()
 for arg in "$@"; do
 	case "$arg" in
 	--force) FORCE=1 ;;
@@ -35,10 +40,11 @@ for arg in "$@"; do
 		PRINT=1
 		FORCE=1
 		;;
-	*)
+	-*)
 		echo "unknown argument: $arg" >&2
 		exit 2
 		;;
+	*) ONLY+=("$arg") ;;
 	esac
 done
 
@@ -68,6 +74,7 @@ x86_64)
 	swiftformat_asset="swiftformat_linux.zip"
 	swiftlint_asset="swiftlint_linux_amd64.zip"
 	buf_asset="buf-Linux-x86_64"
+	frb_target="x86_64-unknown-linux-gnu"
 	;;
 aarch64 | arm64)
 	ruff_asset="ruff-aarch64-unknown-linux-gnu.tar.gz"
@@ -77,6 +84,7 @@ aarch64 | arm64)
 	swiftformat_asset="swiftformat_linux_aarch64.zip"
 	swiftlint_asset="swiftlint_linux_arm64.zip"
 	buf_asset="buf-Linux-aarch64"
+	frb_target="aarch64-unknown-linux-musl"
 	;;
 *)
 	echo "unsupported architecture: $arch" >&2
@@ -96,6 +104,7 @@ declare -A SHA256=(
 	["swiftlint_linux_amd64.zip"]="caeed6f4a679c35539ffaf124f6c4ab4a8416917f7d8796279dc52b74026059d"
 	["zizmor-x86_64-unknown-linux-gnu.tar.gz"]="3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43"
 	["buf-Linux-x86_64"]="ce39d3b9b8cad23f75b8f6645605055fbe9760f81571c1d10a7928602bce601c"
+	["flutter_rust_bridge_codegen-x86_64-unknown-linux-gnu-v2.13.0.tgz"]="1bb088e6ea42782848ea6507ab745371dbde58c83abef137d3e1e68ce510d45b"
 )
 
 mkdir -p "$BIN" "$TOOLS/dl"
@@ -117,7 +126,8 @@ fetch() { # url
 	echo "$out"
 }
 
-have() { # name version-marker
+have() { # name version-marker: installed already, or not asked for
+	[ ${#ONLY[@]} -eq 0 ] || [[ " ${ONLY[*]} " == *" $1 "* ]] || return 0
 	[ "$FORCE" = 0 ] && [ -x "$BIN/$1" ] && [ -f "$TOOLS/$1.version" ] && [ "$(cat "$TOOLS/$1.version")" = "$2" ]
 }
 done_with() { echo "$2" >"$TOOLS/$1.version" && echo "installed $1 $2"; }
@@ -177,6 +187,13 @@ if ! have buf "$BUF_VERSION"; then
 	f="$(fetch "https://github.com/bufbuild/buf/releases/download/v${BUF_VERSION}/${buf_asset}")"
 	install -m 0755 "$f" "$BIN/buf"
 	done_with buf "$BUF_VERSION"
+fi
+
+if ! have flutter_rust_bridge_codegen "$FRB_CODEGEN_VERSION"; then
+	f="$(fetch "https://github.com/fzyzcjy/flutter_rust_bridge/releases/download/v${FRB_CODEGEN_VERSION}/flutter_rust_bridge_codegen-${frb_target}-v${FRB_CODEGEN_VERSION}.tgz")"
+	tar -xzf "$f" -C "$TOOLS/dl"
+	install -m 0755 "$TOOLS/dl/flutter_rust_bridge_codegen" "$BIN/flutter_rust_bridge_codegen"
+	done_with flutter_rust_bridge_codegen "$FRB_CODEGEN_VERSION"
 fi
 
 rm -rf "$TOOLS/dl"

@@ -8,6 +8,7 @@ on:
     # Nothing in these reaches the server with a build.
     paths-ignore:
       - "**/AGENTS.md"
+      - "**/CLAUDE.md"
       - ".claude/**"
       - "deploy/backup/**"
       - "deploy/servers/**"
