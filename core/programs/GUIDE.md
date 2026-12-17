@@ -40,8 +40,9 @@ reverted.
 4. Set it: a clean `simulate_program` returns a `draft` id. To try a
    further change, simulate that `draft` with just the new `edits` (they
    apply on top). Then `set_program` with the `draft` and a one-line
-   `note` saying why, rather than sending the edits again. The person sees the note, and the next workout plans from it once they accept it. To
-   go back to an earlier program, open it (`get_program` with its `id`) and
+   `note` saying why, rather than sending the edits again. The person sees
+   the note, and the next workout plans from it once they accept it. To go
+   back to an earlier program, open it (`get_program` with its `id`) and
    set it again with today's `workouts`. A draft can also start from a
    library plan (`plan`) or someone's current programme (`from_user`), with
    `edits` on top. Every change, your own person's too, waits until the
@@ -117,8 +118,9 @@ why.
   same list it goes in front of, or `null` for the end.
 - `simulate_program` (with `sessions: 0` it only checks) and `set_program`
   take the same `edits`. `simulate_program` says how many `applied`;
-  `set_program` says `status: waiting`, until they say yes. A problem names its path as
-  the edits do, so the edit at fault is the one at that path.
+  `set_program` says `status: waiting`, until they say yes. A problem
+  names its path as the edits do, so the edit at fault is the one at that
+  path.
 
 A whole document still works for a full rewrite: send `program` instead of
 `edits`. Every field is required and a field the program doesn't have is

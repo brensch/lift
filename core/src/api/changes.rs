@@ -345,7 +345,7 @@ impl<'a> Call<'a> {
     /// A change's changes to one workout, each against it as the ones
     /// before left it; a set one of them makes is called by its name in the
     /// later ones (`NewSets`).
-    pub fn run_workout_ops(
+    fn run_workout_ops(
         &mut self,
         workout_id: &str,
         mutations: &[WorkoutMutation],

@@ -1772,7 +1772,7 @@ connect_ai:
   dismiss: Put this away
   # Under the steps: the assistants connected, each one revocable.
   assistants_heading: Connected assistants
-  assistants_body: An assistant you connect can read your training and change your programme.
+  assistants_body: An assistant you connect can read your training and suggest changes. Each one waits for your Accept or Deny.
   assistants_empty: None connected.
   assistants_offline: Can't reach the server to list them.
   # {date}: when it last used its access.

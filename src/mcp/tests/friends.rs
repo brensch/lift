@@ -90,8 +90,8 @@ async fn user_names_whose_account_and_every_answer_says_it() {
     }
 }
 
-/// Each write: for the person applied at once; for a friend sent, waiting,
-/// nothing changed until they accept, and then the same as the person's.
+/// Each write for a friend: sent, waiting, nothing changed until they
+/// accept, and then the same as the person's own.
 #[tokio::test]
 async fn each_write_for_a_friend_waits_and_accepted_does_what_it_does_for_me() {
     let mcp = mcp().await;
@@ -145,8 +145,7 @@ async fn each_write_for_a_friend_waits_and_accepted_does_what_it_does_for_me() {
         ),
     ];
     for (name, arguments, same) in writes {
-        let mine = tool(&mcp, name, arguments.clone()).await.unwrap();
-        assert!(mine.get("status").is_none(), "{name}: {mine}");
+        accepted(&mcp, name, arguments.clone()).await;
         let mut theirs_args = arguments.clone();
         theirs_args["user"] = json!("Sam");
         let before = read("u2").await;
@@ -199,33 +198,23 @@ async fn each_write_for_a_friend_waits_and_accepted_does_what_it_does_for_me() {
     .await
     .unwrap();
     answer(&mcp, "u2", sent["change_id"].as_str().unwrap(), true).await;
-    tool(
+    accepted(
         &mcp,
         "discard_workout",
         json!({ "workout": finished["u1"] }),
     )
-    .await
-    .unwrap();
+    .await;
     assert!(read("u1").await.workout(&finished["u1"]).is_none());
     assert!(
         read("u2").await.workout(&finished["u2"]).is_none(),
         "accepted: gone"
     );
-    // Sorting is theirs.
-    let sort = tool(
-        &mcp,
-        "sort_lift",
-        json!({ "user": "Sam", "exercise": "x", "into": "squat" }),
-    )
-    .await
-    .unwrap_err();
-    assert!(sort.contains("only they can sort"), "{sort}");
 }
 
-/// For a friend, edit_workout sends only what shapes the workout; a
-/// finished workout takes only corrections to its done sets.
+/// A friend can be sent any change to the workout they're doing but a note;
+/// a finished workout takes only corrections to its done sets.
 #[tokio::test]
-async fn a_friends_workout_takes_only_what_shapes_it() {
+async fn a_friends_workout_takes_all_but_a_note() {
     let mcp = mcp().await;
     with_sam(&mcp).await;
     training_for(&mcp, "u2").await;
@@ -236,32 +225,26 @@ async fn a_friends_workout_takes_only_what_shapes_it() {
         .as_array()
         .unwrap();
     let to_do = squat_sets.iter().find(|s| s["done"].is_null()).unwrap()["id"].clone();
-    for (change, says) in [
-        (json!({ "log_set": to_do }), "log_set is theirs"),
-        (
-            json!({ "rest": "all", "rest_seconds": 90 }),
-            "rest is theirs",
-        ),
-        (json!({ "rest_now": 60 }), "rest_now is theirs"),
-        (json!({ "note": "hi" }), "their own words"),
-        (json!({ "end": true }), "end is theirs"),
-        (json!({ "start_set": to_do }), "start_set is theirs"),
-        (
-            json!({ "set": to_do, "rest_seconds": 30 }),
-            "rests are theirs",
-        ),
-        (json!({ "discard": true }), "only they can throw away"),
-    ] {
-        let refused = tool(
-            &mcp,
-            "edit_workout",
-            json!({ "user": "Sam", "changes": [change] }),
-        )
-        .await
-        .unwrap_err();
-        assert!(refused.contains(says), "{refused}");
-    }
+    let send = async |change: Value| {
+        let changes = json!({ "user": "Sam", "changes": [change] });
+        tool(&mcp, "edit_workout", changes).await
+    };
+    let refused = send(json!({ "note": "hi" })).await.unwrap_err();
+    assert!(refused.contains("their own words"), "{refused}");
     assert!(read_changes(&mcp, "u2").await.is_empty());
+    for change in [
+        json!({ "log_set": to_do }),
+        json!({ "rest": "all", "rest_seconds": 90 }),
+        json!({ "rest_now": 60 }),
+        json!({ "end": true }),
+        json!({ "start_set": to_do }),
+        json!({ "set": to_do, "rest_seconds": 30 }),
+        json!({ "discard": true }),
+    ] {
+        let sent = send(change).await.unwrap();
+        assert_eq!(sent["status"], "waiting", "{sent}");
+        answer(&mcp, "u2", change_id(&sent), false).await;
+    }
 
     // A finished one of the person's own: only fix_set.
     let done = finished_for(&mcp, "u1").await;
@@ -281,15 +264,15 @@ async fn a_friends_workout_takes_only_what_shapes_it() {
         .find_map(|s| s["done_id"].as_str())
         .unwrap()
         .to_string();
-    let fixed = tool(
+    accepted(
         &mcp,
         "edit_workout",
         json!({ "workout_id": done, "changes": [{ "fix_set": done_id, "reps": 7 }] }),
     )
-    .await
-    .unwrap();
+    .await;
+    let fixed = newest_workout(&mcp).await;
     assert!(
-        fixed["workout"]["lifts"][0]["sets"][0]["done"]
+        fixed["lifts"][0]["sets"][0]["done"]
             .as_str()
             .unwrap()
             .starts_with("7 ×"),
@@ -406,14 +389,12 @@ async fn a_draft_lands_only_on_its_account_or_through_adopt() {
     );
     let adapted = mine["draft"].as_str().unwrap();
     assert_ne!(adapted, draft);
-    let set = tool(
+    accepted(
         &mcp,
         "set_program",
         json!({ "draft": adapted, "note": "Sam's glutes day" }),
     )
-    .await
-    .unwrap();
-    assert_eq!(set["set"], true, "{set}");
+    .await;
     let account = mcp.db.read_account("u1", Clone::clone).await.unwrap();
     assert!(account.program.workout("glutes").is_some());
     // The friend's own draft lands on theirs.
@@ -451,14 +432,12 @@ async fn from_user_copies_their_programme() {
     let mcp = mcp().await;
     with_sam(&mcp).await;
     // Sam's programme (set by Sam's own assistant).
-    tool_as(
+    accepted_as(
         &mcp,
         "u2",
         "set_program",
         json!({ "edits": [{ "set": "name", "value": "Sam's" }, { "set": "workouts[legs]", "value": { "name": "Legs", "exercises": ["squat", "leg_press"] } }], "note": "Mine" }),
-    )
-    .await
-    .unwrap();
+    ).await;
     let run = tool(
         &mcp,
         "simulate_program",
@@ -467,14 +446,12 @@ async fn from_user_copies_their_programme() {
     .await
     .unwrap();
     assert_eq!(run["ok"], true, "{run}");
-    let set = tool(
+    accepted(
         &mcp,
         "set_program",
         json!({ "draft": run["draft"], "note": "Sam's legs" }),
     )
-    .await
-    .unwrap();
-    assert_eq!(set["set"], true, "{set}");
+    .await;
     let account = mcp.db.read_account("u1", Clone::clone).await.unwrap();
     assert_eq!(account.program.name, "Like Sam's");
     assert!(account.program.workout("legs").is_some());
@@ -685,7 +662,7 @@ async fn the_retired_person_argument_is_refused() {
 async fn a_friends_programme_marks_their_words_and_keeps_its_keys() {
     let mcp = mcp().await;
     with_sam(&mcp).await;
-    tool_as(
+    accepted_as(
         &mcp,
         "u2",
         "set_program",
@@ -694,9 +671,7 @@ async fn a_friends_programme_marks_their_words_and_keeps_its_keys() {
             { "set": "exercises[squat].name", "value": "Sam squat" },
             { "set": "workouts[glutes]", "value": { "name": "Glutes", "exercises": ["hip_thrust", "squat"] } },
         ], "note": "mine" }),
-    )
-    .await
-    .unwrap();
+    ).await;
     let got = tool(&mcp, "get_program", json!({ "user": "Sam" }))
         .await
         .unwrap();

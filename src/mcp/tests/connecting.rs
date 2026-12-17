@@ -271,10 +271,12 @@ async fn an_assistant_connects_and_sets_a_program() {
         ),
     )
     .await;
-    assert_eq!(structured(&set)["set"], true, "{set}");
+    let sent = structured(&set);
+    assert_eq!(sent["status"], "waiting", "{set}");
+    assert_eq!(answer(&mcp, "u1", change_id(sent), true).await, "");
     let account = mcp.db.read_account("u1", Clone::clone).await.unwrap();
     assert_eq!(account.program.name, "From Claude");
-    assert_eq!(account.programs.last().unwrap().author, "mcp:Claude");
+    assert_eq!(account.programs.last().unwrap().author, "person:Lyss");
     // Set again, the first is earlier, and opens by its id.
     let (_, _, again) = send(
         &mcp,
@@ -284,7 +286,8 @@ async fn an_assistant_connects_and_sets_a_program() {
         ),
     )
     .await;
-    assert_eq!(structured(&again)["set"], true, "{again}");
+    let sent = structured(&again);
+    assert_eq!(answer(&mcp, "u1", change_id(sent), true).await, "");
     let (_, _, now) = send(&mcp, call("get_program", json!({}))).await;
     let earlier = structured(&now)["earlier"][0]["id"].clone();
     assert!(earlier.is_string(), "{now}");

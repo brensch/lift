@@ -5,7 +5,7 @@ use super::*;
 
 /// A program as an assistant sees it ([`edit::compact`]), with a word on
 /// what was left out.
-pub(in crate::mcp) fn shown(program: &Program) -> (Value, Value) {
+pub(super) fn shown(program: &Program) -> (Value, Value) {
     let (doc, left_out) = edit::compact(program);
     let note = json!(format!(
         "{left_out} built-in exercises, unchanged, aren't shown; list_exercises finds them, and any key can go in a workout"
@@ -38,7 +38,7 @@ fn planned_set(p: &schlift_core::pb::PlannedSet, lift_reps: i32) -> String {
     out
 }
 
-pub(in crate::mcp) fn plan(d: &ExerciseDecision) -> Value {
+pub(super) fn plan(d: &ExerciseDecision) -> Value {
     let measure = match schlift_core::pb::Measure::try_from(d.measure) {
         Ok(schlift_core::pb::Measure::Seconds) => "seconds",
         Ok(schlift_core::pb::Measure::Metres) => "metres",
@@ -339,7 +339,7 @@ pub(super) fn library() -> Value {
     })
 }
 
-pub(in crate::mcp) fn problems(problems: &[schlift_core::pb::ProgramProblem]) -> Vec<Value> {
+pub(super) fn problems(problems: &[schlift_core::pb::ProgramProblem]) -> Vec<Value> {
     problems
         .iter()
         .map(|p| json!({ "path": p.path, "message": p.message, "error": p.error }))
@@ -455,7 +455,7 @@ pub(super) fn profile(account: &Account, now: i64, mark: bool) -> Value {
 
 /// Finished workouts, newest first. `mark`: for someone else, whose
 /// words (workout names, notes) are marked as theirs.
-pub(in crate::mcp) fn history(
+pub(super) fn history(
     account: &Account,
     exercise: Option<&str>,
     since: Option<i64>,

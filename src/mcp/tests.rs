@@ -73,7 +73,6 @@ async fn mcp_serving(documents: Value) -> Mcp {
         )))),
         drafts: Default::default(),
         live: Default::default(),
-        assistants_ask: false,
     }
 }
 
@@ -136,6 +135,44 @@ async fn tool_as(
         Err(tools::Failure::Server(m)) => panic!("server failure: {m}"),
         Err(tools::Failure::Unknown) => panic!("no tool {name}"),
     }
+}
+
+fn change_id(sent: &Value) -> &str {
+    sent["change_id"]
+        .as_str()
+        .unwrap_or_else(|| panic!("{sent}"))
+}
+
+/// A change `caller`'s assistant makes to `caller`'s own account, accepted
+/// on their phone: what the assistant was told when it sent it.
+async fn accepted_as(mcp: &Mcp, caller: &str, name: &str, arguments: Value) -> Value {
+    let sent = tool_as(mcp, caller, name, arguments)
+        .await
+        .unwrap_or_else(|why| panic!("{name}: {why}"));
+    assert_eq!(sent["status"], "waiting", "{name}: {sent}");
+    let problem = answer(mcp, caller, change_id(&sent), true).await;
+    assert_eq!(problem, "", "{name}");
+    sent
+}
+
+/// [`accepted_as`] the person "u1".
+async fn accepted(mcp: &Mcp, name: &str, arguments: Value) -> Value {
+    accepted_as(mcp, "u1", name, arguments).await
+}
+
+/// The person's newest workout, as get_history gives it.
+async fn newest_workout(mcp: &Mcp) -> Value {
+    let history = tool(mcp, "get_history", json!({ "limit": 1 }))
+        .await
+        .unwrap();
+    history["workouts"][0].clone()
+}
+
+/// edit_workout's `changes` to the workout under way, accepted: the
+/// workout after them.
+async fn edited(mcp: &Mcp, changes: Value) -> Value {
+    accepted(mcp, "edit_workout", json!({ "changes": changes })).await;
+    newest_workout(mcp).await
 }
 
 // ── The live stream ──
@@ -311,7 +348,6 @@ fn no_tool_answers_a_change() {
     let others = [
         ("people.rs", include_str!("people.rs")),
         ("live.rs", include_str!("live.rs")),
-        ("at_once.rs", include_str!("at_once.rs")),
         ("mod.rs", include_str!("mod.rs")),
         ("../db/session.rs", include_str!("../db/session.rs")),
     ]

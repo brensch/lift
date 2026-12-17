@@ -305,11 +305,7 @@ client's name), which only their phone answers (`AnswerChange`, Accept or
 Deny). One path and one list of changes for everyone; a workout's note alone
 is refused for a friend, as it's kept as the person's own words with no
 author. A friend's *Suggest a workout* in the app (`SuggestWorkout`) is the
-same change with no `via`. Until `ASSISTANTS_ASK` is on (see
-[deploy/README.md](../../deploy/README.md#assistants-ask-first)), the
-person's own assistant's writes are made at once and a friend's keep to the
-kinds app 26.51.2 can show; `mcp/at_once.rs` is all of that, and goes with
-the switch.
+same change with no `via`.
 
 The answer is `status: waiting` with the change's id (`applied` is only ever
 a count of edits made), and says when accepting would leave the next workouts

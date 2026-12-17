@@ -1,9 +1,8 @@
-// Feature test: the person's own AI changes nothing until they say yes
-// (ASSISTANTS_ASK on). During setup its first programme waits on the bot
-// step, and accepting it carries setup on. At home a change is denied and
-// nothing moves; another accepted does. Mid-workout one shows in the bottom
-// bar, and one whose set is done before it's answered says so and is never
-// put on another set.
+// Feature test: the person's own AI changes nothing until they say yes.
+// During setup its first programme waits on the bot step, and accepting it
+// carries setup on. At home a change is denied and nothing moves; another
+// accepted does. Mid-workout one shows in the bottom bar, and one whose set
+// is done before it's answered says so and is never put on another set.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';

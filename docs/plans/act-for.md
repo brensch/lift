@@ -7,7 +7,9 @@ MCP's `person` / `suggest_change` split. Follows [mcp-edits](mcp-edits.md).
 Built and shipped as one piece.
 
 **Since (2026-12-17):** the person's own assistant asks as well, by the same
-path, and `ProgramSuggested` / `SuggestionAnswered` are retired: see
+path and for the same kinds of change (sorting a lift and everything in a
+workout but a note included), and `ProgramSuggested` / `SuggestionAnswered`
+are retired: see
 [backend.md](../architecture/backend.md#mcp-assistants).
 
 ## Why

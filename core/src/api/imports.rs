@@ -97,7 +97,7 @@ impl<'a> Call<'a> {
     /// A lift waiting to be sorted, sorted for the person by `author`:
     /// [`Call::sort_exercise`], with what the import guessed of a lift of
     /// its own put right (`weights`, `equipment`; empty: as guessed).
-    pub fn sort_lift(
+    pub(super) fn sort_lift(
         &mut self,
         exercise: &str,
         into: &str,

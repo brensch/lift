@@ -103,13 +103,11 @@ pub(super) fn base_of(program: &Program, waiting: &str) -> String {
 
 /// The draft a tool was given, as a whole document.
 #[derive(Default)]
-pub(in crate::mcp) struct Drafted {
+pub(super) struct Drafted {
     /// The document; empty: the current program, unchanged.
     pub doc: String,
     /// How many edits applied.
     pub applied: usize,
-    /// A library plan alone, with no edits: put on as the phone does.
-    pub plan: Option<String>,
     /// Said beside the answer: where it came from, when not the obvious.
     pub note: Option<String>,
     /// The edits that make it of the account's programme, when they alone
@@ -170,7 +168,7 @@ pub(super) async fn source(
             .map(str::to_string)
             .ok_or_else(|| Failure::Tool(format!("{name} is a string")))
     };
-    let waiting = waiting_program(ctx, user, account);
+    let waiting = waiting_program(ctx, account);
     let mut out = Drafted {
         replacing: waiting.as_ref().map_or_else(String::new, |w| w.id.clone()),
         ..Default::default()
@@ -272,14 +270,9 @@ pub(super) async fn source(
             chain = None;
             let mut copy = standing.clone().into_owned();
             let mut call = Call::new(&mut copy, ctx.now, uuid::Uuid::new_v4().to_string());
-            call.apply_library_plan(ApplyLibraryPlanRequest {
-                plan_id: plan.clone(),
-            })
-            .map_err(|e| Failure::Tool(format!("plan: {e} (list_library lists them)")))?;
+            call.apply_library_plan(ApplyLibraryPlanRequest { plan_id: plan })
+                .map_err(|e| Failure::Tool(format!("plan: {e} (list_library lists them)")))?;
             drop(call);
-            if edits.is_empty() {
-                out.plan = Some(plan);
-            }
             Some((*copy.program).clone())
         }
         _ => {
@@ -348,10 +341,7 @@ struct Waiting {
     edits: Option<Vec<Value>>,
 }
 
-fn waiting_program(ctx: &Ctx<'_>, user: &User, account: &Account) -> Option<Waiting> {
-    if at_once::applies(ctx.mcp, user) {
-        return None;
-    }
+fn waiting_program(ctx: &Ctx<'_>, account: &Account) -> Option<Waiting> {
     let from = format!("person:{}", ctx.caller);
     let change = View::new(account, ctx.now).waiting_program(&from, ctx.client)?;
     let (program, edits) = change.program_over(&account.program)?;
