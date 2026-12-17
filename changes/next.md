@@ -16,3 +16,4 @@
 - Old usage records and bug reports now move to compact, backed-up storage instead of piling up or being dropped, and still go when you delete your account.
 - Importing an older export of your account no longer shows or saves any workout twice.
 - Fixed: sets saved just as your phone lost its connection could be saved twice.
+- Tidied our own notes beside the app's words. The words themselves are the same.

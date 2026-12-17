@@ -129,9 +129,9 @@ website:
   companion_demo_button: View sample dashboard
   companion_signin_button: Sign in
   whats_new_heading: What's new
-  # Under the latest release's changes; opens /changes. Placeholder.
+  # Under the latest release's changes; opens /changes.
   whats_new_all_button: Every change, every version
-  # The /changes page: every release from changes/<version>.md. Placeholders.
+  # The /changes page: every release from changes/<version>.md.
   changes_heading: Changes
   changes_text: Everything that changed, release by release.
   # The bot section on the home page, beside the mock chat (bot_demo
@@ -146,7 +146,7 @@ website:
 
   bot_button: Connect your bot
   bot_works_with: It works with any AI that accepts MCP servers.
-  # The /bot page: how to connect. Placeholders.
+  # The /bot page: how to connect.
   # The /bot page: the app's setup page (app/copy.yaml onboarding.bot and
   # its steps, widgets/connect_ai.dart), word for word. Change both.
   bot_page_title: Tired of thinking?
