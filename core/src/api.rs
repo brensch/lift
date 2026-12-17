@@ -3493,8 +3493,7 @@ fn next_working_set(record: &WorkoutRecord, exercise: &str) -> Option<(usize, f3
         .map(|(n, s)| (n, s.target_weight))
 }
 
-/// The lifts a workout change touches, by key, first seen first: the app
-/// shows the change on the first one's section.
+/// The lifts a workout change touches, by key, first seen first.
 fn mutation_lifts(mutations: &[WorkoutMutation], record: Option<&WorkoutRecord>) -> Vec<String> {
     use workout_mutation::Mutation as M;
     let of_set = |id: &str| -> Option<String> {

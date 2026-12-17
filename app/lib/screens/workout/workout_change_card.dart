@@ -1,11 +1,10 @@
 /// A change to the workout under way, waiting for a yes: always in the
 /// bottom bar's drawer, next to your own box, so it never moves the lifts and
 /// is in reach of a thumb. Who it's from, a row for each lift it changes, and
-/// Deny or Accept. The same for anyone's: only who it's from differs. A light
-/// buzz when it turns up; no timer: it goes when it's answered or lapses.
+/// Deny or Accept. The same for anyone's: only who it's from differs. No
+/// timer: it goes when it's answered or lapses.
 library;
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../gen/copy.dart';
@@ -40,15 +39,9 @@ class WorkoutChangeCard extends StatefulWidget {
 class _WorkoutChangeCardState extends State<WorkoutChangeCard> {
   bool _busy = false;
 
-  @override
-  void initState() {
-    super.initState();
-    // Each change is a card of its own (keyed by its id): this buzzes once
-    // as it appears, never on a rebuild.
-    HapticFeedback.lightImpact();
-  }
-
   Future<void> _answer(bool accept) async {
+    // A second tap before the buttons are drawn disabled.
+    if (_busy) return;
     setState(() => _busy = true);
     String? problem;
     try {
@@ -56,8 +49,14 @@ class _WorkoutChangeCardState extends State<WorkoutChangeCard> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
-    if (problem != null && mounted) showToast(msg: problem);
+    // Said even with the card gone: one that no longer applies goes as it
+    // is answered.
+    if (problem != null) showToast(msg: problem);
   }
+
+  /// A button's word, whole on its one line however large the phone's text.
+  Widget _label(String text) =>
+      FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1));
 
   @override
   Widget build(BuildContext context) {
@@ -142,7 +141,7 @@ class _WorkoutChangeCardState extends State<WorkoutChangeCard> {
                     height: 48,
                     child: OutlinedButton(
                       onPressed: _busy ? null : () => _answer(false),
-                      child: Text(c.notNow),
+                      child: _label(c.notNow),
                     ),
                   ),
                 ),
@@ -152,7 +151,7 @@ class _WorkoutChangeCardState extends State<WorkoutChangeCard> {
                     height: 48,
                     child: FilledButton(
                       onPressed: _busy ? null : () => _answer(true),
-                      child: Text(c.useIt),
+                      child: _label(c.useIt),
                     ),
                   ),
                 ),

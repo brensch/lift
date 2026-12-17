@@ -9,6 +9,7 @@
 library;
 
 import 'package:fixnum/fixnum.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -95,12 +96,15 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
   /// The change the drawer last came out for.
   String? _openedFor;
 
-  /// A change that has just turned up: the drawer comes out to show it, once.
+  /// A change that has just turned up: a light buzz, and the drawer comes
+  /// out to show it. Once: not again when it is back after a question.
   void _openFor(String? changeId) {
     if (changeId == null || changeId == _openedFor) return;
     _openedFor = changeId;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _open.animateTo(1, curve: Curves.easeOut);
+      if (!mounted) return;
+      HapticFeedback.lightImpact();
+      _open.animateTo(1, curve: Curves.easeOut);
     });
   }
 

@@ -17,3 +17,4 @@
 - Fixed: sets saved just as your phone lost its connection could be saved twice.
 - The website opens much faster on a phone: it downloads about a quarter of what it did.
 - A big tidy behind the scenes: code, pictures and text nothing used are gone. Nothing should look or work differently for it.
+- When someone, or your assistant, suggests a change mid-workout, it now waits in the bar at the bottom, a row for each lift, with Accept and Deny in easy reach.

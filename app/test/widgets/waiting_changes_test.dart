@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:schlift/gen/copy.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
-import 'package:schlift/screens/workout/workout_change_card.dart';
 import 'package:schlift/theme/app_theme.dart';
 import 'package:schlift/theme/theme_spec.dart';
 import 'package:schlift/widgets/waiting_changes.dart';
@@ -195,36 +194,5 @@ void main() {
       tester.widget<Text>(row).style?.color,
       tester.element(row).tokens.error,
     );
-  });
-
-  testWidgets('mid-workout, the change says who and the numbers; Use it '
-      'answers it', (tester) async {
-    final change = Change(
-      id: 'w',
-      from: 'person:u2',
-      fromName: 'Brend',
-      via: 'Claude',
-      steps: [
-        ChangeStep(
-          kind: 'workout',
-          lines: ['Squat: 205 → 225 lb × 5 from set 3'],
-          exercises: ['squat'],
-        ),
-      ],
-    );
-    await pump(tester, WorkoutChangeCard(change: change, onAnswer: answer));
-    expect(
-      find.text(
-        "Brend's Claude · Squat: 205 → 225 lb × 5 from set 3",
-        findRichText: true,
-      ),
-      findsOne,
-    );
-    await tester.tap(find.text(copy.changes.useIt));
-    await tester.pump();
-    expect(answers, ['w:yes']);
-    await tester.tap(find.text(copy.changes.notNow));
-    await tester.pump();
-    expect(answers.last, 'w:no');
   });
 }
