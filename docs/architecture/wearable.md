@@ -128,7 +128,7 @@ the set up next's: on a first workout the next set is often a new lift's
 first, and its "Open phone!" would hide Easy and Hard. Nothing on the watch
 starts a first-time set (the snapshot offers no Start for it), and Wear OS
 puts a question's answers in the weight row even over a first-time card. A rep off
-leaves only the reps button, for five seconds from the last tap. Answered
+leaves only the reps button, for 1.25 seconds from the last tap. Answered
 with Easy or Hard, that window over, or the next set started, it's gone.
 Done (on `ALL_DONE`, with `END_WORKOUT`) and Idle (no snapshot) are their own
 screens. Hardware keys (the crown) never act on the face.
