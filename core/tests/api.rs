@@ -6438,6 +6438,44 @@ mod changes {
         assert_eq!(lifts, ["squat"]);
     }
 
+    /// Phases are said, a line each; a change the rest of the words leave out
+    /// still says something moves.
+    #[test]
+    fn a_programme_change_says_its_phases() {
+        let mut app = App::new();
+        onboard(&mut app, WeightUnit::Lb);
+        let lines = |app: &mut App, edits: serde_json::Value, yes: bool| {
+            let op = edited(app, edits);
+            let id = from(app, "Sam", vec![op]).unwrap();
+            let shown = app.view().changes().into_iter().find(|c| c.id == id);
+            answer(app, &id, yes);
+            shown.unwrap().steps[0].lines.clone()
+        };
+        let added = json!([
+            { "set": "phases[strength]", "value": { "name": "Strength", "weeks": 3, "settings": { "sets": 5 } } },
+            { "set": "phases[deload]", "value": { "name": "Deload", "weeks": 1, "scale": 0.6 } }
+        ]);
+        assert_eq!(
+            lines(&mut app, added, true),
+            [
+                "Strength phase: 3 weeks, its own settings",
+                "Deload phase: 1 week, weights at 60%"
+            ]
+        );
+        assert_eq!(
+            lines(&mut app, json!([{ "remove": "phases[deload]" }]), false),
+            ["Deload phase: Removed"]
+        );
+        assert_eq!(
+            lines(
+                &mut app,
+                json!([{ "set": "notes", "value": "Slower" }]),
+                false
+            ),
+            ["Programme: Other details changed"]
+        );
+    }
+
     /// A lift's own sets and rest, while a phase that sets them runs, change
     /// no workout to come: it says so, and which phase.
     #[test]

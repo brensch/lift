@@ -448,3 +448,32 @@ async fn the_words_fit_the_switch() {
         assert!(!off.contains(gone), "{gone}");
     }
 }
+
+/// Changes sent together may go on from one another: a lift added, then
+/// every set's rest, the added lift's with them. Made at once too.
+#[tokio::test]
+async fn a_set_another_change_adds_can_be_changed_with_it() {
+    for mcp in [asking().await, mcp().await] {
+        training_for(&mcp, "u1").await;
+        let changes = json!([{ "add": ["barbell_row"] }, { "rest": "all", "rest_seconds": 150 }]);
+        let sent = tool(&mcp, "edit_workout", json!({ "changes": changes }))
+            .await
+            .unwrap();
+        if mcp.assistants_ask {
+            let profile = tool(&mcp, "get_profile", json!({})).await.unwrap();
+            let does = profile["changes"][0]["does"].as_array().unwrap();
+            for line in ["Barbell Row: Added", "Barbell Row: Rest 150 s"] {
+                assert!(does.contains(&json!(line)), "{does:?}");
+            }
+            assert_eq!(answer(&mcp, "u1", change_id(&sent), true).await, "");
+        }
+        let account = read(&mcp, "u1").await;
+        let sets = &account.active_workout().unwrap().proposed_sets;
+        let added: Vec<_> = sets
+            .iter()
+            .filter(|s| s.exercise == "barbell_row")
+            .collect();
+        assert!(!added.is_empty());
+        assert!(added.iter().all(|s| s.rest_seconds == 150), "{added:?}");
+    }
+}

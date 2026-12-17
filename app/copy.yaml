@@ -1746,6 +1746,8 @@ changes:
   rule_new_lift: New to you
   # A lift's own rest, changed. {before} and {after} are m:ss.
   rule_rest: "Rest {before} → {after}"
+  # A lift whose change is none of the things these rows say.
+  rule_other: Other settings changed
   number_line: "{before} → {after}"
   # A progression in a sentence. {step} is the jump, in your unit.
   rule_estimated_max: Weight follows your estimated max

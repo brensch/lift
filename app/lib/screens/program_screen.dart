@@ -170,6 +170,11 @@ class _ProgramScreenState extends State<ProgramScreen> {
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               children: [
+                // What waits for an answer, first.
+                if (changeCards.isNotEmpty) ...[
+                  FlatHeading(copy.changes.programHeading),
+                  ...changeCards,
+                ],
                 const LetAiDoIt(),
                 _currentRow(program),
                 // The cycle at a glance, when it has phases.
@@ -210,11 +215,6 @@ class _ProgramScreenState extends State<ProgramScreen> {
                     onTap: _busy ? null : _reset,
                   ),
                 if (_error != null) _note(context, _error!, error: true),
-                // Waiting changes, above what was set before.
-                if (changeCards.isNotEmpty) ...[
-                  FlatHeading(copy.changes.programHeading),
-                  ...changeCards,
-                ],
                 FlatRow(
                   icon: AppIcons.history,
                   label: t.historyRow,

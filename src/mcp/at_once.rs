@@ -19,8 +19,8 @@ use schlift_core::account::Account;
 use schlift_core::api::Call;
 use schlift_core::events::ChangeOp;
 use schlift_core::pb::{
-    AppendWorkoutMutationsRequest, ApplyLibraryPlanRequest, DiscardWorkoutRequest,
-    RecordBodyWeightRequest, SetOverrideRequest, SetProgramRequest, StartPhaseRequest,
+    ApplyLibraryPlanRequest, DiscardWorkoutRequest, RecordBodyWeightRequest, SetOverrideRequest,
+    SetProgramRequest, StartPhaseRequest,
 };
 use schlift_core::weight_units::kg_to_pounds;
 
@@ -121,12 +121,8 @@ pub(super) async fn make(ctx: &Ctx<'_>, user: &User, op: ChangeOp) -> Result<Val
             mutations,
         } => {
             let count = mutations.len();
-            for mutation in mutations {
-                call.append_workout_mutations(AppendWorkoutMutationsRequest {
-                    mutations: vec![mutation],
-                })
+            call.run_workout_ops(&workout_id, &mutations)
                 .map_err(refused)?;
-            }
             changed = Some(workout_id);
             json!({ "changed": count, "weights_are": "pounds" })
         }
@@ -146,6 +142,13 @@ pub(super) async fn make(ctx: &Ctx<'_>, user: &User, op: ChangeOp) -> Result<Val
             .unwrap_or(Value::Null);
     }
     Ok(out)
+}
+
+/// Why a change that names a set another of the same batch makes isn't sent
+/// to a friend: 26.51.2 can't tell which set it is.
+pub(super) fn not_new(mcp: &Mcp, user: &User, names_new: bool) -> Option<&'static str> {
+    (names_new && !user.me && !mcp.assistants_ask)
+        .then_some("it changes a set another of these adds: send it once they've accepted that one")
 }
 
 /// The draft made the person's programme now.

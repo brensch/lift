@@ -11,7 +11,7 @@ use super::people::{self, User};
 use super::Mcp;
 use crate::db::MAX_FEEDBACK_CHARS;
 use schlift_core::account::Account;
-use schlift_core::api::{Call, View};
+use schlift_core::api::{Call, NewSets, View};
 use schlift_core::events::{ChangeOp, OverrideSet};
 use schlift_core::history::done_set_ids;
 use schlift_core::pb::{
@@ -1861,8 +1861,9 @@ async fn edit_workout(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<V
     // nothing is recorded.
     let mut mutations = Vec::with_capacity(changes.len());
     let mut call = Call::new(&mut account, now, uuid::Uuid::new_v4().to_string());
+    let mut new = NewSets::of(call.account, &workout_id);
     for (i, change) in changes.iter().enumerate() {
-        let mutation =
+        let mut mutation =
             workout_change(call.account, &workout_id, i, change).map_err(|e| match e {
                 Failure::Tool(why) => Failure::Tool(format!("{why}{waiting}")),
                 e => e,
@@ -1880,6 +1881,13 @@ async fn edit_workout(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<V
                 refused.map(|r| format!(" ({r})")).unwrap_or_default() + waiting
             )));
         }
+        let names_new = mutation.mutation.as_mut().is_some_and(|m| new.to_names(m));
+        if let Some(why) = at_once::not_new(mcp, user, names_new) {
+            return Err(Failure::Tool(format!(
+                "changes[{i}]: {why}; nothing changed"
+            )));
+        }
+        new.applied(call.account, &workout_id);
         mutations.push(mutation);
     }
     let op = ChangeOp::Workout {

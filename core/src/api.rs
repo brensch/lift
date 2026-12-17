@@ -8,7 +8,7 @@
 //! edit it: each is one `ProgramSet`, the whole document with the change
 //! made. An assistant sets it whole (`set_program`).
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use prost::Message;
 
@@ -847,8 +847,9 @@ impl<'a> Call<'a> {
     }
 
     /// A change's changes to one workout, each against it as the ones
-    /// before left it.
-    fn run_workout_ops(
+    /// before left it; a set one of them makes is called by its name in the
+    /// later ones (`NewSets`).
+    pub fn run_workout_ops(
         &mut self,
         workout_id: &str,
         mutations: &[WorkoutMutation],
@@ -856,17 +857,20 @@ impl<'a> Call<'a> {
         if let Some(why) = lapsed(self.account, workout_id, mutations) {
             return Err(CoreError::FailedPrecondition(why));
         }
+        let mut new = NewSets::of(self.account, workout_id);
         for mutation in mutations {
             let mut mutation = mutation.clone();
             if let (Some(record), Some(m)) =
                 (self.account.workout(workout_id), &mut mutation.mutation)
             {
+                new.to_ids(m);
                 if let Some(why) = moment_passed(record, m) {
                     return Err(CoreError::FailedPrecondition(why));
                 }
                 not_before_the_last_set(record, m);
             }
             self.apply_workout_changes(vec![mutation])?;
+            new.applied(self.account, workout_id);
         }
         Ok(())
     }
@@ -2754,17 +2758,18 @@ impl<'a> View<'a> {
                 // Its name, when that moves; and that something moves, when
                 // it's none of what the diff says (a note, a form cue).
                 let named = after.name.trim();
-                let lines = if !named.is_empty() && named != self.program().name {
-                    vec![format!("Programme: {named}")]
-                } else if diff.rotation_before == diff.rotation_after
+                let mut lines = phase_lines(self.program(), after);
+                if !named.is_empty() && named != self.program().name {
+                    lines.insert(0, format!("Programme: {named}"));
+                }
+                if lines.is_empty()
+                    && diff.rotation_before == diff.rotation_after
                     && diff.workouts.is_empty()
                     && diff.lifts.is_empty()
                     && diff.numbers.is_empty()
                 {
-                    vec!["Programme: Other details changed".into()]
-                } else {
-                    Vec::new()
-                };
+                    lines.push("Programme: Other details changed".into());
+                }
                 ChangeStep {
                     kind: "set_program".into(),
                     lines,
@@ -2860,13 +2865,24 @@ impl<'a> View<'a> {
                 mutations,
             } => {
                 let record = workout(workout_id);
+                // Each said of the workout as the ones before it leave it.
+                let mut copy = self.account.clone();
+                let mut call = Call::new(&mut copy, self.now_ms, "shown");
+                let mut new = NewSets::of(call.account, workout_id);
+                let mut lines = Vec::new();
+                for mutation in mutations {
+                    let mut mutation = mutation.clone();
+                    if let Some(m) = &mut mutation.mutation {
+                        new.to_ids(m);
+                        let now = call.account.workout(workout_id);
+                        lines.extend(mutation_lines(m, now, &lift, &weight));
+                    }
+                    let _ = call.apply_workout_changes(vec![mutation]);
+                    new.applied(call.account, workout_id);
+                }
                 ChangeStep {
                     kind: "workout".into(),
-                    lines: mutations
-                        .iter()
-                        .filter_map(|m| m.mutation.as_ref())
-                        .flat_map(|m| mutation_lines(m, record, &lift, &weight))
-                        .collect(),
+                    lines,
                     workout_id: workout_id.clone(),
                     workout_name: record.map(|r| r.workout.name.clone()).unwrap_or_default(),
                     workout_started_at_ms: record.map_or(0, |r| r.workout.started_at_ms),
@@ -3240,6 +3256,97 @@ fn first_error(problems: &[Problem]) -> String {
         .find(|p| p.error)
         .map(|p| format!("{}: {}", p.path, p.message))
         .unwrap_or_default()
+}
+
+/// The sets a run of changes to one workout makes (a lift added, a set
+/// logged), by what the later ones call them: a set's own id comes from the
+/// event that makes it, and that's only written once the person accepts.
+/// "new.2.0" is the first set the third change made.
+pub struct NewSets {
+    known: HashSet<String>,
+    /// Each made set's name and id.
+    made: Vec<(String, String)>,
+    changes: usize,
+}
+
+impl NewSets {
+    /// Before the first change to `workout_id`.
+    pub fn of(account: &Account, workout_id: &str) -> Self {
+        Self {
+            known: Self::ids(account, workout_id).collect(),
+            made: Vec::new(),
+            changes: 0,
+        }
+    }
+
+    fn ids<'a>(account: &'a Account, workout_id: &str) -> impl Iterator<Item = String> + 'a {
+        account.workout(workout_id).into_iter().flat_map(|w| {
+            let planned = w.proposed_sets.iter().map(|s| s.id.clone());
+            planned.chain(w.completed_sets.iter().map(|s| s.id.clone()))
+        })
+    }
+
+    /// The next change was made: what it made is named.
+    pub fn applied(&mut self, account: &Account, workout_id: &str) {
+        let change = self.changes;
+        let new: Vec<String> = Self::ids(account, workout_id)
+            .filter(|id| !self.known.contains(id))
+            .collect();
+        for (n, id) in new.into_iter().enumerate() {
+            self.known.insert(id.clone());
+            self.made.push((format!("new.{change}.{n}"), id));
+        }
+        self.changes += 1;
+    }
+
+    /// Sets called by their ids in `m`, by name instead. Whether any was.
+    pub fn to_names(&self, m: &mut workout_mutation::Mutation) -> bool {
+        self.swap(m, |(name, id)| (id, name))
+    }
+
+    /// Sets called by name in `m`, by their ids.
+    fn to_ids(&self, m: &mut workout_mutation::Mutation) {
+        self.swap(m, |(name, id)| (name, id));
+    }
+
+    fn swap<'a>(
+        &'a self,
+        m: &mut workout_mutation::Mutation,
+        way: impl Fn(&'a (String, String)) -> (&'a String, &'a String),
+    ) -> bool {
+        let mut any = false;
+        for id in named_sets(m) {
+            if let Some((_, to)) = self.made.iter().map(&way).find(|(from, _)| *from == id) {
+                id.clone_from(to);
+                any = true;
+            }
+        }
+        any
+    }
+}
+
+/// Every set a change to a workout names.
+fn named_sets(m: &mut workout_mutation::Mutation) -> Vec<&mut String> {
+    use workout_mutation::Mutation as M;
+    match m {
+        M::CompleteSet(r) => vec![&mut r.proposed_set_id],
+        M::StartSet(r) => vec![&mut r.proposed_set_id],
+        M::SkipWarmups(r) => vec![&mut r.proposed_set_id],
+        M::AnswerRung(r) => vec![&mut r.proposed_set_id],
+        M::AnswerEffort(r) => vec![&mut r.proposed_set_id],
+        M::EditCompletedSet(r) => vec![&mut r.completed_set_id],
+        M::DeleteCompletedSet(r) => vec![&mut r.completed_set_id],
+        M::WriteNote(r) => vec![&mut r.set_id],
+        M::PlanSets(r) => r.sets.iter_mut().map(|s| &mut s.proposed_set_id).collect(),
+        M::AddExercises(_)
+        | M::AdjustExerciseWeight(_)
+        | M::RemoveExercise(_)
+        | M::ReorderExercises(_)
+        | M::GroupExercises(_)
+        | M::UngroupExercises(_)
+        | M::SetSession(_)
+        | M::EndWorkout(_) => Vec::new(),
+    }
 }
 
 /// The workout a change to one names.
@@ -3720,6 +3827,37 @@ fn author_from(from: &str, from_name: &str) -> String {
     } else {
         from.to_string()
     }
+}
+
+/// Each phase a programme change adds, changes or takes away: "Strength
+/// phase: 3 weeks, its own settings", "Deload phase: 1 week, weights at 60%".
+fn phase_lines(before: &Program, after: &Program) -> Vec<String> {
+    let mut lines: Vec<String> = after
+        .phases
+        .iter()
+        .filter(|p| before.phase(&p.id) != Some(p))
+        .map(|p| {
+            let mut what = match p.weeks {
+                1 => "1 week".to_string(),
+                weeks => format!("{weeks} weeks"),
+            };
+            if p.scale != 1.0 {
+                what.push_str(&format!(", weights at {}%", (p.scale * 100.0).round()));
+            }
+            if !p.settings.is_empty() || !p.lifts.is_empty() {
+                what.push_str(", its own settings");
+            }
+            format!("{} phase: {what}", p.name)
+        })
+        .collect();
+    lines.extend(
+        before
+            .phases
+            .iter()
+            .filter(|p| after.phase(&p.id).is_none())
+            .map(|p| format!("{} phase: Removed", p.name)),
+    );
+    lines
 }
 
 /// What a programme change does, `before` to `after`: what the week

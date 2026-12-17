@@ -125,21 +125,25 @@ void _programRows(
   }
   for (final l in diff.lifts) {
     final now = ruleText(l.after, unit);
-    final was = l.hasBefore() ? ruleText(l.before, unit) : '';
-    add(l.name, [
+    if (!l.hasBefore()) {
+      add(l.name, [c.ruleNewLift, _sets(l.after), now]);
+      continue;
+    }
+    final was = ruleText(l.before, unit);
+    final (setsWas, setsNow) = (_sets(l.before), _sets(l.after));
+    final moved = [
+      if (setsWas != setsNow)
+        c.numberLine
+            .replaceAll('{before}', setsWas)
+            .replaceAll('{after}', setsNow),
       // The rule when it moved (a rest alone says only the rest).
-      if (!l.hasBefore()) ...[
-        c.ruleNewLift,
-        now,
-      ] else if (was != now) ...[
-        now,
-        c.was.replaceAll('{before}', was),
-      ],
-      if (l.hasBefore() && l.before.restSeconds != l.after.restSeconds)
+      if (was != now) ...[now, c.was.replaceAll('{before}', was)],
+      if (l.before.restSeconds != l.after.restSeconds)
         c.ruleRest
             .replaceAll('{before}', formatRestClock(l.before.restSeconds))
             .replaceAll('{after}', formatRestClock(l.after.restSeconds)),
-    ]);
+    ];
+    add(l.name, moved.isEmpty ? [c.ruleOther] : moved);
   }
   for (final n in diff.numbers) {
     add(_words(n.path), [
@@ -149,6 +153,11 @@ void _programRows(
     ]);
   }
 }
+
+/// A lift's sets and reps: "3 × 5", "3 × 8–12".
+String _sets(RuleSummary r) =>
+    '${r.sets} × '
+    '${r.repHigh > r.repLow ? '${r.repLow}–${r.repHigh}' : '${r.repLow}'}';
 
 /// A progression in a sentence: "5 reps a set; hit them all and it adds
 /// 5 lb", then its deload and its scheme when it has them.

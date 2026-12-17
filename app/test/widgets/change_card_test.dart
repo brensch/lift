@@ -148,6 +148,36 @@ void main() {
     );
   });
 
+  test("a lift's sets, rest or anything else that moves is said", () {
+    RuleSummary rule({int sets = 3, int rest = 120, int steps = 0}) =>
+        RuleSummary(
+          kind: 'estimated_max',
+          sets: sets,
+          repLow: 5,
+          repHigh: 5,
+          restSeconds: rest,
+          repStep: steps,
+        );
+    List<String> said(RuleSummary after) => changeRows(
+      Change(
+        steps: [
+          ChangeStep(
+            kind: 'set_program',
+            diff: ProgramDiff(
+              lifts: [
+                LiftRuleChange(name: 'Squat', before: rule(), after: after),
+              ],
+            ),
+          ),
+        ],
+      ),
+      lb,
+    ).single.what;
+    expect(said(rule(sets: 4)), ['3 × 5 → 4 × 5']);
+    expect(said(rule(rest: 180)), ['Rest 2:00 → 3:00']);
+    expect(said(rule(steps: 2)), [copy.changes.ruleOther]);
+  });
+
   test('a workout thrown away is named, with its day', () {
     final rows = changeRows(
       Change(
