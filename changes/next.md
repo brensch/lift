@@ -3,3 +3,4 @@
 - When something goes wrong, the app now says so in plain words instead of showing technical errors.
 - Fixed: in the moment the server was saving a workout, an assistant could be told no workout was under way, and a set your phone sent again just then could be saved twice.
 - Choosing the food your calories are counted in now works before the app has reached the server.
+- Tidied up how the Android phone and watch apps are put together. Nothing looks or works differently.

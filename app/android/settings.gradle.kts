@@ -25,9 +25,10 @@ plugins {
     // Built-in Kotlin compiles the app. The Compose compiler plugin follows.
     id("org.jetbrains.kotlin.android") version "2.4.21" apply false
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.21" apply false
+    id("com.google.protobuf") version "0.10.1" apply false
 }
 
-include(":app")
+include(":app", ":shared-proto")
 
 val includeWearModule =
     gradle.startParameter.taskNames.any { task ->
