@@ -1759,7 +1759,10 @@ changes:
   dismiss: Dismiss
   # A change that throws a workout away. {date}: the day it was.
   discard: "Throw away {name} from {date}"
-  # Mid-workout, in the bar at the bottom: whose assistant it's from.
+  # Mid-workout, in the bar at the bottom: what it is, and who it's from
+  # ({who}: the person, or their assistant as sender_via says it).
+  workout_title: Workout update suggestion
+  workout_from: "From: {who}"
   sender_via: "{name}'s {via}"
   use_it: Accept
   not_now: Deny

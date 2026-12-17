@@ -1,6 +1,6 @@
 /// A change to the workout under way, waiting for a yes: always in the
-/// bottom bar, right above your own box, so it never moves the lifts and is
-/// in reach of a thumb. Who it's from, a line for each thing it changes, and
+/// bottom bar's drawer, next to your own box, so it never moves the lifts and
+/// is in reach of a thumb. Who it's from, a row for each lift it changes, and
 /// Deny or Accept. The same for anyone's: only who it's from differs. A light
 /// buzz when it turns up; no timer: it goes when it's answered or lapses.
 library;
@@ -87,24 +87,34 @@ class _WorkoutChangeCardState extends State<WorkoutChangeCard> {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (widget.user case final user?)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: UserSquare(
-                      user: user,
-                      size: 24,
-                      emojiSize: t.size.small,
+                Text(
+                  c.workoutTitle,
+                  style: text.copyWith(fontWeight: t.weight.bold),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        c.workoutFrom.replaceAll('{who}', who),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.copyWith(color: t.muted),
+                      ),
                     ),
-                  ),
-                Expanded(
-                  child: Text(
-                    who,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.copyWith(color: t.muted),
-                  ),
+                    if (widget.user case final user?)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: UserSquare(
+                          user: user,
+                          size: 22,
+                          emojiSize: t.size.small,
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),
@@ -116,7 +126,9 @@ class _WorkoutChangeCardState extends State<WorkoutChangeCard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final line in lines) ...[_ChangeRow(line), rule],
+                  for (final MapEntry(:key, :value) in _byLift(
+                    lines,
+                  ).entries) ...[_ChangeRow(key, value), rule],
                 ],
               ),
             ),
@@ -153,34 +165,59 @@ class _WorkoutChangeCardState extends State<WorkoutChangeCard> {
   }
 }
 
-/// One thing it changes, as a row of its own: what it's about on the left
-/// ("Deadlift") and what becomes of it on the right ("275 → 285 lb, 3 × 3").
-class _ChangeRow extends StatelessWidget {
-  final String line;
+/// What [lines] say, by what they're about, in order: "Deadlift" with
+/// "275 → 285 lb, 3 × 3" and "No warm-ups".
+Map<String, List<String>> _byLift(List<String> lines) {
+  final rows = <String, List<String>>{};
+  for (final line in lines) {
+    final at = line.indexOf(': ');
+    final about = at < 0 ? line : line.substring(0, at);
+    final row = rows[about] ??= [];
+    if (at >= 0) row.add(line.substring(at + 2));
+  }
+  return rows;
+}
 
-  const _ChangeRow(this.line);
+/// One lift it changes, as a row of its own: the lift on the left and what
+/// becomes of it on the right, a line for each thing.
+class _ChangeRow extends StatelessWidget {
+  final String about;
+  final List<String> what;
+
+  const _ChangeRow(this.about, this.what);
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final style = TextStyle(fontSize: t.size.bodyLg, color: t.text);
-    final at = line.indexOf(': ');
-    final about = at < 0 ? line : line.substring(0, at);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(about, style: style.copyWith(fontWeight: t.weight.bold)),
-          const SizedBox(width: 16),
-          if (at >= 0)
-            Expanded(
-              child: Text.rich(
-                t.figuresIn(line.substring(at + 2), style),
-                textAlign: TextAlign.end,
+      child: LayoutBuilder(
+        builder: (context, box) => Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth / 2),
+              child: Text(
+                about,
+                style: style.copyWith(fontWeight: t.weight.bold),
               ),
             ),
-        ],
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final one in what)
+                    Text.rich(
+                      t.figuresIn(one, style),
+                      textAlign: TextAlign.end,
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

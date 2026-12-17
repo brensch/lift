@@ -3368,10 +3368,10 @@ fn mutation_lines(
             return r
                 .exercises
                 .iter()
-                .map(|k| format!("{}: Add", lift(k)))
+                .map(|k| format!("{}: Added", lift(k)))
                 .collect()
         }
-        M::RemoveExercise(r) => format!("{}: Remove", lift(&r.exercise)),
+        M::RemoveExercise(r) => format!("{}: Removed", lift(&r.exercise)),
         M::AdjustExerciseWeight(r) => {
             // From the lift's next working set still to do, against its
             // weight now: "Squat: 205 → 225 lb, 3 × 5 from set 3".
