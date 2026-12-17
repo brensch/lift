@@ -21,7 +21,7 @@ The dev instance (`dev.schlift.com`) on the same box is described in [`docs/dev-
 /etc/schlift-puller/token       # fine-grained token, root-only (see below)
 ```
 
-The backend runs with `WorkingDirectory=/opt/schlift/shared`, so SQLite lives at `/opt/schlift/shared/data/server.sqlite` (plus the WAL sidecars `server.sqlite-wal` and `server.sqlite-shm` — back up all three, or checkpoint first).
+The backend runs with `WorkingDirectory=/opt/schlift/shared`, so SQLite lives at `/opt/schlift/shared/data/server.sqlite` (plus the WAL sidecars `server.sqlite-wal` and `server.sqlite-shm`).
 
 ## One-time server setup
 
@@ -69,6 +69,11 @@ Use `schlift.com` as the shared RP ID and origin to keep Android app association
 
 For iOS passkeys, the backend serves `/.well-known/apple-app-site-association` and `/apple-app-site-association`.
 Set `APPLE_TEAM_ID` for the default `TEAMID.com.brensch.schlift` app identifier, or set `APPLE_APP_IDS` to a comma-separated list if you need multiple Apple app identifiers.
+
+## Backups and the uptime check
+
+A machine at another provider fetches an encrypted backup every night and
+checks every minute that the site is up: [`backup/`](backup/README.md).
 
 ## Hardening
 
