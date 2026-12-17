@@ -2,3 +2,4 @@
 - Deleting your account now erases your training from our files even if some of it was still being saved at that moment.
 - The setup question about pounds or kilograms now reads "i.e. are you in America".
 - The sign-up page cycles through more example names, some of them funny and some your nan would recognise.
+- The example names on the sign-up page now come in a random order.
