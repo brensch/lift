@@ -30,7 +30,7 @@ flowchart LR
 
 | Kind of page | What to do | Name recorded |
 |---|---|---|
-| A `GoRoute` in `main.dart` | Nothing. `PageTrackObserver` is on the router and the `ShellRoute`. | The path template: `/settings`, `/exercise/:ex` |
+| A `GoRoute` in `app_router.dart` | Nothing. `PageTrackObserver` is on the router and the `ShellRoute`. | The path template: `/settings`, `/exercise/:ex` |
 | An imperative route or a bottom sheet | Pass `settings: RouteSettings(name: 'science')` / `routeSettings:` | That name. Sheets use `sheet/<slug>` |
 | A step inside one screen | Wrap it in `TrackedPage(name: …)`, or call `PageTracker.instance.enter(…)` | `onboarding/2-unit`, `tutorial/03-home_add` |
 
