@@ -19,6 +19,9 @@ on:
 # tool versions pinned (scripts/install_lint_tools.sh, FLUTTER_VERSION,
 # web/package.json). Anything unformatted or unlinted fails.
 
+permissions:
+  contents: read
+
 env:
   # dart format's output changes between SDK releases, so the version that
   # formats the code has to be the version that checks it. Bump this together
@@ -587,3 +590,17 @@ jobs:
             ~/.cargo/git/db
             target
           key: rust-e2e-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+
+  # The one check `main` requires (a job that had nothing to do is skipped).
+  all:
+    if: ${{ always() }}
+    needs: [store-text, changes, lint, rust, load, fuzz, flutter, web, e2e]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Everything that ran passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          case "$RESULTS" in *failure* | *cancelled*) exit 1 ;; esac

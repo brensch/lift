@@ -16,6 +16,9 @@ on:
       - "make/**"
       - "release-notes/**"
 
+permissions:
+  contents: read
+
 concurrency:
   group: backend-production
   cancel-in-progress: false
@@ -41,25 +44,19 @@ jobs:
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
 
-      # The release build is ~2 min from cold; with the cache a merge that
-      # touches no Rust rebuilds almost nothing.
-      - name: Cache cargo (release profile)
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-        with:
-          prefix-key: deploy-release
-
+      # No caches in a build that is released: whatever else ran in this repo's
+      # workflows could have written one.
       - name: Build backend release binary
-        run: cargo build --release --bin schlift
+        run: cargo build --release --locked --bin schlift
 
       - name: Set up Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: web/package-lock.json
+          package-manager-cache: false
 
       - name: Check web frontend
-        run: cd web && npm ci && npm run check
+        run: cd web && npm ci --ignore-scripts && npm run check
 
       - name: Package backend artifact
         run: |

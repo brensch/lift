@@ -1,0 +1,5 @@
+rules:
+  cache-poisoning:
+    ignore:
+      # Runs on release tags, but releases nothing: it makes screenshots.
+      - wear-rig.yml

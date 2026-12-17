@@ -73,12 +73,38 @@ workflow.
 
 ## Who can deploy
 
-The server trusts GitHub for builds and nothing else. The agent deploys a
-build only if it came from this repo's own deploy workflow, for the commit the
-deployment names and, for production, on `main`. It fetches no scripts. So
-what reaches production is what is on `main`: whoever can push there can
-change what the server runs, which makes the owner's GitHub account the key to
-it.
+Only the owner's computer, whatever happens to the GitHub account.
+
+A commit may be deployed once it is **signed**: a tag, `signed/<commit>`, made
+with `~/.ssh/schlift_release`, a key GitHub never has. The agent on the server
+runs a build only if
+
+1. its commit is signed, by a key in `/opt/schlift-puller/allowed_signers`
+   (from `servers/production/`, put there over SSH, not by a deploy);
+2. it was signed no earlier than what is running, so an old commit with a hole
+   since fixed can't be brought back; and
+3. the build came from this repo's own deploy workflow, for that commit and,
+   for production, on `main`.
+
+```bash
+make land PR=123        # merge the green pull request checked out here, and sign it
+make sign-deploy        # look at what main has unsigned, and sign it
+```
+
+`make land` signs only if what GitHub merged is, to the byte, what was checked
+out here on top of a signed `main`. After a merge any other way the deploy
+fails with "not signed by the owner": look with `make sign-deploy`, then re-run
+the `Backend Deploy` workflow. To go back to an older
+commit, `scripts/release_signing.sh again <commit>` and re-run its deploy. `make servers` refuses a `main` that isn't signed, too.
+
+GitHub says these tags are "unverified": it doesn't know the key, and needn't.
+A lost key is replaced: make another, change `allowed_signers`, `make servers`.
+
+What this leaves to trust: this computer, and what the build itself runs
+(GitHub's runners, the pinned actions, Cargo's and npm's locked packages).
+Builds that are released use no caches and run no npm install scripts. The
+apps' signing and store keys are GitHub secrets, so the GitHub account can
+still publish to the stores.
 
 ## Backups and the uptime check
 

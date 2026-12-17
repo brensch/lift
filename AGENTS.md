@@ -20,6 +20,11 @@ ship it, and [`docs/linting.md`](docs/linting.md) for formatting and linting. Th
   blocks it. Before starting new work, run `gh pr list`: an open PR that has
   gone stale (conflicting, red, or days old) is landed or closed first, since
   each day it sits makes it harder to rebase.
+- **Merge with `make land PR=<number>`**, from the branch checked out here: it
+  merges a green pull request and signs the commit, and production takes
+  nothing unsigned. If `main` has commits nobody signed, read them before
+  `make sign-deploy`. Never sign what you haven't looked at. See "Who can
+  deploy" in [`deploy/README.md`](deploy/README.md).
 - **Format and lint before you push: `make fmt`, then `make lint-check`.**
   Every language has a formatter and a linter (Dart, Rust, TypeScript, Python,
   shell, Kotlin, Swift, protobuf) and CI fails on anything unformatted or

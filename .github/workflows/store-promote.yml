@@ -53,6 +53,9 @@ on:
     tags:
       - "prod-v*"
 
+permissions:
+  contents: read
+
 concurrency:
   group: store-promote
   cancel-in-progress: false

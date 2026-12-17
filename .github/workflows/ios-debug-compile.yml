@@ -3,11 +3,6 @@ name: iOS Debug Compile
 on:
   workflow_dispatch:
     inputs:
-      open_tmate:
-        description: "Open a tmate SSH session after setup"
-        required: true
-        type: boolean
-        default: false
       build_runner:
         description: "Also compile the iOS Runner scheme"
         required: true
@@ -70,13 +65,6 @@ jobs:
       - name: Install CocoaPods dependencies
         working-directory: app/ios
         run: pod install
-
-      - name: Open tmate SSH session
-        if: ${{ inputs.open_tmate }}
-        uses: mxschmitt/action-tmate@35b54afac29c97fb54faba5b513f8fbd1882f113 # v3
-        with:
-          limit-access-to-actor: true
-        timeout-minutes: 60
 
       - name: Compile watch app without signing
         working-directory: app/ios
