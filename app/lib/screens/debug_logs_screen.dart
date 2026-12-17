@@ -30,11 +30,11 @@ class DebugLogsScreen extends StatefulWidget {
 }
 
 /// The level tabs: each shows that level and above.
-const _levels = <({String label, LogLevel min})>[
-  (label: 'All', min: LogLevel.debug),
-  (label: 'Info', min: LogLevel.info),
-  (label: 'Warn', min: LogLevel.warn),
-  (label: 'Error', min: LogLevel.error),
+final _levels = <({String label, LogLevel min})>[
+  (label: copy.logs.levels.all, min: LogLevel.debug),
+  (label: copy.logs.levels.info, min: LogLevel.info),
+  (label: copy.logs.levels.warn, min: LogLevel.warn),
+  (label: copy.logs.levels.error, min: LogLevel.error),
 ];
 
 const _page = 200;
@@ -190,11 +190,11 @@ class _DebugLogsScreenState extends State<DebugLogsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep'),
+            child: Text(copy.logs.keep),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Clear'),
+            child: Text(copy.logs.clear),
           ),
         ],
       ),
@@ -220,21 +220,21 @@ class _DebugLogsScreenState extends State<DebugLogsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: PageTitle('Logs'),
+        title: PageTitle(copy.logs.title),
         actions: [
           IconButton(
             icon: const Icon(AppIcons.copy),
-            tooltip: 'Copy',
+            tooltip: copy.logs.copy,
             onPressed: _copy,
           ),
           IconButton(
             icon: const Icon(AppIcons.share),
-            tooltip: 'Share',
+            tooltip: copy.logs.share,
             onPressed: _share,
           ),
           IconButton(
             icon: const Icon(AppIcons.delete),
-            tooltip: 'Clear',
+            tooltip: copy.logs.clear,
             onPressed: _clear,
           ),
         ],
@@ -300,8 +300,8 @@ class _DebugLogsScreenState extends State<DebugLogsScreen> {
 /// "Today", "Yesterday", or "Nov 3" ("Nov 3, 2025" in another year).
 String _dayLabel(DateTime d) {
   return switch (calendarDaysBetween(d, Clock.now())) {
-    0 => 'Today',
-    1 => 'Yesterday',
+    0 => copy.logs.today,
+    1 => copy.logs.yesterday,
     _ => dayDate(d),
   };
 }
@@ -345,7 +345,7 @@ class _SearchBar extends StatelessWidget {
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
                 filled: false,
-                hintText: 'Search',
+                hintText: copy.logs.search,
                 hintStyle: TextStyle(color: t.muted),
               ),
             ),

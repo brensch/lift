@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../logic/say_error.dart';
 import '../../gen/copy.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/app_icons.dart';
@@ -345,7 +346,7 @@ Future<bool> saveDocument(
           .join('\n'),
     );
   } catch (e) {
-    tell(r.failed.replaceAll('{error}', '$e'));
+    tell(r.failed.replaceAll('{error}', sayError(e)));
   }
   return false;
 }

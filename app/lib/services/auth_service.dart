@@ -7,6 +7,7 @@ import 'package:passkeys/authenticator.dart';
 import 'package:passkeys/types.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/auth.pbgrpc.dart';
+import '../logic/say_error.dart' show SaidError;
 import 'app_logger.dart';
 import 'grpc_client.dart';
 
@@ -268,7 +269,7 @@ class AuthService {
       AppLogger.instance.warn('Auth', 'androidAuthenticate', {
         'phase': 'noCredential',
       });
-      throw _NoPasskeyReturned(copy.passkeyErrors.noneFound);
+      throw _NoPasskeyReturned();
     }
     AppLogger.instance.info('Auth', 'androidAuthenticate', {
       'phase': 'done',
@@ -552,21 +553,18 @@ class _CredentialJsonCarrier {
 // Typed so a failed ceremony can be classified without matching on message
 // text. Both still read as plain exceptions to the login screen.
 /// The server took longer than [AuthService] waits.
-class _ServerTimeout implements Exception {
+class _ServerTimeout extends SaidError {
   @override
-  String toString() => copy.errors.offline;
+  String get words => copy.errors.offline;
 }
 
-class _PasskeyPromptTimeout implements Exception {
-  _PasskeyPromptTimeout(this.message);
-  final String message;
+class _PasskeyPromptTimeout extends SaidError {
+  _PasskeyPromptTimeout(this.words);
   @override
-  String toString() => message;
+  final String words;
 }
 
-class _NoPasskeyReturned implements Exception {
-  _NoPasskeyReturned(this.message);
-  final String message;
+class _NoPasskeyReturned extends SaidError {
   @override
-  String toString() => message;
+  String get words => copy.passkeyErrors.noneFound;
 }

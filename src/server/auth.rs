@@ -107,7 +107,7 @@ fn refusal_status(refusal: Refusal, otherwise: Code) -> Status {
         Refusal::Internal => Code::Internal,
         Refusal::Expired | Refusal::Rejected => otherwise,
     };
-    Status::new(code, refusal.message())
+    refused(code, refusal.slug(), refusal.message())
 }
 
 fn registering(refusal: Refusal) -> Status {
@@ -168,7 +168,7 @@ impl AuthService for ServerAuthService {
         let username = req.username.trim();
         info!(rpc = "TestLogin", %username, "request");
         if let Some(problem) = username_problem(username) {
-            return Err(Status::invalid_argument(problem));
+            return Err(refused(Code::InvalidArgument, "bad_username", problem));
         }
         let (user, token) = self
             .db
@@ -206,7 +206,7 @@ impl AuthService for ServerAuthService {
         let username = req.username.trim().to_string();
         // Checked before it is logged: the caller chose it.
         if let Some(problem) = username_problem(&username) {
-            return Err(Status::invalid_argument(problem));
+            return Err(refused(Code::InvalidArgument, "bad_username", problem));
         }
         info!(rpc = "RegisterStart", %username, "request");
         if self
@@ -216,7 +216,11 @@ impl AuthService for ServerAuthService {
             .map_err(internal_error)?
             .is_some()
         {
-            return Err(Status::already_exists("User already exists"));
+            return Err(refused(
+                Code::AlreadyExists,
+                "name_taken",
+                "User already exists",
+            ));
         }
 
         let (user_id, options) = self
@@ -429,7 +433,9 @@ impl AuthService for ServerAuthService {
             .await
             .map_err(internal_error)?;
         if !deleted {
-            return Err(Status::failed_precondition(
+            return Err(refused(
+                Code::FailedPrecondition,
+                "last_passkey",
                 "Cannot delete the last passkey",
             ));
         }

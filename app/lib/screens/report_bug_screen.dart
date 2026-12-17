@@ -6,6 +6,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../logic/say_error.dart';
 import '../gen/copy.dart';
 import '../services/app_logger.dart';
 import '../services/grpc_client.dart';
@@ -64,7 +65,7 @@ class _ReportBugScreenState extends State<ReportBugScreen> {
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       showToast(
-        msg: copy.reportBug.failed.replaceAll('{error}', cleanErrorMessage(e)),
+        msg: copy.reportBug.failed.replaceAll('{error}', sayError(e)),
         backgroundColor: cs.error,
         textColor: cs.onError,
       );

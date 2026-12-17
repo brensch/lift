@@ -139,6 +139,7 @@ login:
   sign_in_blurb: Use a passkey on your device to sign in securely.
   sign_in: Sign in
   username_taken: Someone already has that name. Pick another.
+  bad_username: That name won't work. No spaces, no odd characters, not too long.
   # What the passkey made at sign-up is called in Settings > Passkeys.
   first_passkey_name: signup key
   # The phone never answered the sign-in prompt.
@@ -216,7 +217,7 @@ onboarding:
     field: Bodyweight
     # Small, under the field.
     note: What's the point in working out if you aren't getting caloric credit for it.
-    failed: "Setup failed: {error}. Try again."
+    failed: "Setup failed. {error}"
   # Before the rotation: let an assistant (over MCP) write the program.
   # When the program arrives while this page is up, it lists the workouts
   # and finishing keeps them.
@@ -330,9 +331,10 @@ passkey_errors:
   not_supported: This device does not support passkeys.
   google_sign_in: Sign in to Google first.
   sync_unavailable: Passkey sync account unavailable.
-  failed: Passkey operation failed.
-  # Around any of the six above: {code} is for a bug report.
-  with_code: "Passkey error ({code}): {message}"
+  # Deleting the only passkey left.
+  last: That's your last passkey. Add another before you delete it.
+  # Anything else.
+  failed: That passkey didn't work. Try again.
 
 # Anything else that went wrong. Placeholders.
 errors:
@@ -340,16 +342,47 @@ errors:
   offline: Can't reach Schlift. Check your connection and try again.
   # The server or the phone broke in a way there are no better words for.
   broken: Something broke on our end. Try again in a minute.
-  # The phone itself refused: {code} is for a bug report.
-  platform: Platform error {code}
+  # The phone itself refused, or couldn't save.
+  phone: Your phone wouldn't do that. Try again.
+  # What was asked for makes no sense where things stand.
+  refused: That didn't work. Try again.
+  # What was asked for isn't there any more.
+  gone: That's not there any more.
+  # Asked too often.
+  too_many: Slow down. Try again in a few minutes.
+  signed_out: You've been signed out. Sign in again.
+  # Training together.
+  own_invite: That's your own code. Scan theirs.
+  not_trained_together: You haven't trained with this person yet. Scan their code first.
+  not_let_in: They haven't let you suggest workouts.
+  already_asked: You've already asked them. Give them a chance to answer.
+  asked_recently: You asked them not long ago. Give it a few minutes.
+  too_many_reports: That's a lot of reports. Try again later.
   # The account was swapped while something was loading.
   account_changed: The account changed before that finished. Try again.
   # Opening an exported account file.
   import_other_account: That file is a different account. Sign out to open it.
-  import_too_big: The file unzips to more than is allowed.
+  import_too_big: That file is too big.
+  file_not_ours: That's not a Schlift account file.
+  file_old: That file is from an older app.
+  file_damaged: That file is damaged.
 
 # Settings > Logs. Placeholders.
 logs:
+  title: Logs
+  copy: Copy
+  share: Share
+  clear: Clear
+  keep: Keep
+  search: Search
+  # The tabs: each level and above.
+  levels:
+    all: All
+    info: Info
+    warn: Warn
+    error: Error
+  today: Today
+  yesterday: Yesterday
   nothing_to_share: No logs to share
   # {count} entries went to the clipboard.
   copied: Copied {count} entries
@@ -360,6 +393,9 @@ logs:
 # Settings > Build info. Placeholders.
 build_info:
   title: Build info
+  app: App
+  device: Device
+  watch: Watch
   git_hash: Git hash
   android_version: Android version
   security_patch: Security patch
@@ -1566,6 +1602,7 @@ maths:
   estimation_title: How we estimate calories burned
   estimation_body: "We use the MET (Metabolic Equivalent of Task) formula from the 2011 Compendium of Physical Activities (Ainsworth et al., Med Sci Sports Exerc 43(8):1575–81). Traditional strength training has a MET value of 3.5."
   formula_label: Formula
+  formula: calories = MET × 3.5 × weight_kg × minutes ÷ 200
   # What each symbol of the formula is.
   term_met: 3.5 (traditional strength training)
   term_constant: ml O₂ per kg per min at 1 MET (standard constant)

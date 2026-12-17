@@ -9,6 +9,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../logic/say_error.dart';
 import '../gen/copy.dart';
 import '../logic/exercises.dart';
 import '../providers/workout_provider.dart';
@@ -117,17 +118,9 @@ class _SortLiftsScreenState extends State<SortLiftsScreen> {
       setState(() {
         _busy = false;
         _noteIsError = true;
-        _note = c.failed.replaceAll('{error}', _plain(e));
+        _note = c.failed.replaceAll('{error}', sayError(e));
       });
     }
-  }
-
-  /// An error's message without the platform's wrapping.
-  static String _plain(Object e) {
-    final text = '$e';
-    final at = text.indexOf('InvalidArgument(');
-    if (at < 0) return text;
-    return text.substring(at + 16).replaceAll(RegExp(r'"?\)*$'), '');
   }
 
   Future<void> _choose(CatalogExercise lift) async {

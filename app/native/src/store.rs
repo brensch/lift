@@ -107,7 +107,9 @@ const FOLD_PLACED_AT: i64 = 256;
 pub const PUSH_EVENTS: i64 = 500;
 
 /// A store error, as the app shows it: `code: message`, where code is
-/// invalid_argument, not_found, failed_precondition or storage.
+/// invalid_argument, not_found, failed_precondition or storage; or, for a
+/// file being opened, file_damaged, file_old, file_not_ours or
+/// file_other_account.
 pub type StoreResult<T> = Result<T, String>;
 
 fn storage(error: impl std::fmt::Display) -> String {
@@ -249,7 +251,7 @@ impl Store {
             .query_row("PRAGMA quick_check", [], |r| r.get(0))
             .map_err(storage)?;
         if check != "ok" {
-            return Err(format!("invalid_argument: that file is damaged ({check})"));
+            return Err(format!("file_damaged: that file is damaged ({check})"));
         }
         let format: i64 = conn
             .query_row("PRAGMA user_version", [], |r| r.get(0))
@@ -892,7 +894,7 @@ impl Store {
     pub fn import(&mut self, path: &Path) -> StoreResult<usize> {
         let (owner, _) = file_owner(path)?;
         if owner != self.user_id {
-            return Err("failed_precondition: that file is a different account".to_string());
+            return Err("file_other_account: that file is a different account".to_string());
         }
         let conn = Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
             .map_err(storage)?;
@@ -901,13 +903,13 @@ impl Store {
             .query_row("PRAGMA quick_check", [], |r| r.get(0))
             .map_err(storage)?;
         if check != "ok" {
-            return Err(format!("invalid_argument: that file is damaged ({check})"));
+            return Err(format!("file_damaged: that file is damaged ({check})"));
         }
         let format: i64 = conn
             .query_row("PRAGMA user_version", [], |r| r.get(0))
             .map_err(storage)?;
         if format != FORMAT {
-            return Err("invalid_argument: that file is from an older app".to_string());
+            return Err("file_old: that file is from an older app".to_string());
         }
         let placed = read(&conn, "SELECT event FROM placed ORDER BY seq")?;
         let waiting = read(&conn, "SELECT event FROM pending ORDER BY n")?;
@@ -1153,7 +1155,7 @@ pub fn file_owner(path: &Path) -> StoreResult<(String, String)> {
         })
         .optional()
     };
-    let not_ours = || "invalid_argument: not a Schlift account file".to_string();
+    let not_ours = || "file_not_ours: not a Schlift account file".to_string();
     let user_id = meta("user_id")
         .map_err(|_| not_ours())?
         .ok_or_else(not_ours)?;

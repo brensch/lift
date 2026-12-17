@@ -1,8 +1,11 @@
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grpc/grpc.dart' show GrpcError, StatusCode;
 import 'package:passkeys/exceptions.dart';
 import 'package:schlift/gen/copy.dart';
 import 'package:schlift/logic/utils.dart';
+import 'package:schlift/logic/say_error.dart';
+import 'package:schlift/services/local_core.dart' show CoreException;
 import 'package:schlift/providers/auth_provider.dart' show formatAuthError;
 
 void main() {
@@ -45,15 +48,46 @@ void main() {
     );
   });
 
-  test('formatPasskeyError includes native passkey code', () {
-    final message = formatPasskeyError(
-      DomainNotAssociatedException(
-        'The app is not associated with the requested domain.',
-      ),
+  test('a passkey error never shows the platform\'s words', () {
+    expect(
+      formatPasskeyError(DomainNotAssociatedException('rpId not associated')),
+      copy.passkeyErrors.failed,
     );
+  });
 
-    expect(message, contains('Passkey error (domain-not-associated)'));
-    expect(message, contains('not associated'));
+  test('no error shows words that are not ours', () {
+    const raw = 'rpc error: table users is locked';
+    for (final e in <Object>[
+      for (var code = 1; code <= 16; code++) GrpcError.custom(code, raw),
+      const GrpcError.custom(StatusCode.notFound, raw, null, null, {
+        'x-reason': 'a_reason_from_a_newer_server',
+      }),
+      const CoreException('storage', raw),
+      const CoreException('invalid_argument', raw),
+      const CoreException('a_new_code', raw),
+      PlatformException(code: 'x', message: raw),
+      Exception(raw),
+      StateError(raw),
+    ]) {
+      expect(sayError(e), isNot(contains('rpc')), reason: '$e');
+      expect(sayError(e), isNot(contains('locked')), reason: '$e');
+      expect(formatAuthError(e), isNot(contains('locked')), reason: '$e');
+    }
+  });
+
+  test('a reason the server names picks its words', () {
+    expect(
+      sayError(
+        const GrpcError.custom(
+          StatusCode.resourceExhausted,
+          'asked again too soon',
+          null,
+          null,
+          {'x-reason': 'asked_recently'},
+        ),
+      ),
+      copy.errors.askedRecently,
+    );
   });
 
   test('no connection, our fault and a taken name are said plainly', () {
@@ -66,7 +100,15 @@ void main() {
       copy.errors.broken,
     );
     expect(
-      formatAuthError(const GrpcError.alreadyExists('User already exists')),
+      formatAuthError(
+        const GrpcError.custom(
+          StatusCode.alreadyExists,
+          'User already exists',
+          null,
+          null,
+          {'x-reason': 'name_taken'},
+        ),
+      ),
       copy.login.usernameTaken,
     );
   });
@@ -100,15 +142,15 @@ void main() {
       ),
       e.notApproved,
     );
-    // A refusal of that kind for any other reason keeps the server's words.
+    // A refusal of that kind for any other reason is said generally.
     expect(
       formatAuthError(const GrpcError.permissionDenied('not for you')),
-      contains('not for you'),
+      copy.errors.refused,
     );
-    // Anything else is the server's own sentence.
+    // A sign-in refused is the passkey's fault, not a lapsed session.
     expect(
       formatAuthError(const GrpcError.unauthenticated('Try again.')),
-      contains('Try again.'),
+      copy.passkeyErrors.failed,
     );
   });
 

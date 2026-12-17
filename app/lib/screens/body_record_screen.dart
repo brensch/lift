@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../logic/say_error.dart';
 import '../gen/copy.dart';
 import '../logic/weight_units.dart';
 import '../providers/body_provider.dart';
@@ -146,7 +147,7 @@ class _BodyRecordScreenState extends State<BodyRecordScreen> {
     } catch (e) {
       if (mounted) setState(() => _saving = false);
       ErrorModalService.showError(
-        copy.bodyRecord.failed.replaceAll('{error}', '$e'),
+        copy.bodyRecord.failed.replaceAll('{error}', sayError(e)),
       );
     }
   }
@@ -165,7 +166,7 @@ class _BodyRecordScreenState extends State<BodyRecordScreen> {
       await body.addMeasure(added.name, added.unit);
     } catch (e) {
       ErrorModalService.showError(
-        copy.bodyRecord.failed.replaceAll('{error}', '$e'),
+        copy.bodyRecord.failed.replaceAll('{error}', sayError(e)),
       );
     }
   }

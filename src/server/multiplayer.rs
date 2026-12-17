@@ -1,5 +1,6 @@
 use super::*;
 use std::collections::HashMap;
+use tonic::Code;
 
 // ── Multiplayer Service ──
 //
@@ -126,10 +127,18 @@ impl MultiplayerService for ServerMultiplayerService {
             .lookup_user_by_invite_token(&invite_token)
             .await
             .map_err(internal_error)?
-            .ok_or_else(|| Status::not_found("Invite token not recognised"))?;
+            .ok_or_else(|| {
+                refused(
+                    Code::NotFound,
+                    "unknown_invite",
+                    "Invite token not recognised",
+                )
+            })?;
         info!(rpc = "JoinViaInvite", %caller_id, %target_id, "request");
         if target_id == caller_id {
-            return Err(Status::invalid_argument(
+            return Err(refused(
+                Code::InvalidArgument,
+                "own_invite",
                 "cannot join via your own invite token",
             ));
         }
@@ -287,7 +296,9 @@ impl MultiplayerService for ServerMultiplayerService {
                 .await
                 .map_err(internal_error)?
         {
-            return Err(Status::failed_precondition(
+            return Err(refused(
+                Code::FailedPrecondition,
+                "not_trained_together",
                 "only someone you've trained with",
             ));
         }
@@ -317,7 +328,9 @@ impl MultiplayerService for ServerMultiplayerService {
                 .await
                 .map_err(internal_error)?
         {
-            return Err(Status::failed_precondition(
+            return Err(refused(
+                Code::FailedPrecondition,
+                "not_trained_together",
                 "only someone you've trained with",
             ));
         }
@@ -358,7 +371,9 @@ impl MultiplayerService for ServerMultiplayerService {
             .await
             .map_err(internal_error)?
         {
-            return Err(Status::permission_denied(
+            return Err(refused(
+                Code::PermissionDenied,
+                "not_let_in",
                 "they haven't let you suggest workouts",
             ));
         }
@@ -435,8 +450,10 @@ impl MultiplayerService for ServerMultiplayerService {
             .await
             .map_err(internal_error)?
         {
-            return Err(Status::failed_precondition(
-                "You haven't trained with this person yet — scan their code first.",
+            return Err(refused(
+                Code::FailedPrecondition,
+                "not_trained_together",
+                "only someone you've trained with",
             ));
         }
         let request_id = Uuid::new_v4().to_string();
@@ -447,26 +464,19 @@ impl MultiplayerService for ServerMultiplayerService {
             .map_err(internal_error)?
         {
             Ok(at) => at,
-            Err(refused) => {
-                let name = self
-                    .db
-                    .get_user(&partner_id)
-                    .await
-                    .map_err(internal_error)?
-                    .map(|u| u.name)
-                    .filter(|n| !n.is_empty())
-                    .unwrap_or_else(|| "them".into());
-                return Err(Status::resource_exhausted(match refused {
-                    crate::db::AskRefused::Waiting => {
-                        format!("You've already asked {name}. Give them a chance to answer.")
-                    }
-                    crate::db::AskRefused::TooSoon { again_at_ms } => {
-                        let minutes = (again_at_ms - crate::time::now_ms()).max(0) / 60_000 + 1;
-                        format!(
-                            "You asked {name} not long ago. You can ask again in {minutes} min."
-                        )
-                    }
-                }));
+            Err(crate::db::AskRefused::Waiting) => {
+                return Err(refused(
+                    Code::ResourceExhausted,
+                    "already_asked",
+                    "asked already, and not answered yet",
+                ));
+            }
+            Err(crate::db::AskRefused::TooSoon { .. }) => {
+                return Err(refused(
+                    Code::ResourceExhausted,
+                    "asked_recently",
+                    "asked again too soon",
+                ));
             }
         };
         crate::push::join_requested(

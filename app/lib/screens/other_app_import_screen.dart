@@ -10,6 +10,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../logic/say_error.dart';
 import '../gen/copy.dart';
 import '../gen/workout/v1/account.pb.dart';
 import '../gen/workout/v1/settings.pb.dart' show WeightUnit;
@@ -135,15 +136,7 @@ class _OtherAppImportScreenState extends State<OtherAppImportScreen> {
   }
 
   static String _failed(Object e) =>
-      copy.appImport.failed.replaceAll('{error}', _plain(e));
-
-  /// An error's message without the platform's wrapping.
-  static String _plain(Object e) {
-    final text = '$e';
-    final at = text.indexOf('InvalidArgument(');
-    if (at < 0) return text;
-    return text.substring(at + 16).replaceAll(RegExp(r'"?\)*$'), '');
-  }
+      copy.appImport.failed.replaceAll('{error}', sayError(e));
 
   Future<void> _import() async {
     final preview = _preview!;

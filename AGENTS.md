@@ -117,7 +117,10 @@ ship it, and [`docs/linting.md`](docs/linting.md) for formatting and linting. Th
   go in `ThemeSpec`, values in `schlift_spec.dart`.
   See "Theming" in [`docs/architecture/app.md`](docs/architecture/app.md).
 - **User-visible text lives in `app/copy.yaml`**, read through `copy`; the
-  owner writes it, so new strings are placeholders for them to replace. Run
+  owner writes it, so new strings are placeholders for them to replace.
+  The test is whether the words could have a voice: a button's "OK" could
+  be "Nice", so it goes in; a month, body part or unit stays in the code.
+  Errors are shown through `sayError`, never in the server's or core's words. Run
   `make copy` to regenerate `app/lib/gen/copy.dart`, and never edit or
   `dart format` that file: CI checks it is exactly what the generator writes.
 - **Releases are tag-driven**; never hand-bump `pubspec.yaml`. See

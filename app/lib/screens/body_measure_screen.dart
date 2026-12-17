@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../logic/say_error.dart';
 import '../gen/copy.dart';
 import '../logic/utils.dart';
 import '../providers/body_provider.dart';
@@ -54,7 +55,7 @@ class _BodyMeasureScreenState extends State<BodyMeasureScreen> {
       await body.editMeasure(s.id, edited.name, edited.unit);
     } catch (e) {
       ErrorModalService.showError(
-        copy.bodyRecord.failed.replaceAll('{error}', '$e'),
+        copy.bodyRecord.failed.replaceAll('{error}', sayError(e)),
       );
     }
   }
@@ -88,7 +89,7 @@ class _BodyMeasureScreenState extends State<BodyMeasureScreen> {
       await body.removeMeasure(s.id);
     } catch (e) {
       ErrorModalService.showError(
-        copy.bodyRecord.failed.replaceAll('{error}', '$e'),
+        copy.bodyRecord.failed.replaceAll('{error}', sayError(e)),
       );
     }
   }

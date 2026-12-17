@@ -1,76 +1,31 @@
-import 'package:flutter/services.dart';
 import 'package:passkeys/exceptions.dart';
 import '../gen/copy.dart';
+import '../services/app_logger.dart';
 import 'clock.dart';
 
-String formatPlatformError(PlatformException error) {
-  final message = error.message?.trim();
-  if (message == null || message.isEmpty) {
-    return copy.errors.platform.replaceAll('{code}', error.code);
-  }
-  return '${copy.errors.platform.replaceAll('{code}', error.code)}: $message';
-}
-
+/// A passkey failure as the user reads it; the platform's own words and
+/// code go to the log.
 String formatPasskeyError(AuthenticatorException error) {
-  if (error is DomainNotAssociatedException) {
-    return _passkeyError('domain-not-associated', error.message);
-  }
-  if (error is TimeoutException) {
-    return _passkeyError('timeout', error.message);
-  }
-  if (error is UnhandledAuthenticatorException) {
-    return _passkeyError(error.code, error.message, error.details);
-  }
-  if (error is PasskeyAuthCancelledException) {
-    return _passkeyError('cancelled', copy.passkeyErrors.cancelled);
-  }
-  if (error is NoCredentialsAvailableException) {
-    return _passkeyError(
-      'no-credentials-available',
-      copy.passkeyErrors.noneFound,
-    );
-  }
-  if (error is ExcludeCredentialsCanNotBeRegisteredException) {
-    return _passkeyError(
-      'exclude-credentials-match',
-      copy.passkeyErrors.alreadyRegistered,
-    );
-  }
-  if (error is DeviceNotSupportedException) {
-    return _passkeyError(
-      'device-not-supported',
-      copy.passkeyErrors.notSupported,
-    );
-  }
-  if (error is MissingGoogleSignInException) {
-    return _passkeyError(
-      'android-missing-google-sign-in',
-      copy.passkeyErrors.googleSignIn,
-    );
-  }
-  if (error is SyncAccountNotAvailableException) {
-    return _passkeyError(
-      'android-sync-account-not-available',
-      copy.passkeyErrors.syncUnavailable,
-    );
-  }
-  if (error is NoCreateOptionException) {
-    return _passkeyError('android-no-create-option', error.message);
-  }
-  if (error is MalformedBase64Url) {
-    return _passkeyError('malformed-base64url', error.toString());
-  }
-  return _passkeyError(error.runtimeType.toString(), error.toString());
-}
-
-String _passkeyError(String code, String? message, [Object? details]) {
-  final detailText = details == null ? '' : ' [$details]';
-  final messageText = message == null || message.trim().isEmpty
-      ? copy.passkeyErrors.failed
-      : message.trim();
-  return copy.passkeyErrors.withCode
-      .replaceAll('{code}', code)
-      .replaceAll('{message}', '$messageText$detailText');
+  AppLogger.instance.warn('Auth', 'passkey error', {
+    'type': '${error.runtimeType}',
+    'error': '$error',
+    if (error is UnhandledAuthenticatorException) ...{
+      'code': error.code,
+      'message': error.message,
+      'details': '${error.details}',
+    },
+  });
+  final t = copy.passkeyErrors;
+  return switch (error) {
+    PasskeyAuthCancelledException() => t.cancelled,
+    NoCredentialsAvailableException() => t.noneFound,
+    ExcludeCredentialsCanNotBeRegisteredException() => t.alreadyRegistered,
+    DeviceNotSupportedException() => t.notSupported,
+    MissingGoogleSignInException() => t.googleSignIn,
+    SyncAccountNotAvailableException() => t.syncUnavailable,
+    TimeoutException() => t.promptTimedOut,
+    _ => t.failed,
+  };
 }
 
 const _months = [

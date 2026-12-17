@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:fixnum/fixnum.dart';
+import '../logic/say_error.dart';
 import 'workout/save_workout_page.dart';
 import '../gen/workout/v1/settings.pb.dart';
 import '../gen/workout/v1/workout.pb.dart';
@@ -557,7 +558,7 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
     try {
       await service.discardWorkout(widget.workoutId);
     } catch (e) {
-      if (mounted) ErrorModalService.showError(cleanErrorMessage(e));
+      if (mounted) ErrorModalService.showError(sayError(e));
       return;
     }
     if (wp.workout?.id == widget.workoutId) await wp.dismissEndedWorkout();

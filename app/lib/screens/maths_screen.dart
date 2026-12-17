@@ -197,7 +197,7 @@ class _FormulaCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            'calories = MET × 3.5 × weight_kg × minutes ÷ 200',
+            copy.maths.formula,
             style: context.tokens.mono(
               TextStyle(
                 fontSize: context.tokens.size.bodyLg,

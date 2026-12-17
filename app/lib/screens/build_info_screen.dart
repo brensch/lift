@@ -97,7 +97,7 @@ class _BuildInfoScreenState extends State<BuildInfoScreen> {
               padding: const EdgeInsets.only(top: 1, bottom: 24),
               children: [
                 _Section(
-                  title: 'App',
+                  title: copy.buildInfo.app,
                   entries: {
                     'Version':
                         '${_packageInfo?.version ?? '?'} (${_packageInfo?.buildNumber ?? '?'})',
@@ -106,9 +106,9 @@ class _BuildInfoScreenState extends State<BuildInfoScreen> {
                     'Server': _serverInfo,
                   },
                 ),
-                _Section(title: 'Device', entries: _deviceInfo),
+                _Section(title: copy.buildInfo.device, entries: _deviceInfo),
                 _Section(
-                  title: 'Watch',
+                  title: copy.buildInfo.watch,
                   entries: {
                     'Installed': _watchAvailable ? 'Yes' : 'No',
                     if (_clockSync != null) ...{
