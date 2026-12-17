@@ -32,6 +32,10 @@ ProtectSystem=strict
 ReadWritePaths={{ item.root }}/shared
 ProtectHome=yes
 PrivateTmp=yes
+# It never starts a program, so the kernel lets it start none: a hole in it
+# gives no shell.
+NoExecPaths=/
+ExecPaths={{ item.root }}/releases /usr/lib/aarch64-linux-gnu
 PrivateDevices=yes
 ProtectKernelTunables=yes
 ProtectKernelModules=yes

@@ -21,6 +21,8 @@
       - { name: fcm-sender.json, dest: /opt/schlift/shared/fcm-sender.json, owner: opc, notify: restart schlift }
       - { name: deploy-token, dest: /etc/schlift-puller/token }
       - { name: discord-webhook, dest: /opt/schlift-backup/discord-webhook }
+      # Where each login's commands go, so that alerts stand out.
+      - { name: discord-log-webhook, dest: /opt/schlift-guard/discord-log-webhook, optional: true }
 
   tasks:
     # --- the machine ---
@@ -34,6 +36,7 @@
       apt:
         name:
           - age
+          - auditd
           - caddy
           - curl
           - fail2ban
@@ -66,7 +69,27 @@
 
     - name: The machine's services
       systemd_service: { name: "{{ item }}", enabled: true, state: started }
-      loop: [caddy, fail2ban, netfilter-persistent, unattended-upgrades]
+      loop: [auditd, caddy, fail2ban, netfilter-persistent, unattended-upgrades]
+
+    # --- who does what here (deploy/guard) ---
+    - name: The guard's directory
+      file: { path: /opt/schlift-guard, state: directory, mode: "0755" }
+
+    - name: The guard
+      copy: { src: "../guard/{{ item.name }}", dest: "/opt/schlift-guard/{{ item.name }}", mode: "{{ item.mode }}" }
+      loop:
+        - { name: guard.py, mode: "0755" }
+        - { name: known_keys, mode: "0644" }
+
+    - name: What the kernel records
+      copy: { src: ../guard/guard.rules, dest: /etc/audit/rules.d/schlift.rules, mode: "0640" }
+      notify: load audit rules
+
+    # A gigabyte of it: months.
+    - name: How much of it is kept
+      lineinfile: { path: /etc/audit/auditd.conf, regexp: "^{{ item.key }} =", line: "{{ item.key }} = {{ item.value }}" }
+      loop: "{{ { 'max_log_file': 50, 'num_logs': 20 } | dict2items }}"
+      notify: reload auditd
 
     # --- the backends ---
     - name: Their users
@@ -183,6 +206,8 @@
       loop:
         - ../puller/schlift-puller.service
         - ../puller/schlift-puller.timer
+        - ../guard/schlift-guard.service
+        - ../guard/schlift-guard.timer
         - production/schlift-backup.service
         - production/schlift-backup.timer
         - production/schlift-tls-sync.service
@@ -191,7 +216,7 @@
 
     - name: Started, and at every boot
       systemd_service: { name: "{{ item }}", enabled: true, state: started, daemon_reload: true }
-      loop: [schlift-puller.timer, schlift-backup.timer, schlift-tls-sync.path]
+      loop: [schlift-guard.timer, schlift-puller.timer, schlift-backup.timer, schlift-tls-sync.path]
 
     # On a new machine there is no build to start yet: the first deploy does.
     - name: At every boot
@@ -199,6 +224,10 @@
       loop: [schlift, schlift-dev, schlift-tls-sync]
 
   handlers:
+    - name: load audit rules
+      command: augenrules --load
+    - name: reload auditd
+      command: auditctl --signal reload
     - name: reload ssh
       systemd_service: { name: ssh, state: reloaded }
     - name: reload firewall
@@ -209,7 +238,7 @@
       systemd_service: { name: caddy, state: reloaded }
     - name: restart units
       systemd_service: { name: "{{ item }}", state: restarted, daemon_reload: true }
-      loop: [schlift-puller.timer, schlift-backup.timer, schlift-tls-sync.path]
+      loop: [schlift-guard.timer, schlift-puller.timer, schlift-backup.timer, schlift-tls-sync.path]
     # Caddy holds requests meanwhile, as in a deploy.
     - name: restart schlift
       systemd_service: { name: schlift, state: restarted, daemon_reload: true }

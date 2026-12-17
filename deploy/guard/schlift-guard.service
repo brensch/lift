@@ -1,0 +1,11 @@
+[Unit]
+Description=schlift: say in Discord what happens on this machine (deploy/guard)
+After=auditd.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/schlift-guard/guard.py
+TimeoutStartSec=2min
+Nice=10
+PrivateTmp=yes
+ProtectHome=yes
