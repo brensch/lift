@@ -1,3 +1,4 @@
 - Signing in no longer tells you to delete your passkeys when it times out.
 - The first tip in the walkthrough no longer ends with the word "Placeholder".
 - When something goes wrong, the app now says so in plain words instead of showing technical errors.
+- Fixed: in the moment the server was saving a workout, an assistant could be told no workout was under way, and a set your phone sent again just then could be saved twice.
