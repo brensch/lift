@@ -210,7 +210,8 @@ async fn purge(ledger: &Ledger, now_ms: i64) -> DbResult<()> {
     // holds only accounts with scrubbing still to do and never grows without
     // bound.
     sqlx::query(
-        "DELETE FROM purged_accounts WHERE user_id NOT IN (SELECT user_id FROM purge_files)",
+        "DELETE FROM purged_accounts WHERE user_id NOT IN
+             (SELECT user_id FROM purge_files WHERE kind IN ('events', 'beats'))",
     )
     .execute(&ledger.write_pool)
     .await?;

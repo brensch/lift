@@ -2,7 +2,7 @@
 
 First-party usage tracking: which screens a signed-in user opened and for how
 long, and whether passkey sign-ins succeed. Rows live in our own SQLite and go
-nowhere else — there is no third-party SDK. The read side is an admin-only page
+nowhere else but our own backups — there is no third-party SDK. The read side is an admin-only page
 on the website, `/admin`.
 
 ```mermaid
@@ -152,8 +152,10 @@ The page also shows, all behind `authed_admin_id`:
 
 ## Retention and deletion
 
-Nothing expires: analytics rows are kept until the account is deleted, which is
-what the privacy policy promises. `page_views.user_id` references
+Nothing expires: telemetry is kept until the account it belongs to is
+deleted, which is what the privacy policy promises. What is too old for the
+stats page moves out of SQLite into files ([below](#the-archive)).
+`page_views.user_id` references
 `users(id) ON DELETE CASCADE`, so deleting the account deletes its views (a
 test checks every `user_id` table cascades); `delete_user_account_and_data`
 also deletes a successful registration's `auth_attempts` row.
@@ -162,6 +164,33 @@ Attempts that never became an account carry no username and stay.
 `GetStats` aggregates at most `MAX_STATS_WINDOW_DAYS` (365) at a time. That is a
 query-cost bound, not retention: `page_stats` reads every row in the window to
 compute medians.
+
+### The archive
+
+`src/db/archive.rs` looks every hour for a month of `page_views`,
+`auth_attempts` or `bug_reports` that ended more than
+`MAX_STATS_WINDOW_DAYS` and a day ago, and moves it to
+`data/telemetry/<table>/<YYYY-MM>.parquet`, every column, packed hard:
+
+1. The month is written under another name, read back, and put in place only
+   if it holds what went in, by count and by hash.
+2. The file in place is read, and each row in it is deleted from SQLite if it
+   is the same in every column. A crash anywhere is carried on from by the
+   next pass; a row its file doesn't hold stays, and is logged.
+
+Each person's latest page view stays in SQLite too, as when they were last
+seen. Someone's trail on the stats page goes back only as far as SQLite does.
+
+A month's file is never written again, but for a deleted account: its rows are
+taken out within the hour (`purge_files`, kind `telemetry`), and out of the
+backups with the last night that had them. The nightly backup takes the files
+and never lets one go ([`deploy/backup`](../../deploy/backup/README.md)).
+
+To read them, in `data/` or a restored backup:
+
+```sh
+duckdb -c "SELECT page, count(*) FROM 'telemetry/page_views/*.parquet' GROUP BY page"
+```
 
 ## Disclosure
 

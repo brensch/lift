@@ -10,6 +10,7 @@ use crate::time::{now_ms, now_unix};
 
 mod accounts;
 mod analytics;
+mod archive;
 mod assistants;
 mod auth;
 pub mod bug_reports;
@@ -102,6 +103,7 @@ impl ServerDb {
         )
         .await?;
         ledger.run();
+        archive::Archive::new(data_dir, reader.clone(), write_pool.clone()).run();
         checkpoint_in_background(
             &read_pool,
             &write_pool,
