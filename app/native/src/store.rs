@@ -1,6 +1,6 @@
 //! The account file: one SQLite file per account. It holds the account as
 //! the server last placed it, written down (`base`, a snapshot as of a seq),
-//! the events the server placed since (`placed`, folded into the base now_ms
+//! the events the server placed since (`placed`, folded into the base now
 //! and then and let go), and the ones recorded here that the server hasn't
 //! placed yet (`pending`). The account itself lives in memory: the base with
 //! the placed events folded on, then the pending applied on top. The server
