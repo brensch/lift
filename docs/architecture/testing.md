@@ -216,7 +216,7 @@ confirm it trips.
 - `src/server/auth.rs` — the `test-auth` gate on `TestLogin`, both branches.
 - `src/demo_seed.rs` — the demo users seed (`test-auth`), and the walk over
   their history rises.
-- `app/native/src/store.rs` — the phone's file: a reopened file is the same
+- `app/native/src/store/tests.rs` — the phone's file: a reopened file is the same
   account, someone else's file is refused, its own events leave `pending`
   once placed, another device's go first and its own replay after, what the
   server lacks is offered again, heart rate is gathered and recorded once

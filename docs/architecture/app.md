@@ -342,7 +342,7 @@ a write that did land adds no copy. A write Health refuses (declined, no
 Health, a workout it can't hold) is dropped with a log; one that fails is
 given up on after ten tries.
 
-The heart rate it writes is the store's (`app/native/src/store.rs`): the
+The heart rate it writes is the store's (`app/native/src/store/heart_rate.rs`): the
 watch's batches are appended there as each arrives (the bridge acks a batch
 once Dart has it, so nothing waits in memory), gathered until the end and
 then recorded as one `HeartRateRecorded`, and kept apart from the account
