@@ -325,7 +325,8 @@ their captions, the `website:` section for the few site-only lines), the
 latest `release-notes/<version>.md`, the raw
 screenshots, the store icon (apple-touch-icon) and the feature graphic (link
 preview), draws the SVG favicon, and writes them under `web/src/generated/` and `web/public/generated/`
-(gitignored). `bun run dev` and `bun run build` run it automatically. The
+(gitignored). The pictures it uses are the small WebP copies `make web-assets` made; a capture retaken
+since is served as it is, and the build says so. `bun run dev` and `bun run build` run it automatically. The
 site deploys with the backend on every signed merge to `main`, so a listing edit is
 live on schlift.com as soon as it merges, before either store has reviewed
 it.
@@ -335,6 +336,7 @@ it.
 ```bash
 make store-capture      # seeded backend → store/screenshots/raw/store_NN.png
 make store-frame        # optional: render the framed slides locally to store/screenshots/out/
+make web-assets         # the website's small copies of them → web/src/assets/pictures/
 ```
 
 `store-capture` starts a throwaway backend on `:50051` with dev login and the seeded `demo`

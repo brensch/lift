@@ -12,7 +12,13 @@ const NAME_KEY = "schlift_recovery_username";
 export const RECOVERY_REQUEST_HEADER = "x-recovery-request";
 
 export function waitingRecovery(): string | null {
-  return localStorage.getItem(REQUEST_KEY);
+  try {
+    return localStorage.getItem(REQUEST_KEY);
+  } catch {
+    // A browser that keeps nothing (some inside other apps): every page's
+    // header asks, and a visitor there should still see the page.
+    return null;
+  }
 }
 
 export function waitingRecoveryName(): string {

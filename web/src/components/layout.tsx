@@ -67,6 +67,8 @@ export function Layout() {
           <button
             className="md:hidden p-2 text-muted hover:text-text"
             onClick={() => setMenuOpen(!menuOpen)}
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
           >
             {menuOpen ? <X size={22} /> : <Menu size={22} />}
           </button>

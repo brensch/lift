@@ -18,3 +18,4 @@
 - Fixed: sets saved just as your phone lost its connection could be saved twice.
 - Tidied our own notes beside the app's words. The words themselves are the same.
 - Tidied up: text, pictures and code the app no longer used are gone. Nothing should look or work differently.
+- The website opens much faster on a phone: it downloads about a quarter of what it did.
