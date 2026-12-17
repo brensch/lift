@@ -1,0 +1,335 @@
+//! Accounts folded from the files: after a release changes the rules or
+//! the shapes events are stored in, and when a snapshot is missing.
+
+use super::*;
+
+/// A release that changes the rules: the snapshot is by other ones, and
+/// the account is folded again from the files, once.
+#[tokio::test]
+async fn a_snapshot_by_other_rules_is_folded_again_from_the_files() {
+    let dir = dir();
+    let db = open(&dir, holding()).await;
+    let mut phone = Phone::new();
+    let events = phone.workout(now_ms() - 3_600_000, 2, true);
+    db.buffer_events("u", events.clone(), true).await.unwrap();
+    written(&db, events.len() as i64).await;
+    drop(db);
+    let pool = sqlx::SqlitePool::connect(&format!("sqlite://{}/server.sqlite", dir.display()))
+        .await
+        .unwrap();
+    sqlx::query("UPDATE account_snapshots SET fold = 'an older core'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    pool.close().await;
+    let db = open(&dir, holding()).await;
+    let read = db.read_account("u", Clone::clone).await.unwrap();
+    assert_eq!(read, Account::fold_without_heart_rate(&events));
+    // The next write folds onto it and stamps it by these rules.
+    let more = phone.workout(now_ms() - 600_000, 1, true);
+    db.buffer_events("u", more.clone(), true).await.unwrap();
+    written(&db, (events.len() + more.len()) as i64).await;
+    let (snapshot, _, _) = db.snapshot_now("u").await.unwrap();
+    assert!(schlift_core::snapshot::restore(&snapshot).is_ok());
+}
+
+/// A phone opening while its account is folded again and written: what it
+/// is sent holds every event up to the seq it says, and names the event
+/// there. (Sent a later seq than was folded, the phone would never be sent
+/// the events between.)
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_open_during_a_write_after_a_rule_change_holds_what_it_says() {
+    let dir = dir();
+    let db = open(&dir, holding()).await;
+    let pool = sqlx::SqlitePool::connect(&format!("sqlite://{}/server.sqlite", dir.display()))
+        .await
+        .unwrap();
+    let mut phone = Phone::new();
+    let mut given: Vec<Event> = Vec::new();
+    let from = now_ms() - 60 * 86_400_000;
+    for day in 0..40 {
+        let events = phone.workout(from + day * 86_400_000, 2, true);
+        given.extend(events.iter().cloned());
+        // Its snapshot by other rules, as a release leaves every account's.
+        sqlx::query("UPDATE account_snapshots SET fold = 'an older core'")
+            .execute(&pool)
+            .await
+            .unwrap();
+        db.ledger.forget("u");
+        db.buffer_events("u", events, false).await.unwrap();
+        let writing = tokio::spawn({
+            let db = db.clone();
+            async move { db.flush().await.unwrap() }
+        });
+        let mut opens = 0;
+        while !writing.is_finished() || opens == 0 {
+            let (snapshot, seq, last_id) = db.snapshot_now("u").await.unwrap();
+            let (account, _) = schlift_core::snapshot::restore(&snapshot).unwrap();
+            let held = &given[..seq as usize];
+            assert!(
+                account == Account::fold_without_heart_rate(held),
+                "day {day}: the account isn't what its {seq} events fold to"
+            );
+            assert_eq!(
+                last_id,
+                held.last().map_or("", |e| &e.id),
+                "day {day}: the event at {seq}"
+            );
+            opens += 1;
+        }
+        writing.await.unwrap();
+    }
+    pool.close().await;
+}
+
+/// After a release changes the rules, accounts to be folded again are
+/// written a few a round, and those that needn't be are not kept waiting.
+#[tokio::test]
+async fn accounts_to_fold_again_do_not_hold_up_the_rest() {
+    let dir = dir();
+    let slow = Timing {
+        batch_every: Duration::from_secs(3600),
+        ..holding()
+    };
+    let db = open(&dir, slow).await;
+    let pool = sqlx::SqlitePool::connect(&format!("sqlite://{}/server.sqlite", dir.display()))
+        .await
+        .unwrap();
+    let stale: Vec<String> = (0..REFOLDS_A_ROUND * 2 + 1)
+        .map(|n| format!("a{n}"))
+        .collect();
+    let mut phones = HashMap::new();
+    let users = stale.iter().cloned().chain(["z".to_string()]);
+    let from = now_ms() - 7_200_000;
+    for user in users {
+        db.create_user_with_id(&user, &user).await.unwrap();
+        let mut phone = Phone::new();
+        let events = phone.workout(from, 2, true);
+        db.buffer_events(&user, events, false).await.unwrap();
+        phones.insert(user, phone);
+    }
+    db.flush().await.unwrap();
+    sqlx::query("UPDATE account_snapshots SET fold = 'an older core' WHERE user_id != 'z'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let mut heads = HashMap::new();
+    for (user, phone) in &mut phones {
+        db.ledger.forget(user);
+        heads.insert(user.clone(), db.head(user).await.unwrap());
+        let events = phone.workout(from + 3_600_000, 2, true);
+        db.buffer_events(user, events, false).await.unwrap();
+    }
+    for round in 1..=3 {
+        db.ledger.write_due(false, REFOLDS_A_ROUND).await.unwrap();
+        assert!(db.head("z").await.unwrap() > heads["z"], "in the first");
+        let mut written = 0;
+        for user in &stale {
+            written += usize::from(db.head(user).await.unwrap() > heads[user]);
+        }
+        assert_eq!(written, (round * REFOLDS_A_ROUND).min(stale.len()));
+    }
+    for (user, phone) in &phones {
+        let read = db.read_account(user, Clone::clone).await.unwrap();
+        assert_eq!(read, without_heart_rate(&phone.account), "{user}");
+    }
+    pool.close().await;
+}
+
+#[tokio::test]
+async fn a_refold_on_open_saves_the_snapshot_under_the_new_fold() {
+    // A fold change (any deploy bumps schlift_core::FOLD) leaves every snapshot
+    // stale. The first open re-folds from the files; it must then save that so
+    // the next open reads the snapshot, not the files, again.
+    let dir = dir();
+    let db = open(&dir, holding()).await;
+    let mut phone = Phone::new();
+    let events = phone.workout(now_unix() - 3600, 2, true);
+    db.buffer_events("u", events.clone(), true).await.unwrap();
+    written(&db, events.len() as i64).await;
+    let pool = sqlx::SqlitePool::connect(&format!("sqlite://{}/server.sqlite", dir.display()))
+        .await
+        .unwrap();
+    sqlx::query("UPDATE account_snapshots SET fold = 'an older core'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    // The open re-folds the stale snapshot and writes it back with this fold.
+    let (state, _, _) = db.snapshot_now("u").await.unwrap();
+    assert_eq!(
+        schlift_core::snapshot::restore(&state).unwrap().0,
+        Account::fold_without_heart_rate(&events),
+    );
+    let (saved, stored): (String, Vec<u8>) =
+        sqlx::query_as("SELECT fold, state FROM account_snapshots WHERE user_id = 'u'")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(
+        saved,
+        schlift_core::FOLD,
+        "the re-fold was saved under the current fold, so the next open won't read the files"
+    );
+    assert_eq!(stored, state, "what was saved is what the open sent");
+    pool.close().await;
+}
+
+/// The built-in program as 1.x stored it.
+const PROGRAM_BEFORE_2_0: &str =
+    include_str!("../../../../core/tests/testdata/program_before_2_0.json");
+
+/// The move to 2.0: the files' events, as stored before it (a program of
+/// classes, decisions naming their rule), are written again in 2.0's
+/// shapes, in their places, with a snapshot by these rules; the old files
+/// are set aside, and it runs once.
+#[tokio::test]
+async fn events_move_to_2_0_once() {
+    let dir = dir();
+    drop(open(&dir, holding()).await);
+    let mut phone = Phone::new();
+    let now = now_ms() - 3_600_000;
+    let program: serde_json::Value = serde_json::from_str(PROGRAM_BEFORE_2_0).unwrap();
+    let mut stored = vec![serde_json::json!({
+        "seq": 1, "id": Uuid::new_v4().to_string(), "at_ms": now - 60_000,
+        "ProgramSet": { "program": program, "author": "app", "note": "before 2.0" }
+    })];
+    for event in phone.workout(now, 2, true) {
+        let mut value = serde_json::to_value(&event).unwrap();
+        // A decision named its rule.
+        if let Some(decisions) = value
+            .get_mut("WorkoutStarted")
+            .and_then(|f| f.get_mut("decisions"))
+            .and_then(serde_json::Value::as_array_mut)
+        {
+            for d in decisions {
+                d["progression"] = "estimated_max".into();
+            }
+        }
+        value["seq"] = (stored.len() as i64 + 1).into();
+        stored.push(value);
+    }
+    let rows: Vec<files::Row> = stored
+        .iter()
+        .map(|value| {
+            let event: Event = serde_json::from_value(value.clone())
+                .unwrap_or_else(|_| schlift_core::rewrite::event(value).unwrap());
+            files::Row {
+                user_id: "u".into(),
+                seq: event.seq,
+                id: event.id.clone(),
+                at_ms: event.at_ms,
+                kind: event.fact.name().to_string(),
+                workout_id: event.workout_id().unwrap_or_default().to_string(),
+                heart_rate: is_heart_rate(&event),
+                event: value.to_string(),
+            }
+        })
+        .collect();
+    // Where the 1.0 move left the events: a move after it must not clear
+    // them before reading them.
+    let old = "rewrite/r-000000.parquet";
+    files::write_events(&dir.join("events").join(old), &rows, 3).unwrap();
+    let pool = sqlx::SqlitePool::connect(&format!("sqlite://{}/server.sqlite", dir.display()))
+        .await
+        .unwrap();
+    for span in files::spans(&rows) {
+        sqlx::query("INSERT INTO event_files (file, user_id, min_seq, max_seq, events) VALUES (?, ?, ?, ?, ?)")
+            .bind(old)
+            .bind(&span.user_id)
+            .bind(span.min_seq)
+            .bind(span.max_seq)
+            .bind(span.events)
+            .execute(&pool)
+            .await
+            .unwrap();
+    }
+    sqlx::query(
+        "INSERT INTO account_snapshots (user_id, seq, fold, state, updated_at)
+         VALUES ('u', ?, 'before 2.0', x'', 0)",
+    )
+    .bind(rows.len() as i64)
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query("INSERT INTO ledger_rewrites (name) VALUES ('2.0')")
+        .execute(&pool)
+        .await
+        .unwrap();
+    pool.close().await;
+
+    let db = open(&dir, holding()).await;
+    let moved = schlift_core::rewrite::account(&stored);
+    let place = |seq: i64, id: &str| (seq, id.to_string());
+    assert_eq!(
+        db.events_after("u", 0, i64::MAX)
+            .await
+            .unwrap()
+            .iter()
+            .map(|e| place(e.seq, &e.id))
+            .collect::<Vec<_>>(),
+        stored
+            .iter()
+            .map(|v| place(v["seq"].as_i64().unwrap(), v["id"].as_str().unwrap()))
+            .collect::<Vec<_>>(),
+        "every event, in its place"
+    );
+    let read = db.read_account("u", Clone::clone).await.unwrap();
+    assert_eq!(read, Account::fold_without_heart_rate(&moved));
+    assert_eq!(
+        read.program.defaults,
+        schlift_core::program::Program::builtin().defaults
+    );
+    let (snapshot, seq, _) = db.snapshot_now("u").await.unwrap();
+    assert_eq!(seq, stored.len() as i64);
+    assert_eq!(schlift_core::snapshot::restore(&snapshot).unwrap().0, read);
+    let fold: String = sqlx::query_scalar("SELECT fold FROM account_snapshots WHERE user_id = 'u'")
+        .fetch_one(&db.read_pool)
+        .await
+        .unwrap();
+    assert_eq!(fold, schlift_core::FOLD);
+    let done: i64 = sqlx::query_scalar("SELECT done_at FROM ledger_rewrites WHERE name = '2.0'")
+        .fetch_one(&db.read_pool)
+        .await
+        .unwrap();
+    assert!(done > 0);
+    let events_dir = dir.join("events");
+    assert!(
+        events_dir.join(files::ORPHANED).join(old).exists(),
+        "the old file is set aside"
+    );
+    let written = files::list(&events_dir).unwrap();
+    drop(db);
+
+    // Opened again, nothing moves.
+    let db = open(&dir, holding()).await;
+    assert_eq!(files::list(&events_dir).unwrap(), written);
+    assert_eq!(db.read_account("u", Clone::clone).await.unwrap(), read);
+}
+
+/// An account whose snapshot row is gone (lost, or from a build that
+/// deleted them) still has its head and its account, from the files: a
+/// phone that opens is never sent it empty.
+#[tokio::test]
+async fn an_account_without_its_snapshot_is_folded_from_the_files() {
+    let dir = dir();
+    let db = open(&dir, holding()).await;
+    let mut phone = Phone::new();
+    let events = phone.workout(now_ms() - 3_600_000, 2, true);
+    db.buffer_events("u", events.clone(), true).await.unwrap();
+    written(&db, events.len() as i64).await;
+    drop(db);
+    let pool = sqlx::SqlitePool::connect(&format!("sqlite://{}/server.sqlite", dir.display()))
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM account_snapshots")
+        .execute(&pool)
+        .await
+        .unwrap();
+    pool.close().await;
+    let db = open(&dir, holding()).await;
+    assert_eq!(db.head("u").await.unwrap(), events.len() as i64);
+    let (snapshot, seq, _) = db.snapshot_now("u").await.unwrap();
+    assert_eq!(seq, events.len() as i64);
+    let (account, _) = schlift_core::snapshot::restore(&snapshot).unwrap();
+    assert_eq!(account, Account::fold_without_heart_rate(&events));
+}
