@@ -26,6 +26,13 @@ rsync -rt --modify-window=-1 --timeout=120 ${previous:+--link-dest="$previous"} 
 age=$(($(date +%s) - $(cat "$tonight.partial/STAMP")))
 [ "$age" -lt $((26 * 3600)) ] || { echo "the newest backup is $((age / 3600)) hours old" >&2 && exit 1; }
 [ -s "$tonight.partial/server.sqlite.zst.age" ]
+# Old telemetry is kept for good: an archive the night before had and
+# tonight's hasn't is carried on, so no night's going takes the last copy.
+if [ -n "$previous" ] && [ -d "$previous/files/telemetry" ]; then
+	mkdir -p "$tonight.partial/files/telemetry"
+	rsync -a --ignore-existing --link-dest="$previous/files/telemetry/" \
+		"$previous/files/telemetry/" "$tonight.partial/files/telemetry/"
+fi
 rm -rf "$tonight"
 mv "$tonight.partial" "$tonight"
 

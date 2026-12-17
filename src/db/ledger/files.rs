@@ -108,15 +108,66 @@ fn beats_schema() -> Arc<Schema> {
     ]))
 }
 
-fn other(error: impl std::fmt::Display) -> io::Error {
+pub fn other(error: impl std::fmt::Display) -> io::Error {
     io::Error::other(error.to_string())
 }
 
-fn props(level: i32) -> io::Result<WriterProperties> {
+fn props(level: i32, rows_per_group: usize) -> io::Result<WriterProperties> {
     Ok(WriterProperties::builder()
         .set_compression(Compression::ZSTD(ZstdLevel::try_new(level).map_err(other)?))
-        .set_max_row_group_row_count(Some(ROWS_PER_GROUP))
+        .set_max_row_group_row_count(Some(rows_per_group))
         .build())
+}
+
+/// A Parquet file written to a temporary name: at `path` once finished,
+/// whole and synced, or not there.
+pub struct FileWriter {
+    writer: ArrowWriter<File>,
+    tmp: PathBuf,
+    path: PathBuf,
+}
+
+impl FileWriter {
+    pub fn create(
+        path: &Path,
+        schema: Arc<Schema>,
+        level: i32,
+        rows_per_group: usize,
+    ) -> io::Result<Self> {
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        let tmp = path.with_extension("parquet.tmp");
+        let props = props(level, rows_per_group)?;
+        let writer =
+            ArrowWriter::try_new(File::create(&tmp)?, schema, Some(props)).map_err(other)?;
+        Ok(Self {
+            writer,
+            tmp,
+            path: path.to_path_buf(),
+        })
+    }
+
+    pub fn write(&mut self, batch: &RecordBatch) -> io::Result<()> {
+        self.writer.write(batch).map_err(other)
+    }
+
+    /// Everything written, synced and renamed into place.
+    pub fn finish(self) -> io::Result<()> {
+        let file = self.writer.into_inner().map_err(other)?;
+        file.sync_all()?;
+        drop(file);
+        place(&self.tmp, &self.path)
+    }
+}
+
+/// Rename `from` to `to`, in the same directory, and sync that.
+pub fn place(from: &Path, to: &Path) -> io::Result<()> {
+    std::fs::rename(from, to)?;
+    if let Some(dir) = to.parent() {
+        File::open(dir)?.sync_all()?;
+    }
+    Ok(())
 }
 
 /// Write `batch` as the file at `path`: all of it, synced, or nothing.
@@ -126,21 +177,9 @@ fn write_batch(
     batch: &RecordBatch,
     level: i32,
 ) -> io::Result<()> {
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir)?;
-    }
-    let tmp = path.with_extension("parquet.tmp");
-    let file = File::create(&tmp)?;
-    let mut writer = ArrowWriter::try_new(file, schema, Some(props(level)?)).map_err(other)?;
-    writer.write(batch).map_err(other)?;
-    let file = writer.into_inner().map_err(other)?;
-    file.sync_all()?;
-    drop(file);
-    std::fs::rename(&tmp, path)?;
-    if let Some(dir) = path.parent() {
-        File::open(dir)?.sync_all()?;
-    }
-    Ok(())
+    let mut writer = FileWriter::create(path, schema, level, ROWS_PER_GROUP)?;
+    writer.write(batch)?;
+    writer.finish()
 }
 
 /// Events (sorted by account, then seq) as the file at `path`.
@@ -510,26 +549,15 @@ fn civil_from_days(days: i64) -> (i64, u32, u32) {
 /// Events written a row group at a time: what compaction streams a merge
 /// into, so a day of events never sits in memory whole.
 pub struct EventsWriter {
-    writer: ArrowWriter<File>,
-    tmp: PathBuf,
-    path: PathBuf,
+    writer: FileWriter,
     rows: Vec<Row>,
     written: i64,
 }
 
 impl EventsWriter {
     pub fn create(path: &Path, level: i32) -> io::Result<Self> {
-        if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir)?;
-        }
-        let tmp = path.with_extension("parquet.tmp");
-        let writer =
-            ArrowWriter::try_new(File::create(&tmp)?, events_schema(), Some(props(level)?))
-                .map_err(other)?;
         Ok(Self {
-            writer,
-            tmp,
-            path: path.to_path_buf(),
+            writer: FileWriter::create(path, events_schema(), level, ROWS_PER_GROUP)?,
             rows: Vec::with_capacity(ROWS_PER_GROUP),
             written: 0,
         })
@@ -574,7 +602,7 @@ impl EventsWriter {
             ],
         )
         .map_err(other)?;
-        self.writer.write(&batch).map_err(other)?;
+        self.writer.write(&batch)?;
         self.written += rows.len() as i64;
         self.rows = Vec::with_capacity(ROWS_PER_GROUP);
         Ok(())
@@ -583,13 +611,7 @@ impl EventsWriter {
     /// Everything written, synced and renamed into place; how many rows.
     pub fn finish(mut self) -> io::Result<i64> {
         self.write_rows()?;
-        let file = self.writer.into_inner().map_err(other)?;
-        file.sync_all()?;
-        drop(file);
-        std::fs::rename(&self.tmp, &self.path)?;
-        if let Some(dir) = self.path.parent() {
-            File::open(dir)?.sync_all()?;
-        }
+        self.writer.finish()?;
         Ok(self.written)
     }
 }

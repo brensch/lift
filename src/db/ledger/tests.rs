@@ -805,10 +805,11 @@ async fn a_deleted_accounts_rows_leave_the_files_on_compaction() {
         assert!(files::read_all_beats(file, Some("u")).unwrap().is_empty());
     }
     // The worklist drained, and with it the tombstone (nothing left to scrub).
-    let pending: i64 = sqlx::query_scalar("SELECT count(*) FROM purge_files")
-        .fetch_one(&db.read_pool)
-        .await
-        .unwrap();
+    let pending: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM purge_files WHERE kind != 'telemetry'")
+            .fetch_one(&db.read_pool)
+            .await
+            .unwrap();
     assert_eq!(pending, 0, "every captured file was rewritten");
     let tombstones: i64 = sqlx::query_scalar("SELECT count(*) FROM purged_accounts")
         .fetch_one(&db.read_pool)

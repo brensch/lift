@@ -5,7 +5,7 @@ owns, and a machine at another provider fetches it and keeps thirty nights.
 
 | | Where | When (UTC) | What |
 |---|---|---|---|
-| `make-backup.sh` | production (Oracle) | 09:10 | The database whole, and each ledger file (`events/`, `heart_rate/`) once, encrypted into `/opt/schlift-backup/outbox` |
+| `make-backup.sh` | production (Oracle) | 09:10 | The database whole, and each ledger file (`events/`, `heart_rate/`) and telemetry archive (`telemetry/`) once, encrypted into `/opt/schlift-backup/outbox` |
 | `fetch-backup.sh` | backup machine (`bsscrape`, Google) | 10:10 | Mirrors the outbox into `/opt/schlift-backup/nights/<date>`; files that didn't change are shared between nights |
 | `watch-site.sh` | backup machine | every minute | Whether the website and the apps' port answer |
 | `restore-backup.sh` | anywhere with the key | by hand | One night, decrypted, checked and laid out as `data/` |
@@ -29,6 +29,11 @@ machine notices when the other stops.
 - The server's secrets (`schlift.env`, the push and TLS keys) are not in the
   backup. They are in 1Password.
 
+Old telemetry is kept for good
+([`analytics.md`](../../docs/architecture/analytics.md#the-archive)): once
+fetched, an archive is in every later night, whatever nights go and even if
+production loses it (which is said in Discord).
+
 A deleted account is in the nights made before it went, and so is gone from
 every backup thirty nights later. Files a ledger rewrite set aside
 (`events/orphaned/`) are not backed up.
@@ -43,7 +48,13 @@ ssh <backup machine> 'sudo tar -C /opt/schlift-backup/nights -cf - 2026-12-17' |
 deploy/backup/restore-backup.sh 2026-12-17 key.txt restored
 ```
 
-It fails unless every file matches the sums made on production. To put it
+To read only the old page views of a night (DuckDB opens the result):
+
+```sh
+for f in 2026-12-17/files/telemetry/page_views/*.age; do age -d -i key.txt "$f" >"$(basename "$f" .age)"; done
+```
+
+`restore-backup.sh` fails unless every file matches the sums made on production. To put it
 live: stop `schlift`, move `/opt/schlift/shared/data` aside, copy `restored`
 there owned by `opc`, start `schlift`. Phones send again whatever they
 recorded since that isn't in it; sign-ups and passkeys made since are lost.
