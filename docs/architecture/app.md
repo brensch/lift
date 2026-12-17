@@ -417,7 +417,7 @@ bundled the same way.
 Screens with real surface area are folders, one component per file, all public:
 
 ```
-screens/home/          home_screen, template_editor, template_library_sheet
+screens/home/          home_screen, template_card, volume_card, template_editor, template_library_sheet
 screens/onboarding/    onboarding_screen + steps/ (one file per step)
                        + widgets/ (selection cards, profile marker)
 screens/workout/       workout_screen, section_workout, exercise_section,
