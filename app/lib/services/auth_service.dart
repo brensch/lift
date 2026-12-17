@@ -5,6 +5,7 @@ import 'package:credential_manager/credential_manager.dart' as cm;
 import 'package:grpc/grpc.dart' show CallOptions, GrpcError, StatusCode;
 import 'package:passkeys/authenticator.dart';
 import 'package:passkeys/types.dart';
+import '../gen/copy.dart';
 import '../gen/workout/v1/auth.pbgrpc.dart';
 import 'app_logger.dart';
 import 'grpc_client.dart';
@@ -144,9 +145,8 @@ class AuthService {
                     : _authenticateWithPasskeys(startResponse.optionsJson))
                 .timeout(
                   _passkeyPromptTimeout,
-                  onTimeout: () => throw _PasskeyPromptTimeout(
-                    "login timed out. if you didn't see a popup you have too many passkeys for this app, delete them all. if you did, the backend is broken.",
-                  ),
+                  onTimeout: () =>
+                      throw _PasskeyPromptTimeout(copy.login.timedOut),
                 ),
       );
       AppLogger.instance.info('Auth', 'passkeyLogin', {
