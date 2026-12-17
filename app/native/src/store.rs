@@ -796,8 +796,20 @@ impl Store {
 
     /// What a Sync stream opens with: the last seq placed, or nothing while
     /// the base is by other rules, so the server sends the account whole.
+    /// Nothing too after an import, until the server has said which of the
+    /// events it brought are placed already.
     pub fn opens_after(&self) -> StoreResult<i64> {
-        Ok(if self.stale { 0 } else { self.confirmed_seq })
+        let imported = self
+            .conn
+            .query_row("SELECT 1 FROM meta WHERE key = 'imported'", [], |_| Ok(()))
+            .optional()
+            .map_err(storage)?
+            .is_some();
+        Ok(if self.stale || imported {
+            0
+        } else {
+            self.confirmed_seq
+        })
     }
 
     /// The id of the last event the server placed that this file holds:
@@ -891,6 +903,11 @@ impl Store {
     /// So an import only ever adds: nothing here is removed, and the same
     /// file brought in again adds nothing. Returns how many events it
     /// added. A file that won't read whole adds nothing.
+    ///
+    /// The ids folded into the base aren't kept, so events placed long ago
+    /// may wait again: the next stream opens from nothing (`opens_after`),
+    /// and the server answers which of them it holds. Meanwhile a workout
+    /// the account has isn't started a second time.
     pub fn import(&mut self, path: &Path) -> StoreResult<usize> {
         let (owner, _) = file_owner(path)?;
         if owner != self.user_id {
@@ -973,6 +990,11 @@ impl Store {
             .into_iter()
             .chain(waiting)
             .filter(|e| held.insert(e.id.clone()))
+            // A workout's id is its start's.
+            .filter(|e| {
+                !matches!(e.fact, Fact::WorkoutStarted(_))
+                    || self.confirmed.workout(&e.id).is_none()
+            })
             .map(|e| Event { seq: 0, ..e })
             .collect();
         let tx = self.conn.transaction().map_err(storage)?;
@@ -1006,6 +1028,13 @@ impl Store {
             keep_recorded(&tx, recorded, false)?;
         }
         add_pending(&tx, &added)?;
+        if !added.is_empty() {
+            tx.execute(
+                "INSERT OR REPLACE INTO meta (key, value) VALUES ('imported', '1')",
+                [],
+            )
+            .map_err(storage)?;
+        }
         for (workout_id, sampled_at, bpm) in &heart_rate {
             tx.execute(
                 "INSERT OR IGNORE INTO heart_rate (workout_id, sampled_at_ms, bpm) VALUES (?, ?, ?)",
@@ -1044,9 +1073,29 @@ impl Store {
             self.stale = false;
         }
         let held = self.confirmed_seq;
-        let new: Vec<Event> = events.into_iter().filter(|e| e.seq > held).collect();
+        // Events held already, sent again as the stream opened from nothing
+        // (`opens_after`): those an import brought back wait no more.
+        let (known, new): (Vec<Event>, Vec<Event>) =
+            events.into_iter().partition(|e| e.seq <= held);
+        let mut let_go = 0;
+        if !known.is_empty() {
+            let tx = self.conn.transaction().map_err(storage)?;
+            for event in &known {
+                let_go += tx
+                    .prepare_cached("DELETE FROM pending WHERE id = ?")
+                    .and_then(|mut delete| delete.execute([&event.id]))
+                    .map_err(storage)?;
+            }
+            if known.last().is_some_and(|e| e.seq == held) {
+                told_of_import(&tx)?;
+            }
+            tx.commit().map_err(storage)?;
+        }
         let Some(first) = new.first() else {
-            return Ok(false);
+            if let_go > 0 {
+                self.refold()?;
+            }
+            return Ok(let_go > 0);
         };
         if first.seq != held + 1 {
             return Err(format!(
@@ -1080,7 +1129,7 @@ impl Store {
         }
         self.confirmed_id = last;
         self.fold_placed_if_due()?;
-        if ours {
+        if ours && let_go == 0 {
             return Ok(false);
         }
         self.refold()?;
@@ -1111,6 +1160,7 @@ impl Store {
             tx.execute("DELETE FROM pending WHERE id = ?", [id])
                 .map_err(storage)?;
         }
+        told_of_import(&tx)?;
         tx.commit().map_err(storage)?;
         self.confirmed = account;
         self.confirmed_seq = seq;
@@ -1173,6 +1223,13 @@ fn write_last_id(tx: &rusqlite::Transaction, id: &str) -> StoreResult<()> {
         [id],
     )
     .map_err(storage)?;
+    Ok(())
+}
+
+/// The server has said which of an import's events it holds.
+fn told_of_import(tx: &rusqlite::Transaction) -> StoreResult<()> {
+    tx.execute("DELETE FROM meta WHERE key = 'imported'", [])
+        .map_err(storage)?;
     Ok(())
 }
 
@@ -1906,6 +1963,67 @@ mod tests {
         let mut theirs = Store::open(&temp("import-theirs"), U2, "").unwrap();
         assert!(theirs.import(&newer).is_err());
         assert!(theirs.pending().unwrap().is_empty());
+    }
+
+    /// An older export brought in once its events are folded into the base
+    /// (where no ids are kept): no workout comes twice, none is left under
+    /// way, and the stream opens from nothing so the server says which of
+    /// them it holds.
+    #[test]
+    fn an_import_after_the_base_folded_brings_no_workout_twice() {
+        let mut server = Vec::new();
+        let mut phone = Store::open(&temp("import-folded"), U1, "una").unwrap();
+        let home = onboard(&mut phone);
+        let started = start(&mut phone, &home.templates[0].id);
+        end(&mut phone, &started.id, 2_100);
+        // One export with the workout still waiting, one with it placed.
+        let waiting = temp("import-folded-waiting");
+        phone.export(&waiting).unwrap();
+        sync(&mut phone, &mut server);
+        let placed = temp("import-folded-placed");
+        phone.export(&placed).unwrap();
+        settings(&mut phone, FOLD_PLACED_AT as usize);
+        sync(&mut phone, &mut server);
+        assert!(phone.placed().unwrap().is_empty(), "all in the base");
+        let before = phone.account.clone();
+        let recorded = server.len();
+
+        for export in [&waiting, &placed] {
+            phone.import(export).unwrap();
+            assert_eq!(phone.account.workouts.len(), 1);
+            assert!(phone.account.active_workout().is_none());
+            assert_eq!(phone.opens_after().unwrap(), 0);
+            // Said again after the app is closed.
+            let path = temp("import-folded-reopened");
+            phone.export(&path).unwrap();
+            let reopened = Store::open(&path, U1, "").unwrap();
+            assert_eq!(reopened.opens_after().unwrap(), 0);
+        }
+
+        // By the account whole.
+        let mut by_account = Store::open(&temp("import-folded-whole"), U1, "").unwrap();
+        by_account.import(&placed).unwrap();
+        let held: Vec<String> = phone.pending_ids().unwrap();
+        let whole = schlift_core::snapshot::snapshot(
+            &Account::fold_without_heart_rate(&server),
+            recorded as i64,
+        );
+        let last = server.last().unwrap().id.clone();
+        let file = temp("import-folded-copy");
+        phone.export(&file).unwrap();
+        let mut copy = Store::open(&file, U1, "").unwrap();
+        copy.receive_account(&whole, recorded as i64, &last, &held)
+            .unwrap();
+        assert_eq!(copy.account, before);
+        assert!(copy.pending().unwrap().is_empty());
+        assert_eq!(copy.opens_after().unwrap(), recorded as i64);
+
+        // By every event from the first (a server by other rules).
+        sync(&mut phone, &mut server);
+        assert_eq!(server.len(), recorded, "each event once");
+        assert!(phone.pending().unwrap().is_empty());
+        assert_eq!(phone.account, before);
+        assert_eq!(phone.opens_after().unwrap(), recorded as i64);
     }
 
     /// Heart rate gathered for a workout under way comes along with an

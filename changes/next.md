@@ -7,3 +7,5 @@
 - After an update to the server, your workouts are saved without waiting for everyone else's accounts to catch up.
 - Fixed: right after an update to the server, a phone could be sent your account with your newest sets missing.
 - Assistants asking for very long simulations are now told what fits, so they can't slow the app down for everyone.
+- Importing an older export of your account no longer shows or saves any workout twice.
+- Fixed: sets saved just as your phone lost its connection could be saved twice.

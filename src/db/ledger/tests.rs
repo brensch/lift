@@ -238,7 +238,7 @@ async fn after_a_restart_the_phones_resend_and_each_event_is_placed_once() {
     // (it lost the first's ack) the first again.
     let resend: Vec<Event> = first.iter().chain(&second).cloned().collect();
     let ids: Vec<String> = resend.iter().map(|e| e.id.clone()).collect();
-    let written_before = db.written_among("u", &ids).await.unwrap();
+    let written_before = db.written_among("u", &ids, false).await.unwrap();
     assert_eq!(
         written_before.len(),
         first.len(),

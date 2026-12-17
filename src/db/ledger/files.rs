@@ -30,7 +30,7 @@ use arrow_array::builder::{Int64Builder, ListBuilder, UInt16Builder};
 use arrow_array::{Array, ArrayRef, BooleanArray, Int64Array, RecordBatch, StringArray};
 use arrow_schema::{DataType, Field, Schema};
 use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
-use parquet::arrow::ArrowWriter;
+use parquet::arrow::{ArrowWriter, ProjectionMask};
 use parquet::basic::{Compression, ZstdLevel};
 use parquet::data_type::AsBytes;
 use parquet::file::properties::WriterProperties;
@@ -275,7 +275,20 @@ fn reader_for(
     path: &Path,
     user_id: Option<&str>,
 ) -> io::Result<parquet::arrow::arrow_reader::ParquetRecordBatchReader> {
-    let builder = ParquetRecordBatchReaderBuilder::try_new(File::open(path)?).map_err(other)?;
+    reader_of(path, user_id, None)
+}
+
+/// `reader_for`, of only the columns at `columns` (all, with None).
+fn reader_of(
+    path: &Path,
+    user_id: Option<&str>,
+    columns: Option<&[usize]>,
+) -> io::Result<parquet::arrow::arrow_reader::ParquetRecordBatchReader> {
+    let mut builder = ParquetRecordBatchReaderBuilder::try_new(File::open(path)?).map_err(other)?;
+    if let Some(columns) = columns {
+        let only = ProjectionMask::roots(builder.parquet_schema(), columns.iter().copied());
+        builder = builder.with_projection(only);
+    }
     let builder = match user_id {
         Some(user_id) => {
             let groups: Vec<usize> = builder
@@ -321,6 +334,27 @@ pub fn read_rows(file: &Leased, user_id: Option<&str>) -> io::Result<Vec<Row>> {
                 event: events.value(i).to_string(),
             });
         }
+    }
+    Ok(out)
+}
+
+/// The ids of an account's events in the file: only those columns are read.
+pub fn read_ids(file: &Leased, user_id: &str) -> io::Result<Vec<String>> {
+    let schema = events_schema();
+    let columns = [
+        schema.index_of("user_id").map_err(other)?,
+        schema.index_of("id").map_err(other)?,
+    ];
+    let mut out = Vec::new();
+    for batch in reader_of(&file.path, Some(user_id), Some(&columns))? {
+        let batch = batch.map_err(other)?;
+        let users = strings(&batch, "user_id")?;
+        let ids = strings(&batch, "id")?;
+        out.extend(
+            (0..batch.num_rows())
+                .filter(|&i| users.value(i) == user_id)
+                .map(|i| ids.value(i).to_string()),
+        );
     }
     Ok(out)
 }

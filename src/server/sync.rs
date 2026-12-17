@@ -1,4 +1,5 @@
 use super::*;
+use crate::db::ledger::LONG_AGO_MS;
 use crate::db::{Change, Topic};
 use schlift_core::events::{Event, Fact};
 use schlift_core::session::shared_with_partners;
@@ -319,7 +320,9 @@ impl Stream {
                 };
                 self.send(sync_response::Kind::Events(message)).await
             } else {
-                self.send_account(&open.pending_ids).await?
+                // One that opens from nothing with events waiting may have
+                // brought them in from an export, of any age.
+                self.send_account(&open.pending_ids, self.sent == 0).await?
             };
             if sent.is_err() {
                 return Ok(());
@@ -366,7 +369,8 @@ impl Stream {
                 Woke::Up(Ok(None) | Err(_)) => return Ok(()),
                 Woke::Mine(Ok(change)) => self.changed(&change).await?,
                 // Missed some: send everything again.
-                Woke::Mine(Err(_)) if !self.by_events => match self.send_account(&[]).await? {
+                Woke::Mine(Err(_)) if !self.by_events => match self.send_account(&[], false).await?
+                {
                     Ok(()) => match self.send_session().await? {
                         Ok(()) => self.send_requests().await?,
                         closed => closed,
@@ -408,8 +412,13 @@ impl Stream {
     }
 
     /// The account whole, as written, and which of the device's `pending`
-    /// events it holds already; events placed after it follow.
-    async fn send_account(&mut self, pending: &[String]) -> ServerResult<Result<(), Closed>> {
+    /// events it holds already (`any`: however long ago they were written);
+    /// events placed after it follow.
+    async fn send_account(
+        &mut self,
+        pending: &[String],
+        any: bool,
+    ) -> ServerResult<Result<(), Closed>> {
         let (snapshot, seq, last_id) = self
             .db
             .snapshot_now(&self.user_id)
@@ -417,7 +426,7 @@ impl Stream {
             .map_err(internal_error)?;
         let placed_ids = self
             .db
-            .written_among(&self.user_id, pending)
+            .written_among(&self.user_id, pending, any)
             .await
             .map_err(internal_error)?;
         self.sent = seq;
@@ -493,23 +502,27 @@ impl Stream {
                 // the device was away (it lost the ack): told, it lets them
                 // go (the account whole, naming them).
                 let first = !std::mem::replace(&mut self.pushed, true);
+                // So may any push of events from long ago: an export brought
+                // in on a device that is current, or open already.
+                let long_ago = now_ms() - LONG_AGO_MS;
+                let old = events.iter().any(|e| e.at_ms < long_ago);
                 let ids: Vec<String> = events.iter().map(|e| e.id.clone()).collect();
-                if first && !self.by_events {
+                if (first || old) && !self.by_events {
                     let written = self
                         .db
-                        .written_among(&self.user_id, &ids)
+                        .written_among(&self.user_id, &ids, old)
                         .await
                         .map_err(internal_error)?;
                     if !written.is_empty() {
                         events.retain(|e| !written.contains(&e.id));
-                        if let Err(closed) = self.send_account(&written).await? {
+                        if let Err(closed) = self.send_account(&written, old).await? {
                             return Ok(Err(closed));
                         }
                     }
                 }
                 // Held: partners have them now, this device once written.
                 self.db
-                    .buffer_events(&self.user_id, events, first && self.by_events)
+                    .buffer_events(&self.user_id, events, (first || old) && self.by_events)
                     .await
                     .map_err(|e| match e.downcast_ref::<crate::db::ledger::Refused>() {
                         Some(refused) => Status::invalid_argument(refused.0).into(),
@@ -587,7 +600,7 @@ impl Stream {
             if self.by_events {
                 return self.send_events(false).await;
             }
-            return self.send_account(&[]).await;
+            return self.send_account(&[], false).await;
         }
         let message = schlift::workout::v1::Events {
             packed: pack(events),

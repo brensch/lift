@@ -210,7 +210,14 @@ class AccountSync extends ChangeNotifier
     // A file that won't read whole adds nothing.
     final core = _core;
     if (core != null) {
-      if (await core.importFile(path) > 0) _changed();
+      // Off the stream meanwhile, and on a new one after: as it opens the
+      // server says which of the file's events it holds already.
+      _hangUp();
+      try {
+        if (await core.importFile(path) > 0) _changed();
+      } finally {
+        if (identical(_core, core)) redial();
+      }
       return (owner, name);
     }
     // No account open: into this phone's copy of it, made if there's none.

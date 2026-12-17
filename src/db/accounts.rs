@@ -54,9 +54,15 @@ impl ServerDb {
     }
 
     /// Of a device's pending events, those already written (it was away
-    /// when they were acked).
-    pub async fn written_among(&self, user_id: &str, ids: &[String]) -> DbResult<Vec<String>> {
-        self.ledger.written_among(user_id, ids).await
+    /// when they were acked): looked for among the account's latest, or with
+    /// `any` (an import may bring back any), among all.
+    pub async fn written_among(
+        &self,
+        user_id: &str,
+        ids: &[String],
+        any: bool,
+    ) -> DbResult<Vec<String>> {
+        self.ledger.written_among(user_id, ids, any).await
     }
 
     /// A workout of the user's as their session partners see it: its shared

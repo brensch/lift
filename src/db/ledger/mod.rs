@@ -146,6 +146,17 @@ const MAX_PLANNED_SETS_HELD: usize = 5_000;
 /// every batch.
 const FAILED_RETRY: Duration = Duration::from_secs(60);
 
+/// How long an account keeps the ids it just wrote in memory: a push may
+/// land after the write of the same events, sent again on a new stream
+/// that opened before it.
+const WRITTEN_LATELY: Duration = Duration::from_secs(300);
+
+/// An event recorded longer ago than this may have been written any time
+/// since (an export brought in again): looked for among every id the
+/// account holds, not only its latest. Longer than any workout, so phones
+/// sending theirs again after a restart cost no such look.
+pub const LONG_AGO_MS: i64 = 12 * 3_600_000;
+
 /// How far back, in an account's newest event files, a workout's start is
 /// looked for: a workout reaches back three hours on show, and an
 /// account's files are compacted by the hour and the day.
@@ -171,6 +182,9 @@ struct Log {
     writing: Vec<Arc<Event>>,
     /// The ids of both.
     unacked_ids: HashSet<String>,
+    /// The ids written within `WRITTEN_LATELY`, and when the last were.
+    lately: HashSet<String>,
+    lately_at: Option<Instant>,
     /// Bytes `unacked` holds, roughly.
     bytes: usize,
     /// The workout under way (its id, or empty): from the snapshot, then
@@ -187,6 +201,22 @@ struct Log {
 }
 
 impl Log {
+    /// Whether the account has it, as far as memory knows.
+    fn has(&self, id: &str) -> bool {
+        self.unacked_ids.contains(id) || self.lately.contains(id)
+    }
+
+    /// Lets go of the ids written a while ago.
+    fn forget_lately(&mut self) {
+        if self
+            .lately_at
+            .is_some_and(|at| at.elapsed() > WRITTEN_LATELY)
+        {
+            self.lately = HashSet::new();
+            self.lately_at = None;
+        }
+    }
+
     /// Every event not known to be written, in order.
     fn held(&self) -> impl Iterator<Item = &Arc<Event>> {
         self.writing.iter().chain(&self.unacked)
@@ -301,6 +331,9 @@ fn json(event: &Event) -> String {
 /// rush of phones filling in theirs (after a release) waits its turn
 /// instead of taking every core.
 static BEATS_READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
+
+/// Accounts whose every id is read from the files at once (`written`).
+static IDS_READS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
 
 fn is_heart_rate(event: &Event) -> bool {
     matches!(event.fact, Fact::HeartRateRecorded(_))
@@ -527,7 +560,8 @@ impl Ledger {
         let idle = Duration::from_secs(600);
         let mut users = self.users.lock().unwrap_or_else(|e| e.into_inner());
         users.retain(|_, log| match log.try_lock() {
-            Ok(held) => {
+            Ok(mut held) => {
+                held.forget_lately();
                 held.held().next().is_some()
                     || !held.shown.is_empty()
                     || held.last_used.is_some_and(|used| used.elapsed() < idle)
@@ -604,34 +638,19 @@ impl Ledger {
                 return Err(format!("no account {user_id}").into());
             }
         }
-        let written: HashSet<String> =
-            if check_written && log.head > 0 && events.len() > RECENT_IDS / 2 {
-                // Larger than the ids a snapshot keeps (an import resent whole):
-                // against every id the account holds, from the files. Rare.
-                self.read_user(user_id, 0, true)
-                    .await?
-                    .into_iter()
-                    .map(|r| r.id)
-                    .collect()
-            } else if check_written && log.head > 0 {
-                let ids: Vec<&str> = events.iter().map(|e| e.id.as_str()).collect();
-                sqlx::query_scalar(
-                    "SELECT j.value FROM account_snapshots s, json_each(s.recent_ids) j
-                 WHERE s.user_id = ? AND j.value IN (SELECT value FROM json_each(?))",
-                )
-                .bind(user_id)
-                .bind(serde_json::to_string(&ids)?)
-                .fetch_all(&self.read_pool)
-                .await?
-                .into_iter()
-                .collect()
-            } else {
-                HashSet::new()
-            };
+        let written: HashSet<String> = if check_written && log.head > 0 {
+            let ids: Vec<&str> = events.iter().map(|e| e.id.as_str()).collect();
+            let long_ago = now_ms() - LONG_AGO_MS;
+            // Larger than the ids a snapshot keeps, or from before them.
+            let any = events.len() > RECENT_IDS / 2 || events.iter().any(|e| e.at_ms < long_ago);
+            self.written(user_id, &ids, any).await?
+        } else {
+            HashSet::new()
+        };
         let new = || {
             events
                 .iter()
-                .filter(|e| !log.unacked_ids.contains(&e.id) && !written.contains(&e.id))
+                .filter(|e| !log.has(&e.id) && !written.contains(&e.id))
         };
         let planned: usize = log
             .unacked
@@ -647,7 +666,7 @@ impl Ledger {
         let mut taken = Vec::new();
         let mut ended = false;
         for mut event in events {
-            if log.unacked_ids.contains(&event.id) || written.contains(&event.id) {
+            if log.has(&event.id) || written.contains(&event.id) {
                 continue;
             }
             event.seq = 0;
@@ -821,9 +840,12 @@ impl Ledger {
                     }
                     held.snapshot_ours = true;
                     held.writing.clear();
+                    held.forget_lately();
                     for event in &events {
                         held.unacked_ids.remove(&event.id);
+                        held.lately.insert(event.id.clone());
                     }
+                    held.lately_at = Some(Instant::now());
                     let in_session = self.in_session(&user).await.unwrap_or(false);
                     let now = now_ms();
                     held.shown.retain(|(_, until, _)| *until > now);
@@ -1272,20 +1294,91 @@ impl Ledger {
         Ok((log.head, log.last_id.clone()))
     }
 
-    /// Of `ids`, those the account's snapshot holds (its latest written):
-    /// a device's pending events written while it was away.
-    pub async fn written_among(&self, user_id: &str, ids: &[String]) -> DbResult<Vec<String>> {
+    /// Of `ids`, those the account has written, in their order: a device's
+    /// pending events written while it was away. The snapshot's latest ids
+    /// say, or with `any`, for events that may be from long ago (an export
+    /// brought in again), every id the account holds.
+    pub async fn written_among(
+        &self,
+        user_id: &str,
+        ids: &[String],
+        any: bool,
+    ) -> DbResult<Vec<String>> {
+        let written = self
+            .written(
+                user_id,
+                &ids.iter().map(String::as_str).collect::<Vec<_>>(),
+                any,
+            )
+            .await?;
+        Ok(ids
+            .iter()
+            .filter(|id| written.contains(*id))
+            .cloned()
+            .collect())
+    }
+
+    /// `written_among`, as a set. The files are read only with `any`, and
+    /// only for an account with more events than its snapshot keeps ids of.
+    async fn written(&self, user_id: &str, ids: &[&str], any: bool) -> DbResult<HashSet<String>> {
         if ids.is_empty() {
-            return Ok(Vec::new());
+            return Ok(HashSet::new());
         }
-        Ok(sqlx::query_scalar(
+        let mut written: HashSet<String> = sqlx::query_scalar(
             "SELECT j.value FROM account_snapshots s, json_each(s.recent_ids) j
              WHERE s.user_id = ? AND j.value IN (SELECT value FROM json_each(?))",
         )
         .bind(user_id)
         .bind(serde_json::to_string(ids)?)
         .fetch_all(&self.read_pool)
-        .await?)
+        .await?
+        .into_iter()
+        .collect();
+        if !any || ids.iter().all(|id| written.contains(*id)) {
+            return Ok(written);
+        }
+        // The place of the oldest id kept: those before it are in files.
+        let kept_from: i64 = sqlx::query_scalar(
+            "SELECT seq - json_array_length(recent_ids) FROM account_snapshots WHERE user_id = ?",
+        )
+        .bind(user_id)
+        .fetch_optional(&self.read_pool)
+        .await?
+        .unwrap_or(i64::MAX);
+        if kept_from <= 0 {
+            return Ok(written);
+        }
+        let query = sqlx::query_scalar(
+            "SELECT file FROM event_files WHERE user_id = ? AND min_seq <= ? ORDER BY min_seq",
+        )
+        .bind(user_id)
+        .bind(kept_from)
+        .fetch_all(&self.read_pool);
+        let (lease, _) = self
+            .leases
+            .lease(Kind::Events, async { Ok(query.await?) }, Clone::clone)
+            .await?;
+        let user = user_id.to_string();
+        let wanted: HashSet<String> = ids
+            .iter()
+            .filter(|id| !written.contains(**id))
+            .map(|id| id.to_string())
+            .collect();
+        let _reading = IDS_READS.acquire().await?;
+        let found = tokio::task::spawn_blocking(move || -> std::io::Result<Vec<String>> {
+            let mut found = Vec::new();
+            for file in lease.files() {
+                found.extend(
+                    files::read_ids(file, &user)?
+                        .into_iter()
+                        .filter(|id| wanted.contains(id)),
+                );
+            }
+            Ok(found)
+        })
+        .await??;
+        written.extend(found);
+        Ok(written)
     }
 
     /// Up to `limit` of the account's written events after `after_seq`, from
