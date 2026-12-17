@@ -308,3 +308,8 @@ Color stageColor(WorkoutState state, ThemeSpec t) => switch (state) {
   WorkoutState.WORKOUT_STATE_ALL_DONE => t.success,
   _ => t.ready,
 };
+
+/// Minutes and seconds (hours too past the hour), for the big clocks.
+String clockText(int seconds) => seconds >= 3600
+    ? formatElapsedClock(seconds)
+    : formatRestClock(max(0, seconds));

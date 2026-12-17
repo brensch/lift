@@ -179,6 +179,9 @@ level shown; share sends it gzipped (`schlift-logs.txt.gz`).
 
 ## Screens and routing
 
+The routes are in `app/lib/app_router.dart`; `main.dart` makes the router as the
+app starts.
+
 ```mermaid
 graph TD
     boot["main.dart"] --> auth{"account open?"}
@@ -417,7 +420,11 @@ screens/home/          home_screen, template_editor, template_library_sheet
 screens/onboarding/    onboarding_screen + steps/ (one file per step)
                        + widgets/ (selection cards, profile marker)
 screens/workout/       workout_screen, section_workout, exercise_section,
-                       set_circle, live_set_circle, workout_panels
+                       set_circle, live_set_circle, workout_panels,
+                       workout_clock_page (the Time page), workout_breakdown,
+                       timer_row, fullscreen_timer
+share/                 share_screen, share_stickers (the Sticker widget),
+                       sticker_* (what they share), *_stickers (a family each)
 widgets/workout_bar/   workout_bottom_bar, workout_focus
 widgets/heart_rate/    heart_rate_chart, models (zones/viewport — pure),
                        zone_summary, legend

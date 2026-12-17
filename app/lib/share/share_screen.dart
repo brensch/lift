@@ -24,6 +24,9 @@ import '../theme/app_theme.dart';
 import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
 import 'share_stickers.dart';
+import 'record_stickers.dart';
+import 'sticker_kinds.dart';
+import 'sticker_wordmark.dart';
 import 'share_workout.dart';
 
 /// Open the share page for a finished workout. With [record] (a

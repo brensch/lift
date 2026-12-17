@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:schlift/screens/workout/workout_clock_page.dart';
+import 'package:schlift/screens/workout/timer_row.dart';
 import 'package:schlift/widgets/split_bar.dart';
 
 void main() {
