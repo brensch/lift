@@ -8,7 +8,9 @@ use super::*;
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct ProgramSet {
     pub program: ProgramRef,
-    /// Who set it: `app`, `builtin` or `mcp:<client>`.
+    /// Who set it: `app`, `builtin`, `person:<name>` for a change they sent
+    /// (their own assistant's too), or `mcp:<client>`, an assistant's from
+    /// before its changes waited for a yes.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub author: String,
     /// Their one line on why.

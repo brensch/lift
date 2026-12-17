@@ -1,0 +1,1 @@
+- Changes from your own assistant now wait for your Accept or Deny, so nothing about your training changes until you say yes.

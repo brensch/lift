@@ -24,18 +24,16 @@ async fn an_assistant_notes_a_set_and_changes_reps_alone() {
         .unwrap();
     let set = bench["sets"][0]["id"].as_str().unwrap().to_string();
 
-    let noted = tool(
+    let noted = edited(
         &mcp,
-        "edit_workout",
-        json!({ "changes": [
+        json!([
             { "note": "Elbows in", "note_set": set },
             { "adjust": "bench_press", "weight_lb": 175 },
             { "adjust": "bench_press", "reps": 6 }
-        ] }),
+        ]),
     )
-    .await
-    .unwrap();
-    let workout = &noted["workout"];
+    .await;
+    let workout = &noted;
     let note = &workout["notes"][0];
     assert_eq!(
         (&note["text"], &note["set"]),
@@ -58,22 +56,10 @@ async fn an_assistant_notes_a_set_and_changes_reps_alone() {
     assert_eq!(working["target"], "6 × 175", "{bench}");
 
     let id = note["id"].as_str().unwrap();
-    let rewritten = tool(
-        &mcp,
-        "edit_workout",
-        json!({ "changes": [{ "note": "Elbows tucked", "note_id": id }] }),
-    )
-    .await
-    .unwrap();
-    assert_eq!(rewritten["workout"]["notes"][0]["text"], "Elbows tucked");
-    let gone = tool(
-        &mcp,
-        "edit_workout",
-        json!({ "changes": [{ "note": "", "note_id": id }] }),
-    )
-    .await
-    .unwrap();
-    assert_eq!(gone["workout"]["notes"], json!([]));
+    let rewritten = edited(&mcp, json!([{ "note": "Elbows tucked", "note_id": id }])).await;
+    assert_eq!(rewritten["notes"][0]["text"], "Elbows tucked");
+    let gone = edited(&mcp, json!([{ "note": "", "note_id": id }])).await;
+    assert_eq!(gone["notes"], json!([]));
 }
 
 #[tokio::test]
@@ -90,20 +76,17 @@ async fn an_assistant_changes_the_workout_under_way() {
 
     let workout_id = training(&mcp).await;
     let mut live = mcp.db.watch(crate::db::Topic::User("u1".into()));
-    let changed = tool(
+    let changed = edited(
         &mcp,
-        "edit_workout",
-        json!({ "changes": [
+        json!([
             { "adjust": "bench_press", "weight_lb": 155, "reps": 8, "sets": 4 },
             { "add": ["barbell_row"] },
             { "order": ["barbell_row", "squat"] },
             { "remove": "squat" }
-        ] }),
+        ]),
     )
-    .await
-    .unwrap();
-    assert_eq!(changed["changed"], 4, "{changed}");
-    let workout = &changed["workout"];
+    .await;
+    let workout = &changed;
     assert_eq!(workout["id"], workout_id.as_str());
     let lifts: Vec<&str> = workout["lifts"]
         .as_array()
@@ -131,7 +114,7 @@ async fn an_assistant_changes_the_workout_under_way() {
     assert_eq!(bench.len(), 4, "{workout}");
     assert!(bench.iter().all(|s| s["target"] == "8 × 155"), "{workout}");
 
-    // Placed at once, and sent to the person's phones as it was.
+    // The same workout, and the person's phones were told.
     let account = mcp.db.read_account("u1", Clone::clone).await.unwrap();
     let ours = account.active_workout().unwrap();
     assert_eq!(ours.workout.id, workout_id);
@@ -147,15 +130,9 @@ async fn an_assistant_changes_the_workout_under_way() {
         .as_str()
         .unwrap()
         .to_string();
-    let fixed = tool(
-        &mcp,
-        "edit_workout",
-        json!({ "changes": [{ "fix_set": done_id, "reps": 6 }] }),
-    )
-    .await
-    .unwrap();
+    let fixed = edited(&mcp, json!([{ "fix_set": done_id, "reps": 6 }])).await;
     assert!(
-        fixed["workout"]["lifts"][1]["sets"][0]["done"]
+        fixed["lifts"][1]["sets"][0]["done"]
             .as_str()
             .unwrap()
             .starts_with("6 ×"),
@@ -203,13 +180,12 @@ async fn an_assistant_controls_the_whole_workout() {
     training(&mcp).await;
     let edit = |changes: Value| {
         let mcp = &mcp;
-        async move { tool(mcp, "edit_workout", json!({ "changes": changes })).await }
+        async move { edited(mcp, changes).await }
     };
+    let refused =
+        async |changes: Value| tool(&mcp, "edit_workout", json!({ "changes": changes })).await;
     let sets = |w: &Value, lift: usize| -> Vec<Value> {
-        w["workout"]["lifts"][lift]["sets"]
-            .as_array()
-            .unwrap()
-            .clone()
+        w["lifts"][lift]["sets"].as_array().unwrap().clone()
     };
 
     // A lift added, and squat and bench made a superset, in one call.
@@ -217,8 +193,7 @@ async fn an_assistant_controls_the_whole_workout() {
         { "add": ["barbell_row"] },
         { "group": ["squat", "bench_press"], "rest_seconds": 150 }
     ]))
-    .await
-    .unwrap();
+    .await;
     let squat = sets(&grouped, 0);
     let bench = sets(&grouped, 1);
     assert!(
@@ -260,7 +235,7 @@ async fn an_assistant_controls_the_whole_workout() {
     );
 
     // Broken up again: one lift after another, each its own rest.
-    let ungrouped = edit(json!([{ "ungroup": ["bench_press"] }])).await.unwrap();
+    let ungrouped = edit(json!([{ "ungroup": ["bench_press"] }])).await;
     assert!(
         sets(&ungrouped, 0)
             .iter()
@@ -277,16 +252,12 @@ async fn an_assistant_controls_the_whole_workout() {
     );
 
     // Rest: one lift's, then the whole workout's, then the one running now.
-    let rested = edit(json!([{ "rest": "bench_press", "rest_seconds": 200 }]))
-        .await
-        .unwrap();
+    let rested = edit(json!([{ "rest": "bench_press", "rest_seconds": 200 }])).await;
     assert!(
         sets(&rested, 1).iter().all(|s| s["rest_seconds"] == 200),
         "{rested}"
     );
-    let all = edit(json!([{ "rest": "all", "rest_seconds": 45 }]))
-        .await
-        .unwrap();
+    let all = edit(json!([{ "rest": "all", "rest_seconds": 45 }])).await;
     for lift in 0..3 {
         assert!(
             sets(&all, lift)
@@ -296,8 +267,8 @@ async fn an_assistant_controls_the_whole_workout() {
             "{all}"
         );
     }
-    let now = edit(json!([{ "rest_now": 600 }])).await.unwrap();
-    let left = now["workout"]["resting_seconds_left"].as_i64().unwrap();
+    let now = edit(json!([{ "rest_now": 600 }])).await;
+    let left = now["resting_seconds_left"].as_i64().unwrap();
     assert!(left > 500, "{now}");
 
     // One set on its own, then done, then taken back.
@@ -308,9 +279,8 @@ async fn an_assistant_controls_the_whole_workout() {
         .as_str()
         .unwrap()
         .to_string();
-    let one = edit(json!([{ "set": id, "weight_lb": 175, "reps": 3, "amrap": true, "rir": 1 }]))
-        .await
-        .unwrap();
+    let one =
+        edit(json!([{ "set": id, "weight_lb": 175, "reps": 3, "amrap": true, "rir": 1 }])).await;
     let set = sets(&one, 1)
         .into_iter()
         .find(|s| s["id"] == id.as_str())
@@ -318,13 +288,13 @@ async fn an_assistant_controls_the_whole_workout() {
     assert_eq!(set["target"], "3 × 175", "{one}");
     assert_eq!(set["amrap"], true);
     assert_eq!(set["rir"], 1);
-    let logged = edit(json!([{ "log_set": id, "reps": 4 }])).await.unwrap();
+    let logged = edit(json!([{ "log_set": id, "reps": 4 }])).await;
     let set = sets(&logged, 1)
         .into_iter()
         .find(|s| s["id"] == id.as_str())
         .unwrap();
     assert_eq!(set["done"], "4 × 175", "{logged}");
-    let undone = edit(json!([{ "undo_set": set["done_id"] }])).await.unwrap();
+    let undone = edit(json!([{ "undo_set": set["done_id"] }])).await;
     let set = sets(&undone, 1)
         .into_iter()
         .find(|s| s["id"] == id.as_str())
@@ -332,23 +302,21 @@ async fn an_assistant_controls_the_whole_workout() {
     assert!(set["done"].is_null(), "{undone}");
     // A done set changes only by correcting it.
     let squat_done = sets(&undone, 0)[0]["id"].as_str().unwrap().to_string();
-    assert!(edit(json!([{ "set": squat_done, "reps": 9 }]))
+    assert!(refused(json!([{ "set": squat_done, "reps": 9 }]))
         .await
         .is_err());
 
     // A note, then the end.
-    edit(json!([{ "note": "Grip gave out on the rows" }]))
-        .await
-        .unwrap();
+    edit(json!([{ "note": "Grip gave out on the rows" }])).await;
     let account = mcp.db.read_account("u1", Clone::clone).await.unwrap();
     assert_eq!(
         account.active_workout().unwrap().workout.notes[0].text,
         "Grip gave out on the rows"
     );
-    edit(json!([{ "end": true, "rating": 3 }])).await.unwrap();
+    edit(json!([{ "end": true, "rating": 3 }])).await;
     let account = mcp.db.read_account("u1", Clone::clone).await.unwrap();
     assert!(account.active_workout().is_none());
-    let none = edit(json!([{ "note": "late" }])).await.unwrap_err();
+    let none = refused(json!([{ "note": "late" }])).await.unwrap_err();
     assert!(none.contains("no workout is under way"), "{none}");
 }
 
@@ -368,25 +336,21 @@ async fn an_assistant_starts_answers_and_discards() {
         .unwrap()
         .id
         .clone();
-    tool(
+    edited(
         &mcp,
-        "edit_workout",
-        json!({ "changes": [{ "set": next, "rir": 2 }, { "start_set": next }] }),
+        json!([{ "set": next, "rir": 2 }, { "start_set": next }]),
     )
-    .await
-    .unwrap();
+    .await;
     let account = mcp.db.read_account("u1", Clone::clone).await.unwrap();
     assert_eq!(
         account.active_workout().unwrap().workout.lifting_set_id,
         next
     );
-    tool(
+    edited(
         &mcp,
-        "edit_workout",
-        json!({ "changes": [{ "log_set": next }, { "answer": next, "reps_left": "2-4" }] }),
+        json!([{ "log_set": next }, { "answer": next, "reps_left": "2-4" }]),
     )
-    .await
-    .unwrap();
+    .await;
     let bad = tool(
         &mcp,
         "edit_workout",
@@ -403,14 +367,7 @@ async fn an_assistant_starts_answers_and_discards() {
     )
     .await
     .is_err());
-    let gone = tool(
-        &mcp,
-        "edit_workout",
-        json!({ "changes": [{ "discard": true }] }),
-    )
-    .await
-    .unwrap();
-    assert_eq!(gone["discarded"], true, "{gone}");
+    edited(&mcp, json!([{ "discard": true }])).await;
     let account = mcp.db.read_account("u1", Clone::clone).await.unwrap();
     assert!(account.active_workout().is_none());
     assert!(account

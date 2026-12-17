@@ -16,9 +16,9 @@
 //! - `/api/oauth/token` exchanges the code (with its verifier) for an
 //!   access token, and a refresh token for new ones.
 //!
-//! The tools (`tools.rs`) read through the core's `View` and write through
-//! its `Call`, as the phone does: a program set here is a `ProgramSet`
-//! placed in the account's log and streamed to the person's phones.
+//! The tools (`tools.rs`) read through the core's `View`. A write changes
+//! nothing itself: it is a `ChangeProposed` placed in the account's log and
+//! streamed to the phones of the person whose it is, who answer it.
 //!
 //! `GET /api/mcp` with `Accept: text/event-stream` is the live stream
 //! (`live.rs`): the person's account events as they happen, for an
@@ -35,7 +35,6 @@ use sha2::{Digest, Sha256};
 
 use crate::db::{Client, ServerDb};
 
-pub mod at_once;
 pub mod cimd;
 pub mod live;
 pub mod people;
@@ -81,9 +80,6 @@ pub struct Mcp {
     pub cimd: std::sync::Arc<cimd::Cimd>,
     /// The live streams open (`live.rs`).
     pub live: std::sync::Arc<live::Streams>,
-    /// Every assistant's changes wait for a yes, the person's own too, and
-    /// a friend's may be of any kind (`at_once.rs`).
-    pub assistants_ask: bool,
 }
 
 /// Registrations from one address: a few at once, then one a minute.
@@ -148,7 +144,6 @@ impl Mcp {
             drafts: Default::default(),
             cimd: std::sync::Arc::new(cimd::Cimd::https()),
             live: Default::default(),
-            assistants_ask: at_once::asked(),
         }
     }
 
@@ -679,13 +674,13 @@ async fn endpoint(State(mcp): State<Mcp>, headers: HeaderMap, body: Bytes) -> Re
                         "logging": {},
                     },
                     "serverInfo": { "name": "schlift", "version": env!("CARGO_PKG_VERSION") },
-                    "instructions": at_once::worded(&mcp, tools::INSTRUCTIONS),
+                    "instructions": tools::INSTRUCTIONS,
                 }),
             )
         }
         // Every live event is `info`; the level asked for changes nothing.
         "ping" | "logging/setLevel" => rpc_result(&id, json!({})),
-        "tools/list" => rpc_result(&id, json!({ "tools": tools::list(&mcp) })),
+        "tools/list" => rpc_result(&id, json!({ "tools": tools::list() })),
         "tools/call" => {
             let name = params.get("name").and_then(Value::as_str).unwrap_or("");
             let arguments = params.get("arguments").cloned().unwrap_or(json!({}));

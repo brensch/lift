@@ -57,7 +57,7 @@ pub(super) const WRITES: &[&str] = &[
 
 /// Every tool, as `tools/list` gives them: each but [`NOBODYS`] with
 /// `user`, required on [`WRITES`].
-pub fn list(mcp: &Mcp) -> Vec<Value> {
+pub fn list() -> Vec<Value> {
     let mut tools = tools();
     for tool in &mut tools {
         let name = tool["name"].as_str().unwrap_or_default().to_string();
@@ -79,7 +79,6 @@ pub fn list(mcp: &Mcp) -> Vec<Value> {
             }
         }
     }
-    tools.iter_mut().for_each(|t| at_once::reword(mcp, t));
     tools
 }
 

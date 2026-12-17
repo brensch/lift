@@ -1,12 +1,11 @@
 //! What an assistant can do over MCP: read the guide, the program, the
 //! person's history and where each lift stands; check and run a draft
-//! program; set one. Reads fold the account as the website does (the
-//! core's `View`); the write is the core's `Call`, recorded by the server
-//! and streamed to the person's phones like any event they made.
+//! program; send changes. Reads fold the account as the website does (the
+//! core's `View`); a write is sent to wait for a yes on the phone of the
+//! person whose account it is (`people::propose`), their own assistant's too.
 
 use serde_json::{json, Value};
 
-use super::at_once;
 use super::people::{self, User};
 use super::Mcp;
 use crate::db::MAX_FEEDBACK_CHARS;
@@ -35,7 +34,7 @@ mod marks;
 mod reads;
 mod simulate;
 
-pub(super) use drafts::Drafted;
+use drafts::Drafted;
 pub use drafts::Drafts;
 use drafts::{base_of, source};
 use edit_workout::edit_workout;
@@ -47,7 +46,7 @@ use marks::{answered, last_field, lift_name, mark_words, theirs, unmark};
 use reads::{
     changes, exercises, library, profile, program_part, progress, scheme, sets_done, unsorted,
 };
-pub(super) use reads::{history, plan, problems, shown};
+use reads::{history, plan, problems, shown};
 use simulate::simulate;
 
 pub enum Failure {
@@ -107,13 +106,13 @@ fn date(at_ms: i64) -> String {
     format!("{year:04}-{month:02}-{day:02}")
 }
 
-pub(super) fn round(x: f32) -> f64 {
+fn round(x: f32) -> f64 {
     (f64::from(x) * 10.0).round() / 10.0
 }
 
 /// Who is calling, and when: what every tool reads but never takes an
 /// account from (that is the `user` resolved for the call).
-pub(super) struct Ctx<'a> {
+struct Ctx<'a> {
     pub mcp: &'a Mcp,
     /// The assistant's person: whose drafts, who sends a change.
     pub caller: &'a str,
@@ -178,10 +177,8 @@ pub async fn call(
 async fn about_the_tools(ctx: &Ctx<'_>, name: &str, arguments: &Value) -> Result<Value, Failure> {
     if name == "read_guide" {
         let text = match arguments.get("section").and_then(Value::as_str) {
-            Some(section) if !section.trim().is_empty() => {
-                guide_section(&at_once::worded(ctx.mcp, &FULL_GUIDE), section)
-            }
-            _ => at_once::worded(ctx.mcp, &FULL_GUIDE).into_owned(),
+            Some(section) if !section.trim().is_empty() => guide_section(&FULL_GUIDE, section),
+            _ => FULL_GUIDE.clone(),
         };
         return Ok(json!({ "content": [{ "type": "text", "text": text }] }));
     }
@@ -467,17 +464,17 @@ async fn run(ctx: &Ctx<'_>, user: &User, name: &str, arguments: &Value) -> Resul
                 (weight as f32, reps as i32, sets)
             };
             let op = ChangeOp::SetByHand(OverrideSet {
-                exercise: lift,
+                exercise: lift.clone(),
                 weight,
                 reps,
                 sets,
             });
-            make(ctx, user, op).await
+            make(ctx, user, op).await.map_err(|e| match e {
+                Failure::Tool(why) => Failure::Tool(format!("{lift}: {why}")),
+                e => e,
+            })
         }
         "sort_lift" => {
-            if let Some(why) = at_once::not_sorted(mcp, user) {
-                return Err(Failure::Tool(why));
-            }
             let get = |k: &str| {
                 arguments
                     .get(k)
@@ -526,9 +523,6 @@ async fn run(ctx: &Ctx<'_>, user: &User, name: &str, arguments: &Value) -> Resul
 /// A write: sent to wait for a yes, from whoever's account it is.
 /// Untitled: the app names it by what it does, in the person's words.
 async fn make(ctx: &Ctx<'_>, user: &User, op: ChangeOp) -> Result<Value, Failure> {
-    if at_once::applies(ctx.mcp, user) {
-        return at_once::make(ctx, user, op).await;
-    }
     let sent = people::Sent {
         op,
         note: String::new(),
@@ -552,9 +546,6 @@ async fn set_program(ctx: &Ctx<'_>, user: &User, arguments: &Value) -> Result<Va
         .and_then(Value::as_str)
         .unwrap_or_default()
         .to_string();
-    if at_once::applies(ctx.mcp, user) {
-        return at_once::set_program(ctx, user, account, drafted, note).await;
-    }
     let checked = View::new(&account, ctx.now).validate_program(ValidateProgramRequest {
         program_json: drafted.doc.clone(),
     })?;

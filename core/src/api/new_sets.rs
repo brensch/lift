@@ -44,9 +44,9 @@ impl NewSets {
         self.changes += 1;
     }
 
-    /// Sets called by their ids in `m`, by name instead. Whether any was.
-    pub fn to_names(&self, m: &mut workout_mutation::Mutation) -> bool {
-        self.swap(m, |(name, id)| (id, name))
+    /// Sets called by their ids in `m`, by name instead.
+    pub fn to_names(&self, m: &mut workout_mutation::Mutation) {
+        self.swap(m, |(name, id)| (id, name));
     }
 
     /// Sets called by name in `m`, by their ids.
@@ -58,15 +58,12 @@ impl NewSets {
         &'a self,
         m: &mut workout_mutation::Mutation,
         way: impl Fn(&'a (String, String)) -> (&'a String, &'a String),
-    ) -> bool {
-        let mut any = false;
+    ) {
         for id in named_sets(m) {
             if let Some((_, to)) = self.made.iter().map(&way).find(|(from, _)| *from == id) {
                 id.clone_from(to);
-                any = true;
             }
         }
-        any
     }
 }
 

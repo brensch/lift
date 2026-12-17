@@ -1,23 +1,11 @@
-//! With `ASSISTANTS_ASK` on: every assistant's changes wait for a yes, the
-//! person's own too, by one path and of the same kinds whoever's it is.
+//! Every assistant's changes wait for a yes, the person's own too, by one
+//! path and of the same kinds whoever's it is.
 
 use super::*;
 use schlift_core::account::Account;
 
-async fn asking() -> Mcp {
-    let mut mcp = mcp().await;
-    mcp.assistants_ask = true;
-    mcp
-}
-
 async fn read(mcp: &Mcp, user: &str) -> Account {
     mcp.db.read_account(user, Clone::clone).await.unwrap()
-}
-
-fn change_id(sent: &Value) -> &str {
-    sent["change_id"]
-        .as_str()
-        .unwrap_or_else(|| panic!("{sent}"))
 }
 
 fn adds(id: &str) -> Value {
@@ -39,7 +27,7 @@ async fn sets(mcp: &Mcp, user: &str) -> Vec<Value> {
 /// changes nothing, and does what it says once accepted.
 #[tokio::test]
 async fn every_write_waits_whoever_the_assistant_is() {
-    let mcp = asking().await;
+    let mcp = mcp().await;
     with_sam(&mcp).await;
     for (who, id) in [("me", "u1"), ("Sam", "u2")] {
         let finished = finished_for(&mcp, id).await;
@@ -131,7 +119,7 @@ async fn every_write_waits_whoever_the_assistant_is() {
 /// is answered: one change waits, and it does both.
 #[tokio::test]
 async fn a_second_programme_change_keeps_the_first() {
-    let mcp = asking().await;
+    let mcp = mcp().await;
     let first = tool(
         &mcp,
         "set_program",
@@ -204,7 +192,7 @@ async fn a_second_programme_change_keeps_the_first() {
 /// change it would undo was sent is refused.
 #[tokio::test]
 async fn starting_again_is_said() {
-    let mcp = asking().await;
+    let mcp = mcp().await;
     let stale = tool(
         &mcp,
         "simulate_program",
@@ -244,7 +232,7 @@ async fn starting_again_is_said() {
 /// Another of the person's assistants has a change of its own.
 #[tokio::test]
 async fn two_assistants_do_not_take_each_others_place() {
-    let mcp = asking().await;
+    let mcp = mcp().await;
     for (client, id) in [("Claude", "one"), ("Other", "two")] {
         tools::call(
             &mcp,
@@ -270,7 +258,7 @@ async fn two_assistants_do_not_take_each_others_place() {
 /// text; a friend's are theirs, and don't use up its room.
 #[tokio::test]
 async fn the_profile_says_what_became_of_them() {
-    let mcp = asking().await;
+    let mcp = mcp().await;
     with_sam(&mcp).await;
     mcp.db.set_can_suggest("u1", "u2", true).await.unwrap();
     for _ in 0..schlift_core::api::MAX_WAITING_PER_SENDER {
@@ -309,7 +297,7 @@ async fn the_profile_says_what_became_of_them() {
 /// says nobody would see it, and where to change it instead.
 #[tokio::test]
 async fn a_change_the_phase_wins_over_is_said() {
-    let mcp = asking().await;
+    let mcp = mcp().await;
     let first = json!({ "edits": adds("legs"), "note": "Legs" });
     let sent = tool(&mcp, "set_program", first).await.unwrap();
     assert_eq!(answer(&mcp, "u1", change_id(&sent), true).await, "");
@@ -349,7 +337,7 @@ async fn a_change_the_phase_wins_over_is_said() {
 /// a note for a friend isn't sent.
 #[tokio::test]
 async fn a_workout_change_waiting_is_not_in_the_workout() {
-    let mcp = asking().await;
+    let mcp = mcp().await;
     with_sam(&mcp).await;
     training_for(&mcp, "u1").await;
     training_for(&mcp, "u2").await;
@@ -377,103 +365,83 @@ async fn a_workout_change_waiting_is_not_in_the_workout() {
     assert!(refused.contains("own words"), "{refused}");
 }
 
-/// An import's lift sorted on a yes.
+/// An import's lift sorted on a yes, the person's own or a friend's.
 #[tokio::test]
 async fn a_lift_waits_to_be_sorted() {
-    let mcp = asking().await;
-    let mut account = read(&mcp, "u1").await;
-    let mut program = (*account.program).clone();
-    let like = program.exercise("barbell_row").unwrap().clone();
-    program.exercises.push(schlift_core::program::ExerciseDef {
-        key: "sled".into(),
-        name: "Sled".into(),
-        unsorted: true,
-        ..like
-    });
-    let mut call = schlift_core::api::Call::new(&mut account, crate::time::now_ms(), "imported");
-    call.record_program(program, "app", "").unwrap();
-    let events = std::mem::take(&mut call.events);
-    mcp.db.push_events("u1", events).await.unwrap();
-    let sort = json!({ "exercise": "sled", "weights": { "quads": 1 }, "equipment": "machine" });
-    let sent = tool(&mcp, "sort_lift", sort.clone()).await.unwrap();
-    let waits = |a: &Account| a.program.exercise("sled").unwrap().unsorted;
-    assert!(waits(&read(&mcp, "u1").await));
-    assert_eq!(answer(&mcp, "u1", change_id(&sent), true).await, "");
-    assert!(!waits(&read(&mcp, "u1").await));
-    assert!(tool(&mcp, "sort_lift", sort).await.is_err());
+    let mcp = mcp().await;
+    with_sam(&mcp).await;
+    for (who, id) in [("me", "u1"), ("Sam", "u2")] {
+        let mut account = read(&mcp, id).await;
+        let mut program = (*account.program).clone();
+        let like = program.exercise("barbell_row").unwrap().clone();
+        program.exercises.push(schlift_core::program::ExerciseDef {
+            key: "sled".into(),
+            name: "Sled".into(),
+            unsorted: true,
+            ..like
+        });
+        let mut call =
+            schlift_core::api::Call::new(&mut account, crate::time::now_ms(), "imported");
+        call.record_program(program, "app", "").unwrap();
+        let events = std::mem::take(&mut call.events);
+        mcp.db.push_events(id, events).await.unwrap();
+        let sort = json!({ "user": who, "exercise": "sled", "weights": { "quads": 1 },
+            "equipment": "machine" });
+        let sent = tool(&mcp, "sort_lift", sort.clone()).await.unwrap();
+        let waits = |a: &Account| a.program.exercise("sled").unwrap().unsorted;
+        assert!(waits(&read(&mcp, id).await), "{who}");
+        assert_eq!(answer(&mcp, id, change_id(&sent), true).await, "", "{who}");
+        assert!(!waits(&read(&mcp, id).await), "{who}");
+        assert!(tool(&mcp, "sort_lift", sort).await.is_err(), "{who}");
+    }
 }
 
-/// What the assistant is told is what happens, with the switch on and off.
+/// What the assistant is told, and the consent page says, is what happens.
 #[tokio::test]
-async fn the_words_fit_the_switch() {
-    let told = async |mcp: &Mcp| {
-        let (_, _, guide) = send(
-            mcp,
-            post_json(
-                "/api/mcp",
-                Some(&grant(mcp, "u1").await),
-                rpc(
-                    "tools/call",
-                    json!({ "name": "read_guide", "arguments": {} }),
-                ),
-            ),
-        )
-        .await;
-        [
-            at_once::worded(mcp, tools::INSTRUCTIONS).into_owned(),
-            guide["result"]["content"][0]["text"]
-                .as_str()
-                .unwrap()
-                .to_string(),
-            tools::list(mcp)
-                .iter()
-                .map(|t| format!("{} {}", t["description"], t["inputSchema"]).replace("\\\"", "\""))
-                .collect::<Vec<_>>()
-                .join("\n"),
-            super::super::CAN
-                .map(|c| at_once::worded(mcp, c).into_owned())
-                .join("\n"),
-        ]
-        .join("\n")
+async fn they_are_told_that_changes_wait() {
+    let mcp = mcp().await;
+    let Ok(guide) = tools::call(&mcp, "u1", "Claude", "read_guide", &json!({})).await else {
+        panic!("the guide reads");
     };
-    let on = told(&asking().await).await;
-    let off = told(&mcp().await).await;
-    for phrase in at_once::phrases() {
-        assert!(on.contains(phrase), "nothing says: {phrase}");
-        assert!(!off.contains(phrase), "said with the switch off: {phrase}");
+    let guide = guide["content"][0]["text"].as_str().unwrap();
+    for (what, text) in [("instructions", tools::INSTRUCTIONS), ("guide", guide)] {
+        for said in ["your own person's too", "taps Accept", "`status: waiting`"] {
+            let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+            assert!(text.contains(said), "{what}: {said}");
+        }
     }
-    assert!(!on.contains("at once while the app"), "{on}");
-    assert!(!on.contains("suggestions"), "{on}");
-    for gone in ["your own person's too", "taps Accept", "builds_on"] {
-        assert!(!off.contains(gone), "{gone}");
+    for tool in tools::list() {
+        let says = tool["inputSchema"]["properties"]["user"]["description"]
+            .as_str()
+            .is_some_and(|d| d.contains("waits for their yes"));
+        let writes = tool["annotations"]["readOnlyHint"] != true && tool["name"] != "send_feedback";
+        assert_eq!(says, writes, "{}", tool["name"]);
     }
+    assert!(super::super::CAN[1].contains("waits for your yes"));
 }
 
 /// Changes sent together may go on from one another: a lift added, then
-/// every set's rest, the added lift's with them. Made at once too.
+/// every set's rest, the added lift's with them.
 #[tokio::test]
 async fn a_set_another_change_adds_can_be_changed_with_it() {
-    for mcp in [asking().await, mcp().await] {
-        training_for(&mcp, "u1").await;
-        let changes = json!([{ "add": ["barbell_row"] }, { "rest": "all", "rest_seconds": 150 }]);
-        let sent = tool(&mcp, "edit_workout", json!({ "changes": changes }))
-            .await
-            .unwrap();
-        if mcp.assistants_ask {
-            let profile = tool(&mcp, "get_profile", json!({})).await.unwrap();
-            let does = profile["changes"][0]["does"].as_array().unwrap();
-            for line in ["Barbell Row: Added", "Barbell Row: Rest 150 s"] {
-                assert!(does.contains(&json!(line)), "{does:?}");
-            }
-            assert_eq!(answer(&mcp, "u1", change_id(&sent), true).await, "");
-        }
-        let account = read(&mcp, "u1").await;
-        let sets = &account.active_workout().unwrap().proposed_sets;
-        let added: Vec<_> = sets
-            .iter()
-            .filter(|s| s.exercise == "barbell_row")
-            .collect();
-        assert!(!added.is_empty());
-        assert!(added.iter().all(|s| s.rest_seconds == 150), "{added:?}");
+    let mcp = mcp().await;
+    training_for(&mcp, "u1").await;
+    let changes = json!([{ "add": ["barbell_row"] }, { "rest": "all", "rest_seconds": 150 }]);
+    let sent = tool(&mcp, "edit_workout", json!({ "changes": changes }))
+        .await
+        .unwrap();
+    let profile = tool(&mcp, "get_profile", json!({})).await.unwrap();
+    let does = profile["changes"][0]["does"].as_array().unwrap();
+    for line in ["Barbell Row: Added", "Barbell Row: Rest 150 s"] {
+        assert!(does.contains(&json!(line)), "{does:?}");
     }
+    assert_eq!(answer(&mcp, "u1", change_id(&sent), true).await, "");
+    let account = read(&mcp, "u1").await;
+    let sets = &account.active_workout().unwrap().proposed_sets;
+    let added: Vec<_> = sets
+        .iter()
+        .filter(|s| s.exercise == "barbell_row")
+        .collect();
+    assert!(!added.is_empty());
+    assert!(added.iter().all(|s| s.rest_seconds == 150), "{added:?}");
 }

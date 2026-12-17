@@ -48,9 +48,6 @@ pub(super) async fn edit_workout(
                     "that workout is finished: discard_workout throws it away".into(),
                 ));
             }
-            if let Some(why) = at_once::not_sent(mcp, user, "discard", only) {
-                return Err(Failure::Tool(why));
-            }
             return make(ctx, user, ChangeOp::Discard { workout_id }).await;
         }
     }
@@ -66,11 +63,6 @@ pub(super) async fn edit_workout(
         if !user.me && k == "note" {
             return Err(Failure::Tool(format!(
                 "changes[{i}]: a workout's notes are their own words, so a note isn't sent to someone else; say it in set_program's note, or to your person; nothing changed"
-            )));
-        }
-        if let Some(why) = at_once::not_sent(mcp, user, k, change) {
-            return Err(Failure::Tool(format!(
-                "changes[{i}]: {why}; nothing changed"
             )));
         }
     }
@@ -115,11 +107,8 @@ pub(super) async fn edit_workout(
                 refused.map(|r| format!(" ({r})")).unwrap_or_default() + waiting
             )));
         }
-        let names_new = mutation.mutation.as_mut().is_some_and(|m| new.to_names(m));
-        if let Some(why) = at_once::not_new(mcp, user, names_new) {
-            return Err(Failure::Tool(format!(
-                "changes[{i}]: {why}; nothing changed"
-            )));
+        if let Some(m) = &mut mutation.mutation {
+            new.to_names(m);
         }
         new.applied(call.account, &workout_id);
         mutations.push(mutation);
