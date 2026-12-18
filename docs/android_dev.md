@@ -71,8 +71,8 @@ The debug build is its own package (`com.brensch.schlift.debug`, so it sits
 beside the Play app), and Android only lets an app use a site's passkeys if
 the site's `/.well-known/assetlinks.json` lists that package and signing key.
 `dev.schlift.com` lists it (`ANDROID_PACKAGE_NAMES` in
-`deploy/servers/production/schlift-dev.env`, with this machine's debug key as
-`ANDROID_CERT_SHA256`), so the local backend runs as `dev.schlift.com`
+`deploy/servers/production/schlift-dev.env`, with this machine's debug key and
+the upload key that signs the dev app in `ANDROID_CERT_SHA256`), so the local backend runs as `dev.schlift.com`
 (`BACKEND_DEV_ENV` in the Makefile). The phone fetches that file from the real
 dev server (Google caches it, so a change can take a while to be seen); every
 RPC still goes to the local backend through `adb reverse`.

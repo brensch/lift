@@ -86,12 +86,19 @@ fn too_old(metadata: &tonic::metadata::MetadataMap, min: &str) -> bool {
     }
 }
 
-/// Dotted-numeric comparison: "1.9.2" < "1.10.0". Unparseable parts read
-/// as 0, so a garbage header never locks anyone out.
+/// Dotted-numeric comparison: "1.9.2" < "1.10.0". Each part is its leading
+/// digits, so a dev build's "26.51.5-dev" is 26.51.5; a part with none
+/// reads as 0, so a garbage header never locks anyone out.
 fn version_below(version: &str, min: &str) -> bool {
     let parse = |s: &str| -> Vec<u64> {
         s.split('.')
-            .map(|part| part.trim().parse::<u64>().unwrap_or(0))
+            .map(|part| {
+                let part = part.trim();
+                let digits = part
+                    .find(|c: char| !c.is_ascii_digit())
+                    .unwrap_or(part.len());
+                part[..digits].parse::<u64>().unwrap_or(0)
+            })
             .collect()
     };
     let (v, m) = (parse(version), parse(min));
@@ -271,5 +278,8 @@ mod version_gate_tests {
         assert!(!version_below("2.0", "1.10.0"));
         // Garbage never locks anyone out below a real minimum of 0.
         assert!(!version_below("abc", "0.0.0"));
+        // A dev build's suffix is not part of its number.
+        assert!(!version_below("26.51.5-dev", "26.51.5"));
+        assert!(version_below("26.51.4-dev", "26.51.5"));
     }
 }

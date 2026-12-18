@@ -76,7 +76,7 @@
 		</dict>
 	</dict>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Schlift reads your resting heart rate, body weight and date of birth to work out your heart-rate zones and calorie estimates.</string>
+	<string>Schlift reads your latest body weight and resting heart rate, for your calories and heart-rate zones.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Schlift saves your completed workouts and heart-rate data to Apple Health.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

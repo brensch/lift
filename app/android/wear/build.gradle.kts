@@ -31,6 +31,9 @@ val wearVersionCode = (baseVersionCode * 1000) + 1
 val wearVersionName = localProperties.getProperty("flutter.versionName") ?: "1.0.0"
 
 android {
+    // The tap the phone and the watch share (feel/DoubleKnock.kt).
+    sourceSets["main"].kotlin.directories.add("../shared-feel")
+
     namespace = "com.brensch.schlift.wear"
     compileSdk = 37
     // Match the phone module: r28+ aligns any bundled native library to 16 KB

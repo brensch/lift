@@ -86,6 +86,7 @@ including the Rust core the app links (`core/`, `app/native`) — pubspec and
 | *(both release targets)* | Build only the connected device's ABI (`--target-platform`), not all three. |
 | `make run-android` | `flutter run` (debug, attached, hot reload) on the phone, with `adb reverse tcp:50051` so it talks to the **local** backend (`make run-backend`). The phone half of `make dev`. `FLUTTER_RUN_ARGS` adds flags. |
 | `make run-android-prod` | Same, but compiled against `schlift.com:8443`. |
+| `make run-android-dev-server` | Same, compiled against `dev.schlift.com:8444`: the debug app (hot reload) on the dev server, so an AI connected at `dev.schlift.com/api/mcp` reaches the account the phone shows. Sign in with a passkey; dev has no Dev Login. |
 | `make run-android-clean` | `gradlew clean` + `flutter clean` first. |
 | `make deploy-android` | Release APK of the **production package** `com.brensch.schlift`, for emulators and phones without the Play install. Play re-signs its installs, so on a phone with the real app the install fails with a signature mismatch; the target stops there and never uninstalls. |
 | `make run-linux`, `make run-app`, `make stop-app` | Desktop build / run / stop. |

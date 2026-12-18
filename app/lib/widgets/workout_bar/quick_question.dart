@@ -7,6 +7,8 @@
 library;
 
 import 'package:material_ui/material_ui.dart';
+
+import '../../logic/tap_felt.dart';
 import 'package:provider/provider.dart';
 
 import '../../gen/copy.dart';
@@ -87,7 +89,11 @@ class JustDoneCircle extends StatelessWidget {
       state: LiveSetCircle.setCircleState(SectionWorkout.mine(wp), set),
       text: needsLabel(set) ? repsLabel(set, reps, done: true) : null,
       onTap: reps > 0 || set.amrap
-          ? () => wp.answerQuick(setId, QuickAnswer.QUICK_ANSWER_ONE_LESS)
+          ? () {
+              // A rep off, felt as the watch's is.
+              tapFelt();
+              wp.answerQuick(setId, QuickAnswer.QUICK_ANSWER_ONE_LESS);
+            }
           : null,
     );
     if (!countdown) return circle;

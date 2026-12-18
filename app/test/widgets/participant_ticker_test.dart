@@ -35,6 +35,24 @@ void main() {
     expect(restLeftFraction(const [], nowMs + 90000, nowMs), isNull);
   });
 
+  test('a timed set being lifted drains as its seconds run out', () {
+    WorkoutStateSnapshot lifting(ProposedSet set) => WorkoutStateSnapshot(
+      state: WorkoutState.WORKOUT_STATE_LIFTING,
+      liftingStartedAtMs: Int64(nowMs - 15000),
+      displaySet: set,
+    );
+    final plank = lifting(
+      ProposedSet(targetReps: 60, measure: Measure.MEASURE_SECONDS),
+    );
+    expect(timedSetLeftFraction(plank, nowMs), closeTo(0.75, 1e-9));
+    expect(timedSetLeftFraction(plank, nowMs + 60000), 0.0);
+    // Reps: nothing runs out.
+    expect(
+      timedSetLeftFraction(lifting(ProposedSet(targetReps: 5)), nowMs),
+      isNull,
+    );
+  });
+
   test('a partner who has joined but not started is choosing', () {
     final status = describeParticipantStatus(
       ParticipantStatus(),

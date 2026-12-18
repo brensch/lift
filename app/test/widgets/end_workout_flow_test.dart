@@ -11,7 +11,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:schlift/gen/copy.dart';
+import 'package:schlift/logic/weight_units.dart';
+import 'package:schlift/providers/auth_provider.dart';
+import 'package:schlift/providers/body_provider.dart';
 import 'package:schlift/providers/workout_provider.dart';
+import 'package:schlift/services/auth_service.dart';
+import 'package:schlift/services/grpc_client.dart';
 import 'package:schlift/theme/app_theme.dart';
 import 'package:schlift/screens/workout/save_workout_page.dart';
 
@@ -19,6 +24,8 @@ import '../support/provider_harness.dart';
 
 void main() {
   late ProviderHarness h;
+  late BodyProvider body;
+  late AuthProvider auth;
   final navigator = GlobalKey<NavigatorState>();
 
   const squat = 'squat';
@@ -29,10 +36,18 @@ void main() {
       h = await ProviderHarness.boot();
       await h.seedHistory({squat: (185, 5), raise: (20, 10)});
     });
+    final grpc = GrpcClient(host: '127.0.0.1', port: 1);
+    auth = AuthProvider(
+      authService: AuthService(grpcClient: grpc),
+      grpcClient: grpc,
+    );
+    body = BodyProvider(h.service, auth);
     await tester.pumpWidget(
       MultiProvider(
         providers: [
           ChangeNotifierProvider.value(value: h.settings),
+          ChangeNotifierProvider.value(value: auth),
+          ChangeNotifierProvider.value(value: body),
           ChangeNotifierProvider<WorkoutProvider>.value(value: h.provider),
         ],
         child: MaterialApp(
@@ -111,6 +126,47 @@ void main() {
     },
   );
 
+  testWidgets('the weight box holds the latest, and Save records a new one', (
+    tester,
+  ) async {
+    await boot(tester);
+    await tester.runAsync(() => h.start([raise]));
+    h.provider.onWorkoutEnded = (_) async {};
+    final at = DateTime.now().millisecondsSinceEpoch;
+    unawaited(
+      navigator.currentState!.push(
+        MaterialPageRoute<void>(builder: (_) => SaveWorkoutPage(endedAtMs: at)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(copy.saveWorkout.rating4));
+    await tester.pump();
+    final box = find.widgetWithText(
+      TextField,
+      copy.saveWorkout.latestWeightAdd,
+    );
+    String shown() => tester.widget<TextField>(box).controller!.text;
+    String inUnit(double kg) =>
+        bodyWeightText(kg, h.settings.weightUnit).split(' ').first;
+    expect(shown(), isEmpty);
+
+    // Health's comes in while the page is open.
+    await tester.runAsync(() => body.enter(82.5, atMs: at, toProfile: false));
+    await tester.pumpAndSettle();
+    expect(shown(), inUnit(82.5));
+
+    // One being typed is never written over.
+    await tester.enterText(box, inUnit(80));
+    await tester.runAsync(() => body.enter(83, atMs: at + 1, toProfile: false));
+    await tester.pump();
+    expect(shown(), inUnit(80));
+
+    await tester.tap(find.text(copy.saveWorkout.save));
+    await until(tester, () => h.provider.isWorkoutEnded);
+    expect(body.readings, hasLength(3));
+    expect(body.kg, closeTo(80, 0.05));
+  });
+
   testWidgets('Back from the save page keeps its note as a draft', (
     tester,
   ) async {
@@ -125,7 +181,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'Felt strong');
+    await tester.enterText(find.byType(TextField).first, 'Felt strong');
     navigator.currentState!.pop();
     await tester.pumpAndSettle();
     await until(tester, () => h.provider.workout!.notes.isNotEmpty);

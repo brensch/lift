@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.wear.compose.material.LocalTextStyle
+import com.brensch.schlift.feel.DoubleKnock
 import kotlinx.coroutines.delay
 import workout.v1.Wearable
 import workout.v1.WorkoutOuterClass
@@ -150,7 +151,7 @@ private fun WorkoutScreens(
     val take: (Wearable.WearWorkoutSnapshot?, () -> String?) -> Unit = { shown, send ->
         if (!isActionPending) {
             send()?.let { id ->
-                view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                DoubleKnock.play(view.context)
                 taps.took(id, confirmed, shown)
             }
         }
@@ -162,7 +163,7 @@ private fun WorkoutScreens(
     val justDone = if (isAmbientMode) null else taps.justDone
     val tapRep: (JustDone) -> Unit = { done ->
         onAnswer(done.set.setId, Wearable.QuickAnswer.QUICK_ANSWER_ONE_LESS)?.let { id ->
-            view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+            DoubleKnock.play(view.context)
             taps.tookRep(id)
         }
     }
@@ -249,26 +250,32 @@ private fun WorkoutScreens(
         action(Wearable.WearActionType.WEAR_ACTION_TYPE_COMPLETE_SET)
             ?: action(Wearable.WearActionType.WEAR_ACTION_TYPE_START_SET)
 
-    // The rest drains the band from the end of the last set to restUntilMs,
-    // a step each second as the rest's clock turns, the same moment its
-    // figures change: one redraw a second, nothing between. Each step waits
+    // The band drains as a rest runs out, from the end of the last set to
+    // restUntilMs, and as a timed set does, from its start to its seconds'
+    // end: a step each second as its clock turns, the same moment its
+    // figures change. One redraw a second, nothing between. Each step waits
     // for a frame, so the loop parks while the face is off screen.
-    val restStartMs = data.lastSetEndedAtMs
-    val restUntilMs = data.restUntilMs
-    val draining = resting && !yapping && restStartMs in 1 until restUntilMs
+    val timedSetMs = data.liftingTargetSeconds * 1000L
+    val (drainFromMs, drainToMs) =
+        when {
+            resting && !yapping -> data.lastSetEndedAtMs to data.restUntilMs
+            lifting && timedSetMs > 0L -> data.liftingStartedAtMs to data.liftingStartedAtMs + timedSetMs
+            else -> 0L to 0L
+        }
+    val draining = drainFromMs in 1 until drainToMs
     val fillNow = {
-        val leftMs = restUntilMs - PhoneClock.nowMs()
-        if (draining) (leftMs.toFloat() / (restUntilMs - restStartMs)).coerceIn(0f, 1f) else 1f
+        val leftMs = drainToMs - PhoneClock.nowMs()
+        if (draining) (leftMs.toFloat() / (drainToMs - drainFromMs)).coerceIn(0f, 1f) else 1f
     }
-    val bandFill = remember(draining, restStartMs, restUntilMs) { mutableFloatStateOf(fillNow()) }
+    val bandFill = remember(draining, drainFromMs, drainToMs) { mutableFloatStateOf(fillNow()) }
     val drainingFill = remember(bandFill) { { bandFill.floatValue } }
     // Dimmed, the band is never drawn draining: nothing to update.
-    LaunchedEffect(draining, restStartMs, restUntilMs, isAmbientMode) {
+    LaunchedEffect(draining, drainFromMs, drainToMs, isAmbientMode) {
         if (isAmbientMode || !draining) return@LaunchedEffect
-        while (restUntilMs > PhoneClock.nowMs()) {
+        while (drainToMs > PhoneClock.nowMs()) {
             bandFill.floatValue = fillNow()
             // A moment past the turn, as the clock's figures (rememberSecond).
-            delay(PhoneClock.msToNextSecond(restUntilMs) + TURN_SLACK_MS)
+            delay(PhoneClock.msToNextSecond(drainToMs) + TURN_SLACK_MS)
             withFrameMillis { }
         }
         bandFill.floatValue = 0f
@@ -308,7 +315,8 @@ private fun WorkoutScreens(
                     else -> ""
                 },
             stageColor = if (dim) WearPalette.Ambient else stageColor,
-            // Resting drains to the stage colour washed toward the panel.
+            // A rest or a timed set drains to the stage colour washed toward
+            // the panel.
             trackColor =
                 when {
                     dim -> WearPalette.Ambient
@@ -334,7 +342,13 @@ private fun WorkoutScreens(
                         ?.answersList
                         ?.firstOrNull { it.answer == Wearable.QuickAnswer.QUICK_ANSWER_ONE_LESS }
                         ?.label ?: card.repsText,
-            repState = inHand?.state ?: Wearable.WearCircleState.WEAR_CIRCLE_STATE_PENDING,
+            // A set held for its reps is drawn as it was done: short of
+            // them, in the effort colour.
+            repState =
+                (justDone?.set?.setId ?: question?.setId)
+                    ?.let { held -> data.circlesList.firstOrNull { it.setId == held }?.state }
+                    ?: inHand?.state
+                    ?: Wearable.WearCircleState.WEAR_CIRCLE_STATE_PENDING,
             bpm = latestBpm,
             // Dimmed, when rest ends in place of a ticking length.
             elapsed = if (dim) rest?.until ?: "" else elapsedText,
@@ -346,7 +360,6 @@ private fun WorkoutScreens(
             // phone (an older phone sends that one's card).
             firstTimeText = if (question != null) "" else card.firstTimeText,
             answers = question?.answersList ?: emptyList(),
-            held = question != null || justDone != null,
             ring = if (justDone != null) ringFill else null,
         )
 
@@ -364,11 +377,27 @@ private fun WorkoutScreens(
                     it.answer == Wearable.QuickAnswer.QUICK_ANSWER_ONE_LESS
                 }
             when {
-                question != null -> oneLess?.let { answer(it.answer) }
-                justDone != null -> tapRep(justDone)
-                card.firstTime -> Unit
-                inHand != null -> tapSet(inHand)
-                else -> primary?.let(fire)
+                // A rep off at each tap, as fast as they come: not held for
+                // the phone's answer to the last, as the phone's own aren't.
+                question != null -> {
+                    oneLess?.let { onAnswer(question.setId, it.answer)?.let { DoubleKnock.play(view.context) } }
+                }
+
+                justDone != null -> {
+                    tapRep(justDone)
+                }
+
+                card.firstTime -> {
+                    Unit
+                }
+
+                inHand != null -> {
+                    tapSet(inHand)
+                }
+
+                else -> {
+                    primary?.let(fire)
+                }
             }
         },
         onWeight = { showPlates = true },

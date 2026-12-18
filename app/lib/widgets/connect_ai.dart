@@ -1,6 +1,6 @@
 /// Connecting an AI over MCP, the same wherever it is offered (setup's bot
-/// step, the menu's Connect AI page): the connector's address to copy,
-/// buttons to where Claude and ChatGPT add one, and what to say to it. And
+/// step, the menu's Connect AI page): a button that adds it to Claude, what
+/// to say to it, and the address to copy for another AI. And
 /// the line at the top of the screens a person edits their program on,
 /// pointing at it.
 library;
@@ -26,18 +26,15 @@ import 'common/flat.dart';
 /// The address an AI connects to: the MCP endpoint of this build's server.
 final _mcpAddress = websiteUri('/api/mcp').toString();
 
-/// Where Claude adds a custom connector.
-final _claudeConnectors = Uri.https('claude.ai', '/settings/connectors');
+/// Claude's page for adding a custom connector, filled in with this one.
+final _addToClaude = Uri.https('claude.ai', '/customize/connectors', {
+  'modal': 'add-custom-connector',
+  'connectorName': 'Schlift',
+  'connectorUrl': _mcpAddress,
+});
 
-/// Where ChatGPT adds one.
-final _chatgptConnectors = Uri.parse(
-  'https://chatgpt.com/#settings/Connectors',
-);
-
-Future<void> _open(Uri uri) =>
-    launchUrl(uri, mode: LaunchMode.externalApplication);
-
-/// The two steps, as full-width sections.
+/// One tap that adds it to Claude, or one that copies the connector's
+/// address for any other AI.
 class ConnectAiSteps extends StatelessWidget {
   const ConnectAiSteps({super.key});
 
@@ -45,122 +42,64 @@ class ConnectAiSteps extends StatelessWidget {
   Widget build(BuildContext context) {
     final tk = context.tokens;
     final t = copy.onboarding.bot;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        FlatHeading('1  ${t.stepAddress}'),
-        _CopyRow(text: _mcpAddress),
-        FlatSection(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                // The Claude button has a line under it; ChatGPT's lines
-                // up with the button.
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        OutlinedButton.icon(
-                          onPressed: () => _open(_claudeConnectors),
-                          icon: const Icon(AppIcons.openExternal),
-                          label: Text(t.openClaude),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          t.claudeFree,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: tk.size.caption,
-                            fontWeight: tk.weight.bold,
-                            color: tk.primary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => _open(_chatgptConnectors),
-                      icon: const Icon(AppIcons.openExternal),
-                      label: Text(t.openChatgpt),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                t.anyAi,
-                style: TextStyle(fontSize: tk.size.caption, color: tk.muted),
-              ),
-            ],
+    return FlatSection(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FilledButton.icon(
+            onPressed: () =>
+                launchUrl(_addToClaude, mode: LaunchMode.externalApplication),
+            icon: const Icon(AppIcons.openExternal),
+            label: Text(t.addToClaude),
           ),
-        ),
-        FlatHeading('2  ${t.stepGoals}'),
-        FlatSection(
-          child: Text(
-            t.goalsText,
-            style: TextStyle(fontSize: tk.size.bodyLg, height: 1.4),
+          const SizedBox(height: 8),
+          Text(
+            t.claudeFree,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: tk.size.title,
+              fontWeight: tk.weight.bold,
+              color: tk.primary,
+            ),
           ),
-        ),
-      ],
+          const SizedBox(height: 12),
+          const _CopyAddress(),
+          const SizedBox(height: 4),
+          Text(
+            t.otherAiNote,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: tk.size.caption, color: tk.muted),
+          ),
+        ],
+      ),
     );
   }
 }
 
-/// [text] as a full-width row, with a button that copies it.
-class _CopyRow extends StatefulWidget {
-  final String text;
-  const _CopyRow({required this.text});
+/// For an AI other than Claude: a button that copies the connector's
+/// address.
+class _CopyAddress extends StatefulWidget {
+  const _CopyAddress();
 
   @override
-  State<_CopyRow> createState() => _CopyRowState();
+  State<_CopyAddress> createState() => _CopyAddressState();
 }
 
-class _CopyRowState extends State<_CopyRow> {
+class _CopyAddressState extends State<_CopyAddress> {
   bool _copied = false;
 
   Future<void> _copy() async {
-    await Clipboard.setData(ClipboardData(text: widget.text));
+    await Clipboard.setData(ClipboardData(text: _mcpAddress));
     if (mounted) setState(() => _copied = true);
   }
 
   @override
   Widget build(BuildContext context) {
-    final tk = context.tokens;
     final t = copy.onboarding.bot;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: _copy,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(FlatSection.margin, 6, 4, 6),
-          decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(color: tk.hairline),
-              bottom: BorderSide(color: tk.hairline),
-            ),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  widget.text,
-                  style: tk.mono(TextStyle(fontSize: tk.size.small)),
-                ),
-              ),
-              TextButton.icon(
-                onPressed: _copy,
-                icon: Icon(_copied ? AppIcons.check : AppIcons.copy),
-                label: Text(_copied ? t.copied : t.copy),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return OutlinedButton.icon(
+      onPressed: _copy,
+      icon: Icon(_copied ? AppIcons.check : AppIcons.copy),
+      label: Text(t.otherAi),
     );
   }
 }
@@ -267,9 +206,42 @@ class LetAiDoIt extends StatelessWidget {
   }
 }
 
+/// A step with a bot done, ticked: "Nice, you connected Claude".
+class BotWin extends StatelessWidget {
+  final String text;
+  const BotWin(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final tk = context.tokens;
+    return FlatSection(
+      child: Row(
+        children: [
+          Icon(AppIcons.check, color: tk.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: tk.size.title,
+                fontWeight: tk.weight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// The assistants as the server last listed them: the server's, so a page
 /// opens on these and has them again when it answers.
 List<AssistantGrant>? _lastGrants;
+
+/// The names of the assistants connected when the server last listed them.
+List<String> connectedBotNames() => [
+  for (final g in _lastGrants ?? const <AssistantGrant>[]) g.clientName,
+];
 
 /// The assistants connected to this account, each one revocable: on the
 /// menu's Connect AI page, and on setup's bot step, where it [watch]es,
@@ -282,7 +254,15 @@ class ConnectedBots extends StatefulWidget {
   /// Where they come from: the server, unless given.
   final Future<List<AssistantGrant>> Function()? list;
 
-  const ConnectedBots({super.key, this.watch = false, this.list});
+  /// Told the names of those connected, each time they are listed again.
+  final ValueChanged<List<String>>? onConnected;
+
+  const ConnectedBots({
+    super.key,
+    this.watch = false,
+    this.list,
+    this.onConnected,
+  });
 
   @override
   State<ConnectedBots> createState() => _ConnectedBotsState();
@@ -330,6 +310,7 @@ class _ConnectedBotsState extends State<ConnectedBots> {
           _grants = grants;
           _offline = false;
         });
+        widget.onConnected?.call([for (final g in grants) g.clientName]);
       }
     } catch (_) {
       if (mounted) setState(() => _offline = true);
@@ -351,6 +332,9 @@ class _ConnectedBotsState extends State<ConnectedBots> {
           ];
           _lastGrants = _grants;
         });
+        widget.onConnected?.call([
+          for (final g in _grants ?? const <AssistantGrant>[]) g.clientName,
+        ]);
       }
     } catch (_) {
       if (mounted) setState(() => _error = copy.connectAi.revokeFailed);
@@ -396,15 +380,29 @@ class _ConnectedBotsState extends State<ConnectedBots> {
   Widget build(BuildContext context) {
     final a = copy.connectAi;
     final grants = _grants;
-    // Waiting for one (setup): nothing to show until one is connected.
-    if (widget.watch && (grants == null || grants.isEmpty)) {
-      return const SizedBox.shrink();
+    // Waiting for one (setup): nothing to show until one is connected, then
+    // a line for each, no more.
+    if (widget.watch) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final g in grants ?? const <AssistantGrant>[])
+            BotWin(
+              copy.onboarding.bot.connected.replaceAll('{name}', g.clientName),
+            ),
+        ],
+      );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FlatHeading(a.assistantsHeading),
-        if (!widget.watch) _note(a.assistantsBody),
+        // Ends in a line: the first assistant's top line.
+        FlatSection(
+          child: Text(
+            a.assistantsBody,
+            style: TextStyle(fontSize: context.tokens.size.bodyLg, height: 1.4),
+          ),
+        ),
         if (_error != null) _note(_error!, error: true),
         if (grants == null && _offline) ...[
           _note(a.assistantsOffline),

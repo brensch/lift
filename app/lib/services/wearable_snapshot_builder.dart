@@ -181,7 +181,11 @@ class WearableSnapshotBuilder {
     // answers. A ramp's next rung only loads once it's answered, so a
     // workout of one new lift (an Empty one, say) reads all done until
     // then; the face is the asked set's all the same.
-    final asking = workoutProvider.questionSetId;
+    // A rep off a set it asks about closes the question (a miss has none):
+    // the set stays for more while the banner holds it, as on the phone.
+    final asking = workoutProvider.watchAskingSetId;
+    final questionOpen =
+        asking.isNotEmpty && asking == workoutProvider.questionSetId;
     final asked = asking.isEmpty || isEnded
         ? null
         : proposedSets.where((p) => p.id == asking).firstOrNull;
@@ -203,16 +207,26 @@ class WearableSnapshotBuilder {
         stateSnapshot.displaySet.measure == Measure.MEASURE_SECONDS) {
       snapshot.liftingTargetSeconds = stateSnapshot.displaySet.targetReps;
     }
-    // A set just done that asks how it went: the banner's answers, and its
-    // reps to tap down.
+    // A set just done, held as the banner holds it: its reps to tap down,
+    // and Easy and Hard while it asks how it went.
     if (asking.isNotEmpty && !isEnded) {
       final q = copy.workout;
       snapshot.question = WearQuestion(
         setId: asking,
-        title: q.quickQuestion,
+        title: questionOpen
+            ? q.quickQuestion
+            : stageOf(stateSnapshot, nowMs).label,
         answers: [
-          WearAnswer(answer: QuickAnswer.QUICK_ANSWER_EASY, label: q.quickEasy),
-          WearAnswer(answer: QuickAnswer.QUICK_ANSWER_HARD, label: q.quickHard),
+          if (questionOpen) ...[
+            WearAnswer(
+              answer: QuickAnswer.QUICK_ANSWER_EASY,
+              label: q.quickEasy,
+            ),
+            WearAnswer(
+              answer: QuickAnswer.QUICK_ANSWER_HARD,
+              label: q.quickHard,
+            ),
+          ],
           WearAnswer(
             answer: QuickAnswer.QUICK_ANSWER_ONE_LESS,
             label: '${workoutProvider.askingReps}',

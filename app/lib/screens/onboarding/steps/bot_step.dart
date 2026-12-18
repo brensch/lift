@@ -10,12 +10,15 @@
 library;
 
 import 'dart:async';
+import 'dart:math';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../gen/copy.dart';
 import '../../../gen/workout/v1/assistant.pb.dart' show AssistantGrant;
 import '../../../gen/workout/v1/workout.pb.dart' show WorkoutTemplate;
+import '../../../theme/app_icons.dart';
 import '../../../theme/theme_spec.dart';
 import '../../../widgets/common/flat.dart';
 import '../../../widgets/connect_ai.dart';
@@ -64,6 +67,10 @@ class BotStep extends StatefulWidget {
 class _BotStepState extends State<BotStep> {
   late final AppLifecycleListener _lifecycle;
   Timer? _timer;
+
+  /// The bots connected: once there is one, the ways to connect one give
+  /// way to what to say to it.
+  List<String> _bots = connectedBotNames();
 
   @override
   void initState() {
@@ -116,34 +123,199 @@ class _BotStepState extends State<BotStep> {
               busy: widget.isSaving,
             )
           : OutlinedButton(onPressed: widget.onSkip, child: Text(t.skip)),
-      children: done
-          ? [
-              ConnectedBots(watch: true, list: widget.listBots),
-              ...widget.changes,
-              FlatHeading(t.done),
-              for (final w in widget.workouts) FlatRow(label: w.name),
-            ]
-          : [
-              ConnectedBots(watch: true, list: widget.listBots),
-              ...widget.changes,
-              const ConnectAiSteps(),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  FlatSection.margin,
-                  10,
-                  FlatSection.margin,
-                  10,
+      children: [
+        ConnectedBots(
+          watch: true,
+          list: widget.listBots,
+          onConnected: (bots) {
+            if (bots.join('\n') != _bots.join('\n')) {
+              setState(() => _bots = bots);
+            }
+          },
+        ),
+        // It talked to the bot: what it built, waiting for a yes, then the
+        // workouts it set.
+        if (widget.changes.isNotEmpty || done)
+          BotWin(
+            t.talked.replaceAll(
+              '{name}',
+              _bots.isEmpty ? t.builtSomeone : _bots.first,
+            ),
+          ),
+        if (widget.changes.isNotEmpty) ...[
+          FlatSection(
+            child: Text(
+              t.built,
+              style: TextStyle(fontSize: tk.size.bodyLg, height: 1.4),
+            ),
+          ),
+          ...widget.changes,
+        ],
+        if (done) ...[
+          BotWin(t.done),
+          for (final w in widget.workouts) FlatRow(label: w.name),
+          FlatSection(
+            child: Text(
+              t.doneAfter,
+              style: TextStyle(
+                fontSize: tk.size.title,
+                fontWeight: tk.weight.bold,
+              ),
+            ),
+          ),
+        ] else if (widget.changes.isNotEmpty)
+          const SizedBox.shrink()
+        else if (_bots.isNotEmpty)
+          _AskBot(name: _bots.first)
+        else ...[
+          const ConnectAiSteps(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              FlatSection.margin,
+              10,
+              FlatSection.margin,
+              10,
+            ),
+            child: Text(
+              t.waiting,
+              style: TextStyle(
+                fontSize: tk.size.title,
+                fontWeight: tk.weight.bold,
+                height: 1.3,
+                color: tk.muted,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// What to say to the bot: a line to start the chat with, its goal and
+/// equipment cycling through examples, and what else it can do.
+class _AskBot extends StatefulWidget {
+  final String name;
+  const _AskBot({required this.name});
+
+  @override
+  State<_AskBot> createState() => _AskBotState();
+}
+
+class _AskBotState extends State<_AskBot> {
+  static const _every = Duration(milliseconds: 2500);
+  final _random = Random();
+  late final List<String> _goals = [...copy.onboarding.bot.askGoals]
+    ..shuffle(_random);
+  late final List<String> _equipment = [...copy.onboarding.bot.askEquipment]
+    ..shuffle(_random);
+  int _turn = 0;
+  Timer? _timer;
+  bool _copied = false;
+
+  String get _goal => _goals[_turn % _goals.length];
+  String get _kit => _equipment[_turn % _equipment.length];
+
+  /// Which of every goal-with-kit pairing shows ([build]).
+  int get _shown =>
+      _goals.indexOf(_goal) * _equipment.length + _equipment.indexOf(_kit);
+
+  /// The message as shown, ready to paste into the chat.
+  Future<void> _copy() async {
+    final t = copy.onboarding.bot;
+    await Clipboard.setData(
+      ClipboardData(text: '${t.askQuote} $_goal ${t.askQuoteEquipment} $_kit'),
+    );
+    if (!mounted) return;
+    setState(() => _copied = true);
+    Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(_every, (_) => setState(() => _turn++));
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tk = context.tokens;
+    final t = copy.onboarding.bot;
+    final said = TextStyle(fontSize: tk.size.bodyLg, height: 1.4);
+    final picked = said.copyWith(fontWeight: tk.weight.bold, color: tk.primary);
+    return FlatSection(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            t.askIntro.replaceAll('{name}', widget.name),
+            style: TextStyle(fontSize: tk.size.bodyLg, height: 1.4),
+          ),
+          const SizedBox(height: 12),
+          // Like a message typed into a chat, waiting to be sent.
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 14, 6, 4),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              borderRadius: tk.brXl,
+              border: Border.all(color: tk.hairline),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Every goal with every piece of kit, one shown: the box is
+                // as tall as the longest, so it never changes size.
+                IndexedStack(
+                  index: _shown,
+                  children: [
+                    for (final goal in _goals)
+                      for (final kit in _equipment)
+                        Text.rich(
+                          TextSpan(
+                            style: said,
+                            children: [
+                              TextSpan(text: '${t.askQuote} '),
+                              TextSpan(text: goal, style: picked),
+                              TextSpan(text: ' ${t.askQuoteEquipment} '),
+                              TextSpan(text: kit, style: picked),
+                            ],
+                          ),
+                        ),
+                  ],
                 ),
-                child: Text(
-                  t.waiting,
-                  style: TextStyle(
-                    fontSize: tk.size.small,
-                    height: 1.4,
-                    color: tk.muted,
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: IconButton(
+                    tooltip: t.askCopy,
+                    onPressed: _copy,
+                    icon: Icon(
+                      _copied ? AppIcons.check : AppIcons.send,
+                      color: tk.primary,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            t.askAfter,
+            style: TextStyle(
+              fontSize: tk.size.body,
+              height: 1.4,
+              color: tk.muted,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -121,6 +121,15 @@ class FaceTapsTest {
         taps.took("t1", lifted, lifted.afterTap("a", 50_000))
         taps.tookRep("t2")
         assertEquals("4", taps.justDone?.reps)
+        assertEquals(
+            "short of its reps at once",
+            WearCircleState.WEAR_CIRCLE_STATE_SHORT,
+            taps
+                .drawn(lifted)
+                .circlesList
+                .first { it.setId == "a" }
+                .state,
+        )
         taps.heard(resting("t1", reps = "5"))
         assertEquals("the phone hasn't counted it", "4", taps.justDone?.reps)
         taps.heard(resting("t2", reps = "4"))
@@ -218,5 +227,21 @@ class FaceTapsTest {
         assertEquals("4", taps.justDone?.reps)
         taps.ringOver()
         assertEquals(over, taps.drawn(over))
+    }
+
+    @Test
+    fun `a tap answered stays answered, whatever the phone answers next`() {
+        val taps = FaceTaps()
+        taps.heard(lifted)
+        taps.took("done", lifted, resting("done").toBuilder().setLastIntentId("").build())
+        taps.heard(resting("done"))
+        taps.ringOver()
+        // A rep off sent at once, outside the taps the face keeps: the
+        // phone's answer to it draws as it is, short.
+        val short = resting("rep", reps = "4").toBuilder()
+        short.setCircles(0, short.getCircles(0).toBuilder().setState(WearCircleState.WEAR_CIRCLE_STATE_SHORT))
+        val answer = short.build()
+        taps.heard(answer)
+        assertEquals(answer, taps.drawn(answer))
     }
 }

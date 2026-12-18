@@ -4,6 +4,8 @@
 library;
 
 import 'package:material_ui/material_ui.dart';
+
+import '../../logic/tap_felt.dart';
 import 'package:provider/provider.dart';
 
 import '../../gen/copy.dart';
@@ -51,7 +53,12 @@ class LiveSetCircle extends StatelessWidget {
         w.isFirstTime(set)) {
       onTap = () => showFirstTimeDialog(context, wp, set);
     } else {
-      onTap = () => tapSet(wp, w, set);
+      // Felt at once, as the watch's taps are; here only, not in [tapSet],
+      // which the watch's taps run too.
+      onTap = () {
+        tapFelt();
+        tapSet(wp, w, set);
+      };
     }
     return SetCircle(
       number: reps,

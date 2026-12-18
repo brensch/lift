@@ -55,13 +55,30 @@ extension PhoneConnector {
         // Do NOT gate on isReachable — sendToPhone falls back to guaranteed transferUserInfo
         // delivery when the phone app isn't reachable, so the button press is never silently
         // dropped (the root cause of "I press it and nothing happens" + the watch/phone wedge).
-        takeTap(shown: snapshot.face(afterTapOn: action.setID, atMs: tappedAtMs), intentID: intent.intentID)
+        let shown = snapshot.face(afterTapOn: action.setID, atMs: tappedAtMs)
+        takeTap(shown: shown, intentID: intent.intentID)
+        holdIfDone(action.setID, in: shown)
         sendToPhone(path: WatchPaths.wearToPhoneIntent, data: data)
+    }
+
+    /// The set a tap did, held for its reps: when the phone had said the tap leads to it done.
+    private func holdIfDone(_ setID: String, in shown: Workout_V1_WearWorkoutSnapshot?) {
+        guard let done = shown?.circles.first(where: { $0.setID == setID && $0.state.isDone }) else { return }
+        hold(done)
+    }
+
+    /// A tap on the set just done: a rep off (or on), shown at once and sent at once, as
+    /// fast as they come, as the phone takes its own.
+    func tapJustDone() {
+        guard let held = justDone, let intentID = sendAnswer(setID: held.setID, answer: .oneLess) else { return }
+        tookRep(intentID)
     }
 
     /// Felt at once, and shown at once when the phone had said what it leads to.
     private func takeTap(shown: Workout_V1_WearWorkoutSnapshot?, intentID: String) {
-        WKInterfaceDevice.current().play(.click)
+        // Apps can't make their own haptics here: the nearest to the
+        // phones' double knock (feel/DoubleKnock.kt) is Stop, two strong taps.
+        WKInterfaceDevice.current().play(.stop)
         beginPendingAction()
         if let shown {
             foretell(shown, intentID: intentID)
@@ -86,16 +103,23 @@ extension PhoneConnector {
         intent.intentID = UUID().uuidString
         intent.intent = .tapSet(tap)
         guard let data = try? intent.serializedData() else { return }
-        takeTap(shown: snapshot.face(afterTapOn: circle.setID, atMs: tappedAtMs), intentID: intent.intentID)
+        let shown = snapshot.face(afterTapOn: circle.setID, atMs: tappedAtMs)
+        takeTap(shown: shown, intentID: intent.intentID)
+        holdIfDone(circle.setID, in: shown)
         sendToPhone(path: WatchPaths.wearToPhoneIntent, data: data)
     }
 
-    /// An answer to the banner's question: easy, hard or fail. Gated like the other taps.
-    func sendAnswer(setID: String, answer: Workout_V1_QuickAnswer) {
-        guard !isActionPending else { return }
-        guard let snapshot, WearProtocol.updateNeeded(snapshot) == nil else { return }
+    /// An answer to the banner's question: easy, hard or a rep off; its intent's id, nil if
+    /// not sent. Gated like the other taps but a rep off.
+    @discardableResult
+    func sendAnswer(setID: String, answer: Workout_V1_QuickAnswer) -> String? {
+        // A rep off at each tap, as fast as they come, as the phone takes
+        // them: not held for the phone's answer to the last.
+        let repOff = answer == .oneLess
+        guard repOff || !isActionPending else { return nil }
+        guard let snapshot, WearProtocol.updateNeeded(snapshot) == nil else { return nil }
         let workoutId = snapshot.workoutID
-        guard !workoutId.isEmpty else { return }
+        guard !workoutId.isEmpty else { return nil }
         var reply = Workout_V1_AnswerQuestionIntent()
         reply.workoutID = workoutId
         reply.setID = setID
@@ -103,9 +127,14 @@ extension PhoneConnector {
         var intent = Workout_V1_WearIntent()
         intent.intentID = UUID().uuidString
         intent.intent = .answerQuestion(reply)
-        guard let data = try? intent.serializedData() else { return }
-        takeTap(shown: nil, intentID: intent.intentID)
+        guard let data = try? intent.serializedData() else { return nil }
+        if repOff {
+            WKInterfaceDevice.current().play(.stop)
+        } else {
+            takeTap(shown: nil, intentID: intent.intentID)
+        }
         sendToPhone(path: WatchPaths.wearToPhoneIntent, data: data)
+        return intent.intentID
     }
 
     /// Sets the intent's payload from the action the phone sent, tapped at `atMs` (the

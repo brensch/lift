@@ -146,6 +146,9 @@ func watchHalfBar(plates: [Workout_V1_WearPlate], height: CGFloat, lead: CGFloat
 /// hard / fail as buttons, and a quiet skip that puts it away.
 struct QuestionScreen: View {
     let question: Workout_V1_WearQuestion
+    /// The asked set as it was done: its reps button takes its colour, short
+    /// of them in the effort colour, as its circle.
+    let setState: Workout_V1_WearCircleState
     let onAnswer: (Workout_V1_QuickAnswer) -> Void
     let onSkip: () -> Void
 
@@ -158,14 +161,18 @@ struct QuestionScreen: View {
                     .multilineTextAlignment(.center)
                     .watchAutoShrink(lines: 2)
                 ForEach(question.answers, id: \.label) { answer in
+                    let look = answer.answer == .oneLess
+                        ? circleLook(setState, stage: WatchPalette.ready, colors: .lit)
+                        : CircleLook(fill: WatchPalette.ready, ring: WatchPalette.ready, ink: WatchPalette.onDark)
                     Button {
                         onAnswer(answer.answer)
                     } label: {
                         Text(answer.label)
                             .font(textFontName(size: 17, weight: .bold))
-                            .foregroundColor(WatchPalette.onDark)
+                            .foregroundColor(look.ink)
                             .frame(maxWidth: .infinity, minHeight: 36)
-                            .background(WatchPalette.ready)
+                            .background(look.fill)
+                            .overlay(RoundedRectangle(cornerRadius: 6).stroke(look.ring, lineWidth: 2))
                             .clipShape(RoundedRectangle(cornerRadius: 6))
                     }
                     .buttonStyle(.plain)

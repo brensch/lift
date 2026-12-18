@@ -48,6 +48,8 @@ def collect_png_targets(repo_root: Path) -> list[Path]:
         "app/android/app/src/main/res/mipmap-*/ic_launcher.png",
         "app/android/wear/src/main/res/mipmap-*/ic_launcher.png",
         "app/ios/Runner/Assets.xcassets/AppIcon.appiconset/*.png",
+        # The icon as the app itself shows it (Import/Export).
+        "app/assets/brand/app_icon.png",
     ]
 
     targets: set[Path] = set()

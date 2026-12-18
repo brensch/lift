@@ -16,6 +16,7 @@ import '../services/account_sync.dart';
 import '../services/due_reminder.dart';
 import '../services/permissions_service.dart';
 import '../theme/app_theme.dart';
+import 'tap_feel_screen.dart';
 import '../widgets/common/flat.dart';
 import '../widgets/dialogs/body_weight_sheet.dart';
 import 'maths_screen.dart';
@@ -89,6 +90,12 @@ class SettingsScreen extends StatelessWidget {
             label: c.sound,
             subtitle: c.soundSub,
             onTap: () => context.push('/sound-settings'),
+          ),
+          FlatRow(
+            icon: AppIcons.lightning,
+            label: c.tapFeel,
+            subtitle: c.tapFeelSub,
+            onTap: () => openTapFeel(context),
           ),
           const _ReminderRow(),
           const _PermissionRows(),

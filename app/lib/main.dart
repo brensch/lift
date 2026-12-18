@@ -39,6 +39,7 @@ import 'providers/workout_provider.dart';
 import 'providers/multiplayer_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/sound_provider.dart';
+import 'logic/tap_felt.dart';
 import 'theme/app_theme.dart';
 import 'screens/completed_workout_screen.dart';
 import 'screens/workout/workout_pages.dart' show closeWorkoutPages;
@@ -319,6 +320,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
         _openUserId = userId;
         if (userId != null) {
           _soundProvider.load();
+          TapFeel.load();
           unawaited(_openAccount(userId));
         }
         _hadServerSession = false;

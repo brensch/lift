@@ -38,6 +38,7 @@
 		4BFA56509017551A55367603 /* workout.pb.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BA101BC039C30FFF53AA926 /* workout.pb.swift */; };
 		51D85966814D19E3AC30CB7B /* WatchSensorBatchOutbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = B08EBB33CC5BDA24AB12D6DB /* WatchSensorBatchOutbox.swift */; };
 		5B1A2A7DA08653D35A11BEA6 /* PhoneConnector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9240986A58A7473DBCC0828C /* PhoneConnector.swift */; };
+		E74E9CCF7AA2ACB498026E9A /* JustDone.swift in Sources */ = {isa = PBXBuildFile; fileRef = A954D135382AD283FB8726EC /* JustDone.swift */; };
 		B8B59C17915E4C276D4771EE /* PhoneClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BC1D24E2F9713968806D1DD /* PhoneClock.swift */; };
 		F7248A6739B7AAAD34E7F7DE /* AfterTap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11FD7643D5B985789BEF651C /* AfterTap.swift */; };
 		79DF3148FA4BB1069D286417 /* WatchCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D8169F5CF1DD5CB2B66FAFB /* WatchCopy.swift */; };
@@ -64,6 +65,7 @@
 		C1339C2588354BDC8EBCD812 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A421681FD4BE14DDF968D0D /* AppDelegate.swift */; };
 		0784C3109BBE9D098914959B /* AppIconPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9200BF0E324C7832A0E0FDC7 /* AppIconPlugin.swift */; };
 		868969F3C8A481DA6E29AD49 /* ImagesPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 796F725EDEFCAE1B387FC91C /* ImagesPlugin.swift */; };
+		4643F307982CCC00BA790252 /* TapFeelPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EFE1E7B8B3DE9D15A4152D4 /* TapFeelPlugin.swift */; };
 		10DF1AF21708E123F816BC8D /* SharedFilePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD9702406F05107077D78945 /* SharedFilePlugin.swift */; };
 		4C815DA7B6B55F6E2C828DF0 /* PushPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEE9CA5F8754C9141A71CCBC /* PushPlugin.swift */; };
 		788B46BA36369D2DCE00F0E9 /* HealthWorkoutPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFBDEC19A65CD5B93ED17336 /* HealthWorkoutPlugin.swift */; };
@@ -170,6 +172,7 @@
 		7199BA0A3419051F7E68B01E /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		8675EB0B800687D68D206C6C /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		9240986A58A7473DBCC0828C /* PhoneConnector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneConnector.swift; sourceTree = "<group>"; };
+		A954D135382AD283FB8726EC /* JustDone.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "JustDone.swift"; sourceTree = "<group>"; };
 		6BC1D24E2F9713968806D1DD /* PhoneClock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PhoneClock.swift"; sourceTree = "<group>"; };
 		11FD7643D5B985789BEF651C /* AfterTap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AfterTap.swift"; sourceTree = "<group>"; };
 		7D8169F5CF1DD5CB2B66FAFB /* WatchCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WatchCopy.swift"; sourceTree = "<group>"; };
@@ -179,6 +182,7 @@
 		9A421681FD4BE14DDF968D0D /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		9200BF0E324C7832A0E0FDC7 /* AppIconPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AppIconPlugin.swift"; sourceTree = "<group>"; };
 		796F725EDEFCAE1B387FC91C /* ImagesPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ImagesPlugin.swift"; sourceTree = "<group>"; };
+		2EFE1E7B8B3DE9D15A4152D4 /* TapFeelPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TapFeelPlugin.swift"; sourceTree = "<group>"; };
 		CD9702406F05107077D78945 /* SharedFilePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SharedFilePlugin.swift"; sourceTree = "<group>"; };
 		DEE9CA5F8754C9141A71CCBC /* PushPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PushPlugin.swift"; sourceTree = "<group>"; };
 		AFBDEC19A65CD5B93ED17336 /* HealthWorkoutPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HealthWorkoutPlugin.swift"; sourceTree = "<group>"; };
@@ -252,6 +256,7 @@
 				9A421681FD4BE14DDF968D0D /* AppDelegate.swift */,
 				9200BF0E324C7832A0E0FDC7 /* AppIconPlugin.swift */,
 				796F725EDEFCAE1B387FC91C /* ImagesPlugin.swift */,
+				2EFE1E7B8B3DE9D15A4152D4 /* TapFeelPlugin.swift */,
 				CD9702406F05107077D78945 /* SharedFilePlugin.swift */,
 				DEE9CA5F8754C9141A71CCBC /* PushPlugin.swift */,
 				AFBDEC19A65CD5B93ED17336 /* HealthWorkoutPlugin.swift */,
@@ -338,6 +343,7 @@
 				77510EE945E6D867C33AE450 /* ContentView+WorkoutComplete.swift */,
 				47F1093A6F7BEB38C8AB024D /* ContentView+Formatting.swift */,
 				9240986A58A7473DBCC0828C /* PhoneConnector.swift */,
+				A954D135382AD283FB8726EC /* JustDone.swift */,
 				6BC1D24E2F9713968806D1DD /* PhoneClock.swift */,
 				11FD7643D5B985789BEF651C /* AfterTap.swift */,
 				7D8169F5CF1DD5CB2B66FAFB /* WatchCopy.swift */,
@@ -669,6 +675,7 @@
 				DA229A0FB72699B9D2F9B881 /* ContentView+WorkoutComplete.swift in Sources */,
 				7E5DF5A550B9A239C0CBA718 /* ContentView+Formatting.swift in Sources */,
 				5B1A2A7DA08653D35A11BEA6 /* PhoneConnector.swift in Sources */,
+				E74E9CCF7AA2ACB498026E9A /* JustDone.swift in Sources */,
 				B8B59C17915E4C276D4771EE /* PhoneClock.swift in Sources */,
 				F7248A6739B7AAAD34E7F7DE /* AfterTap.swift in Sources */,
 				79DF3148FA4BB1069D286417 /* WatchCopy.swift in Sources */,
@@ -699,6 +706,7 @@
 				C1339C2588354BDC8EBCD812 /* AppDelegate.swift in Sources */,
 				0784C3109BBE9D098914959B /* AppIconPlugin.swift in Sources */,
 				868969F3C8A481DA6E29AD49 /* ImagesPlugin.swift in Sources */,
+				4643F307982CCC00BA790252 /* TapFeelPlugin.swift in Sources */,
 				10DF1AF21708E123F816BC8D /* SharedFilePlugin.swift in Sources */,
 				4C815DA7B6B55F6E2C828DF0 /* PushPlugin.swift in Sources */,
 				788B46BA36369D2DCE00F0E9 /* HealthWorkoutPlugin.swift in Sources */,

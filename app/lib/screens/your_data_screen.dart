@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:file_selector/file_selector.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,10 +19,17 @@ import '../theme/theme_spec.dart';
 import '../widgets/common/flat.dart';
 import 'other_app_import_screen.dart';
 
-/// Settings → Your data: take a copy of the account (the export, gzipped,
-/// saved where the person picks) or bring one back (an import of this
-/// account's export). Each
-/// says what it's doing while it does it.
+/// Import/Export: take a copy of the account (the export, gzipped, saved
+/// where the person picks), or bring a file in: this account's export, or
+/// another app's. Each says what it's doing while it does it.
+/// Schlift's icon, in the line saying to pick Schlift from another app.
+const _appIcon = AssetImage('assets/brand/app_icon.png');
+
+/// Reads the page's icon into the image cache, so the page opens with it
+/// there rather than popping it in a moment later. Done before it opens.
+Future<void> precacheYourData(BuildContext context) =>
+    precacheImage(_appIcon, context);
+
 class YourDataScreen extends StatefulWidget {
   const YourDataScreen({super.key});
 
@@ -38,11 +47,25 @@ class _YourDataScreenState extends State<YourDataScreen> {
 
   bool get _busy => _exporting || _importing;
 
-  /// Make the export, then save it where the person picks.
+  /// Say what the export is, then make it and save it where the person
+  /// picks.
   Future<void> _export() async {
     final sync = context.read<AccountSync>();
     final name = context.read<AuthProvider>().username ?? '';
     final c = copy.yourData;
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: Text(c.exportAbout),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(c.exportGo),
+          ),
+        ],
+      ),
+    );
+    if (go != true || !mounted) return;
     setState(() {
       _exporting = true;
       _exportDone = null;
@@ -67,33 +90,34 @@ class _YourDataScreenState extends State<YourDataScreen> {
     }
   }
 
+  /// Pick a file: this account's export comes back in here; any other
+  /// app's (a CSV) goes to its own page to be looked over first.
   Future<void> _import() async {
     final sync = context.read<AccountSync>();
     final workouts = context.read<WorkoutProvider>();
     final settings = context.read<SettingsProvider>();
     final userId = context.read<AuthProvider>().userId;
     final c = copy.yourData;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(c.importConfirmTitle),
-        content: Text(c.importConfirmBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(c.importCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(c.importConfirm),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || userId == null) return;
+    if (userId == null) return;
     // A document picker only: no photo library, so no purpose string.
-    final path = (await openFile())?.path;
-    if (path == null || !mounted) return;
+    final file = await openFile();
+    if (file == null || !mounted) return;
+    final bytes = await file.readAsBytes();
+    if (!mounted) return;
+    if (!_isExport(bytes)) {
+      final String csv;
+      try {
+        csv = utf8.decode(bytes);
+      } on FormatException {
+        ErrorModalService.showError(copy.appImport.notText);
+        return;
+      }
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => OtherAppImportScreen(csv: csv)),
+      );
+      return;
+    }
+    final path = file.path;
     setState(() {
       _importing = true;
       _importDone = null;
@@ -115,6 +139,20 @@ class _YourDataScreenState extends State<YourDataScreen> {
     }
   }
 
+  /// An export is SQLite, gzipped (as made) or not (once unzipped): it
+  /// starts with gzip's two bytes, or SQLite's header ("SQLite format 3").
+  static bool _isExport(List<int> bytes) {
+    const gzip = [0x1f, 0x8b];
+    const sqlite = [
+      0x53, 0x51, 0x4c, 0x69, 0x74, 0x65, 0x20, 0x66, //
+      0x6f, 0x72, 0x6d, 0x61, 0x74, 0x20, 0x33,
+    ];
+    bool startsWith(List<int> head) =>
+        bytes.length >= head.length &&
+        Iterable<int>.generate(head.length).every((i) => bytes[i] == head[i]);
+    return startsWith(gzip) || startsWith(sqlite);
+  }
+
   static String _megabytes(int bytes) =>
       '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
 
@@ -126,28 +164,24 @@ class _YourDataScreenState extends State<YourDataScreen> {
     return Scaffold(
       appBar: AppBar(title: PageTitle(c.title)),
       body: ListView(
-        // A pixel on top: room for the first heading band's top line.
-        padding: const EdgeInsets.only(top: 1, bottom: 24),
+        padding: const EdgeInsets.only(bottom: 24),
         children: [
-          FlatHeading(c.exportHeading),
-          _About(c.exportBody),
+          // The first row's top line.
+          Divider(height: 1, thickness: 1, color: context.tokens.hairline),
           _Action(
-            icon: AppIcons.download,
-            label: c.exportDownload,
+            icon: AppIcons.upload,
+            label: c.exportButton,
             status: _exporting ? c.exporting : _exportDone,
             working: _exporting,
             onTap: _busy ? null : _export,
           ),
-          FlatHeading(c.importHeading),
-          _About(c.importBody),
           _Action(
-            icon: AppIcons.upload,
+            icon: AppIcons.download,
             label: c.importButton,
             status: _importing ? c.importing : _importDone,
             working: _importing,
             onTap: _busy ? null : _import,
           ),
-          FlatHeading(c.otherHeading),
           if (unsortedLifts.isNotEmpty)
             FlatRow(
               icon: AppIcons.history,
@@ -158,42 +192,101 @@ class _YourDataScreenState extends State<YourDataScreen> {
               ),
               onTap: () => context.push('/data/sort'),
             ),
-          _About(c.otherBody),
-          FlatRow(
-            icon: AppIcons.history,
-            label: c.otherButton,
-            onTap: _busy
-                ? null
-                : () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const OtherAppImportScreen(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              FlatSection.margin,
+              44,
+              FlatSection.margin,
+              0,
+            ),
+            child: Text.rich(
+              TextSpan(
+                style: TextStyle(
+                  fontSize: context.tokens.size.title,
+                  fontWeight: context.tokens.weight.bold,
+                  color: context.tokens.muted,
+                  height: 1.3,
+                ),
+                children: [
+                  TextSpan(text: '${c.otherShareBefore} '),
+                  // Schlift as a share sheet shows it: its icon, its name.
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 6,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // The icon's ground is the page's: a darker
+                          // circle round it shows its edge.
+                          Container(
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(color: context.tokens.muted),
+                            ),
+                            child: const ClipOval(
+                              child: Image(
+                                image: _appIcon,
+                                width: 44,
+                                height: 44,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            c.otherShareApp,
+                            style: TextStyle(
+                              fontSize: context.tokens.size.small,
+                              fontWeight: context.tokens.weight.bold,
+                              color: context.tokens.muted,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
+                  TextSpan(text: ' ${c.otherShareAfter}'),
+                ],
+              ),
+            ),
           ),
-          _About(c.otherShare),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              FlatSection.margin,
+              36,
+              FlatSection.margin,
+              0,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  c.supported,
+                  style: TextStyle(
+                    fontSize: context.tokens.size.body,
+                    fontWeight: context.tokens.weight.bold,
+                    color: context.tokens.muted,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                for (final app in c.supportedApps)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Text(
+                      app,
+                      style: TextStyle(
+                        fontSize: context.tokens.size.body,
+                        color: context.tokens.muted,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ],
-      ),
-    );
-  }
-}
-
-/// What a section does, in a sentence or two.
-class _About extends StatelessWidget {
-  final String text;
-
-  const _About(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    final t = context.tokens;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: t.hairline)),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(fontSize: t.size.body, color: t.muted, height: 1.35),
       ),
     );
   }

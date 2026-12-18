@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.result.contract.ActivityResultContracts
 import com.brensch.schlift.appicon.AppIcon
+import com.brensch.schlift.feel.TapFeel
 import com.brensch.schlift.health.HealthWorkout
 import com.brensch.schlift.images.Images
 import com.brensch.schlift.livestatus.LiveStatus
@@ -247,6 +248,26 @@ class MainActivity : FlutterFragmentActivity() {
                     Push.token(this) { token, error ->
                         if (error != null) result.error("push", error, null) else result.success(token)
                     }
+                }
+
+                else -> {
+                    result.notImplemented()
+                }
+            }
+        }
+
+        // The "Tap feel" setting (feel/TapFeel.kt).
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "schlift/tap_feel",
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "available" -> {
+                    result.success(TapFeel.available())
+                }
+
+                "play" -> {
+                    result.success(TapFeel.play(window.decorView, call.argument<String>("feel").orEmpty()))
                 }
 
                 else -> {
