@@ -52,8 +52,8 @@ TEXT_FONTS = [
     "DMMono-Regular",
     "DMMono-Medium",
 ]
-# Only ever draws the wordmark.
-WORDMARK_FONT = "SpaceMono-Bold"
+# Only ever draws the wordmark, and the app draws its own, so it isn't there.
+WORDMARK_FONT = REPO / "marketing" / "fonts" / "SpaceMono-Bold.ttf"
 
 
 def sources() -> dict[Path, list[int]]:
@@ -98,8 +98,8 @@ def make_pictures() -> None:
     (PICTURES / "pictures.json").write_text(json.dumps(manifest, indent=2) + "\n")
 
 
-def cut(name: str, out: str, unicodes: set[int]) -> None:
-    font = TTFont(REPO / "app" / "assets" / "google_fonts" / f"{name}.ttf")
+def cut(source: Path, out: str, unicodes: set[int]) -> None:
+    font = TTFont(source)
     cutter = subset.Subsetter()
     cutter.populate(unicodes=unicodes)
     cutter.subset(font)
@@ -113,10 +113,10 @@ def make_fonts() -> None:
         old.unlink()
     latin = set(subset.parse_unicodes(LATIN))
     for name in TEXT_FONTS:
-        source = TTFont(REPO / "app" / "assets" / "google_fonts" / f"{name}.ttf")
-        cut(name, name, latin)
-        cut(name, f"{name}-ext", set(source.getBestCmap()) - latin)
-    cut(WORDMARK_FONT, f"{WORDMARK_FONT}-wordmark", {ord(c) for c in "SCHLIFT"})
+        source = REPO / "app" / "assets" / "google_fonts" / f"{name}.ttf"
+        cut(source, name, latin)
+        cut(source, f"{name}-ext", set(TTFont(source).getBestCmap()) - latin)
+    cut(WORDMARK_FONT, f"{WORDMARK_FONT.stem}-wordmark", {ord(c) for c in "SCHLIFT"})
 
 
 def main() -> int:

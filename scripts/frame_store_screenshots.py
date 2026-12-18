@@ -34,6 +34,8 @@ LISTING = ROOT / "store" / "listing.yaml"
 RAW = ROOT / "store" / "screenshots" / "raw"
 OUT = ROOT / "store" / "screenshots" / "out"
 FONTS = ROOT / "app" / "assets" / "google_fonts"
+# The wordmark's font. The app draws its own letters, so it doesn't ship it.
+WORDMARK = ROOT / "marketing" / "fonts" / "SpaceMono-Bold.ttf"
 
 
 @dataclass(frozen=True)
@@ -59,8 +61,8 @@ TEXT = "#111111"
 MUTED = "#4A4A44"
 
 
-def font_face(name: str, file: str, weight: int) -> str:
-    data = base64.b64encode((FONTS / file).read_bytes()).decode()
+def font_face(name: str, file: Path, weight: int) -> str:
+    data = base64.b64encode(file.read_bytes()).decode()
     return (
         f"@font-face {{ font-family: '{name}'; font-weight: {weight}; "
         f"src: url(data:font/ttf;base64,{data}) format('truetype'); }}"
@@ -244,10 +246,10 @@ def _head(w: int, h: int, extra: str) -> str:
     return f"""<!doctype html>
 <html><head><meta charset="utf-8">
 <style>
-{font_face("Space Mono", "SpaceMono-Bold.ttf", 700)}
-{font_face("DM Mono", "DMMono-Medium.ttf", 500)}
-{font_face("DM Sans", "DMSans-Medium.ttf", 500)}
-{font_face("DM Sans", "DMSans-Bold.ttf", 700)}
+{font_face("Space Mono", WORDMARK, 700)}
+{font_face("DM Mono", FONTS / "DMMono-Medium.ttf", 500)}
+{font_face("DM Sans", FONTS / "DMSans-Medium.ttf", 500)}
+{font_face("DM Sans", FONTS / "DMSans-Bold.ttf", 700)}
 html, body {{ margin: 0; width: {w}px; height: {h}px; overflow: hidden; background: {GROUND}; }}
 body {{
   position: relative; font-family: 'DM Sans', sans-serif; font-weight: 500; color: {TEXT};
