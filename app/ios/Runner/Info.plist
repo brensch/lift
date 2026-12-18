@@ -78,7 +78,7 @@
 	<key>NSHealthShareUsageDescription</key>
 	<string>Schlift reads your latest body weight and resting heart rate, for your calories and heart-rate zones.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Schlift saves your completed workouts, their heart rate, and the body weights you enter to Apple Health.</string>
+	<string>Schlift saves your completed workouts and heart-rate data to Apple Health.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Schlift saves the workout cards you make to your photos, to add to a story.</string>
 	<key>NSCameraUsageDescription</key>

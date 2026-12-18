@@ -72,9 +72,7 @@ class BodyProvider extends ChangeNotifier {
 
   /// A weight the person entered, tapped at [atMs]: it always counts. Onto
   /// the profile too, unless the caller sends it there itself
-  /// ([toProfile] false), and into Health when it may be written there
-  /// (read back, it is the same weight at the same time: not recorded
-  /// again). Throws when the account won't take it.
+  /// ([toProfile] false). Throws when the account won't take it.
   Future<void> enter(
     double kg, {
     required int atMs,
@@ -83,7 +81,6 @@ class BodyProvider extends ChangeNotifier {
     await _account.recordBodyWeight(kg, measuredAtMs: atMs);
     await load();
     if (toProfile) await _auth.saveBodyWeight(kg);
-    unawaited(HealthService.writeBodyWeight(kg, atMs));
   }
 
   /// What the person measured at [atMs] (the tap): the weight in kg (null:
@@ -102,10 +99,7 @@ class BodyProvider extends ChangeNotifier {
     await load();
     // Not waited for: the profile changing refreshes the router, which
     // must find the Record page already closed, or it opens it again.
-    if (weightKg != null) {
-      unawaited(_auth.saveBodyWeight(weightKg));
-      unawaited(HealthService.writeBodyWeight(weightKg, atMs));
-    }
+    if (weightKg != null) unawaited(_auth.saveBodyWeight(weightKg));
   }
 
   /// Start measuring something: its id.

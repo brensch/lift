@@ -120,9 +120,8 @@ class HealthService {
     want(HealthDataType.TOTAL_CALORIES_BURNED, HealthDataAccess.WRITE);
     // Heart-rate zone chart inputs.
     want(HealthDataType.RESTING_HEART_RATE, HealthDataAccess.READ);
-    // Body weight: the latest read for calorie maths, and one the person
-    // enters saved there.
-    want(HealthDataType.WEIGHT, HealthDataAccess.READ_WRITE);
+    // Body-weight import for calorie maths.
+    want(HealthDataType.WEIGHT, HealthDataAccess.READ);
 
     return (types, access);
   }
@@ -130,9 +129,7 @@ class HealthService {
   /// Whether Health is set up as the app needs: true when it is, false when
   /// something is missing, null when it can't be told or there is no Health
   /// on this phone. Never prompts. iOS hides whether reads were allowed, so
-  /// there it is the writes alone, the ones it does tell: the workout, and
-  /// body weight (an install set up before weight was saved shows Health
-  /// off, so Settings offers it).
+  /// there it is the workout write alone, the one it does tell.
   static Future<bool?> workoutPermissionsGranted() async {
     if (!available) return null;
     try {
@@ -145,8 +142,8 @@ class HealthService {
       }
       if (Platform.isIOS) {
         return await health.hasPermissions(
-          [HealthDataType.WORKOUT, HealthDataType.WEIGHT],
-          permissions: [HealthDataAccess.WRITE, HealthDataAccess.WRITE],
+          [HealthDataType.WORKOUT],
+          permissions: [HealthDataAccess.WRITE],
         );
       }
       final (types, access) = _workoutTypes(health);
@@ -341,32 +338,6 @@ class HealthService {
           : HealthWriteResult.failed;
     } on MissingPluginException {
       return HealthWriteResult.refused;
-    }
-  }
-
-  /// A body weight the person entered into Health, measured at [atMs]
-  /// (unix ms). Never prompts: without the write it does nothing. Whether it
-  /// landed.
-  static Future<bool> writeBodyWeight(double kg, int atMs) async {
-    if (!available) return false;
-    try {
-      final health = Health();
-      await health.configure();
-      final at = DateTime.fromMillisecondsSinceEpoch(atMs);
-      final stored = await health.writeHealthData(
-        value: kg,
-        type: HealthDataType.WEIGHT,
-        unit: HealthDataUnit.KILOGRAM,
-        startTime: at,
-        endTime: at,
-      );
-      AppLogger.instance.info('Health', 'writeBodyWeight', {'stored': stored});
-      return stored;
-    } catch (e) {
-      AppLogger.instance.warn('Health', 'writeBodyWeight failed', {
-        'error': e.toString(),
-      });
-      return false;
     }
   }
 

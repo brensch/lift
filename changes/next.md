@@ -21,4 +21,3 @@
 - On an Apple Watch, tap a set you just did to take a rep off, as on Wear: each tap takes one, and the set turns yellow once it's short.
 - Schlift no longer asks Health for your date of birth; heart-rate zones count from a maximum of 200 on every phone.
 - The finished workout shows your latest weight; tap it to enter today's.
-- A weight you enter is saved to Health too. To allow it on a phone set up before this, turn Health on again in Settings.
