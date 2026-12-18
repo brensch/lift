@@ -91,9 +91,6 @@ internal data class WearFace(
     // A set just done that asks how it went: its Easy and Hard in place of
     // the weight (the band says the question; the rep circle stays).
     val answers: List<Wearable.WearAnswer> = emptyList(),
-    // The rep circle is a set just done the phone's banner holds (asked
-    // about, or a moment to tap reps off): drawn done, a tap a rep off.
-    val held: Boolean = false,
     // Just done with no question: the share of the tap window left, which
     // the circle's orange ring counts down; null for no ring.
     val ring: (() -> Float)? = null,
@@ -539,14 +536,9 @@ private fun WeightRow(
                 modifier = Modifier.padding(horizontal = d * 0.02f),
             )
         }
-        // Held: the set just done, as the phone's banner circle draws it,
-        // and a tap on it a rep off.
-        val look =
-            if (face.held && !c.dim) {
-                CircleLook(c.text, c.text, c.ground)
-            } else {
-                circleLook(face.repState, face.stageColor, c)
-            }
+        // Held, the set just done, as the phone's banner circle draws it:
+        // full, or short of its reps once one is tapped off.
+        val look = circleLook(face.repState, face.stageColor, c)
         val outer = d * 0.187f
         Box(
             modifier =

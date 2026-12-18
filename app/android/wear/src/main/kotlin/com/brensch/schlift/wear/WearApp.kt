@@ -360,7 +360,6 @@ private fun WorkoutScreens(
             // phone (an older phone sends that one's card).
             firstTimeText = if (question != null) "" else card.firstTimeText,
             answers = question?.answersList ?: emptyList(),
-            held = question != null || justDone != null,
             ring = if (justDone != null) ringFill else null,
         )
 
