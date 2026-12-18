@@ -2851,6 +2851,7 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
     $core.Iterable<PersonalRecord>? records,
     WorkoutLeft? left,
     $fixnum.Int64? restIfDoneMs,
+    TemplateOffer? templateOffer,
   }) {
     final result = create();
     if (workout != null) result.workout = workout;
@@ -2870,6 +2871,7 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
     if (records != null) result.records.addAll(records);
     if (left != null) result.left = left;
     if (restIfDoneMs != null) result.restIfDoneMs = restIfDoneMs;
+    if (templateOffer != null) result.templateOffer = templateOffer;
     return result;
   }
 
@@ -2913,6 +2915,8 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
     ..aOM<WorkoutLeft>(19, _omitFieldNames ? '' : 'left',
         subBuilder: WorkoutLeft.create)
     ..aInt64(20, _omitFieldNames ? '' : 'restIfDoneMs')
+    ..aOM<TemplateOffer>(21, _omitFieldNames ? '' : 'templateOffer',
+        subBuilder: TemplateOffer.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -3065,6 +3069,20 @@ class GetWorkoutResponse extends $pb.GeneratedMessage {
   $core.bool hasRestIfDoneMs() => $_has(15);
   @$pb.TagNumber(20)
   void clearRestIfDoneMs() => $_clearField(20);
+
+  /// Its lifts, to save as a template. Unset while it runs, when it started
+  /// from a template, when nothing was done, and when one of the person's
+  /// templates is already these lifts.
+  @$pb.TagNumber(21)
+  TemplateOffer get templateOffer => $_getN(16);
+  @$pb.TagNumber(21)
+  set templateOffer(TemplateOffer value) => $_setField(21, value);
+  @$pb.TagNumber(21)
+  $core.bool hasTemplateOffer() => $_has(16);
+  @$pb.TagNumber(21)
+  void clearTemplateOffer() => $_clearField(21);
+  @$pb.TagNumber(21)
+  TemplateOffer ensureTemplateOffer() => $_ensure(16);
 }
 
 /// The time a workout under way still needs, counted as the planner counts
@@ -5314,11 +5332,9 @@ class DiscardWorkoutResponse extends $pb.GeneratedMessage {
 class EndWorkoutResponse extends $pb.GeneratedMessage {
   factory EndWorkoutResponse({
     Workout? workout,
-    TemplateOffer? templateOffer,
   }) {
     final result = create();
     if (workout != null) result.workout = workout;
-    if (templateOffer != null) result.templateOffer = templateOffer;
     return result;
   }
 
@@ -5337,8 +5353,6 @@ class EndWorkoutResponse extends $pb.GeneratedMessage {
       createEmptyInstance: create)
     ..aOM<Workout>(1, _omitFieldNames ? '' : 'workout',
         subBuilder: Workout.create)
-    ..aOM<TemplateOffer>(3, _omitFieldNames ? '' : 'templateOffer',
-        subBuilder: TemplateOffer.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -5370,32 +5384,15 @@ class EndWorkoutResponse extends $pb.GeneratedMessage {
   void clearWorkout() => $_clearField(1);
   @$pb.TagNumber(1)
   Workout ensureWorkout() => $_ensure(0);
-
-  /// Unset when nothing was done, or the lifts done are the template's.
-  @$pb.TagNumber(3)
-  TemplateOffer get templateOffer => $_getN(1);
-  @$pb.TagNumber(3)
-  set templateOffer(TemplateOffer value) => $_setField(3, value);
-  @$pb.TagNumber(3)
-  $core.bool hasTemplateOffer() => $_has(1);
-  @$pb.TagNumber(3)
-  void clearTemplateOffer() => $_clearField(3);
-  @$pb.TagNumber(3)
-  TemplateOffer ensureTemplateOffer() => $_ensure(1);
 }
 
-/// "Save these lifts as a template?", offered when a workout that started
-/// from no template ends: the lifts done (each with a done working set, in
-/// workout order).
+/// "Save these lifts as a template": the lifts done in a workout that
+/// started from no template (each with a done working set, in workout order).
 class TemplateOffer extends $pb.GeneratedMessage {
   factory TemplateOffer({
-    $core.String? templateId,
-    $core.String? templateName,
     $core.Iterable<$core.String>? exercises,
   }) {
     final result = create();
-    if (templateId != null) result.templateId = templateId;
-    if (templateName != null) result.templateName = templateName;
     if (exercises != null) result.exercises.addAll(exercises);
     return result;
   }
@@ -5413,8 +5410,6 @@ class TemplateOffer extends $pb.GeneratedMessage {
       _omitMessageNames ? '' : 'TemplateOffer',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
-    ..aOS(1, _omitFieldNames ? '' : 'templateId')
-    ..aOS(2, _omitFieldNames ? '' : 'templateName')
     ..pPS(4, _omitFieldNames ? '' : 'exercises')
     ..hasRequiredFields = false;
 
@@ -5437,29 +5432,8 @@ class TemplateOffer extends $pb.GeneratedMessage {
       $pb.GeneratedMessage.$_defaultFor<TemplateOffer>(create);
   static TemplateOffer? _defaultInstance;
 
-  /// Always "": the offer is only ever a new template. (Once also the
-  /// template a workout started from, offered for update; kept so older
-  /// apps read it.)
-  @$pb.TagNumber(1)
-  $core.String get templateId => $_getSZ(0);
-  @$pb.TagNumber(1)
-  set templateId($core.String value) => $_setString(0, value);
-  @$pb.TagNumber(1)
-  $core.bool hasTemplateId() => $_has(0);
-  @$pb.TagNumber(1)
-  void clearTemplateId() => $_clearField(1);
-
-  @$pb.TagNumber(2)
-  $core.String get templateName => $_getSZ(1);
-  @$pb.TagNumber(2)
-  set templateName($core.String value) => $_setString(1, value);
-  @$pb.TagNumber(2)
-  $core.bool hasTemplateName() => $_has(1);
-  @$pb.TagNumber(2)
-  void clearTemplateName() => $_clearField(2);
-
   @$pb.TagNumber(4)
-  $pb.PbList<$core.String> get exercises => $_getList(2);
+  $pb.PbList<$core.String> get exercises => $_getList(0);
 }
 
 /// One of the program's workouts (`workouts` in the program document): a

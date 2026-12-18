@@ -1199,12 +1199,8 @@ weight_picker:
 # After a workout that started from no template: save it as one. {…} are
 # substituted.
 template_update:
-  new_title: Save as a template?
-  new_body: "Keep this session one tap away next time:"
   new_confirm: Save template
-  new_decline: No thanks
   name_label: Template name
-  name_hint: e.g. Push, Tuesday
   save_failed: "Could not save: {error}"
 
 # A partner's workout, opened from their box in the bottom bar.

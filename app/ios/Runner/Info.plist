@@ -82,7 +82,7 @@
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Schlift saves the workout cards you make to your photos, to add to a story.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Schlift uses the camera to scan codes for app features that require camera input.</string>
+	<string>Schlift uses the camera to scan a friend's code, so you can train together.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>

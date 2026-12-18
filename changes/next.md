@@ -21,3 +21,6 @@
 - On an Apple Watch, tap a set you just did to take a rep off, as on Wear: each tap takes one, and the set turns yellow once it's short.
 - Schlift no longer asks Health for your date of birth; heart-rate zones count from a maximum of 200 on every phone.
 - Save workout has a box with your latest weight; type over it to record today's.
+- A workout you started blank, or imported, can be saved as a template from the bottom of its summary whenever you open it: name it and save.
+- Your resting heart rate shows up on the heart-rate chart as soon as Health has it, without restarting the app.
+- On iPhone, the camera permission says what it's for: scanning a friend's code so you can train together.

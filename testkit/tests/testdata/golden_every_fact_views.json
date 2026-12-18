@@ -4026,6 +4026,11 @@
           "total_volume": 2025.0,
           "yapping_ms": 480000
         },
+        "template_offer": {
+          "exercises": [
+            "squat"
+          ]
+        },
         "workout": {
           "ended_at_ms": 1787235200000,
           "id": "imported-0",
@@ -11641,6 +11646,14 @@
           "resting_ms": 2100000,
           "total_volume": 5775.0,
           "yapping_ms": 370000
+        },
+        "template_offer": {
+          "exercises": [
+            "lateral_raise",
+            "squat",
+            "bench_press",
+            "dumbbell_curl"
+          ]
         },
         "workout": {
           "ended_at_ms": 1787584230000,

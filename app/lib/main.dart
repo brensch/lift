@@ -267,12 +267,7 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
       if (navigator == null) return;
       // One of the router's pages, as its history twin is: what it opens
       // (the log, the heart rate, a lift) then goes over it, not under.
-      // If the session diverged from its template (or started empty), the
-      // summary offers to fold it back.
-      final EndedWorkout ended = (
-        loaded: loaded,
-        offer: _workoutProvider.takePendingTemplateOffer(),
-      );
+      final EndedWorkout ended = (loaded: loaded);
       // Over whatever was open; the workout's pages under it close once
       // the workout is over (below), so closing it goes home.
       unawaited(
