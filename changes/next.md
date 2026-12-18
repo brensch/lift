@@ -9,3 +9,4 @@
 - The muscle map has a women's body too: pick M or F at the top of Your muscles, and your choice is kept with your account.
 - The muscle map page is tidier: it's titled "Last 7 day load", the body is smaller so more fits on screen, and the pencil to edit your muscles sits beside the title.
 - Both bodies on the muscle map are barefoot now, and the men's glutes are drawn as two muscles instead of one shape.
+- On the muscle map, tap a muscle's bar to see it picked out on the body; tap it again to see them all.

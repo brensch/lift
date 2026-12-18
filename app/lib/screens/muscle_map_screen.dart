@@ -22,8 +22,17 @@ import 'program/muscles_screen.dart' show editMuscles;
 Future<void> openMuscleMap(BuildContext context) =>
     context.push<void>('/muscles');
 
-class MuscleMapScreen extends StatelessWidget {
+class MuscleMapScreen extends StatefulWidget {
   const MuscleMapScreen({super.key});
+
+  @override
+  State<MuscleMapScreen> createState() => _MuscleMapScreenState();
+}
+
+class _MuscleMapScreenState extends State<MuscleMapScreen> {
+  /// The muscle tapped in the bars, picked out on the body; tapped again,
+  /// none.
+  String? _focus;
 
   @override
   Widget build(BuildContext context) {
@@ -62,6 +71,7 @@ class MuscleMapScreen extends StatelessWidget {
                         volume: home.volume,
                         recovery: home.recovery,
                         figure: figure,
+                        focus: _focus,
                       ),
                     ),
                   ),
@@ -75,6 +85,9 @@ class MuscleMapScreen extends StatelessWidget {
                 volume: home.volume,
                 recovery: home.recovery,
                 boxed: false,
+                selected: _focus,
+                onTap: (key) =>
+                    setState(() => _focus = _focus == key ? null : key),
               ),
             ),
           ],

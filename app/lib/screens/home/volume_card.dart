@@ -25,12 +25,19 @@ class VolumeCard extends StatelessWidget {
   /// In a panel of its own; false where a section already holds it.
   final bool boxed;
 
+  /// The muscle picked out, boxed; and what a tap on a muscle does (none:
+  /// the cells don't take taps).
+  final String? selected;
+  final ValueChanged<String>? onTap;
+
   const VolumeCard({
     super.key,
     required this.volume,
     required this.recovery,
     this.proportional = false,
     this.boxed = true,
+    this.selected,
+    this.onTap,
   });
 
   @override
@@ -56,13 +63,53 @@ class VolumeCard extends StatelessWidget {
       child: _MuscleGrid(
         cells: [
           for (final entry in volume)
-            proportional
-                ? _ShareCell(entry: entry, most: most)
-                : _WeekCell(
-                    entry: entry,
-                    recovery: recoveryByMuscle[entry.key],
-                  ),
+            _Pickable(
+              picked: entry.key == selected,
+              onTap: onTap == null ? null : () => onTap!(entry.key),
+              child: proportional
+                  ? _ShareCell(entry: entry, most: most)
+                  : _WeekCell(
+                      entry: entry,
+                      recovery: recoveryByMuscle[entry.key],
+                    ),
+            ),
         ],
+      ),
+    );
+  }
+}
+
+/// A muscle's cell, taking taps when [onTap] is given, boxed in the
+/// primary colour while [picked]. The box is always there, clear when not
+/// picked, so picking moves nothing.
+class _Pickable extends StatelessWidget {
+  final bool picked;
+  final VoidCallback? onTap;
+  final Widget child;
+
+  const _Pickable({
+    required this.picked,
+    required this.onTap,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (onTap == null) return child;
+    final t = context.tokens;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          borderRadius: t.brXs,
+          border: Border.all(
+            color: picked ? t.primary : Colors.transparent,
+            width: 2,
+          ),
+        ),
+        child: child,
       ),
     );
   }

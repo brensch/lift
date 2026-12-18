@@ -113,6 +113,9 @@ SEEDS = {
 # points. The abs end across the tips of the obliques.
 CUTS = [(979, 523, 1033, 524)]
 
+# How far, in pixels, the edges between muscles are smoothed.
+SMOOTH = 6.0
+
 # Darker than this is ink.
 INK = 150
 # How far a traced outline may stray from the pixels, in pixels.
@@ -179,6 +182,21 @@ def mirrored(a: np.ndarray, lo: int, hi: int, twice: int) -> np.ndarray:
     ok = mx >= lo
     a[:, xs[ok]] = a[:, mx[ok]]
     return a
+
+
+def smoothed(labels: np.ndarray, solid: np.ndarray, sigma: float) -> np.ndarray:
+    """Each pixel of the figures to the label most of its blurred
+    neighbourhood has."""
+    ids = [i for i in np.unique(labels) if i]
+    best = np.zeros(labels.shape, dtype=np.float32)
+    out = np.zeros_like(labels)
+    for i in ids:
+        weight = ndimage.gaussian_filter((labels == i).astype(np.float32), sigma)
+        take = weight > best
+        best[take] = weight[take]
+        out[take] = i
+    out[~solid] = 0
+    return out
 
 
 def main() -> None:
@@ -253,6 +271,12 @@ def main() -> None:
     # The ink as shapes, drawn over the fills at any size and at once (a
     # picture is decoded a frame or more late, and blurs when scaled).
     lines = ink_outlines(g, 2.0)
+
+    # Where two muscles meet with no ink between them, the flood leaves a
+    # ragged edge: give each pixel to the muscle most of its neighbourhood
+    # is, so those edges are smooth curves (where there is ink, it covers
+    # the edge anyway).
+    labels = smoothed(labels, solid, SMOOTH)
 
     regions = {"": outlines(solid, min_px * 4)}
     for i, key in enumerate(keys, 1):

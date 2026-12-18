@@ -40,11 +40,15 @@ class BodyFigure extends StatelessWidget {
   /// Whose body: "m" or "f" (the account's `BodyFigureConfig`).
   final String figure;
 
+  /// A muscle picked out: drawn full and outlined, the others faded.
+  final String? focus;
+
   const BodyFigure({
     super.key,
     required this.volume,
     required this.recovery,
     this.figure = 'm',
+    this.focus,
   });
 
   /// How full a muscle's orange is, 0 to 1: its week's sets against the
@@ -64,6 +68,7 @@ class BodyFigure extends StatelessWidget {
       child: CustomPaint(
         painter: _BodyPainter(
           chart: chart,
+          focus: focus,
           levels: {for (final v in volume) v.key: level(v)},
           recovering: {
             for (final r in recovery)
@@ -80,6 +85,7 @@ class BodyFigure extends StatelessWidget {
 
 class _BodyPainter extends CustomPainter {
   final BodyChart chart;
+  final String? focus;
   final Map<String, double> levels;
   final Set<String> recovering;
   final Color body;
@@ -88,6 +94,7 @@ class _BodyPainter extends CustomPainter {
 
   _BodyPainter({
     required this.chart,
+    required this.focus,
     required this.levels,
     required this.recovering,
     required this.body,
@@ -141,11 +148,28 @@ class _BodyPainter extends CustomPainter {
     for (final key in chart.regions.keys) {
       if (key.isEmpty) continue;
       final path = _pathOf(key, size);
-      final level = levels[key] ?? 0;
+      final picked = key == focus;
+      // With a muscle picked out, it shows full and the rest faintly.
+      final level = picked
+          ? 1.0
+          : (levels[key] ?? 0) * (focus == null ? 1 : 0.3);
       canvas.drawPath(path, Paint()..color = Color.lerp(body, fill, level)!);
-      if (recovering.contains(key)) _stripe(canvas, path, size, unit);
+      if (recovering.contains(key) && !picked) {
+        _stripe(canvas, path, size, unit);
+      }
     }
     canvas.drawPath(_linesOf(size), Paint()..color = ink);
+    final picked = focus;
+    if (picked != null && chart.regions.containsKey(picked)) {
+      canvas.drawPath(
+        _pathOf(picked, size),
+        Paint()
+          ..color = fill
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = unit * 2.5
+          ..strokeJoin = StrokeJoin.round,
+      );
+    }
   }
 
   /// Diagonal stripes over a region still recovering.
@@ -171,6 +195,7 @@ class _BodyPainter extends CustomPainter {
   @override
   bool shouldRepaint(_BodyPainter old) =>
       old.chart != chart ||
+      old.focus != focus ||
       old.body != body ||
       old.fill != fill ||
       old.ink != ink ||
