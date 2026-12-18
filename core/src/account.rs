@@ -701,17 +701,15 @@ impl Account {
 
     /// A program, whole, as the one that plans from now on. Programs are
     /// checked when recorded (`api::Call::set_program`, and the server for
-    /// a pushed one); the fold takes what was recorded, its built-in
-    /// muscles named as they are now (`ProgramRef::named_now`).
+    /// a pushed one); the fold takes what was recorded.
     fn set_program(&mut self, set: &ProgramSet, id: &str, at: i64) {
-        let program = set.program.named_now();
-        self.program = program.clone();
+        self.program = set.program.clone();
         self.programs.push(ProgramVersion {
             id: id.to_string(),
             at_ms: at,
             author: set.author.clone(),
             note: set.note.clone(),
-            program,
+            program: set.program.clone(),
         });
     }
 

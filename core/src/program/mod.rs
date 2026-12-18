@@ -996,39 +996,7 @@ impl ProgramRef {
     pub fn new(program: Program) -> Self {
         Self(Arc::new(program))
     }
-
-    /// This program with each built-in muscle still named as the built-in
-    /// program once named it ([RENAMED]) named as it is named now: a
-    /// muscle's name is the person's only when they gave it one.
-    pub fn named_now(&self) -> Self {
-        let builtin = Program::builtin();
-        let now = |m: &MuscleDef| {
-            RENAMED
-                .iter()
-                .any(|(key, name, short)| {
-                    m.key == *key && m.name == *name && m.short_name == *short
-                })
-                .then(|| builtin.muscles.iter().find(|b| b.key == m.key))
-                .flatten()
-        };
-        if !self.muscles.iter().any(|m| now(m).is_some()) {
-            return self.clone();
-        }
-        let mut program = (**self).clone();
-        for muscle in &mut program.muscles {
-            if let Some(b) = now(muscle) {
-                muscle.name = b.name.clone();
-                muscle.short_name = b.short_name.clone();
-            }
-        }
-        Self::new(program)
-    }
 }
-
-/// Names the built-in program gave its muscles before, by key: name and
-/// short name. A program that still has one takes today's
-/// ([ProgramRef::named_now]).
-const RENAMED: &[(&str, &str, &str)] = &[("glutes", "Glutes", "Glutes")];
 
 impl Default for ProgramRef {
     fn default() -> Self {
