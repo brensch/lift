@@ -111,8 +111,8 @@ class _SaveWorkoutPageState extends State<SaveWorkoutPage> {
   Future<void> _discard() async {
     if (!await confirmDiscardWorkout(context) || !mounted) return;
     _done = true;
-    final router = GoRouter.of(context);
-    if (await _wp.discardWorkout() && router.canPop()) router.pop();
+    // Gone, it takes this page with it (closeWorkoutPages).
+    await _wp.discardWorkout();
   }
 
   @override

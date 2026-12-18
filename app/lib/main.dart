@@ -41,6 +41,7 @@ import 'providers/settings_provider.dart';
 import 'providers/sound_provider.dart';
 import 'theme/app_theme.dart';
 import 'screens/completed_workout_screen.dart';
+import 'screens/workout/workout_pages.dart' show closeWorkoutPages;
 import 'widgets/connect_ai.dart' show AiHint;
 import 'widgets/waiting_changes.dart';
 
@@ -271,14 +272,10 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
         loaded: loaded,
         offer: _workoutProvider.takePendingTemplateOffer(),
       );
-      // Saved from the save page: the summary takes its place, so
-      // closing it goes home, not back to a workout that's over.
-      final from = _router.routerDelegate.currentConfiguration.last;
-      final path = '/workout/$workoutId/completed';
+      // Over whatever was open; the workout's pages under it close once
+      // the workout is over (below), so closing it goes home.
       unawaited(
-        from.matchedLocation == '/workout/save'
-            ? _router.pushReplacement<void>(path, extra: ended)
-            : _router.push<void>(path, extra: ended),
+        _router.push<void>('/workout/$workoutId/completed', extra: ended),
       );
       await WidgetsBinding.instance.endOfFrame;
       ModalRoute<dynamic>? top;
@@ -288,6 +285,15 @@ class _SchliftAppState extends State<SchliftApp> with WidgetsBindingObserver {
       });
       if (top case final route?) await transitionDone(route);
     };
+
+    // A page of the workout never outlives it: once it is over, ended or
+    // thrown away, its pages close wherever they are in the stack.
+    var wasLive = false;
+    _workoutProvider.addListener(() {
+      final live = _workoutProvider.hasActiveWorkout;
+      if (wasLive && !live) closeWorkoutPages(_router);
+      wasLive = live;
+    });
 
     // Listen to auth changes: clear state on logout, load settings on login.
     // This covers mid-session signups/logins (not just app startup).
