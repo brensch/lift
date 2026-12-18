@@ -33,8 +33,8 @@ final _addToClaude = Uri.https('claude.ai', '/customize/connectors', {
   'connectorUrl': _mcpAddress,
 });
 
-/// The connector's address with a button that copies it, then one tap
-/// that adds it to Claude, and what to tell it.
+/// One tap that adds it to Claude; or the connector's address, with a
+/// button that copies it, for any other AI; then what to tell it.
 class ConnectAiSteps extends StatelessWidget {
   const ConnectAiSteps({super.key});
 
@@ -45,7 +45,6 @@ class ConnectAiSteps extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _CopyRow(text: _mcpAddress),
         FlatSection(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -58,22 +57,29 @@ class ConnectAiSteps extends StatelessWidget {
                 icon: const Icon(AppIcons.openExternal),
                 label: Text(t.addToClaude),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Text(
                 t.claudeFree,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: tk.size.small,
+                  fontSize: tk.size.title,
                   fontWeight: tk.weight.bold,
                   color: tk.primary,
                 ),
               ),
               const SizedBox(height: 16),
               Text(
-                t.goalsText,
-                style: TextStyle(fontSize: tk.size.bodyLg, height: 1.4),
+                t.otherAi,
+                style: TextStyle(fontSize: tk.size.body, color: tk.muted),
               ),
             ],
+          ),
+        ),
+        _CopyRow(text: _mcpAddress),
+        FlatSection(
+          child: Text(
+            t.goalsText,
+            style: TextStyle(fontSize: tk.size.bodyLg, height: 1.4),
           ),
         ),
       ],

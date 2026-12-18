@@ -271,8 +271,9 @@ onboarding:
     # Under the button.
     claude_free: Works on the Claude Free Plan!!! (Nice)
     goals_text: Then tell it your goal. Huge, a bigger butt, stronger hugs, whatever.
-    # The connector's address, above the button: copying it is how any
-    # other AI that takes MCP connectors adds it.
+    # Above the connector's address, under the button: for any other AI
+    # that takes MCP connectors.
+    other_ai: "or add this custom MCP server to whatever you use:"
     copy: Copy
     copied: Copied
     # Under the steps, while nothing has arrived yet.
