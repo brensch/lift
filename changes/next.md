@@ -11,3 +11,4 @@
 - Both bodies on the muscle map are barefoot now, and the men's glutes are drawn as two muscles instead of one shape.
 - On the muscle map, tap a muscle's bar to see it picked out on the body; tap it again to see them all.
 - Glutes are called "Ass" in the built-in program.
+- Build info shows which version your watch app is on.

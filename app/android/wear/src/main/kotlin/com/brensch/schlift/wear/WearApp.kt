@@ -194,11 +194,7 @@ private fun WorkoutScreens(
         val delayMs = restUntilMs - PhoneClock.nowMs()
         if (delayMs > 0L) delay(delayMs)
         runCatching {
-            WearTransport.sendToPhone(
-                restRequestContext,
-                WearTransport.WEAR_TO_PHONE_SNAPSHOT_REQUEST_PATH,
-                ByteArray(0),
-            )
+            WearTransport.requestSnapshot(restRequestContext)
         }.onFailure {
             Log.d(SCHLIFT_WEAR_TAG, "Rest-expiry snapshot request not delivered", it)
         }

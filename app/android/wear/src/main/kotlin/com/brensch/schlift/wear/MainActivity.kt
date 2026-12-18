@@ -198,11 +198,7 @@ class MainActivity : ComponentActivity() {
             scope.launch {
                 do {
                     runCatching {
-                        WearTransport.sendToPhone(
-                            this@MainActivity,
-                            WearTransport.WEAR_TO_PHONE_SNAPSHOT_REQUEST_PATH,
-                            ByteArray(0),
-                        )
+                        WearTransport.requestSnapshot(this@MainActivity)
                     }.onFailure {
                         Log.d(SCHLIFT_WEAR_TAG, "Snapshot request not delivered", it)
                     }

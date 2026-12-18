@@ -704,10 +704,13 @@ impl Region {
 /// One muscle the program counts: its weekly sets against a band, and its
 /// recovery after a workout that trained it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(from = "StoredMuscle")]
 pub struct MuscleDef {
     /// Lowercase letters, digits and underscores: how exercises' weights
     /// name it. Never changes meaning.
     pub key: String,
+    /// A built-in muscle stored without names takes the built-in
+    /// program's ([StoredMuscle]).
     pub name: String,
     /// What Home's volume rows show.
     pub short_name: String,
@@ -722,6 +725,66 @@ pub struct MuscleDef {
     /// Its weekly band in sets. None: `volume.target_low`–`target_high`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target: Option<Band>,
+}
+
+/// A muscle as read: a built-in one may come without names, and takes the
+/// built-in program's. (Every app reads that before any writes it, so a
+/// built-in muscle's names can later be stored only when the person
+/// changed them.)
+#[derive(Deserialize)]
+struct StoredMuscle {
+    key: String,
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    short_name: String,
+    region: Region,
+    #[serde(default = "yes")]
+    tracked: bool,
+    #[serde(default)]
+    recovery_hours: Option<i64>,
+    #[serde(default)]
+    target: Option<Band>,
+}
+
+/// The built-in muscles' names, by key: name and short name.
+fn builtin_names() -> &'static BTreeMap<String, (String, String)> {
+    static NAMES: OnceLock<BTreeMap<String, (String, String)>> = OnceLock::new();
+    NAMES.get_or_init(|| {
+        let program: serde_json::Value =
+            serde_json::from_str(DEFAULT_JSON).expect("the default program reads");
+        program["muscles"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|m| {
+                let text = |field: &str| m[field].as_str().unwrap_or_default().to_string();
+                (text("key"), (text("name"), text("short_name")))
+            })
+            .collect()
+    })
+}
+
+impl From<StoredMuscle> for MuscleDef {
+    fn from(m: StoredMuscle) -> Self {
+        let builtin = builtin_names().get(&m.key);
+        let or_builtin = |own: String, pick: fn(&(String, String)) -> &String| {
+            if own.is_empty() {
+                builtin.map(pick).cloned().unwrap_or_default()
+            } else {
+                own
+            }
+        };
+        Self {
+            name: or_builtin(m.name, |b| &b.0),
+            short_name: or_builtin(m.short_name, |b| &b.1),
+            key: m.key,
+            region: m.region,
+            tracked: m.tracked,
+            recovery_hours: m.recovery_hours,
+            target: m.target,
+        }
+    }
 }
 
 fn yes() -> bool {

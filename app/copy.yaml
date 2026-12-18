@@ -446,6 +446,8 @@ build_info:
   clock_delta: Clock delta
   round_trip: Round trip
   watch_installed: Watch installed
+  # The watch app's version, before a watch has said it.
+  watch_unheard: Not heard from yet
   copy: Copy to clipboard
   copied: Copied to clipboard
 

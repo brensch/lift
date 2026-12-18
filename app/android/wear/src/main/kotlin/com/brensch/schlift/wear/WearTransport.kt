@@ -26,6 +26,17 @@ object WearTransport {
     @Volatile
     var relay: ((path: String, payload: ByteArray) -> Unit)? = null
 
+    /**
+     * Asks the phone for its snapshot, saying which watch app asks
+     * ("26.51.4 (1160)"), which the phone shows in its build info. A phone
+     * from before reads no payload.
+     */
+    suspend fun requestSnapshot(context: Context): Int {
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        val version = "${info.versionName} (${info.longVersionCode})"
+        return sendToPhone(context, WEAR_TO_PHONE_SNAPSHOT_REQUEST_PATH, version.encodeToByteArray())
+    }
+
     suspend fun sendToPhone(
         context: Context,
         path: String,

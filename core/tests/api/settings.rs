@@ -305,3 +305,25 @@ fn a_body_figure_is_m_or_f() {
         assert!(matches!(refused, CoreError::InvalidArgument(_)), "{bad:?}");
     }
 }
+
+/// A built-in muscle stored without names reads with the built-in
+/// program's; one named by the person keeps theirs.
+#[test]
+fn a_built_in_muscle_without_names_reads_with_the_built_in_ones() {
+    use schlift_core::program::Program;
+    let builtin = Program::builtin();
+    let mut doc = serde_json::to_value(&*builtin).unwrap();
+    for muscle in doc["muscles"].as_array_mut().unwrap() {
+        let map = muscle.as_object_mut().unwrap();
+        if map["key"] == "glutes" {
+            map.remove("name");
+            map.remove("short_name");
+        } else if map["key"] == "chest" {
+            map.insert("name".into(), "Pecs".into());
+        }
+    }
+    let read = Program::parse(&doc.to_string()).unwrap();
+    let glutes = read.muscle("glutes").unwrap();
+    assert_eq!(glutes, builtin.muscle("glutes").unwrap());
+    assert_eq!(read.muscle("chest").unwrap().name, "Pecs");
+}

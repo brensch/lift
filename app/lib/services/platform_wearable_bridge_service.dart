@@ -68,6 +68,10 @@ class PlatformWearableBridgeService implements WearableBridgeService {
   }
 
   @override
+  Future<String?> watchVersion() =>
+      _methods.invokeMethod<String>('watchVersion');
+
+  @override
   Future<WatchClockSync?> getWatchClockSync() async {
     final result = await _methods.invokeMapMethod<String, dynamic>(
       'getWatchClockSync',

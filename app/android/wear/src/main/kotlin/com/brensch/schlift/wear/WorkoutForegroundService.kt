@@ -248,11 +248,7 @@ class WorkoutForegroundService : Service() {
                 while (isActive) {
                     delay(LIVE_CHECK_MS)
                     runCatching {
-                        WearTransport.sendToPhone(
-                            applicationContext,
-                            WearTransport.WEAR_TO_PHONE_SNAPSHOT_REQUEST_PATH,
-                            ByteArray(0),
-                        )
+                        WearTransport.requestSnapshot(applicationContext)
                     }.onFailure { Log.d("SchliftWear", "Live check not delivered", it) }
                 }
             }
