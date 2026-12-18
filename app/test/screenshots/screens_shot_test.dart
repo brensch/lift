@@ -347,7 +347,7 @@ void main() {
     await shoot(tester, 'onboarding_bot');
     final t = copy.onboarding.bot;
     expect(find.text(t.title), findsOneWidget);
-    expect(find.text(t.openClaude), findsOneWidget);
+    expect(find.text(t.addToClaude), findsOneWidget);
     expect(find.text(t.claudeFree), findsOneWidget);
     // None connected yet: no list of them.
     expect(find.text(copy.connectAi.assistantsHeading), findsNothing);
@@ -372,7 +372,7 @@ void main() {
     await shoot(tester, 'onboarding_bot_done');
     expect(find.text(t.done), findsOneWidget);
     expect(find.text('Upper A'), findsOneWidget);
-    expect(find.text(t.openClaude), findsNothing);
+    expect(find.text(t.addToClaude), findsNothing);
     await tester.tap(find.text(t.finish));
     expect(finished, 1);
   });
