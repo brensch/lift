@@ -12,4 +12,4 @@
 - On the muscle map, tap a muscle's bar to see it picked out on the body; tap it again to see them all.
 - Glutes are called "Ass" in the built-in program.
 - Build info shows which version your watch app is on.
-- Connecting an AI is simpler: tap one button that adds Schlift to Claude, or copy the address into any other AI, then tell it your goal.
+- Connecting an AI is simpler: Connect Claude in one tap, or copy the address for any other AI, then tell it your goal.

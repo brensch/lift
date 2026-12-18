@@ -33,8 +33,8 @@ final _addToClaude = Uri.https('claude.ai', '/customize/connectors', {
   'connectorUrl': _mcpAddress,
 });
 
-/// One tap that adds it to Claude; or the connector's address, with a
-/// button that copies it, for any other AI; then what to tell it.
+/// One tap that adds it to Claude, or one that copies the connector's
+/// address for any other AI; then what to tell it.
 class ConnectAiSteps extends StatelessWidget {
   const ConnectAiSteps({super.key});
 
@@ -42,101 +42,63 @@ class ConnectAiSteps extends StatelessWidget {
   Widget build(BuildContext context) {
     final tk = context.tokens;
     final t = copy.onboarding.bot;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        FlatSection(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              FilledButton.icon(
-                onPressed: () => launchUrl(
-                  _addToClaude,
-                  mode: LaunchMode.externalApplication,
-                ),
-                icon: const Icon(AppIcons.openExternal),
-                label: Text(t.addToClaude),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                t.claudeFree,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: tk.size.title,
-                  fontWeight: tk.weight.bold,
-                  color: tk.primary,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                t.otherAi,
-                style: TextStyle(fontSize: tk.size.body, color: tk.muted),
-              ),
-            ],
+    return FlatSection(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FilledButton.icon(
+            onPressed: () =>
+                launchUrl(_addToClaude, mode: LaunchMode.externalApplication),
+            icon: const Icon(AppIcons.openExternal),
+            label: Text(t.addToClaude),
           ),
-        ),
-        _CopyRow(text: _mcpAddress),
-        FlatSection(
-          child: Text(
+          const SizedBox(height: 8),
+          Text(
+            t.claudeFree,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: tk.size.title,
+              fontWeight: tk.weight.bold,
+              color: tk.primary,
+            ),
+          ),
+          const SizedBox(height: 12),
+          const _CopyAddress(),
+          const SizedBox(height: 16),
+          Text(
             t.goalsText,
             style: TextStyle(fontSize: tk.size.bodyLg, height: 1.4),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
 
-/// [text] as a full-width row, with a button that copies it.
-class _CopyRow extends StatefulWidget {
-  final String text;
-  const _CopyRow({required this.text});
+/// For an AI other than Claude: a button that copies the connector's
+/// address.
+class _CopyAddress extends StatefulWidget {
+  const _CopyAddress();
 
   @override
-  State<_CopyRow> createState() => _CopyRowState();
+  State<_CopyAddress> createState() => _CopyAddressState();
 }
 
-class _CopyRowState extends State<_CopyRow> {
+class _CopyAddressState extends State<_CopyAddress> {
   bool _copied = false;
 
   Future<void> _copy() async {
-    await Clipboard.setData(ClipboardData(text: widget.text));
+    await Clipboard.setData(ClipboardData(text: _mcpAddress));
     if (mounted) setState(() => _copied = true);
   }
 
   @override
   Widget build(BuildContext context) {
-    final tk = context.tokens;
     final t = copy.onboarding.bot;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: _copy,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(FlatSection.margin, 6, 4, 6),
-          decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(color: tk.hairline),
-              bottom: BorderSide(color: tk.hairline),
-            ),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  widget.text,
-                  style: tk.mono(TextStyle(fontSize: tk.size.small)),
-                ),
-              ),
-              TextButton.icon(
-                onPressed: _copy,
-                icon: Icon(_copied ? AppIcons.check : AppIcons.copy),
-                label: Text(_copied ? t.copied : t.copy),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return OutlinedButton.icon(
+      onPressed: _copy,
+      icon: Icon(_copied ? AppIcons.check : AppIcons.copy),
+      label: Text(_copied ? t.copied : t.otherAi),
     );
   }
 }

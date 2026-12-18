@@ -267,15 +267,14 @@ onboarding:
     title: Tired of thinking?
     body: Let Claude build your program. All that's left for you is lifting.
     # The button: opens Claude's add-a-connector page, filled in.
-    add_to_claude: Add Schlift to Claude
+    add_to_claude: Connect Claude
     # Under the button.
     claude_free: Works on the Claude Free Plan!!! (Nice)
     goals_text: Then tell it your goal. Huge, a bigger butt, stronger hugs, whatever.
-    # Above the connector's address, under the button: for any other AI
-    # that takes MCP connectors.
-    other_ai: "or add this custom MCP server to whatever you use:"
-    copy: Copy
-    copied: Copied
+    # The second button: copies the connector's address, for any other AI
+    # that takes MCP connectors. Says `copied` once tapped.
+    other_ai: Add custom MCP myself
+    copied: Address copied
     # Under the steps, while nothing has arrived yet.
     waiting: What your bot makes shows up here as soon as it sends it.
     skip: I'll pick my own
