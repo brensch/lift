@@ -134,7 +134,8 @@ class _Duration extends StatelessWidget {
 /// entry; the sets before it only as wide as their own). A plan with no
 /// single weight ("Ramp from 135 lb") is its own, right-aligned. The
 /// name has the rest of the row, and wraps rather than being cut.
-/// Tapped, a lift's page: why, its rule and how it's done.
+/// Tapped, a lift's page: why, its rule and how it's done. A superset's
+/// lifts are joined by a line at the left.
 class _ExerciseTable extends StatelessWidget {
   final List<ExercisePlan> plans;
   final WeightUnit unit;
@@ -195,6 +196,27 @@ class _ExerciseTable extends StatelessWidget {
       ),
     );
 
+    // A superset or circuit: a line down the left joins its lifts, each
+    // group its own (a gap between two that follow each other). With one
+    // in the workout every row leaves room for it, so the names line up.
+    String group(int i) =>
+        i < 0 || i >= plans.length ? '' : plans[i].decision.group;
+    final grouped = plans.any((p) => p.decision.group.isNotEmpty);
+    Widget link(int i) {
+      final g = group(i);
+      return Padding(
+        padding: EdgeInsets.only(
+          top: g.isNotEmpty && group(i - 1) != g ? 7 : 0,
+          bottom: g.isNotEmpty && group(i + 1) != g ? 7 : 0,
+          right: 9,
+        ),
+        child: SizedBox(
+          width: 3,
+          child: g.isEmpty ? null : ColoredBox(color: t.primary),
+        ),
+      );
+    }
+
     return LayoutBuilder(
       builder: (context, c) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -202,50 +224,66 @@ class _ExerciseTable extends StatelessWidget {
           for (final (i, plan) in plans.indexed)
             InkWell(
               onTap: () => openNextLift(context, plan),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5),
+              child: IntrinsicHeight(
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // All the room up to its own numbers; a name longer than
-                    // that wraps rather than being cut.
+                    if (grouped) link(i),
                     Expanded(
-                      child: Text(
-                        exerciseName(plan.decision.exercise),
-                        style: TextStyle(
-                          fontSize: t.size.bodyLg,
-                          fontWeight: t.weight.bold,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 5),
+                        child: Row(
+                          children: [
+                            // All the room up to its own numbers; a name longer than
+                            // that wraps rather than being cut.
+                            Expanded(
+                              child: Text(
+                                exerciseName(plan.decision.exercise),
+                                style: TextStyle(
+                                  fontSize: t.size.bodyLg,
+                                  fontWeight: t.weight.bold,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            if (!lines[i].at)
+                              // At most most of the row, wrapping past that: a plan
+                              // of several runs ("1×5 @ 225, 3×5 @ 80%") never
+                              // pushes the name out.
+                              ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: c.maxWidth * 0.6,
+                                ),
+                                child: Text(
+                                  lines[i].sets,
+                                  style: style,
+                                  textAlign: TextAlign.right,
+                                ),
+                              )
+                            else ...[
+                              // Its own width: everything after the @ is the same
+                              // width on every row, so the @s still line up, and the
+                              // name has all the room up to this row's numbers.
+                              column(
+                                width(lines[i].sets),
+                                lines[i].sets,
+                                right: true,
+                              ),
+                              const SizedBox(width: 6),
+                              column(atW, '@'),
+                              const SizedBox(width: 10),
+                              column(numberW, lines[i].number, right: true),
+                              if (unitW > 0) ...[
+                                const SizedBox(width: 5),
+                                column(unitW, lines[i].unit),
+                              ],
+                            ],
+                            const SizedBox(width: 6),
+                            Icon(AppIcons.opensPage, size: 16, color: t.muted),
+                          ],
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    if (!lines[i].at)
-                      // At most most of the row, wrapping past that: a plan
-                      // of several runs ("1×5 @ 225, 3×5 @ 80%") never
-                      // pushes the name out.
-                      ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: c.maxWidth * 0.6),
-                        child: Text(
-                          lines[i].sets,
-                          style: style,
-                          textAlign: TextAlign.right,
-                        ),
-                      )
-                    else ...[
-                      // Its own width: everything after the @ is the same
-                      // width on every row, so the @s still line up, and the
-                      // name has all the room up to this row's numbers.
-                      column(width(lines[i].sets), lines[i].sets, right: true),
-                      const SizedBox(width: 6),
-                      column(atW, '@'),
-                      const SizedBox(width: 10),
-                      column(numberW, lines[i].number, right: true),
-                      if (unitW > 0) ...[
-                        const SizedBox(width: 5),
-                        column(unitW, lines[i].unit),
-                      ],
-                    ],
-                    const SizedBox(width: 6),
-                    Icon(AppIcons.opensPage, size: 16, color: t.muted),
                   ],
                 ),
               ),

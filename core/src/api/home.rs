@@ -35,7 +35,7 @@ impl<'a> View<'a> {
         exercises: &[String],
     ) -> TemplatePlan {
         let lifts = known_exercises(planner.program(), exercises);
-        let decisions = planner.workout(template, &lifts, &[]);
+        let decisions = planner.starting(template, &lifts);
         TemplatePlan {
             template_id: String::new(),
             estimated_seconds: decisions.iter().map(|d| d.estimated_seconds).sum(),

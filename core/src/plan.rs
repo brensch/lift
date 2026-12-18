@@ -211,6 +211,17 @@ impl<'a> Planner<'a> {
         }
     }
 
+    /// `exercises` planned as starting workout `template` records them:
+    /// [`Self::workout`], then the template's supersets and circuits among
+    /// them. Home's card for a workout shows the same.
+    pub fn starting(&self, template: Option<&str>, exercises: &[String]) -> Vec<ExerciseDecision> {
+        let mut decisions = self.workout(template, exercises, &[]);
+        if let Some(workout) = template.and_then(|id| self.program.workout(id)) {
+            group_lifts(self.program, &mut decisions, &workout.groups);
+        }
+        decisions
+    }
+
     /// The decisions for `exercises` joining workout `workout` (the
     /// template's id, which says how it does its lifts; None for lifts on
     /// their own) whose lifts already planned are `planned`. Exercises the

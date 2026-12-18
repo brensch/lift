@@ -3,10 +3,10 @@
 /// where it goes); the person allows it on the server's
 /// connect page and tells it their goals, and the program it sets streams
 /// back here. While this page is up it looks again every few seconds and
-/// each time the app comes back to the front; when workouts arrive it lists
-/// them and finishing keeps them, and a change that waits for a yes shows
-/// here to accept first (the core adds no library templates to a
-/// program that already has workouts).
+/// each time the app comes back to the front: the bots connected show at
+/// the top as they connect, then any change of theirs waiting for a yes,
+/// and once workouts arrive it lists them and finishing keeps them (the
+/// core adds no library templates to a program that already has workouts).
 library;
 
 import 'dart:async';
@@ -14,6 +14,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../gen/copy.dart';
+import '../../../gen/workout/v1/assistant.pb.dart' show AssistantGrant;
 import '../../../gen/workout/v1/workout.pb.dart' show WorkoutTemplate;
 import '../../../theme/theme_spec.dart';
 import '../../../widgets/common/flat.dart';
@@ -32,6 +33,9 @@ class BotStep extends StatefulWidget {
 
   /// Look again for workouts (the home, refreshed).
   final Future<void> Function() onRefresh;
+
+  /// The bots connected; the server's, unless given.
+  final Future<List<AssistantGrant>> Function()? listBots;
   final bool isSaving;
   final VoidCallback onBack;
 
@@ -46,6 +50,7 @@ class BotStep extends StatefulWidget {
     required this.workouts,
     required this.changes,
     required this.onRefresh,
+    this.listBots,
     required this.isSaving,
     required this.onBack,
     required this.onSkip,
@@ -113,11 +118,13 @@ class _BotStepState extends State<BotStep> {
           : OutlinedButton(onPressed: widget.onSkip, child: Text(t.skip)),
       children: done
           ? [
+              ConnectedBots(watch: true, list: widget.listBots),
               ...widget.changes,
               FlatHeading(t.done),
               for (final w in widget.workouts) FlatRow(label: w.name),
             ]
           : [
+              ConnectedBots(watch: true, list: widget.listBots),
               ...widget.changes,
               const ConnectAiSteps(),
               Padding(

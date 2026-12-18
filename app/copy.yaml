@@ -273,6 +273,8 @@ onboarding:
     # Buttons under the address: each opens that bot's connector settings.
     open_claude: Claude
     open_chatgpt: ChatGPT
+    # Under the Claude button.
+    claude_free: (works with free plan!)
     step_goals: Chat with chat
     goals_text: Tell it to make a plan that will make you huge, or your butt big, or your hugs extra strong, or whatever your goal is in the gym.
     # Under the steps, while nothing has arrived yet.

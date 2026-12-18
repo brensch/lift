@@ -13,6 +13,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:schlift/gen/copy.dart';
+import 'package:schlift/gen/workout/v1/assistant.pb.dart';
 import 'package:schlift/gen/workout/v1/settings.pb.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/providers/auth_provider.dart';
@@ -24,6 +25,7 @@ import 'package:schlift/screens/onboarding/steps/strength_step.dart';
 import 'package:schlift/screens/onboarding/steps/templates_step.dart';
 import 'package:schlift/screens/onboarding/steps/weight_step.dart';
 import 'package:schlift/screens/lost_passkey_screen.dart';
+import 'package:schlift/screens/home/template_card.dart' show StartButton;
 import 'package:schlift/screens/tutorial_screen.dart';
 import 'package:schlift/services/auth_service.dart';
 import 'package:schlift/services/grpc_client.dart';
@@ -137,6 +139,43 @@ void main() {
     await settle();
     // The header's shaking multiplayer button sleeps in a loop; tear the
     // tree down and let its last sleep elapse so no timer is left pending.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('tutorial: on the last step, Start finishes it too', (
+    tester,
+  ) async {
+    await pumpAtPhoneSize(tester, const Scaffold(body: Text('home')));
+    final steps = copy.tutorial.steps.length;
+    unawaited(
+      Navigator.of(
+        tester.element(find.text('home')),
+      ).push(MaterialPageRoute<void>(builder: (_) => const TutorialScreen())),
+    );
+    Future<void> settle() async {
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      for (var frame = 0; frame < 40; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    }
+
+    await settle();
+    for (var step = 1; step < steps; step++) {
+      await tester.tap(find.text(copy.tutorial.next));
+      await settle();
+    }
+    expect(find.text(copy.tutorial.finish), findsOneWidget);
+    // The lit-up Start, not the card's button.
+    await tester.tapAt(tester.getCenter(find.byType(StartButton)));
+    await settle();
+    expect(find.byType(TutorialScreen), findsNothing);
+    expect(find.text('home'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 6));
   });
@@ -283,6 +322,7 @@ void main() {
     var skipped = 0;
     var finished = 0;
     var workouts = <WorkoutTemplate>[];
+    var bots = <AssistantGrant>[];
     late StateSetter rebuild;
     await pumpAtPhoneSize(
       tester,
@@ -294,6 +334,7 @@ void main() {
               workouts: workouts,
               changes: const [],
               onRefresh: () async {},
+              listBots: () async => bots,
               isSaving: false,
               onBack: () {},
               onSkip: () => skipped++,
@@ -307,8 +348,18 @@ void main() {
     final t = copy.onboarding.bot;
     expect(find.text(t.title), findsOneWidget);
     expect(find.text(t.openClaude), findsOneWidget);
+    expect(find.text(t.claudeFree), findsOneWidget);
+    // None connected yet: no list of them.
+    expect(find.text(copy.connectAi.assistantsHeading), findsNothing);
     await tester.tap(find.text(t.skip));
     expect(skipped, 1);
+
+    // One connected while the page is up: it shows at the top.
+    bots = [AssistantGrant(grantId: 'g', clientName: 'Claude Desktop')];
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text(copy.connectAi.assistantsHeading), findsOneWidget);
+    expect(find.text('Claude Desktop'), findsOneWidget);
 
     // The bot set a program: it lists the workouts and finishing keeps them.
     rebuild(
