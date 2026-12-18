@@ -108,7 +108,11 @@ struct ContentView: View {
             case .allDone where snapshot.hasCompletionSummary:
                 WorkoutDoneScreen(snapshot: snapshot, now: now)
             default:
-                FaceScreen(snapshot: snapshot, now: now)
+                // A set just done is drawn as tapped.
+                FaceScreen(
+                    snapshot: isLuminanceReduced ? snapshot : connector.justDone?.drawn(on: snapshot) ?? snapshot,
+                    now: now
+                )
             }
         }
     }

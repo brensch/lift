@@ -18,3 +18,4 @@
 - Tapping a set gives a double knock you can feel, the same on your phone and Wear watch; pick another feel, or none, in Settings → Tap feel.
 - A timed set, like a plank, drains the Lifting bar as it counts down, on your phone and your watch, the way a rest does.
 - On your watch, tapping a set you just did takes a rep off each time you tap, not only the first, and the set turns yellow once it falls short.
+- On an Apple Watch, tap a set you just did to take a rep off, as on Wear: each tap takes one, and the set turns yellow once it's short.

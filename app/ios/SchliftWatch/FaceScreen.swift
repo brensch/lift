@@ -25,6 +25,11 @@ struct FaceScreen: View {
             ?? snapshot.actions.first { $0.type == .startSet }
     }
 
+    /// The set just done, while a tap on it is a rep; none dimmed.
+    private var held: JustDone? {
+        isLuminanceReduced ? nil : connector.justDone
+    }
+
     /// The set in hand: the one being lifted, else the next.
     private var inHand: Workout_V1_WearSetCircle? {
         snapshot.circles.first { $0.state == .lifting }
@@ -91,12 +96,21 @@ struct FaceScreen: View {
 
     /// A first-time set waits on the phone: no tap on the face touches a set.
     private func tapSet(_ circle: Workout_V1_WearSetCircle) {
+        if circle.setID == held?.setID {
+            connector.tapJustDone()
+            return
+        }
         guard !card.firstTime else { return }
         connector.sendTap(circle: circle)
     }
 
-    /// The rep circle taps the set in hand, or does the next thing there is to do.
+    /// The rep circle takes a rep off the set just done, or taps the set in hand, or does
+    /// the next thing there is to do.
     private func tapRep() {
+        if held != nil {
+            connector.tapJustDone()
+            return
+        }
         guard !card.firstTime else { return }
         if let set = inHand {
             tapSet(set)
@@ -183,7 +197,8 @@ struct FaceScreen: View {
                 .overlay(Circle().strokeBorder(look.ring, lineWidth: circle.state == .next ? 2.5 : 1.5))
         }
         .buttonStyle(.plain)
-        .disabled(connector.isActionPending || card.firstTime)
+        // The set just done takes its reps while its Done is on its way.
+        .disabled((connector.isActionPending || card.firstTime) && circle.setID != held?.setID)
     }
 
     /// The phone's status band: the stage, up next when it's you, its clock. Through a
@@ -299,13 +314,16 @@ struct FaceScreen: View {
         .frame(height: height)
         .background(colors.panel)
     }
+}
 
+extension FaceScreen {
     private func repCircle(stage: WatchStage, size: CGFloat) -> some View {
-        let look = circleLook(inHand?.state ?? .pending, stage: stage.color, colors: colors)
+        // The set just done is drawn as it was done, short once a rep is tapped off.
+        let look = circleLook(held?.state ?? inHand?.state ?? .pending, stage: stage.color, colors: colors)
         return Button {
             tapRep()
         } label: {
-            Text(card.repsText)
+            Text(held?.reps ?? card.repsText)
                 .font(monoFontName(size: size * 0.5))
                 .foregroundColor(look.ink)
                 .watchAutoShrink(minScale: 0.4)
@@ -313,13 +331,12 @@ struct FaceScreen: View {
                 .background(Circle().fill(look.fill == .clear ? colors.panel : look.fill))
                 .frame(width: size, height: size)
                 .background(Circle().fill(look.ring))
+                .overlay { held.map { WindowRing(held: $0, width: size * 0.08) } }
         }
         .buttonStyle(.plain)
-        .disabled(connector.isActionPending)
+        .disabled(connector.isActionPending && held == nil)
     }
-}
 
-extension FaceScreen {
     /// A first-time set's weight row: the answer is on the phone. Not tappable.
     private func firstTimeRow(height: CGFloat) -> some View {
         Text(card.firstTimeText)

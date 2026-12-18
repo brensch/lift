@@ -15,6 +15,9 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
     /// minute dimmed), so a reading does not redraw the always-on face between its ticks.
     private(set) var latestBpm: Double?
     @Published private(set) var isActionPending = false
+    /// A set just done, while its window runs: a tap on it is a rep (`JustDone`).
+    @Published var justDone: JustDone?
+    var justDoneEnd: DispatchWorkItem?
     /// The phone's clock, as this watch reads it: every time shown or sent is on it.
     let clock = PhoneClock()
 
@@ -206,7 +209,9 @@ class PhoneConnector: NSObject, ObservableObject, WCSessionDelegate {
         foretoldIntentID = nil
         confirmedSnapshot = nil
         let snapshotKey = meaningfulSnapshotKey(snapshot)
+        let before = self.snapshot
         self.snapshot = snapshot
+        heard(snapshot, before: before)
         manageCompanionSession(for: snapshot)
         if isActionPending || lastSnapshotKey != snapshotKey {
             clearPendingAction()
