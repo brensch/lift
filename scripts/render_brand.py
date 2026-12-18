@@ -28,6 +28,8 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 FONTS = ROOT / "app" / "assets" / "google_fonts"
+# The wordmark's font. The app draws its own letters, so it doesn't ship it.
+WORDMARK = ROOT / "marketing" / "fonts" / "SpaceMono-Bold.ttf"
 ICON = ROOT / "marketing" / "icon.png"
 FEATURE = ROOT / "marketing" / "feature_graphic.png"
 LISTING = ROOT / "store" / "listing.yaml"
@@ -59,15 +61,15 @@ SANS = "font-family:'DM Sans';font-weight:500"
 
 
 def font_css() -> str:
-    def face(name: str, file: str, weight: int) -> str:
-        data = base64.b64encode((FONTS / file).read_bytes()).decode()
+    def face(name: str, file: Path, weight: int) -> str:
+        data = base64.b64encode(file.read_bytes()).decode()
         src = f"url(data:font/ttf;base64,{data}) format('truetype')"
         return f"@font-face{{font-family:'{name}';font-weight:{weight};src:{src};}}"
 
     return (
-        face("Space Mono", "SpaceMono-Bold.ttf", 700)
-        + face("DM Sans", "DMSans-Medium.ttf", 500)
-        + face("DM Sans", "DMSans-Bold.ttf", 700)
+        face("Space Mono", WORDMARK, 700)
+        + face("DM Sans", FONTS / "DMSans-Medium.ttf", 500)
+        + face("DM Sans", FONTS / "DMSans-Bold.ttf", 700)
     )
 
 
