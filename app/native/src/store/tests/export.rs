@@ -257,3 +257,43 @@ fn the_file_and_the_export_carry_heart_rate() {
         .unwrap();
     assert_eq!(rows, 2);
 }
+
+/// An export from 2.0 (format 5), its program naming a built-in muscle as
+/// the built-in program once did, comes in with its events moved: they go
+/// up to be placed, and the muscle takes the name it has now.
+#[test]
+fn an_export_from_2_0_comes_in_moved() {
+    use schlift_core::program::Program;
+    let path = temp("import-2-0");
+    let mut old = Store::open(&path, U1, "una").unwrap();
+    onboard(&mut old);
+    let recorded = old.pending().unwrap().len();
+    drop(old);
+    let mut program = serde_json::to_value(&*Program::builtin()).unwrap();
+    for muscle in program["muscles"].as_array_mut().unwrap() {
+        if muscle["key"] == "glutes" {
+            muscle["name"] = "Glutes".into();
+            muscle["short_name"] = "Glutes".into();
+        }
+    }
+    let set = serde_json::json!({"seq": 0, "id": "old-program", "at_ms": 3_000, "ProgramSet": {"program": program}});
+    let conn = Connection::open(&path).unwrap();
+    conn.execute(
+        "INSERT INTO pending (id, event) VALUES ('old-program', ?)",
+        [set.to_string()],
+    )
+    .unwrap();
+    conn.execute_batch("PRAGMA user_version = 5;").unwrap();
+    drop(conn);
+
+    let mut fresh = Store::open(&temp("import-2-0-fresh"), U1, "").unwrap();
+    assert_eq!(fresh.import(&path).unwrap(), recorded + 1);
+    let glutes = fresh.account.program.muscle("glutes").unwrap();
+    let now = Program::builtin().muscle("glutes").unwrap();
+    assert_ne!(now.name, "Glutes");
+    assert_eq!(glutes.name, now.name);
+    let sent = fresh.pending().unwrap();
+    let written =
+        serde_json::to_string(sent.iter().find(|e| e.id == "old-program").unwrap()).unwrap();
+    assert!(!written.contains("\"Glutes\""), "{written}");
+}

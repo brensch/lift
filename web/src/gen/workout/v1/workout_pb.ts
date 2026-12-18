@@ -5831,10 +5831,9 @@ export type GetUserResponse = Message<"workout.v1.GetUserResponse"> & {
   needsNewPasskey: boolean;
 
   /**
-   * Whether the app may record a body figure (BodyFigureConfig,
-   * settings.proto): an app from before it can't read the setting, and
-   * stops syncing there. Env BODY_FIGURE; on once MIN_APP_VERSION requires
-   * the first app with it, then always on, then reserved.
+   * Always true: the apps that first had the body figure (BodyFigureConfig,
+   * settings.proto) offer it only when this is. No app reads it since; it
+   * is reserved once MIN_APP_VERSION passes those apps.
    *
    * @generated from field: bool body_figure = 4;
    */

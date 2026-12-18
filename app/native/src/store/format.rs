@@ -64,16 +64,17 @@ CREATE TABLE IF NOT EXISTS session_roster (
 ) WITHOUT ROWID;
 "#;
 
-/// What `PRAGMA user_version` says a file is: 2.0's (5). A file from before
-/// keeps only who it's for and its events not yet sent, moved to 2.0
+/// What `PRAGMA user_version` says a file is: 6 since built-in muscles'
+/// names stopped being stored (5 was 2.0's). A file from before keeps only
+/// who it's for and its events not yet sent, moved to today's shapes
 /// (`schlift_core::rewrite`); the server sends the rest again.
-pub(super) const FORMAT: i64 = 5;
+pub(super) const FORMAT: i64 = 6;
 
-/// A file from before 2.0 (or a new one): who it's for, its events not yet
-/// sent, moved to 2.0, and the heart rate it keeps (the server sends the
-/// account again, never with that); everything else (the base, what was
-/// placed, heart rate heard) goes.
-pub(super) fn before_2_0(conn: &mut Connection) -> StoreResult<()> {
+/// A file from before [FORMAT] (or a new one): who it's for, its events not
+/// yet sent, moved to today's shapes, and the heart rate it keeps (the
+/// server sends the account again, never with that); everything else (the
+/// base, what was placed, heart rate heard) goes.
+pub(super) fn from_before(conn: &mut Connection) -> StoreResult<()> {
     let has = |table: &str| -> StoreResult<bool> {
         conn.query_row(
             "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",

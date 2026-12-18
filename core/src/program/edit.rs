@@ -551,7 +551,7 @@ pub fn builtin_keys() -> BTreeSet<String> {
 /// left out.
 pub fn compact(program: &Program) -> (Value, usize) {
     let builtin = builtin_exercises();
-    let mut doc = serde_json::to_value(program).expect("a program serialises");
+    let mut doc = program.document();
     let mut left_out = 0;
     if let Some(Value::Array(list)) = doc.get_mut("exercises") {
         list.retain(|v| {

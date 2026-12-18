@@ -8,7 +8,7 @@
 
 use schlift_core::events::{Event, Fact};
 use schlift_core::program::Program;
-use serde_json::Value;
+use serde_json::{json, Value};
 
 const BEFORE: &str = include_str!("testdata/stored_events_before_2_0.json");
 
@@ -95,19 +95,45 @@ fn a_fact_is_named_by_its_key() {
 }
 
 /// The built-in program as 1.x stored it moves to the built-in program:
-/// every lift is planned as it was, from settings now. (Only what is
-/// written for people, its notes and the muscles' names, was written
-/// again.)
+/// every lift is planned as it was, from settings now. (Only its notes,
+/// written for people, were written again.)
 #[test]
 fn the_built_in_program_moves_to_the_built_in_program() {
     let mut program: serde_json::Map<String, Value> = serde_json::from_str(PROGRAM_BEFORE).unwrap();
-    schlift_core::rewrite::program_to_2(&mut program);
+    schlift_core::rewrite::program_now(&mut program);
     let mut moved = Program::parse(&Value::Object(program).to_string()).unwrap();
     let builtin = Program::builtin();
     moved.notes = builtin.notes.clone();
-    for (muscle, now) in moved.muscles.iter_mut().zip(&builtin.muscles) {
-        muscle.name = now.name.clone();
-        muscle.short_name = now.short_name.clone();
-    }
     assert_eq!(moved, *builtin);
+}
+
+/// A built-in muscle still named as the built-in program once named it is
+/// named as it names it now, and stores no names; one the person named
+/// keeps theirs.
+#[test]
+fn a_built_in_muscle_takes_the_name_it_has_now() {
+    let glutes = |name: &str| {
+        let mut program = serde_json::to_value(&*Program::builtin()).unwrap();
+        for muscle in program["muscles"].as_array_mut().unwrap() {
+            if muscle["key"] == "glutes" {
+                muscle["name"] = name.into();
+                muscle["short_name"] = name.into();
+            }
+        }
+        json!({"seq": 1, "id": "p", "at_ms": 1, "ProgramSet": {"program": program}})
+    };
+    for (stored, shown, kept) in [("Glutes", "Ass", false), ("Bum", "Bum", true)] {
+        let moved = schlift_core::rewrite::event(&glutes(stored)).unwrap();
+        let Fact::ProgramSet(set) = &moved.fact else {
+            panic!("a program")
+        };
+        let m = set.program.muscle("glutes").unwrap();
+        assert_eq!((m.name.as_str(), m.short_name.as_str()), (shown, shown));
+        let written = serde_json::to_value(&moved).unwrap();
+        let muscles = written["ProgramSet"]["program"]["muscles"]
+            .as_array()
+            .unwrap();
+        let glutes = muscles.iter().find(|m| m["key"] == "glutes").unwrap();
+        assert_eq!(glutes.get("name").is_some(), kept, "{glutes}");
+    }
 }

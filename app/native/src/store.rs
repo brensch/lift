@@ -39,7 +39,7 @@ mod tests;
 
 pub use export::file_owner;
 
-use format::{before_2_0, FORMAT, SCHEMA};
+use format::{from_before, FORMAT, SCHEMA};
 use heart_rate::{keep_heart_rate, keep_recorded, take_heart_rate};
 
 /// Placed events held before they're folded into the base and let go.
@@ -96,7 +96,7 @@ impl Store {
             .map_err(storage)?;
         let mut conn = conn;
         if format != FORMAT {
-            before_2_0(&mut conn)?;
+            from_before(&mut conn)?;
         }
         // Tables added since a file was made (each `IF NOT EXISTS`).
         conn.execute_batch(SCHEMA).map_err(storage)?;

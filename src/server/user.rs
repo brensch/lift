@@ -101,7 +101,8 @@ impl UserService for ServerUserService {
             // then reserve the field.
             food_units: true,
             needs_new_passkey,
-            body_figure: body_figure_on(),
+            // Every app MIN_APP_VERSION lets in reads the setting.
+            body_figure: true,
         }))
     }
 

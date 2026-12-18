@@ -50,10 +50,8 @@ const MAX_IMPORTED_HEART_RATE_SAMPLES: usize = 2_000_000;
 /// Refuse a push larger than any phone makes, or holding an event that
 /// would not read back once stored (a number past f32's range reads as
 /// infinity, which is stored as `null`): every later read of the account,
-/// and each partner's stream, would fail on it. Likewise a body figure
-/// (`BodyFigureConfig`) while `body_figure` is off (`body_figure_on`): an
-/// app from before it can't read the event. The app records none then.
-fn check_push(events: &[Event], body_figure: bool) -> ServerResult<()> {
+/// and each partner's stream, would fail on it.
+fn check_push(events: &[Event]) -> ServerResult<()> {
     let too_big = |what: &str, limit: usize| -> ServerResult<()> {
         Err(Status::invalid_argument(format!("push too large: more than {limit} {what}")).into())
     };
@@ -91,19 +89,6 @@ fn check_push(events: &[Event], body_figure: bool) -> ServerResult<()> {
                     "heart-rate samples in one event",
                     MAX_HEART_RATE_SAMPLES_PER_EVENT,
                 );
-            }
-            Fact::SettingUpdated(updated)
-                if !body_figure
-                    && matches!(
-                        updated.setting.setting,
-                        Some(schlift_core::pb::user_setting::Setting::BodyFigure(_))
-                    ) =>
-            {
-                return Err(Status::invalid_argument(format!(
-                    "event {} sets a body figure, which this server doesn't take yet",
-                    event.id
-                ))
-                .into());
             }
             Fact::HistoryImported(import) => {
                 if import.workouts.len() > MAX_IMPORTED_WORKOUTS {
@@ -529,7 +514,7 @@ impl Stream {
         match up.kind {
             Some(sync_request::Kind::Events(packed)) => {
                 let mut events = unpack_push(&packed).map_err(core_status)?;
-                check_push(&events, body_figure_on())?;
+                check_push(&events)?;
                 events.retain(|e| !self.caught_up.contains(&e.id));
                 // A stream's first push may resend what was written while
                 // the device was away (it lost the ack): told, it lets them
@@ -808,8 +793,8 @@ mod tests {
 
     #[test]
     fn a_push_past_the_limits_is_refused() {
-        assert!(check_push(&[heart_rate(MAX_HEART_RATE_SAMPLES_PER_EVENT)], true).is_ok());
-        let error = check_push(&[heart_rate(MAX_HEART_RATE_SAMPLES_PER_EVENT + 1)], true).err();
+        assert!(check_push(&[heart_rate(MAX_HEART_RATE_SAMPLES_PER_EVENT)]).is_ok());
+        let error = check_push(&[heart_rate(MAX_HEART_RATE_SAMPLES_PER_EVENT + 1)]).err();
         let status = Status::from(error.unwrap());
         assert_eq!(status.code(), tonic::Code::InvalidArgument);
     }
@@ -827,7 +812,7 @@ mod tests {
                 ..Default::default()
             },
         ));
-        assert!(check_push(&[import], true).is_ok());
+        assert!(check_push(&[import]).is_ok());
     }
 
     /// A pushed number past f32's range reads as infinity, which would be
@@ -844,30 +829,15 @@ mod tests {
             // Read as unpack_push reads a push: the same deserialiser.
             serde_json::from_str(&json).unwrap()
         };
-        assert!(check_push(&pushed("3.4e38"), true).is_ok());
-        let error = check_push(&pushed("1e39"), true).err();
+        assert!(check_push(&pushed("3.4e38")).is_ok());
+        let error = check_push(&pushed("1e39")).err();
         let status = Status::from(error.unwrap());
         assert_eq!(status.code(), tonic::Code::InvalidArgument);
         let not_a_number = event(Fact::SetCompleted(schlift_core::events::SetCompleted {
             actual_weight: f32::NAN,
             ..Default::default()
         }));
-        assert!(check_push(&[not_a_number], true).is_err());
-    }
-
-    /// A body figure is taken only while the server says the app may
-    /// record one: an app from before it can't read the setting.
-    #[test]
-    fn a_body_figure_waits_for_the_switch() {
-        use schlift_core::events::SettingUpdated;
-        use schlift_core::pb::{user_setting::Setting, BodyFigureConfig, UserSetting};
-        let figure = event(Fact::SettingUpdated(SettingUpdated {
-            setting: UserSetting {
-                setting: Some(Setting::BodyFigure(BodyFigureConfig { figure: "f".into() })),
-            },
-        }));
-        assert!(check_push(std::slice::from_ref(&figure), false).is_err());
-        assert!(check_push(&[figure], true).is_ok());
+        assert!(check_push(&[not_a_number]).is_err());
     }
 
     /// A plan folds on the server and every partner's phone, so one no app
@@ -890,10 +860,10 @@ mod tests {
                 ..Default::default()
             }))
         };
-        assert!(check_push(&[started(76, 20, 8_700.0)], true).is_ok());
-        assert!(check_push(&[started(101, 3, 135.0)], true).is_err());
-        assert!(check_push(&[started(1, 10_000, 135.0)], true).is_err());
-        assert!(check_push(&[started(1, 3, 2.1e9)], true).is_err());
+        assert!(check_push(&[started(76, 20, 8_700.0)]).is_ok());
+        assert!(check_push(&[started(101, 3, 135.0)]).is_err());
+        assert!(check_push(&[started(1, 10_000, 135.0)]).is_err());
+        assert!(check_push(&[started(1, 3, 2.1e9)]).is_err());
     }
 }
 

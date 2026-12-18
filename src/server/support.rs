@@ -23,17 +23,6 @@ impl From<ServerError> for Status {
     }
 }
 
-/// Whether the app may record a body figure (`GetUser`'s `body_figure`):
-/// env `BODY_FIGURE` ("1", "true", "on" or "yes"). Off until
-/// `MIN_APP_VERSION` requires the first app that reads one: an app before
-/// it can't read the setting, and stops syncing there.
-pub(super) fn body_figure_on() -> bool {
-    matches!(
-        std::env::var("BODY_FIGURE").as_deref(),
-        Ok("1" | "true" | "on" | "yes")
-    )
-}
-
 /// A fault of ours: the details go to the log, never to the caller.
 pub(super) fn internal_error(error: impl std::fmt::Display) -> ServerError {
     tracing::error!(%error, "internal error");

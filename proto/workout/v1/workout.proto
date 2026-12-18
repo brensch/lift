@@ -1801,10 +1801,9 @@ message GetUserResponse {
   // discoverable, and isn't synced: a sign-in may never find it, so the
   // app asks them to add a new one.
   bool needs_new_passkey = 3;
-  // Whether the app may record a body figure (BodyFigureConfig,
-  // settings.proto): an app from before it can't read the setting, and
-  // stops syncing there. Env BODY_FIGURE; on once MIN_APP_VERSION requires
-  // the first app with it, then always on, then reserved.
+  // Always true: the apps that first had the body figure (BodyFigureConfig,
+  // settings.proto) offer it only when this is. No app reads it since; it
+  // is reserved once MIN_APP_VERSION passes those apps.
   bool body_figure = 4;
 }
 
