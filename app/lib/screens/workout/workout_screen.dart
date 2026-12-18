@@ -29,15 +29,20 @@ class WorkoutScreen extends StatefulWidget {
 
 class _WorkoutScreenState extends State<WorkoutScreen> {
   /// The exercise in hand, so a tap on the banner can bring it into view.
-  /// Each exercise's own key, kept for good: scrolling finds the one in
-  /// hand by it, and a key that moved with focus would build the newly
-  /// focused exercise afresh, snapping in what should slide.
+  /// Each section's own key, by its first lift, kept for good: a key that
+  /// moved with focus would build the newly focused exercise afresh,
+  /// snapping in what should slide. Never another section's: split, a
+  /// superset's lifts must not share one (two sections on one key break
+  /// one of them).
+  final _ownKeys = <String, GlobalKey>{};
+
+  /// Each lift's section's key, for scrolling to the one in hand.
   final _sectionKeys = <String, GlobalKey>{};
 
   /// [section]'s key, filed under each of its lifts (focus names one of
   /// a superset's lifts, any of them).
   GlobalKey _sectionKey(List<ExerciseBlock> section) {
-    final key = _sectionKeys[section.first.stableId] ??= GlobalKey();
+    final key = _ownKeys[section.first.stableId] ??= GlobalKey();
     for (final b in section) {
       _sectionKeys[b.stableId] = key;
     }

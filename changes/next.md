@@ -1,0 +1,2 @@
+- Splitting up a superset mid-workout no longer leaves its first lift stuck until you restart the app.
+- Adding a set, or splitting a superset, while you rest now restarts the rest at that lift's own length instead of keeping the short one.

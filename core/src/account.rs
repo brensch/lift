@@ -572,6 +572,22 @@ impl Account {
             .ok_or_else(|| CoreError::NotFound("Workout not found".into()))?;
         let mut record = self.workouts[index].without_heart_rate();
         let unit = record.unit;
+        // A change to the plan while resting can change what the rest is
+        // for (a set added after what was the lift's last, a superset split):
+        // a rest the usual rule set is set by it again, in the new plan.
+        let replans = matches!(
+            fact,
+            Fact::ExercisesAdded(_)
+                | Fact::ExerciseAdjusted(_)
+                | Fact::ExerciseRemoved(_)
+                | Fact::ExercisesReordered(_)
+                | Fact::SetsPlanned(_)
+                | Fact::ExercisesGrouped(_)
+                | Fact::ExercisesUngrouped(_)
+        );
+        let resting = reducer::rest_under_way(&record, at)
+            .filter(|(_, until, by_rule)| replans && until == by_rule)
+            .map(|(i, _, _)| i);
         match fact {
             Fact::SetCompleted(completed) => {
                 reducer::apply_complete_set_to_active(&mut record, completed, unit, ids);
@@ -671,6 +687,11 @@ impl Account {
                     .retain(|s| s.sampled_at_ms <= end_ms);
             }
             _ => return Err(invalid("not a fact about a workout")),
+        }
+        if let Some(i) = resting {
+            if let Some((_, _, by_rule)) = reducer::rest_under_way(&record, at) {
+                record.completed_sets[i].rest_until_ms = by_rule;
+            }
         }
         record.heart_rate =
             std::mem::take(&mut Arc::make_mut(&mut self.workouts[index]).heart_rate);

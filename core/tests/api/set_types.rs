@@ -557,3 +557,167 @@ fn drops_count_half_and_judge_nothing() {
     let outcome = &schlift_core::exercise_progress::session_outcomes(record)["bench_press"];
     assert!(outcome.all_hit(), "{outcome:?}");
 }
+
+/// A workout of `lifts`, in one superset with `grouped`, started.
+fn started_with(app: &mut App, lifts: &[&str], grouped: bool) -> StartWorkoutResponse {
+    let mut p = current(app);
+    let exercises: Vec<String> = lifts.iter().map(|l| l.to_string()).collect();
+    p.workouts.push(WorkoutDef {
+        id: "w".into(),
+        name: "W".into(),
+        exercises: exercises.clone(),
+        rotation: true,
+        notes: String::new(),
+        groups: if grouped {
+            vec![GroupDef {
+                exercises,
+                rest_seconds: Some(90),
+            }]
+        } else {
+            Vec::new()
+        },
+        lifts: Default::default(),
+    });
+    set_program(app, &p);
+    app.call()
+        .start_workout(StartWorkoutRequest {
+            template_id: "w".into(),
+            ..Default::default()
+        })
+        .unwrap()
+}
+
+/// The rest after `set`, as the workout holds it now.
+fn rest_after(app: &App, workout_id: &str, set: &ProposedSet) -> i64 {
+    let record = app.account.workout(workout_id).unwrap();
+    record
+        .completed_sets
+        .iter()
+        .find(|c| c.proposed_set_id == set.id)
+        .unwrap()
+        .rest_until_ms
+}
+
+/// A set added after what was a lift's last, during the short rest that
+/// last set got: the rest is the lift's own again, to the set added.
+#[test]
+fn a_set_added_while_resting_after_the_last_rests_for_it() {
+    let mut app = trained(&[("bench_press", 150.0)]);
+    let started = started_with(&mut app, &["bench_press"], false);
+    let sets = started.proposed_sets.clone();
+    let mut t = NOW;
+    let mut done = Vec::new();
+    for set in &sets {
+        done.push(complete_set(set, set.target_reps, set.target_weight, t));
+        t += 60_000;
+    }
+    let last = sets.last().unwrap();
+    let ended = t - 60_000;
+    batch(&mut app, done);
+    let short = app.account.program.end_of_exercise_rest_seconds;
+    assert_ne!(i64::from(last.rest_seconds), short);
+    assert_eq!(rest_after(&app, &started.id, last), ended + short * 1000);
+
+    app.now_ms = ended + 5_000;
+    let working = sets.iter().filter(|s| !s.warmup).count() as i32;
+    batch(
+        &mut app,
+        vec![mutation(Mutation::AdjustExerciseWeight(
+            AdjustExerciseWeightRequest {
+                workout_id: started.id.clone(),
+                exercise: "bench_press".into(),
+                working_weight: last.target_weight,
+                target_reps: 0,
+                sets: working + 1,
+            },
+        ))],
+    );
+    assert_eq!(
+        rest_after(&app, &started.id, last),
+        ended + i64::from(last.rest_seconds) * 1000
+    );
+}
+
+/// A superset split while resting between its lifts: the rest is the
+/// lift's own, as if it had never been grouped.
+#[test]
+fn a_superset_split_while_resting_rests_the_lift_its_own() {
+    let mut app = trained(&[("bench_press", 150.0), ("barbell_row", 135.0)]);
+    let started = started_with(&mut app, &["bench_press", "barbell_row"], true);
+    let bench = started
+        .proposed_sets
+        .iter()
+        .find(|s| s.exercise == "bench_press" && !s.warmup)
+        .unwrap()
+        .clone();
+    let mut done: Vec<WorkoutMutation> = started
+        .proposed_sets
+        .iter()
+        .filter(|s| s.warmup)
+        .map(|s| complete_set(s, s.target_reps, s.target_weight, NOW - 600_000))
+        .collect();
+    done.push(complete_set(
+        &bench,
+        bench.target_reps,
+        bench.target_weight,
+        NOW,
+    ));
+    batch(&mut app, done);
+    assert_eq!(rest_after(&app, &started.id, &bench), NOW + 15_000);
+
+    app.now_ms = NOW + 5_000;
+    batch(
+        &mut app,
+        vec![mutation(Mutation::UngroupExercises(
+            UngroupExercisesRequest {
+                workout_id: started.id.clone(),
+                exercises: vec!["bench_press".into(), "barbell_row".into()],
+            },
+        ))],
+    );
+    let own = app
+        .account
+        .workout(&started.id)
+        .unwrap()
+        .proposed_sets
+        .iter()
+        .find(|s| s.id == bench.id)
+        .unwrap()
+        .rest_seconds;
+    assert!(own > 15, "{own}");
+    assert_eq!(
+        rest_after(&app, &started.id, &bench),
+        NOW + i64::from(own) * 1000
+    );
+}
+
+/// A rest that ended stays as it was, whatever the plan does after.
+#[test]
+fn a_rest_that_ended_is_not_moved() {
+    let mut app = trained(&[("bench_press", 150.0)]);
+    let started = started_with(&mut app, &["bench_press"], false);
+    let sets = started.proposed_sets.clone();
+    let done: Vec<WorkoutMutation> = sets
+        .iter()
+        .enumerate()
+        .map(|(i, s)| complete_set(s, s.target_reps, s.target_weight, NOW + i as i64 * 60_000))
+        .collect();
+    batch(&mut app, done);
+    let last = sets.last().unwrap();
+    let before = rest_after(&app, &started.id, last);
+    app.now_ms = before + 1;
+    let working = sets.iter().filter(|s| !s.warmup).count() as i32;
+    batch(
+        &mut app,
+        vec![mutation(Mutation::AdjustExerciseWeight(
+            AdjustExerciseWeightRequest {
+                workout_id: started.id.clone(),
+                exercise: "bench_press".into(),
+                working_weight: last.target_weight,
+                target_reps: 0,
+                sets: working + 1,
+            },
+        ))],
+    );
+    assert_eq!(rest_after(&app, &started.id, last), before);
+}
