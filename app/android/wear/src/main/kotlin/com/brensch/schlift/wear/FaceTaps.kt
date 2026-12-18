@@ -42,6 +42,10 @@ internal class FaceTaps {
     fun heard(confirmed: WearWorkoutSnapshot) {
         // From before it took the tap: nothing in it is news to the face.
         if (waitingFor(confirmed) != null) return
+        // Answered: done with, so a later picture, the answer to a tap not
+        // counted in it (a rep off sent at once), can't bring back what it
+        // showed.
+        pending = null
         val up = confirmed.circlesList.firstOrNull { it.state == WearCircleState.WEAR_CIRCLE_STATE_LIFTING }
         val before = lifting
         lifting = confirmed.takeIf { up != null }
@@ -130,24 +134,23 @@ internal data class JustDone(
     val face: WearWorkoutSnapshot?,
     val untilMs: Long = System.currentTimeMillis() + JUST_DONE_MS,
 ) {
-    /**
-     * How it's drawn: as it was done, or, a rep taken off, short of it (none
-     * left, zero), as the phone will say.
-     */
-    val circleState: WearCircleState
+    /** Short of its reps once one is tapped off (none left, zero), as the phone will say; else null. */
+    val tappedDown: WearCircleState?
         get() =
             when {
-                reps == set.text || set.countsUp -> set.state
+                reps == set.text || set.countsUp -> null
                 reps == "0" -> WearCircleState.WEAR_CIRCLE_STATE_ZERO
                 else -> WearCircleState.WEAR_CIRCLE_STATE_SHORT
             }
 
     fun drawn(): WearWorkoutSnapshot? {
         val i = face?.circlesList?.indexOfFirst { it.setId == set.setId } ?: return null
-        if (i < 0 || (face.getCircles(i).text == reps && face.getCircles(i).state == circleState)) return face
+        if (i < 0) return face
+        val state = tappedDown ?: face.getCircles(i).state
+        if (face.getCircles(i).text == reps && face.getCircles(i).state == state) return face
         return face
             .toBuilder()
-            .apply { setCircles(i, getCircles(i).toBuilder().setText(reps).setState(circleState)) }
+            .apply { setCircles(i, getCircles(i).toBuilder().setText(reps).setState(state)) }
             .build()
     }
 }

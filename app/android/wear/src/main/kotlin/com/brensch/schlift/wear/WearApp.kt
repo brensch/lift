@@ -345,8 +345,8 @@ private fun WorkoutScreens(
             // A set held for its reps is drawn as it was done: short of
             // them, in the effort colour.
             repState =
-                justDone?.circleState
-                    ?: question?.let { q -> data.circlesList.firstOrNull { it.setId == q.setId }?.state }
+                (justDone?.set?.setId ?: question?.setId)
+                    ?.let { held -> data.circlesList.firstOrNull { it.setId == held }?.state }
                     ?: inHand?.state
                     ?: Wearable.WearCircleState.WEAR_CIRCLE_STATE_PENDING,
             bpm = latestBpm,
