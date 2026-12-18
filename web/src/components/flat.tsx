@@ -2,23 +2,17 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 // The app's flat building blocks (app/lib/widgets/common/flat.dart) for the
-// website: full-width sections split by hairlines, each heading on a darker
-// band, the content in a centred column so it reads on a phone and a desk.
+// website: full-width sections split by hairlines, the content in a centred
+// column so it reads on a phone and a desk.
 
 /** The centred column every flat section's content sits in. */
 function Column({ className, children }: { className?: string; children: ReactNode }) {
   return <div className={cn("max-w-xl mx-auto px-5", className)}>{children}</div>;
 }
 
-/** A section heading on the darker band, full width, as the app's are. */
+/** A heading over the rows under it. */
 export function FlatHeading({ children }: { children: ReactNode }) {
-  return (
-    // A pixel up, over the hairline that ends the row above, so the two read
-    // as one line rather than a doubled one (as the app does).
-    <div className="relative -mt-px bg-band border-y border-border">
-      <Column className="py-2.5 text-base font-medium text-muted">{children}</Column>
-    </div>
-  );
+  return <Column className="pt-6 pb-1 text-base font-bold text-text">{children}</Column>;
 }
 
 /** One full-width block, a hairline under it. */

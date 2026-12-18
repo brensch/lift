@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, type ReactNode } from "react";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter, Navigate, Routes, Route, useLocation } from "react-router-dom";
 import { AuthContext, type AuthContextValue } from "@/lib/auth-context";
 import { Layout } from "@/components/layout";
 import { HomePage } from "@/pages/home";
@@ -19,11 +19,10 @@ const DashboardPage = lazy(() =>
 );
 const AdminPage = lazy(() => import("@/pages/admin").then((m) => ({ default: m.AdminPage })));
 const ConnectPage = lazy(() => import("@/pages/connect").then((m) => ({ default: m.ConnectPage })));
-const BotPage = lazy(() => import("@/pages/bot").then((m) => ({ default: m.BotPage })));
 
 /** Pages that only read: for a visitor who isn't signed in, they need none of
  *  the sign-in code. */
-const READING_PAGES = new Set(["/", "/bot", "/privacy", "/changes"]);
+const READING_PAGES = new Set(["/", "/privacy", "/changes"]);
 
 const SIGNED_OUT: AuthContextValue = {
   user: null,
@@ -73,7 +72,8 @@ export default function App() {
               <Route path="/demo" element={<DashboardPage key="demo" demo />} />
               <Route path="/admin" element={<AdminPage />} />
               <Route path="/connect" element={<ConnectPage />} />
-              <Route path="/bot" element={<BotPage />} />
+              {/* Once a page of its own, now the home page's. */}
+              <Route path="/bot" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>
         </Session>

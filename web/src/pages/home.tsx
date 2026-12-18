@@ -7,6 +7,7 @@ import { formatReleaseDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CONTENT, LATEST, site } from "@/content";
 import { BotChat } from "@/components/bot-chat";
+import { ConnectBot } from "@/components/connect-bot";
 import { Picture } from "@/components/picture";
 import { STATUS_BAR } from "@/lib/pictures";
 import { ScrollStrip } from "@/components/scroll-strip";
@@ -269,25 +270,11 @@ export function HomePage() {
       <div className="border-t border-border/50" />
       <section className="max-w-5xl mx-auto px-5 py-24 w-full grid grid-cols-1 md:grid-cols-[1fr_1.15fr] gap-12 items-center">
         <Reveal>
-          <Eyebrow>{site("bot_eyebrow")}</Eyebrow>
           <h2 className="font-display text-3xl md:text-5xl font-bold tracking-tight m-0">
             {site("bot_heading")}
           </h2>
-          <p className="mt-5 text-lg text-muted leading-relaxed whitespace-pre-line">
-            {site("bot_text").trim()}
-          </p>
-          <div className="mt-8">
-            <Link to="/bot" className="no-underline">
-              <Button variant="primary" size="lg" className="group">
-                {site("bot_button")}
-                <ArrowRight
-                  size={16}
-                  className="ml-2 transition-transform group-hover:translate-x-0.5"
-                />
-              </Button>
-            </Link>
-          </div>
-          <p className="mt-4 text-sm text-muted/70">{site("bot_works_with")}</p>
+          <p className="mt-5 mb-8 text-lg text-muted leading-relaxed">{site("bot_text")}</p>
+          <ConnectBot />
         </Reveal>
         <Reveal delay={120}>
           <BotChat title={botDemo.title} messages={botDemo.messages} />
