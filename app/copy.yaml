@@ -270,16 +270,49 @@ onboarding:
     add_to_claude: Connect Claude
     # Under the button.
     claude_free: Works on the Claude Free Plan!!! (Nice)
-    goals_text: Then tell it your goal. Huge, a bigger butt, stronger hugs, whatever.
+    # Once a bot is connected, a line for each, in place of the buttons.
+    # {name}: what the bot calls itself ("Claude").
+    connected: "Nice, you connected {name}"
+    # Under it: what to say to the bot. The quote's goal and equipment cycle
+    # through the lists below, in a shuffled order.
+    ask_intro: "Start a chat with {name} and say something like:"
+    ask_quote: "yo, set me up a sweet workout routine in schlift, i want to be able to"
+    ask_quote_equipment: and i have access to
+    # The send arrow in the message: copies it, to paste into the chat.
+    ask_copy: Copy this message
+    ask_goals:
+      - hug my mum extra hard
+      - open kombucha bottles
+      - have guys comment on my arms
+      - bench 225 (sick)
+      - climb things like spiderman
+      - lift thors hammer
+    ask_equipment:
+      - my cat
+      - 20kg rice bag from apni mandi
+      - a door
+      - a full gym
+      - an empty gym
+      - my bodyweight
+    ask_after: It can control everything for you, before or during a workout, including suggesting workouts to other people if you're friends with them and they give you permission.
+    # Once the bot sent what it built, under the line saying it connected,
+    # like it. {name}: the bot ("Claude"); `built_someone` when none is.
+    talked: "Even nicer, you talked to {name}"
+    # Under that, above what it built, while it waits for a yes.
+    built: "Here's what it built. If you don't like it, keep chatting, or accept below. You can start a chat any time and what it makes will come up here for you to accept again. It's sweet."
+    built_someone: your assistant
     # The second button: copies the connector's address, for any other AI
-    # that takes MCP connectors. Says `copied` once tapped.
-    other_ai: Add custom MCP myself
-    copied: Address copied
+    # that takes MCP connectors (its icon turns to a tick).
+    other_ai: Connect MCP myself
+    # Small, under it.
+    other_ai_note: for other agents
     # Under the steps, while nothing has arrived yet.
-    waiting: What your bot makes shows up here as soon as it sends it.
-    skip: I'll pick my own
-    # Above the workouts the bot set up.
-    done: Your bot set you up with
+    waiting: Waiting for your bot to say hi
+    skip: Nah, I'll pick my own
+    # Once the bot set the workouts: a third line like the two above, the
+    # workouts, then a send-off.
+    done: Nicest, you picked a routine
+    done_after: Go get em tiger.
     finish: Start lifting
   templates:
     title: Pick your rotation
@@ -290,6 +323,67 @@ onboarding:
 # id names the file app/assets/sounds/sound_<id>.wav (sources in
 # assets/sounds/SOURCES.md); `make sounds` mirrors the files to Android and
 # iOS. The first one is the default.
+# Settings → Tap feel: ours (double_knock, the same everywhere), then the
+# phone's own haptics, by the id it plays them by (feel/TapFeel.kt on
+# Android, TapFeelPlugin.swift on iPhone). Each phone lists only its own.
+tap_feels:
+  - id: none
+    name: None
+  - id: double_knock
+    name: Double knock
+  - id: confirm
+    name: Confirm
+  - id: reject
+    name: Reject
+  - id: virtual_key
+    name: Key
+  - id: keyboard_tap
+    name: Keyboard tap
+  - id: clock_tick
+    name: Clock tick
+  - id: context_click
+    name: Context click
+  - id: long_press
+    name: Long press
+  - id: text_handle_move
+    name: Text handle
+  - id: gesture_start
+    name: Gesture start
+  - id: gesture_end
+    name: Gesture end
+  - id: toggle_on
+    name: Toggle on
+  - id: toggle_off
+    name: Toggle off
+  - id: segment_tick
+    name: Segment tick
+  - id: segment_frequent_tick
+    name: Segment tick, soft
+  - id: drag_start
+    name: Drag start
+  - id: threshold_activate
+    name: Threshold on
+  - id: threshold_deactivate
+    name: Threshold off
+  - id: light
+    name: Light
+  - id: medium
+    name: Medium
+  - id: heavy
+    name: Heavy
+  - id: soft
+    name: Soft
+  - id: rigid
+    name: Rigid
+  - id: selection
+    name: Selection
+  - id: success
+    name: Success
+  - id: warning
+    name: Warning
+  - id: error
+    name: Error
+
 sounds:
   - id: microwave_ding
     name: Microwave ding
@@ -697,33 +791,32 @@ exercise:
 # Import/Export, from the menu.
 your_data:
   title: Import/Export
-  export_heading: Take a copy
-  export_body: Everything this phone knows about your training, as one SQLite file, gzipped. Any SQLite tool opens it once it's unzipped.
-  # Android: save it where you pick (Downloads, a drive). iPhone: the share
+  # The two rows. Export: everything this phone knows, as one gzipped
+  # SQLite file; Android saves it where you pick, iPhone through the share
   # sheet's Save to Files.
-  export_download: Download
+  export_button: Export
+  # Before the export is saved: what it is, and the one button on.
+  export_about: This is everything we know about you. It's in SQLite, so ask Claude how to read it.
+  export_go: Sweet
   exporting: Packing it up…
   # {size} is the file's size, like "10.2 MB".
   exported: "Ready: {size}"
   saved: "Saved: {size}"
-  import_heading: Bring one back
-  import_body: Add what's in an export of your account, gzipped or not, to this phone's copy. Nothing is removed.
-  import_button: Import a file
+  # Import: a Schlift export (adds what's in it; removes nothing) or
+  # another app's CSV, which opens its own page to look it over.
+  import_button: Import
   importing: Bringing it back…
   imported: Done. Anything this phone was missing from the file is added.
-  import_confirm_title: Import a file?
-  import_confirm_body: Importing adds anything from the file that this phone and the server are missing, and removes nothing. What's there already isn't added twice, so the same file again changes nothing.
-  import_confirm: Import
-  import_cancel: Cancel
   # {error} is what went wrong.
   export_failed: "Export failed: {error}"
   import_failed: "Import failed: {error}"
-  # Another app's history: a Strong, Hevy or StrongLifts export.
-  other_heading: From another app
-  other_body: Bring in your history from Strong, Hevy or StrongLifts. Export it as a CSV in that app, then pick the file here.
-  other_button: Import from Strong, Hevy or StrongLifts
-  # Under the button: Schlift is a share target for a CSV.
-  other_share: You can also select Schlift as a target for an export directly and we might be able to figure it out
+  # At the bottom, around Schlift's icon with its name under it.
+  other_share_before: Or choose
+  other_share_app: Schlift
+  other_share_after: when exporting
+  # Under that: the apps whose exports come in.
+  supported: Supported apps
+  supported_apps: [Strong, Hevy, StrongLifts, Schlift - obviously]
   # The row to the Sort lifts page while an import's lifts wait; {n} of them.
   sort_row: Sort imported lifts
   sort_row_sub: "{n} waiting"
@@ -1497,6 +1590,9 @@ settings:
   personalise_heading: Personalise
   sound: Pick sound
   sound_sub: Choose notification sound
+  # The buzz a set's tap gives, as the watch's does.
+  tap_feel: Tap feel
+  tap_feel_sub: The buzz when you tap a set
   behind_heading: Behind the scenes
   debug: Debug
   debug_sub: Notification debugging
@@ -1819,9 +1915,8 @@ connect_ai:
   peasant: Dawg, don't do this by hand like a peasant. Just let AI do it.
   peasant_button: Connect AI
   dismiss: Put this away
-  # Under the steps: the assistants connected, each one revocable.
-  assistants_heading: Connected assistants
-  assistants_body: An assistant you connect can read your training and suggest changes. Each one waits for your Accept or Deny.
+  # Under the steps, above the assistants connected (each one revocable).
+  assistants_body: Everything in the app can be configured by an agent. They can research the latest bro science and set up a programme, adapting it to your exact hopes and dreams.
   assistants_empty: None connected.
   assistants_offline: Can't reach the server to list them.
   # {date}: when it last used its access.

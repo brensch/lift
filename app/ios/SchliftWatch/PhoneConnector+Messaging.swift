@@ -61,7 +61,9 @@ extension PhoneConnector {
 
     /// Felt at once, and shown at once when the phone had said what it leads to.
     private func takeTap(shown: Workout_V1_WearWorkoutSnapshot?, intentID: String) {
-        WKInterfaceDevice.current().play(.click)
+        // Apps can't make their own haptics here: the nearest to the
+        // phones' double knock (feel/DoubleKnock.kt) is Stop, two strong taps.
+        WKInterfaceDevice.current().play(.stop)
         beginPendingAction()
         if let shown {
             foretell(shown, intentID: intentID)

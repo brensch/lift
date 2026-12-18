@@ -17,6 +17,7 @@ import 'menu_button.dart';
 import 'workout_bar/workout_bottom_bar.dart';
 import '../theme/theme_spec.dart';
 import '../theme/app_icons.dart';
+import '../screens/your_data_screen.dart' show precacheYourData;
 import '../screens/food_screen.dart';
 import '../screens/history_screen.dart';
 import '../screens/program_screen.dart';
@@ -52,6 +53,11 @@ class MainLayout extends StatelessWidget {
     return Scaffold(
       resizeToAvoidBottomInset: false,
       endDrawerEnableOpenDragGesture: false,
+      // Every page past the menu is reached through it: what one shows
+      // that must load first loads while it opens.
+      onEndDrawerChanged: (opened) {
+        if (opened) precacheYourData(context);
+      },
       endDrawer: Drawer(
         child: SafeArea(
           // The menu, then Settings along the bottom; on a screen too short

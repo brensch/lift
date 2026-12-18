@@ -583,7 +583,7 @@ class _WorkoutBottomBarState extends State<WorkoutBottomBar>
                                       stateLabel: copy.workout.quickQuestion,
                                       stateColor: t.yapping,
                                       timerText: band.timerText,
-                                      restLeft: band.restLeft,
+                                      left: band.left,
                                     )
                                   : band;
                             },

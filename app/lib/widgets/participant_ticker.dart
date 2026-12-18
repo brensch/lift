@@ -74,9 +74,18 @@ ParticipantVisualStatus workoutVisualStatus({
     stateColor: stageColor(stage.state, tokens),
     proposedSet: set,
     timerText: stage.timer,
-    restLeft: stage.state == WorkoutState.WORKOUT_STATE_RESTING
-        ? restLeftFraction(completedSets, snapshot!.restUntilMs.toInt(), nowMs)
-        : null,
+    left: switch (stage.state) {
+      WorkoutState.WORKOUT_STATE_RESTING => restLeftFraction(
+        completedSets,
+        snapshot!.restUntilMs.toInt(),
+        nowMs,
+      ),
+      WorkoutState.WORKOUT_STATE_LIFTING => timedSetLeftFraction(
+        snapshot!,
+        nowMs,
+      ),
+      _ => null,
+    },
   );
 }
 
@@ -86,14 +95,15 @@ class ParticipantVisualStatus {
   final ProposedSet? proposedSet;
   final String? timerText;
 
-  /// 0..1 of the rest still to go, while resting.
-  final double? restLeft;
+  /// 0..1 still to go of a rest, or of a timed set being lifted: the
+  /// band's colour drains as it runs out.
+  final double? left;
 
   const ParticipantVisualStatus({
     required this.stateLabel,
     required this.stateColor,
     this.proposedSet,
     this.timerText,
-    this.restLeft,
+    this.left,
   });
 }

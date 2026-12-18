@@ -1,7 +1,7 @@
 # Flutter app: phone targets, linux desktop, icons, deps.
 # Split from the top-level Makefile; variables live there.
 
-.PHONY: dev run-web-dev run-frontend run-app run-android run-android-prod run-android-clean \
+.PHONY: dev run-web-dev run-frontend run-app run-android run-android-prod run-android-dev-server run-android-clean \
 	hot-reload hot-reload-on-save hot-restart run-linux stop-app \
 	icons copy sounds brand deploy-android deploy-android-dev
 
@@ -105,6 +105,9 @@ run-android:
 
 run-android-prod:
 	$(MAKE) run-android FLUTTER_RUN_ARGS="--dart-define=SERVER_HOST=schlift.com --dart-define=SERVER_PORT=8443"
+
+run-android-dev-server:
+	$(MAKE) run-android FLUTTER_RUN_ARGS="--dart-define=SERVER_HOST=$(DEV_SERVER_HOST) --dart-define=SERVER_PORT=8444"
 
 run-android-clean:
 	@bash -ec '\

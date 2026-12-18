@@ -54,18 +54,27 @@ struct FaceScreen: View {
 
     // MARK: - The stage
 
-    /// The rest being drained, in ms on the phone's clock: from the end of the last set to
-    /// the rest's end.
-    private var restSpan: ClosedRange<Int64>? {
-        guard snapshot.state == .resting || snapshot.state == .yapping else { return nil }
-        let start = snapshot.lastSetEndedAtMs
-        let end = snapshot.restUntilMs
+    /// What drains the band, in ms on the phone's clock: a rest, from the end of the last
+    /// set to the rest's end, or a timed set, from its start to its seconds' end.
+    private var drainSpan: ClosedRange<Int64>? {
+        let start: Int64
+        let end: Int64
+        switch snapshot.state {
+        case .resting, .yapping:
+            start = snapshot.lastSetEndedAtMs
+            end = snapshot.restUntilMs
+        case .lifting where snapshot.liftingTargetSeconds > 0:
+            start = snapshot.liftingStartedAtMs
+            end = start + Int64(snapshot.liftingTargetSeconds) * 1000
+        default:
+            return nil
+        }
         guard start > 0, end > start, nowMs < end else { return nil }
         return start ... end
     }
 
     private func bandFill(nowMs: Int64) -> Double {
-        guard let span = restSpan else { return 1 }
+        guard let span = drainSpan else { return 1 }
         let left = Double(span.upperBound - nowMs) / Double(span.upperBound - span.lowerBound)
         return min(max(left, 0), 1)
     }
@@ -177,8 +186,9 @@ struct FaceScreen: View {
         .disabled(connector.isActionPending || card.firstTime)
     }
 
-    /// The phone's status band: the stage, up next when it's you, its clock. While
-    /// resting the stage colour drains off it, leaving it washed toward the panel.
+    /// The phone's status band: the stage, up next when it's you, its clock. Through a
+    /// rest or a timed set the stage colour drains off it, leaving it washed toward the
+    /// panel.
     private func band(stage: WatchStage, height: CGFloat) -> some View {
         // Never touching: the label shrinks before it meets the clock.
         HStack(spacing: height * 0.15) {
@@ -199,8 +209,8 @@ struct FaceScreen: View {
         }
         .frame(height: height)
         .background(
-            // The rest drains the band a step each second, on the screen's own
-            // tick as the rest's clock turns: nothing redraws between.
+            // A rest or a timed set drains the band a step each second, on the
+            // screen's own tick as its clock turns: nothing redraws between.
             GeometryReader { geo in
                 bandLayers(stage: stage, width: geo.size.width)
             }
@@ -208,7 +218,7 @@ struct FaceScreen: View {
     }
 
     private func bandLayers(stage: WatchStage, width: CGFloat) -> some View {
-        // Drawn on the screen's tick, a moment past the rest's second: now.
+        // Drawn on the screen's tick, a moment past the clock's second: now.
         let fill = bandFill(nowMs: connector.phoneNowMs())
         return ZStack(alignment: .leading) {
             Rectangle().fill(colors.panel)

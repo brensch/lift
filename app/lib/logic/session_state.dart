@@ -165,6 +165,15 @@ int? timedSetLeft(WorkoutStateSnapshot snapshot, int nowMs) {
   return end == null ? null : secondsDown(end - nowMs);
 }
 
+/// How much of a timed set being lifted is still to go, 0..1, as
+/// [restLeftFraction] for a rest. Null for any other set.
+double? timedSetLeftFraction(WorkoutStateSnapshot snapshot, int nowMs) {
+  final end = timedSetEndMs(snapshot);
+  if (end == null) return null;
+  final total = end - snapshot.liftingStartedAtMs.toInt();
+  return ((end - nowMs) / total).clamp(0.0, 1.0);
+}
+
 /// The set a workout shows: the snapshot's, else the next one up.
 ProposedSet? shownSet(WorkoutStateSnapshot? snapshot, ProposedSet? nextUp) =>
     snapshot != null && snapshot.hasDisplaySet() ? snapshot.displaySet : nextUp;

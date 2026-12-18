@@ -12,4 +12,8 @@
 - On the muscle map, tap a muscle's bar to see it picked out on the body; tap it again to see them all.
 - Glutes are called "Ass" in the built-in program.
 - Build info shows which version your watch app is on.
-- Connecting an AI is simpler: Connect Claude in one tap, or copy the address for any other AI, then tell it your goal.
+- Connecting an AI is simpler: Connect Claude in one tap, or connect any other agent yourself; once it's connected, setup shows you what to say to it, then what it built.
+- Import/Export is down to two rows: Export, which says what you're getting first, and Import, which takes a Schlift export or another app's.
+- Starting a workout is a touch quicker.
+- Tapping a set gives a double knock you can feel, the same on your phone and Wear watch; pick another feel, or none, in Settings → Tap feel.
+- A timed set, like a plank, drains the Lifting bar as it counts down, on your phone and your watch, the way a rest does.

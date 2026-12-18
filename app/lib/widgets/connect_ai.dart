@@ -34,7 +34,7 @@ final _addToClaude = Uri.https('claude.ai', '/customize/connectors', {
 });
 
 /// One tap that adds it to Claude, or one that copies the connector's
-/// address for any other AI; then what to tell it.
+/// address for any other AI.
 class ConnectAiSteps extends StatelessWidget {
   const ConnectAiSteps({super.key});
 
@@ -64,10 +64,11 @@ class ConnectAiSteps extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           const _CopyAddress(),
-          const SizedBox(height: 16),
+          const SizedBox(height: 4),
           Text(
-            t.goalsText,
-            style: TextStyle(fontSize: tk.size.bodyLg, height: 1.4),
+            t.otherAiNote,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: tk.size.caption, color: tk.muted),
           ),
         ],
       ),
@@ -98,7 +99,7 @@ class _CopyAddressState extends State<_CopyAddress> {
     return OutlinedButton.icon(
       onPressed: _copy,
       icon: Icon(_copied ? AppIcons.check : AppIcons.copy),
-      label: Text(_copied ? t.copied : t.otherAi),
+      label: Text(t.otherAi),
     );
   }
 }
@@ -205,9 +206,42 @@ class LetAiDoIt extends StatelessWidget {
   }
 }
 
+/// A step with a bot done, ticked: "Nice, you connected Claude".
+class BotWin extends StatelessWidget {
+  final String text;
+  const BotWin(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final tk = context.tokens;
+    return FlatSection(
+      child: Row(
+        children: [
+          Icon(AppIcons.check, color: tk.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: tk.size.title,
+                fontWeight: tk.weight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// The assistants as the server last listed them: the server's, so a page
 /// opens on these and has them again when it answers.
 List<AssistantGrant>? _lastGrants;
+
+/// The names of the assistants connected when the server last listed them.
+List<String> connectedBotNames() => [
+  for (final g in _lastGrants ?? const <AssistantGrant>[]) g.clientName,
+];
 
 /// The assistants connected to this account, each one revocable: on the
 /// menu's Connect AI page, and on setup's bot step, where it [watch]es,
@@ -220,7 +254,15 @@ class ConnectedBots extends StatefulWidget {
   /// Where they come from: the server, unless given.
   final Future<List<AssistantGrant>> Function()? list;
 
-  const ConnectedBots({super.key, this.watch = false, this.list});
+  /// Told the names of those connected, each time they are listed again.
+  final ValueChanged<List<String>>? onConnected;
+
+  const ConnectedBots({
+    super.key,
+    this.watch = false,
+    this.list,
+    this.onConnected,
+  });
 
   @override
   State<ConnectedBots> createState() => _ConnectedBotsState();
@@ -268,6 +310,7 @@ class _ConnectedBotsState extends State<ConnectedBots> {
           _grants = grants;
           _offline = false;
         });
+        widget.onConnected?.call([for (final g in grants) g.clientName]);
       }
     } catch (_) {
       if (mounted) setState(() => _offline = true);
@@ -289,6 +332,9 @@ class _ConnectedBotsState extends State<ConnectedBots> {
           ];
           _lastGrants = _grants;
         });
+        widget.onConnected?.call([
+          for (final g in _grants ?? const <AssistantGrant>[]) g.clientName,
+        ]);
       }
     } catch (_) {
       if (mounted) setState(() => _error = copy.connectAi.revokeFailed);
@@ -334,15 +380,29 @@ class _ConnectedBotsState extends State<ConnectedBots> {
   Widget build(BuildContext context) {
     final a = copy.connectAi;
     final grants = _grants;
-    // Waiting for one (setup): nothing to show until one is connected.
-    if (widget.watch && (grants == null || grants.isEmpty)) {
-      return const SizedBox.shrink();
+    // Waiting for one (setup): nothing to show until one is connected, then
+    // a line for each, no more.
+    if (widget.watch) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final g in grants ?? const <AssistantGrant>[])
+            BotWin(
+              copy.onboarding.bot.connected.replaceAll('{name}', g.clientName),
+            ),
+        ],
+      );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FlatHeading(a.assistantsHeading),
-        if (!widget.watch) _note(a.assistantsBody),
+        // Ends in a line: the first assistant's top line.
+        FlatSection(
+          child: Text(
+            a.assistantsBody,
+            style: TextStyle(fontSize: context.tokens.size.bodyLg, height: 1.4),
+          ),
+        ),
         if (_error != null) _note(_error!, error: true),
         if (grants == null && _offline) ...[
           _note(a.assistantsOffline),

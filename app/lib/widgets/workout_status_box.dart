@@ -366,25 +366,25 @@ class StatusBox extends StatelessWidget {
         builder: (context, box) => Stack(
           fit: StackFit.expand,
           children: [
-            // Resting: a paler track, and the colour over it shrinking to the
-            // left as the rest runs out, a step each second.
-            // It shrinks to the emoji's block, not under it: the rest is over
-            // when the colour is gone, not a block's width before.
+            // Resting, or lifting a timed set: a paler track, and the colour
+            // over it shrinking to the left as it runs out, a step each
+            // second. It shrinks to the emoji's block, not under it: it is
+            // over when the colour is gone, not a block's width before.
             ColoredBox(
-              color: status.restLeft == null
+              color: status.left == null
                   ? status.stateColor
                   : Color.lerp(status.stateColor, t.panel, 0.45)!,
             ),
-            if (status.restLeft != null)
+            if (status.left != null)
               Positioned.fill(
                 left: bandHeight,
                 // A step each second, with the clock: nothing animates, so
-                // a rest draws two frames a second, not one per refresh.
+                // it draws two frames a second, not one per refresh.
                 // Scaled, not sized: it lays out nothing.
                 child: Transform(
                   alignment: Alignment.centerLeft,
                   transform: Matrix4.diagonal3Values(
-                    status.restLeft!.clamp(0.0, 1.0),
+                    status.left!.clamp(0.0, 1.0),
                     1,
                     1,
                   ),

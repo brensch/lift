@@ -38,6 +38,9 @@ if (isReleaseTask && !keystorePropertiesFile.exists()) {
 }
 
 android {
+    // The tap the phone and the watch share (feel/DoubleKnock.kt).
+    sourceSets["main"].kotlin.directories.add("../shared-feel")
+
     namespace = "com.brensch.schlift"
     // A transitive AndroidX dependency (androidx.core 1.19.0) requires
     // compiling against API 37; Flutter 3.50's default is still 36.

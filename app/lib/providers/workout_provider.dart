@@ -1085,7 +1085,11 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     List<String> exercises = const [],
   }) async {
     try {
-      if (!_sandbox) await NotificationService.cancelAll();
+      // The last workout's notifications go while this one starts, and are
+      // gone before it shows: its status notification shows with it.
+      final cleared = _sandbox
+          ? Future<void>.value()
+          : NotificationService.cancelAll();
       _wasResting = false;
       final started = await _service.startWorkout(
         name,
@@ -1095,9 +1099,11 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
         motivation: randomMotivation(),
       );
       _applyWorkoutResponse(await _service.getWorkout(started.id));
-      await _oweHealth(started.id);
+      await cleared;
       _scheduleMoment();
       notifyListeners();
+      // Once it shows: nothing on screen waits for Health's note of it.
+      await _oweHealth(started.id);
       if (!_sandbox) onWorkoutStarted?.call();
       return started.id;
     } catch (e) {

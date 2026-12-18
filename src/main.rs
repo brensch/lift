@@ -257,10 +257,13 @@ async fn assetlinks_handler() -> Json<serde_json::Value> {
         "1F:0C:6B:FD:A7:5A:7D:18:7A:AE:53:1B:33:30:CD:11:7F:31:F5:05:8E:05:A9:21:FF:23:B0:E8:74:C2:21:EC".to_string(),
         "90:40:E8:C2:90:6F:32:DF:2B:8D:5B:1B:36:8C:FD:D7:D9:B7:1A:34:45:82:EA:23:F2:FE:16:26:ED:05:63:00".to_string(),
     ];
-    if let Ok(env_fp) = std::env::var("ANDROID_CERT_SHA256") {
-        let env_fp = env_fp.trim();
-        if !env_fp.is_empty() && !fingerprints.iter().any(|f| f == env_fp) {
-            fingerprints.push(env_fp.to_string());
+    // More, comma-separated: dev lists the debug key and the upload key
+    // that signs its side-by-side app.
+    if let Ok(env_fps) = std::env::var("ANDROID_CERT_SHA256") {
+        for env_fp in env_fps.split(',').map(str::trim) {
+            if !env_fp.is_empty() && !fingerprints.iter().any(|f| f == env_fp) {
+                fingerprints.push(env_fp.to_string());
+            }
         }
     }
     // One statement per package. The dev backend sets ANDROID_PACKAGE_NAMES to
