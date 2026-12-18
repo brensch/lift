@@ -704,52 +704,49 @@ impl Region {
 /// One muscle the program counts: its weekly sets against a band, and its
 /// recovery after a workout that trained it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
-#[serde(from = "StoredMuscle")]
+#[serde(from = "StoredMuscle", into = "StoredMuscle")]
 pub struct MuscleDef {
     /// Lowercase letters, digits and underscores: how exercises' weights
     /// name it. Never changes meaning.
     pub key: String,
-    /// A built-in muscle stored without names takes the built-in
-    /// program's ([StoredMuscle]).
+    /// A built-in muscle's are the built-in program's, unless the person
+    /// named it: only theirs is stored ([StoredMuscle]).
     pub name: String,
     /// What Home's volume rows show.
     pub short_name: String,
     pub region: Region,
     /// Counted on Home and by the suggestion. One not tracked is still
     /// trained, and still recovers, but nothing aims at it.
-    #[serde(default = "yes", skip_serializing_if = "is_yes")]
     pub tracked: bool,
     /// None: `recovery.default_hours`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recovery_hours: Option<i64>,
     /// Its weekly band in sets. None: `volume.target_low`–`target_high`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target: Option<Band>,
 }
 
-/// A muscle as read: a built-in one may come without names, and takes the
-/// built-in program's. (Every app reads that before any writes it, so a
-/// built-in muscle's names can later be stored only when the person
-/// changed them.)
-#[derive(Deserialize)]
+/// A muscle as stored: a built-in muscle's names only when the person gave
+/// it others, so renaming one in the built-in program renames it in every
+/// program that didn't.
+#[derive(Serialize, Deserialize)]
 struct StoredMuscle {
     key: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     name: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     short_name: String,
     region: Region,
-    #[serde(default = "yes")]
+    #[serde(default = "yes", skip_serializing_if = "is_yes")]
     tracked: bool,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     recovery_hours: Option<i64>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     target: Option<Band>,
 }
 
 /// The built-in muscles' names, by key: name and short name.
 fn builtin_names() -> &'static BTreeMap<String, (String, String)> {
-    static NAMES: OnceLock<BTreeMap<String, (String, String)>> = OnceLock::new();
+    static NAMES: std::sync::OnceLock<BTreeMap<String, (String, String)>> =
+        std::sync::OnceLock::new();
     NAMES.get_or_init(|| {
         let program: serde_json::Value =
             serde_json::from_str(DEFAULT_JSON).expect("the default program reads");
@@ -778,6 +775,28 @@ impl From<StoredMuscle> for MuscleDef {
         Self {
             name: or_builtin(m.name, |b| &b.0),
             short_name: or_builtin(m.short_name, |b| &b.1),
+            key: m.key,
+            region: m.region,
+            tracked: m.tracked,
+            recovery_hours: m.recovery_hours,
+            target: m.target,
+        }
+    }
+}
+
+impl From<MuscleDef> for StoredMuscle {
+    fn from(m: MuscleDef) -> Self {
+        let builtin = builtin_names().get(&m.key);
+        let own = |name: String, pick: fn(&(String, String)) -> &String| {
+            if crate::skips(builtin.is_some_and(|b| *pick(b) == name)) {
+                String::new()
+            } else {
+                name
+            }
+        };
+        Self {
+            name: own(m.name, |b| &b.0),
+            short_name: own(m.short_name, |b| &b.1),
             key: m.key,
             region: m.region,
             tracked: m.tracked,
@@ -968,7 +987,22 @@ impl Program {
 
     /// The whole document, as an assistant reads it.
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).expect("a program serialises")
+        serde_json::to_string_pretty(&self.document()).expect("a program serialises")
+    }
+
+    /// The document as read (by the app, by an assistant): as stored, but
+    /// every muscle named, built-in ones too.
+    pub fn document(&self) -> serde_json::Value {
+        let mut doc = serde_json::to_value(self).expect("a program serialises");
+        if let Some(serde_json::Value::Array(list)) = doc.get_mut("muscles") {
+            for (written, muscle) in list.iter_mut().zip(&self.muscles) {
+                if let serde_json::Value::Object(written) = written {
+                    written.insert("name".into(), muscle.name.clone().into());
+                    written.insert("short_name".into(), muscle.short_name.clone().into());
+                }
+            }
+        }
+        doc
     }
 
     /// The rules laying out a workout of `exercises` reads.

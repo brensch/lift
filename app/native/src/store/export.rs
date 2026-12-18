@@ -6,6 +6,9 @@ use schlift_core::projection::{
     account_export_statements, Statement, Value, ACCOUNT_SCHEMA, READABLE_TABLES, WORKOUT_SCHEMA,
 };
 
+/// The oldest export that still comes in: 2.0's.
+const MOVABLE: i64 = 5;
+
 impl Store {
     /// Bring in an export of this account: every event in it this file
     /// doesn't hold (by id, placed here or waiting) waits after the rest,
@@ -36,11 +39,27 @@ impl Store {
         let format: i64 = conn
             .query_row("PRAGMA user_version", [], |r| r.get(0))
             .map_err(storage)?;
-        if format != FORMAT {
+        // One from 2.0 on (5) reads, its events moved to today's shapes
+        // (`schlift_core::rewrite`); its places aren't taken (below).
+        if !(MOVABLE..=FORMAT).contains(&format) {
             return Err("file_old: that file is from an older app".to_string());
         }
-        let placed = read(&conn, "SELECT event FROM placed ORDER BY seq")?;
-        let waiting = read(&conn, "SELECT event FROM pending ORDER BY n")?;
+        let moved = |sql| -> StoreResult<Vec<Event>> {
+            let events = read(&conn, sql)?;
+            if format == FORMAT {
+                return Ok(events);
+            }
+            events
+                .iter()
+                .map(|e| {
+                    let value = serde_json::to_value(e).map_err(storage)?;
+                    schlift_core::rewrite::event(&value)
+                        .ok_or_else(|| storage("an event that no longer reads"))
+                })
+                .collect()
+        };
+        let placed = moved("SELECT event FROM placed ORDER BY seq")?;
+        let waiting = moved("SELECT event FROM pending ORDER BY n")?;
         let heart_rate: Vec<(String, i64, f64)> = {
             let mut query = conn
                 .prepare("SELECT workout_id, sampled_at_ms, bpm FROM heart_rate")
@@ -70,7 +89,9 @@ impl Store {
         // the export's places as they are: its base and placed, so they
         // aren't sent up again. A phone holding some keeps its own, and
         // the export's go up as pending, where the server knows them.
-        let empty = self.confirmed_seq == 0 && self.placed()?.is_empty();
+        // (Only from a file of this format: an older one's base was folded
+        // from its events in their old shapes.)
+        let empty = format == FORMAT && self.confirmed_seq == 0 && self.placed()?.is_empty();
         let base: Option<(i64, String, Vec<u8>)> = if empty {
             conn.query_row("SELECT seq, fold, state FROM base", [], |r| {
                 Ok((r.get(0)?, r.get(1)?, r.get(2)?))

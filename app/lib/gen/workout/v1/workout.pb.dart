@@ -14303,10 +14303,9 @@ class GetUserResponse extends $pb.GeneratedMessage {
   @$pb.TagNumber(3)
   void clearNeedsNewPasskey() => $_clearField(3);
 
-  /// Whether the app may record a body figure (BodyFigureConfig,
-  /// settings.proto): an app from before it can't read the setting, and
-  /// stops syncing there. Env BODY_FIGURE; on once MIN_APP_VERSION requires
-  /// the first app with it, then always on, then reserved.
+  /// Always true: the apps that first had the body figure (BodyFigureConfig,
+  /// settings.proto) offer it only when this is. No app reads it since; it
+  /// is reserved once MIN_APP_VERSION passes those apps.
   @$pb.TagNumber(4)
   $core.bool get bodyFigure => $_getBF(3);
   @$pb.TagNumber(4)

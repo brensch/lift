@@ -16,7 +16,7 @@ use sha2::{Digest, Sha256};
 use sqlx::{Pool, Sqlite};
 
 /// The version [BASELINE] and the steps below bring a database to.
-const LATEST: i64 = 23;
+const LATEST: i64 = 24;
 
 /// The oldest version a step here starts from: 1.x's.
 const OLDEST: i64 = 20;
@@ -66,6 +66,14 @@ pub(super) async fn migrate(pool: &Pool<Sqlite>) -> DbResult<()> {
             .await?;
         tx.commit().await?;
     }
+    if version < 24 {
+        let mut tx = pool.begin().await?;
+        sqlx::raw_sql(V24).execute(&mut *tx).await?;
+        sqlx::query("PRAGMA user_version = 24")
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+    }
     Ok(())
 }
 
@@ -101,6 +109,13 @@ const V23: &str = r#"
 CREATE INDEX logins_expires ON logins(expires_at);
 CREATE INDEX assistant_tokens_expires ON assistant_tokens(expires_at);
 CREATE INDEX assistant_grants_client ON assistant_grants(client_id);
+"#;
+
+/// Built-in muscles' names are stored only when the person gave them
+/// others: every account's events are moved so (`schlift_core::rewrite`)
+/// by the ledger when it opens, once.
+const V24: &str = r#"
+INSERT INTO ledger_rewrites (name) VALUES ('muscle-names');
 "#;
 
 /// A new database, at [LATEST].
@@ -511,7 +526,7 @@ mod tests {
                 .fetch_all(&old)
                 .await
                 .unwrap();
-        assert_eq!(pending, ["2.0"]);
+        assert_eq!(pending, ["2.0", "muscle-names"]);
     }
 
     /// 22 marks the passkeys made before passkeys were asked to be

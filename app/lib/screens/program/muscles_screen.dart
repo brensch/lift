@@ -107,8 +107,7 @@ class _MusclesScreenState extends State<MusclesScreen> {
               padding: const EdgeInsets.only(bottom: 24),
               children: [
                 const LetAiDoIt(),
-                if (context.select<AuthProvider, bool>((a) => a.bodyFigureOn))
-                  const _BodyFigureRow(),
+                const _BodyFigureRow(),
                 for (final m in doc.muscles)
                   FlatRow(
                     label: m['name'] as String,

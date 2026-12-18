@@ -17,6 +17,9 @@
 //! - A decision loses the progression's name (its kind stays).
 //! - A field at its default is no longer written: an event is read into
 //!   its type and written again.
+//! - A built-in muscle's names are stored only when the person gave it
+//!   others (`program::MuscleDef`): one still named as the built-in
+//!   program names it now, or once did ([RENAMED]), loses its names.
 //!
 //! An event already in the 2.0 shape reads as it is.
 
@@ -26,6 +29,10 @@ use crate::events::Event;
 
 /// The schema of a program before 2.0.
 const SCHEMA_1: &str = "schlift.program/v1";
+
+/// Names the built-in program once gave a muscle, by key: name and short
+/// name.
+const RENAMED: &[(&str, &str, &str)] = &[("glutes", "Glutes", "Glutes")];
 
 /// The 2.0 event of one stored before it; None if it no longer reads
 /// (one that never folded, and never will).
@@ -67,7 +74,7 @@ fn move_event(value: &mut Value) {
     match kind.as_str() {
         "ProgramSet" => {
             if let Some(program) = fact.get_mut("program").and_then(Value::as_object_mut) {
-                program_to_2(program);
+                program_now(program);
             }
         }
         "WorkoutStarted" => {
@@ -98,7 +105,7 @@ fn move_event(value: &mut Value) {
                         .and_then(|o| o.get_mut("program"))
                         .and_then(Value::as_object_mut)
                     {
-                        program_to_2(program);
+                        program_now(program);
                     }
                 }
             }
@@ -113,9 +120,15 @@ fn move_event(value: &mut Value) {
     }
 }
 
+/// A program as it was stored, in today's shape.
+pub fn program_now(program: &mut Map<String, Value>) {
+    program_to_2(program);
+    names_now(program);
+}
+
 /// A program as it was stored, in the 2.0 shape; one already in it is
 /// left as it is.
-pub fn program_to_2(program: &mut Map<String, Value>) {
+fn program_to_2(program: &mut Map<String, Value>) {
     if program.get("schema").and_then(Value::as_str) != Some(SCHEMA_1) {
         return;
     }
@@ -238,6 +251,26 @@ impl Old<'_> {
         out.insert("scheme".into(), scheme.into());
         out
     }
+}
+
+/// A program's built-in muscles named as the built-in program once named
+/// them, without those names: they are named as it names them now.
+fn names_now(program: &mut Map<String, Value>) {
+    each(program.get_mut("muscles"), |muscle| {
+        let text = |field: &str| {
+            muscle
+                .get(field)
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+        };
+        let old = RENAMED.iter().any(|(key, name, short)| {
+            text("key") == *key && text("name") == *name && text("short_name") == *short
+        });
+        if old {
+            muscle.remove("name");
+            muscle.remove("short_name");
+        }
+    });
 }
 
 /// Reps from a low and a high: one number when they're the same.
