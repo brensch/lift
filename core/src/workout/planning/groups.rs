@@ -165,13 +165,18 @@ pub fn apply_ungroup_exercises(
     }
     for k in 0..workout_ref.proposed_sets.len() {
         let set = &workout_ref.proposed_sets[k];
-        if !lifts.contains(&set.exercise) || set.group.is_empty() || done.contains(&set.id) {
+        if !lifts.contains(&set.exercise) || set.group.is_empty() {
             continue;
         }
         let round_end = set.is_working() && ends_round(&workout_ref.proposed_sets, k);
         let own = workout_ref.decision(&set.exercise).map(|d| d.rest_seconds);
+        let is_done = done.contains(&set.id);
         let set = &mut workout_ref.proposed_sets[k];
-        set.group.clear();
+        // A done set stays as it was done, in its group; only the rest
+        // after it is the lift's own now (the one under way follows it).
+        if !is_done {
+            set.group.clear();
+        }
         if let Some(own) = own.filter(|_| round_end && !set.rest_fixed) {
             set.rest_seconds = own;
         }

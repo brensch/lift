@@ -274,6 +274,38 @@ fn rest_seconds_after(program: &Program, proposed: &ProposedSet, is_final: bool)
     proposed.rest_seconds as i64
 }
 
+/// The rest under way at `at`: the last done set's, while it lasts, with
+/// when the usual rule ends it in this plan (`None` if its set is gone).
+pub fn rest_under_way(workout_ref: &WorkoutRecord, at: i64) -> Option<(usize, i64, i64)> {
+    let (i, done) = workout_ref
+        .completed_sets
+        .iter()
+        .enumerate()
+        .filter(|(_, c)| c.ended_at_ms > 0)
+        .max_by_key(|(_, c)| c.ended_at_ms)?;
+    if done.rest_until_ms <= at {
+        return None;
+    }
+    let proposed = workout_ref
+        .proposed_sets
+        .iter()
+        .find(|p| p.id == done.proposed_set_id)?;
+    let is_final = is_final_set_of_exercise_after_completion(
+        &done.proposed_set_id,
+        &workout_ref.proposed_sets,
+        &workout_ref.completed_sets,
+    );
+    let by_rule = rest_until_ms(
+        &workout_ref.program,
+        proposed,
+        is_final,
+        done.started_at_ms,
+        done.ended_at_ms,
+        done.actual_reps,
+    );
+    Some((i, done.rest_until_ms, by_rule))
+}
+
 /// When the rest after a set ends: its rest from when it ended, or, for an
 /// EMOM set that isn't its lift's last, its interval from when it started
 /// (from its end, if it was done without a start).
