@@ -3,6 +3,8 @@
 /// box stays under them.
 library;
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -13,12 +15,14 @@ import '../../logic/user_profile.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/multiplayer_provider.dart';
 import '../../providers/workout_provider.dart';
+import '../../services/error_modal_service.dart';
 import '../../services/wearable_bridge_service.dart';
 import '../../theme/app_icons.dart';
 import '../../widgets/common/flat.dart';
 import '../../widgets/heart_rate/heart_rate_chart.dart';
 import '../../widgets/set_log.dart';
 import '../completed_workout_screen.dart' show CompletedWorkoutData;
+import 'fullscreen_timer.dart' show fullscreenTimerName;
 import 'note_page.dart';
 import 'workout_clock_page.dart';
 import 'workout_panels.dart';
@@ -46,6 +50,86 @@ void _open(BuildContext context, String path, Widget page) {
 }
 
 const _workoutPages = {'/workout/log', '/workout/clock', '/workout/heart'};
+
+/// Every page of the live workout, by its path: the side pages, the note
+/// and save pages, and the full-screen timer (pushed on the root navigator
+/// by this name). They last as long as the workout and no longer.
+const liveWorkoutPages = {
+  ..._workoutPages,
+  '/workout/note',
+  '/workout/save',
+  fullscreenTimerName,
+};
+
+/// Close every page of the live workout, wherever it is in the stack, once
+/// the workout is no longer under way (ended or thrown away). What is on
+/// top and isn't one of them, the summary, stays where it is and isn't
+/// moved; one that is on top slides away to what is under it.
+void closeWorkoutPages(GoRouter router) {
+  ErrorModalService.rootNavigatorKey.currentState?.popUntil(
+    (route) => !liveWorkoutPages.contains(route.settings.name),
+  );
+  final delegate = router.routerDelegate;
+  final before = delegate.currentConfiguration;
+  final gone = <ImperativeRouteMatch>[];
+  List<RouteMatchBase> keep(List<RouteMatchBase> matches) {
+    final kept = <RouteMatchBase>[];
+    for (final match in matches) {
+      if (match is ShellRouteMatch) {
+        kept.add(
+          ShellRouteMatch(
+            route: match.route,
+            matches: keep(match.matches),
+            matchedLocation: match.matchedLocation,
+            pageKey: match.pageKey,
+            navigatorKey: match.navigatorKey,
+          ),
+        );
+      } else if (match is ImperativeRouteMatch &&
+          liveWorkoutPages.contains(match.matchedLocation)) {
+        gone.add(match);
+      } else {
+        kept.add(match);
+      }
+    }
+    return kept;
+  }
+
+  final matches = keep(before.matches);
+  if (gone.isEmpty) return;
+  // The location is the top page's: still the same one, or what was
+  // under the pages that went (an ImperativeRouteMatch carries its own).
+  final next = RouteMatchList(
+    matches: matches,
+    uri: before.uri,
+    extra: before.extra,
+    pathParameters: before.pathParameters,
+  );
+  final top = next.last;
+  final at = top == before.last
+      ? next
+      : top is ImperativeRouteMatch
+      ? top.matches
+      : RouteMatchList(
+          matches: matches,
+          uri: Uri(path: top.matchedLocation),
+          pathParameters: const {},
+        );
+  unawaited(
+    delegate.setNewRoutePath(
+      RouteMatchList(
+        matches: matches,
+        uri: at.uri,
+        extra: at.extra,
+        pathParameters: at.pathParameters,
+      ),
+    ),
+  );
+  // Whatever awaited their push is told they're gone.
+  for (final match in gone) {
+    match.complete();
+  }
+}
 
 /// The log of sets done: the status box stays under it.
 void openWorkoutLog(BuildContext context) =>

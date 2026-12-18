@@ -25,6 +25,9 @@ typedef TimerReading = ({String label, String text, Color color});
 
 typedef ReadTimer = TimerReading Function(BuildContext context, DateTime now);
 
+/// The full-screen timer's route name: it closes with the workout's pages.
+const fullscreenTimerName = '/workout/timer';
+
 /// [read]'s timer alone over the whole screen, sideways.
 void openFullscreenTimer(
   BuildContext context,
@@ -34,6 +37,7 @@ void openFullscreenTimer(
   FocusManager.instance.primaryFocus?.unfocus();
   Navigator.of(context, rootNavigator: true).push(
     PageRouteBuilder<void>(
+      settings: const RouteSettings(name: fullscreenTimerName),
       opaque: true,
       transitionDuration: FullscreenTimer.fade,
       reverseTransitionDuration: FullscreenTimer.fade,
