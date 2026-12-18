@@ -14,13 +14,16 @@ import 'package:provider/provider.dart';
 
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/workout.pb.dart';
+import '../../gen/workout/v1/settings.pb.dart';
+import '../../logic/say_error.dart';
 import '../../logic/weight_units.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/body_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
+import '../../services/error_modal_service.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/common/flat.dart';
-import '../../widgets/dialogs/body_weight_sheet.dart';
 import '../../widgets/dialogs/discard_workout_dialog.dart';
 import '../../widgets/emoji_shower.dart';
 import '../../logic/clock.dart';
@@ -60,6 +63,13 @@ class _SaveWorkoutPageState extends State<SaveWorkoutPage> {
   late final WorkoutNote? _draft;
   late final TextEditingController _text;
 
+  /// The latest weight, in the person's unit, to type over; and what it was
+  /// filled in with: still that, nothing was entered.
+  late final BodyProvider _body;
+  late final WeightUnit _unit;
+  final _weight = TextEditingController();
+  String _weightShown = '';
+
   /// 0 to 4; null until one is picked, and it can't be saved till then.
   /// Once picked it stays picked. A workout saved before ratings has none,
   /// and shows none.
@@ -76,11 +86,35 @@ class _SaveWorkoutPageState extends State<SaveWorkoutPage> {
         .where((n) => n.draft && n.setId.isEmpty)
         .lastOrNull;
     _text = TextEditingController(text: _draft?.text ?? '');
+    _body = context.read<BodyProvider>()..addListener(_showWeight);
+    _unit = context.read<SettingsProvider>().weightUnit;
+    _showWeight();
+  }
+
+  /// Fills in the latest weight (Health may bring a newer one in while the
+  /// page is open), never over one being typed.
+  void _showWeight() {
+    if (_weight.text != _weightShown) return;
+    final kg = _body.kg;
+    _weightShown = kg <= 0
+        ? ''
+        : (isMetricUnit(_unit) ? kg : kilogramsToPounds(kg)).toStringAsFixed(1);
+    _weight.text = _weightShown;
+  }
+
+  /// The weight typed, in kg; null when it's as it was, or no weight.
+  double? get _enteredKg {
+    if (_weight.text.trim() == _weightShown) return null;
+    final typed = parseDisplayWeight(_weight.text);
+    if (typed == null || typed <= 0) return null;
+    return isMetricUnit(_unit) ? typed : poundsToKilograms(typed);
   }
 
   @override
   void dispose() {
     _keep();
+    _body.removeListener(_showWeight);
+    _weight.dispose();
     _text.dispose();
     super.dispose();
   }
@@ -100,6 +134,18 @@ class _SaveWorkoutPageState extends State<SaveWorkoutPage> {
 
   Future<void> _save() async {
     _done = true;
+    final atMs = Clock.nowMs();
+    final kg = _enteredKg;
+    final auth = kg == null ? null : context.read<AuthProvider>();
+    if (kg != null) {
+      // Before the end: the workout's calories count from it. The workout
+      // is saved whatever becomes of the weight.
+      try {
+        await _body.enter(kg, atMs: atMs, toProfile: false);
+      } catch (e) {
+        ErrorModalService.showError(sayError(e));
+      }
+    }
     final text = _text.text.trim();
     final draft = _draft;
     if (text.isNotEmpty) {
@@ -110,6 +156,9 @@ class _SaveWorkoutPageState extends State<SaveWorkoutPage> {
     }
     // The summary takes this page's place once the end is recorded.
     await _wp.endWorkout(endedAtMs: widget.endedAtMs, rating: _rating);
+    // Last: the profile changing refreshes the router, which must find this
+    // page already gone.
+    if (kg != null) unawaited(auth!.saveBodyWeight(kg));
   }
 
   Future<void> _discard() async {
@@ -126,8 +175,6 @@ class _SaveWorkoutPageState extends State<SaveWorkoutPage> {
     final wp = context.watch<WorkoutProvider>();
     final workout = wp.workout;
     final faces = ratingFaces;
-    final bodyKg = context.watch<BodyProvider>().kg;
-    final unit = context.watch<SettingsProvider>().weightUnit;
 
     return Scaffold(
       appBar: AppBar(title: PageTitle(c.title)),
@@ -186,14 +233,22 @@ class _SaveWorkoutPageState extends State<SaveWorkoutPage> {
                       ),
                     ),
                   ),
-                  // The latest weight, Health's or entered: a tap enters
-                  // today's.
+                  // The latest weight, Health's or entered: typed over,
+                  // Save records it.
                   _Label(c.latestWeight),
-                  FlatRow(
-                    label: bodyKg > 0
-                        ? bodyWeightText(bodyKg, unit)
-                        : c.latestWeightAdd,
-                    onTap: () => enterBodyWeight(context),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: TextField(
+                      controller: _weight,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      style: TextStyle(fontSize: t.size.bodyLg, color: t.text),
+                      decoration: InputDecoration(
+                        hintText: c.latestWeightAdd,
+                        suffixText: weightUnitSuffix(_unit),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 16),
                 ],

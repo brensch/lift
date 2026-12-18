@@ -851,8 +851,8 @@ sort_lifts:
 save_workout:
   title: Save workout
   rating_title: How was it?
-  # The latest body weight (from Health or entered), a tap to enter
-  # today's; with none yet, the row says to add one.
+  # A box with the latest body weight (from Health or entered), typed over
+  # to enter today's; with none yet, what the empty box says.
   latest_weight: Latest weight
   latest_weight_add: Add yours, for your calories
   # The five answers, worst to best: a face, then its word.
