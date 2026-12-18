@@ -468,7 +468,7 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
                   ),
                 ),
               ),
-            if (!widget.isHistory) ?_bodyWeightRow(context, workout, unit),
+            if (!widget.isHistory) _bodyWeightRow(context, unit),
             // Who came, when someone did: their chips alone, under the
             // heart rate, no band of their own.
             if (_sessionFriends.isNotEmpty)
@@ -649,26 +649,18 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
 /// The records a workout set, a line each: the trophy, the lift and what
 /// kind of record, the figure set and the one it beat, and a button that
 /// shares that record alone.
-/// Just finished: the weight Health brought in since the workout started,
-/// or, with none at all yet, a row to add one. A tap sets it.
-Widget? _bodyWeightRow(BuildContext context, Workout workout, WeightUnit unit) {
-  final body = context.watch<BodyProvider>();
-  final pulled = body.pulledSince(workout.startedAtMs.toInt()) != null;
-  if (!pulled && body.kg > 0) return null;
+/// Just finished: the latest weight, a tap to enter today's (or the first).
+Widget _bodyWeightRow(BuildContext context, WeightUnit unit) {
+  final kg = context.watch<BodyProvider>().kg;
   final c = copy.summary;
   return FlatSection(
     flush: true,
     child: FlatRow(
       icon: AppIcons.bodyWeight,
-      label: body.kg > 0
-          ? '${c.bodyWeight} ${bodyWeightText(body.kg, unit)}'
-          : c.bodyWeight,
-      // Changed here since: just the weight.
-      subtitle: body.kg <= 0
-          ? c.bodyWeightAdd
-          : body.readings.lastOrNull?.fromHealth ?? false
-          ? c.bodyWeightFromHealth
-          : null,
+      label: kg > 0
+          ? '${c.latestWeight} ${bodyWeightText(kg, unit)}'
+          : c.latestWeight,
+      subtitle: kg > 0 ? null : c.latestWeightAdd,
       onTap: () => enterBodyWeight(context),
     ),
   );

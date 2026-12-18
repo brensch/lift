@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../gen/workout/v1/workout.pb.dart' show BodyMeasure, BodyWeightReading;
-import '../logic/clock.dart';
 import '../services/app_logger.dart';
 import '../services/health_service.dart';
 import '../services/workout_service.dart';
@@ -25,15 +24,6 @@ class BodyProvider extends ChangeNotifier {
   bool _syncing = false;
 
   List<BodyWeightReading> _readings = const [];
-
-  /// When a sync last brought a new weight in from Health (unix ms), and
-  /// what: the finished workout shows one brought in since it started.
-  int _pulledAtMs = 0;
-  double _pulledKg = 0;
-
-  /// The weight Health brought in at or after [sinceMs]; null for none.
-  double? pulledSince(int sinceMs) =>
-      _pulledAtMs >= sinceMs && _pulledKg > 0 ? _pulledKg : null;
   List<BodyMeasure> _measures = const [];
 
   BodyProvider(this._account, this._auth) {
@@ -76,15 +66,15 @@ class BodyProvider extends ChangeNotifier {
 
   void clear() {
     _readings = const [];
-    _pulledAtMs = 0;
-    _pulledKg = 0;
     _measures = const [];
     notifyListeners();
   }
 
   /// A weight the person entered, tapped at [atMs]: it always counts. Onto
   /// the profile too, unless the caller sends it there itself
-  /// ([toProfile] false). Throws when the account won't take it.
+  /// ([toProfile] false), and into Health when it may be written there
+  /// (read back, it is the same weight at the same time: not recorded
+  /// again). Throws when the account won't take it.
   Future<void> enter(
     double kg, {
     required int atMs,
@@ -93,6 +83,7 @@ class BodyProvider extends ChangeNotifier {
     await _account.recordBodyWeight(kg, measuredAtMs: atMs);
     await load();
     if (toProfile) await _auth.saveBodyWeight(kg);
+    unawaited(HealthService.writeBodyWeight(kg, atMs));
   }
 
   /// What the person measured at [atMs] (the tap): the weight in kg (null:
@@ -111,7 +102,10 @@ class BodyProvider extends ChangeNotifier {
     await load();
     // Not waited for: the profile changing refreshes the router, which
     // must find the Record page already closed, or it opens it again.
-    if (weightKg != null) unawaited(_auth.saveBodyWeight(weightKg));
+    if (weightKg != null) {
+      unawaited(_auth.saveBodyWeight(weightKg));
+      unawaited(HealthService.writeBodyWeight(weightKg, atMs));
+    }
   }
 
   /// Start measuring something: its id.
@@ -150,11 +144,7 @@ class BodyProvider extends ChangeNotifier {
         fromHealth: true,
         ifNewer: true,
       );
-      if (recorded) {
-        _pulledAtMs = Clock.nowMs();
-        _pulledKg = health.kg;
-        await load();
-      }
+      if (recorded) await load();
       final profile = await _auth.offerHealthWeight(health);
       AppLogger.instance.info('BodyWeight', 'health sync', {
         'recorded': recorded,
