@@ -372,11 +372,27 @@ private fun WorkoutScreens(
                     it.answer == Wearable.QuickAnswer.QUICK_ANSWER_ONE_LESS
                 }
             when {
-                question != null -> oneLess?.let { answer(it.answer) }
-                justDone != null -> tapRep(justDone)
-                card.firstTime -> Unit
-                inHand != null -> tapSet(inHand)
-                else -> primary?.let(fire)
+                // A rep off at each tap, as fast as they come: not held for
+                // the phone's answer to the last, as the phone's own aren't.
+                question != null -> {
+                    oneLess?.let { onAnswer(question.setId, it.answer)?.let { DoubleKnock.play(view.context) } }
+                }
+
+                justDone != null -> {
+                    tapRep(justDone)
+                }
+
+                card.firstTime -> {
+                    Unit
+                }
+
+                inHand != null -> {
+                    tapSet(inHand)
+                }
+
+                else -> {
+                    primary?.let(fire)
+                }
             }
         },
         onWeight = { showPlates = true },

@@ -273,12 +273,14 @@ void main() {
     expect(reps(), first.targetReps - 1);
     expect(p.questionSetId, isEmpty, reason: 'a miss asks nothing');
     expect(p.askingSetId, first.id, reason: 'its circle stays');
+    expect(p.watchAskingSetId, first.id, reason: 'the watch keeps it too');
     final window = p.askingUntil!;
     expect(window.isAfter(DateTime.now()), isTrue, reason: 'counting down');
     expect(p.askingReps, first.targetReps - 1);
 
     await p.answerQuick(first.id, QuickAnswer.QUICK_ANSWER_ONE_LESS);
     expect(reps(), first.targetReps - 2);
+    expect(p.watchAskingSetId, first.id);
     expect(
       p.askingUntil!.isBefore(window),
       isFalse,
@@ -290,6 +292,7 @@ void main() {
 
     await p.startSet(p.doneTargetSet!.id);
     expect(p.askingSetId, isEmpty, reason: 'the next set started');
+    expect(p.watchAskingSetId, isEmpty);
   });
 
   test('any set done stays in the banner a moment, its reps to tap down; '
@@ -303,6 +306,11 @@ void main() {
     expect(p.askingUntil, isNotNull);
     await p.answerQuick(working.id, QuickAnswer.QUICK_ANSWER_ONE_LESS);
     expect(p.askingReps, 9);
+    expect(
+      p.watchAskingSetId,
+      isEmpty,
+      reason: 'with no question, the watch holds it by itself',
+    );
     await p.startSet(p.doneTargetSet!.id);
     expect(p.askingSetId, isEmpty);
   });

@@ -713,6 +713,20 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     _askedTimer = null;
     _asked = '';
     _askedUntil = null;
+    _askedAfterQuestion = false;
+  }
+
+  /// The set in the banner came there from a question, which a rep off
+  /// closed (a miss has none).
+  bool _askedAfterQuestion = false;
+
+  /// The set a watch holds, its reps to tap down: the open question's, or
+  /// one whose question a rep off closed, while the banner holds it. A set
+  /// with no question the watch holds for its moment by itself.
+  String get watchAskingSetId {
+    final open = questionSetId;
+    if (open.isNotEmpty) return open;
+    return _askedAfterQuestion ? askingSetId : '';
   }
 
   /// The reps logged on the set the banner asks about.
@@ -1222,6 +1236,8 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
     // One less: a rep off the set, as a tap on its circle; the circle stays
     // for the next tap.
     if (answer == QuickAnswer.QUICK_ANSWER_ONE_LESS) {
+      final fromQuestion =
+          setId == questionSetId || (_askedAfterQuestion && setId == _asked);
       CompletedSet? done;
       for (final c in _completed) {
         if (c.proposedSetId == setId && c.endedAtMs != Int64.ZERO) done = c;
@@ -1233,9 +1249,11 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       // between the miss closing a question and the edit.
       if (set.amrap) {
         _keepInBanner(setId);
+        _askedAfterQuestion = fromQuestion;
         await addRepToDoneSet(done.id);
       } else if (done.actualReps > 0) {
         _keepInBanner(setId);
+        _askedAfterQuestion = fromQuestion;
         await tapDoneSet(done.id);
       }
       return;

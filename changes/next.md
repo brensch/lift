@@ -17,3 +17,4 @@
 - Starting a workout is a touch quicker.
 - Tapping a set gives a double knock you can feel, the same on your phone and Wear watch; pick another feel, or none, in Settings → Tap feel.
 - A timed set, like a plank, drains the Lifting bar as it counts down, on your phone and your watch, the way a rest does.
+- On your watch, tapping a set you just did takes a rep off each time you tap, not only the first.

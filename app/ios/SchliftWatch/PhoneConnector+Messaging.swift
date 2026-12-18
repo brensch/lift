@@ -94,7 +94,10 @@ extension PhoneConnector {
 
     /// An answer to the banner's question: easy, hard or fail. Gated like the other taps.
     func sendAnswer(setID: String, answer: Workout_V1_QuickAnswer) {
-        guard !isActionPending else { return }
+        // A rep off at each tap, as fast as they come, as the phone takes
+        // them: not held for the phone's answer to the last.
+        let repOff = answer == .oneLess
+        guard repOff || !isActionPending else { return }
         guard let snapshot, WearProtocol.updateNeeded(snapshot) == nil else { return }
         let workoutId = snapshot.workoutID
         guard !workoutId.isEmpty else { return }
@@ -106,7 +109,11 @@ extension PhoneConnector {
         intent.intentID = UUID().uuidString
         intent.intent = .answerQuestion(reply)
         guard let data = try? intent.serializedData() else { return }
-        takeTap(shown: nil, intentID: intent.intentID)
+        if repOff {
+            WKInterfaceDevice.current().play(.stop)
+        } else {
+            takeTap(shown: nil, intentID: intent.intentID)
+        }
         sendToPhone(path: WatchPaths.wearToPhoneIntent, data: data)
     }
 
