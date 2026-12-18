@@ -135,31 +135,14 @@ website:
   changes_heading: Changes
   changes_text: Everything that changed, release by release.
   # The bot section on the home page, beside the mock chat (bot_demo
-  # below), and its button to the /bot page.
-  bot_eyebrow: Connect your bot
+  # below): the app's words (app/copy.yaml onboarding.bot). Change both.
   bot_heading: Tired of thinking?
-  bot_text: |
-    Everything in the app can be configured by an LLM. The only thing left for you to do is lift.
-
-    This even works with free plans from ChatGPT and Claude so you really have no excuse to think anymore.
-
-
-  bot_button: Connect your bot
-  bot_works_with: It works with any AI that accepts MCP servers.
-  # The /bot page: how to connect.
-  # The /bot page: the app's setup page (app/copy.yaml onboarding.bot and
-  # its steps, widgets/connect_ai.dart), word for word. Change both.
-  bot_page_title: Tired of thinking?
-  bot_page_text: Everything in the app can be configured by an LLM. The only thing left for you to do is lift.
-  bot_step_1_title: Add this connector to your fav AI
-  bot_copy: Copy
-  bot_copied: Copied
-  bot_open_claude: Claude
-  bot_open_chatgpt: ChatGPT
-  bot_any_ai: It works with any AI that accepts MCP servers.
-  bot_step_2_title: Chat with chat
-  bot_step_2_text: Tell it to make a plan that will make you huge, or your butt big, or your hugs extra strong, or whatever your goal is in the gym.
-  bot_waiting: Your workouts show up in the app as soon as your bot saves them.
+  bot_text: Let Claude build your program. All that's left for you is lifting.
+  bot_claude: Connect Claude
+  bot_claude_free: Works on the Claude Free Plan!!! (Nice)
+  # Copies the connector's address, for any other AI.
+  bot_other: Connect MCP myself
+  bot_other_note: for other agents
   cta_heading: Ready to schlift?
   cta_text: Download Schlift and start your first session in under a minute (I timed it).
 

@@ -1,0 +1,1 @@
+- On the website, connecting Claude or another bot is right there on the home page, and the privacy and delete-account pages are plain text.
