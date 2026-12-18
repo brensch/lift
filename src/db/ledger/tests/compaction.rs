@@ -324,7 +324,13 @@ async fn a_replaced_file_waits_for_the_read_that_holds_it() {
     // A new read: the merged file only.
     let now = lease_all(Kind::Events, "SELECT DISTINCT file FROM event_files").await;
     assert_eq!(now.files().len(), 1);
-    assert!(now.files()[0].name().contains("/h-"));
+    // Merged (an hour's, or a day's when "now" is the day's last hour),
+    // not a batch.
+    assert!(
+        !now.files()[0].name().contains("/b-"),
+        "{}",
+        now.files()[0].name()
+    );
     // Another pass leaves the held files to their reads.
     compact::compact(&db.ledger, now_ms() + 2 * 3_600_000)
         .await
