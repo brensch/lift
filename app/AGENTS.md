@@ -24,7 +24,9 @@ Beside the ones in [`AGENTS.md`](../AGENTS.md).
   whole" in [`docs/architecture/app.md`](../docs/architecture/app.md).
 - **A finished workout's summary changes nothing but Discard.** It shows
   and opens; anything to set or enter about the workout (rating, notes,
-  weight) goes on Save workout, before it ends.
+  weight) goes on Save workout, before it ends. Saving a blank workout as a
+  template, at the bottom, makes a new template and leaves the workout as
+  it was.
 - **No hard-coded colours, fonts, text sizes, weights or radii in widgets.**
   Read them from the theme (`context.tokens`, the colour scheme); new tokens
   go in `ThemeSpec`, values in `schlift_spec.dart`.

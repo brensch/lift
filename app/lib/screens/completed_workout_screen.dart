@@ -365,12 +365,6 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
                 ),
               ),
             ),
-            if (_templateOffer case final offer?)
-              TemplateOfferSection(
-                offer: offer,
-                provider: context.read<WorkoutProvider>(),
-                onDone: () => setState(() => _templateOffer = null),
-              ),
             // The records it set, each with its own way to share it.
             if (shared.records.isNotEmpty)
               _Records(
@@ -497,6 +491,12 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
                 onPressed: _discard,
               ),
             ),
+            if (_templateOffer case final offer?)
+              TemplateOfferSection(
+                offer: offer,
+                provider: context.read<WorkoutProvider>(),
+                onDone: () => setState(() => _templateOffer = null),
+              ),
           ],
         ),
       ),

@@ -784,8 +784,6 @@ class Scenario {
   /// End the live workout through the save page and wait for the summary.
   /// "End workout" is the quiet link under the exercise list and, once
   /// every set is done, the bar's big button; either opens the page.
-  /// A session started from no template opens the summary under the offer
-  /// to save it as one; that is turned down, leaving the summary.
   Future<void> endWorkoutAndWaitForSummary() async {
     await tapText(copy.workout.endWorkout);
     await mustSee(copy.saveWorkout.title, seconds: 6);
@@ -793,21 +791,10 @@ class Scenario {
     await tap(find.text(copy.saveWorkout.save).last);
     // The summary's first section.
     await mustSee(copy.summary.duration, seconds: 15);
-    await declineTemplateOffer();
   }
 
   /// Pick a rating on the save page: Save waits for one.
   Future<void> rateWorkout() async {
     await tap(find.text(copy.saveWorkout.rating3).last);
-  }
-
-  /// Turn down the "save as a template?" offer if it is up.
-  Future<void> declineTemplateOffer() async {
-    await quiet();
-    final decline = copy.templateUpdate.newDecline;
-    if (isVisible(decline)) {
-      await shot('Template offer', note: 'Turned down.');
-      await tapText(decline);
-    }
   }
 }
