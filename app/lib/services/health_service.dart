@@ -81,7 +81,7 @@ class HealthService {
   /// (health/HealthWorkout.kt) and iPhone (HealthWorkoutPlugin.swift).
   static const _workoutChannel = MethodChannel('schlift/health_workout');
 
-  static Future<HeartRateZoneProfile?>? _cachedZoneProfileFuture;
+  static Future<HeartRateZoneProfile?>? _zoneProfile;
   static bool _healthPermissionRequestInFlight = false;
 
   /// Health lives only on the phones (Health Connect, Apple Health). On any
@@ -341,9 +341,17 @@ class HealthService {
     }
   }
 
+  /// Read once, and kept once there is a resting heart rate: until then
+  /// each chart asks again, as it may have been allowed or measured since.
   static Future<HeartRateZoneProfile?> readHeartRateZoneProfile() async {
     if (!available) return null;
-    return _cachedZoneProfileFuture ??= _readHeartRateZoneProfileImpl();
+    final reading = _zoneProfile ??= _readHeartRateZoneProfileImpl();
+    final profile = await reading;
+    if (!(profile?.hasRestingHeartRate ?? false) &&
+        identical(_zoneProfile, reading)) {
+      _zoneProfile = null;
+    }
+    return profile;
   }
 
   /// Never prompts: without the resting HR read it returns null.
