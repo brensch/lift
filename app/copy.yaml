@@ -2053,6 +2053,10 @@ workouts:
 # one's weekly target and recovery, and muscles of your own.
 muscles:
   row: Muscles
+  # Which body the muscle map draws.
+  figure: Body
+  figure_m: M
+  figure_f: F
   row_sub: Which muscles count, their weekly targets and recovery
   title: Your muscles
   # A muscle's line: {low}–{high} sets a week, {hours} to recover.
@@ -2207,7 +2211,6 @@ next:
   planned: Planned
   nothing_on_day: Nothing this day
   # The body page.
-  body_title: Got Sore?
   body_load: Last 7 day load
   edit_muscles: Edit muscles
   # Under the body: what its colours and stripes mean.

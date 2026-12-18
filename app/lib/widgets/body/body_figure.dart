@@ -2,8 +2,10 @@
 /// week's sets have come toward the top of its band, and striped while it
 /// is still recovering: the guides' character, drawn as a muscle chart
 /// ([bodyLines], in the text's colour over the fills), its regions traced
-/// from it ([bodyRegions]). All of it is shapes, painted in the same frame
-/// and sharp at any size. A muscle it doesn't draw isn't shown.
+/// from it ([bodyRegions]); or the women's chart ([femaleLines],
+/// [femaleRegions]), with the same muscles. All of it is shapes, painted in
+/// the same frame and sharp at any size. A muscle it doesn't draw isn't
+/// shown.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -12,12 +14,38 @@ import '../../gen/copy.dart';
 import '../../gen/workout/v1/workout.pb.dart';
 import '../../theme/theme_spec.dart';
 import 'body_regions.dart';
+import 'body_regions_female.dart';
+
+/// One muscle chart: its width over its height, each muscle's outlines by
+/// key (the silhouette's under `''`), and the ink drawn over them.
+class BodyChart {
+  final double aspect;
+  final Map<String, List<List<double>>> regions;
+  final List<List<double>> lines;
+
+  const BodyChart._(this.aspect, this.regions, this.lines);
+
+  static const male = BodyChart._(bodyAspect, bodyRegions, bodyLines);
+  static const female = BodyChart._(femaleAspect, femaleRegions, femaleLines);
+
+  /// The chart for an account's figure ("m" or "f"; the men's for any
+  /// other).
+  static BodyChart of(String figure) => figure == 'f' ? female : male;
+}
 
 class BodyFigure extends StatelessWidget {
   final List<MuscleVolume> volume;
   final List<MuscleRecoveryStatus> recovery;
 
-  const BodyFigure({super.key, required this.volume, required this.recovery});
+  /// Whose body: "m" or "f" (the account's `BodyFigureConfig`).
+  final String figure;
+
+  const BodyFigure({
+    super.key,
+    required this.volume,
+    required this.recovery,
+    this.figure = 'm',
+  });
 
   /// How full a muscle's orange is, 0 to 1: its week's sets against the
   /// top of its band, a little showing for any at all.
@@ -30,10 +58,12 @@ class BodyFigure extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    final chart = BodyChart.of(figure);
     return AspectRatio(
-      aspectRatio: bodyAspect,
+      aspectRatio: chart.aspect,
       child: CustomPaint(
         painter: _BodyPainter(
+          chart: chart,
           levels: {for (final v in volume) v.key: level(v)},
           recovering: {
             for (final r in recovery)
@@ -49,6 +79,7 @@ class BodyFigure extends StatelessWidget {
 }
 
 class _BodyPainter extends CustomPainter {
+  final BodyChart chart;
   final Map<String, double> levels;
   final Set<String> recovering;
   final Color body;
@@ -56,6 +87,7 @@ class _BodyPainter extends CustomPainter {
   final Color ink;
 
   _BodyPainter({
+    required this.chart,
     required this.levels,
     required this.recovering,
     required this.body,
@@ -63,31 +95,31 @@ class _BodyPainter extends CustomPainter {
     required this.ink,
   });
 
-  /// Each region's path at the last size painted: the same figure is
-  /// painted again at its size whenever its colours change.
-  static Size? _pathsSize;
+  /// Each region's path at the last chart and size painted: the same
+  /// figure is painted again at its size whenever its colours change.
+  static (BodyChart, Size)? _pathsFor;
   static final _paths = <String, Path>{};
 
   static Path? _lines;
 
-  static Path _pathOf(String key, Size size) {
+  Path _pathOf(String key, Size size) {
     _sized(size);
     return _paths.putIfAbsent(
       key,
-      () => _path(bodyRegions[key] ?? const [], size),
+      () => _path(chart.regions[key] ?? const [], size),
     );
   }
 
-  static Path _linesOf(Size size) {
+  Path _linesOf(Size size) {
     _sized(size);
-    return _lines ??= _path(bodyLines, size);
+    return _lines ??= _path(chart.lines, size);
   }
 
-  static void _sized(Size size) {
-    if (size == _pathsSize) return;
+  void _sized(Size size) {
+    if (_pathsFor == (chart, size)) return;
     _paths.clear();
     _lines = null;
-    _pathsSize = size;
+    _pathsFor = (chart, size);
   }
 
   static Path _path(List<List<double>> outlines, Size size) {
@@ -106,7 +138,7 @@ class _BodyPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final unit = size.width / 300;
     canvas.drawPath(_pathOf('', size), Paint()..color = body);
-    for (final key in bodyRegions.keys) {
+    for (final key in chart.regions.keys) {
       if (key.isEmpty) continue;
       final path = _pathOf(key, size);
       final level = levels[key] ?? 0;
@@ -138,6 +170,7 @@ class _BodyPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BodyPainter old) =>
+      old.chart != chart ||
       old.body != body ||
       old.fill != fill ||
       old.ink != ink ||

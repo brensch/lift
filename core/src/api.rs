@@ -242,6 +242,14 @@ impl<'a> Call<'a> {
                 )));
             }
         }
+        if let Some(user_setting::Setting::BodyFigure(body)) = &setting.setting {
+            if !matches!(body.figure.as_str(), "m" | "f") {
+                return Err(CoreError::InvalidArgument(format!(
+                    "no body figure {:?}",
+                    body.figure
+                )));
+            }
+        }
         self.record(Fact::SettingUpdated(SettingUpdated { setting }))?;
         Ok(UpdateSettingResponse {})
     }

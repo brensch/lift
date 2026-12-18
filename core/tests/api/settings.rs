@@ -273,3 +273,35 @@ fn onboarding_again_without_a_unit_keeps_it() {
     onboard(&mut app, WeightUnit::Unspecified);
     assert_eq!(app.account.unit(), AppWeightUnit::Kg);
 }
+
+fn figure(figure: &str) -> user_setting::Setting {
+    user_setting::Setting::BodyFigure(BodyFigureConfig {
+        figure: figure.into(),
+    })
+}
+
+/// The body the muscle charts draw is "m" or "f", kept beside the other
+/// settings; anything else is refused.
+#[test]
+fn a_body_figure_is_m_or_f() {
+    let mut app = App::new();
+    set(&mut app, unit(WeightUnit::Kg));
+    set(&mut app, figure("f"));
+    set(&mut app, figure("m"));
+    let settings = app.view().get_settings().settings;
+    assert_eq!(settings.len(), 2, "{settings:?}");
+    assert!(settings.contains(&UserSetting {
+        setting: Some(figure("m"))
+    }));
+    for bad in ["", "x", "F"] {
+        let refused = app
+            .call()
+            .update_setting(UpdateSettingRequest {
+                setting: Some(UserSetting {
+                    setting: Some(figure(bad)),
+                }),
+            })
+            .unwrap_err();
+        assert!(matches!(refused, CoreError::InvalidArgument(_)), "{bad:?}");
+    }
+}

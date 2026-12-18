@@ -37,6 +37,14 @@ message Food {
   int32 kcal = 2;
 }
 
+// ─── Body figure ──────────────────────────────────────────────────────────────
+
+// The body the muscle charts draw: "m" or "f". An account with none set
+// is drawn "m".
+message BodyFigureConfig {
+  string figure = 1;
+}
+
 // ─── User settings ────────────────────────────────────────────────────────────
 
 message UserSetting {
@@ -44,6 +52,7 @@ message UserSetting {
     PlateColorsConfig plate_colors = 10;
     WeightUnitConfig weight_unit = 12;
     FoodUnitConfig food_unit = 13;
+    BodyFigureConfig body_figure = 14;
   }
 }
 

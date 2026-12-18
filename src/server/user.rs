@@ -101,6 +101,7 @@ impl UserService for ServerUserService {
             // then reserve the field.
             food_units: true,
             needs_new_passkey,
+            body_figure: body_figure_on(),
         }))
     }
 

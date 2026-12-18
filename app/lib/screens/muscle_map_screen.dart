@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../gen/copy.dart';
+import '../providers/settings_provider.dart';
 import '../providers/workout_provider.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
@@ -29,60 +30,44 @@ class MuscleMapScreen extends StatelessWidget {
     final t = context.tokens;
     final n = copy.next;
     final home = context.watch<WorkoutProvider>().home;
+    final figure = context.select<SettingsProvider, String>(
+      (s) => s.bodyFigure,
+    );
+    // Small enough that the body, its key and the first muscles fit on
+    // one screen.
+    final figureHeight = MediaQuery.sizeOf(context).height * 0.36;
     return Scaffold(
-      appBar: AppBar(title: PageTitle(n.bodyTitle)),
+      appBar: AppBar(
+        title: PageTitle(n.bodyLoad),
+        actions: [
+          IconButton(
+            tooltip: n.editMuscles,
+            onPressed: () => editMuscles(context),
+            icon: Icon(AppIcons.edit, size: t.size.title),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.only(top: 1, bottom: 24),
         children: [
           if (home != null) ...[
-            // No grey band: a plain heading, the pencil at its right.
             FlatSection(
-              // Its own padding: the heading close to the top.
-              flush: true,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  FlatSection.margin,
-                  2,
-                  FlatSection.margin - 8,
-                  14,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            n.bodyLoad,
-                            style: TextStyle(
-                              fontSize: t.size.bodyLg,
-                              fontWeight: t.weight.heavy,
-                              color: t.text,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: copy.next.editMuscles,
-                          visualDensity: VisualDensity.compact,
-                          onPressed: () => editMuscles(context),
-                          icon: Icon(AppIcons.edit, size: t.size.title),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 14, right: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: SizedBox(
+                      height: figureHeight,
                       child: BodyFigure(
                         volume: home.volume,
                         recovery: home.recovery,
+                        figure: figure,
                       ),
                     ),
-                    const Padding(
-                      padding: EdgeInsets.only(right: 8),
-                      child: BodyLegend(),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 14),
+                  const BodyLegend(),
+                ],
               ),
             ),
             FlatSection(

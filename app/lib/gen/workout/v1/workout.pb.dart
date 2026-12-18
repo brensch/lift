@@ -14244,11 +14244,13 @@ class GetUserResponse extends $pb.GeneratedMessage {
     User? user,
     $core.bool? foodUnits,
     $core.bool? needsNewPasskey,
+    $core.bool? bodyFigure,
   }) {
     final result = create();
     if (user != null) result.user = user;
     if (foodUnits != null) result.foodUnits = foodUnits;
     if (needsNewPasskey != null) result.needsNewPasskey = needsNewPasskey;
+    if (bodyFigure != null) result.bodyFigure = bodyFigure;
     return result;
   }
 
@@ -14268,6 +14270,7 @@ class GetUserResponse extends $pb.GeneratedMessage {
     ..aOM<User>(1, _omitFieldNames ? '' : 'user', subBuilder: User.create)
     ..aOB(2, _omitFieldNames ? '' : 'foodUnits')
     ..aOB(3, _omitFieldNames ? '' : 'needsNewPasskey')
+    ..aOB(4, _omitFieldNames ? '' : 'bodyFigure')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -14325,6 +14328,19 @@ class GetUserResponse extends $pb.GeneratedMessage {
   $core.bool hasNeedsNewPasskey() => $_has(2);
   @$pb.TagNumber(3)
   void clearNeedsNewPasskey() => $_clearField(3);
+
+  /// Whether the app may record a body figure (BodyFigureConfig,
+  /// settings.proto): an app from before it can't read the setting, and
+  /// stops syncing there. Env BODY_FIGURE; on once MIN_APP_VERSION requires
+  /// the first app with it, then always on, then reserved.
+  @$pb.TagNumber(4)
+  $core.bool get bodyFigure => $_getBF(3);
+  @$pb.TagNumber(4)
+  set bodyFigure($core.bool value) => $_setBool(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasBodyFigure() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearBodyFigure() => $_clearField(4);
 }
 
 class UpdateMyProfileRequest extends $pb.GeneratedMessage {

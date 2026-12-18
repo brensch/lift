@@ -312,18 +312,82 @@ class Food extends $pb.GeneratedMessage {
   void clearKcal() => $_clearField(2);
 }
 
-enum UserSetting_Setting { plateColors, weightUnit, foodUnit, notSet }
+/// The body the muscle charts draw: "m" or "f". An account with none set
+/// is drawn "m".
+class BodyFigureConfig extends $pb.GeneratedMessage {
+  factory BodyFigureConfig({
+    $core.String? figure,
+  }) {
+    final result = create();
+    if (figure != null) result.figure = figure;
+    return result;
+  }
+
+  BodyFigureConfig._();
+
+  factory BodyFigureConfig.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory BodyFigureConfig.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'BodyFigureConfig',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'figure')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  BodyFigureConfig clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  BodyFigureConfig copyWith(void Function(BodyFigureConfig) updates) =>
+      super.copyWith((message) => updates(message as BodyFigureConfig))
+          as BodyFigureConfig;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static BodyFigureConfig create() => BodyFigureConfig._();
+  @$core.override
+  BodyFigureConfig createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static BodyFigureConfig getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<BodyFigureConfig>(create);
+  static BodyFigureConfig? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get figure => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set figure($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasFigure() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearFigure() => $_clearField(1);
+}
+
+enum UserSetting_Setting {
+  plateColors,
+  weightUnit,
+  foodUnit,
+  bodyFigure,
+  notSet
+}
 
 class UserSetting extends $pb.GeneratedMessage {
   factory UserSetting({
     PlateColorsConfig? plateColors,
     WeightUnitConfig? weightUnit,
     FoodUnitConfig? foodUnit,
+    BodyFigureConfig? bodyFigure,
   }) {
     final result = create();
     if (plateColors != null) result.plateColors = plateColors;
     if (weightUnit != null) result.weightUnit = weightUnit;
     if (foodUnit != null) result.foodUnit = foodUnit;
+    if (bodyFigure != null) result.bodyFigure = bodyFigure;
     return result;
   }
 
@@ -341,19 +405,22 @@ class UserSetting extends $pb.GeneratedMessage {
     10: UserSetting_Setting.plateColors,
     12: UserSetting_Setting.weightUnit,
     13: UserSetting_Setting.foodUnit,
+    14: UserSetting_Setting.bodyFigure,
     0: UserSetting_Setting.notSet
   };
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'UserSetting',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'workout.v1'),
       createEmptyInstance: create)
-    ..oo(0, [10, 12, 13])
+    ..oo(0, [10, 12, 13, 14])
     ..aOM<PlateColorsConfig>(10, _omitFieldNames ? '' : 'plateColors',
         subBuilder: PlateColorsConfig.create)
     ..aOM<WeightUnitConfig>(12, _omitFieldNames ? '' : 'weightUnit',
         subBuilder: WeightUnitConfig.create)
     ..aOM<FoodUnitConfig>(13, _omitFieldNames ? '' : 'foodUnit',
         subBuilder: FoodUnitConfig.create)
+    ..aOM<BodyFigureConfig>(14, _omitFieldNames ? '' : 'bodyFigure',
+        subBuilder: BodyFigureConfig.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -378,11 +445,13 @@ class UserSetting extends $pb.GeneratedMessage {
   @$pb.TagNumber(10)
   @$pb.TagNumber(12)
   @$pb.TagNumber(13)
+  @$pb.TagNumber(14)
   UserSetting_Setting whichSetting() =>
       _UserSetting_SettingByTag[$_whichOneof(0)]!;
   @$pb.TagNumber(10)
   @$pb.TagNumber(12)
   @$pb.TagNumber(13)
+  @$pb.TagNumber(14)
   void clearSetting() => $_clearField($_whichOneof(0));
 
   @$pb.TagNumber(10)
@@ -417,6 +486,17 @@ class UserSetting extends $pb.GeneratedMessage {
   void clearFoodUnit() => $_clearField(13);
   @$pb.TagNumber(13)
   FoodUnitConfig ensureFoodUnit() => $_ensure(2);
+
+  @$pb.TagNumber(14)
+  BodyFigureConfig get bodyFigure => $_getN(3);
+  @$pb.TagNumber(14)
+  set bodyFigure(BodyFigureConfig value) => $_setField(14, value);
+  @$pb.TagNumber(14)
+  $core.bool hasBodyFigure() => $_has(3);
+  @$pb.TagNumber(14)
+  void clearBodyFigure() => $_clearField(14);
+  @$pb.TagNumber(14)
+  BodyFigureConfig ensureBodyFigure() => $_ensure(3);
 }
 
 class UpdateSettingRequest extends $pb.GeneratedMessage {

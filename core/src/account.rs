@@ -799,6 +799,7 @@ enum SettingKind {
     PlateColors,
     WeightUnit,
     FoodUnit,
+    BodyFigure,
 }
 
 fn setting_kind(setting: &UserSetting) -> Option<SettingKind> {
@@ -806,6 +807,7 @@ fn setting_kind(setting: &UserSetting) -> Option<SettingKind> {
         Some(user_setting::Setting::PlateColors(_)) => Some(SettingKind::PlateColors),
         Some(user_setting::Setting::WeightUnit(_)) => Some(SettingKind::WeightUnit),
         Some(user_setting::Setting::FoodUnit(_)) => Some(SettingKind::FoodUnit),
+        Some(user_setting::Setting::BodyFigure(_)) => Some(SettingKind::BodyFigure),
         None => None,
     }
 }

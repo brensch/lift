@@ -9,13 +9,20 @@ ink). Writes:
 
   app/lib/widgets/body/body_regions.dart the ink's outlines, each
                                          muscle's, and the silhouette's
-                                         under ''
+                                         under '' (bodyAspect,
+                                         bodyRegions, bodyLines)
+
+or, with --name female, body_regions_female.dart (femaleAspect,
+femaleRegions, femaleLines): the women's chart, its seeds picked on its
+own numbered picture, with the same muscle keys.
 
 Each figure is then made symmetric, its left half mirrored onto its
 right.
 
     segment.py tools/body_map/chart.jpg . [preview.png] \
         --seeds tools/body_map/seeds_bare.json
+    segment.py tools/body_map/chart_female.jpg . [preview.png] \
+        --seeds tools/body_map/seeds_female.json --name female
 """
 
 import argparse
@@ -180,6 +187,12 @@ def main() -> None:
     ap.add_argument("repo")
     ap.add_argument("preview", nargs="?")
     ap.add_argument("--seeds", help="a JSON of seeds in place of SEEDS")
+    ap.add_argument(
+        "--name",
+        default="body",
+        help="the chart's name: its file (body_regions_NAME.dart, but for "
+        "'body') and its constants' prefix",
+    )
     args = ap.parse_args()
 
     grey = np.asarray(Image.open(args.chart).convert("L"), dtype=np.float32)
@@ -188,22 +201,28 @@ def main() -> None:
     solid = ndimage.binary_fill_holes(ndimage.binary_closing(ink, iterations=3))
     solid = ndimage.binary_opening(solid, iterations=2)
 
-    seeds = SEEDS
+    seeds, cuts, seed_scale = SEEDS, CUTS, SEED_SCALE
     if args.seeds:
         with Path(args.seeds).open() as f:
-            seeds = {k: [tuple(p) for p in v] for k, v in json.load(f).items()}
+            given = json.load(f)
+        # A chart of its own: its own cuts, and seeds picked on its numbered
+        # picture (at 2576 wide) scaled to its pixels.
+        if "_cuts" in given:
+            cuts = given.pop("_cuts")
+            seed_scale = grey.shape[1] / 2576
+        seeds = {k: [tuple(p) for p in v] for k, v in given.items()}
     keys = list(seeds)
     markers = np.zeros(grey.shape, dtype=np.int32)
     for i, key in enumerate(keys, 1):
         for x, y in seeds[key]:
-            x, y = round(x * SEED_SCALE), round(y * SEED_SCALE)
+            x, y = round(x * seed_scale), round(y * seed_scale)
             markers[y - 4 : y + 5, x - 4 : x + 5] = i
     markers[~solid] = 0
     # Flood from the seeds up the ink: lines wall the regions.
     walls = Image.new("L", (grey.shape[1], grey.shape[0]))
     draw = ImageDraw.Draw(walls)
-    for cut in CUTS:
-        draw.line([round(v * SEED_SCALE) for v in cut], fill=255, width=5)
+    for cut in cuts:
+        draw.line([round(v * seed_scale) for v in cut], fill=255, width=5)
     elevation = np.maximum(ndimage.gaussian_filter(255 - grey, 1.0), np.asarray(walls))
     labels = segmentation.watershed(elevation, markers, mask=solid)
 
@@ -248,12 +267,12 @@ def main() -> None:
         "// again rather than edit this.",
         "",
         "/// The figures' width over their height.",
-        f"const bodyAspect = {w / h:.4f};",
+        f"const {args.name}Aspect = {w / h:.4f};",
         "",
         "/// Each muscle's outlines, by muscle key, and the silhouette's under",
         "/// `''`: x, y, x, y… as fractions of the width and height, an",
         "/// outline each, filled even-odd.",
-        "const bodyRegions = <String, List<List<double>>>{",
+        f"const {args.name}Regions = <String, List<List<double>>>{{",
     ]
     for key, cs in regions.items():
         out.append(f"  '{key}': [")
@@ -264,11 +283,12 @@ def main() -> None:
         "",
         "/// The chart's lines as outlines, the same way: filled even-odd in",
         "/// the text's colour over the muscles.",
-        "const bodyLines = <List<double>>[",
+        f"const {args.name}Lines = <List<double>>[",
     ]
     out += [f"  [{pts(c)}]," for c in lines]
     out.append("];")
-    with (Path(args.repo) / "app/lib/widgets/body/body_regions.dart").open("w") as f:
+    file = "body_regions.dart" if args.name == "body" else f"body_regions_{args.name}.dart"
+    with (Path(args.repo) / "app/lib/widgets/body/" / file).open("w") as f:
         f.write("\n".join(out) + "\n")
 
     if args.preview:
