@@ -40,7 +40,7 @@ class BodyFigure extends StatelessWidget {
   /// Whose body: "m" or "f" (the account's `BodyFigureConfig`).
   final String figure;
 
-  /// A muscle picked out: drawn full and outlined, the others faded.
+  /// A muscle picked out: drawn full, the others left blank.
   final String? focus;
 
   const BodyFigure({
@@ -147,29 +147,16 @@ class _BodyPainter extends CustomPainter {
     canvas.drawPath(_pathOf('', size), Paint()..color = body);
     for (final key in chart.regions.keys) {
       if (key.isEmpty) continue;
+      // With a muscle picked out, it alone shows, as full as can be.
+      if (focus != null && key != focus) continue;
       final path = _pathOf(key, size);
-      final picked = key == focus;
-      // With a muscle picked out, it shows full and the rest faintly.
-      final level = picked
-          ? 1.0
-          : (levels[key] ?? 0) * (focus == null ? 1 : 0.3);
+      final level = key == focus ? 1.0 : levels[key] ?? 0;
       canvas.drawPath(path, Paint()..color = Color.lerp(body, fill, level)!);
-      if (recovering.contains(key) && !picked) {
+      if (focus == null && recovering.contains(key)) {
         _stripe(canvas, path, size, unit);
       }
     }
     canvas.drawPath(_linesOf(size), Paint()..color = ink);
-    final picked = focus;
-    if (picked != null && chart.regions.containsKey(picked)) {
-      canvas.drawPath(
-        _pathOf(picked, size),
-        Paint()
-          ..color = fill
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = unit * 2.5
-          ..strokeJoin = StrokeJoin.round,
-      );
-    }
   }
 
   /// Diagonal stripes over a region still recovering.
