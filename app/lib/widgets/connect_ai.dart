@@ -33,8 +33,8 @@ final _addToClaude = Uri.https('claude.ai', '/customize/connectors', {
   'connectorUrl': _mcpAddress,
 });
 
-/// Add it to Claude in one tap, then say what you're after; for another
-/// AI, a quiet link that copies the address.
+/// The connector's address with a button that copies it, then one tap
+/// that adds it to Claude, and what to tell it.
 class ConnectAiSteps extends StatelessWidget {
   const ConnectAiSteps({super.key});
 
@@ -42,48 +42,59 @@ class ConnectAiSteps extends StatelessWidget {
   Widget build(BuildContext context) {
     final tk = context.tokens;
     final t = copy.onboarding.bot;
-    return FlatSection(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          FilledButton.icon(
-            onPressed: () =>
-                launchUrl(_addToClaude, mode: LaunchMode.externalApplication),
-            icon: const Icon(AppIcons.openExternal),
-            label: Text(t.addToClaude),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _CopyRow(text: _mcpAddress),
+        FlatSection(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FilledButton.icon(
+                onPressed: () => launchUrl(
+                  _addToClaude,
+                  mode: LaunchMode.externalApplication,
+                ),
+                icon: const Icon(AppIcons.openExternal),
+                label: Text(t.addToClaude),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                t.claudeFree,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: tk.size.small,
+                  fontWeight: tk.weight.bold,
+                  color: tk.primary,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                t.goalsText,
+                style: TextStyle(fontSize: tk.size.bodyLg, height: 1.4),
+              ),
+            ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            t.claudeFree,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: tk.size.caption, color: tk.muted),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            t.goalsText,
-            style: TextStyle(fontSize: tk.size.bodyLg, height: 1.4),
-          ),
-          const SizedBox(height: 8),
-          const _CopyAddress(),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
-/// For an AI other than Claude: copies the connector's address.
-class _CopyAddress extends StatefulWidget {
-  const _CopyAddress();
+/// [text] as a full-width row, with a button that copies it.
+class _CopyRow extends StatefulWidget {
+  final String text;
+  const _CopyRow({required this.text});
 
   @override
-  State<_CopyAddress> createState() => _CopyAddressState();
+  State<_CopyRow> createState() => _CopyRowState();
 }
 
-class _CopyAddressState extends State<_CopyAddress> {
+class _CopyRowState extends State<_CopyRow> {
   bool _copied = false;
 
   Future<void> _copy() async {
-    await Clipboard.setData(ClipboardData(text: _mcpAddress));
+    await Clipboard.setData(ClipboardData(text: widget.text));
     if (mounted) setState(() => _copied = true);
   }
 
@@ -91,23 +102,32 @@ class _CopyAddressState extends State<_CopyAddress> {
   Widget build(BuildContext context) {
     final tk = context.tokens;
     final t = copy.onboarding.bot;
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: TextButton.icon(
-        style: TextButton.styleFrom(
-          foregroundColor: tk.muted,
-          padding: EdgeInsets.zero,
-        ),
-        onPressed: _copy,
-        icon: Icon(
-          _copied ? AppIcons.check : AppIcons.copy,
-          size: tk.size.small,
-        ),
-        label: Text(
-          _copied ? t.copied : t.otherAi,
-          style: TextStyle(
-            fontSize: tk.size.small,
-            fontWeight: tk.weight.regular,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: _copy,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(FlatSection.margin, 6, 4, 6),
+          decoration: BoxDecoration(
+            border: Border(
+              top: BorderSide(color: tk.hairline),
+              bottom: BorderSide(color: tk.hairline),
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  widget.text,
+                  style: tk.mono(TextStyle(fontSize: tk.size.small)),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _copy,
+                icon: Icon(_copied ? AppIcons.check : AppIcons.copy),
+                label: Text(_copied ? t.copied : t.copy),
+              ),
+            ],
           ),
         ),
       ),

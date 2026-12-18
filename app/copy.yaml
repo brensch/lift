@@ -269,11 +269,11 @@ onboarding:
     # The button: opens Claude's add-a-connector page, filled in.
     add_to_claude: Add Schlift to Claude
     # Under the button.
-    claude_free: Works on the free plan.
+    claude_free: Works on the Claude Free Plan!!! (Nice)
     goals_text: Then tell it your goal. Huge, a bigger butt, stronger hugs, whatever.
-    # A small link for any other AI that takes MCP connectors: copies the
-    # address.
-    other_ai: Using another AI? Copy the address
+    # The connector's address, above the button: copying it is how any
+    # other AI that takes MCP connectors adds it.
+    copy: Copy
     copied: Copied
     # Under the steps, while nothing has arrived yet.
     waiting: What your bot makes shows up here as soon as it sends it.
