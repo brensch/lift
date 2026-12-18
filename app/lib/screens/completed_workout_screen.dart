@@ -14,7 +14,6 @@ import '../logic/motivation.dart';
 import '../logic/session_state.dart';
 import '../logic/user_profile.dart';
 import '../logic/weight_units.dart';
-import '../providers/body_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/workout_provider.dart';
 import '../services/grpc_client.dart';
@@ -27,7 +26,6 @@ import '../share/share_workout.dart';
 import '../widgets/common/flat.dart';
 import '../services/error_modal_service.dart';
 import '../widgets/common/quiet_link.dart';
-import '../widgets/dialogs/body_weight_sheet.dart';
 import '../widgets/dialogs/discard_workout_dialog.dart';
 import '../widgets/heart_rate/heart_rate_chart.dart';
 import '../widgets/dumbbell_icon.dart';
@@ -468,7 +466,6 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
                   ),
                 ),
               ),
-            if (!widget.isHistory) _bodyWeightRow(context, unit),
             // Who came, when someone did: their chips alone, under the
             // heart rate, no band of their own.
             if (_sessionFriends.isNotEmpty)
@@ -649,23 +646,6 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
 /// The records a workout set, a line each: the trophy, the lift and what
 /// kind of record, the figure set and the one it beat, and a button that
 /// shares that record alone.
-/// Just finished: the latest weight, a tap to enter today's (or the first).
-Widget _bodyWeightRow(BuildContext context, WeightUnit unit) {
-  final kg = context.watch<BodyProvider>().kg;
-  final c = copy.summary;
-  return FlatSection(
-    flush: true,
-    child: FlatRow(
-      icon: AppIcons.bodyWeight,
-      label: kg > 0
-          ? '${c.latestWeight} ${bodyWeightText(kg, unit)}'
-          : c.latestWeight,
-      subtitle: kg > 0 ? null : c.latestWeightAdd,
-      onTap: () => enterBodyWeight(context),
-    ),
-  );
-}
-
 class _Records extends StatelessWidget {
   final List<WorkoutRecord> records;
   final WeightUnit unit;

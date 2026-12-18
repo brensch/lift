@@ -11,7 +11,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:schlift/gen/copy.dart';
+import 'package:schlift/logic/weight_units.dart';
+import 'package:schlift/providers/auth_provider.dart';
+import 'package:schlift/providers/body_provider.dart';
 import 'package:schlift/providers/workout_provider.dart';
+import 'package:schlift/services/auth_service.dart';
+import 'package:schlift/services/grpc_client.dart';
 import 'package:schlift/theme/app_theme.dart';
 import 'package:schlift/screens/workout/save_workout_page.dart';
 
@@ -19,6 +24,7 @@ import '../support/provider_harness.dart';
 
 void main() {
   late ProviderHarness h;
+  late BodyProvider body;
   final navigator = GlobalKey<NavigatorState>();
 
   const squat = 'squat';
@@ -29,10 +35,19 @@ void main() {
       h = await ProviderHarness.boot();
       await h.seedHistory({squat: (185, 5), raise: (20, 10)});
     });
+    final grpc = GrpcClient(host: '127.0.0.1', port: 1);
+    body = BodyProvider(
+      h.service,
+      AuthProvider(
+        authService: AuthService(grpcClient: grpc),
+        grpcClient: grpc,
+      ),
+    );
     await tester.pumpWidget(
       MultiProvider(
         providers: [
           ChangeNotifierProvider.value(value: h.settings),
+          ChangeNotifierProvider.value(value: body),
           ChangeNotifierProvider<WorkoutProvider>.value(value: h.provider),
         ],
         child: MaterialApp(
@@ -110,6 +125,30 @@ void main() {
       expect(h.provider.workout!.endedAtMs.toInt(), at);
     },
   );
+
+  testWidgets('the save page shows the latest weight, or asks for one', (
+    tester,
+  ) async {
+    await boot(tester);
+    await tester.runAsync(() => h.start([raise]));
+    final at = DateTime.now().millisecondsSinceEpoch;
+    unawaited(
+      navigator.currentState!.push(
+        MaterialPageRoute<void>(builder: (_) => SaveWorkoutPage(endedAtMs: at)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(copy.saveWorkout.latestWeight), findsOneWidget);
+    expect(find.text(copy.saveWorkout.latestWeightAdd), findsOneWidget);
+
+    await tester.runAsync(() => body.enter(82.5, atMs: at, toProfile: false));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(bodyWeightText(82.5, h.settings.weightUnit)),
+      findsOneWidget,
+    );
+    expect(find.text(copy.saveWorkout.latestWeightAdd), findsNothing);
+  });
 
   testWidgets('Back from the save page keeps its note as a draft', (
     tester,

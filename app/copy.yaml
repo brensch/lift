@@ -851,6 +851,10 @@ sort_lifts:
 save_workout:
   title: Save workout
   rating_title: How was it?
+  # The latest body weight (from Health or entered), a tap to enter
+  # today's; with none yet, the row says to add one.
+  latest_weight: Latest weight
+  latest_weight_add: Add yours, for your calories
   # The five answers, worst to best: a face, then its word.
   rating_1_face: "👨‍🍳"
   rating_1: Cooked
@@ -1530,10 +1534,6 @@ share:
 summary:
   # Also the title when the workout has no name.
   title: Workout summary
-  # Just finished: the latest weight (from Health or entered), a tap to
-  # enter it; with none yet, a line saying to.
-  latest_weight: Latest weight
-  latest_weight_add: Add yours, for your calories.
   load_failed: Failed to load workout summary.
   retry: Retry
   duration: Duration

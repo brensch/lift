@@ -14,9 +14,13 @@ import 'package:provider/provider.dart';
 
 import '../../gen/copy.dart';
 import '../../gen/workout/v1/workout.pb.dart';
+import '../../logic/weight_units.dart';
+import '../../providers/body_provider.dart';
+import '../../providers/settings_provider.dart';
 import '../../providers/workout_provider.dart';
 import '../../theme/theme_spec.dart';
 import '../../widgets/common/flat.dart';
+import '../../widgets/dialogs/body_weight_sheet.dart';
 import '../../widgets/dialogs/discard_workout_dialog.dart';
 import '../../widgets/emoji_shower.dart';
 import '../../logic/clock.dart';
@@ -122,6 +126,8 @@ class _SaveWorkoutPageState extends State<SaveWorkoutPage> {
     final wp = context.watch<WorkoutProvider>();
     final workout = wp.workout;
     final faces = ratingFaces;
+    final bodyKg = context.watch<BodyProvider>().kg;
+    final unit = context.watch<SettingsProvider>().weightUnit;
 
     return Scaffold(
       appBar: AppBar(title: PageTitle(c.title)),
@@ -179,6 +185,15 @@ class _SaveWorkoutPageState extends State<SaveWorkoutPage> {
                         counterText: '',
                       ),
                     ),
+                  ),
+                  // The latest weight, Health's or entered: a tap enters
+                  // today's.
+                  _Label(c.latestWeight),
+                  FlatRow(
+                    label: bodyKg > 0
+                        ? bodyWeightText(bodyKg, unit)
+                        : c.latestWeightAdd,
+                    onTap: () => enterBodyWeight(context),
                   ),
                   const SizedBox(height: 16),
                 ],
