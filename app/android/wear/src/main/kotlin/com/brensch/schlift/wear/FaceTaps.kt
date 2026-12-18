@@ -130,10 +130,25 @@ internal data class JustDone(
     val face: WearWorkoutSnapshot?,
     val untilMs: Long = System.currentTimeMillis() + JUST_DONE_MS,
 ) {
+    /**
+     * How it's drawn: as it was done, or, a rep taken off, short of it (none
+     * left, zero), as the phone will say.
+     */
+    val circleState: WearCircleState
+        get() =
+            when {
+                reps == set.text || set.countsUp -> set.state
+                reps == "0" -> WearCircleState.WEAR_CIRCLE_STATE_ZERO
+                else -> WearCircleState.WEAR_CIRCLE_STATE_SHORT
+            }
+
     fun drawn(): WearWorkoutSnapshot? {
         val i = face?.circlesList?.indexOfFirst { it.setId == set.setId } ?: return null
-        if (i < 0 || face.getCircles(i).text == reps) return face
-        return face.toBuilder().apply { setCircles(i, getCircles(i).toBuilder().setText(reps)) }.build()
+        if (i < 0 || (face.getCircles(i).text == reps && face.getCircles(i).state == circleState)) return face
+        return face
+            .toBuilder()
+            .apply { setCircles(i, getCircles(i).toBuilder().setText(reps).setState(circleState)) }
+            .build()
     }
 }
 

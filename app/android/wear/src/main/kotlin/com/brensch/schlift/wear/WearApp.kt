@@ -342,7 +342,13 @@ private fun WorkoutScreens(
                         ?.answersList
                         ?.firstOrNull { it.answer == Wearable.QuickAnswer.QUICK_ANSWER_ONE_LESS }
                         ?.label ?: card.repsText,
-            repState = inHand?.state ?: Wearable.WearCircleState.WEAR_CIRCLE_STATE_PENDING,
+            // A set held for its reps is drawn as it was done: short of
+            // them, in the effort colour.
+            repState =
+                justDone?.circleState
+                    ?: question?.let { q -> data.circlesList.firstOrNull { it.setId == q.setId }?.state }
+                    ?: inHand?.state
+                    ?: Wearable.WearCircleState.WEAR_CIRCLE_STATE_PENDING,
             bpm = latestBpm,
             // Dimmed, when rest ends in place of a ticking length.
             elapsed = if (dim) rest?.until ?: "" else elapsedText,

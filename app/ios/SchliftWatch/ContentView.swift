@@ -97,6 +97,7 @@ struct ContentView: View {
         if snapshot.hasQuestion, snapshot.question.setID != skipped, !isLuminanceReduced {
             QuestionScreen(
                 question: snapshot.question,
+                setState: snapshot.circles.first { $0.setID == snapshot.question.setID }?.state ?? .full,
                 onAnswer: { answer in
                     connector.sendAnswer(setID: snapshot.question.setID, answer: answer)
                 },
