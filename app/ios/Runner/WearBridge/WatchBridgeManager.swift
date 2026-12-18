@@ -18,6 +18,8 @@ class WatchBridgeManager: NSObject, WCSessionDelegate {
     static let wearToPhoneSensorBatchPath = "/schlift/wear/sensor_batch"
     static let wearToPhoneClockSyncPath = "/schlift/wear/clock_sync"
     static let wearToPhoneSnapshotRequestPath = "/schlift/wear/snapshot_request"
+    /// The watch app's version, as it last said asking for a snapshot.
+    static let watchVersionKey = "schlift.watch_version"
 
     var intentSink: FlutterEventSink?
     var sensorSink: FlutterEventSink?
@@ -275,6 +277,9 @@ class WatchBridgeManager: NSObject, WCSessionDelegate {
         // latest snapshot bytes on this channel. This reaches the watch even when its app is
         // backgrounded, so a phone-initiated end propagates to the watch within ~10s.
         if message["path"] as? String == WatchBridgeManager.wearToPhoneSnapshotRequestPath {
+            if let version = message["version"] as? String {
+                UserDefaults.standard.set(version, forKey: Self.watchVersionKey)
+            }
             queue.async {
                 let bytes = self.lastSnapshotBytes
                 DispatchQueue.main.async {

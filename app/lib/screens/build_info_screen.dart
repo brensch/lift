@@ -29,6 +29,7 @@ typedef BuildInfo = ({
   PackageInfo packageInfo,
   Map<String, String> deviceInfo,
   bool watchAvailable,
+  String? watchVersion,
   WatchClockSync? clockSync,
 });
 
@@ -37,6 +38,7 @@ Future<BuildInfo> readBuildInfo(WearableBridgeService wearBridge) async {
   final packageInfo = await PackageInfo.fromPlatform();
   final deviceInfo = await _getDeviceInfo();
   final watchAvailable = await wearBridge.isWatchAppAvailable();
+  final watchVersion = await wearBridge.watchVersion();
   WatchClockSync? clockSync;
   if (watchAvailable) {
     clockSync = await wearBridge.getWatchClockSync();
@@ -45,6 +47,7 @@ Future<BuildInfo> readBuildInfo(WearableBridgeService wearBridge) async {
     packageInfo: packageInfo,
     deviceInfo: deviceInfo,
     watchAvailable: watchAvailable,
+    watchVersion: watchVersion,
     clockSync: clockSync,
   );
 }
@@ -59,6 +62,7 @@ class _BuildInfoScreenState extends State<BuildInfoScreen> {
   PackageInfo? _packageInfo;
   Map<String, String> _deviceInfo = {};
   bool _watchAvailable = false;
+  String? _watchVersion;
   WatchClockSync? _clockSync;
   bool _loaded = false;
 
@@ -82,6 +86,7 @@ class _BuildInfoScreenState extends State<BuildInfoScreen> {
     _packageInfo = info.packageInfo;
     _deviceInfo = info.deviceInfo;
     _watchAvailable = info.watchAvailable;
+    _watchVersion = info.watchVersion;
     _clockSync = info.clockSync;
     _loaded = true;
   }
@@ -111,6 +116,7 @@ class _BuildInfoScreenState extends State<BuildInfoScreen> {
                   title: copy.buildInfo.watch,
                   entries: {
                     'Installed': _watchAvailable ? 'Yes' : 'No',
+                    'Version': _watchVersion ?? copy.buildInfo.watchUnheard,
                     if (_clockSync != null) ...{
                       copy.buildInfo.clockDelta: '${_clockSync!.deltaMs}ms',
                       copy.buildInfo.roundTrip: '${_clockSync!.roundTripMs}ms',
@@ -134,6 +140,9 @@ class _BuildInfoScreenState extends State<BuildInfoScreen> {
                       }
                       buf.writeln(
                         '${copy.buildInfo.watchInstalled}: $_watchAvailable',
+                      );
+                      buf.writeln(
+                        '${copy.buildInfo.watchVersion}: ${_watchVersion ?? copy.buildInfo.watchUnheard}',
                       );
                       if (_clockSync != null) {
                         buf.writeln(

@@ -298,7 +298,16 @@ extension PhoneConnector {
     func requestSnapshotFromPhone() {
         let session = WCSession.default
         guard session.activationState == .activated, session.isReachable else { return }
-        let message: [String: Any] = ["path": WatchPaths.wearToPhoneSnapshotRequest]
+        // Says which watch app asks ("26.51.4 (1160)"), which the phone shows in its
+        // build info; a phone from before reads only the path.
+        let info = Bundle.main.infoDictionary
+        let name = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        let version = "\(name) (\(build))"
+        let message: [String: Any] = [
+            "path": WatchPaths.wearToPhoneSnapshotRequest,
+            "version": version,
+        ]
         // Use a reply handler: the phone replies with the latest snapshot on THIS message's
         // channel, which works even when the watch app is backgrounded. (A separate
         // phone->watch sendMessage reply would require the watch to be reachable, which it

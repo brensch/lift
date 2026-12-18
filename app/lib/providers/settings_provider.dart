@@ -37,6 +37,7 @@ class SettingsProvider extends ChangeNotifier {
   Map<double, Color> _chosenColors = {};
   Map<double, Color> _plateColors = defaultPlateColors();
   WeightUnit _weightUnit = WeightUnit.WEIGHT_UNIT_LB;
+  String _bodyFigure = 'm';
 
   /// What a lifetime's calories can be counted in, the default first, and
   /// the one they are counted in, as the core says.
@@ -47,6 +48,10 @@ class SettingsProvider extends ChangeNotifier {
 
   WeightUnit get weightUnit => _weightUnit;
   List<Food> get foods => _foods;
+
+  /// The body the muscle charts draw: "m" or "f"; "m" for an account that
+  /// never chose.
+  String get bodyFigure => _bodyFigure;
 
   /// The food totals are counted in (the core's `Account::food`); null
   /// until the foods are read.
@@ -83,15 +88,19 @@ class SettingsProvider extends ChangeNotifier {
       return;
     }
     var unit = WeightUnit.WEIGHT_UNIT_LB;
+    var figure = 'm';
     var chosen = <double, Color>{};
     for (final setting in settings) {
       if (setting.whichSetting() == UserSetting_Setting.plateColors) {
         chosen = _parsePlateColors(setting.plateColors);
       } else if (setting.whichSetting() == UserSetting_Setting.weightUnit) {
         unit = setting.weightUnit.unit;
+      } else if (setting.whichSetting() == UserSetting_Setting.bodyFigure) {
+        figure = setting.bodyFigure.figure == 'f' ? 'f' : 'm';
       }
     }
     _weightUnit = unit;
+    _bodyFigure = figure;
     _chosenColors = chosen;
     _plateColors = _colorsFor(unit, chosen);
     notifyListeners();
@@ -111,6 +120,7 @@ class SettingsProvider extends ChangeNotifier {
 
   void clear() {
     _weightUnit = WeightUnit.WEIGHT_UNIT_LB;
+    _bodyFigure = 'm';
     _food = null;
     _chosenColors = {};
     _plateColors = defaultPlateColors(_weightUnit);
@@ -138,6 +148,26 @@ class SettingsProvider extends ChangeNotifier {
       AppLogger.instance.warn('Settings', 'weight unit update failed', {
         'error': e.toString(),
       });
+    }
+  }
+
+  /// Draws the muscle charts as [figure] ("m" or "f") from now on: shown
+  /// at once, and back to the one before if the core doesn't record it.
+  Future<void> chooseBodyFigure(String figure) async {
+    final before = _bodyFigure;
+    if (before == figure) return;
+    _bodyFigure = figure;
+    notifyListeners();
+    try {
+      await _account.updateSetting(
+        UserSetting(bodyFigure: BodyFigureConfig(figure: figure)),
+      );
+    } catch (e) {
+      AppLogger.instance.warn('Settings', 'body figure update failed', {
+        'error': e.toString(),
+      });
+      _bodyFigure = before;
+      notifyListeners();
     }
   }
 

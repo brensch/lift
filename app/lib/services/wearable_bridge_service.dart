@@ -19,6 +19,10 @@ abstract class WearableBridgeService {
 
   Future<bool> isWatchAppAvailable();
   Future<WatchClockSync?> getWatchClockSync();
+
+  /// The watch app's version ("26.51.4 (1160)"), as it last said; null
+  /// before any watch has.
+  Future<String?> watchVersion();
 }
 
 class WatchClockSync {
@@ -61,4 +65,7 @@ class NoopWearableBridgeService implements WearableBridgeService {
 
   @override
   Future<WatchClockSync?> getWatchClockSync() async => null;
+
+  @override
+  Future<String?> watchVersion() async => null;
 }

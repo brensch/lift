@@ -27,6 +27,13 @@ object WearBridgeManager {
     const val WEAR_TO_PHONE_SENSOR_BATCH_PATH = "/schlift/wear/sensor_batch"
     const val WEAR_TO_PHONE_CLOCK_SYNC_PATH = "/schlift/wear/clock_sync"
     const val WEAR_TO_PHONE_SNAPSHOT_REQUEST_PATH = "/schlift/wear/snapshot_request"
+    private const val PREFS = "schlift_wear_bridge"
+    private const val WATCH_VERSION_KEY = "watch_version"
+
+    /** The watch app's version, as it last said asking for a snapshot; null before any has. */
+    fun watchVersion(context: Context): String? =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(WATCH_VERSION_KEY, null)
+
     const val WEAR_APP_CAPABILITY = "lift_wear_companion"
 
     /** The watch's node id in messages the debug relay brings. */
@@ -196,6 +203,13 @@ object WearBridgeManager {
         bytes: ByteArray,
     ) {
         if (path == WEAR_TO_PHONE_SNAPSHOT_REQUEST_PATH) {
+            if (bytes.isNotEmpty()) {
+                context
+                    .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .edit()
+                    .putString(WATCH_VERSION_KEY, bytes.decodeToString())
+                    .apply()
+            }
             val snapshotBytes = lastSnapshotBytes.get() ?: return
             scope.launch {
                 runCatching {

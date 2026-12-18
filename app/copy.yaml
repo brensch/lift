@@ -446,6 +446,9 @@ build_info:
   clock_delta: Clock delta
   round_trip: Round trip
   watch_installed: Watch installed
+  watch_version: Watch version
+  # The watch app's version, before a watch has said it.
+  watch_unheard: Not heard from yet
   copy: Copy to clipboard
   copied: Copied to clipboard
 
@@ -2053,6 +2056,10 @@ workouts:
 # one's weekly target and recovery, and muscles of your own.
 muscles:
   row: Muscles
+  # Which body the muscle map draws.
+  figure: Body
+  figure_m: M
+  figure_f: F
   row_sub: Which muscles count, their weekly targets and recovery
   title: Your muscles
   # A muscle's line: {low}–{high} sets a week, {hours} to recover.
@@ -2069,7 +2076,7 @@ muscles:
     shoulders: Shoulders
     arms: Arms
     legs: Legs
-    glutes: Glutes
+    glutes: Ass
     core: Core
   tracked: Count it on Home and when picking workouts
   own_target: Its own weekly target
@@ -2207,7 +2214,6 @@ next:
   planned: Planned
   nothing_on_day: Nothing this day
   # The body page.
-  body_title: Got Sore?
   body_load: Last 7 day load
   edit_muscles: Edit muscles
   # Under the body: what its colours and stripes mean.

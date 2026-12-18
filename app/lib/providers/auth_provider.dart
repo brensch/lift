@@ -69,6 +69,10 @@ class AuthProvider extends ChangeNotifier {
   /// Every passkey the person has may never be found by a sign-in.
   // Stuck passkeys: remove once none is left (docs/architecture/auth.md).
   bool _needsNewPasskey = false;
+
+  /// Whether the server takes a body figure yet (`GetUser`'s
+  /// `body_figure`): until then the app records none.
+  bool _bodyFigureOn = false;
   bool _isLoading = false;
   bool _sessionLoaded = false;
   Future<void>? _initialProfileLoad;
@@ -97,6 +101,7 @@ class AuthProvider extends ChangeNotifier {
   /// be discoverable and isn't synced, so a sign-in may never find it: the
   /// server says, and the app asks them to add a new one.
   bool get needsNewPasskey => _needsNewPasskey;
+  bool get bodyFigureOn => _bodyFigureOn;
 
   /// As the server's answer would, for a test with no server.
   @visibleForTesting
@@ -243,6 +248,7 @@ class AuthProvider extends ChangeNotifier {
     _bodyWeightSetAtMs = 0;
     _createdAtMs = 0;
     _needsNewPasskey = false;
+    _bodyFigureOn = false;
     _grpcClient.setToken(null);
 
     final prefs = await SharedPreferences.getInstance();
@@ -299,6 +305,7 @@ class AuthProvider extends ChangeNotifier {
       if (!answer.hasUser()) return;
       final user = answer.user;
       _needsNewPasskey = answer.needsNewPasskey;
+      _bodyFigureOn = answer.bodyFigure;
       _profileEmoji = normalizedProfileEmoji(user.profileEmoji);
       _profileColorHex = normalizedProfileColorHex(user.profileColorHex);
       _bodyWeightKg = user.bodyWeightKg.toDouble();

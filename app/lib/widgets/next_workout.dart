@@ -6,9 +6,11 @@
 library;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../gen/copy.dart';
 import '../logic/next_due.dart';
+import '../providers/settings_provider.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme_spec.dart';
 import '../gen/workout/v1/workout.pb.dart';
@@ -211,7 +213,13 @@ class NextWorkoutSection extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.all(10),
                         child: Center(
-                          child: BodyFigure(volume: volume, recovery: recovery),
+                          child: BodyFigure(
+                            volume: volume,
+                            recovery: recovery,
+                            figure: context.select<SettingsProvider, String>(
+                              (s) => s.bodyFigure,
+                            ),
+                          ),
                         ),
                       ),
                     ),

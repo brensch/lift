@@ -95,8 +95,9 @@ fn a_fact_is_named_by_its_key() {
 }
 
 /// The built-in program as 1.x stored it moves to the built-in program:
-/// every lift is planned as it was, from settings now. (Only its notes,
-/// written for people, were written again.)
+/// every lift is planned as it was, from settings now. (Only what is
+/// written for people, its notes and the muscles' names, was written
+/// again.)
 #[test]
 fn the_built_in_program_moves_to_the_built_in_program() {
     let mut program: serde_json::Map<String, Value> = serde_json::from_str(PROGRAM_BEFORE).unwrap();
@@ -104,5 +105,9 @@ fn the_built_in_program_moves_to_the_built_in_program() {
     let mut moved = Program::parse(&Value::Object(program).to_string()).unwrap();
     let builtin = Program::builtin();
     moved.notes = builtin.notes.clone();
+    for (muscle, now) in moved.muscles.iter_mut().zip(&builtin.muscles) {
+        muscle.name = now.name.clone();
+        muscle.short_name = now.short_name.clone();
+    }
     assert_eq!(moved, *builtin);
 }
