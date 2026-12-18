@@ -301,7 +301,9 @@ extension PhoneConnector {
         // Says which watch app asks ("26.51.4 (1160)"), which the phone shows in its
         // build info; a phone from before reads only the path.
         let info = Bundle.main.infoDictionary
-        let version = "\(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))"
+        let name = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        let version = "\(name) (\(build))"
         let message: [String: Any] = [
             "path": WatchPaths.wearToPhoneSnapshotRequest,
             "version": version,
