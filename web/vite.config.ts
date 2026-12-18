@@ -15,10 +15,7 @@ function listingHtml() {
       );
       const esc = (s: string) =>
         String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-      return html
-        .replace(/%NAME%/g, esc(c.name))
-        .replace(/%TAGLINE%/g, esc(c.tagline))
-        .replace(/%PROMO%/g, esc(c.promotionalText));
+      return html.replace(/%NAME%/g, esc(c.name)).replace(/%PROMO%/g, esc(c.promotionalText));
     },
   };
 }
