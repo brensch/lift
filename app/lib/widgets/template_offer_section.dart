@@ -82,28 +82,32 @@ class _TemplateOfferSectionState extends State<TemplateOfferSection> {
         FlatSection.margin,
         4,
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              controller: _nameController,
-              textCapitalization: TextCapitalization.words,
-              style: TextStyle(fontSize: t.size.bodyLg, color: t.text),
-              decoration: InputDecoration(
-                hintText: copy.templateUpdate.nameLabel,
+      // One control: the button as tall as the box.
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _nameController,
+                textCapitalization: TextCapitalization.words,
+                style: TextStyle(fontSize: t.size.bodyLg, color: t.text),
+                decoration: InputDecoration(
+                  hintText: copy.templateUpdate.nameLabel,
+                ),
+                onChanged: (_) => setState(() {}),
+                onSubmitted: (_) => _save(),
               ),
-              onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => _save(),
             ),
-          ),
-          const SizedBox(width: 8),
-          FilledButton(
-            onPressed: _isSaving || _nameController.text.trim().isEmpty
-                ? null
-                : _save,
-            child: Text(copy.templateUpdate.newConfirm),
-          ),
-        ],
+            const SizedBox(width: 8),
+            FilledButton(
+              onPressed: _isSaving || _nameController.text.trim().isEmpty
+                  ? null
+                  : _save,
+              child: Text(copy.templateUpdate.newConfirm),
+            ),
+          ],
+        ),
       ),
     );
   }
