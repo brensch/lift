@@ -66,11 +66,12 @@ fn save_edit_reorder_delete() {
     assert_eq!(home(&mut app).templates.len(), 1);
 }
 
-/// Ending a workout started from no template offers its lifts as a new
-/// one. Started from a template there is no offer, done as planned or
-/// not (here only the squat of two); nor with nothing done.
+/// A finished workout started from no template offers its lifts as a new
+/// one, whenever it is opened, until a template is those lifts. Started
+/// from a template there is no offer, done as planned or not (here only the
+/// squat of two); nor with nothing done, nor while it runs.
 #[test]
-fn ending_offers_a_new_template_only_when_started_from_none() {
+fn a_finished_workout_offers_a_new_template_only_when_started_from_none() {
     let mut app = App::new();
     onboard(&mut app, WeightUnit::Lb);
     let legs = app
@@ -81,6 +82,7 @@ fn ending_offers_a_new_template_only_when_started_from_none() {
         .unwrap()
         .template
         .unwrap();
+    let offer = |app: &App, id: &str| app.view().workout_response(id).unwrap().template_offer;
     let end = |app: &mut App, template_id: &str, done: &[&str]| {
         let started = app
             .call()
@@ -114,25 +116,38 @@ fn ending_offers_a_new_template_only_when_started_from_none() {
                 })
                 .unwrap();
         }
+        let id = started.id;
+        assert_eq!(offer(app, &id), None, "under way");
         app.call()
             .end_workout(EndWorkoutRequest {
-                workout_id: started.id,
+                workout_id: id.clone(),
                 ended_at_ms: now + 60_000,
                 rating: None,
             })
-            .unwrap()
-            .template_offer
+            .unwrap();
+        id
     };
 
-    assert_eq!(end(&mut app, &legs.id, &["squat"]), None);
-    let both = ["calf_raise", "squat"];
-    assert_eq!(end(&mut app, &legs.id, &both), None);
-    assert_eq!(end(&mut app, &legs.id, &[]), None);
-    assert_eq!(end(&mut app, "", &[]), None);
+    for (template_id, done) in [
+        (legs.id.as_str(), &["squat"][..]),
+        (&legs.id, &["calf_raise", "squat"]),
+        (&legs.id, &[]),
+        ("", &[]),
+    ] {
+        let id = end(&mut app, template_id, done);
+        assert_eq!(offer(&app, &id), None, "{template_id:?} {done:?}");
+    }
 
-    let offer = end(&mut app, "", &["squat"]).expect("an offer");
-    assert_eq!(offer.template_id, "");
-    assert_eq!(offer.exercises, vec!["squat".to_string()]);
+    let blank = end(&mut app, "", &["squat"]);
+    let lifts = offer(&app, &blank).expect("an offer").exercises;
+    assert_eq!(lifts, vec!["squat".to_string()]);
+
+    app.call()
+        .save_template(SaveTemplateRequest {
+            template: Some(template("Just squats", &["squat"])),
+        })
+        .unwrap();
+    assert_eq!(offer(&app, &blank), None, "saved already");
 }
 
 #[test]

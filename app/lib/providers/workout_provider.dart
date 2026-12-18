@@ -95,7 +95,6 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
   ProposedSet? _nextUp;
   WorkoutStateSnapshot? _snapshot;
   GetHomeResponse? _home;
-  TemplateOffer? _pendingTemplateOffer;
 
   final List<WorkoutHeartRatePoint> _wearHeartRateSamples = [];
   final Set<String> _wearHeartRateBatchIds = <String>{};
@@ -745,13 +744,6 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       if (log.decision.exercise == exercise) return log;
     }
     return null;
-  }
-
-  /// The one-shot "update your template?" offer from the last EndWorkout.
-  TemplateOffer? takePendingTemplateOffer() {
-    final offer = _pendingTemplateOffer;
-    _pendingTemplateOffer = null;
-    return offer;
   }
 
   /// The account this provider works on; the Add sheet reads the template
@@ -1538,9 +1530,6 @@ class WorkoutProvider extends ChangeNotifier with WidgetsBindingObserver {
       );
       final ended = response.workout;
       final endedWorkout = await _service.getWorkout(ended.id);
-      _pendingTemplateOffer = response.hasTemplateOffer()
-          ? response.templateOffer
-          : null;
       _stopMoments();
       if (!_sandbox && userId != null) {
         _firstWorkoutDone = true;

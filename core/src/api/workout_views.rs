@@ -3,28 +3,36 @@
 use super::*;
 
 impl<'a> View<'a> {
-    /// "Save these lifts as a template?" for a workout started from no
-    /// template: the lifts with a done working set, in workout order. None
-    /// when nothing was done, or it started from a template (a session
-    /// that went its own way is not asked to change its template).
-    pub(super) fn template_offer(&self, record: &WorkoutRecord) -> Option<TemplateOffer> {
-        let mut exercises: Vec<String> = Vec::new();
-        for set in &record.proposed_sets {
-            let done = record
-                .completed_sets
-                .iter()
-                .any(|c| c.proposed_set_id == set.id);
-            if done && !set.warmup && !set.cancelled && !exercises.contains(&set.exercise) {
-                exercises.push(set.exercise.clone());
-            }
-        }
-        if exercises.is_empty() || !record.workout.template_id.is_empty() {
+    /// A finished workout's lifts to save as a template: the ones with a
+    /// done working set that the program still has, in workout order. None
+    /// when it started from a template (a session that went its own way is
+    /// not asked to change it), or one of the templates is these lifts.
+    fn template_offer(&self, record: &WorkoutRecord) -> Option<TemplateOffer> {
+        if record.workout.ended_at_ms == 0 || !record.workout.template_id.is_empty() {
             return None;
         }
-        Some(TemplateOffer {
-            exercises,
-            ..Default::default()
-        })
+        let done: HashSet<&str> = record
+            .completed_sets
+            .iter()
+            .map(|c| c.proposed_set_id.as_str())
+            .collect();
+        let mut lifts: Vec<String> = Vec::new();
+        for set in &record.proposed_sets {
+            if done.contains(set.id.as_str())
+                && !set.warmup
+                && !set.cancelled
+                && !lifts.contains(&set.exercise)
+            {
+                lifts.push(set.exercise.clone());
+            }
+        }
+        let program = &self.account.program;
+        let exercises = known_exercises(program, &lifts);
+        let saved = program.workouts.iter().any(|w| {
+            w.exercises.len() == exercises.len()
+                && exercises.iter().all(|e| w.exercises.contains(e))
+        });
+        (!exercises.is_empty() && !saved).then_some(TemplateOffer { exercises })
     }
 
     pub(super) fn workout(&self, id: &str) -> Result<&'a WorkoutRecord, CoreError> {
@@ -39,6 +47,7 @@ impl<'a> View<'a> {
         let record = self.workout(id)?;
         let mut response = get_workout_response_from_active(record, self.now_ms);
         response.past_notes = self.past_notes(record);
+        response.template_offer = self.template_offer(record);
 
         // Cancelled rows mark a lift stopped early for the plan; the app
         // never shows them.

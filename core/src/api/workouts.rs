@@ -81,7 +81,6 @@ impl<'a> Call<'a> {
         let record = view.workout(&id)?;
         Ok(EndWorkoutResponse {
             workout: Some(record.workout.clone()),
-            template_offer: view.template_offer(record),
         })
     }
 

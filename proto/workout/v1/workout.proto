@@ -530,6 +530,10 @@ message GetWorkoutResponse {
   // reps. 0 when nothing is being lifted, or that isn't known before it's
   // done (it asks how it went, it is on an interval, or nothing follows).
   int64 rest_if_done_ms = 20;
+  // Its lifts, to save as a template. Unset while it runs, when it started
+  // from a template, when nothing was done, and when one of the person's
+  // templates is already these lifts.
+  TemplateOffer template_offer = 21;
 }
 
 // The time a workout under way still needs, counted as the planner counts
@@ -798,20 +802,16 @@ message DiscardWorkoutRequest {
 message DiscardWorkoutResponse {}
 
 message EndWorkoutResponse {
+  reserved 3;
+  reserved "template_offer";
   Workout workout = 1;
-  // Unset when nothing was done, or the lifts done are the template's.
-  TemplateOffer template_offer = 3;
 }
 
-// "Save these lifts as a template?", offered when a workout that started
-// from no template ends: the lifts done (each with a done working set, in
-// workout order).
+// "Save these lifts as a template": the lifts done in a workout that
+// started from no template (each with a done working set, in workout order).
 message TemplateOffer {
-  // Always "": the offer is only ever a new template. (Once also the
-  // template a workout started from, offered for update; kept so older
-  // apps read it.)
-  string template_id = 1;
-  string template_name = 2;
+  reserved 1, 2;
+  reserved "template_id", "template_name";
   repeated string exercises = 4;
 }
 

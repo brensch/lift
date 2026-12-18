@@ -39,11 +39,10 @@ import 'exercise_detail_screen.dart';
 import 'open_loaded.dart';
 import '../logic/clock.dart';
 
-/// What a workout's summary shows: the workout and its heart rate.
-/// A workout just ended, as its summary opens: loaded when it could be, and
-/// the offer to fold it back into its template.
-typedef EndedWorkout = ({CompletedWorkoutData? loaded, TemplateOffer? offer});
+/// A workout just ended, as its summary opens: loaded when it could be.
+typedef EndedWorkout = ({CompletedWorkoutData? loaded});
 
+/// What a workout's summary shows: the workout and its heart rate.
 typedef CompletedWorkoutData = ({
   GetWorkoutResponse response,
   List<WorkoutHeartRatePoint> heartRate,
@@ -127,10 +126,6 @@ class CompletedWorkoutScreen extends StatefulWidget {
   final String workoutId;
   final bool isHistory;
 
-  /// Just ended and not as its template had it (or started empty): the
-  /// page offers to make the template match.
-  final TemplateOffer? templateOffer;
-
   /// Already loaded ([loadCompletedWorkout]): shown from the first frame.
   final CompletedWorkoutData? loaded;
 
@@ -138,7 +133,6 @@ class CompletedWorkoutScreen extends StatefulWidget {
     super.key,
     required this.workoutId,
     this.isHistory = false,
-    this.templateOffer,
     this.loaded,
   });
 
@@ -158,7 +152,9 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
   String? _loadError;
   List<User> _sessionFriends = [];
   List<WorkoutHeartRatePoint> _heartRateSamples = [];
-  late TemplateOffer? _templateOffer = widget.templateOffer;
+
+  /// Its lifts to save as a template; gone once saved.
+  TemplateOffer? _templateOffer;
 
   /// On the way out: home is being made ready under the page.
   bool _leaving = false;
@@ -183,6 +179,9 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
     _proposedSets = List.from(response.proposedSets);
     _completedSets = List.from(response.completedSets);
     _records = List.from(response.records);
+    _templateOffer = response.hasTemplateOffer()
+        ? response.templateOffer
+        : null;
     _heartRateSamples = data.heartRate;
     _sessionFriends = data.partners;
     _isLoading = false;

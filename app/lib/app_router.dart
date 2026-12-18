@@ -188,7 +188,6 @@ GoRouter appRouter({
               CompletedWorkoutScreen(
                 workoutId: state.pathParameters['id']!,
                 isHistory: state.uri.queryParameters['isHistory'] == 'true',
-                templateOffer: ended?.offer,
                 // Loaded before it opens (openPastWorkout, or as the
                 // workout ended): whole from the first frame.
                 loaded: ended?.loaded ?? loadedAs<CompletedWorkoutData>(state),

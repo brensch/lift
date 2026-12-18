@@ -148,9 +148,10 @@ pub fn get_workout_response_from_active(active: &WorkoutRecord, now_ms: i64) -> 
         exercise_logs: active.exercise_logs.clone(),
         exercises: workout_exercises(active),
         // The account's to fill (`View::workout_response`): they're from
-        // other workouts.
+        // other workouts, and the program.
         past_notes: Vec::new(),
         records: Vec::new(),
+        template_offer: None,
         left: None,
         rest_if_done_ms: rest_if_done_ms(active, now_ms),
     }
