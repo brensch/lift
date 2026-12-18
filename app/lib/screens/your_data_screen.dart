@@ -139,12 +139,18 @@ class _YourDataScreenState extends State<YourDataScreen> {
     }
   }
 
-  /// An export is SQLite, gzipped (as made) or not (once unzipped).
+  /// An export is SQLite, gzipped (as made) or not (once unzipped): it
+  /// starts with gzip's two bytes, or SQLite's header ("SQLite format 3").
   static bool _isExport(List<int> bytes) {
-    const sqlite = 'SQLite format 3';
-    if (bytes.length >= 2 && bytes[0] == 0x1f && bytes[1] == 0x8b) return true;
-    return bytes.length >= sqlite.length &&
-        String.fromCharCodes(bytes.take(sqlite.length)) == sqlite;
+    const gzip = [0x1f, 0x8b];
+    const sqlite = [
+      0x53, 0x51, 0x4c, 0x69, 0x74, 0x65, 0x20, 0x66, //
+      0x6f, 0x72, 0x6d, 0x61, 0x74, 0x20, 0x33,
+    ];
+    bool startsWith(List<int> head) =>
+        bytes.length >= head.length &&
+        Iterable<int>.generate(head.length).every((i) => bytes[i] == head[i]);
+    return startsWith(gzip) || startsWith(sqlite);
   }
 
   static String _megabytes(int bytes) =>
