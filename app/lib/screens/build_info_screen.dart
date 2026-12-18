@@ -142,7 +142,7 @@ class _BuildInfoScreenState extends State<BuildInfoScreen> {
                         '${copy.buildInfo.watchInstalled}: $_watchAvailable',
                       );
                       buf.writeln(
-                        'Watch version: ${_watchVersion ?? copy.buildInfo.watchUnheard}',
+                        '${copy.buildInfo.watchVersion}: ${_watchVersion ?? copy.buildInfo.watchUnheard}',
                       );
                       if (_clockSync != null) {
                         buf.writeln(
