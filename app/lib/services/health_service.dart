@@ -6,12 +6,10 @@ import 'app_logger.dart';
 import '../logic/clock.dart';
 
 class HeartRateZoneProfile {
-  final int? ageYears;
   final double? restingHeartRateBpm;
   final int estimatedMaxHeartRateBpm;
 
   const HeartRateZoneProfile({
-    required this.ageYears,
     required this.restingHeartRateBpm,
     required this.estimatedMaxHeartRateBpm,
   });
@@ -122,9 +120,6 @@ class HealthService {
     want(HealthDataType.TOTAL_CALORIES_BURNED, HealthDataAccess.WRITE);
     // Heart-rate zone chart inputs.
     want(HealthDataType.RESTING_HEART_RATE, HealthDataAccess.READ);
-    if (Platform.isIOS) {
-      want(HealthDataType.BIRTH_DATE, HealthDataAccess.READ);
-    }
     // Body-weight import for calorie maths.
     want(HealthDataType.WEIGHT, HealthDataAccess.READ);
 
@@ -351,7 +346,7 @@ class HealthService {
     return _cachedZoneProfileFuture ??= _readHeartRateZoneProfileImpl();
   }
 
-  /// Never prompts: without the resting HR / birth date reads it returns null.
+  /// Never prompts: without the resting HR read it returns null.
   static Future<HeartRateZoneProfile?> _readHeartRateZoneProfileImpl() async {
     try {
       final health = Health();
@@ -360,10 +355,6 @@ class HealthService {
       final supportedTypes = <HealthDataType>[];
       if (health.isDataTypeAvailable(HealthDataType.RESTING_HEART_RATE)) {
         supportedTypes.add(HealthDataType.RESTING_HEART_RATE);
-      }
-      if (Platform.isIOS &&
-          health.isDataTypeAvailable(HealthDataType.BIRTH_DATE)) {
-        supportedTypes.add(HealthDataType.BIRTH_DATE);
       }
       if (supportedTypes.isEmpty) return null;
 
@@ -422,30 +413,11 @@ class HealthService {
         debugPrint('Health: selected resting HR=$restingHr');
       }
 
-      DateTime? birthDate;
-      if (supportedTypes.contains(HealthDataType.BIRTH_DATE)) {
-        final birthPoints = await health.getHealthDataFromTypes(
-          types: [HealthDataType.BIRTH_DATE],
-          startTime: DateTime(1900, 1, 1),
-          endTime: now,
-        );
-        birthDate = _extractBirthDate(birthPoints);
-      }
-
-      final ageYears = birthDate != null
-          ? _calculateAgeYears(birthDate, now)
-          : null;
-      final estimatedMaxHr = ageYears != null
-          ? (220 - ageYears).clamp(140, 220)
-          : 200;
-      debugPrint(
-        'Health: zone profile ageYears=$ageYears estimatedMaxHr=$estimatedMaxHr birthDate=$birthDate',
-      );
-
       return HeartRateZoneProfile(
-        ageYears: ageYears,
         restingHeartRateBpm: restingHr,
-        estimatedMaxHeartRateBpm: estimatedMaxHr,
+        // No age (the app reads no date of birth): zones count from a
+        // maximum of 200, on every phone.
+        estimatedMaxHeartRateBpm: 200,
       );
     } catch (e, st) {
       debugPrint('Health: readHeartRateZoneProfile failed: $e\n$st');
@@ -488,74 +460,5 @@ class HealthService {
     final dynamic numeric = json['numericValue'];
     if (numeric is num) return numeric;
     return null;
-  }
-
-  static DateTime? _extractBirthDate(List<HealthDataPoint> points) {
-    for (final point in points) {
-      final from = point.dateFrom;
-      if (_looksLikeBirthDate(from)) {
-        return DateTime(from.year, from.month, from.day);
-      }
-
-      final numeric = _numericValue(point);
-      final parsedFromNumeric = _birthDateFromNumeric(numeric);
-      if (parsedFromNumeric != null) return parsedFromNumeric;
-
-      final metadata = point.metadata;
-      if (metadata != null) {
-        final year = _toInt(metadata['year']);
-        final month = _toInt(metadata['month']) ?? 1;
-        final day = _toInt(metadata['day']) ?? 1;
-        if (year != null && year >= 1900 && year <= Clock.now().year) {
-          return DateTime(year, month.clamp(1, 12), day.clamp(1, 31));
-        }
-      }
-    }
-    return null;
-  }
-
-  static bool _looksLikeBirthDate(DateTime dt) {
-    final now = Clock.now();
-    return dt.year >= 1900 &&
-        dt.isBefore(now) &&
-        now.difference(dt).inDays > 3650;
-  }
-
-  static DateTime? _birthDateFromNumeric(num? value) {
-    if (value == null) return null;
-    final now = Clock.now();
-
-    if (value >= 1900 && value <= now.year) {
-      return DateTime(value.toInt(), 1, 1);
-    }
-    if (value > 1000000000000) {
-      final dt = DateTime.fromMillisecondsSinceEpoch(value.toInt());
-      return _looksLikeBirthDate(dt)
-          ? DateTime(dt.year, dt.month, dt.day)
-          : null;
-    }
-    if (value > 1000000000) {
-      final dt = DateTime.fromMillisecondsSinceEpoch(value.toInt() * 1000);
-      return _looksLikeBirthDate(dt)
-          ? DateTime(dt.year, dt.month, dt.day)
-          : null;
-    }
-    return null;
-  }
-
-  static int? _toInt(dynamic value) {
-    if (value is int) return value;
-    if (value is num) return value.toInt();
-    if (value is String) return int.tryParse(value);
-    return null;
-  }
-
-  static int _calculateAgeYears(DateTime birthDate, DateTime now) {
-    var age = now.year - birthDate.year;
-    final hadBirthdayThisYear =
-        (now.month > birthDate.month) ||
-        (now.month == birthDate.month && now.day >= birthDate.day);
-    if (!hadBirthdayThisYear) age -= 1;
-    return age.clamp(1, 120);
   }
 }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../gen/workout/v1/workout.pb.dart' show BodyMeasure, BodyWeightReading;
+import '../logic/clock.dart';
 import '../services/app_logger.dart';
 import '../services/health_service.dart';
 import '../services/workout_service.dart';
@@ -24,6 +25,15 @@ class BodyProvider extends ChangeNotifier {
   bool _syncing = false;
 
   List<BodyWeightReading> _readings = const [];
+
+  /// When a sync last brought a new weight in from Health (unix ms), and
+  /// what: the finished workout shows one brought in since it started.
+  int _pulledAtMs = 0;
+  double _pulledKg = 0;
+
+  /// The weight Health brought in at or after [sinceMs]; null for none.
+  double? pulledSince(int sinceMs) =>
+      _pulledAtMs >= sinceMs && _pulledKg > 0 ? _pulledKg : null;
   List<BodyMeasure> _measures = const [];
 
   BodyProvider(this._account, this._auth) {
@@ -66,6 +76,8 @@ class BodyProvider extends ChangeNotifier {
 
   void clear() {
     _readings = const [];
+    _pulledAtMs = 0;
+    _pulledKg = 0;
     _measures = const [];
     notifyListeners();
   }
@@ -138,7 +150,11 @@ class BodyProvider extends ChangeNotifier {
         fromHealth: true,
         ifNewer: true,
       );
-      if (recorded) await load();
+      if (recorded) {
+        _pulledAtMs = Clock.nowMs();
+        _pulledKg = health.kg;
+        await load();
+      }
       final profile = await _auth.offerHealthWeight(health);
       AppLogger.instance.info('BodyWeight', 'health sync', {
         'recorded': recorded,

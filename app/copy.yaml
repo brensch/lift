@@ -885,10 +885,6 @@ exercise_picker:
 heart_rate:
   title: Heart rate
   bpm: BPM
-  # Beside the zone: how the zones were worked out, from the heart-rate
-  # reserve (a resting heart rate is known) or from max heart rate.
-  zones_by_reserve: HRR
-  zones_by_max: "%max"
   # The resting heart rate. {bpm} is substituted.
   resting: "zzz {bpm}"
   # The button under the chart: lit while the chart follows now; a tap
@@ -1534,6 +1530,11 @@ share:
 summary:
   # Also the title when the workout has no name.
   title: Workout summary
+  # Just finished: the weight Health brought in during the workout, or,
+  # with none at all yet, a row to add one. A tap sets it.
+  body_weight: Body weight
+  body_weight_from_health: Just in from Health. Tap to change it.
+  body_weight_add: Add yours, for your calories.
   load_failed: Failed to load workout summary.
   retry: Retry
   duration: Duration

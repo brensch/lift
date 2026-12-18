@@ -14,6 +14,7 @@ import '../logic/motivation.dart';
 import '../logic/session_state.dart';
 import '../logic/user_profile.dart';
 import '../logic/weight_units.dart';
+import '../providers/body_provider.dart';
 import '../providers/settings_provider.dart';
 import '../providers/workout_provider.dart';
 import '../services/grpc_client.dart';
@@ -26,6 +27,7 @@ import '../share/share_workout.dart';
 import '../widgets/common/flat.dart';
 import '../services/error_modal_service.dart';
 import '../widgets/common/quiet_link.dart';
+import '../widgets/dialogs/body_weight_sheet.dart';
 import '../widgets/dialogs/discard_workout_dialog.dart';
 import '../widgets/heart_rate/heart_rate_chart.dart';
 import '../widgets/dumbbell_icon.dart';
@@ -466,6 +468,7 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
                   ),
                 ),
               ),
+            if (!widget.isHistory) ?_bodyWeightRow(context, workout, unit),
             // Who came, when someone did: their chips alone, under the
             // heart rate, no band of their own.
             if (_sessionFriends.isNotEmpty)
@@ -646,6 +649,31 @@ class _CompletedWorkoutScreenState extends State<CompletedWorkoutScreen> {
 /// The records a workout set, a line each: the trophy, the lift and what
 /// kind of record, the figure set and the one it beat, and a button that
 /// shares that record alone.
+/// Just finished: the weight Health brought in since the workout started,
+/// or, with none at all yet, a row to add one. A tap sets it.
+Widget? _bodyWeightRow(BuildContext context, Workout workout, WeightUnit unit) {
+  final body = context.watch<BodyProvider>();
+  final pulled = body.pulledSince(workout.startedAtMs.toInt()) != null;
+  if (!pulled && body.kg > 0) return null;
+  final c = copy.summary;
+  return FlatSection(
+    flush: true,
+    child: FlatRow(
+      icon: AppIcons.bodyWeight,
+      label: body.kg > 0
+          ? '${c.bodyWeight} ${bodyWeightText(body.kg, unit)}'
+          : c.bodyWeight,
+      // Changed here since: just the weight.
+      subtitle: body.kg <= 0
+          ? c.bodyWeightAdd
+          : body.readings.lastOrNull?.fromHealth ?? false
+          ? c.bodyWeightFromHealth
+          : null,
+      onTap: () => enterBodyWeight(context),
+    ),
+  );
+}
+
 class _Records extends StatelessWidget {
   final List<WorkoutRecord> records;
   final WeightUnit unit;

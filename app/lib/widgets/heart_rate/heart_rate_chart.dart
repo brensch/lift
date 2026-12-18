@@ -92,7 +92,6 @@ class _HeartRateChartState extends State<HeartRateChart> {
 
   Timer? _repaintTimer;
   HeartRateZoneProfile? _zoneProfile = _lastZoneProfile;
-  bool _zoneProfileLoaded = _lastZoneProfile != null;
   late List<WorkoutHeartRatePoint> _uiHeartRateSamples;
   late List<CompletedSet> _uiCompletedSets;
   late DateTime _uiNow;
@@ -193,10 +192,7 @@ class _HeartRateChartState extends State<HeartRateChart> {
     final profile = await HealthService.readHeartRateZoneProfile();
     _lastZoneProfile = profile;
     if (!mounted) return;
-    setState(() {
-      _zoneProfile = profile;
-      _zoneProfileLoaded = true;
-    });
+    setState(() => _zoneProfile = profile);
   }
 
   @override
@@ -386,15 +382,7 @@ class _HeartRateChartState extends State<HeartRateChart> {
                         ),
                       ),
                       Text(
-                        [
-                          currentZone.label,
-                          if (_zoneProfileLoaded &&
-                              _zoneProfile != null &&
-                              _zoneProfile!.ageYears != null)
-                            _zoneProfile!.hasRestingHeartRate
-                                ? copy.heartRate.zonesByReserve
-                                : copy.heartRate.zonesByMax,
-                        ].join(' '),
+                        currentZone.label,
                         style: t.mono(
                           TextStyle(
                             fontSize: t.size.body,
