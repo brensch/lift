@@ -13,6 +13,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:schlift/gen/copy.dart';
+import 'package:schlift/gen/workout/v1/assistant.pb.dart';
 import 'package:schlift/gen/workout/v1/settings.pb.dart';
 import 'package:schlift/gen/workout/v1/workout.pb.dart';
 import 'package:schlift/providers/auth_provider.dart';
@@ -283,6 +284,7 @@ void main() {
     var skipped = 0;
     var finished = 0;
     var workouts = <WorkoutTemplate>[];
+    var bots = <AssistantGrant>[];
     late StateSetter rebuild;
     await pumpAtPhoneSize(
       tester,
@@ -294,6 +296,7 @@ void main() {
               workouts: workouts,
               changes: const [],
               onRefresh: () async {},
+              listBots: () async => bots,
               isSaving: false,
               onBack: () {},
               onSkip: () => skipped++,
@@ -307,8 +310,18 @@ void main() {
     final t = copy.onboarding.bot;
     expect(find.text(t.title), findsOneWidget);
     expect(find.text(t.openClaude), findsOneWidget);
+    expect(find.text(t.claudeFree), findsOneWidget);
+    // None connected yet: no list of them.
+    expect(find.text(copy.connectAi.assistantsHeading), findsNothing);
     await tester.tap(find.text(t.skip));
     expect(skipped, 1);
+
+    // One connected while the page is up: it shows at the top.
+    bots = [AssistantGrant(grantId: 'g', clientName: 'Claude Desktop')];
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text(copy.connectAi.assistantsHeading), findsOneWidget);
+    expect(find.text('Claude Desktop'), findsOneWidget);
 
     // The bot set a program: it lists the workouts and finishing keeps them.
     rebuild(

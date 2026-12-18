@@ -2709,6 +2709,7 @@
               "decision": {
                 "estimated_seconds": 720,
                 "exercise": "squat",
+                "group": "g1",
                 "max": 165.3000030517578,
                 "progression_kind": "linear",
                 "reasons": [
@@ -2740,6 +2741,20 @@
                 "reps": 5,
                 "rest_seconds": 180,
                 "scale": 1.0,
+                "scheme_sets": [
+                  {
+                    "fraction": 1.0,
+                    "rest_seconds": 15
+                  },
+                  {
+                    "fraction": 1.0,
+                    "rest_seconds": 15
+                  },
+                  {
+                    "fraction": 1.0,
+                    "rest_seconds": 15
+                  }
+                ],
                 "sets": 3,
                 "warmups": true,
                 "weight": 126.76580047607422
@@ -2753,6 +2768,7 @@
                 "calibration": true,
                 "estimated_seconds": 840,
                 "exercise": "barbell_row",
+                "group": "g1",
                 "progression_kind": "estimated_max",
                 "reasons": [
                   {
@@ -2766,6 +2782,20 @@
                 "reps": 5,
                 "rest_seconds": 180,
                 "scale": 1.0,
+                "scheme_sets": [
+                  {
+                    "fraction": 1.0,
+                    "rest_seconds": 90
+                  },
+                  {
+                    "fraction": 1.0,
+                    "rest_seconds": 90
+                  },
+                  {
+                    "fraction": 1.0,
+                    "rest_seconds": 90
+                  }
+                ],
                 "sets": 3,
                 "warmups": true,
                 "weight": 60.62712478637695

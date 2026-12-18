@@ -558,6 +558,61 @@ fn drops_count_half_and_judge_nothing() {
     assert!(outcome.all_hit(), "{outcome:?}");
 }
 
+/// Home's card for a workout plans it as starting it would: a superset's
+/// lifts carry its group there too, so the card can join them.
+#[test]
+fn home_previews_a_superset_as_it_starts() {
+    let mut app = trained(&[
+        ("bench_press", 150.0),
+        ("barbell_row", 135.0),
+        ("squat", 200.0),
+    ]);
+    let mut p = current(&app);
+    p.workouts.push(WorkoutDef {
+        id: "ss".into(),
+        name: "Superset".into(),
+        exercises: vec!["bench_press".into(), "barbell_row".into(), "squat".into()],
+        rotation: true,
+        notes: String::new(),
+        groups: vec![GroupDef {
+            exercises: vec!["bench_press".into(), "barbell_row".into()],
+            rest_seconds: Some(90),
+        }],
+        lifts: Default::default(),
+    });
+    set_program(&mut app, &p);
+    let home = home(&mut app);
+    let plan = home
+        .template_plans
+        .iter()
+        .find(|t| t.template_id == "ss")
+        .unwrap();
+    let groups: Vec<(&str, &str)> = plan
+        .plans
+        .iter()
+        .map(|p| {
+            let d = p.decision.as_ref().unwrap();
+            (d.exercise.as_str(), d.group.as_str())
+        })
+        .collect();
+    assert_eq!(
+        groups,
+        [("bench_press", "g1"), ("barbell_row", "g1"), ("squat", "")]
+    );
+    let started = app
+        .call()
+        .start_workout(StartWorkoutRequest {
+            template_id: "ss".into(),
+            ..Default::default()
+        })
+        .unwrap();
+    // The same groups as the workout started from it.
+    for set in &started.proposed_sets {
+        let shown = groups.iter().find(|(ex, _)| *ex == set.exercise).unwrap().1;
+        assert_eq!(set.group, shown, "{}", set.exercise);
+    }
+}
+
 /// A workout of `lifts`, in one superset with `grouped`, started.
 fn started_with(app: &mut App, lifts: &[&str], grouped: bool) -> StartWorkoutResponse {
     let mut p = current(app);

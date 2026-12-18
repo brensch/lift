@@ -31,13 +31,7 @@ impl<'a> Call<'a> {
         };
         let exercises = known_exercises(&self.account.program, &req.exercises);
         let template = Some(req.template_id.as_str()).filter(|id| !id.is_empty());
-        let mut decisions =
-            Planner::new(self.account, started_at_ms).workout(template, &exercises, &[]);
-        // A saved workout's supersets and circuits, among the lifts it starts
-        // with.
-        if let Some(template) = self.account.program.workout(&req.template_id) {
-            crate::plan::group_lifts(&self.account.program, &mut decisions, &template.groups);
-        }
+        let decisions = Planner::new(self.account, started_at_ms).starting(template, &exercises);
         check_decisions(&decisions)?;
         if req.name.is_empty() {
             req.name = "Workout".to_string();
