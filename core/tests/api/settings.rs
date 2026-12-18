@@ -305,3 +305,37 @@ fn a_body_figure_is_m_or_f() {
         assert!(matches!(refused, CoreError::InvalidArgument(_)), "{bad:?}");
     }
 }
+
+/// A program that still names a built-in muscle as the built-in program
+/// once did shows it as it is named now; one the person named keeps its
+/// name.
+#[test]
+fn a_built_in_muscle_shows_its_name_now() {
+    use schlift_core::events::{Fact, ProgramSet};
+    use schlift_core::program::{Program, ProgramRef};
+    let glutes = |p: &Program| {
+        let m = p.muscles.iter().find(|m| m.key == "glutes").unwrap();
+        (m.name.clone(), m.short_name.clone())
+    };
+    let with = |name: &str| {
+        let mut p = (*Program::builtin()).clone();
+        let m = p.muscles.iter_mut().find(|m| m.key == "glutes").unwrap();
+        m.name = name.into();
+        m.short_name = name.into();
+        ProgramRef::new(p)
+    };
+    for (stored, shown) in [("Glutes", "Ass"), ("Bum", "Bum")] {
+        let set = Event {
+            seq: 1,
+            id: "e1".into(),
+            at_ms: NOW,
+            fact: Fact::ProgramSet(ProgramSet {
+                program: with(stored),
+                author: String::new(),
+                note: String::new(),
+            }),
+        };
+        let account = Account::fold([&set]);
+        assert_eq!(glutes(&account.program), (shown.into(), shown.into()));
+    }
+}
