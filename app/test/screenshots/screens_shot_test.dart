@@ -25,6 +25,7 @@ import 'package:schlift/screens/onboarding/steps/strength_step.dart';
 import 'package:schlift/screens/onboarding/steps/templates_step.dart';
 import 'package:schlift/screens/onboarding/steps/weight_step.dart';
 import 'package:schlift/screens/lost_passkey_screen.dart';
+import 'package:schlift/screens/home/template_card.dart' show StartButton;
 import 'package:schlift/screens/tutorial_screen.dart';
 import 'package:schlift/services/auth_service.dart';
 import 'package:schlift/services/grpc_client.dart';
@@ -138,6 +139,43 @@ void main() {
     await settle();
     // The header's shaking multiplayer button sleeps in a loop; tear the
     // tree down and let its last sleep elapse so no timer is left pending.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 6));
+  });
+
+  testWidgets('tutorial: on the last step, Start finishes it too', (
+    tester,
+  ) async {
+    await pumpAtPhoneSize(tester, const Scaffold(body: Text('home')));
+    final steps = copy.tutorial.steps.length;
+    unawaited(
+      Navigator.of(
+        tester.element(find.text('home')),
+      ).push(MaterialPageRoute<void>(builder: (_) => const TutorialScreen())),
+    );
+    Future<void> settle() async {
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      for (var frame = 0; frame < 40; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    }
+
+    await settle();
+    for (var step = 1; step < steps; step++) {
+      await tester.tap(find.text(copy.tutorial.next));
+      await settle();
+    }
+    expect(find.text(copy.tutorial.finish), findsOneWidget);
+    // The lit-up Start, not the card's button.
+    await tester.tapAt(tester.getCenter(find.byType(StartButton)));
+    await settle();
+    expect(find.byType(TutorialScreen), findsNothing);
+    expect(find.text('home'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 6));
   });

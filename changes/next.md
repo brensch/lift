@@ -5,3 +5,4 @@
 - Setup's "connect a bot" page shows the bots you've connected as soon as they connect, then anything they suggest.
 - Connecting Claude says it works on the free plan.
 - A workout's card on Home joins a superset's lifts with a line down the left.
+- In the walkthrough after sign-up, tapping the lit-up Start on its last step finishes it, the same as Let's schlift.

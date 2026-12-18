@@ -55,6 +55,9 @@ class ConnectAiSteps extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
+                // The Claude button has a line under it; ChatGPT's lines
+                // up with the button.
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: Column(
@@ -80,13 +83,10 @@ class ConnectAiSteps extends StatelessWidget {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Align(
-                      alignment: Alignment.topCenter,
-                      child: OutlinedButton.icon(
-                        onPressed: () => _open(_chatgptConnectors),
-                        icon: const Icon(AppIcons.openExternal),
-                        label: Text(t.openChatgpt),
-                      ),
+                    child: OutlinedButton.icon(
+                      onPressed: () => _open(_chatgptConnectors),
+                      icon: const Icon(AppIcons.openExternal),
+                      label: Text(t.openChatgpt),
                     ),
                   ),
                 ],

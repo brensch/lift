@@ -303,6 +303,16 @@ class _TutorialScreenState extends State<TutorialScreen>
                         ),
                       ),
                     ),
+                    // The lit-up thing taps on, as the card's button does:
+                    // on the last step, Start is what people press.
+                    if (_target case final target?)
+                      Positioned.fromRect(
+                        rect: target,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _next,
+                        ),
+                      ),
                     // The card places itself on the stage, so it fades in
                     // a layer the stage's size.
                     Positioned.fill(
