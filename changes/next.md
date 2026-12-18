@@ -1,3 +1,3 @@
 - Splitting up a superset mid-workout no longer leaves its first lift stuck until you restart the app.
 - Adding a set, or splitting a superset, while you rest now restarts the rest at that lift's own length instead of keeping the short one.
-- A link to schlift.com now shows the app's name once, instead of "Gym Workout Log" twice.
+- A link to schlift.com now reads "Schlift - Free Gym Workout Log", instead of saying "Gym Workout Log" twice.
