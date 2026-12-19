@@ -929,8 +929,7 @@ class WearWorkoutSnapshot extends $pb.GeneratedMessage {
   @$pb.TagNumber(22)
   void clearUpNextEmoji() => $_clearField(22);
 
-  /// A set just done that asks how it went (a ramp set, or the last with
-  /// an effort target): the three answers in the phone's words. The watch
+  /// A ramp set just done, which asks how it went: the three answers in the phone's words. The watch
   /// shows them as buttons and answers with AnswerQuestionIntent. Unset when
   /// nothing is asked.
   @$pb.TagNumber(23)

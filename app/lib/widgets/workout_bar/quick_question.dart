@@ -1,5 +1,4 @@
-/// The banner's question after a set that asks how it went (a ramp set, or
-/// a lift's last set with an effort target), in the row the weight and reps
+/// The banner's question after a ramp set, which asks how it went, in the row the weight and reps
 /// take: Easy, Perfect, Hard, and the set's own circle ([JustDoneCircle]), which
 /// takes a rep off per tap when they weren't all there. A rep off is a
 /// miss, which closes the question, and the banner shows the set as any

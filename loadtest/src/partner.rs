@@ -256,11 +256,6 @@ async fn run(args: Args) -> Result<(), String> {
                     .mutate(workout_mutation::Mutation::AnswerRung(answer))
                     .await?;
             }
-            Move::AnswerEffort(answer) => {
-                state = friend
-                    .mutate(workout_mutation::Mutation::AnswerEffort(answer))
-                    .await?;
-            }
             Move::Lift(mut begin, mut done) => {
                 begin.started_at_ms = now_ms();
                 friend

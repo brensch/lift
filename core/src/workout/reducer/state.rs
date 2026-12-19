@@ -2,7 +2,7 @@
 //! ready, lifting, resting or done, the set up next, and the responses the
 //! app draws it from.
 
-use super::questions::{effort_question, rung_question};
+use super::questions::rung_question;
 use super::*;
 use crate::progress::compute_next_up_set;
 
@@ -136,7 +136,6 @@ pub fn get_workout_response_from_active(active: &WorkoutRecord, now_ms: i64) -> 
         .collect();
     GetWorkoutResponse {
         rung_question_set_id: rung_question(active).unwrap_or_default(),
-        effort_question_set_id: effort_question(active).unwrap_or_default(),
         passed_warmup_ids,
         first_time_set_ids,
         workout: Some(active.workout.clone()),
@@ -180,9 +179,7 @@ fn rest_if_done_ms(active: &WorkoutRecord, now_ms: i64) -> i64 {
         ..Default::default()
     });
     let left = active_proposed_sets(&after.proposed_sets);
-    if effort_question(&after).is_some()
-        || compute_next_up_set(&left, &after.completed_sets).is_none()
-    {
+    if compute_next_up_set(&left, &after.completed_sets).is_none() {
         return 0;
     }
     let is_final = is_final_set_of_exercise_after_completion(

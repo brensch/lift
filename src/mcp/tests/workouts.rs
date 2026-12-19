@@ -346,11 +346,16 @@ async fn an_assistant_starts_answers_and_discards() {
         account.active_workout().unwrap().workout.lifting_set_id,
         next
     );
-    edited(
+    edited(&mcp, json!([{ "log_set": next }])).await;
+    // Only a ramp's set asks: one with an effort target has no question.
+    let unasked = tool(
         &mcp,
-        json!([{ "log_set": next }, { "answer": next, "reps_left": "2-4" }]),
+        "edit_workout",
+        json!({ "changes": [{ "answer": next, "reps_left": "2-4" }] }),
     )
-    .await;
+    .await
+    .unwrap_err();
+    assert!(unasked.contains("ramp"), "{unasked}");
     let bad = tool(
         &mcp,
         "edit_workout",

@@ -41,7 +41,7 @@ pub const VARIABLES: &[(&str, &str)] = &[
     ),
     (
         "last.rir",
-        "The reps left the last session's effort answers said, on average; -1 when none was asked",
+        "The reps left the last session's effort answers said, on average; -1 without any, as in every workout since the app stopped asking",
     ),
     ("last.hit", "1 when every working rep was hit last session"),
     (

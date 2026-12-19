@@ -514,11 +514,8 @@ message GetWorkoutResponse {
   // The workout's lifts as the program it was planned under defines them:
   // what to call a lift, whoever's program it came from.
   repeated ExerciseInfo exercises = 15;
-  // A set with an effort target, just done and unanswered, whose "how many
-  // more could you have done?" is open; empty when none. An
-  // AnswerEffortRequest applies only to this set. Dismissing it leaves the
-  // set unanswered.
-  string effort_question_set_id = 16;
+  reserved 16;
+  reserved "effort_question_set_id";
   // The last few notes from earlier workouts on each lift in this one,
   // newest first, at most three a lift.
   repeated PastNote past_notes = 17;
@@ -748,8 +745,9 @@ message AnswerRungRequest {
   float jump_lb = 4; // pounds, like every stored weight; 0 = not a jump
 }
 
-// The answer to a set's effort target: reps left in the tank, the same
-// three answers a rung asks. A set without a target refuses it.
+// The answer to a set's effort target: reps left in the tank. Nothing asks
+// any more (26.51.8); it stays because older apps and changes already sent
+// hold it.
 message AnswerEffortRequest {
   string workout_id = 1;
   string proposed_set_id = 2;

@@ -564,7 +564,7 @@ steps. Use it for waves and heavy/light/medium rotations. There are 1 to
 The settings' sets of the bottom of its reps at `fraction` of the
 estimated max, snapped down to what loads: twenty squats at half the max,
 three at 85%. It follows the max, and moves it only by more than it
-asked: reps past the target, or an effort answer. A full hit holds the
+asked: reps past the target. A full hit holds the
 max; a miss under 80% of max holds it too (a bad day, not a weaker lift);
 no more than 12 reps are read. Validation refuses reps nobody can do at
 the share (90% for 10).
@@ -616,7 +616,7 @@ load).
 | `last.sets` | The working sets that session was planned for |
 | `last.best_reps` | The most reps done in one working set at that weight |
 | `last.amrap_reps` | The reps on its as-many-as-you-can set, 0 if it had none (see `schemes`) |
-| `last.rir` | The reps left its effort answers said, on average; -1 if none was asked |
+| `last.rir` | The reps left its effort answers said, on average; -1 without any, as in every workout since the app stopped asking (26.51.8) |
 | `last.hit` | 1 when every working rep was hit |
 | `last.missed` | 1 when a rep was missed (not stopped early or rushed) |
 | `last.stopped_early` | 1 when working sets were left undone, or a miss was rushed |
@@ -669,11 +669,8 @@ A scheme is a list of `steps`, each some sets of one role, in order:
   at R or more, and what was done feeds the rule (`last.amrap_reps`, and
   the estimated max).
 - `rir` (optional): an effort target, 0 to 5 reps left in the tank, shown
-  with each of its sets. After the lift's last set with a target, done in
-  full, the app asks once how it went: Easy (read as 5+ left) or Hard (0–1
-  left), which tighten the estimated max and give `last.rir`; a rep tapped
-  off instead is a miss. Beginners judge this poorly, so ask for it where
-  it matters.
+  with each of its sets (`@2`) for the person to aim at. The app doesn't
+  ask how many were left: what moves the lift is the reps done.
 - `rest_seconds` (optional): after each of its sets; for a `mini`, the
   short pause before each one. Without it, the lift's rest. A set before
   a drop rests none, and a lift's last drop or mini rests the lift's rest.

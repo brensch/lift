@@ -384,10 +384,10 @@ fn emom_rests_until_the_next_start() {
     assert_eq!(record.completed_sets[0].rest_until_ms, NOW + 60_000);
 }
 
-/// A lift with effort targets asks once, after its last set with one;
-/// the answer is kept; a set without one never asks.
+/// An effort target shows on its sets and asks nothing. An answer an older
+/// app recorded is still kept, on the lift's last set with a target only.
 #[test]
-fn an_effort_target_asks_once() {
+fn an_effort_target_still_takes_an_older_apps_answer() {
     let mut app = trained(&[("squat", 200.0)]);
     let mut p = current(&app);
     p.schemes.get_mut("top_backoff").unwrap().steps[1].rir = Some(2);
@@ -399,41 +399,16 @@ fn an_effort_target_asks_once() {
     let sets = working(&started.proposed_sets, "squat");
     assert_eq!(sets[0].target_rir, None);
     assert_eq!(sets[1].target_rir, Some(2));
-    let response = batch(
-        &mut app,
-        vec![complete_set(&sets[0], 5, sets[0].target_weight, NOW)],
-    );
-    let open = response
-        .workout_state
-        .as_ref()
-        .map(|w| w.effort_question_set_id.clone());
-    assert_eq!(open.as_deref(), Some(""), "the top set has no target");
-    // Back-offs before the last don't ask.
-    let mut t = NOW + 200_000;
-    for set in &sets[1..sets.len() - 1] {
-        let response = batch(&mut app, vec![complete_set(set, 8, set.target_weight, t)]);
-        assert_eq!(
-            response
-                .workout_state
-                .as_ref()
-                .map(|w| w.effort_question_set_id.as_str()),
-            Some(""),
-            "only the lift's last set with a target asks"
+    let mut t = NOW;
+    for set in &sets {
+        let response = batch(
+            &mut app,
+            vec![complete_set(set, set.target_reps, set.target_weight, t)],
         );
+        let state = response.workout_state.unwrap();
+        assert_eq!(state.rung_question_set_id, "", "nothing is asked");
         t += 200_000;
     }
-    let last = sets.last().unwrap().clone();
-    let response = batch(
-        &mut app,
-        vec![complete_set(&last, 8, last.target_weight, t)],
-    );
-    assert_eq!(
-        response
-            .workout_state
-            .as_ref()
-            .map(|w| w.effort_question_set_id.clone()),
-        Some(last.id.clone())
-    );
     let answer = |id: &str| {
         mutation(Mutation::AnswerEffort(AnswerEffortRequest {
             workout_id: started.id.clone(),
@@ -441,27 +416,17 @@ fn an_effort_target_asks_once() {
             reps_left: RepsLeft::TwoToFour as i32,
         }))
     };
-    batch(&mut app, vec![answer(&sets[0].id)]);
+    let last = sets.last().unwrap();
+    batch(&mut app, vec![answer(&sets[0].id), answer(&last.id)]);
     let record = app.account.workout(&started.id).unwrap();
-    assert!(
-        record.completed_sets.iter().all(|c| c.reps_left == 0),
-        "not its question"
-    );
-    let response = batch(&mut app, vec![answer(&last.id)]);
-    assert_eq!(
-        response
-            .workout_state
-            .as_ref()
-            .map(|w| w.effort_question_set_id.as_str()),
-        Some("")
-    );
-    let record = app.account.workout(&started.id).unwrap();
-    let kept = record
-        .completed_sets
-        .iter()
-        .find(|c| c.proposed_set_id == last.id)
-        .unwrap();
-    assert_eq!(kept.reps_left, RepsLeft::TwoToFour as i32);
+    for done in &record.completed_sets {
+        let kept = if done.proposed_set_id == last.id {
+            RepsLeft::TwoToFour
+        } else {
+            RepsLeft::Unspecified
+        };
+        assert_eq!(done.reps_left, kept as i32);
+    }
 }
 
 /// A new working weight moves each set to its own share of it.

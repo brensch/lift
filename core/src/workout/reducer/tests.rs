@@ -1,6 +1,6 @@
 //! The transitions of a workout's sets, and the state each leaves.
 
-use super::questions::{effort_question, rung_question};
+use super::questions::rung_question;
 use super::state::*;
 use super::*;
 use crate::pb::Workout;
@@ -562,11 +562,10 @@ fn the_rest_told_before_done_is_the_rest_after_it() {
             let after = snapshot(&active, at);
             assert_eq!(after.state, STATE_RESTING, "{id}");
             assert_eq!(after.rest_until_ms - at, rest, "{id}");
-            assert_eq!(effort_question(&active), None, "{id}");
             told.push(id);
         }
         at += 300_000;
     }
-    // Not the one on an interval, the one that asks, nor the last.
-    assert_eq!(told, ["warm", "first", "second"]);
+    // Not the one on an interval, nor the last.
+    assert_eq!(told, ["warm", "first", "second", "effort"]);
 }

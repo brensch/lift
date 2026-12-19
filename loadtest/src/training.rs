@@ -157,15 +157,6 @@ impl Phone {
                         next_in: Some(rng.gen_range(2.0..8.0)),
                     })
                 }
-                Move::AnswerEffort(answer) => {
-                    let (state, events) = self.mutate(rng, Mutation::AnswerEffort(answer), now)?;
-                    self.step = Step::Training(id, Box::new(state));
-                    Ok(Done {
-                        events,
-                        what: "answer",
-                        next_in: Some(rng.gen_range(2.0..8.0)),
-                    })
-                }
                 Move::Lift(mut begin, done) => {
                     begin.started_at_ms = now;
                     let (_, events) = self.mutate(rng, Mutation::StartSet(begin), now)?;

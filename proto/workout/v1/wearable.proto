@@ -143,8 +143,7 @@ message WearWorkoutSnapshot {
   string up_next_emoji = 22;
   // The words the dimmed (always-on) face prints around its minute count.
   WearAmbientCopy ambient_copy = 21;
-  // A set just done that asks how it went (a ramp set, or the last with
-  // an effort target): the three answers in the phone's words. The watch
+  // A ramp set just done, which asks how it went: the three answers in the phone's words. The watch
   // shows them as buttons and answers with AnswerQuestionIntent. Unset when
   // nothing is asked.
   WearQuestion question = 23;
@@ -184,16 +183,14 @@ message WearAnswer {
 // How a set went: what the banner and the watch ask.
 enum QuickAnswer {
   QUICK_ANSWER_UNSPECIFIED = 0;
-  // Plenty left: a ramp jumps further; an effort target had room.
+  // Plenty left: the ramp jumps further.
   QUICK_ANSWER_EASY = 1;
-  // Nearly all out: a ramp is done, a little lighter; an effort target
-  // was only just made.
+  // Nearly all out: the ramp is done, a little lighter.
   QUICK_ANSWER_HARD = 2;
   // A rep off the set, a tap on its circle: its label is the reps logged,
   // and it stays to be tapped again.
   QUICK_ANSWER_ONE_LESS = 3;
-  // The right weight: a ramp is done at it; an effort target was met, as
-  // it counts when nothing is said.
+  // The right weight: the ramp is done at it.
   QUICK_ANSWER_PERFECT = 4;
 }
 
