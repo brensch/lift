@@ -24,11 +24,11 @@ GUIDES = HERE.parent.parent / "app/assets/guides"
 
 HEIGHT = 720
 COLOURS = 24
-# A whole rep keeps every second frame of the clip's 24 a second and half of
-# one every third, since it is played twice: some 40 frames a rep, each
-# shown for this long, which is about three seconds.
+# A whole rep keeps every second frame of the clip's 24 a second. Half of one
+# is played twice, so it keeps about this many, however short the movement:
+# some 40 frames a rep, each shown for this long, which is about three seconds.
 WHOLE_STEP = 2
-HALF_STEP = 3
+HALF_FRAMES = 22
 FRAME_MS = 62
 # How long it holds still at each end of the rep.
 HOLD_MS = 350
@@ -42,6 +42,10 @@ PAPER = 232.0
 # squat the whole body.
 SAME = 0.3
 STILL = 0.04
+THERE = 0.15
+# The frame a clip starts from, when it does something else first: both push
+# presses sink far too deep, then pass the short dip again on the way up.
+STARTS = {"push_press": 33, "push_press_f": 32}
 
 
 def read(clip: pathlib.Path) -> list[np.ndarray]:
@@ -68,6 +72,18 @@ def moving(frames: list[np.ndarray], reach: float) -> list[np.ndarray]:
     return frames[max(0, start - 1) : len(frames) - max(0, end - 1)]
 
 
+def once(frames: list[np.ndarray], reach: float) -> list[np.ndarray]:
+    """Half a rep, up to the first time it gets to the far end: a short
+    movement is sometimes drawn down and up again before the clip is over."""
+    away = [change(frames[-1], f) / reach for f in frames]
+    there = next(i for i, a in enumerate(away) if a < THERE)
+    if max(away[there:]) < SAME:
+        return frames
+    while away[there + 1] < away[there]:
+        there += 1
+    return frames[: there + 1]
+
+
 def keyed(frames: list[np.ndarray]) -> list[Image.Image]:
     """The drawing cut off its paper, cropped to all it reaches."""
     ink = np.any([f.min(2) < 200 for f in frames], axis=0)
@@ -91,12 +107,13 @@ def keyed(frames: list[np.ndarray]) -> list[Image.Image]:
 
 def rep(clip: pathlib.Path) -> tuple[list[Image.Image], list[int]]:
     """One rep's frames, and how long each is shown."""
-    frames = read(clip)
+    frames = read(clip)[STARTS.get(clip.stem, 0) :]
     reach = max(change(frames[0], f) for f in frames)
     whole = change(frames[0], frames[-1]) < SAME * reach
-    frames = moving(frames, reach)
+    frames = moving(frames if whole else once(frames, reach), reach)
     last = frames[-1]
-    frames = frames[:: WHOLE_STEP if whole else HALF_STEP]
+    half_step = max(1, round(len(frames) / HALF_FRAMES))
+    frames = frames[:: WHOLE_STEP if whole else half_step]
     if not whole and frames[-1] is not last:
         frames.append(last)
     cut = keyed(frames)
