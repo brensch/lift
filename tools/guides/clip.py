@@ -11,7 +11,6 @@ back. `shots.md` says how the clips are made.
 """
 
 import argparse
-import itertools
 import pathlib
 import subprocess
 import tempfile
@@ -36,12 +35,13 @@ HOLD_MS = 350
 # Paper: the clips' white is a little grey, and grains. At or above this it
 # is see-through.
 PAPER = 232.0
-# How many pixels in a thousand turn from ink to paper or back, at most,
-# between a whole rep's two ends (half a rep's are 70 and more apart), and
-# between two frames in a row that are both still. Ink, not colour: the
-# paper's grain changes in every frame.
-SAME = 25
-STILL = 3
+# How far apart two frames can be and still count as the same place, as a
+# part of how far apart the clip's frames ever get. A whole rep's two ends
+# are the same place; a frame near an end is that end, held still. It is a
+# part and not a number of pixels because a pushdown moves a forearm and a
+# squat the whole body.
+SAME = 0.3
+STILL = 0.04
 
 
 def read(clip: pathlib.Path) -> list[np.ndarray]:
@@ -55,15 +55,17 @@ def read(clip: pathlib.Path) -> list[np.ndarray]:
 
 
 def change(a: np.ndarray, b: np.ndarray) -> float:
-    """How many pixels in a thousand are ink in only one of the two."""
+    """How many pixels in a thousand are ink in only one of the two. Ink,
+    not colour: the paper's grain changes in every frame."""
     return float(((a.min(2) < 160) != (b.min(2) < 160)).mean() * 1000)
 
 
-def moving(frames: list[np.ndarray]) -> list[np.ndarray]:
+def moving(frames: list[np.ndarray], reach: float) -> list[np.ndarray]:
     """The frames without the stillness at either end."""
-    steps = [change(a, b) for a, b in itertools.pairwise(frames)]
-    busy = [i for i, s in enumerate(steps) if s > STILL]
-    return frames[busy[0] : busy[-1] + 2]
+    still = STILL * reach
+    start = next(i for i, f in enumerate(frames) if change(frames[0], f) > still)
+    end = next(i for i, f in enumerate(reversed(frames)) if change(frames[-1], f) > still)
+    return frames[max(0, start - 1) : len(frames) - max(0, end - 1)]
 
 
 def keyed(frames: list[np.ndarray]) -> list[Image.Image]:
@@ -90,8 +92,9 @@ def keyed(frames: list[np.ndarray]) -> list[Image.Image]:
 def rep(clip: pathlib.Path) -> tuple[list[Image.Image], list[int]]:
     """One rep's frames, and how long each is shown."""
     frames = read(clip)
-    whole = change(frames[0], frames[-1]) < SAME
-    frames = moving(frames)
+    reach = max(change(frames[0], f) for f in frames)
+    whole = change(frames[0], frames[-1]) < SAME * reach
+    frames = moving(frames, reach)
     last = frames[-1]
     frames = frames[:: WHOLE_STEP if whole else HALF_STEP]
     if not whole and frames[-1] is not last:
