@@ -97,8 +97,22 @@ pub struct RungAnswered {
     pub jump_lb: f32,
 }
 
-/// The answer to a set's effort target: reps left in the tank
-/// (`crate::pb::RepsLeft`), recorded on the done set.
+/// How the person said a lift went, once its sets were done with every rep
+/// hit (`crate::pb::LiftAnswer`). The last one said before the workout ended
+/// counts.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(default)]
+pub struct LiftAnswered {
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub workout_id: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub exercise: String,
+    #[serde(skip_serializing_if = "crate::is_default")]
+    pub answer: i32,
+}
+
+/// The reps left in the tank after a set (`crate::pb::RepsLeft`), recorded
+/// on the done set. Only apps before 26.51.8 asked.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 #[serde(default)]
 pub struct EffortAnswered {
@@ -196,9 +210,6 @@ pub struct SetPlanned {
     pub rest_seconds: Option<i32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub amrap: Option<bool>,
-    /// A negative one clears the effort target.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub target_rir: Option<i32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tempo: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

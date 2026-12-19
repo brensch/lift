@@ -394,9 +394,8 @@ pub fn edits(store: &mut Store, lifter: &mut Lifter, start: i64) -> Result<i64> 
         "progression": { "kind": "linear", "increment_lb": 0.0,
                          "deload_after_fails": 3, "deload_factor": 0.9 }
     });
-    // Overhead press by a top set and back-offs that ask how hard they
-    // were, and the first workout's first two lifts as a superset.
-    program["schemes"]["top_backoff"]["steps"][1]["rir"] = 2.into();
+    // Overhead press by an as-many-as-you-can set and back-offs, and the first workout's first two lifts as a superset.
+    program["schemes"]["top_backoff"]["steps"][0]["role"] = "amrap".into();
     for e in program["exercises"].as_array_mut().into_iter().flatten() {
         if e["key"] == "squat" {
             e["settings"] = linear.clone();

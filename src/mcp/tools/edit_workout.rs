@@ -288,7 +288,6 @@ fn workout_change(
                     target_reps: int("reps"),
                     rest_seconds: int("rest_seconds"),
                     amrap: c.get("amrap").and_then(Value::as_bool),
-                    target_rir: int("rir"),
                     tempo: c.get("tempo").and_then(Value::as_str).map(str::to_string),
                     skipped: c.get("skipped").and_then(Value::as_bool),
                     cancelled: c.get("cancel").and_then(Value::as_bool),
@@ -299,7 +298,7 @@ fn workout_change(
                         ..Default::default()
                     })
                 {
-                    return Err(bad(i, "`set` changes nothing: give what changes (weight_lb, reps, rest_seconds, amrap, rir, tempo, skipped or cancel)".into()));
+                    return Err(bad(i, "`set` changes nothing: give what changes (weight_lb, reps, rest_seconds, amrap, tempo, skipped or cancel)".into()));
                 }
                 M::PlanSets(PlanSetsRequest {
                     workout_id: workout_id.clone(),
@@ -465,6 +464,28 @@ fn workout_change(
                     started_at_ms: 0,
                 })
             }
+            "answer" if c.get("went").is_some() => {
+                let key = lift(&lifts, i, c["answer"].as_str().unwrap_or_default())?;
+                let answer = match c["went"].as_str() {
+                    Some("easy") => LiftAnswer::Easy,
+                    Some("perfect") => LiftAnswer::Perfect,
+                    Some("hard") => LiftAnswer::Hard,
+                    _ => return Err(bad(i, "`went` is \"easy\", \"perfect\" or \"hard\"".into())),
+                } as i32;
+                if !lift_asks(workout, &key) {
+                    return Err(bad(
+                        i,
+                        format!(
+                            "{key} isn't asking how it went: it does once its sets are all done with every rep hit, if its plan has `answers`"
+                        ),
+                    ));
+                }
+                M::AnswerLift(AnswerLiftRequest {
+                    workout_id: workout_id.clone(),
+                    exercise: key,
+                    answer,
+                })
+            }
             "answer" => {
                 let id = c["answer"].as_str().unwrap_or_default();
                 let Some(set) = workout.proposed_sets.iter().find(|s| s.id == id) else {
@@ -488,7 +509,7 @@ fn workout_change(
                 if !set.calibration {
                     return Err(bad(
                         i,
-                        "only a ramp's set asks how it went (get_history's kind `ramp`)".into(),
+                        "only a ramp's set is answered with reps_left (get_history's kind `ramp`): a lift takes its key and `went`".into(),
                     ));
                 }
                 M::AnswerRung(AnswerRungRequest {

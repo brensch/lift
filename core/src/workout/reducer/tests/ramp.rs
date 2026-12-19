@@ -19,7 +19,7 @@ pub(super) fn ramp_workout(weight: f32) -> WorkoutRecord {
     let mut active = active_with(vec![rung, other]);
     active.exercise_logs.push(crate::pb::ExerciseLog {
         decision: Some(ramp_decision(weight)),
-        changes: Vec::new(),
+        ..Default::default()
     });
     active
 }
@@ -588,7 +588,7 @@ fn a_fixed_weight_is_a_correction() {
             weight: 135.0,
             ..Default::default()
         }),
-        changes: Vec::new(),
+        ..Default::default()
     });
     complete(&mut active, "s1", 5, 2_000);
     let id = done_id(&active, "s1");

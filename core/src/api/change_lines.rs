@@ -391,15 +391,10 @@ fn mutation_lines(
                     if let Some(rest) = p.rest_seconds {
                         parts.push(format!("rest {rest} s"));
                     }
-                    if p.amrap == Some(true) {
-                        parts.push("as many as you can".into());
-                    }
-                    if let Some(rir) = p.target_rir {
-                        parts.push(if rir < 0 {
-                            "no effort target".into()
-                        } else {
-                            format!("{rir} in the tank")
-                        });
+                    match p.amrap {
+                        Some(true) => parts.push("as many as you can".into()),
+                        Some(false) => parts.push("a plain set".into()),
+                        None => {}
                     }
                     if let Some(tempo) = &p.tempo {
                         parts.push(format!("tempo {tempo}"));
@@ -457,6 +452,14 @@ fn mutation_lines(
         ),
         M::AnswerRung(r) => format!("{}: {}", set_name(&r.proposed_set_id), left(r.reps_left)),
         M::AnswerEffort(r) => format!("{}: {}", set_name(&r.proposed_set_id), left(r.reps_left)),
+        M::AnswerLift(r) => {
+            let said = match r.answer() {
+                LiftAnswer::Easy => "Easy",
+                LiftAnswer::Hard => "Hard",
+                LiftAnswer::Perfect | LiftAnswer::Unspecified => "Perfect",
+            };
+            format!("{}: {said}", lift(&r.exercise))
+        }
         M::WriteNote(r) if r.text.is_empty() => "Note: Removed".into(),
         M::WriteNote(r) if !r.set_id.is_empty() => {
             format!("Note on {}: {}", set_name(&r.set_id), r.text)

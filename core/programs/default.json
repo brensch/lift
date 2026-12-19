@@ -3405,7 +3405,12 @@
     "progression": {
       "kind": "estimated_max"
     },
-    "scheme": "straight"
+    "scheme": "straight",
+    "answers": {
+      "easy": 2,
+      "perfect": 1,
+      "hard": 0
+    }
   },
   "deload": {
     "weeks": 1,
@@ -3442,9 +3447,8 @@
           "fraction": 0.9
         },
         {
-          "role": "working",
-          "count": 1,
-          "amrap": true
+          "role": "amrap",
+          "count": 1
         }
       ]
     },
