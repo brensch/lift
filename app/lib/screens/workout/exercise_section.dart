@@ -283,7 +283,8 @@ class _ExerciseSectionState extends State<ExerciseSection> {
     }
 
     // A ramp set's question is about that set: its answers are after it, in
-    // its row. A lift's are under its name.
+    // its row. A lift's are at the foot of its section, under the circles,
+    // so what was just tapped doesn't move.
     final asksLift = wp != null && wp.asksLift;
     Widget? answersIn(List<ProposedSet> row) =>
         wp != null &&
@@ -298,10 +299,11 @@ class _ExerciseSectionState extends State<ExerciseSection> {
     Widget? nextTimeOf(ExerciseBlock m) {
       final next = wp?.nextTimeFor(m.exercise);
       if (wp == null || next == null) return null;
-      final asked = asksLift && m.sets.any((s) => s.id == askingId);
+      // Still being asked, at the section's foot.
+      if (asksLift && m.sets.any((s) => s.id == askingId)) return null;
       return Padding(
         padding: const EdgeInsets.fromLTRB(_padding, 0, _padding, 4),
-        child: asked || (next.asks && _answering.contains(m.exercise))
+        child: next.asks && _answering.contains(m.exercise)
             ? Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: _AnswerButtons(
@@ -589,6 +591,18 @@ class _ExerciseSectionState extends State<ExerciseSection> {
                       ids: [for (final s in minis) s.id],
                       after: tools,
                       children: captioned(minis),
+                    ),
+                  if (asksLift && sets.any((s) => s.id == askingId))
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        _padding + 10,
+                        _glow,
+                        _padding,
+                        _glow,
+                      ),
+                      child: _AnswerButtons(
+                        onAnswer: (a) => wp.answerQuick(askingId, a),
+                      ),
                     ),
                 ],
               ),
@@ -907,8 +921,8 @@ class NextTimeLine extends StatelessWidget {
 }
 
 /// Easy / Perfect / Hard, the same answer the banner offers in reach of what
-/// it is about: at the end of the row of a ramp set that asks, or under a
-/// finished lift's name, to answer it or answer it again.
+/// it is about: at the end of the row of a ramp set that asks, under the
+/// circles of a lift that does, or in place of a finished lift's line.
 class _AnswerButtons extends StatelessWidget {
   final ValueChanged<QuickAnswer> onAnswer;
 
